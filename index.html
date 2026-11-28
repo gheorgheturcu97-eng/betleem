@@ -1279,7 +1279,9 @@ Refren:
   }
   function drawOffer() {
     const box = $('gOffer'), meP = G.people.find(p => p.person_id === G.me); if (!G.me || !meP) { box.hidden = true; return; }
-    const mine = G.doc.departments.filter(d => (meP.departments || []).includes(d.name));            // he picks departments; the leader picks the post
+    // he picks among all the church's departments (his own first); the department's leader picks the post
+    const own = d => (meP.departments || []).includes(d.name);
+    const mine = G.doc.departments.slice().sort((a, b) => own(b) - own(a));
     if (!mine.length) { box.hidden = true; return; }
     const v = G.doc.volunteers.find(x => x.id === G.me) || {}, per = offerDays(), done = v.offerTo && v.offerTo >= per.to;
     const ask = !done && (new Date().getDate() <= 10 || !v.offerTo || v.offerTo < ymd(new Date()));
