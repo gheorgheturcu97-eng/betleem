@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · Departamentele date dintr-o atingere (Reverb online, Oameni)
+- **Oameni.** Înainte: departamentele unui om se schimbau din ✎ (rol + bife + Salvează). Acum: la fiecare om sunt butoane cu toate
+  departamentele: „＋ Media” îi dă acces, „✓ Media” i-l ia, „★” = conduce (conducerea rămâne în ✎). Doar coordonatorii văd zona Oameni
+  și pot schimba departamentele.
+
 ## 2026-11-28 (noapte) · Programul se scrie în Planific; Proiectez = afișare (Reverb online)
 - **Planific.** Înainte: în programul unui serviciu, ordinea și ✕ apăreau doar după „Editează”, iar cântările se adăugau scriind
   titlul. Acum: coordonatorii și liderii de închinare (`canProgram`) scriu programul direct acolo: țin apăsat și trag momentele,

@@ -227,6 +227,9 @@
   .st.leave{color:#ff9d4a} .lrow.tired small{color:var(--text-2);font-size:13px;line-height:1.45;margin-top:4px}
   .hintdrag{font-size:12.5px;margin:6px 0 0}
   .svc .it .ed{display:flex;align-items:center;gap:4px} .svc .it .ed .m{margin-right:2px}
+  .dtog{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px} .dtog button{padding:5px 10px;font-size:12.5px;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-3)}
+  .dtog.ro button{cursor:default;opacity:1} .dtog.ro button:not(.on):not(.l){display:none}
+  .dtog button.on{background:rgba(77,124,255,.2);box-shadow:inset 0 0 0 1px rgba(77,124,255,.6);color:#fff} .dtog button.l{background:rgba(245,179,1,.2);box-shadow:inset 0 0 0 1px rgba(245,179,1,.6)}
   .bigadd{width:100%;padding:14px;font-size:16px;margin-top:var(--sp-2);border-radius:var(--r-m)}
   #songPick{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   #songPick .spq{padding:10px 12px} #songPick .spq input{width:100%;font-size:17px;padding:12px 14px}
@@ -553,10 +556,12 @@ Refren:
     $('filter').innerHTML = [`<span class="chip f${filterDep ? '' : ' on'}" data-f="">Toți · ${invList.length}</span>`,
       ...deps.map(d => `<span class="chip f${filterDep === d ? ' on' : ''}" data-f="${esc(d)}">${esc(d)} · ${count(d)}</span>`),
       `<span class="chip f${filterDep === '—' ? ' on' : ''}" data-f="—">Fără departament · ${invList.filter(i => !(i.departments || []).length).length}</span>`].join('');
+    const coord = churches.find(c => c.church_id === $('pChurch').value)?.role === 'coordinator';   // only coordinators give / take departments
     const shown = invList.filter(i => !filterDep || (filterDep === '—' ? !(i.departments || []).length : (i.departments || []).includes(filterDep)));
     $('people').innerHTML = shown.map(i => `<div class="person" data-id="${i.id}" style="flex-wrap:wrap"><div class="who"><b>${esc(i.display_name || 'Fără nume')}</b>
       <small>${ROLE[i.role]}${(i.leads || []).length ? ' ' + esc(i.leads.join(', ')) : ''} · ${i.last_used_at ? '<span class="ok">✓ conectat</span>' : 'n-a intrat încă'}</small>
-      <div>${(i.leads || []).map(d => `<span class="tag l">★ ${esc(d)}</span>`).join('')}${(i.departments || []).filter(d => !(i.leads || []).includes(d)).map(d => `<span class="tag">${esc(d)}</span>`).join('')}</div></div>
+      <div class="dtog${coord ? '' : ' ro'}">${[...new Set([...deps, ...(i.departments || [])])].filter(d => coord || (i.departments || []).includes(d)).map(d => { const on = (i.departments || []).includes(d), lead = (i.leads || []).includes(d);
+        return `<button ${coord ? 'data-do="dep"' : 'disabled'} data-dep="${esc(d)}" class="${on ? 'on' : ''}${lead ? ' l' : ''}" title="${lead ? 'Conduce ' + esc(d) : on ? 'Are acces la ' + esc(d) + ' · atinge ca să-l scoți' : 'Atinge ca să-i dai acces la ' + esc(d)}">${lead ? '★ ' : on ? '✓ ' : '＋ '}${esc(d)}</button>`; }).join('')}</div></div>
       ${i.user_id ? `<button data-do="view" data-u="${esc(i.user_id)}" class="${VIEW.has(i.user_id) ? 'on' : ''}" title="Doar vede programul: fără Proiectez, MD & Track și fără să schimbe ceva">👁 ${VIEW.has(i.user_id) ? 'Doar vede ✓' : 'Doar vede'}</button>` : ''}<button data-do="edit" title="Rolul și departamentele">✎</button><button data-do="renew" title="Linkul vechi nu mai merge; omul iese de pe toate dispozitivele">↻ Link nou</button><button data-do="remove" class="ghost">Scoate</button></div>`).join('')
       || '<p class="mute">Nimeni aici încă.</p>';
     if (!filterDep && guests.length) $('people').insertAdjacentHTML('beforeend', '<p class="mute" style="margin:14px 0 4px">Slujesc și în altă biserică (linkul lor e acolo):</p>'
@@ -599,6 +604,18 @@ Refren:
     const b = e.target.closest('button'); if (!b) return; const row = b.closest('.person'), name = row.querySelector('b').textContent;
     if (b.dataset.do === 'edit') return editor(row);
     if (b.dataset.do === 'cancel') return row.querySelector('.edit').remove();
+    // ✓ one tap gives / takes a department (leading one stays in ✎)
+    if (b.dataset.do === 'dep') {
+      if (churches.find(c => c.church_id === $('pChurch').value)?.role !== 'coordinator') return;
+      const i = invList.find(x => x.id === row.dataset.id), d = b.dataset.dep; if (!i) return;
+      const has = (i.departments || []).includes(d);
+      if (has && (i.leads || []).includes(d) && !confirm(`${name} conduce ${d}. Îl scoți și de la conducere?`)) return;
+      const departments = has ? (i.departments || []).filter(x => x !== d) : [...(i.departments || []), d], leads = (i.leads || []).filter(x => departments.includes(x));
+      b.disabled = true; b.textContent = '…';
+      try { await fn({ action: 'update', invite_id: i.id, role: i.role, departments, leads }); i.departments = departments; i.leads = leads; people(); }
+      catch (err) { alert(err.message); people(); }
+      return;
+    }
     if (b.dataset.do === 'save') {
       const k = 'e' + row.dataset.id.slice(0, 8), role = $(k + 'r').value;
       b.disabled = true;
