@@ -119,6 +119,13 @@ export function applyPlanOp(plan, op) {
       break;
     }
     case 'deleteService': plan.services = plan.services.filter(s => s.id !== op.id); break;
+    case 'restoreService': {                             // ↩ „Anulează” after a delete: the same program comes back as it was
+      const x = op.service; if (!x?.id || plan.services.some(s => s.id === x.id)) return 'Programul există deja';
+      const d = new Date(x.date); if (isNaN(d)) return 'Dată invalidă';
+      plan.services.push({ ...x, date: d.toISOString(), title: str(x.title) || 'Serviciu', items: cleanItems(x.items || []), assignments: x.assignments && typeof x.assignments === 'object' ? x.assignments : {} });
+      plan.services.sort((a, b) => a.date.localeCompare(b.date));
+      break;
+    }
     case 'copyItems': {                                  // copy the program from another service
       const s = svc(), from = plan.services.find(x => x.id === op.from); if (!s || !from) return 'Serviciul nu există';
       s.items = cleanItems(from.items.map(i => ({ ...i, id: undefined })));
