@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · Rol diferit în fiecare biserică (Reverb online, Oameni)
+- **Rolul pe rând.** Înainte: rolul se schimba din ✎. Acum: la fiecare om e un buton cu rolul (Membru / Lider / Coordonator) pentru
+  biserica aleasă sus; în cealaltă biserică omul își păstrează rolul de acolo. Propriul rol nu se poate schimba (ca să nu-ți iei accesul).
+- **Oamenii cu linkul la altă biserică.** Înainte: apăreau doar ca nume („Slujesc și în altă biserică”). Acum: coordonatorul le alege rolul
+  și departamentele pentru biserica lui și îi poate scoate doar de aici (direct în `members`, voie dată de RLS `members_manage`).
+- **＋ și în … (coordonatorii mai multor biserici).** Nou: un om conectat se adaugă și în cealaltă biserică, ca Membru; rolul și
+  departamentele de acolo se aleg separat.
+
 ## 2026-11-29 · Departamentele date dintr-o atingere (Reverb online, Oameni)
 - **Oameni.** Înainte: departamentele unui om se schimbau din ✎ (rol + bife + Salvează). Acum: la fiecare om sunt butoane cu toate
   departamentele: „＋ Media” îi dă acces, „✓ Media” i-l ia, „★” = conduce (conducerea rămâne în ✎). Doar coordonatorii văd zona Oameni

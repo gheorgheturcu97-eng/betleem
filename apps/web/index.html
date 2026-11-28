@@ -227,6 +227,7 @@
   .st.leave{color:#ff9d4a} .lrow.tired small{color:var(--text-2);font-size:13px;line-height:1.45;margin-top:4px}
   .hintdrag{font-size:12.5px;margin:6px 0 0}
   .svc .it .ed{display:flex;align-items:center;gap:4px} .svc .it .ed .m{margin-right:2px}
+  .rolesel{padding:2px 6px;font-size:12.5px;border-radius:7px;width:auto;display:inline-block} .also{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px} .also button{padding:4px 9px;font-size:12px;background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1px rgba(77,124,255,.4);border-radius:8px}
   .dtog{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px} .dtog button{padding:5px 10px;font-size:12.5px;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-3)}
   .dtog.ro button{cursor:default;opacity:1} .dtog.ro button:not(.on):not(.l){display:none}
   .dtog button.on{background:rgba(77,124,255,.2);box-shadow:inset 0 0 0 1px rgba(77,124,255,.6);color:#fff} .dtog button.l{background:rgba(245,179,1,.2);box-shadow:inset 0 0 0 1px rgba(245,179,1,.6)}
@@ -535,7 +536,8 @@ Refren:
   }
 
   // 3) coordinators: the people and their links
-  let deps = [], filterDep = '', invList = [];
+  let deps = [], filterDep = '', invList = [], guestList = [];
+  const cname = c => (c.churches?.name || c.name || 'cealaltă biserică');
   const depBoxes = (id, sel = [], lead = false) => `<small>${lead ? 'Conduce:' : 'Departamente:'}</small>` + deps.map(d =>
     `<label><input type="checkbox" data-g="${id}" value="${esc(d)}"${sel.includes(d) ? ' checked' : ''}>${esc(d)}</label>`).join('');
   const picked = id => [...document.querySelectorAll(`input[data-g="${id}"]:checked`)].map(x => x.value);
@@ -545,11 +547,17 @@ Refren:
     deps = (ds || []).map(d => d.name);
     $('nDeps').innerHTML = depBoxes('n'); $('nLeads').innerHTML = depBoxes('nl', [], true); $('nLeads').classList.add('lead');
     $('nLeads').hidden = $('nRole').value !== 'leader';
-    const { data: inv } = await sb.from('invites').select('id, display_name, role, departments, leads, expires_at, revoked_at, last_used_at, user_id, created_at')
+    const { data: inv } = await sb.from('invites').select('id, display_name, role, departments, leads, expires_at, revoked_at, last_used_at, user_id, created_at, person_id')
       .eq('church_id', church).is('revoked_at', null).order('display_name');
     invList = inv || []; await viewOnlyLoad();
     // people of this church whose link was made in another church (they serve in both): shown, managed from there
-    const { data: mem } = await sb.from('members').select('user_id, display_name, role').eq('church_id', church);
+    const { data: mem } = await sb.from('members').select('user_id, display_name, role, departments, leads, person_id').eq('church_id', church);
+    guestList = mem || [];
+    // ＋ the other churches I coordinate: who of these people is already there (to offer „și în …”)
+    const others = churches.filter(c => c.role === 'coordinator' && c.church_id !== church);
+    const { data: om } = others.length ? await sb.from('members').select('church_id, user_id').in('church_id', others.map(c => c.church_id)) : { data: [] };
+    const inOther = new Set((om || []).map(x => x.church_id + '|' + x.user_id));
+    const alsoBtns = uid => uid ? others.filter(c => !inOther.has(c.church_id + '|' + uid)).map(c => `<button data-do="also" data-c="${c.church_id}" data-u="${esc(uid)}" title="Îl adaugi și în ${esc(cname(c))}; acolo pornește ca Membru și îi alegi rolul separat">＋ și în ${esc(cname(c))}</button>`).join('') : '';
     const mine = new Set(invList.map(i => i.user_id).filter(Boolean));
     const guests = (mem || []).filter(x => !mine.has(x.user_id));
     const count = d => invList.filter(i => (i.departments || []).includes(d)).length;
@@ -558,14 +566,19 @@ Refren:
       `<span class="chip f${filterDep === '—' ? ' on' : ''}" data-f="—">Fără departament · ${invList.filter(i => !(i.departments || []).length).length}</span>`].join('');
     const coord = churches.find(c => c.church_id === $('pChurch').value)?.role === 'coordinator';   // only coordinators give / take departments
     const shown = invList.filter(i => !filterDep || (filterDep === '—' ? !(i.departments || []).length : (i.departments || []).includes(filterDep)));
+    const roleSel = (r, attr) => `<select class="rolesel" ${attr} aria-label="Rolul în această biserică">${['member', 'leader', 'coordinator'].map(x => `<option value="${x}"${x === r ? ' selected' : ''}>${ROLE[x]}</option>`).join('')}</select>`;
     $('people').innerHTML = shown.map(i => `<div class="person" data-id="${i.id}" style="flex-wrap:wrap"><div class="who"><b>${esc(i.display_name || 'Fără nume')}</b>
-      <small>${ROLE[i.role]}${(i.leads || []).length ? ' ' + esc(i.leads.join(', ')) : ''} · ${i.last_used_at ? '<span class="ok">✓ conectat</span>' : 'n-a intrat încă'}</small>
+      <small>${coord && i.user_id !== me.id ? roleSel(i.role, 'data-do="role"') : ROLE[i.role]}${(i.leads || []).length ? ' ' + esc(i.leads.join(', ')) : ''} · ${i.last_used_at ? '<span class="ok">✓ conectat</span>' : 'n-a intrat încă'}</small>
       <div class="dtog${coord ? '' : ' ro'}">${[...new Set([...deps, ...(i.departments || [])])].filter(d => coord || (i.departments || []).includes(d)).map(d => { const on = (i.departments || []).includes(d), lead = (i.leads || []).includes(d);
-        return `<button ${coord ? 'data-do="dep"' : 'disabled'} data-dep="${esc(d)}" class="${on ? 'on' : ''}${lead ? ' l' : ''}" title="${lead ? 'Conduce ' + esc(d) : on ? 'Are acces la ' + esc(d) + ' · atinge ca să-l scoți' : 'Atinge ca să-i dai acces la ' + esc(d)}">${lead ? '★ ' : on ? '✓ ' : '＋ '}${esc(d)}</button>`; }).join('')}</div></div>
+        return `<button ${coord ? 'data-do="dep"' : 'disabled'} data-dep="${esc(d)}" class="${on ? 'on' : ''}${lead ? ' l' : ''}" title="${lead ? 'Conduce ' + esc(d) : on ? 'Are acces la ' + esc(d) + ' · atinge ca să-l scoți' : 'Atinge ca să-i dai acces la ' + esc(d)}">${lead ? '★ ' : on ? '✓ ' : '＋ '}${esc(d)}</button>`; }).join('')}</div>${coord ? `<div class="also">${alsoBtns(i.user_id)}</div>` : ''}</div>
       ${i.user_id ? `<button data-do="view" data-u="${esc(i.user_id)}" class="${VIEW.has(i.user_id) ? 'on' : ''}" title="Doar vede programul: fără Proiectez, MD & Track și fără să schimbe ceva">👁 ${VIEW.has(i.user_id) ? 'Doar vede ✓' : 'Doar vede'}</button>` : ''}<button data-do="edit" title="Rolul și departamentele">✎</button><button data-do="renew" title="Linkul vechi nu mai merge; omul iese de pe toate dispozitivele">↻ Link nou</button><button data-do="remove" class="ghost">Scoate</button></div>`).join('')
       || '<p class="mute">Nimeni aici încă.</p>';
     if (!filterDep && guests.length) $('people').insertAdjacentHTML('beforeend', '<p class="mute" style="margin:14px 0 4px">Slujesc și în altă biserică (linkul lor e acolo):</p>'
-      + guests.map(g => `<div class="person"><div class="who"><b>${esc(g.display_name || 'Fără nume')}</b><small>${ROLE[g.role]} · ✓ conectat</small></div></div>`).join(''));
+      + guests.map(g => `<div class="person guest" data-u="${esc(g.user_id)}" style="flex-wrap:wrap"><div class="who"><b>${esc(g.display_name || 'Fără nume')}</b>
+        <small>${coord && g.user_id !== me.id ? roleSel(g.role, 'data-do="grole"') : ROLE[g.role]} aici · linkul lui e la cealaltă biserică</small>
+        <div class="dtog${coord ? '' : ' ro'}">${deps.filter(d => coord || (g.departments || []).includes(d)).map(d => { const on = (g.departments || []).includes(d), lead = (g.leads || []).includes(d);
+          return `<button ${coord ? 'data-do="gdep"' : 'disabled'} data-dep="${esc(d)}" class="${on ? 'on' : ''}${lead ? ' l' : ''}">${lead ? '★ ' : on ? '✓ ' : '＋ '}${esc(d)}</button>`; }).join('')}</div></div>
+        ${coord && g.user_id !== me.id ? '<button data-do="gout" class="ghost" title="Îl scoți doar din această biserică; în a lui rămâne">Scoate de aici</button>' : ''}</div>`).join(''));
   }
   let VIEW = new Set();                               // the people who only look (from the church's program document)
   async function viewOnlyLoad() { const { data } = await sb.from('plans').select('doc').eq('church_id', $('pChurch').value).maybeSingle(); VIEW = new Set(data?.doc?.viewOnly || []); }
@@ -600,6 +613,38 @@ Refren:
       showLink(name, r.token); $('nName').value = ''; $('nRole').value = 'member'; people(); }
     catch (e) { alert(e.message); } finally { $('nGo').disabled = false; }
   };
+  const isCoord = () => churches.find(c => c.church_id === $('pChurch').value)?.role === 'coordinator';
+  // the role in THIS church (the same person can lead here and be a member in the other church)
+  $('people').addEventListener('change', async e => {
+    const sel = e.target.closest('.rolesel'); if (!sel || !isCoord()) return;
+    const row = sel.closest('.person'), role = sel.value; sel.disabled = true;
+    try {
+      if (sel.dataset.do === 'role') { const i = invList.find(x => x.id === row.dataset.id);
+        await fn({ action: 'update', invite_id: i.id, role, departments: i.departments || [], leads: role === 'leader' ? (i.leads || []) : [] }); }
+      else { const g = guestList.find(x => x.user_id === row.dataset.u);
+        const { error } = await sb.from('members').update({ role, leads: role === 'leader' ? (g.leads || []) : [] }).eq('church_id', $('pChurch').value).eq('user_id', g.user_id);
+        if (error) throw new Error('Nu am putut schimba rolul.'); }
+      people();
+    } catch (err) { alert(err.message); people(); }
+  });
+  $('people').addEventListener('click', async e => {
+    const b = e.target.closest('[data-do="gdep"],[data-do="gout"],[data-do="also"]'); if (!b || !isCoord()) return; e.stopImmediatePropagation();
+    const church = $('pChurch').value;
+    if (b.dataset.do === 'also') {
+      const i = invList.find(x => x.user_id === b.dataset.u), c = churches.find(x => x.church_id === b.dataset.c);
+      const { error } = await sb.from('members').insert({ church_id: b.dataset.c, user_id: b.dataset.u, role: 'member', departments: [], leads: [], display_name: i?.display_name || '', person_id: i?.person_id || i?.id || null });
+      if (error) return alert('Nu am putut. Ești coordonator și în ' + cname(c) + '?');
+      alert(`${i?.display_name || 'Omul'} e acum și în ${cname(c)}, ca Membru. Alege-i acolo rolul și departamentele (sus, la biserică, alege ${cname(c)}).`); return people();
+    }
+    const row = b.closest('.person'), g = guestList.find(x => x.user_id === row.dataset.u); if (!g) return;
+    if (b.dataset.do === 'gout') { if (!confirm(`Îl scoți pe ${g.display_name} doar din această biserică? În biserica lui rămâne.`)) return;
+      const { error } = await sb.from('members').delete().eq('church_id', church).eq('user_id', g.user_id); if (error) alert('Nu am putut.'); return people(); }
+    const d = b.dataset.dep, has = (g.departments || []).includes(d);
+    const departments = has ? g.departments.filter(x => x !== d) : [...(g.departments || []), d], leads = (g.leads || []).filter(x => departments.includes(x));
+    b.disabled = true;
+    const { error } = await sb.from('members').update({ departments, leads }).eq('church_id', church).eq('user_id', g.user_id);
+    if (error) alert('Nu am putut schimba departamentele.'); people();
+  }, true);
   $('people').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return; const row = b.closest('.person'), name = row.querySelector('b').textContent;
     if (b.dataset.do === 'edit') return editor(row);
