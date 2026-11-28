@@ -2,6 +2,8 @@
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
 ## 2026-11-29 · Ștergerea unui program cu „Anulează” (Reverb online)
+- **↔ Trage programul (lideri).** Nou: în lista din Planific, tras spre dreapta = „🗑 Șterge”, spre stânga = „🗄 Arhivează” (din
+  arhivă: „↩ Scoate din arhivă”); întreabă mereu și are „Anulează”. Arhivat = `s.archived` (op `archiveService`).
 - Înainte: Editează → Șterge ștergea programul definitiv. Acum: după ștergere apare jos „Am șters … · Anulează” (10 secunde) și
   programul revine exact cum era (op `restoreService` în src/plan.js, cu test).
 

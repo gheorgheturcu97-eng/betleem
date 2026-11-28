@@ -119,6 +119,7 @@ export function applyPlanOp(plan, op) {
       break;
     }
     case 'deleteService': plan.services = plan.services.filter(s => s.id !== op.id); break;
+    case 'archiveService': { const s = svc(); if (!s) return 'Serviciul nu există'; if (op.on) s.archived = true; else delete s.archived; break; }   // 🗄 out of the list, kept
     case 'restoreService': {                             // ↩ „Anulează” after a delete: the same program comes back as it was
       const x = op.service; if (!x?.id || plan.services.some(s => s.id === x.id)) return 'Programul există deja';
       const d = new Date(x.date); if (isNaN(d)) return 'Dată invalidă';

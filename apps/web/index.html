@@ -231,6 +231,12 @@
   .dtog{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px} .dtog button{padding:5px 10px;font-size:12.5px;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-3)}
   .dtog.ro button{cursor:default;opacity:1} .dtog.ro button:not(.on):not(.l){display:none}
   .dtog button.on{background:rgba(77,124,255,.2);box-shadow:inset 0 0 0 1px rgba(77,124,255,.6);color:#fff} .dtog button.l{background:rgba(245,179,1,.2);box-shadow:inset 0 0 0 1px rgba(245,179,1,.6)}
+  details.svc{position:relative} details.svc>summary{position:relative;z-index:1;background:var(--bg);touch-action:pan-y;transition:transform .2s ease}
+  details.svc.swiping>summary{transition:none;background-color:var(--surface-solid);border-radius:12px}
+  details.svc.swiping::before{position:absolute;left:0;right:0;top:0;height:var(--sh,76px);display:flex;align-items:center;padding:0 20px;border-radius:12px;font-weight:600;font-size:14px;z-index:0}
+  details.svc.to-r::before{content:attr(data-r);justify-content:flex-start;background:rgba(255,59,48,.22);color:#ff6a60}
+  details.svc.to-l::before{content:attr(data-l);justify-content:flex-end;background:rgba(120,120,140,.25);color:#cfd3e0}
+  details.svc.armed.to-r::before{background:#e5243b;color:#fff} details.svc.armed.to-l::before{background:#5b5f72;color:#fff}
   #snack{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:14px;background:#2a2a30;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:92vw;font-size:14.5px}
   #snack button{padding:7px 12px;border-radius:9px;background:rgba(77,124,255,.25);color:#9db8ff;font-weight:600}
   .bigadd{width:100%;padding:14px;font-size:16px;margin-top:var(--sp-2);border-radius:var(--r-m)}
@@ -738,7 +744,7 @@ Refren:
     const w = n.replace(/^(fundal|miscare)-/, '').replace(/-/g, ' '); return (n.startsWith('miscare-') ? 'mișcare ' : '') + w; };
   const CHEV = '<svg class="i go" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
   const overAt = s => new Date(s.date).getTime() + ((s.items || []).reduce((t, it) => t + (it.minutes || 0), 0) || 60) * 60000;   // its own minutes (none written: 1 h)
-  const isOver = s => overAt(s) < Date.now();                  // 🗄 finished: archived, out of the lists
+  const isOver = s => !!s.archived || overAt(s) < Date.now();                  // 🗄 finished: archived, out of the lists
   const upcoming = () => (G.doc?.services || []).filter(s => !isOver(s));
   const prepSvc = () => { const l = upcoming(); return l.find(s => s.id === G.prep) || l[0] || null; };
   const canMd = () => canEditSongs(cur()?.church_id);
@@ -1423,7 +1429,7 @@ Refren:
       return `<div class="slot"><span class="p">${esc(p.name || '')}</span><span class="w">${esc(p.title)}${p.key ? ` <span class="key">${esc(p.key)}</span>` : ''}</span>${inProg ? '<span class="st confirmed">în program</span>' : `<button class="mini" data-takeprop="${k}" data-s="${s.id}">＋ în program</button>`}</div>`; }).join('')}</div>` : '';
     const warn = lead ? serviceWarnings(doc, s).filter(w => !/neocupate/.test(w)) : [];
     const isToday = d.toDateString() === new Date().toDateString();
-    return `<details class="svc${isToday ? ' today' : ''}" data-svc="${s.id}"${open ? ' open' : ''}><summary>
+    return `<details class="svc${isToday ? ' today' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="🗑 Șterge" data-l="${s.archived ? '↩ Scoate din arhivă' : '🗄 Arhivează'}"><summary>
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
       <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta)}</small></span>
       <span class="fill">${slotsAll.length ? `${filled}/${slotsAll.length}<span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
@@ -1466,6 +1472,41 @@ Refren:
       if (link) attach(c.dataset.canva, { canva: link }); }
     if (u && confirm('Scoți prezentarea de la predică?')) attach(u.dataset.unattach, { url: '', name: '', canva: '' });
   });
+  // ↔ swipe a program in the list (leaders): to the right = delete, to the left = archive (or back out of the archive); it always asks
+  (() => {
+    let sw = null;
+    $('gList').addEventListener('pointerdown', e => {
+      const sum = e.target.closest('details.svc > summary'); if (!sum || !canPlan() || e.button > 0) return;
+      sw = { sum, det: sum.parentElement, x0: e.clientX, y0: e.clientY, dx: 0, on: false };
+    });
+    addEventListener('pointermove', e => {
+      if (!sw) return; const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
+      if (!sw.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) < 12) return; sw.on = true; sw.det.style.setProperty('--sh', sw.sum.offsetHeight + 'px'); sw.det.classList.add('swiping'); }
+      sw.dx = Math.max(-140, Math.min(140, dx)); sw.sum.style.transform = `translateX(${sw.dx}px)`;
+      sw.det.classList.toggle('to-r', sw.dx > 0); sw.det.classList.toggle('to-l', sw.dx < 0); sw.det.classList.toggle('armed', Math.abs(sw.dx) > 90);
+    });
+    const end = async () => {
+      if (!sw) return; const { sum, det, dx, on } = sw; sw = null;
+      sum.style.transform = ''; det.classList.remove('swiping', 'armed', 'to-r', 'to-l');
+      if (!on) return;
+      sum.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); }, { capture: true, once: true });   // not an open / close
+      if (Math.abs(dx) <= 90) return;
+      const s = G.doc.services.find(x => x.id === det.dataset.svc); if (!s) return;
+      const when = day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
+      if (dx > 0) {
+        if (!confirm(`Ștergi „${s.title}” (${when})? Cântările și echipa lui se șterg și ele.`)) return;
+        const copy = structuredClone(s);
+        if (await change({ op: 'deleteService', id: s.id })) snack(`Am șters „${copy.title}”`, 'Anulează', () => change({ op: 'restoreService', service: copy }));
+      } else if (s.archived) {
+        if (confirm(`Scoți „${s.title}” (${when}) din arhivă, înapoi în listă?`)) change({ op: 'archiveService', id: s.id, on: false });
+      } else {
+        if (!confirm(`Arhivezi „${s.title}” (${when})? Nu-l mai vezi în listă; îl găsești jos, în 🗄 Arhivă.`)) return;
+        if (await change({ op: 'archiveService', id: s.id, on: true })) snack(`„${s.title}” e în arhivă`, 'Anulează', () => change({ op: 'archiveService', id: s.id, on: false }));
+      }
+    };
+    addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  })();
+
   // a message at the bottom with one button (e.g. „Anulează”), for 10 seconds
   function snack(text, label, act) {
     document.getElementById('snack')?.remove();
