@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-28 (noapte) · Programul se scrie în Planific; Proiectez = afișare (Reverb online)
+- **Planific.** Înainte: în programul unui serviciu, ordinea și ✕ apăreau doar după „Editează”, iar cântările se adăugau scriind
+  titlul. Acum: coordonatorii și liderii de închinare (`canProgram`) scriu programul direct acolo: țin apăsat și trag momentele,
+  ✕, „＋ Cântări în program” (cu ton, 🎤 Spune, 📷 Din poză sau PDF), „Alt moment” (predică, anunțuri, „Ioan 3:16” devine verset);
+  o cântare atinsă se deschide cu ton și „Structură”. Ceilalți lideri (ex. Media) văd programul, nu-l schimbă.
+- **Proiectez.** Înainte: aici se adăugau și se mutau cântările. Acum: lista rămâne pentru ce apare pe ecran (fundaluri, versete),
+  cu un rând care trimite la 🗓 Planific pentru program.
+
 ## 2026-11-28 (seara) · Când pot sluji, locuri libere, ieșirea doar cu acordul liderului (Reverb online + 2026.11.28.19)
 - **🗓 Când pot sluji (Planific).** Nou: fiecare om alege pe fiecare duminică / program de azi până la sfârșitul lunii viitoare
   departamentul în care poate sluji (postul îl alege liderul de departament) sau „Nu pot” (`reverb_plan_offer`, `v.offer`, `offerFrom/To`). La început de lună cardul

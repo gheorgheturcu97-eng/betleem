@@ -225,6 +225,8 @@
   .ochips button.on{background:color-mix(in srgb,var(--lc,#4d7cff) 28%,transparent);box-shadow:inset 0 0 0 1.5px var(--lc,#4d7cff);color:#fff}
   .ochips .nop.on{--lc:#ff3b30}
   .st.leave{color:#ff9d4a} .lrow.tired small{color:var(--text-2);font-size:13px;line-height:1.45;margin-top:4px}
+  .hintdrag{font-size:12.5px;margin:6px 0 0}
+  .svc .it .ed{display:flex;align-items:center;gap:4px} .svc .it .ed .m{margin-right:2px}
   .bigadd{width:100%;padding:14px;font-size:16px;margin-top:var(--sp-2);border-radius:var(--r-m)}
   #songPick{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   #songPick .spq{padding:10px 12px} #songPick .spq input{width:100%;font-size:17px;padding:12px 14px}
@@ -696,10 +698,9 @@ Refren:
     $('pjList').innerHTML = items.length ? items.map((it, i) => { const tap = lead || (md && it.kind === 'song') || it.kind === 'song';
       return `<div class="it${tap ? ' tap' : ''}" data-i="${i}"><span class="n">${i + 1}</span>
       <div class="x"><b>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}<small>${itemMeta(it)}</small></div>
-      ${lead ? `<span class="ed"><button data-rm="${i}" title="Scoate">✕</button></span>` : tap ? CHEV : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
+      ${tap ? CHEV : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       : `<p class="empty">${s ? 'Programul nu e scris încă.' : 'Niciun serviciu planificat.'}</p>`;
-    $('pjAdd').innerHTML = lead && s ? `<button class="acc bigadd" id="pjSongs">＋ Cântări în program</button><div class="addit"><select id="pjK" aria-label="Ce fel">${Object.entries(KNAME).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
-      <input id="pjT" list="songTitles" placeholder="Titlul cântării, „Ioan 3:16-18” sau momentul"><button id="pjGo">Adaugă</button></div>` : '';
+    $('pjAdd').innerHTML = s && canProgram() ? `<p class="mute" style="font-size:13.5px;margin:10px 0 0">Cântările, ordinea și tonurile se scriu în <a href="#" id="pjToPlan">🗓 Planific</a>. Aici pregătești ce apare pe ecran (fundaluri, versete).</p>` : '';
     const songs = items.map((it, i) => [it, i]).filter(([it]) => it.kind === 'song');
     $('mdList').innerHTML = songs.length ? songs.map(([it, i], k) => `<div class="it tap" data-i="${i}"><span class="n">${k + 1}</span>
       <div class="x"><b>${esc(it.title)}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}<small>${esc(arrText(it) || 'ordinea din cântare')}${it.leader ? ' · ' + esc(it.leader) : ''}</small></div>${CHEV}</div>`).join('')
@@ -752,6 +753,7 @@ Refren:
   }
   $('pjList').onclick = prepClick; $('mdList').onclick = prepClick;
   $('pjAdd').onclick = async e => {
+    if (e.target.closest('#pjToPlan')) { e.preventDefault(); const s = prepSvc(); tabTo('vProg'); if (s) { G.open.add(s.id); drawProgram(); document.querySelector(`[data-svc="${s.id}"]`)?.scrollIntoView({ behavior: 'smooth' }); } return; }
     if (e.target.closest('#pjSongs')) return songSheet();
     if (!e.target.closest('#pjGo')) return;
     const s = prepSvc(), kind = $('pjK').value, title = $('pjT').value.trim(); if (!s) return;
@@ -809,7 +811,8 @@ Refren:
 
   // 🎵 the song picker for a phone: search by title or words of the title, tap ＋ to add; it stays open for the next one
   function songSheet(opt = {}) {
-    const s = prepSvc(); if (!s && !opt.pick) return;
+    const target = () => opt.svc ? (G.doc?.services || []).find(x => x.id === opt.svc) : prepSvc();
+    const s = target(); if (!s && !opt.pick) return;
     $('songPick')?.remove();
     const box = Object.assign(document.createElement('section'), { id: 'songPick' });
     box.innerHTML = `<div class="stop"><button id="spX" title="Închide">✕</button><span class="t">${esc(opt.title || 'Cântări în program')}</span><button id="spOk" class="on">Gata</button></div>
@@ -820,7 +823,7 @@ Refren:
     const close = () => { box.remove(); document.body.style.overflow = ''; };
     $('spX').onclick = $('spOk').onclick = close;
     const draw = () => {
-      const q = fold($('spQ').value).trim(), sv = prepSvc(), have = new Set(opt.pick ? [] : (sv?.items || []).filter(x => x.kind === 'song').map(x => x.songId));
+      const q = fold($('spQ').value).trim(), sv = target(), have = new Set(opt.pick ? [] : (sv?.items || []).filter(x => x.kind === 'song').map(x => x.songId));
       const hits = (q ? lib.filter(x => fold(x.title + ' ' + (x.author || '')).includes(q)) : lib).slice(0, 80);
       // 🎹 the key: it starts at the song's own key; pick another before ＋ (the chords are moved when it is shown)
       const keyPick = x => { const k = x.key || '', minor = /m$/.test(k), list = KEYS.filter(y => y.endsWith('m') === minor), cur = keyWant.get(x.local_id) || k;
@@ -833,7 +836,7 @@ Refren:
     $('spQ').oninput = draw; draw(); setTimeout(() => $('spQ').focus(), 50);
     // 🎤 "Mii de laude în G, apoi Psalmul 8 în re…": every song found goes in, in that order, in the key said (or its own)
     const say = async () => {
-      const text = $('spV').value.trim(), sv = prepSvc(); if (!text || !sv) return;
+      const text = $('spV').value.trim(), sv = target(); if (!text || !sv) return;
       const r = spokenSongs(text, lib.map(x => x.title)), add = r.picks.map(p => { const x = lib[p.index]; return { kind: 'song', title: x.title, songId: x.local_id, key: p.key || x.key || '', minutes: 5 }; });
       $('spMsg').hidden = false;
       if (!add.length) { $('spMsg').textContent = 'N-am recunoscut nicio cântare. Spune titlurile cum sunt în bibliotecă, despărțite prin „apoi”.'; return; }
@@ -845,7 +848,7 @@ Refren:
     };
     // 📷 a photo / screenshot / PDF of the list: read on the phone (the PDF's text, or the letters in the picture), then matched
     if ($('spFile')) $('spFile').onchange = async () => {
-      const f = $('spFile').files[0], sv = prepSvc(); $('spFile').value = ''; if (!f || !sv) return;
+      const f = $('spFile').files[0], sv = target(); $('spFile').value = ''; if (!f || !sv) return;
       const msg = t => { $('spMsg').hidden = false; $('spMsg').textContent = t; };
       try {
         const text = await readList(f, msg);
@@ -861,7 +864,7 @@ Refren:
     if ($('spV')) { $('spGo').onclick = say; $('spV').onkeydown = e => { if (e.key === 'Enter') say(); }; $('spMic').onclick = () => voice($('spV'), $('spMic'), say); }
     $('spL').onclick = async e => {
       const b = e.target.closest('[data-add]'); if (!b || b.disabled) return;
-      const song = lib.find(x => x.local_id === b.dataset.add), sv = prepSvc(); if (!song) return;
+      const song = lib.find(x => x.local_id === b.dataset.add), sv = target(); if (!song) return;
       if (opt.pick) { b.disabled = true; b.textContent = '…'; if (await opt.pick(song, keyWant.get(song.local_id) || song.key || '')) close(); else { b.disabled = false; b.textContent = '＋'; } return; }
       if (!sv) return;
       if (b.closest('.sp').classList.contains('in') && !confirm(`„${song.title}” e deja în program. O mai pun o dată?`)) return;
@@ -1130,6 +1133,8 @@ Refren:
   let G = { doc: null, version: 0, people: [], me: null, deps: [], open: new Set(), edit: new Set() };
   const cur = () => churches.find(c => c.church_id === $('gChurch').value) || churches[0];
   const canPlan = () => ['leader', 'coordinator'].includes(cur()?.role);
+  // ✍ who writes the program (songs, order, keys, structure) in Planific: coordinators and the worship leaders
+  const canProgram = () => { const c = cur(); return c?.role === 'coordinator' || (c?.role === 'leader' && (!(c.leads || []).length || c.leads.some(d => /închinare|inchinare|worship|laud/i.test(d)))); };
   const empty = () => ({ services: [], departments: [], volunteers: [] });
   const day = iso => new Date(iso);
   const fmtTime = iso => day(iso).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
@@ -1319,13 +1324,15 @@ Refren:
     const meta = [fmtTime(s.date), mins ? mins + ' min' : '', songs ? songs + (songs === 1 ? ' cântare' : ' cântări') : ''].filter(Boolean).join(' · ');
     let at = d.getHours() * 60 + d.getMinutes();     // ⏱ the run sheet with the clock: when each moment starts
     const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const pe = canProgram() && !isOver(s);                 // the program is written here, without "Editează"
     const prog = items.map((it, i) => { const t0 = clock(at); at += it.minutes || 0; return `<div class="it${it.kind === 'song' ? ' song' : ''}${mins ? ' timed' : ''}"><span class="n">${mins ? `<span class="t0">${t0}</span>` : i + 1}</span>
       <div class="x"><b${it.kind === 'song' ? ` data-song="${esc(it.songId || '')}" data-title="${esc(it.title)}" data-i="${i}" data-s="${s.id}"` : ''}>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}
         <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}</small></div>
-      ${edit ? `<span class="ed" data-s="${s.id}"><button data-rm="${i}" data-s="${s.id}" title="Scoate">✕</button></span>` : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
+      ${pe ? `<span class="ed" data-s="${s.id}"><span class="m">${it.minutes ? it.minutes + ' min' : ''}</span><button data-rm="${i}" data-s="${s.id}" title="Scoate">✕</button></span>` : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       || '<p class="mute" style="margin:6px 0;font-size:14px">Programul nu e scris încă.</p>';
-    const add = edit ? `<div class="addit"><select id="k_${s.id}" aria-label="Ce fel">${Object.entries(KNAME).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
-      <input id="t_${s.id}" list="songTitles" placeholder="Titlul"><button data-additem="${s.id}">Adaugă</button></div>` : '';
+    const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge o cântare pentru ton și structură</p>
+      <button class="acc bigadd" data-songs="${s.id}">＋ Cântări în program</button><div class="addit"><select id="k_${s.id}" aria-label="Ce fel">${Object.entries(KNAME).filter(([k]) => k !== 'song').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+      <input id="t_${s.id}" placeholder="Alt moment: Predica, Anunțuri, Ioan 3:16…"><button data-additem="${s.id}">Adaugă</button></div>` : '';
     const team = doc.departments.map(dep => {
       const slots = dep.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ p, k: `${p.id}#${i}`, last: i === needFor(s, p) - 1 })));
       const n = slots.filter(x => asg[x.k]).length; if (!edit && !n && !(lead && slots.length)) return '';
@@ -1439,12 +1446,14 @@ Refren:
   $('gList').addEventListener('click', async e => {
     const b = e.target.closest('button,[data-song]'); if (!b) return;
     const s = G.doc.services.find(x => [b.dataset.s, b.dataset.additem, b.dataset.rename, b.dataset.del].includes(x.id));
+    if (b.dataset.songs) return songSheet({ svc: b.dataset.songs });
     if (b.dataset.song !== undefined) return openSong(b.dataset.song, b.dataset.title, null, b.dataset.s ? { svc: b.dataset.s, i: +b.dataset.i } : null);
     if (b.dataset.edit) { G.edit.has(b.dataset.edit) ? G.edit.delete(b.dataset.edit) : G.edit.add(b.dataset.edit); G.open.add(b.dataset.edit); return drawProgram(); }
     if (b.dataset.mv && s) { const it = s.items.slice(), i = +b.dataset.i, j = i + +b.dataset.mv; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; return change({ op: 'setItems', id: s.id, items: it }); }
     if (b.dataset.rm && s) { const it = s.items.slice(); it.splice(+b.dataset.rm, 1); return change({ op: 'setItems', id: s.id, items: it }); }
     if (b.dataset.additem && s) {
-      const kind = $('k_' + s.id).value, title = $('t_' + s.id).value.trim(); if (!title && kind === 'song') return $('t_' + s.id).focus();
+      let kind = $('k_' + s.id).value; const title = $('t_' + s.id).value.trim(); if (!title && kind === 'song') return $('t_' + s.id).focus();
+      if (kind === 'bible' || parseRef(title)) { const ref = parseRef(title); if (ref) return change({ op: 'setItems', id: s.id, items: [...s.items, { kind: 'bible', title: formatRef(ref), ref, versions: ['vdc'] }] }); }
       const song = kind === 'song' ? lib.find(x => x.title.toLowerCase() === title.toLowerCase()) : null;
       return change({ op: 'setItems', id: s.id, items: [...s.items, { kind, title: title || KNAME[kind], ...(song ? { songId: song.local_id, key: song.key || '' } : {}) }] });
     }
