@@ -14,6 +14,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   departamentul în care poate sluji (postul îl alege liderul de departament) sau „Nu pot” (`reverb_plan_offer`, `v.offer`, `offerFrom/To`). La început de lună cardul
   pulsează. Liderii îl văd primul în listă cu „✓ s-a oferit”; ✦ Completează echipa îi ia întâi pe ei și nu-i pune pe cei care au zis
   că nu pot (`offerFor` în src/plan.js, cu test).
+- **Toate departamentele în „Când pot sluji”** (29.11). Înainte: doar departamentele în care omul era trecut. Acum: toate ale bisericii, ale lui primele.
 - **Mai multe departamente și programe în aceeași duminică.** În „Când pot sluji” omul poate bifa mai multe departamente pe rând, iar
   fiecare program are rândul lui (10:00 și 18:00 separat; cheia `s:<id>`, ziua rămâne pentru duminicile fără program).
 - **🔋 Fără nicio duminică liberă (lideri).** Nou: cine e pe program în toate duminicile unei luni (luna aceasta sau următoarea)
