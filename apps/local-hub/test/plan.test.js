@@ -85,3 +85,12 @@ test('🗓 one Sunday, two programs: the answer for each program counts; 🔋 wh
     plan.services.push({ id: 's' + i, date: d + 'T10:00:00', title: 'Duminică', items: [], assignments: { 'p#0': { volunteer: 'x', status: 'confirmed' }, ...(i % 2 ? { 'q#0': { volunteer: 'y', status: 'pending' } } : {}) } });
   assert.deepEqual(noBreak(plan, '2030-01').map(x => x.name), ['Andrei']);
 });
+
+test('↩ a deleted program comes back with „Anulează”, as it was', () => {
+  const plan = defaultPlan();
+  applyPlanOp(plan, { op: 'addService', date: '2030-01-06T08:00:00Z', title: 'Duminică' });
+  const s = structuredClone(plan.services[0]); s.items = [{ kind: 'song', title: 'Aleluia' }];
+  applyPlanOp(plan, { op: 'deleteService', id: s.id }); assert.equal(plan.services.length, 0);
+  assert.equal(applyPlanOp(plan, { op: 'restoreService', service: s }), null);
+  assert.equal(plan.services[0].id, s.id); assert.equal(plan.services[0].items[0].title, 'Aleluia');
+});

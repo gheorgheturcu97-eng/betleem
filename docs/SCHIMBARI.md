@@ -1,6 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · Ștergerea unui program cu „Anulează” (Reverb online)
+- Înainte: Editează → Șterge ștergea programul definitiv. Acum: după ștergere apare jos „Am șters … · Anulează” (10 secunde) și
+  programul revine exact cum era (op `restoreService` în src/plan.js, cu test).
+
 ## 2026-11-29 · Rol diferit în fiecare biserică (Reverb online, Oameni)
 - **Rolul pe rând.** Înainte: rolul se schimba din ✎. Acum: la fiecare om e un buton cu rolul (Membru / Lider / Coordonator) pentru
   biserica aleasă sus; în cealaltă biserică omul își păstrează rolul de acolo. Propriul rol nu se poate schimba (ca să nu-ți iei accesul).
