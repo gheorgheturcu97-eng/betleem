@@ -177,6 +177,12 @@ export function applyPlanOp(plan, op) {
       break;
     }
     // 👁 someone who only looks (Reverb online): sees the program, answers his own place; no Proiectez / MD & Track, no editing
+    case 'teamSong': {                       // 🎸 „open this song with chords”: everyone sees it in MD & Track (the newest one only)
+      const s = plan.services.find(x => x.id === op.id), it = s?.items?.find(x => x.id === op.item);
+      if (!it || it.kind !== 'song') return 'Nu găsesc cântarea în program';
+      plan.shout = { svc: s.id, item: it.id, songId: str(it.songId, 40), title: str(it.title), key: str(it.key, 8), by: str(op.by, 60), at: str(op.at, 30) || new Date().toISOString() };
+      break;
+    }
     case 'setViewOnly': {
       const u = str(op.user, 40); if (!u) return 'Lipsește omul';
       const set = new Set(plan.viewOnly || []); op.on ? set.add(u) : set.delete(u);

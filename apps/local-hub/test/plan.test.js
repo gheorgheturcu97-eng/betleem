@@ -116,3 +116,11 @@ test('parseNews turns a pasted list into announcements with details, dates and i
   applyPlanOp(plan, { op: 'setItems', id: plan.services[0].id, items: [{ kind: 'announcement', title: 'Anunțuri', news: '• Botez' }, { kind: 'song', title: 'A', news: 'x' }] });
   assert.equal(plan.services[0].items[0].news, '• Botez'); assert.equal(plan.services[0].items[1].news, undefined);
 });
+
+test('teamSong keeps the newest song sent to the team', () => {
+  const plan = defaultPlan(); applyPlanOp(plan, { op: 'addService', date: '2026-12-06T08:00:00.000Z', title: 'S' });
+  const sv = plan.services[0]; applyPlanOp(plan, { op: 'setItems', id: sv.id, items: [{ id: 'a', kind: 'song', songId: 'x1', title: 'Aleluia', key: 'G' }, { id: 'b', kind: 'prayer', title: 'R' }] });
+  assert.equal(applyPlanOp(plan, { op: 'teamSong', id: sv.id, item: 'b' }), 'Nu găsesc cântarea în program');
+  assert.equal(applyPlanOp(plan, { op: 'teamSong', id: sv.id, item: 'a', by: 'Ghiță', at: '2026-12-06T08:01:00.000Z' }), null);
+  assert.deepEqual(plan.shout, { svc: sv.id, item: 'a', songId: 'x1', title: 'Aleluia', key: 'G', by: 'Ghiță', at: '2026-12-06T08:01:00.000Z' });
+});

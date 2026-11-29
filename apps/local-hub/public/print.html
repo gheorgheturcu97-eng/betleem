@@ -28,6 +28,15 @@
   .chart{break-before:page;padding-top:4mm} .chart h3{margin:0 0 2px;font-size:20px} .chart .meta{color:var(--mute);margin-bottom:10px}
   .chart .lab{color:var(--acc);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 2px}
   .chart .line{display:flex;flex-wrap:wrap;font-size:14px} .chart .seg{display:inline-flex;flex-direction:column;white-space:pre} .chart .seg b{color:#b37400;font-size:12px;min-height:1em} .chart .seg i{font-style:normal}
+  /* 🎼 one song */
+  .sheet .sh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start} .sheet .sh small{color:#4d5bd6;font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:11px}
+  .sheet h1{margin:4px 0 2px;font-size:30px;line-height:1.1} .sheet .sh p{margin:0;color:var(--mute)}
+  .sheet .pills{display:flex;gap:6px;flex-shrink:0} .sheet .pills span{padding:5px 12px;border-radius:999px;background:#eef0f6;font-weight:700;font-size:13px} .sheet .pills .k{background:#ffedd5;color:#9a3412}
+  .sheet .map{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)} .sheet .map span{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,#fff)}
+  .sheet .secs{columns:2;column-gap:12mm} .sheet section{display:grid;grid-template-columns:34px 1fr;break-inside:avoid;margin-bottom:12px}
+  .sheet section .ab{color:var(--c);font-size:12px;padding-top:15px} .sheet section>div{border-left:2px solid color-mix(in srgb,var(--c) 40%,#fff);padding-left:10px}
+  .sheet .line{display:flex;flex-wrap:wrap;font-size:15px;line-height:1.25} .sheet .seg{display:inline-flex;flex-direction:column;white-space:pre} .sheet .seg b{color:#c2410c;font-size:12.5px;min-height:1.1em} .sheet .seg i{font-style:normal}
+  .sheet .rep{color:var(--mute);font-style:italic}
   .foot{margin-top:18px;color:var(--mute);font-size:11px;text-align:center}
   /* the QR poster for the office */
   .poster{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
@@ -46,7 +55,7 @@
 <div class="page" id="page"><p>Se pregătește…</p></div>
 <script type="module">
   import { esc } from '/client.js';
-  import { chordLineToHtml, toSlides, arrange, parseSong, transpose, originalKey, keyDistance, prefersFlats } from '/core/song.js';
+  import { chordLineToHtml, toSlides, arrange, parseSong, transpose, originalKey, keyDistance, prefersFlats, sectionColor, stripChords } from '/core/song.js';
   const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
   const pin = (() => { try { return localStorage.getItem('bnc-pin') || ''; } catch { return ''; } })();
   const KIND = { song: 'Cântare', sermon: 'Predică', prayer: 'Rugăciune', reading: 'Citire', announcement: 'Anunțuri', other: '', media: 'Prezentare', bible: 'Biblia' };
@@ -56,7 +65,27 @@
   const info = await fetch('/api/next').then(r => r.json()).catch(() => ({}));
   const logo = info.logo ? `<img src="${esc(info.logo)}" alt="">` : '';
 
-  if (q.get('qr')) {                               // ▦ the poster with a QR for the pastor's office: always the next program
+  if (q.get('song')) {                             // 🎼 one song as a chart: in the program's key and order (from Proiectez → 📄 PDF)
+    $('opts').hidden = true; $('back').onclick = () => close();
+    const song = await fetch('/api/songs/' + encodeURIComponent(q.get('song'))).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!song) $('page').innerHTML = '<p>Nu găsesc cântarea.</p>';
+    else {
+      let arr = null; try { arr = JSON.parse(q.get('arr') || 'null'); } catch {}
+      const key = q.get('key') || '', orig = originalKey(song.key, song.body), steps = key && orig ? keyDistance(orig, key) : 0;
+      const secs = arrange(parseSong(transpose(song.body, steps, prefersFlats(key || orig || 'C'))), arr?.length ? arr : song.arrangement);
+      const ab = l => { const m = String(l || '').match(/^(strofa|verse|refren|chorus|pre-?refren|pre-?chorus|bridge|punte|intro|outro|final|tag)\s*(\d*)/i); if (!m) return String(l || '').slice(0, 3);
+        const k = m[1].toLowerCase(); return (/strofa|verse/.test(k) ? 'V' : /pre/.test(k) ? 'PC' : /refren|chorus/.test(k) ? 'C' : /bridge|punte/.test(k) ? 'B' : /intro/.test(k) ? 'In' : /outro|final/.test(k) ? 'Out' : 'Tag') + m[2]; };
+      const seen = new Set();
+      document.title = `${song.title}${key || orig ? ' · ' + (key || orig) : ''}`;
+      $('page').innerHTML = `<div class="sheet"><header class="sh"><div><small>${esc(info.church || '')}</small><h1>${esc(song.title)}</h1>${song.author ? `<p>${esc(song.author)}</p>` : ''}</div>
+        <div class="pills">${key || orig ? `<span class="k">Ton ${esc(key || orig)}</span>` : ''}${song.bpm ? `<span>${Math.round(song.bpm)} BPM</span>` : ''}</div></header>
+        <div class="map">${secs.map(sc => `<span style="--c:${sectionColor(sc.label || '')}">${esc(ab(sc.label))}</span>`).join('')}</div>
+        <div class="secs">${secs.map(sc => { const k = (sc.label || '').toLowerCase(), again = sc.label && seen.has(k); seen.add(k);
+          const first = stripChords(sc.lines.find(l => stripChords(l).trim()) || '');
+          return `<section style="--c:${sectionColor(sc.label || '')}"><b class="ab">${esc(ab(sc.label))}</b><div>${again ? `<div class="rep">↺ ${esc(first)}…</div>` : sc.lines.filter(l => l.trim()).map(l => `<div class="line">${chordLineToHtml(l, esc)}</div>`).join('')}</div></section>`; }).join('')}</div>
+        <div class="foot">${esc(song.title)}${key ? ' · ' + esc(key) : ''} · Reverb</div></div>`;
+    }
+  } else if (q.get('qr')) {                               // ▦ the poster with a QR for the pastor's office: always the next program
     $('opts').hidden = true;
     let base = location.origin;
     try { const t = await fetch('/api/this').then(r => r.ok ? r.json() : null); base = t?.publicUrl || t?.urls?.[0] || base; } catch {}

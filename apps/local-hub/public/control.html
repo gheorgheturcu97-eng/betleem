@@ -1102,7 +1102,7 @@
             <div class="lineup" id="structBox">
               <div class="line"><small title="Secțiunile cântării, câte o dată (ca Groups în ProPresenter): clic sau trage în ordinea de dedesubt">Secțiuni</small><div class="arr groups" id="arrGroups"></div></div>
               <div class="line"><select id="arrPick" title="Aranjamentul: ordinea secțiunilor, salvată pe cântare cu un nume (ca în ProPresenter)"></select><div class="arr" id="arrChips" title="Ordinea secțiunilor în acest program: trage ca s-o schimbi; ✕ scoate o secțiune. Etichetele le pui din ✎ pe slide."></div>
-                <select id="arrAdd" title="Mai pune o secțiune"><option value="">＋</option></select><button id="arrBi" class="mini" hidden title="Arată engleza sub versurile în română, pe ecranul din sală (doar la această cântare din program)">🌐 Bilingv</button><button id="arrReset" class="icon" title="Ordinea din cântare">↺</button></div>
+                <select id="arrAdd" title="Mai pune o secțiune"><option value="">＋</option></select><button id="arrBi" class="mini" hidden title="Arată engleza sub versurile în română, pe ecranul din sală (doar la această cântare din program)">🌐 Bilingv</button><button id="arrReset" class="icon" title="Ordinea din cântare">↺</button><button id="arrPdf" class="mini" title="Cântarea ca PDF cu acorduri, în tonul și ordinea din program">📄 PDF</button></div>
             </div>
           </div>
           <div class="mediabar" id="mediaBar" hidden>
@@ -4498,6 +4498,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     }
   };
   $('arrAdd').onchange = e => { if (e.target.value && arr) setOrder([...arr.tokens, e.target.value]); e.target.value = ''; };
+  $('arrPdf').onclick = () => { const it = S.setlist[sel]; if (!it?.songId) return;
+    window.open('/print.html?song=' + encodeURIComponent(it.songId) + (it.key ? '&key=' + encodeURIComponent(it.key) : '') + (it.arrangement?.length ? '&arr=' + encodeURIComponent(JSON.stringify(it.arrangement)) : ''), '_blank'); };
   $('arrReset').onclick = () => { send({ type: 'arrangement', item: sel, value: null, maxLines: +$('maxLines').value }); toast('Ordinea din cântare'); };
   const applyLines = () => { if (S.setlist[sel]) send({ type: 'arrangement', item: sel, value: S.setlist[sel].arrangement || null, maxLines: +$('maxLines').value }); };
   $('maxLines').onchange = applyLines;

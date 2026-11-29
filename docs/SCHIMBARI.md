@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · 🎼 PDF pentru o cântare + 🎸 Trimite echipei (Reverb online publicat; hub nepublicat)
+- Nou pe telefon: la o cântare (Proiectez / MD & Track → structura, sau cântarea deschisă) sunt **📄 PDF cu acorduri** (foaie A4
+  frumoasă: titlu, ton, BPM, harta V1 C V2…, acordurile deasupra silabelor, în tonul și ordinea din program) și, pentru liderii
+  de închinare / coordonatori, **🎸 Trimite echipei**: cântarea apare sus în **MD & Track** la toți, cu „Deschide cu acorduri”,
+  și un punct portocaliu pe filă până o văd. (Fără notificare pe ecranul blocat până nu pornim notificările în Supabase.)
+  Logica: op `teamSong` în src/plan.js (testat), `songPdf` în apps/web/index.html.
+- Nou în hub: Proiectez → rândul structurii → **📄 PDF** deschide foaia cântării (print.html?song=…) de salvat ca PDF.
+
 ## 2026-11-29 · 📣 Folderul „Anunțuri” în bibliotecă (hub, nepublicat încă)
 - Nou: în Proiectez → Cântări, lângă folderele bibliotecii (Bilingv…), e folderul **📣 Anunțuri**. Acolo găsești anunțurile
   fiecărui program (textul și prezentarea lor), cele mai noi sus, cu căutare. Un clic le pune în program după momentul ales.
