@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · 📄 Programul ca PDF, de trimis pe WhatsApp (Reverb online)
+- Nou: la fiecare program din Planific, „📄 PDF” (oricine îl vede) face o foaie A4 cu biserica, data, ora, durata, desfășurătorul
+  (ora fiecărui moment, durata, tonul și structura cântărilor: V1 · C · V2…) și echipa pe departamente ((?) = n-a confirmat încă);
+  se deschide meniul de trimitere al telefonului (WhatsApp…), altfel se descarcă. Desenat pe telefon (`programPdf`, fără bibliotecă).
+
 ## 2026-11-29 · Ștergerea unui program cu „Anulează” (Reverb online)
 - **↔ Trage programul (lideri).** Nou: în lista din Planific, tras spre dreapta = „🗑 Șterge”, spre stânga = „🗄 Arhivează” (din
   arhivă: „↩ Scoate din arhivă”); întreabă mereu și are „Anulează”. Arhivat = `s.archived` (op `archiveService`).
