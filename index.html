@@ -277,7 +277,7 @@
   .chart{flex:1;min-height:0;overflow:auto;padding:var(--sp-4) var(--sp-4) var(--sp-6);font:16px/1.15 var(--mono);--chord:#ffb547}
   /* 🎼 the song view (#sChart): header, a column with the section names, chords in blue above the syllables, the map below */
   #sChart{font:19px/1.2 var(--font);--chord:#4da3ff;padding:var(--sp-4) max(16px,env(safe-area-inset-left)) var(--sp-6)}
-  #sChart .shead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;height:auto;margin:0 0 1.2em;padding-bottom:.9em;border-bottom:1px solid var(--line)}
+  #sChart .shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;height:auto;margin:0 0 1.2em;padding-bottom:.9em;border-bottom:1px solid var(--line)}
   #sChart .shead h2{margin:0;font-size:1.35em;font-weight:600;line-height:1.15} #sChart .shead small{display:block;color:var(--text-2);font-size:.75em;margin-top:.2em}
   #sChart .meta{display:flex;flex-direction:column;align-items:flex-end;gap:.15em;color:var(--chord);font-size:.8em;white-space:nowrap}
   #sChart .sec{display:grid;grid-template-columns:5.2em 1fr;gap:0 .8em;margin:0 0 1em;border-radius:8px}
@@ -310,6 +310,10 @@
   .it.tap{cursor:pointer;border-radius:var(--r-s);transition:background .12s} .it.tap:hover{background:var(--fill)}
   .it .go{color:var(--text-3);width:14px;height:14px}
   .it .x small .bgn{color:var(--text-2)}
+  .sacts{flex-basis:100%;display:flex;gap:8px;margin-top:10px} .sacts button{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--fill);color:var(--text)}
+  .shout{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid rgba(255,159,10,.45);background:rgba(255,159,10,.10)}
+  .shout .ic{font-size:28px} .shout b{display:block;font-size:16px} .shout small{color:var(--text-2)} .shout .x{background:none;border:0;color:var(--text-3);font-size:18px;padding:6px;cursor:pointer}
+  .shout .go{grid-column:1/-1} [data-tab="vMd"].dot::after{content:"";position:absolute;top:8px;right:14px;width:9px;height:9px;border-radius:50%;background:#ff9f0a} #tabs button{position:relative}
   .news{margin-top:8px} .news>summary{cursor:pointer;color:var(--text-2);font-size:13px;list-style:none;padding:2px 0} .news>summary::-webkit-details-marker{display:none}
   .nw{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start;padding:9px 10px;margin-top:6px;border-radius:12px;background:var(--fill)}
   .nw .ni{font-size:19px;line-height:1.2;text-align:center} .nw b{font-weight:600;font-size:14.5px;line-height:1.3}
@@ -429,6 +433,7 @@
     </div>
     <div id="vMd" hidden>
       <div class="sect"><h2>MD &amp; Track</h2></div>
+      <div id="mdShout" class="card shout" hidden></div>
       <div class="card zone"><p>Pupitrul cu acorduri, track-urile, click-ul și pad-ul, din aplicația de la biserică.</p>
         <a id="goMd" class="btn acc big">Deschide MD &amp; Track</a></div>
       <p class="mute hubhint" style="margin:0 0 4px"></p>
@@ -774,6 +779,7 @@ Refren:
       it.background ? `<span class="bgn">${esc(bgName(it.background))}</span>` : ''].filter(Boolean).map(x => (x.startsWith('<') ? x : esc(x))).join(' · ');
   }
   function drawToday() {
+    drawShout();
     const list = upcoming().slice(0, 10), s = prepSvc(), lead = canPlan(), md = canMd();
     G.prep = s?.id || null;
     const pick = list.length > 1 ? list.map(x => { const d = day(x.date);
@@ -988,7 +994,8 @@ Refren:
         <div class="fl"><span>Structura la acest program <small class="mute">(trage blocurile ca să schimbi ordinea · ✕ scoate)</small></span><div class="arr" id="iArr"></div>
         <div class="voice"><input id="iV" placeholder="🎤 Spune: strofa 1, refren, strofa 2, refren de două ori, bridge" autocomplete="off" enterkeyhint="go"><button id="iMic" title="Vorbește">🎤</button><button id="iGo" class="acc">Aplică</button></div><p class="vmsg" id="iMsg" hidden></p>
         <span style="margin-top:12px">Grupurile cântării <small class="mute">(atinge ca să-l pui la sfârșit)</small></span><div class="secs" id="iSecs"></div>
-        <div class="row" style="margin-top:10px"><button id="iArrReset" class="ghost" style="flex:0 0 auto">↺ Ca în cântare</button><span class="mute" id="iArrNote" style="font-size:12.5px;align-self:center"></span></div></div>`
+        <div class="row" style="margin-top:10px"><button id="iArrReset" class="ghost" style="flex:0 0 auto">↺ Ca în cântare</button><span class="mute" id="iArrNote" style="font-size:12.5px;align-self:center"></span></div>
+        <div class="row" style="margin-top:10px;gap:8px"><button id="iPdf" class="ghost" style="flex:1">📄 PDF cu acorduri</button>${lead ? '<button id="iTeam" class="ghost" style="flex:1">🎸 Trimite echipei</button>' : ''}</div></div>`
         : '<p class="mute">Cântarea nu e în biblioteca online, așa că tonul și ordinea se aleg la biserică.</p>');
     }
     if (lead && it.kind === 'announcement') f.push(`<label class="fl"><span>Anunțurile <small class="mute">(câte unul pe rând, cu • sau fără · detaliile dedesubt cu -)</small></span><textarea id="iNews" rows="8" maxlength="4000" placeholder="• Lanțul de rugăciune (miercuri, joi, vineri)\n• Evenimentele din decembrie\n  - Crăciunul tinerilor, 11 dec. ora 17:30\n• Ești pentru prima dată? Cadou la final">${esc(it.news || '')}</textarea></label><div class="newsprev" id="iNewsPrev">${newsHtml(it.news || '')}</div>`);
@@ -999,6 +1006,10 @@ Refren:
         `<button data-bg="${bgFile(n)}" class="${it.background === bgFile(n) ? 'on' : ''}" style="background-image:url(bg/${n}.jpg)" title="${esc(bgName(bgFile(n)))}"><span>${esc(bgName(bgFile(n)))}</span></button>`).join('')}</div>
         ${it.background && !BG.some(n => bgFile(n) === it.background) ? '<p class="mute" style="font-size:12.5px;margin:6px 0 0">Acum: un fundal ales la biserică. Alege altul doar dacă vrei să-l schimbi.</p>' : ''}</div>`);
     $('iForm').innerHTML = f.join('');
+    if ($('iPdf')) $('iPdf').onclick = async () => { const b = $('iPdf'); b.disabled = true; b.textContent = '…';
+      try { const key = $('iKey')?.value || it.key || I.orig; await shareBlob(await songPdf(I.song, key, I.arr?.length ? I.arr : null), `${I.song.title}${key ? ' ' + key : ''}.pdf`, I.song.title); }
+      catch (e) { alert('Nu am putut face PDF-ul: ' + (e.message || e)); } b.disabled = false; b.textContent = '📄 PDF cu acorduri'; };
+    if ($('iTeam')) $('iTeam').onclick = () => sendTeam(s, it);
     if ($('iNews')) $('iNews').oninput = () => { $('iNewsPrev').innerHTML = newsHtml($('iNews').value); };
     $('vItem').hidden = false; document.body.style.overflow = 'hidden';
     drawArr(); itemPrev();
@@ -1665,7 +1676,10 @@ Refren:
     pages.forEach((c, n) => { const x = c.getContext('2d'); x.font = `500 20px ${FONT}`; x.fillStyle = '#aeaeb2';
       x.fillText(`${church} · ${s.title}`, M, H - 50); const r = pages.length > 1 ? `pagina ${n + 1} din ${pages.length} · Reverb` : 'Reverb'; x.fillText(r, W - M - x.measureText(r).width, H - 50);
       x.fillStyle = '#e5e5ea'; x.fillRect(M, H - 84, W - 2 * M, 2); });
-    // a minimal PDF: one JPEG per A4 page
+    return pdfOf(pages, W, H);
+  }
+  // a minimal PDF: one JPEG per A4 page (the program, a song)
+  async function pdfOf(pages, W, H) {
     const jpgs = await Promise.all(pages.map(c => new Promise(ok => c.toBlob(b => b.arrayBuffer().then(x => ok(new Uint8Array(x))), 'image/jpeg', 0.92))));
     const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
     const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
@@ -1683,12 +1697,77 @@ Refren:
     return new Blob(parts, { type: 'application/pdf' });
   }
   async function sharePdf(s) {
-    const blob = await programPdf(s), d = new Date(s.date);
-    const name = `${s.title} ${d.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit' }).replace(/\./g, '-')}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+    const d = new Date(s.date);
+    return shareBlob(await programPdf(s), `${s.title} ${d.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit' }).replace(/\./g, '-')}.pdf`, s.title);
+  }
+  async function shareBlob(blob, name, title) {
+    name = name.replace(/[\\/:*?"<>|]+/g, ' ');
     const file = new File([blob], name, { type: 'application/pdf' });
-    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: s.title }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
     snack('PDF-ul e descărcat · îl găsești în Descărcări și îl trimiți pe WhatsApp');
+  }
+  // 🎼 one song as a chart on A4: title, key, tempo, the song's map, then the sections with the chords above the syllables.
+  // It tries one column with big letters, then two columns, smaller; only a very long song goes on a second page.
+  async function songPdf(song, key, arrangement) {
+    const W = 1240, H = 1754, M = 90, FONT = '-apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const orig = originalKey(song.key, song.body), steps = key && orig ? keyDistance(orig, key) : 0;
+    const secs = arrange(parseSong(transpose(song.body || '', steps, prefersFlats(key || orig || 'C'))), arrangement?.length ? arrangement : song.arrangement);
+    const church = cname(cur() || {}) || '';
+    const seen = new Set(), blocks = secs.map((sc, i) => { const k = (sc.label || '#' + i).toLowerCase(), again = !!sc.label && seen.has(k); seen.add(k);
+      return { label: sc.label || '', ab: ABBR(sc.label) || '', again, lines: again ? [] : sc.lines.filter(l => l.trim()), first: stripChords(sc.lines.find(l => stripChords(l).trim()) || '') }; });
+    const segs = l => { const out = []; let ch = ''; for (const p of l.split(/(\[[^\]]*\])/)) { if (/^\[.*\]$/.test(p)) { if (ch) out.push([ch, '']); ch = p.slice(1, -1); } else if (p || ch) { out.push([ch, p]); ch = ''; } } if (ch) out.push([ch, '']); return out; };
+    const make = () => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); return [c, g]; };
+    const font = (g, px, w = 400, col = '#1c1c1e') => { g.font = `${w} ${px}px ${FONT}`; g.fillStyle = col; };
+    // the header, the same on every try
+    const head = g => { let y = M;
+      if (church) { font(g, 22, 700, '#4d5bd6'); g.letterSpacing = '3px'; g.fillText(church.toUpperCase(), M, y + 20); g.letterSpacing = '0px'; y += 40; }
+      font(g, 58, 800); const tl = []; let ln = ''; for (const w of song.title.split(' ')) { const tr = ln ? ln + ' ' + w : w; if (g.measureText(tr).width > W - 2 * M - 260 && ln) { tl.push(ln); ln = w; } else ln = tr; } tl.push(ln);
+      tl.slice(0, 2).forEach((l, k) => g.fillText(k === 1 && tl.length > 2 ? l + '…' : l, M, y + 56 + k * 66)); y += (Math.min(2, tl.length) - 1) * 66;
+      const py = y - (Math.min(2, tl.length) - 1) * 66; let rx = W - M; for (const x of [song.bpm ? `${Math.round(song.bpm)} BPM` : '', key || orig ? `Ton ${key || orig}` : ''].filter(Boolean)) {
+        font(g, 26, 750); const w = g.measureText(x).width + 32; rx -= w; g.beginPath(); g.roundRect(rx, py + 14, w, 46, 23); g.fillStyle = x.startsWith('Ton') ? '#ffedd5' : '#eef0f6'; g.fill();
+        font(g, 26, 750, x.startsWith('Ton') ? '#9a3412' : '#3a3a3c'); g.fillText(x, rx + 16, py + 46); rx -= 12; }
+      y += 76; if (song.author) { font(g, 24, 500, '#8e8e93'); g.fillText(song.author, M, y + 24); y += 40; }
+      let mx = M; y += 10; for (const b of blocks) { font(g, 21, 750); const w = g.measureText(b.ab).width + 22;
+        if (mx + w > W - M) { mx = M; y += 42; } g.beginPath(); g.roundRect(mx, y, w, 34, 9); g.fillStyle = sectionColor(b.label); g.globalAlpha = .16; g.fill(); g.globalAlpha = 1;
+        font(g, 21, 750, sectionColor(b.label)); g.fillText(b.ab, mx + 11, y + 24); mx += w + 8; }
+      y += 56; g.fillStyle = '#e5e5ea'; g.fillRect(M, y, W - 2 * M, 2); return y + 30; };
+    // lay out the sections for a letter size and a number of columns; returns the pages, or null if it is not allowed to break
+    const layout = (px, cols, allowPages) => {
+      const pages = []; let [c, g] = make(); pages.push(c); let top = head(g), col = 0, y = top;
+      const gap = 50, LW = 74, cw = (W - 2 * M - gap * (cols - 1)) / cols, cx = () => M + col * (cw + gap);
+      const chordH = Math.round(px * .8), lineH = px * 1.25;
+      const hOf = b => b.again ? lineH + 20 : b.lines.reduce((t, l) => t + (/\[/.test(l) && stripChords(l).trim() ? chordH + lineH : /\[/.test(l) ? chordH + 8 : lineH), 0) + 26;
+      for (const b of blocks) {
+        const h = hOf(b);
+        if (y + h > H - M - 40) { if (col + 1 < cols) { col++; y = top; } else if (allowPages) { [c, g] = make(); pages.push(c); top = M; col = 0; y = top; } else return null; }
+        const x0 = cx(), tx = x0 + LW;
+        font(g, Math.round(px * .62), 800, sectionColor(b.label)); g.fillText(b.ab, x0, y + px * .95 + (b.lines[0] && /\[/.test(b.lines[0]) ? chordH : 0));
+        g.fillStyle = sectionColor(b.label); g.globalAlpha = .35; g.fillRect(x0 + LW - 18, y + 4, 3, h - 30); g.globalAlpha = 1;
+        if (b.again) { font(g, px * .85, 500, '#8e8e93'); let t = '↺ ' + b.first; while (g.measureText(t + '…').width > cw - LW && t.length > 3) t = t.slice(0, -1); g.fillText(t + '…', tx, y + px); y += h; continue; }
+        for (const l of b.lines) {
+          const parts = segs(l), lyr = stripChords(l).trim(), hasCh = /\[/.test(l);
+          if (hasCh && !lyr) { font(g, chordH, 750, '#c2410c'); g.fillText(parts.map(p => p[0]).filter(Boolean).join('    '), tx, y + chordH); y += chordH + 8; continue; }
+          // a line that is too wide gets its own smaller letters
+          let fp = px; const widthAt = f => { let w = 0; for (const [ch, t] of parts) { font(g, f, 500); const tw = g.measureText(t).width; font(g, f * .8, 750); w += Math.max(tw, ch ? g.measureText(ch).width + 12 : 0); } return w; };
+          while (fp > 14 && widthAt(fp) > cw - LW) fp -= 1;
+          let x = tx; const base = y + (hasCh ? chordH : 0) + fp;
+          for (const [ch, t] of parts) { font(g, fp, 500); const tw = g.measureText(t).width; g.fillText(t, x, base);
+            if (ch) { font(g, fp * .8, 750, '#c2410c'); g.fillText(ch, x, base - fp * 1.02); }
+            font(g, fp * .8, 750); x += Math.max(tw, ch ? g.measureText(ch).width + 12 : 0); }
+          y += (hasCh ? chordH : 0) + lineH;
+        }
+        y += 26;
+      }
+      return pages;
+    };
+    let pages = null;
+    for (const px of [42, 38, 34, 31, 28]) if (!pages) pages = layout(px, 1, false);
+    for (const px of [28, 26, 24, 22]) if (!pages) pages = layout(px, 2, false);
+    if (!pages) pages = layout(24, 2, true);
+    pages.forEach((c, n) => { const g = c.getContext('2d'); font(g, 20, 500, '#aeaeb2'); g.fillText(`${song.title}${key ? ' · ' + key : ''}`, M, H - 50);
+      const r = pages.length > 1 ? `pagina ${n + 1} din ${pages.length} · Reverb` : 'Reverb'; g.fillText(r, W - M - g.measureText(r).width, H - 50); g.fillStyle = '#e5e5ea'; g.fillRect(M, H - 84, W - 2 * M, 2); });
+    return pdfOf(pages, W, H);
   }
 
   // a message at the bottom with one button (e.g. „Anulează”), for 10 seconds
@@ -1870,7 +1949,8 @@ Refren:
     const el = $('sChart'); unfit(el); el.classList.toggle('lyr', !withChords);
     const seen = new Set();
     const meta = [want ? `Ton ${esc(want)}` : '', cur_.bpm ? `${Math.round(cur_.bpm)} bpm` : ''].filter(Boolean);
-    el.innerHTML = `<header class="shead" data-fit-keep><div><h2>${esc(cur_.title)}</h2>${cur_.author ? `<small>${esc(cur_.author)}</small>` : ''}</div>${meta.length ? `<div class="meta">${meta.map(x => `<span>${x}</span>`).join('')}</div>` : ''}</header>`
+    el.innerHTML = `<header class="shead" data-fit-keep><div><h2>${esc(cur_.title)}</h2>${cur_.author ? `<small>${esc(cur_.author)}</small>` : ''}</div>${meta.length ? `<div class="meta">${meta.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
+      <div class="sacts"><button id="sPdf" title="Cântarea ca PDF (cu acordurile, în tonul ales)">📄 PDF</button>${ctx_ && canProgram() ? '<button id="sTeam" title="O deschid toți în MD &amp; Track, cu acorduri">🎸 Trimite echipei</button>' : ''}</div></header>`
       + secs.map((sc, i) => { const k = (sc.label || '#' + i).toLowerCase(), again = sc.label && seen.has(k); seen.add(k);
         const first = sc.lines.find(l => stripChords(l).trim()) || '';
         return `<div class="sec${again ? ' again' : ''}" id="sec${i}" data-fit-keep style="--lc:${sectionColor(sc.label || '')}"><div class="sl"><span class="full">${esc(sc.label || '')}</span><span class="ab">${esc(ABBR(sc.label))}</span></div>
@@ -1890,6 +1970,30 @@ Refren:
   $('sMap').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; const t = $('sec' + b.dataset.go); if (!t) return;
     if (whole) { t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); }     // the whole song is on screen: show where
     else $('sChart').scrollTo({ top: t.offsetTop - 8, behavior: 'smooth' }); };
+  $('sChart').addEventListener('click', e => { if (e.target.closest('#sPdf')) sPdf(); else if (e.target.closest('#sTeam')) sTeam(); });
+  const sPdf = async () => { if (!cur_) return; const b = $('sPdf'); b.disabled = true;
+    try { await shareBlob(await songPdf(cur_, want, ctxItem()?.arrangement), `${cur_.title}${want ? ' ' + want : ''}.pdf`, cur_.title); } catch (e) { alert('Nu am putut face PDF-ul: ' + (e.message || e)); } b.disabled = false; };
+  const sTeam = () => { const s = (G.doc?.services || []).find(x => x.id === ctx_?.svc), it = ctxItem(); if (s && it) sendTeam(s, it); };
+  // 🎸 „open this song”: the newest one sent waits at the top of MD & Track for everyone (with a dot on the tab until it is seen)
+  async function sendTeam(s, it) {
+    if (!confirm(`Trimiți echipei „${it.title}”${it.key ? ' (' + it.key + ')' : ''}? O văd toți sus, în MD & Track, și o deschid cu acorduri.`)) return;
+    if (await change({ op: 'teamSong', id: s.id, item: it.id, by: (G.me && pname(G.me)) || cur()?.name || '', at: new Date().toISOString() })) snack(`🎸 „${it.title}” e trimisă echipei`);
+  }
+  function drawShout() {
+    const sh = G.doc?.shout, box = $('mdShout'); if (!box) return;
+    const fresh = sh && Date.now() - new Date(sh.at).getTime() < 24 * 3600e3 && (G.doc.services || []).some(x => x.id === sh.svc);
+    let gone = ''; try { gone = localStorage.getItem('reverb.shout') || ''; } catch {}
+    box.hidden = !fresh || gone === sh.at + ':x';
+    $('tabs').querySelector('[data-tab="vMd"]')?.classList.toggle('dot', !!fresh && !gone.startsWith(sh.at));
+    if (box.hidden) return;
+    const t = new Date(sh.at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+    box.innerHTML = `<span class="ic">🎸</span><div><b>${esc(sh.title)}${sh.key ? ` · ${esc(sh.key)}` : ''}</b><small>${sh.by ? esc(sh.by) + ' a trimis-o echipei' : 'Trimisă echipei'} · ${t}</small></div><button class="x" title="Ascunde">✕</button>
+      <button class="go acc big">Deschide cu acorduri</button>`;
+    const mark = v => { try { localStorage.setItem('reverb.shout', sh.at + v); } catch {} };
+    box.querySelector('.x').onclick = () => { mark(':x'); drawShout(); };
+    box.querySelector('.go').onclick = () => { mark(''); const svc = G.doc.services.find(x => x.id === sh.svc), i = svc?.items.findIndex(x => x.id === sh.item);
+      withChords = true; $('sChords').classList.add('on'); openSong(sh.songId, sh.title, null, i >= 0 ? { svc: sh.svc, i } : null); drawShout(); };
+  }
   $('sArr').onclick = () => { const s = (G.doc?.services || []).find(x => x.id === ctx_?.svc); if (s) openItem(s, ctx_.i); };
   const closeSong = () => { $('vSong').hidden = true; document.body.style.overflow = ''; cur_ = null; };
   $('sBack').onclick = () => history.back();
