@@ -1159,6 +1159,7 @@
         <div id="chordsBox" class="chords-box" hidden><div class="bar"><i id="chordsBar"></i></div><span id="chordsText"></span><button id="bChordsStop" class="ghost">Oprește</button></div>
         <div class="libbar"><button id="bNew2" class="acc">＋ Cântare nouă</button><span class="grow"></span>
           <button id="bChordsAll" class="icon" title="Acorduri pentru toată biblioteca: caută pe net cântările fără acorduri și pune acordurile pe fiecare strofă, refren și bridge">♪</button>
+          <button id="bTidy" class="icon" title="✨ Pregătește toată biblioteca: literă mare la începutul fiecărui rând, 2 rânduri pe slide la toate cântările, apoi acordurile pe toată piesa (♪)">✨</button>
           <button id="bBetleemLib" class="icon" title="📥 Adaugă cântările altui Reverb (library.json, o copie de siguranță sau pachetul liderilor); cele care există deja nu se dublează">📥</button><input type="file" id="betleemLibFile" accept=".json,application/json" hidden>
           <button id="bPro" class="icon" title="⇪ Importă cântările din ProPresenter de pe acest calculator (cele care există deja nu se dublează)">⇪</button>
           <button id="bClean" class="icon" title="Curăță biblioteca: etichete din semnele site-urilor (1., R:, Str2), fără /: :/, refrenul după fiecare strofă">🧹</button><button id="bStd" class="icon" title="Nume standard pentru toate cântările: Verse 1, Chorus, Verse 2, Bridge… (ca în ProPresenter)">🏷</button></div>
@@ -1625,6 +1626,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'chords') chordsProgress(e);
     if (e.type === 'md') mdRemote(e);
     if (e.type === 'displays') { monitors(); if (e.added) toast('🖥 A apărut „' + e.added + '”. Îl alegi la Sală sau Scenă din listă.'); else if (e.removed) toast('🖥 S-a deconectat „' + e.removed + '”.'); }
+    if (e.type === 'libraryTidied') { songCache.clear(); search(); render(); toast(`✨ Gata: ${e.caps} din ${e.songs} cântări au acum literă mare la fiecare rând; toate au ${e.lines} rânduri pe slide.${e.chords ? ' Acordurile se caută acum (♪, sus în Bibliotecă).' : ''}`); if (e.chords) $('chordsBox').hidden = false; }
     if (e.type === 'standardized') { songCache.clear(); search(); render(); toast(`Gata: ${e.changed} din ${e.total} cântări au acum Verse / Chorus / Bridge; la ${e.ordered} am pus ordinea Verse 1 · Chorus · Verse 2 · Chorus…`); }
     if (e.type === 'cleaned') { songCache.clear(); search(); render(); toast(`Am curățat ${e.changed} din ${e.total} cântări; la ${e.ordered} am pus refrenul după fiecare strofă.`); }
     if (e.type === 'autoLabeled') { clearTimeout(autoWait); toast(e.named ? `Am pus etichete la ${e.named} secțiuni din „${e.title}”. Ce nu e bine, corectezi trăgând etichete (sau Ctrl+Z).` : `„${e.title}” avea deja toate etichetele.`); }
@@ -2040,7 +2042,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function qLookFill() {
     if (!S?.display) return;
     const d = S.display.main, it = S.setlist[sel];
-    $('qRows').textContent = it?.kind === 'song' ? (it.maxLines || 4) : '–';
+    $('qRows').textContent = it?.kind === 'song' ? (it.maxLines || S.linesDefault || 4) : '–';
     if (!$('qFont').options.length) $('qFont').innerHTML = $('lFont').innerHTML;
     $('qFont').value = d.font; $('qUpper').classList.toggle('on', !!d.upper);
     $('qTr').value = d.tr || 'cut'; $('qTrDur').value = String(d.trDur ?? 500); $('qTrDur').disabled = !d.tr || d.tr === 'cut';
@@ -2051,7 +2053,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const d = S.display.main, it = S.setlist[sel];
     if (q === 'rows-' || q === 'rows+') {
       if (it?.kind !== 'song') return toast('Alege întâi o cântare din program');
-      const n = Math.min(8, Math.max(1, (it.maxLines || 4) + (q === 'rows+' ? 1 : -1)));
+      const n = Math.min(8, Math.max(1, (it.maxLines || S.linesDefault || 4) + (q === 'rows+' ? 1 : -1)));
       send({ type: 'arrangement', item: sel, value: it.arrangement || null, maxLines: n }); $('maxLines').value = String(n); toast(n + ' rânduri pe slide');
     }
     if (q === 'size-' || q === 'size+') send({ type: 'display', screen: 'main', patch: { size: Math.round(((+d.size || 6) + (q === 'size+' ? 0.4 : -0.4)) * 10) / 10 } });
@@ -2729,7 +2731,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       return;
     }
     if (!it) { $('slides').innerHTML = '<div class="empty" style="grid-column:1/-1">Apasă pe o cântare din program ca să-i vezi slide-urile.<br>Un clic pe un slide: îl vezi pe ecranul de scenă. Dublu-clic: merge și în sală.</div>'; return; }
-    $('maxLines').value = String(it.maxLines || 4);
+    $('maxLines').value = String(it.maxLines || S.linesDefault || 4);
     if (it.kind === 'song') { renderArrangement(it); renderKey(it); }
     let slides = sel === S.live.item ? S.live.slides : null;
     if (!slides && it.bilingual) slides = await fetch('/api/slides/' + sel).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -2826,7 +2828,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const song = await getSong(it);
     const orig = core.originalKey(song.key, song.body);
     const steps = it.key && orig ? core.keyDistance(orig, it.key) : 0;
-    return core.toSlides(core.arrange(core.parseSong(core.transpose(song.body, steps, core.prefersFlats(it.key || orig || 'C'))), it.arrangement || song.arrangement), it.maxLines || 4);
+    return core.toSlides(core.arrange(core.parseSong(core.transpose(song.body, steps, core.prefersFlats(it.key || orig || 'C'))), it.arrangement || song.arrangement), it.maxLines || S.linesDefault || 4);
   }
   let autoWait = null;
   $('sedAutoTag').onclick = () => {                  // labels for the whole song, from the slide editor
@@ -3673,7 +3675,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       }
       say('');
       send({ type: 'arrangement', item: i, value: order });
-      mtSlides = core.toSlides(core.arrange(parsed, order), it.maxLines || 4);
+      mtSlides = core.toSlides(core.arrange(parsed, order), it.maxLines || S.linesDefault || 4);
       saveMarks(order.map((_, p) => ({ t: Math.min(times[p], mt.duration), p })));
       toast(`✦ ${order.length} secțiuni (${how}): ${order.map(l => abbr(l)).join(' ')}`);
     } catch (e) { say(''); toast('Nu am putut asculta track-ul: ' + e.message); }
@@ -4947,6 +4949,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!ok) return;
     try { $('chordsBox').hidden = false; $('chordsText').textContent = 'Pornesc căutarea…'; await api('/api/add-chords', { method: 'POST', body: '{}' }); }
     catch (e) { toast(e.message); }
+  };
+  // ✨ the whole library in one go (a copy of the library is kept first; ↶ undoes the letters and the lines)
+  $('bTidy').onclick = async () => {
+    const n = S.songs?.length || 0;
+    if (!await ask(`✨ Pregătesc toată biblioteca${n ? ` (${n} cântări)` : ''}?\n\n• literă mare la începutul fiecărui rând\n• 2 rânduri pe slide la toate cântările (și în programe)\n• acordurile pe toată piesa: unde sunt doar la strofa 1 le pun pe toate; cântările fără acorduri le caut pe internet (rulează în fundal, ♪)\n\nÎnainte fac o copie a bibliotecii.`, [], 'Pregătește')) return;
+    send({ type: 'libraryTidy', lines: 2 });
   };
   $('bChordsStop').onclick = () => api('/api/add-chords/stop', { method: 'POST' });
   $('bFixWords').onclick = async () => {

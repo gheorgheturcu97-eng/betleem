@@ -940,3 +940,20 @@ export function listedSongs(text: string, titles: string[]) {
   }
   return spokenSongs('', titles, parts);
 }
+
+// ---------------------------------------------------------------- 🧹 tidy a library: capitals, chords on the whole song
+const CAP_LETTER = /\p{L}/u;
+/** Every lyric line starts with a capital letter (chords, quotes and numbers before it stay as they are). */
+export function capLines(body: string): string {
+  return String(body || '').split('\n').map(line => {
+    if (/^\s*$/.test(line) || /:\s*$/.test(line.trim()) && line.trim().length < 30 && !/\[/.test(line)) return line;   // empty, section labels
+    let inChord = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '[') inChord = true; else if (c === ']') inChord = false;
+      else if (!inChord && /\d/.test(c)) return line;   // "2 îngeri…": a number first, leave it
+      else if (!inChord && CAP_LETTER.test(c)) return c === c.toLowerCase() && c !== c.toUpperCase() ? line.slice(0, i) + c.toUpperCase() + line.slice(i + 1) : line;
+    }
+    return line;
+  }).join('\n');
+}

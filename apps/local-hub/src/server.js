@@ -317,7 +317,7 @@ function slidesFor(index) {
   const orig = core.originalKey(song.key, song.body);       // songs without a saved key still change key
   const steps = it.key && orig ? core.keyDistance(orig, it.key) : 0;
   const body = core.transpose(song.body, steps, core.prefersFlats(it.key || orig || 'C'));
-  const sections = core.arrange(core.parseSong(body), it.arrangement || song.arrangement), max = it.maxLines || 4;
+  const sections = core.arrange(core.parseSong(body), it.arrangement || song.arrangement), max = it.maxLines || db.linesDefault || 4;
   const slides = core.toSlides(sections, max);
   return it.bilingual && song.en ? withEnglish(slides, sections, max, song.en) : slides;
 }
@@ -344,7 +344,7 @@ function withEnglish(slides, sections, max, enBody) {
 function slideSource(it, song, slide) {
   const parsed = core.parseSong(song.body);
   const sections = core.arrange(parsed, it.arrangement || song.arrangement);
-  const max = it.maxLines || 4;
+  const max = it.maxLines || db.linesDefault || 4;
   let n = 0;
   for (const [pos, sec] of sections.entries()) {
     const parts = Math.max(1, Math.ceil(sec.lines.length / max)), size = Math.ceil(sec.lines.length / parts);
@@ -403,6 +403,7 @@ function snapshot() {
   const open = k => [...sessions.values()].some(s => s.screen === k);
   return {
     screensOpen: { main: open('main'), stage: open('stage') },
+    linesDefault: db.linesDefault || 4,                             // lines per slide for songs without their own choice
     labelStd: db.labelStd || '',                                   // 'en' = Verse / Chorus / Bridge     // 🖥 is the projector / stage window open right now
     service: db.service,
     display: db.display,
@@ -497,7 +498,7 @@ wss.on('connection', (ws, req) => {
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
 const UNDOABLE = new Set(['setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
-  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
+  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
   return {
@@ -515,7 +516,7 @@ function restoreSnapshot(sn) {
 }
 const UNDO_NAMES = { setStems: 'track-urile', setCues: 'cue-urile', setTrack: 'track-ul', setBpm: 'tempo-ul', setKey: 'schimbarea tonului', addItem: 'adăugarea în program', removeItem: 'scoaterea din program', moveItem: 'mutarea în program', updateItem: 'modificarea din program',
   deleteSong: 'ștergerea cântării', service: 'schimbarea serviciului', saveSong: 'salvarea cântării', editSlide: 'textul slide-ului', slideSection: 'eticheta',
-  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării',
+  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării',
   itemBackground: 'fundalul cântării', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
 
 function handleMessage(ws, m) {
@@ -826,6 +827,20 @@ function handleMessage(ws, m) {
         const it = db.setlist[m.item]; if (!it || it.kind !== 'song') break;
         if (m.on) it.bilingual = true; else delete it.bilingual;
         save(); break;
+      }
+      case 'libraryTidy': {                          // ✨ the whole library: capital letter on every line, 2 lines per slide, then ♪ chords
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba toată biblioteca.' });
+        libraryBackup();
+        let caps = 0;
+        for (const song of db.songs) { const b = core.capLines(song.body); if (b !== song.body) { song.body = b; song.updatedAt = new Date().toISOString(); caps++; } }
+        const lines = Math.min(8, Math.max(1, Number(m.lines) || 2));
+        db.linesDefault = lines;                     // every song without its own choice: 2 lines per slide
+        for (const it of db.setlist) delete it.maxLines;
+        for (const sv of db.plan?.services || []) for (const it of sv.items || []) delete it.maxLines;
+        save();
+        const started = m.chords !== false && !chordsJob.running ? (runChordsJob(db.songs), true) : false;
+        reply({ type: 'libraryTidied', caps, lines, songs: db.songs.length, chords: started });
+        break;
       }
       case 'standardLabels': {                       // 🏷 every song: Verse 1 / Chorus / Verse 2 / Bridge…, order V1 C V2 C… where none
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba toată biblioteca.' });

@@ -808,6 +808,21 @@ test('one click shows a slide only on the stage; the double-click (go) takes it 
 });
 
 
+test('✨ the whole library: a capital letter on every line and 2 lines per slide (no chords search in the test)', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Litere test', body: 'Verse 1:\nunu doi trei\npatru cinci\nșase șapte\nopt nouă' } });
+  await a.next(m => m.type === 'state');
+  a.send({ type: 'libraryTidy', lines: 2, chords: false });
+  const r = await a.next(m => m.type === 'libraryTidied');
+  assert.ok(r.caps >= 1); assert.equal(r.lines, 2);
+  const st = await a.next(m => m.type === 'state' && m.state.linesDefault === 2);
+  const song = (await fetch('http://localhost:4599/api/songs?q=litere test').then(r => r.json()))[0];
+  const full = await fetch('http://localhost:4599/api/songs/' + song.id).then(r => r.json());
+  assert.match(full.body, /\nUnu doi trei\nPatru cinci\nȘase șapte/);
+  a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

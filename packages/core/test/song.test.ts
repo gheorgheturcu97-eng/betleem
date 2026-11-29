@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseSong, stripChords, transpose, transposeChord, keyDistance, toSlides, arrange,
-  isChordLine, chordsOverToChordPro, normalizeImported, readMeta, standardizeLabels, standardLabel, spokenKey, spokenSongs, spokenStructure, listedSongs,
+  isChordLine, chordsOverToChordPro, normalizeImported, readMeta, standardizeLabels, standardLabel, spokenKey, spokenSongs, spokenStructure, listedSongs, capLines,
 } from '../src/song.ts';
 
 const SONG = `{title: Mare e Domnul}
@@ -311,4 +311,8 @@ test('📷 a song list read from a photo: numbers, keys next to the titles, head
   const titles = ['Mii de laude (Lauda Celui ce a biruit)', 'Psalmul 8', 'Aleluia', 'Numele lui e Isus'];
   const r = listedSongs('Program duminică\n29.11\n1. Mii de laude - G\n2) Psalmul 8 (D)\n• Numele lui e Isus Em\nAleluia\n', titles);
   assert.deepEqual(r.picks.map(p => [titles[p.index], p.key]), [['Mii de laude (Lauda Celui ce a biruit)', 'G'], ['Psalmul 8', 'D'], ['Numele lui e Isus', 'Em'], ['Aleluia', '']]);
+});
+
+test('🧹 every lyric line starts with a capital letter; chords, labels and empty lines stay', () => {
+  assert.equal(capLines('Verse 1:\n[G]ce mare ești\n„tu ești” bun\n\n[C]  [D]  \n2 îngeri cântă\nȘtiu deja'), 'Verse 1:\n[G]Ce mare ești\n„Tu ești” bun\n\n[C]  [D]  \n2 îngeri cântă\nȘtiu deja');
 });

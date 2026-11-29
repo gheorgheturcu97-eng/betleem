@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · ✨ Pregătește toată biblioteca (2026.11.28.19, Proiectez → Bibliotecă)
+- Nou: butonul ✨ lângă ♪ face, cu o copie a bibliotecii înainte: literă mare la începutul fiecărui rând (`capLines` în song.ts, cu
+  test), 2 rânduri pe slide la toate cântările (`db.linesDefault`; programele își pierd alegerea veche), apoi pornește ♪ (acordurile
+  pe toată piesa: strofele fără acorduri le iau de la prima strofă / primul refren; cântările fără acorduri sunt căutate pe internet).
+- Înainte: o cântare fără alegerea ei avea 4 rânduri pe slide. Acum: standardul bisericii (2 după ✨), schimbat tot din „rânduri pe slide”.
+
 ## 2026-11-29 · 📄 Programul ca PDF, de trimis pe WhatsApp (Reverb online)
 - Nou: la fiecare program din Planific, „📄 PDF” (oricine îl vede) face o foaie A4 cu biserica, data, ora, durata, desfășurătorul
   (ora fiecărui moment, durata, tonul și structura cântărilor: V1 · C · V2…) și echipa pe departamente ((?) = n-a confirmat încă);
