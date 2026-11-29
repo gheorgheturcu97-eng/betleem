@@ -240,11 +240,11 @@
   .lineup[hidden]{display:none}
   /* a song: no second title (it is in the program); its structure takes that place, small, on the same line */
   .slides-head.song #slidesTitle{display:none}
-  .slides-head.song .lineup{order:0;flex:1 1 280px;width:auto;flex-basis:280px;padding-top:0}
+  .slides-head.song .lineup{order:0;flex:1 1 100%;width:100%;flex-basis:100%;padding-top:0}   /* the structure on its own full row: every section visible */
   .slides-head.song .lineup .arr{gap:4px} .slides-head.song .lineup .arr>*{font-size:12px}
   .lineup .line{display:flex;align-items:center;gap:8px;min-width:0}
   .lineup .line>small{width:52px;flex:none;font-size:11px;color:var(--mute)}
-  .lineup .tagbar,.lineup .arr{flex:1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;order:0;flex-basis:auto}
+  .lineup .tagbar,.lineup .arr{flex:1;flex-wrap:wrap;overflow:visible;row-gap:4px;order:0;flex-basis:auto}
   .lineup .arr::before,.tagbar>span:first-child{display:none}
   .lineup .arr.groups .chip{cursor:pointer;opacity:.95} .lineup .arr.groups .chip:hover{opacity:1;filter:brightness(1.15)}
   .lineup #arrPick{max-width:150px;font-weight:600}
@@ -959,8 +959,8 @@
   #slides .slide.pp.live .foot::after{content:"PE ECRAN";margin-left:auto;font-size:10px;letter-spacing:.08em;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.75);color:#fff}
   #slides .slide.pp.picked:not(.live){box-shadow:0 0 0 2px rgba(255,255,255,.7)}
   #slides .slide.pp.dragging{opacity:.4}
-  .tools-t{margin-left:auto;font-size:11px;padding:3px 10px;opacity:.75} .tools-t:hover{opacity:1}
-  .slides-panel.tools-off #arrRow,.slides-panel.tools-off #qLook,.slides-panel.tools-off #mediaBar{display:none!important}
+  .tools-t{margin-left:auto;display:flex;gap:4px} .tools-t button{font-size:11px;padding:3px 10px;opacity:.75} .tools-t button:hover{opacity:1}
+  .slides-panel.ord-off #arrRow,.slides-panel.look-off #qLook,.slides-panel.look-off #mediaBar{display:none!important}
   #slides .slide.pp.drop-before{box-shadow:-6px 0 0 0 var(--acc)} #slides .slide.pp.drop-after{box-shadow:6px 0 0 0 var(--acc)}
   #slides .slide.pp .pic{margin:0;border-radius:0}
   .slides-panel{padding:14px 16px 16px}
@@ -1086,7 +1086,7 @@
 
       <div class="slides-panel glass scroll">
         <div class="slides-head">
-          <h3 id="slidesTitle">Alege ceva din program</h3><button id="toolsT" class="mini ghost tools-t" title="Ascunde / arată bara cu secțiunile, ordinea și aspectul textului (rămâne așa până o schimbi)">⌃ Ascunde bara</button>
+          <h3 id="slidesTitle">Alege ceva din program</h3><span class="tools-t"><button id="toolsOrd" class="mini ghost" title="Ascunde / arată rândul cu ordinea versurilor (secțiuni, aranjament, ton, rânduri pe slide)">⌃ Ordinea</button><button id="toolsLook" class="mini ghost" title="Ascunde / arată bara cu stilul textului (font, mărime, culoare, fundal)">⌃ Stil text</button></span>
           <div class="row" id="arrRow" style="display:none">
             <span class="tool keyctl" title="Tonul pentru acest program; acordurile de pe scenă se schimbă singure"><small>Ton</small>
               <button id="keyDown" class="icon" title="Un semiton mai jos">−</button><select id="keySel"></select><button id="keyUp" class="icon" title="Un semiton mai sus">＋</button></span>
@@ -2410,11 +2410,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const undo = () => send({ type: 'undo' }), redo = () => send({ type: 'redo' });
   $('bUndo').onclick = undo; $('bRedo').onclick = redo;
   // ⌃ the bar above the slides (sections, order, text look) hides when you want; remembered on this computer
-  { const panel = document.querySelector('.slides-panel'), btn = $('toolsT');
-    const apply = off => { panel.classList.toggle('tools-off', off); btn.textContent = off ? '⌄ Arată bara' : '⌃ Ascunde bara'; };
-    let off = false; try { off = localStorage.getItem('bnc-slide-tools') === 'off'; } catch {}
-    apply(off);
-    btn.onclick = () => { off = !off; apply(off); try { localStorage.setItem('bnc-slide-tools', off ? 'off' : 'on'); } catch {} }; }
+  // two switches, each remembered: the row with the order of the verses, the bar with the text style
+  { const panel = document.querySelector('.slides-panel');
+    let old = ''; try { old = localStorage.getItem('bnc-slide-tools') || ''; } catch {}
+    for (const [id, cls, key, name] of [['toolsOrd', 'ord-off', 'bnc-tools-ord', 'Ordinea'], ['toolsLook', 'look-off', 'bnc-tools-look', 'Stil text']]) {
+      const btn = $(id); let off = false; try { off = (localStorage.getItem(key) ?? (old === 'off' ? 'off' : 'on')) === 'off'; } catch {}
+      const apply = () => { panel.classList.toggle(cls, off); btn.textContent = (off ? '⌄ Arată ' : '⌃ Ascunde ') + name.toLowerCase(); };
+      apply(); btn.onclick = () => { off = !off; apply(); try { localStorage.setItem(key, off ? 'off' : 'on'); } catch {} };
+    } }
   $('bUndo').title = `Anulează (${MOD}+Z)`; $('bRedo').title = `Refă (${MOD}+Shift+Z)`;
   const KEYS = [
     [`${MOD}+Z`, 'Anulează ultima schimbare'], [`${MOD}+Shift+Z  sau  ${MOD}+Y`, 'Refă'],
@@ -2730,7 +2733,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       document.querySelector('#slides .slide.live')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
-    if (!it) { $('slides').innerHTML = '<div class="empty" style="grid-column:1/-1">Apasă pe o cântare din program ca să-i vezi slide-urile.<br>Un clic pe un slide: îl vezi pe ecranul de scenă. Dublu-clic: merge și în sală.</div>'; return; }
+    if (!it) { $('slides').innerHTML = '<div class="empty" style="grid-column:1/-1">Apasă pe o cântare din program ca să-i vezi slide-urile.<br>Apasă pe un slide ca să-l trimiți pe ecran.</div>'; return; }
     $('maxLines').value = String(it.maxLines || S.linesDefault || 4);
     if (it.kind === 'song') { renderArrangement(it); renderKey(it); }
     let slides = sel === S.live.item ? S.live.slides : null;
@@ -2754,7 +2757,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const words = sl => sl.lines.map(l => esc(stripChords(l))).filter(Boolean).join('<br>');      // the same lines the hall screen shows
       const onScreen = sl => words(sl) + (sl.second ? `<div class="v2 en">${words(sl.second)}</div>` : '');
       const cue = S.live.cue && S.live.cue.item === sel ? S.live.cue : null;
-      const golHtml = it.kind === 'song' ? `<div class="slide pp gol ${sel === S.live.item && S.live.pre ? 'live' : ''} ${cue?.pre ? 'cued' : ''}" data-pre="1" style="--sc:#3a3d44" title="Slide gol: sala nu vede nimic, scena arată deja cântarea. Clic: pe scenă · Dublu-clic: și în sală">
+      const golHtml = it.kind === 'song' ? `<div class="slide pp gol ${sel === S.live.item && S.live.pre ? 'live' : ''} ${cue?.pre ? 'cued' : ''}" data-pre="1" style="--sc:#3a3d44" title="Slide gol: sala nu vede nimic, scena arată deja cântarea">
         <div class="thumb"><div class="txt empty">Gol · ${esc(it.title || '')}</div></div><div class="foot"><span class="n">▢</span><span class="lb none">Gol (sala nu vede nimic)</span></div></div>` : '';
       $('slides').innerHTML = golHtml + slides.map((sl, i) => `<div class="slide pp ${sel === S.live.item && i === S.live.slide && !S.live.pre ? 'live' : ''} ${cue && !cue.pre && cue.slide === i ? 'cued' : ''} ${i === pickedSlide ? 'picked' : ''}" data-s="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
         ${it.kind === 'song' ? `<span class="tools">
@@ -2787,12 +2790,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     });
     // ▢ the empty slide before the song: one click shows the song on the stage, a double-click empties the hall too
     const gol = document.querySelector('#slides .slide.gol');
-    if (gol) { gol.onclick = () => { send({ type: 'cue', item: sel, slide: 0, pre: true }); screensUp(false); }; gol.ondblclick = () => { send({ type: 'go', item: sel, slide: 0, pre: true }); screensUp(); }; }
-    // 👆 one click: the slide only on the stage screen · double-click: in the hall too
-    document.querySelectorAll('#slides .slide:not(.gol)').forEach(el => el.ondblclick = e => {
-      if (e.target.closest('button,.lb') || e.shiftKey || e.metaKey || e.ctrlKey) return;
-      send({ type: 'go', item: sel, slide: +el.dataset.s }); screensUp();
-    });
+    if (gol) gol.onclick = () => { send({ type: 'go', item: sel, slide: 0, pre: true }); screensUp(); };
     document.querySelectorAll('#slides .slide:not(.gol)').forEach(el => el.onclick = async e => {
       const t = e.target.closest('button')?.dataset.t, i = +el.dataset.s;
       if (it.kind === 'song' && e.target.closest('.lb') && slides[i]) return secPick(e.target.closest('.lb'), i, slides[i].label || '');
@@ -2806,7 +2804,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       pickedMany.clear();
       pickedSlide = i; document.querySelectorAll('#slides .slide').forEach(x => x.classList.toggle('picked', x === el));
       if (t === 'del') return removeSlide(i);
-      if (!t) { screensUp(false); return send({ type: 'cue', item: sel, slide: i }); }
+      if (!t) { screensUp(); return send({ type: 'go', item: sel, slide: i }); }   // one click: on the screens
       if (t === 'edit') return openSlideEditor(i, slides);
       if (t === 'dup') { send({ type: 'duplicateSlide', item: sel, slide: i }); return toast('Slide-ul ' + (i + 1) + ' se repetă acum după el'); }
       if (t === 'copy') { copyText(slides[i].lines.map(l => stripChords(l)).join('\n')); toast('Text copiat'); }

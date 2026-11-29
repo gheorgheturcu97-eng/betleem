@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · Un clic = pe ecran; două butoane de ascuns; structura pe tot rândul (2026.11.28.19)
+- **Clic pe slide.** Înainte (de la 2026.11.28.17): un clic = doar ecranul de scenă, dublu-clic = și sala. Acum, la cererea
+  echipei: un clic îl pune direct pe ambele ecrane (ca înainte de .17); slide-ul „Gol” la fel. Dublu-clicul nu mai trebuie.
+- **„Ascunde bara”** era un singur buton care ascundea tot (ordinea versurilor și stilul textului). Acum sunt două:
+  „Ascunde ordinea” (secțiuni, aranjament, ton, rânduri) și „Ascunde stil text” (font, mărime, fundal), fiecare ținut minte.
+- **Structura cântării** (Secțiuni + ordinea, ca taguri / grupuri) stă pe un rând al ei, pe toată lățimea; nimic nu mai e tăiat.
+
 ## 2026-11-29 · ✨ Pregătește toată biblioteca (2026.11.28.19, Proiectez → Bibliotecă)
 - Nou: butonul ✨ lângă ♪ face, cu o copie a bibliotecii înainte: literă mare la începutul fiecărui rând (`capLines` în song.ts, cu
   test), 2 rânduri pe slide la toate cântările (`db.linesDefault`; programele își pierd alegerea veche), apoi pornește ♪ (acordurile
