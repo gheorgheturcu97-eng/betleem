@@ -959,7 +959,10 @@
   #slides .slide.pp.live .foot::after{content:"PE ECRAN";margin-left:auto;font-size:10px;letter-spacing:.08em;padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.75);color:#fff}
   #slides .slide.pp.picked:not(.live){box-shadow:0 0 0 2px rgba(255,255,255,.7)}
   #slides .slide.pp.dragging{opacity:.4}
-  .tools-t{margin-left:auto;display:flex;gap:4px} .tools-t button{font-size:11px;padding:3px 10px;opacity:.75} .tools-t button:hover{opacity:1}
+  .tools-t{margin-left:auto;display:flex;gap:4px}
+  .ticon{position:relative;width:32px;height:30px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(255,255,255,.07);color:var(--text,#eee);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+  .ticon:hover{background:rgba(255,255,255,.14)} .ticon.off{opacity:.45;background:none}
+  .ticon.off::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:2px;background:currentColor;transform:rotate(-35deg);border-radius:2px}
   .slides-panel.ord-off #arrRow,.slides-panel.look-off #qLook,.slides-panel.look-off #mediaBar{display:none!important}
   #slides .slide.pp.drop-before{box-shadow:-6px 0 0 0 var(--acc)} #slides .slide.pp.drop-after{box-shadow:6px 0 0 0 var(--acc)}
   #slides .slide.pp .pic{margin:0;border-radius:0}
@@ -1086,7 +1089,7 @@
 
       <div class="slides-panel glass scroll">
         <div class="slides-head">
-          <h3 id="slidesTitle">Alege ceva din program</h3><span class="tools-t"><button id="toolsOrd" class="mini ghost" title="Ascunde / arată rândul cu ordinea versurilor (secțiuni, aranjament, ton, rânduri pe slide)">⌃ Ordinea</button><button id="toolsLook" class="mini ghost" title="Ascunde / arată bara cu stilul textului (font, mărime, culoare, fundal)">⌃ Stil text</button></span>
+          <h3 id="slidesTitle">Alege ceva din program</h3><span class="tools-t"><button id="toolsOrd" class="ticon" title="Ordinea versurilor (secțiuni, aranjament, ton, rânduri pe slide): apasă ca s-o ascunzi / arăți"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M4 12h10M4 18h10"/><path d="M19 4v16M16.5 6.5 19 4l2.5 2.5M16.5 17.5 19 20l2.5-2.5"/></svg></button><button id="toolsLook" class="ticon" title="Stilul textului (font, mărime, culoare, fundal): apasă ca să-l ascunzi / arăți"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 8.5 5 14 19M5.2 14h6.6"/><path d="M20.5 19v-5.5a2.6 2.6 0 0 0-5 0M15.5 16.3c0-1.4 1.2-2.1 2.6-2.1h2.4M18.1 19c-1.5 0-2.6-.8-2.6-2.1"/></svg></button></span>
           <div class="row" id="arrRow" style="display:none">
             <span class="tool keyctl" title="Tonul pentru acest program; acordurile de pe scenă se schimbă singure"><small>Ton</small>
               <button id="keyDown" class="icon" title="Un semiton mai jos">−</button><select id="keySel"></select><button id="keyUp" class="icon" title="Un semiton mai sus">＋</button></span>
@@ -2415,7 +2418,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     let old = ''; try { old = localStorage.getItem('bnc-slide-tools') || ''; } catch {}
     for (const [id, cls, key, name] of [['toolsOrd', 'ord-off', 'bnc-tools-ord', 'Ordinea'], ['toolsLook', 'look-off', 'bnc-tools-look', 'Stil text']]) {
       const btn = $(id); let off = false; try { off = (localStorage.getItem(key) ?? (old === 'off' ? 'off' : 'on')) === 'off'; } catch {}
-      const apply = () => { panel.classList.toggle(cls, off); btn.textContent = (off ? '⌄ Arată ' : '⌃ Ascunde ') + name.toLowerCase(); };
+      const apply = () => { panel.classList.toggle(cls, off); btn.classList.toggle('off', off); btn.setAttribute('aria-pressed', String(!off)); btn.title = btn.title.replace(/: apasă ca (s-o ascunzi|să-l ascunzi|s-o arăți|să-l arăți).*$/, '') + (off ? ': ascuns · apasă ca să apară' : ': apasă ca să ascunzi'); };
       apply(); btn.onclick = () => { off = !off; apply(); try { localStorage.setItem(key, off ? 'off' : 'on'); } catch {} };
     } }
   $('bUndo').title = `Anulează (${MOD}+Z)`; $('bRedo').title = `Refă (${MOD}+Shift+Z)`;
