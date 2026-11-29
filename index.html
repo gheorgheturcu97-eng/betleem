@@ -237,6 +237,7 @@
   details.svc.to-r::before{content:attr(data-r);justify-content:flex-start;background:rgba(255,59,48,.22);color:#ff6a60}
   details.svc.to-l::before{content:attr(data-l);justify-content:flex-end;background:rgba(120,120,140,.25);color:#cfd3e0}
   details.svc.armed.to-r::before{background:#e5243b;color:#fff} details.svc.armed.to-l::before{background:#5b5f72;color:#fff}
+  .svc h3 .pdfbtn{margin-left:10px;padding:4px 10px;font-size:12.5px;border-radius:8px;background:var(--fill-2);color:var(--text);font-weight:600;letter-spacing:0;text-transform:none}
   #snack{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:14px;background:#2a2a30;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:92vw;font-size:14.5px}
   #snack button{padding:7px 12px;border-radius:9px;background:rgba(77,124,255,.25);color:#9db8ff;font-weight:600}
   .bigadd{width:100%;padding:14px;font-size:16px;margin-top:var(--sp-2);border-radius:var(--r-m)}
@@ -1433,7 +1434,7 @@ Refren:
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
       <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta)}</small></span>
       <span class="fill">${slotsAll.length ? `${filled}/${slotsAll.length}<span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
-      <div class="in"><div><h3>Programul${mins ? `<small>${mins} min</small>` : ''}</h3>${prog}${add}</div><div><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
+      <div class="in"><div><h3>Programul${mins ? `<small>${mins} min</small>` : ''}<button class="pdfbtn" data-pdf="${s.id}" title="Programul ca PDF, de trimis pe WhatsApp">📄 PDF</button></h3>${prog}${add}</div><div><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
       ${warn.length ? `<p class="warn">${warn.map(esc).join('<br>')}</p>` : ''}
       ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span class="sp"></span>'}
         ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere">✦ Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;
@@ -1507,6 +1508,81 @@ Refren:
     addEventListener('pointerup', end); addEventListener('pointercancel', end);
   })();
 
+  // 📄 the program as a PDF (A4), drawn on the phone and handed to the share sheet (WhatsApp…), else downloaded.
+  // The pages are pictures inside a small PDF written here: no library, diacritics exactly as on screen.
+  async function programPdf(s) {
+    const doc = G.doc, items = s.items || [], W = 1240, H = 1754, M = 90;
+    const ids = items.filter(x => x.kind === 'song' && x.songId).map(x => x.songId);
+    const { data: bodies } = ids.length ? await sb.from('songs').select('local_id, body, arrangement').eq('church_id', cur().church_id).in('local_id', ids) : { data: [] };
+    const structure = it => { const b = (bodies || []).find(x => x.local_id === it.songId); if (!b?.body) return '';
+      try { return arrange(parseSong(b.body), it.arrangement?.length ? it.arrangement : b.arrangement).map(x => ABBR(x.label)).filter(Boolean).join(' · '); } catch { return ''; } };
+    const pages = []; let cv, g, y;
+    const page = () => { cv = Object.assign(document.createElement('canvas'), { width: W, height: H }); g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); pages.push(cv); y = M; };
+    const font = (px, w = 400, c = '#111') => { g.font = `${w} ${px}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`; g.fillStyle = c; };
+    const need = h => { if (y + h > H - M) page(); };
+    const fit = (t, max) => { if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+    page();
+    const d = new Date(s.date), church = cname(cur() || {}) || 'Biserica';
+    font(26, 600, '#777'); g.fillText(church.toUpperCase(), M, y + 26); y += 50;
+    font(54, 700); g.fillText(fit(s.title, W - 2 * M), M, y + 54); y += 74;
+    const total = items.reduce((t, it) => t + (it.minutes || 0), 0);
+    font(30, 400, '#444'); g.fillText(`${d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${fmtTime(s.date)}${total ? ` · ${total} min` : ''}`, M, y + 30); y += 64;
+    g.fillStyle = '#e5e5ea'; g.fillRect(M, y, W - 2 * M, 3); y += 34;
+    font(24, 700, '#888'); g.fillText('DESFĂȘURĂTOR', M, y + 24); y += 46;
+    let at = d.getHours() * 60 + d.getMinutes();
+    const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    for (const [i, it] of items.entries()) {
+      const st = it.kind === 'song' ? structure(it) : '', h = st ? 104 : 72; need(h);
+      if (i % 2 === 0) { g.fillStyle = '#f6f6f8'; g.fillRect(M - 16, y - 6, W - 2 * M + 32, h - 8); }
+      font(30, 600, '#4d5bd6'); g.fillText(total ? clock(at) : String(i + 1), M, y + 34);
+      font(32, 600); const title = (it.title || KNAME[it.kind] || '').replace(/\s+/g, ' ');
+      const key = it.kind === 'song' && it.key ? '  ' + it.key : '', right = it.minutes ? `${it.minutes} min` : '';
+      g.fillText(fit(title, W - 2 * M - 300), M + 130, y + 34);
+      if (key) { const x = M + 130 + g.measureText(fit(title, W - 2 * M - 300)).width + 14; font(26, 700, '#b5651d'); g.fillText(key.trim(), x, y + 33); }
+      font(26, 400, '#888'); g.fillText(right, W - M - g.measureText(right).width, y + 34);
+      font(24, 400, '#888'); g.fillText(KNAME[it.kind] || '', M + 130, y + 66);
+      if (st) { font(25, 600, '#333'); g.fillText(fit('Structura: ' + st, W - 2 * M - 160), M + 130, y + 96); }
+      y += h; at += it.minutes || 0;
+    }
+    if (!items.length) { font(28, 400, '#999'); g.fillText('Programul nu are încă momente.', M, y + 30); y += 60; }
+    // the team, by department
+    const rows = doc.departments.map(dep => [dep, dep.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, k) => [p, s.assignments?.[`${p.id}#${k}`]])).filter(([, a]) => a && a.status !== 'declined')]).filter(([, r]) => r.length);
+    if (rows.length) {
+      need(120); y += 30; g.fillStyle = '#e5e5ea'; g.fillRect(M, y, W - 2 * M, 3); y += 34;
+      font(24, 700, '#888'); g.fillText('ECHIPA', M, y + 24); y += 46;
+      for (const [dep, r] of rows) {
+        need(50 + r.length * 40); font(27, 700, dep.color || '#333'); g.fillText(dep.name, M, y + 28); y += 44;
+        for (const [p, a] of r) { font(26, 400, '#666'); g.fillText(fit(p.name, 330), M + 20, y + 26); font(26, 500, '#111'); g.fillText(fit(pname(a.volunteer) + (a.status === 'confirmed' ? '' : ' (?)'), W - 2 * M - 400), M + 380, y + 26); y += 40; }
+        y += 10;
+      }
+    }
+    font(20, 400, '#aaa'); pages.forEach((c, n) => { const x = c.getContext('2d'); x.font = g.font; x.fillStyle = '#aaa'; x.fillText(`${church} · ${s.title} · pagina ${n + 1} din ${pages.length}`, M, H - 50); });
+    // a minimal PDF: one JPEG per A4 page
+    const jpgs = await Promise.all(pages.map(c => new Promise(ok => c.toBlob(b => b.arrayBuffer().then(x => ok(new Uint8Array(x))), 'image/jpeg', 0.9))));
+    const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+    const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+    put('%PDF-1.4\n%\xE2\xE3\n');
+    const n = pages.length, kids = pages.map((_, k) => `${3 + k * 3} 0 R`).join(' ');
+    obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => put(`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`));
+    jpgs.forEach((j, k) => { const pg = 3 + k * 3, im = pg + 1, ct = pg + 2, draw = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+      obj(pg, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`));
+      obj(im, () => { put(`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.length} >>\nstream\n`); put(j); put('\nendstream'); });
+      obj(ct, () => put(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`)); });
+    const xref = len, count = 3 + n * 3;
+    put(`xref\n0 ${count}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  async function sharePdf(s) {
+    const blob = await programPdf(s), d = new Date(s.date);
+    const name = `${s.title} ${d.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit' }).replace(/\./g, '-')}.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: s.title }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove();
+    snack('PDF-ul e descărcat · îl găsești în Descărcări și îl trimiți pe WhatsApp');
+  }
+
   // a message at the bottom with one button (e.g. „Anulează”), for 10 seconds
   function snack(text, label, act) {
     document.getElementById('snack')?.remove();
@@ -1562,6 +1638,8 @@ Refren:
     const b = e.target.closest('button,[data-song]'); if (!b) return;
     const s = G.doc.services.find(x => [b.dataset.s, b.dataset.additem, b.dataset.rename, b.dataset.del].includes(x.id));
     if (b.dataset.songs) return songSheet({ svc: b.dataset.songs });
+    if (b.dataset.pdf) { const s = G.doc.services.find(x => x.id === b.dataset.pdf); if (!s) return; b.disabled = true; b.textContent = '…';
+      try { await sharePdf(s); } catch (err) { alert('Nu am putut face PDF-ul: ' + (err.message || err)); } b.disabled = false; b.textContent = '📄 PDF'; return; }
     if (b.dataset.song !== undefined) return openSong(b.dataset.song, b.dataset.title, null, b.dataset.s ? { svc: b.dataset.s, i: +b.dataset.i } : null);
     if (b.dataset.edit) { G.edit.has(b.dataset.edit) ? G.edit.delete(b.dataset.edit) : G.edit.add(b.dataset.edit); G.open.add(b.dataset.edit); return drawProgram(); }
     if (b.dataset.mv && s) { const it = s.items.slice(), i = +b.dataset.i, j = i + +b.dataset.mv; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; return change({ op: 'setItems', id: s.id, items: it }); }
