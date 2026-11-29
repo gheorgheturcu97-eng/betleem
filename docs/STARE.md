@@ -44,6 +44,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   până la Pasul 3.
 
 ## Proiectez (`public/control.html`, `main.html`, `stage.html`)
+- **💝 Colectă** (2026-11-29): Ecrane → „Versuri sus + QR” pe cântarea aleasă (it.collect, stratul `colecta-qr`, db.collectQr);
+  „📷 Schimbă QR-ul” o dată pentru toate. **📖 Biblia**: numărul versetului sus, ambele traduceri egale, referința jos. Verificat cu Playwright.
 - Slide-urile în listă arată ca în ProPresenter (2026-11-28): ecrane mici 16:9 cu fundalul și fontul de pe proiector,
   bandă colorată dedesubt cu numărul și secțiunea, „PE ECRAN” pe cel live (stilul `#pp-slides`).
 - Programul și Cântările se ascund cu mânerul ‹ / › (bară subțire, clic = înapoi); retragerea automată pe ecran e opțională ( `.main.auto`, stilul `#pp-rails`,

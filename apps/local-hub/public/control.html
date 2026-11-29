@@ -1532,6 +1532,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="lf stage-only"><span>Urmează · mărime</span><input type="range" id="lNextSize" min="1.5" max="10" step="0.1"><b id="lNextSizeV"></b></div>
   <div class="lf stage-only"><span>Urmează · loc</span><input type="range" id="lNextShare" min="10" max="55" step="1" title="Cât din înălțimea ecranului"><b id="lNextShareV"></b></div>
   <div class="lf stage-only"><span>Urmează · culoare</span><input type="color" id="lNextColor"></div>
+  <div class="look-sec main-only">💝 Cântarea de la colectă</div>
+  <div class="row main-only" style="gap:8px;flex-wrap:wrap"><button id="lCollect" class="mini" title="Versurile sus, cu majuscule, și codul QR mare dedesubt, doar la cântarea selectată">💝 Versuri sus + QR</button>
+    <button id="lQr" class="mini" title="Alege imaginea cu codul QR (pentru donații). Toate cântările de colectă o folosesc">📷 Schimbă QR-ul</button><img id="lQrImg" alt="" style="height:34px;border-radius:4px;background:#fff;display:none"></div>
   <button id="lReset" class="ghost main-only">↺ Scoate setările speciale ale cântării</button>
 </div>
 <button id="aiBtn" class="ai-btn acc" data-mod="asistent" title="Asistentul Reverb">✦ Asistent</button>
@@ -2024,7 +2027,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function fillLook() {
     if (!S?.display || !look.classList.contains('show')) return;
     look.classList.toggle('stage', lookScreen === 'stage'); look.classList.toggle('main', lookScreen === 'main');
-    looksFill();
+    looksFill(); drawCollect();
     $('lookItemRow').style.display = lookScreen === 'main' && S.setlist[sel] ? 'flex' : 'none';
     const d = currentLook();
     $('lFont').value = d.font; $('lSize').value = d.size; $('lSizeV').textContent = (+d.size).toFixed(1);
@@ -2121,6 +2124,19 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('lookItem').onchange = fillLook;
   document.querySelectorAll('#lAlign button').forEach(b => b.onclick = () => setLook({ align: b.dataset.v }));
   document.querySelectorAll('#lValign button').forEach(b => b.onclick = () => setLook({ valign: b.dataset.v }));
+  // 💝 the collection song: one click on the selected song; the QR is changed once and every collection song follows
+  const drawCollect = () => { const it = S?.setlist?.[sel], on = !!it?.collect, q = S?.collectQr;
+    $('lCollect').textContent = on ? '✕ Scoate QR-ul de la cântare' : '💝 Versuri sus + QR'; $('lCollect').disabled = !it || (it.kind !== 'song' && !on);
+    $('lQrImg').style.display = q ? '' : 'none'; if (q && $('lQrImg').dataset.q !== q) { $('lQrImg').dataset.q = q; $('lQrImg').src = '/media/' + encodeURIComponent(q); } };
+  $('lCollect').onclick = () => { const it = S.setlist[sel]; if (!it) return;
+    if (!it.collect && !S.collectQr) { toast('Alege întâi imaginea cu codul QR'); return $('lQr').click(); }
+    send({ type: 'collect', item: sel, on: !it.collect }); toast(it.collect ? 'Cântarea arată din nou normal' : '💝 Versurile sus, QR-ul dedesubt'); };
+  $('lQr').onclick = () => { const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+    f.onchange = async () => { const file = f.files[0]; if (!file) return;
+      const name = `colecta-qr-${Date.now()}.${(file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png'}`;
+      try { const r = await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: file }); send({ type: 'collectQr', name: r.name || name }); toast('QR-ul nou e pus la toate cântările de colectă'); }
+      catch (e) { toast('Nu am putut încărca imaginea: ' + (e.message || e)); } };
+    f.click(); };
   $('lReset').onclick = () => { if (S.setlist[sel]) { send({ type: 'itemDisplay', item: sel, patch: null }); toast('Cântarea folosește din nou aspectul general'); } };
 
   // ---- AI assistant (Claude or local model, chosen in ⚙)

@@ -410,6 +410,7 @@ function snapshot() {
     lights: db.lights || { scenes: [] },
     noPin: !!db.noPin,                               // 🔓 everyone on the church Wi-Fi is let in without a PIN
     looks: db.looks || [], lookOn: db.lookOn || null,  // 🎭 Looks (whole look in one click) and the one on now
+    collectQr: db.collectQr || '',                   // 💝 the QR code under the words of the collection song
     props: db.props || [],                           // 🏷 things on screen independent of the slide (logo, banner, text)
     church: (({ id, name, city, logo, vision }) => ({ id, name, city, logo: logo || '', vision: vision || '' }))(activeChurch()),
     churches: db.churches.map(c => ({ id: c.id, name: c.name, city: c.city, locked: !!c.code })),
@@ -498,7 +499,7 @@ wss.on('connection', (ws, req) => {
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
 const UNDOABLE = new Set(['setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
-  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
+  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
   return {
@@ -516,7 +517,7 @@ function restoreSnapshot(sn) {
 }
 const UNDO_NAMES = { setStems: 'track-urile', setCues: 'cue-urile', setTrack: 'track-ul', setBpm: 'tempo-ul', setKey: 'schimbarea tonului', addItem: 'adăugarea în program', removeItem: 'scoaterea din program', moveItem: 'mutarea în program', updateItem: 'modificarea din program',
   deleteSong: 'ștergerea cântării', service: 'schimbarea serviciului', saveSong: 'salvarea cântării', editSlide: 'textul slide-ului', slideSection: 'eticheta',
-  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării',
+  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', collectQr: 'codul QR',
   itemBackground: 'fundalul cântării', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
 
 function handleMessage(ws, m) {
@@ -733,6 +734,26 @@ function handleMessage(ws, m) {
         const it = db.setlist[m.item]; if (!it) break;
         it.background = String(m.value || '');
         if (m.item === live.item) live.background = it.background;
+        save(); break;
+      }
+      case 'collect': {                              // 💝 the song after the collection: words at the top, the QR code under them
+        const it = db.setlist[m.item]; if (!it) break;
+        if (m.on) {
+          if (!db.collectQr) return reply({ type: 'error', error: 'Încarcă întâi codul QR (📷 Schimbă QR-ul)' });
+          it.display = cleanDisplay('main', { ...(it.display || {}), valign: 'top', upper: true, size: Math.min(it.display?.size || 5, 5) });
+          it.layers = [...(it.layers || []).filter(l => l.id !== 'colecta-qr'), ...cleanLayers([{ id: 'colecta-qr', type: 'image', name: 'QR colectă', src: db.collectQr, fit: 'contain', x: 34, y: 34, w: 32, h: 60, anim: 'fade' }])];
+          it.collect = true;
+        } else {
+          it.layers = (it.layers || []).filter(l => l.id !== 'colecta-qr'); if (!it.layers.length) delete it.layers;
+          if (it.display) { const { valign, upper, size, ...rest } = it.display; it.display = Object.keys(rest).length ? rest : undefined; }
+          delete it.collect;
+        }
+        save(); break;
+      }
+      case 'collectQr': {                            // 💝 a new QR code: every collection song (now and later) shows it
+        const name = path.basename(String(m.name || '')); if (!name || !fs.existsSync(path.join(MEDIA_DIR, name))) return reply({ type: 'error', error: 'Nu găsesc imaginea' });
+        db.collectQr = name;
+        for (const it of db.setlist) for (const l of it.layers || []) if (l.id === 'colecta-qr') l.src = name;
         save(); break;
       }
       case 'slideLayers': {                          // 🧱 layers of one slide, the whole song, or every item of the program
@@ -1147,7 +1168,7 @@ function handleMessage(ws, m) {
         if (m.type === 'addItem') {
           const kind = ['song', 'sermon', 'prayer', 'announcement', 'other', 'media', 'bible'].includes(m.kind) ? m.kind : 'other';
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
-            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual']), id: m.item.id || crypto.randomUUID() }
+            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
                 ...(kind === 'media' ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
                 ...(kind === 'bible' ? { ref: cleanRef(m.ref), versions: cleanVersions(m.versions) } : {}) };

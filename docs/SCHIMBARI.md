@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · 💝 Cântarea de la colectă cu QR (hub, nepublicat încă)
+- Nou (nu schimbă nimic existent): Proiectez → Ecrane → secțiunea „💝 Cântarea de la colectă”. „📷 Schimbă QR-ul” alege
+  imaginea codului QR (o dată; toate cântările de colectă o iau pe cea nouă). Pe cântarea selectată, „💝 Versuri sus + QR” pune
+  versurile sus, cu majuscule, și codul QR mare dedesubt, ca în ProPresenter. Același buton îl scoate. Op `collect` / `collectQr`
+  în server.js (cu ↶ Anulează).
+
 ## 2026-11-29 · 📖 Biblia pe ecran ca în fotografie (hub, nepublicat încă)
 - Înainte: versetul principal mare, a doua traducere mai mică și mai slabă sub o linie, cu referința sub fiecare.
   Acum: numărul versetului mic, sus, în fața textului; ambele traduceri la fel de mari și groase, una sub alta, cu un spațiu
