@@ -9,6 +9,7 @@
 <style>
   html,body{margin:0;height:100%;background:#0b0b0d;color:#f2f2f2;font-family:"Helvetica Neue",Arial,sans-serif;overflow:hidden;cursor:none}
   body{display:flex;flex-direction:column}
+  body.mirror main,body.mirror footer,body.mirror #blank{display:none!important} #mirror{flex:1;width:100%;border:0;background:#000;display:block}
   header{display:flex;align-items:center;gap:2vw;padding:1.2vh 3vw;font-size:var(--hs,3.2vh);color:#9aa0a6;border-bottom:1px solid #222;flex:none}
   header:empty,header.empty{display:none}
   #head{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -61,6 +62,7 @@
 <header><span id="head"></span><span id="pos"></span><span id="svc" title="Timpul slujbei: minutele din program, pornește la prima cântare"></span><span id="timer" title="Timpul rămas pentru ce e acum în program"></span><span id="clock"></span></header>
 <div id="msg"></div>
 <main><div id="now"></div><div id="next"></div></main>
+<iframe id="mirror" title="Ecranul din sală" hidden></iframe>
 <footer id="prog"></footer>
 <div id="blank">ECRAN NEGRU</div>
 <script type="module">
@@ -132,6 +134,11 @@
   const outHub = connect(s => {
     S = s; if (s.now) skew = s.now - Date.now();
     style(s.display?.stage);
+    // 🪞 the stage can show the hall screen itself (the clock and the timers stay on top)
+    const mir = !!s.display?.stage?.mirror, fr = $('mirror');
+    document.body.classList.toggle('mirror', mir);
+    if (mir && !fr.src) fr.src = '/main.html?mirror=1'; else if (!mir && fr.src) fr.removeAttribute('src');
+    fr.hidden = !mir;
     // 👆 a slide chosen with one click shows here first (the hall keeps what it has until the double-click)
     const L = s.live.cue ? { ...s.live, item: s.live.cue.item, slide: s.live.cue.slide, pre: s.live.cue.pre, slides: s.live.cueSlides || [], blank: false } : s.live, item = s.setlist[L.item];
     document.body.classList.toggle('cued', !!s.live.cue);

@@ -1501,6 +1501,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="row"><button id="lookOpen" class="mini">Deschide pe ecran ↗</button><span class="grow"></span><button id="lTimerReset" class="mini stage-only" title="Timer-ul pornește din nou pentru ce e acum pe ecran">⟲ Timer de la zero</button></div>
   <div class="look-sec stage-only">Ce apare pe scenă</div>
   <div class="checks stage-only">
+    <label class="check" title="Pe ecranul de scenă apare exact ce vede sala (ceasul și timerul rămân sus)"><input type="checkbox" id="lMirror"> 🪞 Arată ecranul din sală</label>
     <label class="check"><input type="checkbox" id="lTitle"> Titlu, ton, lider</label>
     <label class="check"><input type="checkbox" id="lClock"> Ceas</label>
     <label class="check"><input type="checkbox" id="lSvc" title="Toată slujba: minutele din program, numără invers de la prima cântare"> Timer slujbă</label>
@@ -2031,7 +2032,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('lLabels').checked = d.labels !== false; $('lNextColor').value = d.nextColor || '#8a8f95';
     $('lNextSize').value = d.nextSize || 3.4; $('lNextSizeV').textContent = (+(d.nextSize || 3.4)).toFixed(1);
     $('lNextShare').value = d.nextShare || 30; $('lNextShareV').textContent = (d.nextShare || 30) + '%';
-    $('lTitle').checked = d.title !== false; $('lClock').checked = d.clock !== false; $('lTimer').checked = d.timer !== false; $('lSvc').checked = d.service !== false;
+    $('lTitle').checked = d.title !== false; $('lClock').checked = d.clock !== false; $('lTimer').checked = d.timer !== false; $('lSvc').checked = d.service !== false; $('lMirror').checked = !!d.mirror;
     $('lUpNext').value = String(d.upNext ?? 2); $('lHead').value = d.headSize || 3.2; $('lHeadV').textContent = (+(d.headSize || 3.2)).toFixed(1);
     document.querySelectorAll('#lAlign button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.align));
     document.querySelectorAll('#lValign button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.valign));
@@ -2111,7 +2112,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('lNextSize').oninput = e => { $('lNextSizeV').textContent = (+e.target.value).toFixed(1); setLook({ nextSize: +e.target.value }); };
   $('lNextShare').oninput = e => { $('lNextShareV').textContent = e.target.value + '%'; setLook({ nextShare: +e.target.value }); };
   $('lNextColor').oninput = e => setLook({ nextColor: e.target.value });
-  for (const [id, k] of [['lTitle', 'title'], ['lClock', 'clock'], ['lTimer', 'timer'], ['lSvc', 'service']]) $(id).onchange = e => setLook({ [k]: e.target.checked });
+  for (const [id, k] of [['lTitle', 'title'], ['lClock', 'clock'], ['lTimer', 'timer'], ['lSvc', 'service'], ['lMirror', 'mirror']]) $(id).onchange = e => setLook({ [k]: e.target.checked });
   $('lUpNext').onchange = e => setLook({ upNext: +e.target.value });
   $('lHead').oninput = e => { $('lHeadV').textContent = (+e.target.value).toFixed(1); setLook({ headSize: +e.target.value }); };
   $('lookItem').onchange = fillLook;
@@ -4412,11 +4413,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('arrAdd').innerHTML = '<option value="">＋</option>' + parsed.map((sec, i) => `<option value="#${i}">${esc(name(sec))}</option>`).join('');
     // 🎼 Groups like ProPresenter: each section once (the same name only once); clic = at the end, drag = where you drop it
     const groups = parsed.map((sec, i) => ({ sec, i })).filter(({ sec, i }) => !sec.label || parsed.findIndex(x => x.label.toLowerCase() === sec.label.toLowerCase()) === i);
-    const gh = groups.map(({ sec, i }) => `<span class="chip" draggable="true" data-g="#${i}" style="--sc:${sectionColor(sec.label || '')}" title="Clic: pune la sfârșit · trage: pune unde vrei">${esc(name(sec))}</span>`).join('');
+    // a section broken in parts (✂) is several sections with the same name one after another: the group brings all of them
+    const run = i => { const t = ['#' + i], k = (parsed[i].label || '').toLowerCase(); if (!k) return t; for (let j = i + 1; j < parsed.length && (parsed[j].label || '').toLowerCase() === k; j++) t.push('#' + j); return t; };
+    const gh = groups.map(({ sec, i }) => `<span class="chip" draggable="true" data-g="${run(i).join(',')}" style="--sc:${sectionColor(sec.label || '')}" title="Clic: pune la sfârșit · trage: pune unde vrei">${esc(name(sec))}</span>`).join('');
     if ($('arrGroups').dataset.html !== gh) {
       $('arrGroups').innerHTML = gh; $('arrGroups').dataset.html = gh;
       document.querySelectorAll('#arrGroups .chip').forEach(ch => {
-        ch.onclick = () => setOrder([...arr.tokens, ch.dataset.g]);
+        ch.onclick = () => setOrder([...arr.tokens, ...ch.dataset.g.split(',')]);
         ch.ondragstart = e => { e.dataTransfer.setData('text/x-group', ch.dataset.g); e.dataTransfer.effectAllowed = 'copy'; $('arrChips').classList.add('dropzone'); };
         ch.ondragend = () => $('arrChips').classList.remove('dropzone');
       });
@@ -4437,7 +4440,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const g = e.dataTransfer.getData('text/x-group'); if (!g || !arr) return;
     e.preventDefault(); e.stopPropagation(); $('arrChips').classList.remove('dropzone');
     const on = e.target.closest('#arrChips .chip'), t = [...arr.tokens];
-    t.splice(on ? +on.dataset.p : t.length, 0, g); setOrder(t);
+    t.splice(on ? +on.dataset.p : t.length, 0, ...g.split(',')); setOrder(t);
   }, true);
   $('arrPick').onchange = async e => {
     const v = e.target.value, it = S.setlist[sel]; if (!it || !arr) return;
