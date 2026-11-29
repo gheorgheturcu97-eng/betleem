@@ -310,6 +310,15 @@
   .it.tap{cursor:pointer;border-radius:var(--r-s);transition:background .12s} .it.tap:hover{background:var(--fill)}
   .it .go{color:var(--text-3);width:14px;height:14px}
   .it .x small .bgn{color:var(--text-2)}
+  .news{margin-top:8px} .news>summary{cursor:pointer;color:var(--text-2);font-size:13px;list-style:none;padding:2px 0} .news>summary::-webkit-details-marker{display:none}
+  .nw{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start;padding:9px 10px;margin-top:6px;border-radius:12px;background:var(--fill)}
+  .nw .ni{font-size:19px;line-height:1.2;text-align:center} .nw b{font-weight:600;font-size:14.5px;line-height:1.3}
+  .it .x .nw small,.nw small{display:block;color:var(--text-2);font-size:13px;margin-top:2px;line-height:1.35}
+  .nchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px} .nchip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,159,10,.16);color:#ff9f0a;white-space:nowrap}
+  .nchip.sl{margin-left:6px;background:rgba(10,132,255,.14);color:#0a84ff;vertical-align:1px}
+  .nsub{list-style:none;margin:6px 0 0;padding:0 0 0 10px;border-left:2px solid var(--line)} .nsub li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:5px 0}
+  .nsub b{font-size:14px;font-weight:500} .it .x b[data-news]{cursor:pointer} .it .x b[data-news]:hover{color:var(--accent-text)}
+  .newsprev{margin-top:6px} .newsprev:empty{display:none}
   .fl{display:block;margin:0 0 var(--sp-3)} .fl>span,.fl label>span{display:block;font-size:12px;color:var(--text-3);margin:0 0 5px;letter-spacing:.02em}
   .fl2{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)} .fl3{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:var(--sp-2)}
   @media (max-width:480px){.fl3{grid-template-columns:1fr 1fr 1fr}.fl3 label:first-child{grid-column:1/-1}}
@@ -489,7 +498,7 @@ Refren:
   import { SUPABASE_URL, SUPABASE_KEY } from './reverb-config.js';
   import { listedSongs, spokenSongs, spokenStructure, standardLabel, parseSong, arrange, toSlides, transpose, keyDistance, prefersFlats, originalKey, chordLineToHtml, stripChords, sectionColor, KEYS, arrangementIndexes } from './core/song.js';
   import { fitWhole, unfit } from './core/fit.js';
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak } from './core/plan.js';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews } from './core/plan.js';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
   const $ = id => document.getElementById(id);
@@ -751,6 +760,14 @@ Refren:
   const canMd = () => canEditSongs(cur()?.church_id);
   const songOf = it => lib.find(x => it.songId && x.local_id === it.songId) || lib.find(x => it.title && x.title.toLowerCase() === String(it.title).toLowerCase());
   const arrText = it => (it.arrangement?.length ? it.arrangement.length + ' părți în ordinea aleasă' : '');
+  // 📣 the announcements as cards: icon, title, detail, the days / hours as chips; the events of a month as a small list
+  function newsHtml(text, open = true) {
+    const n = parseNews(text); if (!n.length) return '';
+    const chips = w => w.map(x => `<span class="nchip">${/\d:\d/.test(x) ? '🕒' : '📅'} ${esc(x)}</span>`).join('');
+    const one = x => `<div class="nw"><span class="ni">${x.icon || '📣'}</span><div><b>${esc(x.title)}</b>${x.slide ? '<span class="nchip sl">🖼 slide</span>' : ''}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}${x.when.length ? `<div class="nchips">${chips(x.when)}</div>` : ''}
+      ${x.sub?.length ? `<ul class="nsub">${x.sub.map(y => `<li><span>${y.icon || '•'}</span><div><b>${esc(y.title)}</b>${y.detail ? `<small>${esc(y.detail)}</small>` : ''}${y.when.length ? `<div class="nchips">${chips(y.when)}</div>` : ''}</div></li>`).join('')}</ul>` : ''}</div></div>`;
+    return `<details class="news"${open ? ' open' : ''}><summary>📣 ${n.length} ${n.length === 1 ? 'anunț' : 'anunțuri'}</summary>${n.map(one).join('')}</details>`;
+  }
   function itemMeta(it) {
     const k = KNAME[it.kind] || '', ref = it.kind === 'bible' && it.ref ? formatRef(it.ref) : '';
     return [k !== it.title ? k : '', ref !== it.title ? ref : '', it.leader || '', arrText(it),
@@ -768,7 +785,7 @@ Refren:
     const items = s?.items || [];
     $('pjList').innerHTML = items.length ? items.map((it, i) => { const tap = lead || (md && it.kind === 'song') || it.kind === 'song';
       return `<div class="it${tap ? ' tap' : ''}" data-i="${i}"><span class="n">${i + 1}</span>
-      <div class="x"><b>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}<small>${itemMeta(it)}</small></div>
+      <div class="x"><b>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}<small>${itemMeta(it)}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
       ${tap ? CHEV : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       : `<p class="empty">${s ? 'Programul nu e scris încă.' : 'Niciun serviciu planificat.'}</p>`;
     $('pjAdd').innerHTML = s && canProgram() ? `<p class="mute" style="font-size:13.5px;margin:10px 0 0">Cântările, ordinea și tonurile se scriu în <a href="#" id="pjToPlan">🗓 Planific</a>. Aici pregătești ce apare pe ecran (fundaluri, versete).</p>` : '';
@@ -820,6 +837,7 @@ Refren:
     const b = e.target.closest('button');
     if (b?.dataset.mv) { const it = s.items.slice(), i = +b.dataset.i, j = i + +b.dataset.mv; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; return change({ op: 'setItems', id: s.id, items: it }); }
     if (b?.dataset.rm) { if (!confirm(`Scoți „${s.items[+b.dataset.rm]?.title}” din program?`)) return; const it = s.items.slice(); it.splice(+b.dataset.rm, 1); return change({ op: 'setItems', id: s.id, items: it }); }
+    if (e.target.closest('.news>summary')) return;
     const row = e.target.closest('.it.tap'); if (row) openItem(s, +row.dataset.i);
   }
   $('pjList').onclick = prepClick; $('mdList').onclick = prepClick;
@@ -973,6 +991,7 @@ Refren:
         <div class="row" style="margin-top:10px"><button id="iArrReset" class="ghost" style="flex:0 0 auto">↺ Ca în cântare</button><span class="mute" id="iArrNote" style="font-size:12.5px;align-self:center"></span></div></div>`
         : '<p class="mute">Cântarea nu e în biblioteca online, așa că tonul și ordinea se aleg la biserică.</p>');
     }
+    if (lead && it.kind === 'announcement') f.push(`<label class="fl"><span>Anunțurile <small class="mute">(câte unul pe rând, cu • sau fără · detaliile dedesubt cu -)</small></span><textarea id="iNews" rows="8" maxlength="4000" placeholder="• Lanțul de rugăciune (miercuri, joi, vineri)\n• Evenimentele din decembrie\n  - Crăciunul tinerilor, 11 dec. ora 17:30\n• Ești pentru prima dată? Cadou la final">${esc(it.news || '')}</textarea></label><div class="newsprev" id="iNewsPrev">${newsHtml(it.news || '')}</div>`);
     if (lead) f.push(`<div class="fl2"><label class="fl"><span>Cine conduce</span><input id="iLead" maxlength="60" value="${esc(it.leader || '')}"></label>
       <label class="fl"><span>Minute</span><input id="iMin" type="number" min="0" max="240" value="${it.minutes || ''}"></label></div>
       <label class="fl"><span>Notă pentru echipă</span><textarea id="iNotes" rows="2" maxlength="300">${esc(it.notes || '')}</textarea></label>
@@ -980,6 +999,7 @@ Refren:
         `<button data-bg="${bgFile(n)}" class="${it.background === bgFile(n) ? 'on' : ''}" style="background-image:url(bg/${n}.jpg)" title="${esc(bgName(bgFile(n)))}"><span>${esc(bgName(bgFile(n)))}</span></button>`).join('')}</div>
         ${it.background && !BG.some(n => bgFile(n) === it.background) ? '<p class="mute" style="font-size:12.5px;margin:6px 0 0">Acum: un fundal ales la biserică. Alege altul doar dacă vrei să-l schimbi.</p>' : ''}</div>`);
     $('iForm').innerHTML = f.join('');
+    if ($('iNews')) $('iNews').oninput = () => { $('iNewsPrev').innerHTML = newsHtml($('iNews').value); };
     $('vItem').hidden = false; document.body.style.overflow = 'hidden';
     drawArr(); itemPrev();
   }
@@ -1061,6 +1081,7 @@ Refren:
         if (key !== null) it.key = key;
         if (arrangement) { if (arrangement.length) it.arrangement = arrangement; else delete it.arrangement; }
         it.leader = $('iLead').value.trim(); it.minutes = +$('iMin').value || 0; it.notes = $('iNotes').value.trim();
+        if ($('iNews')) { const v = $('iNews').value.trim(); if (v) it.news = v; else delete it.news; }
         if (!it.background) delete it.background;
         const items = s.items.slice(); items[I.i] = it;
         if (await change({ op: 'setItems', id: s.id, items })) closeItem();
@@ -1399,8 +1420,8 @@ Refren:
     const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const pe = canProgram() && !isOver(s);                 // the program is written here, without "Editează"
     const prog = items.map((it, i) => { const t0 = clock(at); at += it.minutes || 0; return `<div class="it${it.kind === 'song' ? ' song' : ''}${mins ? ' timed' : ''}"><span class="n">${mins ? `<span class="t0">${t0}</span>` : i + 1}</span>
-      <div class="x"><b${it.kind === 'song' ? ` data-song="${esc(it.songId || '')}" data-title="${esc(it.title)}" data-i="${i}" data-s="${s.id}"` : ''}>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}
-        <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}</small></div>
+      <div class="x"><b${it.kind === 'song' ? ` data-song="${esc(it.songId || '')}" data-title="${esc(it.title)}" data-i="${i}" data-s="${s.id}"` : it.kind === 'announcement' && pe ? ` data-news="${i}" data-s="${s.id}"` : ''}>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}
+        <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}${it.kind === 'announcement' && pe && !it.news ? ' · <a href="#" data-news="' + i + '" data-s="' + s.id + '">✎ scrie anunțurile</a>' : ''}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
       ${pe ? `<span class="ed" data-s="${s.id}"><span class="m">${it.minutes ? it.minutes + ' min' : ''}</span><button data-rm="${i}" data-s="${s.id}" title="Scoate">✕</button></span>` : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       || '<p class="mute" style="margin:6px 0;font-size:14px">Programul nu e scris încă.</p>';
     const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge o cântare pentru ton și structură</p>
@@ -1516,49 +1537,136 @@ Refren:
     const { data: bodies } = ids.length ? await sb.from('songs').select('local_id, body, arrangement').eq('church_id', cur().church_id).in('local_id', ids) : { data: [] };
     const structure = it => { const b = (bodies || []).find(x => x.local_id === it.songId); if (!b?.body) return '';
       try { return arrange(parseSong(b.body), it.arrangement?.length ? it.arrangement : b.arrangement).map(x => ABBR(x.label)).filter(Boolean).join(' · '); } catch { return ''; } };
-    const pages = []; let cv, g, y;
-    const page = () => { cv = Object.assign(document.createElement('canvas'), { width: W, height: H }); g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); pages.push(cv); y = M; };
-    const font = (px, w = 400, c = '#111') => { g.font = `${w} ${px}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`; g.fillStyle = c; };
-    const need = h => { if (y + h > H - M) page(); };
-    const fit = (t, max) => { if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
-    page();
-    const d = new Date(s.date), church = cname(cur() || {}) || 'Biserica';
-    font(26, 600, '#777'); g.fillText(church.toUpperCase(), M, y + 26); y += 50;
-    font(54, 700); g.fillText(fit(s.title, W - 2 * M), M, y + 54); y += 74;
-    const total = items.reduce((t, it) => t + (it.minutes || 0), 0);
-    font(30, 400, '#444'); g.fillText(`${d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · ${fmtTime(s.date)}${total ? ` · ${total} min` : ''}`, M, y + 30); y += 64;
-    g.fillStyle = '#e5e5ea'; g.fillRect(M, y, W - 2 * M, 3); y += 34;
-    font(24, 700, '#888'); g.fillText('DESFĂȘURĂTOR', M, y + 24); y += 46;
-    let at = d.getHours() * 60 + d.getMinutes();
-    const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-    for (const [i, it] of items.entries()) {
-      const st = it.kind === 'song' ? structure(it) : '', h = st ? 104 : 72; need(h);
-      if (i % 2 === 0) { g.fillStyle = '#f6f6f8'; g.fillRect(M - 16, y - 6, W - 2 * M + 32, h - 8); }
-      font(30, 600, '#4d5bd6'); g.fillText(total ? clock(at) : String(i + 1), M, y + 34);
-      font(32, 600); const title = (it.title || KNAME[it.kind] || '').replace(/\s+/g, ' ');
-      const key = it.kind === 'song' && it.key ? '  ' + it.key : '', right = it.minutes ? `${it.minutes} min` : '';
-      g.fillText(fit(title, W - 2 * M - 300), M + 130, y + 34);
-      if (key) { const x = M + 130 + g.measureText(fit(title, W - 2 * M - 300)).width + 14; font(26, 700, '#b5651d'); g.fillText(key.trim(), x, y + 33); }
-      font(26, 400, '#888'); g.fillText(right, W - M - g.measureText(right).width, y + 34);
-      font(24, 400, '#888'); g.fillText(KNAME[it.kind] || '', M + 130, y + 66);
-      if (st) { font(25, 600, '#333'); g.fillText(fit('Structura: ' + st, W - 2 * M - 160), M + 130, y + 96); }
-      y += h; at += it.minutes || 0;
-    }
-    if (!items.length) { font(28, 400, '#999'); g.fillText('Programul nu are încă momente.', M, y + 30); y += 60; }
-    // the team, by department
-    const rows = doc.departments.map(dep => [dep, dep.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, k) => [p, s.assignments?.[`${p.id}#${k}`]])).filter(([, a]) => a && a.status !== 'declined')]).filter(([, r]) => r.length);
-    if (rows.length) {
-      need(120); y += 30; g.fillStyle = '#e5e5ea'; g.fillRect(M, y, W - 2 * M, 3); y += 34;
-      font(24, 700, '#888'); g.fillText('ECHIPA', M, y + 24); y += 46;
-      for (const [dep, r] of rows) {
-        need(50 + r.length * 40); font(27, 700, dep.color || '#333'); g.fillText(dep.name, M, y + 28); y += 44;
-        for (const [p, a] of r) { font(26, 400, '#666'); g.fillText(fit(p.name, 330), M + 20, y + 26); font(26, 500, '#111'); g.fillText(fit(pname(a.volunteer) + (a.status === 'confirmed' ? '' : ' (?)'), W - 2 * M - 400), M + 380, y + 26); y += 40; }
-        y += 10;
+    // 2026.11.29: one clean page when it fits — a timeline for the run sheet, the team as cards in two columns
+    const FONT = '-apple-system, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    // laid out on pages PH tall; first on one endless page, to see whether it fits A4 (or nearly: then it is shrunk a little)
+    const layout = PH => {
+      const pages = []; let cv, g, y;
+      const page = () => { cv = Object.assign(document.createElement('canvas'), { width: W, height: PH }); g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, PH); pages.push(cv); y = M; };
+      const font = (px, w = 400, c = '#1c1c1e') => { g.font = `${w} ${px}px ${FONT}`; g.fillStyle = c; };
+      const need = h => { if (y + h > PH - M - 40) { page(); return true; } return false; };
+      const fit = (t, max) => { if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+      const wrap = (t, max, lines = 2) => { const out = []; let line = ''; for (const w of t.split(' ')) { const tr = line ? line + ' ' + w : w; if (g.measureText(tr).width <= max || !line) line = tr; else { out.push(line); line = w; } } if (line) out.push(line);
+        if (out.length > lines) { out.length = lines; out[lines - 1] = fit(out[lines - 1] + ' …', max); } return out; };
+      const box = (x, yy, w, h, r, fill) => { g.beginPath(); g.roundRect ? g.roundRect(x, yy, w, h, r) : g.rect(x, yy, w, h); g.fillStyle = fill; g.fill(); };
+      const pill = (t, x, yy, fg, bg, px = 22) => { font(px, 700, fg); const w = g.measureText(t).width + 24; box(x, yy, w, px + 16, (px + 16) / 2, bg); font(px, 700, fg); g.fillText(t, x + 12, yy + px + 3); return w; };
+      const label = t => { font(22, 700, '#8e8e93'); g.letterSpacing = '2px'; g.fillText(t, M, y + 22); g.letterSpacing = '0px'; y += 44; };
+      // repeated parts are counted, so a long intro loop reads „In ×12”, not twelve „In”s
+      const squeeze = arr => { const out = []; for (const a of arr) { const l = out[out.length - 1]; if (l && l[0] === a) l[1]++; else out.push([a, 1]); } return out.map(([a, n]) => n > 1 ? `${a}×${n}` : a).join('  ·  '); };
+      const COL = { song: '#4d5bd6', sermon: '#c2410c', prayer: '#15803d', announcement: '#a16207', reading: '#0e7490', bible: '#0e7490', other: '#8e8e93' };
+      page();
+      const d = new Date(s.date), church = cname(cur() || {}) || 'Biserica', total = items.reduce((t, it) => t + (it.minutes || 0), 0);
+      // header: a soft band with the church, the title and three chips
+      box(M - 30, y - 30, W - 2 * M + 60, 236, 28, '#f2f3fb');
+      font(24, 700, '#4d5bd6'); g.letterSpacing = '3px'; g.fillText(church.toUpperCase(), M, y + 22); g.letterSpacing = '0px'; y += 44;
+      font(60, 800); g.fillText(fit(s.title, W - 2 * M), M, y + 58); y += 88;
+      let cx = M; const dateTxt = d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
+      for (const t of [dateTxt[0].toUpperCase() + dateTxt.slice(1), fmtTime(s.date), total ? `${total} min` : '', `${items.length} momente`].filter(Boolean)) cx += pill(t, cx, y, '#3a3a3c', '#ffffff', 24) + 12;
+      y += 100;
+      // run sheet as a timeline
+      label('DESFĂȘURĂTOR');
+      let at = d.getHours() * 60 + d.getMinutes();
+      const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+      const TX = M + 150, LX = M + 118, TW = W - M - TX - 110;
+      for (const [i, it] of items.entries()) {
+        const st = it.kind === 'song' ? (() => { const b = structure(it); return b ? squeeze(b.split(' · ')) : ''; })() : '';
+        font(23, 500); const stl = st ? wrap(st, TW, 2) : [];
+        const title = (it.title || KNAME[it.kind] || '').replace(/\s+/g, ' ');
+        font(33, 650); const tl = wrap(title, TW - (it.key ? 80 : 0), 2);
+        // second line: the structure for a song, the kind for the rest (none when the title already says it, or for „Alt moment”)
+        const kind = it.kind === 'song' || it.kind === 'other' || title === KNAME[it.kind] ? '' : (KNAME[it.kind] || '').toUpperCase();
+        const sub = stl.length ? stl.length : kind ? 1 : 0;
+        const h = 18 + tl.length * 38 + sub * 28 + 20;
+        if (need(h)) label('DESFĂȘURĂTOR (continuare)');
+        const c = COL[it.kind] || COL.other, last = i === items.length - 1;
+        g.fillStyle = '#e5e5ea'; if (!last) g.fillRect(LX - 1.5, y + 24, 3, h);   // the line to the next moment
+        g.beginPath(); g.arc(LX, y + 24, 9, 0, 7); g.fillStyle = c; g.fill();
+        font(28, 700, '#1c1c1e'); g.fillText(total ? clock(at) : String(i + 1), M, y + 34);
+        let ty = y + 34;
+        tl.forEach((l, k) => { font(33, 650); g.fillText(l, TX, ty); if (k === tl.length - 1 && it.key) pill(it.key, TX + g.measureText(l).width + 14, ty - 30, '#9a3412', '#ffedd5', 22); ty += 38; });
+        if (it.minutes) { font(24, 600, '#8e8e93'); const r = `${it.minutes} min`; g.fillText(r, W - M - g.measureText(r).width, y + 32); }
+        if (stl.length) { font(23, 500, '#48484a'); for (const l of stl) { g.fillText(l, TX, ty - 4); ty += 28; } }
+        else if (kind) { font(21, 700, c); g.letterSpacing = '1px'; g.fillText(kind, TX, ty - 6); g.letterSpacing = '0px'; }
+        y += h; at += it.minutes || 0;
+        // 📣 the announcements under their moment, as on the phone: icon, title, detail, the dates / hours as chips
+        if (it.kind === 'announcement' && it.news) {
+          const NX = TX, NW = W - M - NX;
+          const chipsW = w => { font(21, 700); return w.reduce((t, x) => t + g.measureText(x).width + 36, 0); };
+          const piece = (x, ix, iw, big) => { font(big ? 27 : 25, big ? 650 : 550); const tl2 = wrap(x.title, iw - 50, 2); font(22, 400); const dl = x.detail ? wrap(x.detail, iw - 50, 2) : [];
+            return { tl2, dl, h: tl2.length * (big ? 34 : 31) + dl.length * 28 + (x.when.length ? 40 : 0) + 12 }; };
+          const drawPiece = (x, p2, ix, yy, big) => {
+            font(big ? 28 : 24, 400); g.fillText(x.icon || (big ? '📣' : '•'), ix, yy + (big ? 28 : 25));
+            let ty2 = yy + (big ? 28 : 25);
+            p2.tl2.forEach(l => { font(big ? 27 : 25, big ? 650 : 550); g.fillText(l, ix + 46, ty2); ty2 += big ? 34 : 31; });
+            if (x.slide && big) { font(27, 650); pill('slide', ix + 46 + g.measureText(p2.tl2[p2.tl2.length - 1]).width + 12, ty2 - 34 - 24, '#0a64c2', '#e0efff', 19); }
+            p2.dl.forEach(l => { font(22, 400, '#636366'); g.fillText(l, ix + 46, ty2 - 4); ty2 += 28; });
+            if (x.when.length) { let cx2 = ix + 46; for (const w of x.when) cx2 += pill(w, cx2, ty2 - 22, '#b45309', '#fff1dc', 20) + 8; }
+          };
+          for (const x of parseNews(it.news)) {
+            const p1 = piece(x, NX, NW, true), subs = (x.sub || []).map(y2 => ({ y2, p: piece(y2, NX + 60, NW - 60, false) }));
+            const hh = p1.h + subs.reduce((t, q) => t + q.p.h, 0) + 22;
+            need(hh);
+            g.fillStyle = '#e5e5ea'; if (!last) g.fillRect(LX - 1.5, y - 10, 3, hh + 10);
+            box(NX - 16, y - 4, NW + 16, hh - 10, 18, '#f7f7f9');
+            drawPiece(x, p1, NX, y + 4, true); let sy = y + 4 + p1.h;
+            for (const q of subs) { g.fillStyle = '#d1d1d6'; g.fillRect(NX + 48, sy - 4, 3, q.p.h - 6); drawPiece(q.y2, q.p, NX + 64, sy, false); sy += q.p.h; }
+            y += hh;
+          }
+          y += 6;
+        }
       }
-    }
-    font(20, 400, '#aaa'); pages.forEach((c, n) => { const x = c.getContext('2d'); x.font = g.font; x.fillStyle = '#aaa'; x.fillText(`${church} · ${s.title} · pagina ${n + 1} din ${pages.length}`, M, H - 50); });
+      if (!items.length) { font(28, 400, '#999'); g.fillText('Programul nu are încă momente.', M, y + 30); y += 60; }
+      // the team: one card per department, laid out in two balanced columns
+      const rows = doc.departments.map(dep => [dep, dep.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, k) => [p, s.assignments?.[`${p.id}#${k}`]])).filter(([, a]) => a && a.status !== 'declined')]).filter(([, r]) => r.length);
+      if (rows.length) {
+        const cards = rows.map(([dep, r]) => ({ dep, r, h: 78 + r.length * 40 + 12 }));
+        const gap = 28, cw = (W - 2 * M - gap) / 2;
+        if (need(44 + Math.min(...cards.map(c => c.h)))) {} else y += 26;
+        label('ECHIPA');
+        const drawCard = (c, x, yy) => {
+          const dc = c.dep.color || '#8e8e93';
+          box(x, yy, cw, c.h, 22, '#f7f7f9');
+          g.beginPath(); g.arc(x + 42, yy + 39, 11, 0, 7); g.fillStyle = dc; g.fill();
+          font(27, 750, '#1c1c1e'); g.fillText(fit(c.dep.name, cw - 90), x + 66, yy + 48);
+          let ry = yy + 88;
+          for (const [p, a] of c.r) {
+            const ok = a.status === 'confirmed';
+            g.beginPath(); g.arc(x + 42, ry - 9, 10, 0, 7);
+            if (ok) { g.fillStyle = '#34c759'; g.fill(); font(16, 900, '#fff'); g.fillText('✓', x + 36, ry - 3); } else { g.lineWidth = 3; g.strokeStyle = '#c7c7cc'; g.stroke(); }
+            font(22, 500, '#8e8e93'); g.fillText(fit(p.name, cw * 0.36), x + 66, ry);
+            font(25, ok ? 600 : 500, ok ? '#1c1c1e' : '#8e8e93'); g.fillText(fit(pname(a.volunteer), cw * 0.56 - 50), x + 66 + cw * 0.38, ry);
+            ry += 40;
+          }
+        };
+        // fill the page column by column (shortest first); a card that does not fit opens a new page
+        let left = [...cards];
+        while (left.length) {
+          const top = y, col = [top, top]; const rest = [];
+          for (const c of left) { const k = col[0] <= col[1] ? 0 : 1, k2 = 1 - k;
+            const pick = col[k] + c.h <= PH - M - 60 ? k : col[k2] + c.h <= PH - M - 60 ? k2 : -1;
+            if (pick < 0) { rest.push(c); continue; }
+            drawCard(c, M + pick * (cw + gap), col[pick]); col[pick] += c.h + gap; }
+          y = Math.max(...col);
+          if (rest.length) { if (rest.length === left.length) { page(); y = M; } else { page(); } left = rest; } else left = [];
+        }
+        // legend
+        const ly = Math.min(y + 4, PH - M - 50);
+        g.beginPath(); g.arc(M + 10, ly - 7, 9, 0, 7); g.fillStyle = '#34c759'; g.fill();
+        g.beginPath(); g.arc(M + 190, ly - 7, 9, 0, 7); g.lineWidth = 3; g.strokeStyle = '#c7c7cc'; g.stroke();
+        font(21, 500, '#8e8e93'); g.fillText('confirmat', M + 30, ly); g.fillText('așteaptă răspuns', M + 210, ly);
+      }
+      return { pages, used: y };
+    };
+    let pages; { const one = layout(Math.round(H * 1.5)), used = one.used + 170;   // small canvases: phones refuse huge ones
+      if (one.pages.length === 1 && used <= H * 1.3) { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d'), k = Math.min(1, H / used);
+        x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(one.pages[0], 0, 0, W, used, (W - W * k) / 2, 0, W * k, used * k); pages = [c]; }
+      else pages = layout(H).pages; }
+    const church = cname(cur() || {}) || 'Biserica';
+    pages.forEach((c, n) => { const x = c.getContext('2d'); x.font = `500 20px ${FONT}`; x.fillStyle = '#aeaeb2';
+      x.fillText(`${church} · ${s.title}`, M, H - 50); const r = pages.length > 1 ? `pagina ${n + 1} din ${pages.length} · Reverb` : 'Reverb'; x.fillText(r, W - M - x.measureText(r).width, H - 50);
+      x.fillStyle = '#e5e5ea'; x.fillRect(M, H - 84, W - 2 * M, 2); });
     // a minimal PDF: one JPEG per A4 page
-    const jpgs = await Promise.all(pages.map(c => new Promise(ok => c.toBlob(b => b.arrayBuffer().then(x => ok(new Uint8Array(x))), 'image/jpeg', 0.9))));
+    const jpgs = await Promise.all(pages.map(c => new Promise(ok => c.toBlob(b => b.arrayBuffer().then(x => ok(new Uint8Array(x))), 'image/jpeg', 0.92))));
     const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
     const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
     const obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
@@ -1635,8 +1743,9 @@ Refren:
       if (data) { alert(data); return false; }
       await program(); return true; } }); };
   $('gList').addEventListener('click', async e => {
-    const b = e.target.closest('button,[data-song]'); if (!b) return;
+    const b = e.target.closest('button,[data-song],[data-news]'); if (!b) return;
     const s = G.doc.services.find(x => [b.dataset.s, b.dataset.additem, b.dataset.rename, b.dataset.del].includes(x.id));
+    if (b.dataset.news !== undefined && s) { e.preventDefault(); return openItem(s, +b.dataset.news); }
     if (b.dataset.songs) return songSheet({ svc: b.dataset.songs });
     if (b.dataset.pdf) { const s = G.doc.services.find(x => x.id === b.dataset.pdf); if (!s) return; b.disabled = true; b.textContent = '…';
       try { await sharePdf(s); } catch (err) { alert('Nu am putut face PDF-ul: ' + (err.message || err)); } b.disabled = false; b.textContent = '📄 PDF'; return; }

@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · 📣 Anunțurile pe carduri; raportul PDF arată mai bine (Reverb online + hub, nepublicat pe hub)
+- **Anunțurile.** Înainte: momentul „Anunțuri” avea doar un titlu. Acum îi poți scrie lista (sau o lipești din WhatsApp):
+  pe telefon, în Planific → atinge „Anunțuri” (sau „✎ scrie anunțurile”); în hub, Planificare → butonul 📣 de pe moment.
+  Fiecare anunț devine un card cu iconiță (🙏 rugăciune, 🎄 Crăciun, 💧 botez, 🎁 prima dată…), titlu, detaliu (după „:” sau
+  în paranteză), iar zilele și orele apar ca etichete portocalii. Rândurile cu „-” sub un anunț devin o listă (ex. evenimentele
+  lunii). „(slide ppt)” se vede ca eticheta 🖼 slide. Logica: `parseNews` în `src/plan.js` (cu test).
+- **📄 Raportul PDF** (telefon). Înainte: rânduri gri suprapuse, structura tăiată („In · In · In…”), echipa pe pagina 2 cu „(?)”.
+  Acum: antet cu data / ora / durata, desfășurător ca o linie a timpului colorată pe tipuri, structura scurtă („In×12”),
+  anunțurile pe carduri, echipa pe carduri în două coloane cu ✓ verde = confirmat, cerc gol = așteaptă. Dacă încape aproape,
+  se strânge puțin pe o singură pagină.
+
 ## 2026-11-29 · Un clic = pe ecran; două butoane de ascuns; structura pe tot rândul (2026.11.29.1)
 - **Clic pe slide.** Înainte (de la 2026.11.28.17): un clic = doar ecranul de scenă, dublu-clic = și sala. Acum, la cererea
   echipei: un clic îl pune direct pe ambele ecrane (ca înainte de .17); slide-ul „Gol” la fel. Dublu-clicul nu mai trebuie.

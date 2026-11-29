@@ -76,6 +76,7 @@ function cleanItems(items) {
     kind: KINDS.includes(it.kind) ? it.kind : 'other',
     songId: it.kind === 'song' ? str(it.songId, 40) : undefined,
     title: str(it.title), key: str(it.key, 8), leader: str(it.leader, 60), notes: str(it.notes, 300),
+    ...(it.kind === 'announcement' && it.news ? { news: str(it.news, 4000) } : {}),
     minutes: Math.min(240, Math.max(0, Number(it.minutes) || 0)),
     ...(Array.isArray(it.arrangement) ? { arrangement: it.arrangement.map(x => str(x, 40)) } : {}),
     ...(Array.isArray(it.stages) ? { stages: it.stages.map(x => str(x, 4)).slice(0, 4) } : {}),
@@ -375,6 +376,47 @@ export function localTime(day, h, m, tz) {
 }
 
 /** Warnings for a service: same person twice, people marked away, empty positions. */
+// 📣 the announcements of a service, written as a plain list (pasted from WhatsApp too) and shown as tidy cards:
+// „•” lines are announcements, „-” or indented lines under them are details (e.g. the events of a month).
+// From each line: a title, a detail (after „:”, „ – ” or in brackets), the days / dates / hours as chips, and an icon.
+const MONTHS = 'ian|feb|mar|apr|mai|iun|iul|aug|sep|oct|noi|nov|dec';
+const WHEN = new RegExp([
+  `\\b\\d{1,2}(?:\\s*[-–]\\s*\\d{1,2})?\\s*(?:${MONTHS})[a-zăîâșț]*\\.?`,                     // 11 dec., 24-25 decembrie
+  `\\b(?:ora\\s*)?\\d{1,2}[:.]\\d{2}\\b`, `\\bora\\s*\\d{1,2}\\b`,                              // ora 18:00, 17.30, ora 10
+  '\\b(?:luni|marți|marti|miercuri|joi|vineri|sâmbătă|sambata|duminică|duminica)(?:\\s*(?:,|și|si)\\s*(?:luni|marți|marti|miercuri|joi|vineri|sâmbătă|sambata|duminică|duminica))*\\b'].join('|'), 'gi');
+const ICONS = [[/rug[aă]ciun|s[ăa] ne rug[aă]m|post\b/i, '🙏'], [/cr[aă]ciun|na[sș]ter/i, '🎄'], [/colind|concert|cor\b|laud[aă]/i, '🎶'], [/botez|catehez/i, '💧'],
+  [/prima dat[aă]|cadou|oaspe|vizitator/i, '🎁'], [/ospitalit|voluntar|nevoie de|oportunitat/i, '🤝'], [/sate|misiun|evangheliz|tab[aă]r[aă]/i, '🚐'],
+  [/tiner|copii|[șs]coal[aă] duminical/i, '🧒'], [/femei|surori/i, '🌷'], [/b[aă]rba[tț]i|fra[tț]i/i, '🧔'], [/nunt[aă]|logodn/i, '💍'], [/[iî]nmorm|deces|condolean/i, '🕊'],
+  [/colect|dona[tț]|ofert[aă]/i, '💝'], [/curs|studiu|seminar|conferin/i, '📖'], [/eveniment|program|calendar|luna/i, '📅']];
+export function parseNews(text) {
+  const lines = String(text || '').replace(/[⁠​ ]/g, ' ').split(/\r?\n/).filter(l => l.trim());
+  const bullets = lines.some(l => /^\s*[•●▪◦*]/.test(l));
+  const out = [];
+  for (const raw of lines) {
+    const ind = raw.match(/^\s*/)[0].replace(/\t/g, '    ').length, mark = raw.trim().match(/^([•●▪◦*]|[-–—]|\d{1,2}[.)])\s*/)?.[1] || '';
+    const sub = out.length && (bullets ? /^[-–—◦]$/.test(mark) || (!mark && ind >= 2) : ind >= 2);
+    const one = newsLine(raw.trim().replace(/^([•●▪◦*]|[-–—]|\d{1,2}[.)])\s*/, ''));
+    if (!one.title) continue;
+    if (sub) out[out.length - 1].sub.push(one); else out.push({ ...one, sub: [] });
+  }
+  for (const n of out) if (n.sub.length && !n.icon) n.icon = '📅';
+  return out;
+}
+function newsLine(t) {
+  let slide = false;
+  t = t.replace(/\(([^)]*)\)/g, (m, x) => /slide|ppt|powerpoint|pdf|prezentare/i.test(x) ? (slide = true, '') : m).trim();
+  const when = []; const keep = t;
+  t = t.replace(WHEN, m => { when.push(m.replace(/^ora\s*/i, '').replace(/\.$/, '').replace(/(\d)\.(\d\d)/, '$1:$2').trim()); return ' '; });
+  t = t.replace(/\(\s*[,;\s]*\)/g, ' ').replace(/\s*[,;]\s*(?=[,;.]|$)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/\b(?:ora|la|pe|de)\s*[,.]?\s*$/i, '').replace(/[\s,;.–-]+$/, '').replace(/\s{2,}/g, ' ').trim();
+  if (t.length < 3) { t = keep; when.length = 0; }                      // only a date: keep the line as written
+  let title = t, detail = '';
+  const m = t.match(/^(.{3,80}?)\s*(?::|\s[–—-]\s)\s*(.+)$/) || t.match(/^(.{3,}?)\s*\(([^)]+)\)\s*$/);
+  if (m) { title = m[1].trim(); detail = m[2].trim(); }
+  title = title.replace(/^[\s,;.–-]+|[\s,;:–-]+$/g, '');
+  if (title) title = title[0].toUpperCase() + title.slice(1);
+  return { title, detail, when: [...new Set(when)], slide, icon: (ICONS.find(([re]) => re.test(keep)) || [])[1] || '' };
+}
+
 export function serviceWarnings(plan, s) {
   const out = [];
   const day = s.date.slice(0, 10);

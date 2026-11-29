@@ -751,7 +751,7 @@
       return `<div class="it" draggable="true" data-i="${i}" ${it.kind !== 'song' ? `data-k="${it.kind}"` : ''}><time>${at}</time>
         <span class="t"><input class="ti" data-f="title" value="${esc(it.title || '')}" placeholder="${esc(KIND[it.kind])}" title="${it.kind === 'song' ? 'Schimbă numele cântării (și în Bibliotecă)' : 'Scrie numele momentului'}">
           <span class="sub"><select class="kd" data-f="kind" ${kinds.length < 2 ? 'disabled' : ''} title="Ce fel de moment e">${kinds.map(k => `<option value="${k}" ${k === it.kind ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select>${it.incoming ? `<span class="att" title="Trimisă de ${esc(it.incoming.from)} pe linkul lui; e în 📥 Primite, în Proiectez">📎 de la ${esc(it.incoming.from)}</span>` : ''}
-          ${canAttach ? `<button class="att ${n ? 'has' : ''}" data-att="1" title="${n ? 'Schimbă prezentarea' : 'Adaugă o prezentare (PowerPoint, Keynote, PDF, poze) la acest moment'}">${n ? '🖼 ' + n + ' slide-uri' : '📎 prezentare'}</button>` : ''}</span></span>
+          ${canAttach ? `${it.kind === 'announcement' ? `<button class="att ${it.news ? 'has' : ''}" data-news="1" title="Scrie anunțurile (pe telefon și în PDF apar frumos, pe carduri)">📣 ${it.news ? (it.news.match(/^\s*[•●▪*]|^\S/gm) || []).length + ' anunțuri' : 'anunțurile'}</button>` : ''}<button class="att ${n ? 'has' : ''}" data-att="1" title="${n ? 'Schimbă prezentarea' : 'Adaugă o prezentare (PowerPoint, Keynote, PDF, poze) la acest moment'}">${n ? '🖼 ' + n + ' slide-uri' : '📎 prezentare'}</button>` : ''}</span></span>
         <input data-f="leader" value="${esc(it.leader || '')}" placeholder="Cine">
         ${it.kind === 'song' ? `<input data-f="key" value="${esc(it.key || '')}" placeholder="Ton">` : '<span></span>'}
         <div class="row"><input data-f="minutes" type="number" min="0" value="${it.minutes || 0}" style="width:64px"><span class="hint">min</span></div>
@@ -773,6 +773,10 @@
       if (kd) kd.onchange = () => { s.items[i].kind = kd.value; op({ op: 'setItems', id: s.id, items: s.items }); };
       const att = el.querySelector('[data-att]');
       if (att) att.onclick = () => attachShow(s, i);
+      const nw = el.querySelector('[data-news]');   // 📣 the announcements: one per line, details under them with „-”
+      if (nw) nw.onclick = () => dialog('📣 Anunțurile', `<p class="hint">Câte unul pe rând (poți lipi lista din WhatsApp). Detaliile dedesubt, cu „-”. Zilele și orele ies singure în evidență pe telefon și în PDF.</p>
+        <textarea id="newsT" rows="14" style="width:100%;min-width:min(560px,80vw)" maxlength="4000" placeholder="• Lanțul de rugăciune (miercuri, joi, vineri)&#10;• Evenimentele din decembrie&#10;  - Crăciunul tinerilor, 11 dec. ora 17:30">${esc(s.items[i].news || '')}</textarea>`,
+        () => { const v = $('newsT').value.trim(); if (v) s.items[i].news = v; else delete s.items[i].news; op({ op: 'setItems', id: s.id, items: s.items }); });
       el.querySelector('[data-del]').onclick = () => { s.items.splice(i, 1); op({ op: 'setItems', id: s.id, items: s.items }); };
       el.ondragstart = () => { dragFrom = i; el.classList.add('drag'); };
       el.ondragend = () => el.classList.remove('drag');

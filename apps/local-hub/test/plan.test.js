@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultPlan, applyPlanOp, serviceWarnings, nextSundays, needFor, placesOf, urgency, timeLevel, offerFor, noBreak } from '../src/plan.js';
+import { defaultPlan, applyPlanOp, serviceWarnings, nextSundays, needFor, placesOf, urgency, timeLevel, offerFor, noBreak, parseNews } from '../src/plan.js';
 
 test('nextSundays gives Sundays at the chosen hour', () => {
   const d = nextSundays(new Date('2026-11-17T12:00:00'), 3, '10:30');
@@ -93,4 +93,26 @@ test('↩ a deleted program comes back with „Anulează”, as it was', () => {
   applyPlanOp(plan, { op: 'deleteService', id: s.id }); assert.equal(plan.services.length, 0);
   assert.equal(applyPlanOp(plan, { op: 'restoreService', service: s }), null);
   assert.equal(plan.services[0].id, s.id); assert.equal(plan.services[0].items[0].title, 'Aleluia');
+});
+
+test('parseNews turns a pasted list into announcements with details, dates and icons', () => {
+  const n = parseNews(`•\u2060  Invitație pe sate seara: slujire și încurajare
+• Lanțul de rugăciune (miercuri, joi, vineri)
+• Evenimente din decembrie (slide ppt)
+  - Crăciunul tinerilor, 11 dec. Ora 17:30
+- Concertul de colinde 20 dec. Ora 17.00
+• Departament ospitalitate: nevoie (familia X)`);
+  assert.equal(n.length, 4);
+  assert.deepEqual([n[0].title, n[0].detail, n[0].icon], ['Invitație pe sate seara', 'slujire și încurajare', '🚐']);
+  assert.deepEqual(n[1].when, ['miercuri, joi, vineri']); assert.equal(n[1].title, 'Lanțul de rugăciune');
+  assert.equal(n[2].slide, true); assert.equal(n[2].sub.length, 2);
+  assert.deepEqual(n[2].sub[0], { title: 'Crăciunul tinerilor', detail: '', when: ['11 dec', '17:30'], slide: false, icon: '🎄' });
+  assert.deepEqual(n[2].sub[1].when, ['20 dec', '17:00']);
+  assert.equal(n[3].detail, 'nevoie (familia X)');
+  assert.deepEqual(parseNews('Botez\nCina'), parseNews('Botez\nCina'));
+  assert.equal(parseNews('Botez\nCina').length, 2);
+  // the announcements stay on the moment when the program is saved
+  const plan = defaultPlan(); applyPlanOp(plan, { op: 'addService', date: '2026-12-06T08:00:00.000Z', title: 'S' });
+  applyPlanOp(plan, { op: 'setItems', id: plan.services[0].id, items: [{ kind: 'announcement', title: 'Anunțuri', news: '• Botez' }, { kind: 'song', title: 'A', news: 'x' }] });
+  assert.equal(plan.services[0].items[0].news, '• Botez'); assert.equal(plan.services[0].items[1].news, undefined);
 });

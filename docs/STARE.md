@@ -21,6 +21,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (add_songs și pick_songs, cu căutare iertătoare, ex. „adorare” găsește „Închinare”). Are și modul „💡 Părere”,
   care strânge propuneri de dezvoltare în Documents/Betleem/propuneri.md.
 - Clic dreapta și scurtături (copiază, taie, lipește, șterge, duplică). Lipești sau tragi orice fișier în program.
+- **📣 Anunțuri** (2026-11-29): momentul „Anunțuri” are o listă (`it.news`, max 4000); `parseNews` (src/plan.js, testat) o face
+  carduri cu iconiță, detaliu, zile / ore ca etichete și sub-liste. Se scrie pe telefon (editorul momentului) și în hub (📣 pe moment);
+  se vede pe telefon (Planific, Proiectez) și în PDF-ul de pe telefon. Verificat cu Playwright.
+- **📄 PDF pe telefon** (`programPdf` în apps/web/index.html): antet, linie a timpului, carduri pentru echipă, o pagină când încape.
 - **📄 PDF** la fiecare serviciu (`public/print.html`): programul cu ore, moment, cine, ton și minute, opțional cu
   echipa (doar nume) și cu acordurile cântărilor. Se salvează ca PDF din fereastra de tipărire.
 - **Voluntari** (`src/plan.js` cannotServe, `public/eu.html`, ruta `/api/eu`):
