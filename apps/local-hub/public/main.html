@@ -18,6 +18,11 @@
   .txt .v2.en{font-style:italic;font-size:.7em}
   .txt .v2{font-size:.74em;font-weight:500;opacity:.88;margin-top:.9em;padding-top:.7em;border-top:1px solid rgba(255,255,255,.35)}
   .txt .ref{font-size:.42em;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin-top:.5em}
+  /* 📖 2026.11.29: the verse as in a Bible: its number small and high, both translations the same size, one under the other,
+     a space between them (no line); the reference once, small, under both */
+  .txt .bv{font-size:.82em;line-height:1.35} .txt .bv+.bv{margin-top:1.1em}
+  .txt .vn{font-size:.6em;vertical-align:.55em;line-height:0;margin-right:.12em;opacity:.95}
+  .txt .bref{font-size:.4em;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-top:1.4em}
   #pic{position:fixed;inset:0;background:#000;display:none}
   #pic{overflow:hidden}
   #pic img,#pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}
@@ -157,8 +162,9 @@
     $('pic').style.display = src ? 'block' : 'none';
     const lines = sl => sl.lines.map(l => esc(stripChords(l))).filter(Boolean).join('<br>');
     const html = !slide ? '' : slide.bible
-      ? `<div class="v1">${lines(slide)}<div class="ref">${esc(slide.label)} · ${esc(slide.bible)}</div></div>`
-        + (slide.second ? `<div class="v2">${lines(slide.second)}<div class="ref">${esc(slide.second.label)} · ${esc(slide.second.bible)}</div></div>` : '')
+      ? `<div class="bv">${slide.verse ? `<sup class="vn">${slide.verse}</sup>` : ''}${lines(slide)}</div>`
+        + (slide.second?.lines?.some(Boolean) ? `<div class="bv">${slide.verse ? `<sup class="vn">${slide.verse}</sup>` : ''}${lines(slide.second)}</div>` : '')
+        + `<div class="bref">${esc(slide.label)} · ${esc(slide.bible)}${slide.second?.bible ? ' / ' + esc(slide.second.bible) : ''}</div>`
       : lines(slide) + (slide.second ? `<div class="v2 en">${lines(slide.second)}</div>` : '');   // 🌐 a song with its English under it
     video(L);
     $('text').classList.toggle('hide', L.blank || L.noText || !html);

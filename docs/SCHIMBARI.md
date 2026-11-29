@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · 📖 Biblia pe ecran ca în fotografie (hub, nepublicat încă)
+- Înainte: versetul principal mare, a doua traducere mai mică și mai slabă sub o linie, cu referința sub fiecare.
+  Acum: numărul versetului mic, sus, în fața textului; ambele traduceri la fel de mari și groase, una sub alta, cu un spațiu
+  între ele (fără linie); referința o singură dată, mică, jos („LUCA 2:38 · VDC / NTR”). Miniaturile din Proiectez arată la fel.
+  (`public/main.html`, `public/control.html`)
+
 ## 2026-11-29 · 📣 Anunțurile pe carduri; raportul PDF arată mai bine (Reverb online + hub, nepublicat pe hub)
 - **Anunțurile.** Înainte: momentul „Anunțuri” avea doar un titlu. Acum îi poți scrie lista (sau o lipești din WhatsApp):
   pe telefon, în Planific → atinge „Anunțuri” (sau „✎ scrie anunțurile”); în hub, Planificare → butonul 📣 de pe moment.
