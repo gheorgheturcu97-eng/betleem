@@ -2557,6 +2557,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     inp.click();
   }
   async function importFiles(files, into = -1) {
+    // 📖 a presentation goes straight to the sermon (if the program has one), not as a new moment between the songs;
+    // „doar poze” = the slides one after the other, without the PowerPoint transitions (when those do not come out right)
+    let plain = false;
+    if (into < 0 && files.some(f => /\.(pptx?|ppsx?|key|odp|pdf)$/i.test(f.name))) {
+      const sermons = S.setlist.map((x, i) => [x, i]).filter(([x]) => x.kind === 'sermon'), pick = sermons.find(([, i]) => i >= sel) || sermons[0];
+      const v = await ask('Unde pun prezentarea?', [
+        ...(pick ? [{ label: `La predică: „${pick[0].title || 'Predica'}” (nu ca moment nou între cântări)`, type: 'checkbox', value: true }] : []),
+        { label: 'Doar poze, fără tranzițiile din PowerPoint (slide după slide)', type: 'checkbox', value: false }], 'Importă');
+      if (!v) return;
+      if (pick && v[0]) into = pick[1];
+      plain = !!v[v.length - 1];
+    }
     const { importMedia, importReport } = await import('/importer.js'); const reports = [];
     const upload = async (name, blob) => (await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob }), '/media/' + name);
     const convert = async f => {
@@ -2572,12 +2584,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try {
       const fonts = families => api('/api/fonts', { method: 'POST', body: JSON.stringify({ families }) });
       const done = await importMedia(files, { upload, convert, fonts, progress: t => toast(t) });
+      if (plain) done.forEach(d => { delete d.transitions; delete d.advance; });
       // 🔎 the check: slides vs pages, who drew them, fonts found / installed, and anything to look at before Sunday
       const rep = done.map(d => [d.file, importReport((reports.find(([n]) => n === d.file) || [])[1], d.note)]).filter(([n, r]) => n && r);
       if (rep.length) setTimeout(() => ask('🔎 Verificarea importului\n\n' + rep.map(([n, r]) => `„${n}”\n${r.text}`).join('\n\n'), [], 'Am înțeles'), 600);
       if (into >= 0 && S.setlist[into]) {
         const one = done.length === 1 ? done[0] : {}, slides = done.flatMap(d => d.slides);
-        send({ type: 'updateItem', item: into, patch: { slides, transitions: one.transitions, advance: one.advance } });
+        send({ type: 'updateItem', item: into, patch: { slides, transitions: one.transitions || [], advance: one.advance || [] } });
         toast(`${slides.length} slide-uri la „${S.setlist[into].title || KIND[S.setlist[into].kind]}”`); return;
       }
       const at = sel >= 0 ? sel + 1 : S.setlist.length;

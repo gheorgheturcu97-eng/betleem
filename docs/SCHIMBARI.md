@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · Prezentarea merge direct la predică (hub, nepublicat încă)
+- Înainte: o prezentare importată (PowerPoint, Keynote, PDF) intra ca moment nou în program, între cântări.
+  Acum: la import te întreabă „Unde pun prezentarea?”: bifat de la sine „La predică” (dacă programul are predică), plus
+  „Doar poze, fără tranzițiile din PowerPoint”, pentru când tranzițiile nu ies bine. Fără predică în program, merge ca înainte.
+
 ## 2026-11-29 · 💝 Cântarea de la colectă cu QR (hub, nepublicat încă)
 - Nou (nu schimbă nimic existent): Proiectez → Ecrane → secțiunea „💝 Cântarea de la colectă”. „📷 Schimbă QR-ul” alege
   imaginea codului QR (o dată; toate cântările de colectă o iau pe cea nouă). Pe cântarea selectată, „💝 Versuri sus + QR” pune
