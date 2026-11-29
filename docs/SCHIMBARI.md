@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-29 · 📣 Folderul „Anunțuri” în bibliotecă (hub, nepublicat încă)
+- Nou: în Proiectez → Cântări, lângă folderele bibliotecii (Bilingv…), e folderul **📣 Anunțuri**. Acolo găsești anunțurile
+  fiecărui program (textul și prezentarea lor), cele mai noi sus, cu căutare. Un clic le pune în program după momentul ales.
+  (`/api/news` în server.js; addItem acceptă la „Anunțuri” textul și slide-urile.)
+- Import: la „Unde pun prezentarea?” poți alege La predică / La anunțuri / Moment nou (o listă în loc de bifă).
+- Imaginea QR a colectei nu mai apare printre Fundaluri.
+
 ## 2026-11-29 · Prezentarea merge direct la predică (hub, nepublicat încă)
 - Înainte: o prezentare importată (PowerPoint, Keynote, PDF) intra ca moment nou în program, între cântări.
   Acum: la import te întreabă „Unde pun prezentarea?”: bifat de la sine „La predică” (dacă programul are predică), plus

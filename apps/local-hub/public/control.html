@@ -1661,11 +1661,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     return new Promise(done => {
       $('mTitle').textContent = title; $('mOk').textContent = okText;
       $('mFields').style.display = '';
-      $('mFields').innerHTML = fields.map((f, i) => f.type === 'checkbox' ? `<label class="check"><input data-i="${i}" type="checkbox"${f.value ? ' checked' : ''}> ${esc(f.label)}</label>` : f.type === 'textarea'
+      $('mFields').innerHTML = fields.map((f, i) => f.type === 'select' ? `<label>${esc(f.label)}<select data-i="${i}">${f.options.map(o => `<option value="${esc(o.value)}"${o.value === f.value ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>` : f.type === 'checkbox' ? `<label class="check"><input data-i="${i}" type="checkbox"${f.value ? ' checked' : ''}> ${esc(f.label)}</label>` : f.type === 'textarea'
         ? `<label>${esc(f.label)}<textarea data-i="${i}" rows="${f.rows || 6}" spellcheck="false">${esc(f.value ?? '')}</textarea></label>`
         : `<label>${esc(f.label)}<input data-i="${i}" type="${f.type || 'text'}" value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}"></label>`).join('');
       $('modal').classList.add('show');
-      const inputs = [...$('mFields').querySelectorAll('input,textarea')];
+      const inputs = [...$('mFields').querySelectorAll('input,textarea,select')];
       setTimeout(() => (inputs[0] || $('mOk')).focus(), 30);
       const close = v => { $('modal').classList.remove('show'); $('mOk').onclick = $('mCancel').onclick = $('modal').onkeydown = null; done(v); };
       $('mOk').onclick = () => close(inputs.map(i => i.type === 'checkbox' ? i.checked : i.value));
@@ -2561,12 +2561,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // „doar poze” = the slides one after the other, without the PowerPoint transitions (when those do not come out right)
     let plain = false;
     if (into < 0 && files.some(f => /\.(pptx?|ppsx?|key|odp|pdf)$/i.test(f.name))) {
-      const sermons = S.setlist.map((x, i) => [x, i]).filter(([x]) => x.kind === 'sermon'), pick = sermons.find(([, i]) => i >= sel) || sermons[0];
+      const near = kind => { const all = S.setlist.map((x, i) => [x, i]).filter(([x]) => x.kind === kind); return all.find(([, i]) => i >= sel) || all[0]; };
+      const sermon = near('sermon'), news = near('announcement');
+      const options = [...(sermon ? [{ value: 's' + sermon[1], label: `La predică: „${sermon[0].title || 'Predica'}”` }] : []),
+        ...(news ? [{ value: 's' + news[1], label: `La anunțuri: „${news[0].title || 'Anunțuri'}” (și în folderul 📣 Anunțuri)` }] : []),
+        { value: 'new', label: 'Moment nou în program' }];
       const v = await ask('Unde pun prezentarea?', [
-        ...(pick ? [{ label: `La predică: „${pick[0].title || 'Predica'}” (nu ca moment nou între cântări)`, type: 'checkbox', value: true }] : []),
+        ...(options.length > 1 ? [{ label: 'Pune-o', type: 'select', options, value: options[0].value }] : []),
         { label: 'Doar poze, fără tranzițiile din PowerPoint (slide după slide)', type: 'checkbox', value: false }], 'Importă');
       if (!v) return;
-      if (pick && v[0]) into = pick[1];
+      if (options.length > 1 && v[0] !== 'new') into = +v[0].slice(1);
       plain = !!v[v.length - 1];
     }
     const { importMedia, importReport } = await import('/importer.js'); const reports = [];
@@ -4736,7 +4740,25 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   let qTimer;
   $('q').oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(search, 150); };
   const webCache = new Map(); let webTimer;
+  // 📣 the folder „Anunțuri”: the announcements of every program (the text and the presentation), to show again or reuse
+  var NEWS = '📣 Anunțuri';
+  async function searchNews() {
+    loadTagFilter();
+    const q = $('q').value.trim().toLowerCase(), all = await fetch('/api/news').then(r => r.json()).catch(() => []);
+    const list = all.filter(x => !q || (x.news + ' ' + x.service + ' ' + x.title).toLowerCase().includes(q));
+    newsList = list;
+    $('results').innerHTML = list.map((x, k) => { const d = x.date ? new Date(x.date) : null;
+      return `<div class="lib news" data-k="${k}" title="Apasă ca să le pui în program (după momentul ales)"><span class="t">${d ? `<b>${esc(d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }))}</b> · ` : ''}${esc(x.service || x.title)}
+        <small style="display:block;opacity:.7">${x.n ? x.n + ' anunțuri' : ''}${x.n && x.slides.length ? ' · ' : ''}${x.slides.length ? '🖼 ' + x.slides.length + ' slide-uri' : ''}${x.news ? ' · ' + esc(x.news.replace(/[•●▪*\u2060]/g, '').replace(/\s+/g, ' ').trim().slice(0, 70)) + '…' : ''}</small></span>
+        <span class="acts"><button data-a="add" title="Pune în program">＋</button></span></div>`; }).join('') || '<p class="hint">Niciun anunț încă. Scrie-le la momentul „Anunțuri” (în Planificare sau pe telefon) sau importă prezentarea lor: apar aici.</p>';
+    document.querySelectorAll('#results .lib.news').forEach(el => el.onclick = () => { const x = newsList[+el.dataset.k]; if (!x) return;
+      const at = sel >= 0 ? sel + 1 : S.setlist.length;
+      send({ type: 'addItem', kind: 'announcement', title: x.title, news: x.news, slides: x.slides, transitions: x.transitions, advance: x.advance, minutes: 5, at });
+      sel = at; toast(`📣 „${x.title}” din ${x.service || 'program'} e în program`); });
+  }
+  var newsList = [];
   async function search() {
+    if (tagFilter === NEWS) return searchNews();
     const list = await fetch('/api/songs?q=' + encodeURIComponent($('q').value) + (tagFilter ? '&tag=' + encodeURIComponent(tagFilter) : '')).then(r => r.json());
     loadTagFilter();
     $('results').innerHTML = list.map(s => `<div class="lib" data-id="${s.id}" title="Apasă ca s-o adaugi în program">
@@ -4833,6 +4855,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   let tagFilter = '', editorTags = [];
   async function loadTagFilter() {
     const used = await fetch('/api/tags').then(r => r.json()).catch(() => []);
+    const nn = (await fetch('/api/news').then(r => r.json()).catch(() => [])).length;
+    if (nn) used.unshift({ name: NEWS, n: nn });
     if (!used.length) { $('tagFilter').innerHTML = ''; return; }
     $('tagFilter').innerHTML = used.map(t => `<button class="tagchip ${t.name === tagFilter ? 'on' : ''}" data-t="${esc(t.name)}">${esc(t.name)} · ${t.n}</button>`).join('');
     document.querySelectorAll('#tagFilter .tagchip').forEach(b => b.onclick = () => { tagFilter = tagFilter === b.dataset.t ? '' : b.dataset.t; search(); });

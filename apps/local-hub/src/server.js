@@ -1170,7 +1170,8 @@ function handleMessage(ws, m) {
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
             ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
-                ...(kind === 'media' ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
+                ...(kind === 'media' || (kind === 'announcement' && Array.isArray(m.slides)) ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
+                ...(kind === 'announcement' && m.news ? { news: String(m.news).slice(0, 4000) } : {}),
                 ...(kind === 'bible' ? { ref: cleanRef(m.ref), versions: cleanVersions(m.versions) } : {}) };
           if (kind === 'bible' && (!item.ref || !item.versions.length)) return reply({ type: 'error', error: 'Pasaj sau traducere greșită' });
           if (kind === 'bible' && !item.title) item.title = formatRef(item.ref, bible(item.versions[0]).lang);
@@ -1887,6 +1888,16 @@ async function handle(req, res) {
       const all = url.searchParams.get('scope') === 'all';
       return json(res, 200, songUsage(days, all));
     }
+    if (p === '/api/news' && req.method === 'GET') {        // 📣 the folder „Anunțuri”: every program's announcements (text and slides), newest first
+      const out = [], seen = new Set();
+      const add = (svc, it) => { if (it.kind !== 'announcement' || (!it.news && !it.slides?.length) || seen.has(it.id)) return; seen.add(it.id);
+        out.push({ id: it.id, date: svc.date || '', service: svc.title || '', title: it.title || 'Anunțuri', news: it.news || '', slides: it.slides || [], transitions: it.transitions, advance: it.advance,
+          n: (String(it.news || '').match(/^\s*[•●▪*]|^[^\s-–]/gm) || []).length }); };
+      for (const it of db.setlist) add({ date: db.service?.startsAt, title: db.service?.title }, it);
+      for (const svc of db.plan?.services || []) for (const it of svc.items || []) add(svc, it);
+      out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      return json(res, 200, out.slice(0, 80));
+    }
     if (p === '/api/tags' && req.method === 'GET') {
       const count = {};
       for (const s of db.songs) for (const t of [...(s.tags || []), ...(s.en ? ['Bilingv'] : [])]) count[t] = (count[t] || 0) + 1;
@@ -2170,7 +2181,7 @@ async function handle(req, res) {
       catch (e) { return json(res, 200, { error: e.message }); }
     }
     if (p === '/api/media' && req.method === 'GET') {
-      const files = fs.readdirSync(MEDIA_DIR).filter(f => TYPES[path.extname(f).toLowerCase()] && !f.startsWith('.') && !f.startsWith('pres-') && !f.startsWith('logo-echipa-'));
+      const files = fs.readdirSync(MEDIA_DIR).filter(f => TYPES[path.extname(f).toLowerCase()] && !f.startsWith('.') && !f.startsWith('pres-') && !f.startsWith('logo-echipa-') && !f.startsWith('colecta-qr'));
       return json(res, 200, files);
     }
     if ((p === '/api/media/trash' || p === '/api/media/restore') && req.method === 'POST') {   // a background to the bin (Coș), and back
