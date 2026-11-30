@@ -5,7 +5,7 @@
 //
 //   PIN=1234 PORT=4545 npm start
 
-import { analyzePptx, pdfPageCount, fontFamilyName } from './showcheck.js';
+import { analyzePptx, pdfPageCount, fontFamilyName, pptxText } from './showcheck.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -339,7 +339,10 @@ function slidesFor(index) {
   const it = db.setlist[index];
   if (it?.kind === 'bible') return bibleSlides(it.ref, it.versions);
   if (it && it.kind !== 'song' && it.slides?.length) return it.slides.map((src, i) => ({ label: '', lines: [], image: src,
-    ...(it.transitions?.[i] ? { transition: it.transitions[i] } : {}), ...(it.advance?.[i] ? { advance: it.advance[i] } : {}) }));   // PDF / PowerPoint pages, pictures, videos
+    ...(it.transitions?.[i] ? { transition: it.transitions[i] } : {}), ...(it.advance?.[i] ? { advance: it.advance[i] } : {}),
+    ...(it.slideNotes?.[i] ? { notes: it.slideNotes[i] } : {}) }));   // PDF / PowerPoint pages, pictures, videos (📝 with the speaker notes)
+  if (it && it.kind !== 'song' && it.texts?.length) return it.texts.map((t, i) => ({ label: t.label || '', lines: t.lines,     // 📝 a presentation as words (editable)
+    ...(it.slideNotes?.[i] ? { notes: it.slideNotes[i] } : {}) }));
   if (!it || it.kind !== 'song') return [];
   const song = db.songs.find(s => s.id === it.songId);
   if (!song) return [];
@@ -1213,7 +1216,13 @@ function handleMessage(ws, m) {
         save(); reply({ type: 'pasted', count: tokens.length }); break;
       }
       case 'editSlide': {                            // fix the words of one slide; chords stay on their words
-        const it = db.setlist[m.item]; if (!it || it.kind !== 'song') break;
+        const it0 = db.setlist[m.item];
+        if (it0 && it0.kind !== 'song' && it0.texts?.[m.slide]) {   // 📝 a presentation imported as words: its own text
+          const lines = String(m.text || '').replace(/\r/g, '').split('\n').map(l => l.trimEnd()).filter(l => l.trim()).slice(0, 30);
+          if (!lines.length) return reply({ type: 'error', error: 'Slide-ul nu poate fi gol' });
+          it0.texts[m.slide].lines = lines; save(); break;
+        }
+        const it = it0; if (!it || it.kind !== 'song') break;
         const song = db.songs.find(x => x.id === it.songId); if (!song) break;
         const hit = slideSource(it, song, m.slide);
         if (!hit) break;
@@ -1320,10 +1329,11 @@ function handleMessage(ws, m) {
         if (m.type === 'addItem') {
           const kind = ['song', 'sermon', 'prayer', 'announcement', 'other', 'media', 'bible'].includes(m.kind) ? m.kind : 'other';
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
-            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect']), id: m.item.id || crypto.randomUUID() }
+            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
                 ...(kind === 'media' || (kind === 'announcement' && Array.isArray(m.slides)) ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
                 ...(kind === 'announcement' && m.news ? { news: String(m.news).slice(0, 4000) } : {}),
+                ...(kind !== 'song' && kind !== 'bible' ? importExtras(m) : {}),
                 ...(kind === 'bible' ? { ref: cleanRef(m.ref), versions: cleanVersions(m.versions) } : {}) };
           if (kind === 'bible' && (!item.ref || !item.versions.length)) return reply({ type: 'error', error: 'Pasaj sau traducere greșită' });
           if (kind === 'bible' && !item.title) item.title = formatRef(item.ref, bible(item.versions[0]).lang);
@@ -1346,9 +1356,9 @@ function handleMessage(ws, m) {
           const allowed = ['title', 'key', 'minutes', 'leader'];
           for (const k of allowed) if (k in (m.patch || {})) db.setlist[m.item][k] = m.patch[k];
           const it = db.setlist[m.item];
-          if (Array.isArray(m.patch?.slides) && it.kind !== 'song' && it.kind !== 'bible') {   // a presentation attached to this moment
-            delete it.transitions; delete it.advance;
-            Object.assign(it, { slides: mediaSlides(m.patch.slides), ...cleanFx(m.patch) });
+          if ((Array.isArray(m.patch?.slides) || Array.isArray(m.patch?.texts)) && it.kind !== 'song' && it.kind !== 'bible') {   // a presentation attached to this moment
+            for (const k of ['transitions', 'advance', 'texts', 'slideNotes', 'slideStyles', 'slideLayers']) delete it[k];
+            Object.assign(it, { slides: mediaSlides(m.patch.slides || []), ...cleanFx(m.patch), ...importExtras(m.patch) });
           }
         }
         if (m.type === 'deleteSong') db.songs = db.songs.filter(s => s.id !== m.id);
@@ -1818,6 +1828,16 @@ function cleanFx(m) {
   return out;
 }
 /** Only pictures and videos from our own media folder can be slides. */
+/** 📝 What an imported presentation brings besides its pictures: its words (as editable slides), speaker notes per slide,
+ *  and for „Text editabil” the place of each text box (slide looks and layers). */
+function importExtras(m) {
+  const o = {};
+  if (Array.isArray(m.texts)) o.texts = m.texts.slice(0, 400).map(t => ({ lines: (Array.isArray(t?.lines) ? t.lines : []).map(l => String(l).slice(0, 300)).slice(0, 30), ...(t?.label ? { label: String(t.label).slice(0, 40) } : {}) }));
+  if (Array.isArray(m.slideNotes) && m.slideNotes.some(Boolean)) o.slideNotes = Object.fromEntries(m.slideNotes.slice(0, 400).map((n, i) => [i, String(n || '').slice(0, 3000)]).filter(([, n]) => n));
+  if (m.slideStyles && typeof m.slideStyles === 'object') o.slideStyles = Object.fromEntries(Object.entries(m.slideStyles).slice(0, 400).map(([k, v]) => [+k, cleanDisplay('main', v)]));
+  if (m.slideLayers && typeof m.slideLayers === 'object') o.slideLayers = Object.fromEntries(Object.entries(m.slideLayers).slice(0, 400).map(([k, v]) => [+k, cleanLayers(v)]));
+  return o;
+}
 function mediaSlides(list) {
   return (Array.isArray(list) ? list : []).slice(0, 400).map(x => String(x))
     .filter(x => /^\/media\/[^/]+$/.test(x) && ['.png', '.jpg', '.jpeg', '.webp', '.mp4', '.webm', '.mov'].includes(path.extname(x).toLowerCase()));
@@ -2758,6 +2778,11 @@ async function handle(req, res) {
       return json(res, 200, await ensureFonts(Array.isArray(m.families) ? m.families : []));
     }
     if (p === '/' ) return redirect(res, '/live.html');
+    if (p === '/api/pptx-text' && req.method === 'POST') {    // 📝 the words and notes of a PowerPoint (for „Text editabil” / „Doar textul”)
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const chunks = []; let n = 0; for await (const c of req) { n += c.length; if (n > 300e6) return json(res, 413, { error: 'Fișier prea mare' }); chunks.push(c); }
+      try { return json(res, 200, pptxText(Buffer.concat(chunks))); } catch (e) { return json(res, 400, { error: e.message }); }
+    }
     if (p === '/ecran.html') return file(res, PUBLIC, 'main.html', req);      // 🖥 another screen (hol, stream): the hall page with ?s=<id>
     return file(res, PUBLIC, p.slice(1), req);
   } catch (e) {

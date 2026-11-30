@@ -172,11 +172,11 @@
       : si < 0 ? 'Ai intrat ✔. Nu există încă o predică în programul de azi: regia o adaugă în program (➕ Predică), apoi apeși ▶ aici.'
       : L.preacherOff ? 'Regia a preluat controlul slide-urilor. Așteaptă sau roagă regia să ți-l dea înapoi.'
       : on ? `🎤 Ai controlul: ${it.title || 'Predica'}` : `Predica „${it.title || 'Predica'}” nu e încă pe ecran. Apasă ▶ ca s-o pornești.`;
-    const sl = it?.slides || [], cur = on ? L.slide : -1;
-    const show = (el, src, tag) => { el.innerHTML = (tag ? `<span class="tag">${tag}</span>` : '') + (src ? (/\.(mp4|webm|mov)$/i.test(src) ? '<div class="tx">▶ video</div>' : `<img src="${esc(src)}" alt="">`) : `<div class="tx">${tag === 'ACUM' && on && !sl.length ? esc((L.slides[L.slide]?.lines || []).map(stripChords).join('\n')) || '—' : '—'}</div>`); };
+    const sl = it?.slides?.length ? it.slides : (it?.texts || []).map(t => 'txt:' + t.lines.join(' / ')), cur = on ? L.slide : -1;
+    const show = (el, src, tag) => { el.innerHTML = (tag ? `<span class="tag">${tag}</span>` : '') + (src?.startsWith?.('txt:') ? `<div class="tx">${esc(src.slice(4))}</div>` : src ? (/\.(mp4|webm|mov)$/i.test(src) ? '<div class="tx">▶ video</div>' : `<img src="${esc(src)}" alt="">`) : `<div class="tx">${tag === 'ACUM' && on && !sl.length ? esc((L.slides[L.slide]?.lines || []).map(stripChords).join('\n')) || '—' : '—'}</div>`); };
     show($('pNow'), on ? sl[cur] : sl[0], on ? 'ACUM' : 'PRIMUL'); show($('pNext'), on ? sl[cur + 1] : sl[1], 'URMEAZĂ');
     $('pCount').textContent = sl.length ? `Slide ${on ? cur + 1 : 0} din ${sl.length}` : 'Predica nu are slide-uri atașate.';
-    $('pNotes').textContent = it?.planNotes || '';
+    $('pNotes').textContent = it?.slideNotes?.[on ? cur : 0] || it?.planNotes || '';   // 📝 the PowerPoint notes of the slide on screen
     const mins = it?.minutes || 0, drift = S.now ? S.now - (S._at || Date.now()) : 0;
     if (on && mins && L.since) {
       const left = Math.round(mins * 60 - (Date.now() + drift - L.since) / 1000), a = Math.abs(left);

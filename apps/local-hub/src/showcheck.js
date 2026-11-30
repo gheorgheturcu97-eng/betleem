@@ -96,3 +96,52 @@ export function fontFamilyName(buf) {
   } catch {}
   return '';
 }
+
+/** 📝 The words of a .pptx, slide by slide: every text box with its place on the slide (in % of the slide), the size of its
+ *  letters (in % of the slide height, like our screens), bold, alignment; and the speaker notes. For „Text editabil” and
+ *  „Doar textul” at import, and the notes go to the preacher's phone and to the stage. */
+export function pptxText(buf) {
+  const z = unzipBuffer(buf), text = n => (z.has(n) ? z.get(n)().toString('utf8') : '');
+  const pres = text('ppt/presentation.xml'), sz = pres.match(/<p:sldSz[^>]*cx="(\d+)"[^>]*cy="(\d+)"/);
+  const W = sz ? +sz[1] : 12192000, H = sz ? +sz[2] : 6858000;
+  const relsOf = f => { const r = text(f.replace(/([^/]+)$/, '_rels/$1.rels')), out = {};
+    for (const m of r.matchAll(/<Relationship\b[^>]*>/g)) { const id = (m[0].match(/Id="([^"]+)"/) || [])[1], t = (m[0].match(/Target="([^"]+)"/) || [])[1], ty = (m[0].match(/Type="[^"]*\/([^/"]+)"/) || [])[1];
+      if (id && t) out[id] = { type: ty, target: t.startsWith('/') ? t.slice(1) : new URL(t, 'http://x/' + f).pathname.slice(1) }; }
+    return out; };
+  const presRels = relsOf('ppt/presentation.xml');
+  const order = [...pres.matchAll(/<p:sldId\b[^>]*r:id="([^"]+)"/g)].map(m => presRels[m[1]]?.target).filter(Boolean);
+  const dec = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&');
+  const shapes = xml => [...xml.matchAll(/<p:sp\b[\s\S]*?<\/p:sp>/g)].map(m => m[0]);
+  const ph = sp => { const m = sp.match(/<p:ph\b([^>]*)\/?>/); if (!m) return null; return { type: (m[1].match(/type="([^"]+)"/) || [])[1] || 'body', idx: (m[1].match(/idx="([^"]+)"/) || [])[1] || '' }; };
+  const xfrm = sp => { const o = sp.match(/<a:off x="(-?\d+)" y="(-?\d+)"\/>/), e = sp.match(/<a:ext cx="(\d+)" cy="(\d+)"\/>/); return o && e ? { x: +o[1], y: +o[2], w: +e[1], h: +e[2] } : null; };
+  const where = (sp, layouts) => {                         // a placeholder without its own place takes it from the layout, then the master
+    const own = xfrm(sp); if (own) return own; const p = ph(sp); if (!p) return null;
+    for (const lx of layouts) for (const s2 of shapes(lx)) { const q = ph(s2); if (q && (q.type === p.type || (p.idx && q.idx === p.idx))) { const x = xfrm(s2); if (x) return x; } }
+    return null;
+  };
+  const pct = (v, of) => Math.round(v / of * 1000) / 10;
+  const slides = order.map(f => {
+    const xml = text(f), rels = relsOf(f), rel = Object.values(rels);
+    const layoutF = rel.find(r => r.type === 'slideLayout')?.target, layout = layoutF ? text(layoutF) : '';
+    const masterF = layoutF && Object.values(relsOf(layoutF)).find(r => r.type === 'slideMaster')?.target, master = masterF ? text(masterF) : '';
+    const boxes = [];
+    for (const sp of shapes(xml)) {
+      const paras = [...sp.matchAll(/<a:p>([\s\S]*?)<\/a:p>|<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g)].map(p => p[1] ?? p[2]);
+      const lines = paras.map(p => dec([...p.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(t => t[1]).join(''))).map(l => l.replace(/\s+/g, ' ').trim());
+      while (lines.length && !lines.at(-1)) lines.pop();
+      if (!lines.some(Boolean)) continue;
+      const box = where(sp, [layout, master]), p = ph(sp);
+      const szs = [...sp.matchAll(/<a:rPr\b[^>]*\bsz="(\d+)"/g)].map(m => +m[1] / 100), pt = szs.length ? Math.max(...szs) : p?.type === 'title' || p?.type === 'ctrTitle' ? 40 : 24;
+      const al = (sp.match(/<a:pPr\b[^>]*algn="(\w+)"/) || [])[1];
+      boxes.push({ lines, title: !!p && /^(title|ctrTitle)$/.test(p.type), bold: /<a:rPr\b[^>]*\bb="1"/.test(sp),
+        align: al === 'ctr' ? 'center' : al === 'r' ? 'right' : al === 'l' ? 'left' : (p && /title/i.test(p.type) ? 'center' : 'left'),
+        size: Math.round(pt * 12700 / H * 1000) / 10,
+        box: box ? { x: Math.max(0, pct(box.x, W)), y: Math.max(0, pct(box.y, H)), w: Math.min(100, pct(box.w, W)), h: Math.min(100, pct(box.h, H)) } : null });
+    }
+    const notesF = rel.find(r => r.type === 'notesSlide')?.target;
+    const notes = notesF ? shapes(text(notesF)).filter(sp => ph(sp)?.type === 'body').map(sp => [...sp.matchAll(/<a:p\b[^>]*>([\s\S]*?)<\/a:p>/g)]
+      .map(p => dec([...p[1].matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(t => t[1]).join('')).trim()).filter(Boolean).join('\n')).join('\n').trim() : '';
+    return { boxes, notes, hidden: /<p:sld\b[^>]*\bshow="0"/.test(xml) };
+  });
+  return { size: { w: W, h: H }, slides };
+}

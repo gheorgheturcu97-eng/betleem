@@ -68,8 +68,10 @@ export function createInspector(ctx) {
       <span style="flex:1"></span><button data-do="prev" title="Slide-ul anterior"><i data-ic="chevron-left"></i></button><button data-do="next" title="Slide-ul următor"><i data-ic="chevron-right"></i></button>`;
     const text = sl.lines.map(l => ctx.stripChords(l)).join('\n');
     const lights = S.lights?.scenes || [];
-    $('inB').innerHTML = (song ? sec('Text', `<textarea id="inText" rows="${Math.max(3, sl.lines.length + 1)}" spellcheck="false">${esc(text)}</textarea>
-        <div class="bar"><small>Acordurile rămân pe cuvintele lor.</small><span class="grow"></span><button data-do="saveText" class="acc-b">Salvează textul</button></div>`) : '')
+    const words = song || !!it.texts?.length;
+    $('inB').innerHTML = (words ? sec('Text', `<textarea id="inText" rows="${Math.max(3, sl.lines.length + 1)}" spellcheck="false">${esc(text)}</textarea>
+        <div class="bar"><small>${song ? 'Acordurile rămân pe cuvintele lor.' : ''}</small><span class="grow"></span><button data-do="saveText" class="acc-b">Salvează textul</button></div>`)
+        + (sl.notes ? `<div class="sub">Notițele (le vede predicatorul)</div><p class="hint" style="padding:0;white-space:pre-line">${esc(sl.notes)}</p>` : '') : '')
       + (song ? sec('Secțiunea', `<div class="chips">${SECTIONS.map(x => `<button data-sec="${esc(x)}" class="${x === sl.label ? 'on' : ''}" style="--c:${ctx.sectionColor(x)}">${x}</button>`).join('')}<button data-sec="" title="Alt nume">Alt nume…</button></div>`) : '')
       + sec('Aspect', `${seg('scope', [['slide', 'Acest slide'], ['song', 'Toată cântarea'], ['all', 'Toate']], scope)}
         ${row('Font', `<select data-k="font">${ctx.fonts()}</select>`)}

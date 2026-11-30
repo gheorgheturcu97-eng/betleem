@@ -25,3 +25,15 @@ test('🔤 the family name is read from inside a font file (so a font put in Doc
   head.write('name', 12, 'latin1'); head.writeUInt32BE(28, 20); head.writeUInt32BE(tbl.length, 24);
   assert.equal(fontFamilyName(Buffer.concat([head, tbl])), 'Calibri');
 });
+
+test('📝 the words of a PowerPoint: text boxes in their place, letter size, and the speaker notes', async () => {
+  const { pptxText } = await import('../src/showcheck.js');
+  const w = pptxText(fs.readFileSync(new URL('./fixtures/predica.pptx', import.meta.url)));
+  assert.equal(w.slides.length, 2);
+  assert.deepEqual(w.slides[0].boxes.map(b => b.lines[0]), ['Ioan 15', 'Eu sunt Vița']);
+  assert.equal(w.slides[0].boxes[0].title, true); assert.equal(w.slides[0].boxes[1].title, false);
+  assert.equal(w.slides[0].notes, 'Începe cu rugăciunea\nApoi citim versetul 5');
+  const b = w.slides[1].boxes[0];
+  assert.equal(b.bold, true); assert.ok(b.size > 8 && b.size < 10, '48 pt on a 7.5 in slide ≈ 8.9 % of its height');
+  assert.ok(b.box.y > 60 && b.box.w > 80);
+});

@@ -905,6 +905,23 @@ test('💬 a saved message with a field, ⏱ a named timer that runs, stops and 
   a.send({ type: 'message', value: '' }); a.ws.close();
 });
 
+test('📝 a presentation as words: editable text slides with notes; the notes also on picture slides', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'addItem', kind: 'media', title: 'Predica PPT', slides: [], texts: [{ lines: ['Ioan 15', 'Eu sunt Vița'] }, { lines: ['Rămâneți în Mine'] }],
+    slideNotes: ['Începe cu rugăciunea', ''], slideStyles: { 0: { box: { x: 10, y: 20, w: 80, h: 30 }, size: 7 } }, minutes: 30 });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist.some(x => x.title === 'Predica PPT'));
+  const i = st.state.setlist.findIndex(x => x.title === 'Predica PPT');
+  assert.equal(st.state.setlist[i].slideStyles[0].box.w, 80);
+  a.send({ type: 'go', item: i, slide: 0 });
+  const live = await a.next(m => m.type === 'state' && m.state.live.item === i);
+  assert.deepEqual(live.state.live.slides.map(x => x.lines), [['Ioan 15', 'Eu sunt Vița'], ['Rămâneți în Mine']]);
+  assert.equal(live.state.live.slides[0].notes, 'Începe cu rugăciunea');
+  const r = await fetch('http://localhost:4599/api/pptx-text', { method: 'POST', headers: { 'x-pin': '2222' }, body: fs.readFileSync(new URL('./fixtures/predica.pptx', import.meta.url)) }).then(r => r.json());
+  assert.equal(r.slides[0].notes.split('\n')[0], 'Începe cu rugăciunea');
+  a.send({ type: 'removeItem', item: i }); a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

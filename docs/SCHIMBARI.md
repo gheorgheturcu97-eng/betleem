@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 📝 PowerPoint ca text editabil și notițele la predicator (etapa 8, prima parte) (2026.11.30.12)
+- La importul unui PowerPoint (.pptx), în „Unde pun prezentarea?” e acum și **„Cum”**:
+  - **Poze exacte** (ca până acum, implicit);
+  - **Text editabil**: casetele de text în locul lor, peste fundalul nostru (cea mai mare = textul slide-ului, celelalte
+    straturi); o greșeală se corectează din Reverb (dublu-clic → Text), fără PowerPoint;
+  - **Doar textul**, în aspectul nostru (fontul, mărimea și fundalul bisericii).
+- Nou, la toate cele trei: **notițele din PowerPoint** ajung pe telefonul predicatorului (la slide-ul de pe ecran) și în
+  elementul „Notițele” de pe scena aranjată; în inspector se văd sub text.
+- Rămâne de făcut: puntea PowerPoint / Keynote (prezentarea rulează în PowerPoint) și încercarea pe Mac mini.
+  (`pptxText` în src/showcheck.js, testat; `/api/pptx-text`; `texts`, `slideNotes` pe momente; control.html, live.html)
+
 ## 2026-11-30 · 🧱 Editorul de slide și de Props mai bogat (etapa 7) (2026.11.30.11)
 - Nou în editorul de straturi (slide-uri și Props), nimic schimbat la ce exista:
   - **Gradient** (a doua culoare + direcția) și **sticlă** (încețoșează ce e în spatele casetei) la orice casetă / formă;

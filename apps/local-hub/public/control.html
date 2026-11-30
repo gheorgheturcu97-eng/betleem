@@ -3007,10 +3007,28 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     inp.onchange = () => inp.files.length && importFiles([...inp.files], i);
     inp.click();
   }
+  // 📝 a PowerPoint as words: „text” = each text box in its place (the biggest one is the slide's text, the others layers),
+  // „plain” = only the words, in our look. Hidden slides stay out, like in the pictures.
+  const pick3 = d => Object.fromEntries(['texts', 'slideNotes', 'slideStyles', 'slideLayers'].filter(k => d[k]).map(k => [k, d[k]]));
+  function textPresentation(file, w, mode) {
+    const sl = w.slides.filter(x => !x.hidden && x.boxes.length), texts = [], slideStyles = {}, slideLayers = {};
+    sl.forEach((x, i) => {
+      const ordered = [...x.boxes].sort((a, b) => (b.title - a.title));
+      if (mode === 'plain') { texts.push({ lines: ordered.flatMap(b => b.lines).filter(Boolean) }); return; }
+      const main = [...x.boxes].sort((a, b) => b.lines.join('').length - a.lines.join('').length)[0];
+      texts.push({ lines: main.lines.filter(Boolean) });
+      if (main.box) slideStyles[i] = { box: main.box, size: Math.max(2, Math.min(16, main.size)), align: main.align, valign: 'top', weight: main.bold ? 700 : 600 };
+      const rest = x.boxes.filter(b => b !== main && b.box);
+      if (rest.length) slideLayers[i] = rest.map((b, k) => ({ id: 'p' + i + 'k' + k, type: 'text', name: b.title ? 'Titlu' : 'Text', ...b.box, text: b.lines.join('\n'),
+        size: Math.max(1, Math.min(30, b.size)), align: b.align, valign: 'top', weight: b.bold || b.title ? 700 : 600, color: '#ffffff', shadow: true, opacity: 1, anim: 'none' }));
+    });
+    return { file, title: file.replace(/\.[^.]+$/, ''), slides: [], texts, slideNotes: sl.map(x => x.notes || ''),
+      ...(mode === 'text' ? { slideStyles, slideLayers } : {}) };
+  }
   async function importFiles(files, into = -1) {
     // 📖 a presentation goes straight to the sermon (if the program has one), not as a new moment between the songs;
     // „doar poze” = the slides one after the other, without the PowerPoint transitions (when those do not come out right)
-    let plain = false;
+    let plain = false, pptMode = 'exact';
     if (into < 0 && files.some(f => /\.(pptx?|ppsx?|key|odp|pdf)$/i.test(f.name))) {
       const near = kind => { const all = S.setlist.map((x, i) => [x, i]).filter(([x]) => x.kind === kind); return all.find(([, i]) => i >= sel) || all[0]; };
       const sermon = near('sermon'), news = near('announcement');
@@ -3019,10 +3037,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         { value: 'new', label: 'Moment nou în program' }];
       const v = await ask('Unde pun prezentarea?', [
         ...(options.length > 1 ? [{ label: 'Pune-o', type: 'select', options, value: options[0].value }] : []),
+        ...(files.some(f => /\.pptx$/i.test(f.name)) ? [{ label: 'Cum (PowerPoint)', type: 'select', value: 'exact', options: [
+          { value: 'exact', label: 'Poze exacte, ca în PowerPoint (recomandat)' },
+          { value: 'text', label: 'Text editabil: casetele de text în locul lor, peste fundalul nostru' },
+          { value: 'plain', label: 'Doar textul, peste fundalul și aspectul nostru' }] }] : []),
         { label: 'Doar poze, fără tranzițiile din PowerPoint (slide după slide)', type: 'checkbox', value: false }], 'Importă');
       if (!v) return;
       if (options.length > 1 && v[0] !== 'new') into = +v[0].slice(1);
       plain = !!v[v.length - 1];
+      if (files.some(f => /\.pptx$/i.test(f.name))) pptMode = v[options.length > 1 ? 1 : 0];
     }
     const { importMedia, importReport } = await import('/importer.js'); const reports = [];
     const upload = async (name, blob) => (await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob }), '/media/' + name);
@@ -3038,19 +3061,25 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     };
     try {
       const fonts = families => api('/api/fonts', { method: 'POST', body: JSON.stringify({ families }) });
-      const done = await importMedia(files, { upload, convert, fonts, progress: t => toast(t) });
+      // 📝 the words and the speaker notes of each PowerPoint: notes always (preacher's phone, stage), words for the text modes
+      const words = {};
+      for (const f of files.filter(f => /\.pptx$/i.test(f.name))) try { words[f.name] = await api('/api/pptx-text', { method: 'POST', body: f }); } catch {}
+      const asText = pptMode !== 'exact' ? files.filter(f => words[f.name]) : [];
+      const done = [...(files.length > asText.length ? await importMedia(files.filter(f => !asText.includes(f)), { upload, convert, fonts, progress: t => toast(t) }) : []),
+        ...asText.map(f => textPresentation(f.name, words[f.name], pptMode))];
+      for (const d of done) { const w = words[d.file]; if (w && !d.texts) d.slideNotes = w.slides.filter(x => !x.hidden).map(x => x.notes || ''); }
       if (plain) done.forEach(d => { delete d.transitions; delete d.advance; });
       // 🔎 the check: slides vs pages, who drew them, fonts found / installed, and anything to look at before Sunday
       const rep = done.map(d => [d.file, importReport((reports.find(([n]) => n === d.file) || [])[1], d.note)]).filter(([n, r]) => n && r);
       if (rep.length) setTimeout(() => ask('🔎 Verificarea importului\n\n' + rep.map(([n, r]) => `„${n}”\n${r.text}`).join('\n\n'), [], 'Am înțeles'), 600);
       if (into >= 0 && S.setlist[into]) {
         const one = done.length === 1 ? done[0] : {}, slides = done.flatMap(d => d.slides);
-        send({ type: 'updateItem', item: into, patch: { slides, transitions: one.transitions || [], advance: one.advance || [] } });
-        toast(`${slides.length} slide-uri la „${S.setlist[into].title || KIND[S.setlist[into].kind]}”`); return;
+        send({ type: 'updateItem', item: into, patch: { slides, transitions: one.transitions || [], advance: one.advance || [], ...(done.length === 1 ? pick3(one) : {}) } });
+        toast(`${slides.length || (one.texts || []).length} slide-uri la „${S.setlist[into].title || KIND[S.setlist[into].kind]}”`); return;
       }
       const at = sel >= 0 ? sel + 1 : S.setlist.length;
-      done.forEach((d, k) => send({ type: 'addItem', kind: 'media', title: d.title, slides: d.slides, transitions: d.transitions, advance: d.advance, minutes: 2, at: at + k }));
-      sel = at; toast(done.length === 1 ? `„${done[0].title}”: ${done[0].slides.length} slide-uri în program` : `${done.length} prezentări în program`);
+      done.forEach((d, k) => send({ type: 'addItem', kind: 'media', title: d.title, slides: d.slides, transitions: d.transitions, advance: d.advance, minutes: 2, at: at + k, ...pick3(d) }));
+      sel = at; toast(done.length === 1 ? `„${done[0].title}”: ${done[0].slides.length || (done[0].texts || []).length} slide-uri în program` : `${done.length} prezentări în program`);
     } catch (err) { toast(err.message || String(err)); }
   }
   $('bAddItem').onclick = async () => {
@@ -3318,6 +3347,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function previewSlides(it) {
     if (it.kind === 'bible') return bibleSlidesFor(it.ref, it.versions);
     if (it.kind !== 'song' && it.slides?.length) return (it.slides || []).map(src => ({ label: '', lines: [], image: src }));
+    if (it.kind !== 'song' && it.texts?.length) return it.texts.map((t, i) => ({ label: t.label || '', lines: t.lines, ...(it.slideNotes?.[i] ? { notes: it.slideNotes[i] } : {}) }));   // 📝 a presentation as words
     if (it.kind !== 'song') return [];
     const core = await import('/core/song.js');
     const song = await getSong(it);
