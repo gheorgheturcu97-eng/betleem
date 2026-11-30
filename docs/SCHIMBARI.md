@@ -1,7 +1,9 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-11-30 · ⚡ Comenzi și „Acum pe ecrane” (ca Macros și Clear Groups din ProPresenter) (hub, nepublicat încă)
+## 2026-11-30 · versiunea 2026.11.30.1 publicată (tot ce era „nepublicat” mai jos, de la 29 nov)
+
+## 2026-11-30 · ⚡ Comenzi și „Acum pe ecrane” (ca Macros și Clear Groups din ProPresenter) (hub, publicat în 2026.11.30.1)
 - Nou (nimic din ce exista nu s-a mutat): în bara de sus din Live, lângă numărătoare, butonul **⚡**. Deschide lista de comenzi;
   un clic = rulează comanda. O comandă face mai mulți pași unul după altul: Look, fundal, Prop pornit / oprit / comutat, mesaj,
   numărătoare (minute / până la oră / oprește), scenă de lumini, mergi la slide sau la un moment, golește ceva anume,
@@ -14,7 +16,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   (`src/macros.js` legat în server.js: ops `saveMacro`, `deleteMacro`, `moveMacro`, `runMacro`, `testAction`; `db.macros`;
   control.html: `#bMacro`, `#macroPop`, `#macroModal`, `#nowBar`; teste în `test/macros.test.js` și `test/hub.test.js`)
 
-## 2026-11-30 · 🧩 Scena aranjată cum vrei (ca Stage Layouts din ProPresenter) (hub, nepublicat încă)
+## 2026-11-30 · 🧩 Scena aranjată cum vrei (ca Stage Layouts din ProPresenter) (hub, publicat în 2026.11.30.1)
 - Nou (scena obișnuită rămâne neschimbată până alegi altceva): Ecrane → Scenă → **🧩 Aranjarea scenei**. „＋ Nouă” pornește
   de la un model (Trupa: versuri + următorul, Doar versuri mari, Muzicieni: acorduri, Predicator, Ceasuri mari) sau goală;
   „✎ Aranjează” deschide editorul: 15 elemente (versurile acum, următorul slide, toată cântarea cu acorduri, ceas, timpul
@@ -23,7 +25,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   aliniere, fundal pe fiecare. Literele se micșorează singure ca să încapă. Mai multe aranjări, schimbate din listă.
   (`public/stagelayout.js`; ops `saveStageLayout` / `deleteStageLayout` / `stageLayout` cu ↶ în server.js; stage.html)
 
-## 2026-11-30 · 🖥 Reparații după duminica de la Peștera (hub, nepublicat încă)
+## 2026-11-30 · 🖥 Reparații după duminica de la Peștera (hub, publicat în 2026.11.30.1)
 - **Scena nu mai acoperă sala.** Înainte: cu un singur proiector, ecranul de scenă se deschidea singur peste el.
   Acum: Scena se deschide singură doar dacă are monitorul ei. Cu un singur proiector, nu se deschide (apare un mesaj).
   În Ecrane → SCENĂ e și „✕ Nu folosesc ecranul de scenă”; o pornești la loc alegându-i monitorul.
@@ -42,25 +44,25 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   Logica: op `teamSong` în src/plan.js (testat), `songPdf` în apps/web/index.html.
 - Nou în hub: Proiectez → rândul structurii → **📄 PDF** deschide foaia cântării (print.html?song=…) de salvat ca PDF.
 
-## 2026-11-29 · 📣 Folderul „Anunțuri” în bibliotecă (hub, nepublicat încă)
+## 2026-11-29 · 📣 Folderul „Anunțuri” în bibliotecă (hub, publicat în 2026.11.30.1)
 - Nou: în Proiectez → Cântări, lângă folderele bibliotecii (Bilingv…), e folderul **📣 Anunțuri**. Acolo găsești anunțurile
   fiecărui program (textul și prezentarea lor), cele mai noi sus, cu căutare. Un clic le pune în program după momentul ales.
   (`/api/news` în server.js; addItem acceptă la „Anunțuri” textul și slide-urile.)
 - Import: la „Unde pun prezentarea?” poți alege La predică / La anunțuri / Moment nou (o listă în loc de bifă).
 - Imaginea QR a colectei nu mai apare printre Fundaluri.
 
-## 2026-11-29 · Prezentarea merge direct la predică (hub, nepublicat încă)
+## 2026-11-29 · Prezentarea merge direct la predică (hub, publicat în 2026.11.30.1)
 - Înainte: o prezentare importată (PowerPoint, Keynote, PDF) intra ca moment nou în program, între cântări.
   Acum: la import te întreabă „Unde pun prezentarea?”: bifat de la sine „La predică” (dacă programul are predică), plus
   „Doar poze, fără tranzițiile din PowerPoint”, pentru când tranzițiile nu ies bine. Fără predică în program, merge ca înainte.
 
-## 2026-11-29 · 💝 Cântarea de la colectă cu QR (hub, nepublicat încă)
+## 2026-11-29 · 💝 Cântarea de la colectă cu QR (hub, publicat în 2026.11.30.1)
 - Nou (nu schimbă nimic existent): Proiectez → Ecrane → secțiunea „💝 Cântarea de la colectă”. „📷 Schimbă QR-ul” alege
   imaginea codului QR (o dată; toate cântările de colectă o iau pe cea nouă). Pe cântarea selectată, „💝 Versuri sus + QR” pune
   versurile sus, cu majuscule, și codul QR mare dedesubt, ca în ProPresenter. Același buton îl scoate. Op `collect` / `collectQr`
   în server.js (cu ↶ Anulează).
 
-## 2026-11-29 · 📖 Biblia pe ecran ca în fotografie (hub, nepublicat încă)
+## 2026-11-29 · 📖 Biblia pe ecran ca în fotografie (hub, publicat în 2026.11.30.1)
 - Înainte: versetul principal mare, a doua traducere mai mică și mai slabă sub o linie, cu referința sub fiecare.
   Acum: numărul versetului mic, sus, în fața textului; ambele traduceri la fel de mari și groase, una sub alta, cu un spațiu
   între ele (fără linie); referința o singură dată, mică, jos („LUCA 2:38 · VDC / NTR”). Miniaturile din Proiectez arată la fel.
