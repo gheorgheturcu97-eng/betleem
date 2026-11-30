@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="/fonts/display/display.css">
 <title>Reverb</title>
 <link rel="stylesheet" href="/reverb-mark.css">
+<script>try { if (localStorage.getItem('reverb.ui') !== 'vechi') document.documentElement.classList.add('ui2'); } catch { document.documentElement.classList.add('ui2'); }</script>
 <style>
   #mTitle{white-space:pre-line}
   :root{
@@ -949,6 +950,7 @@
 </style>
 <link rel="stylesheet" href="/glass.css">
 <link rel="stylesheet" href="/calm.css">
+<link rel="stylesheet" href="/live2.css">
 
 <style id="pp-slides">
   /* 🖼 Slide-urile ca în ProPresenter: fiecare slide e un ecran mic 16:9 cu textul centrat (cum iese pe proiector),
@@ -1402,6 +1404,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <button data-x="pS" data-fold="layoutT">▥ Arată / ascunde Ecranele</button>
   <button data-x="pR" data-fold="layoutT">▥ Arată / ascunde Biblioteca</button>
   <button data-x="keys" data-fold="bKeys">⌨ Scurtături</button>
+  <button data-x="ui">◐ Interfața: <span id="moreUi"></span></button>
   <button data-x="all">Toate funcțiile →</button>
 </div>
 <div class="modal" id="setModal"><div class="glass settings">
@@ -1665,6 +1668,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
   import { stripChords, sectionColor, fillChords, sectionKind } from '/core/song.js';
   import { LayerEditor, renderLayers, sameLayers, newLayer } from '/layers.js';
+  import { createInspector } from '/inspector.js';
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', reading: 'citire', bible: 'biblie' };
   const $ = id => document.getElementById(id);
   let S = null, sel = -1;
@@ -1924,6 +1928,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { l: 'Previzualizare: doar scena', chk: () => $('screens').dataset.vis === 'stage', run: () => setVis('stage') },
     ]],
     ['Vizualizare', [
+      { l: 'Interfața nouă (dublu-clic = toate detaliile)', chk: () => document.documentElement.classList.contains('ui2'), run: () => setUi(!document.documentElement.classList.contains('ui2')) },
+      '-',
       { l: 'Live', chk: () => !$('toLive').classList.contains('x') && $('toLive').classList.contains('sel'), run: () => $('toLive').click() },
       { l: 'MD&TRACK (track-uri, pad, metronom, mixer)', run: () => $('toMusic').click() },
       { l: 'Planificare', run: () => $('toPlan').click() },
@@ -2993,7 +2999,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
-    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar();
+    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { insp?.refresh(); } catch {}
     $('noPinState').textContent = S.noPin ? 'Pornit: telefoanele de pe Wi-Fi-ul bisericii intră fără PIN. Apasă ca să ceri iar PIN.' : 'Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&TRACK)';
     if (document.activeElement !== $('svcTitle')) $('svcTitle').value = S.service.title || '';
     if (S.service.startsAt && document.activeElement !== $('svcStart')) {
@@ -3011,7 +3017,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     renderMediaBar();
     const slHtml = S.setlist.map((it, i) => `<div class="item ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''}" data-i="${i}" draggable="true" ${it.kind !== 'song' ? `data-k="${esc(it.kind)}"` : ''}>
       <span class="num">${i + 1}</span>
-      ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}</b><small>${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc([it.kind === 'song' ? (it.key ? 'ton ' + it.key : 'cântare') : KIND[it.kind], it.minutes + ' min', it.slideCount ? it.slideCount + ' slide-uri' : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în 📥 Primite">📎 prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨">🎨 Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small></span>
+      ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}</b><small>${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc([it.kind === 'song' ? (it.key ? 'ton ' + it.key : 'cântare') : KIND[it.kind], it.minutes ? it.minutes + ' min' : '', it.slideCount ? it.slideCount + ' slide-uri' : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în 📥 Primite">📎 prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨">🎨 Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small></span>
       <span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)">📎</button><button data-a="cva" title="Prezentarea acestui moment din Canva">🎨</button>' : ''}<button data-a="del" title="Scoate din program">✕</button></span></div>`).join('')
       || '<div class="empty">Programul e gol.<br>Alege cântări din Bibliotecă →</div>';
     if ($('setlist').dataset.html !== slHtml) { $('setlist').innerHTML = slHtml; $('setlist').dataset.html = slHtml; }
@@ -3353,7 +3359,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ⋯ Mai mult: what a volunteer needs now and then
   const more = $('morePop');
   $('bMore').onclick = e => { e.stopPropagation(); const r = $('bMore').getBoundingClientRect(); more.style.left = Math.max(10, r.right - 280) + 'px'; more.style.top = (r.bottom + 8) + 'px';
-    $('moreMsgTo').textContent = $('msgTo').selectedOptions[0].text; more.classList.toggle('show'); };
+    $('moreMsgTo').textContent = $('msgTo').selectedOptions[0].text; $('moreUi').textContent = document.documentElement.classList.contains('ui2') ? 'nouă · apasă pentru cea veche' : 'veche · apasă pentru cea nouă'; more.classList.toggle('show'); };
   addEventListener('click', e => { if (more.classList.contains('show') && !more.contains(e.target)) more.classList.remove('show'); });
   more.querySelectorAll('[data-x]').forEach(b => b.onclick = e => {
     e.stopPropagation(); more.classList.remove('show');
@@ -3363,7 +3369,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (x === 'msgto') { const o = $('msgTo'); o.selectedIndex = (o.selectedIndex + 1) % o.options.length; o.dispatchEvent(new Event('change')); toast('Mesajul apare: ' + o.selectedOptions[0].text); }
     else if (x === 'phones') $('bPhones').click(); else if (x === 'inbox') $('bInbox').click(); else if (x === 'canva') openCanva();
     else if (x === 'media') $('importMedia').click(); else if (x === 'ai') $('aiBtn').click(); else if (x === 'all') setMode('complet');
-    else if (x === 'undo') $('bUndo').click(); else if (x === 'redo') $('bRedo').click(); else if (x === 'keys') $('bKeys').click();
+    else if (x === 'undo') $('bUndo').click(); else if (x === 'redo') $('bRedo').click(); else if (x === 'keys') $('bKeys').click(); else if (x === 'ui') setUi(!document.documentElement.classList.contains('ui2'));
     else if (/^p[LSR]$/.test(x)) togglePart(x[1]);
   });
   // ☀ / 🌙 day or night look, remembered on this computer
@@ -5485,6 +5491,22 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     }
     else toast('Aici nu se poate lipi asta');
   }
+  // 🔍 the inspector (new interface): double-click or hold on a slide, a moment, a background, a song → every detail
+  const UI2 = () => document.documentElement.classList.contains('ui2');
+  const insp = createInspector({
+    esc, send, toast, ask, KIND, A, stripChords, sectionColor, enabled: UI2,
+    get S() { return S; }, get sel() { return sel; }, slides: () => lastSlides, media: () => media,
+    fonts: () => $('lFont').innerHTML, openSlideEditor: i => openSlideEditor(i, lastSlides), removeSlide,
+    songLight: (it, label) => S.songs?.find?.(x => x.id === it.songId)?.lights?.[label] || '',
+    openMusic: i => { mSel = i; $('mFollow').checked = false; showView('music'); }, attachTo, openCanva,
+    openArrangement: i => { sel = i; render(); const p = document.querySelector('.slides-panel'); p?.classList.remove('ord-off'); $('arrPick')?.focus(); },
+    addSong: async id => addSongToProgram(await fetch('/api/songs/' + id).then(r => r.json())),
+  });
+  // the sticky bar over the slides: a slide scrolled into view is never hidden under it
+  { const panel = document.querySelector('.slides-panel'), head = panel?.querySelector('.slides-head');
+    if (head && 'ResizeObserver' in window) new ResizeObserver(() => panel.style.setProperty('--headH', head.offsetHeight + 'px')).observe(head); }
+  // the interface switch: new (default) or the old one, remembered on this computer
+  function setUi(nou) { try { localStorage.setItem('reverb.ui', nou ? 'nou' : 'vechi'); } catch {} document.documentElement.classList.toggle('ui2', nou); if (!nou) insp.close(); toast(nou ? 'Interfața nouă' : 'Interfața veche (o readuci din ⋯ Mai mult)'); }
   // the right-click menus
   addEventListener('contextmenu', e => {
     if (typingIn(e.target)) {                          // text boxes: the usual text menu

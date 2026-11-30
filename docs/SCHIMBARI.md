@@ -1,6 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · Proiectez: interfața nouă + 🔍 detaliile la dublu-clic (2026.11.30.3)
+- **Interfața nouă** (pornită; Vizualizare → „Interfața nouă” sau ⋯ Mai mult → „Interfața” te întoarce la cea veche, ținut
+  minte pe fiecare calculator). Înainte: sticlă peste sticlă, chenare peste tot, momentul de pe ecran marcat cu albastru.
+  Acum: panouri liniștite, același aspect curat zi și noapte, momentul și slide-ul de pe ecran marcate cu **roșu**, rândul
+  „Rânduri” o singură dată (era de două ori), butoanele de aranjare a panourilor și „Scurtături” mutate în meniuri
+  (Vizualizare, Ajutor). Pe ecranele înalte bara cu structura cântării rămâne sus când derulezi slide-urile.
+- **🔍 Detaliile (ca Inspectorul din ProPresenter).** Înainte: dublu-clicul nu făcea nimic (un clic pune slide-ul pe ecran).
+  Acum: **dublu-clic sau ținut apăsat** (pe tabletă / ecran tactil) pe un **slide**, un **moment din program**, un **fundal**
+  sau o **cântare** din bibliotecă deschide în dreapta un panou cu tot ce se poate schimba la el, aplicat imediat (⌘Z anulează):
+  - slide: textul (acordurile rămân), secțiunea (Verse / Chorus / Bridge…), fontul, mărimea, greutatea, culorile (și ale
+    acordurilor), alinierea, sus / mijloc / jos, distanța dintre rânduri, fundalul mai întunecat, MAJUSCULE, umbră, italic,
+    tranziția și durata, lumina pentru secțiune; pentru **acest slide / toată cântarea / toate**; Repetă, Editor mare, Șterge;
+  - moment: nume, minute, cine, tonul, rânduri pe slide, bilingv, colectă, ordinea secțiunilor, Look, lumini, fundalul
+    (cu poze), avans automat și buclă, prezentare / Canva, MD&TRACK, PDF, dublează, scoate;
+  - fundal: pune acum, pe momentul ales, mută în Coș; cântare: în program, editează, copiază versurile, șterge.
+  Clicul simplu a rămas la fel (slide-ul pe ecran). (`public/inspector.js`, `public/live2.css`, legat în control.html)
+- Reparat: momentele fără minute nu mai arată „undefined min”.
+
 ## 2026-11-30 · ↻ Actualizările ajung singure pe toate calculatoarele și telefoanele (2026.11.30.2)
 - Înainte: un calculator descărca versiunea nouă, dar o folosea abia după ce cineva închidea și deschidea Reverb
   (unele stăteau zile întregi pe versiunea veche). Acum: Reverb repornește singur, în câteva secunde, doar când nu are

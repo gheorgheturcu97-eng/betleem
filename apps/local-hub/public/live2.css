@@ -1,0 +1,138 @@
+/* Interfața nouă (html.ui2), din 2026-11-30. The same page and the same features, laid out calmer:
+   one surface per area instead of glass on glass, the tools for the structure always at hand, the details of
+   anything in the 🔍 inspector (double-click or hold). The old look comes back with Vizualizare → Interfața nouă. */
+
+html.ui2{
+  --s1:rgba(255,255,255,.035);      /* a panel */
+  --s2:rgba(255,255,255,.06);       /* a row, a control */
+  --s3:rgba(255,255,255,.1);        /* hover */
+  --line:rgba(255,255,255,.08);
+  --live:#ff5a52;                   /* on the screens now */
+  --r-panel:16px;
+}
+html.ui2.light{
+  --s1:rgba(255,255,255,.72); --s2:rgba(16,22,40,.045); --s3:rgba(16,22,40,.08); --line:rgba(16,22,40,.09); --live:#e5352b;
+}
+
+/* calm background: the live picture stays a hint, not a show */
+html.ui2 .aurora{opacity:.12!important}
+html.ui2 body.has-bg .backdrop{opacity:.55}
+html.ui2 body{background:#0c0d11}
+html.ui2.light body{background:#eef0f4!important}
+
+/* panels: one quiet surface, a soft shadow, no bright rim */
+html.ui2 .panel.glass, html.ui2 .slides-panel.glass, html.ui2 .screens.glass, html.ui2 .bg-panel.glass{
+  background:var(--s1)!important; border:0!important; box-shadow:0 1px 0 var(--line) inset,0 10px 30px rgba(0,0,0,.18)!important;
+  border-radius:var(--r-panel); backdrop-filter:blur(24px) saturate(140%); -webkit-backdrop-filter:blur(24px) saturate(140%);
+}
+html.ui2.light .panel.glass, html.ui2.light .slides-panel.glass, html.ui2.light .screens.glass, html.ui2.light .bg-panel.glass{
+  box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(20,30,60,.06)!important;
+}
+html.ui2 .glass::before{display:none}
+
+/* the top bar: what you use on Sunday in the middle, the rest quiet at the sides */
+html.ui2 header.top{border-radius:14px;background:var(--s1)!important;box-shadow:0 0 0 1px var(--line)!important}
+html.ui2 #layoutT, html.ui2 #bKeys{display:none!important}           /* both live in the menus (Vizualizare, Ajutor) */
+html.ui2 header.top .icon{border:0;background:transparent;box-shadow:none}
+html.ui2 header.top .icon:hover{background:var(--s3)}
+html.ui2 .navtabs{background:var(--s2);border:0}
+html.ui2 .off-btn{border-radius:10px}
+
+/* the program: clear rows, the live one marked with a red bar, no boxes in boxes */
+html.ui2 #setlist .item{border:0;background:transparent;border-radius:10px;padding:9px 10px;position:relative}
+html.ui2 #setlist .item:hover{background:var(--s2)}
+html.ui2 #setlist .item.sel{background:var(--s3);box-shadow:none}
+html.ui2 #setlist .item.live{box-shadow:none;background:color-mix(in srgb,var(--live) 12%,transparent)}
+html.ui2 #setlist .item.live::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--live)}
+html.ui2 #setlist .item.live .num{background:var(--live);color:#fff}
+html.ui2 #setlist .item .num{background:transparent;font-variant-numeric:tabular-nums}
+html.ui2 #setlist .item .t b{font-weight:600;font-size:14px}
+html.ui2 #setlist .item[data-k] .t b{color:color-mix(in srgb,var(--fg) 88%,#d9a441)}
+
+/* the slides: the structure bar stays on top while you scroll */
+html.ui2 .slides-panel{padding-top:0;scroll-padding-top:calc(var(--headH,0px) + 8px)}
+/* the bar over the slides stays sticky only on tall screens (on a laptop it would cover the slides) */
+html.ui2 .slides-head{margin:0 -16px 12px;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+@media (min-height:1000px){html.ui2 .slides-head{position:sticky;top:0;z-index:5;background:#15161b;box-shadow:0 8px 16px -12px rgba(0,0,0,.6)}
+  html.ui2.light .slides-head{background:#fafbfc;box-shadow:0 8px 16px -14px rgba(20,30,60,.25)}}
+html.ui2 #arrRow .tool:has(#maxLines){display:none}        /* „Rânduri” is already in the bar under it (− 4 ＋), one is enough */
+html.ui2 .qlook{flex-wrap:wrap;row-gap:6px}
+html.ui2 #slides{gap:12px}
+html.ui2 #slides .slide.pp{border-radius:10px;box-shadow:0 0 0 1px var(--line)}
+html.ui2 #slides .slide.pp:hover{transform:none;box-shadow:0 0 0 1px var(--stroke-hi),0 8px 20px rgba(0,0,0,.3)}
+html.ui2 #slides .slide.pp.live{box-shadow:0 0 0 3px var(--live),0 10px 28px color-mix(in srgb,var(--live) 30%,transparent)!important}
+html.ui2 #slides .slide.pp.picked:not(.live){box-shadow:0 0 0 2px var(--acc)}
+html.ui2 #slides .slide.pp .foot{height:26px;font-weight:600}
+html.ui2 #slides .slide.pp{cursor:pointer;-webkit-touch-callout:none;user-select:none}
+html.ui2 #slides .slide .tools{top:8px;right:8px}
+
+/* the screens preview and „Acum pe ecrane” */
+html.ui2 .screens .screen{border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+html.ui2 .now-bar{padding:4px 14px 8px}
+html.ui2 .now-c{background:var(--s2)}
+
+/* the backgrounds strip */
+html.ui2 .bg-panel .bgtabs{background:var(--s2);border:0}
+
+/* the library */
+html.ui2 #results .lib{border-radius:10px}
+html.ui2 #results .lib:hover{background:var(--s2)}
+
+/* a hint the first time: double-click shows everything */
+html.ui2 .slides-panel::after{content:"Dublu-clic (sau ține apăsat) pe un slide, un moment, un fundal sau o cântare: toate detaliile";
+  display:block;margin-top:14px;font-size:11.5px;color:var(--faint);text-align:center}
+
+/* ---------------------------------------------------------------- 🔍 the inspector */
+.insp{position:fixed;z-index:35;top:84px;right:10px;bottom:10px;width:min(390px,calc(100vw - 20px));display:flex;flex-direction:column;
+  border-radius:16px;transform:translateX(calc(100% + 20px));opacity:0;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s;pointer-events:none;
+  background:#17191f;backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);color:var(--fg);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 24px 60px rgba(0,0,0,.45)!important}
+html.light .insp{background:#ffffff;box-shadow:0 0 0 1px rgba(16,22,40,.1),0 24px 60px rgba(20,30,60,.18)!important}
+.insp.show{transform:none;opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.insp{transition:none}}
+.insp header{display:flex;align-items:center;gap:10px;padding:14px 14px 10px 16px}
+.insp header .k{font-size:11px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;
+  background:color-mix(in srgb,var(--c,#8c929a) 24%,transparent);color:color-mix(in srgb,var(--c,#8c929a) 70%,var(--fg))}
+.insp header b{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.insp header .x{border:0;background:transparent;box-shadow:none}
+.insp .quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px 16px;border-bottom:1px solid var(--line,rgba(255,255,255,.08))}
+.insp .quick button{padding:6px 11px;font-size:12.5px;border-radius:9px}
+.insp .quick button.on{background:var(--live,#ff5a52);color:#fff;border-color:transparent}
+.insp button.dng:hover{background:#e5484d;color:#fff;border-color:transparent}
+.insp .body{flex:1;overflow:auto;padding:4px 0 16px;overscroll-behavior:contain}
+.insp .sec{border-bottom:1px solid var(--line,rgba(255,255,255,.08))}
+.insp .sec summary{list-style:none;cursor:pointer;padding:12px 16px;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);display:flex;align-items:center}
+.insp .sec summary::-webkit-details-marker{display:none}
+.insp .sec summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.insp .sec[open] summary::after{transform:rotate(45deg)}
+.insp .in{padding:0 16px 14px;display:flex;flex-direction:column;gap:10px}
+.insp textarea{width:100%;box-sizing:border-box;font-size:14px;line-height:1.5;resize:vertical;min-height:80px}
+.insp .r{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px;font-size:13px}
+.insp .r>span{color:var(--mute)}
+.insp .r>input:not([type=color]),.insp .r>select{width:100%;min-width:0;box-sizing:border-box}
+.insp .r input[type=color]{width:38px;height:28px;padding:2px;border-radius:8px}
+.insp .r small{color:var(--mute);font-size:11.5px}
+.insp label.r{flex-direction:row}
+.insp .rg{display:flex;align-items:center;gap:8px} .insp .rg input{flex:1;min-width:0} .insp .rg output{min-width:52px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;color:var(--mute)}
+.insp .sg{display:inline-flex;gap:2px;padding:2px;border-radius:9px;background:var(--s2,rgba(255,255,255,.06))}
+.insp .sg button{border:0;background:transparent;box-shadow:none;padding:5px 10px;font-size:12.5px;border-radius:7px}
+.insp .sg button.on{background:var(--s3,rgba(255,255,255,.14));font-weight:600}
+.insp .in>.sg{align-self:flex-start}
+.insp .r .sg+.sg{margin-left:6px}
+.insp .tgs{display:flex;flex-wrap:wrap;gap:6px}
+.insp .tg{padding:6px 11px;font-size:12.5px;border-radius:999px}
+.insp .tg.on{background:var(--acc);color:var(--acc-ink,#fff);border-color:transparent}
+.insp .chips{display:flex;flex-wrap:wrap;gap:6px}
+.insp .chips button{padding:5px 10px;font-size:12.5px;border-radius:999px;border-left:3px solid var(--c,#8c929a)}
+.insp .chips button.on{background:var(--c);color:#111;font-weight:650}
+.insp .bar{display:flex;align-items:center;gap:8px} .insp .bar .grow{flex:1} .insp .bar small{color:var(--mute);font-size:11.5px}
+.insp .acc-b{background:var(--acc);color:var(--acc-ink,#fff);border-color:transparent}
+.insp .step{display:inline-flex;align-items:center;gap:8px} .insp .step button{width:30px;height:30px;padding:0}
+.insp .lbl{font-size:13px;color:var(--mute)}
+.insp .bgs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.insp .bgs button{padding:0;aspect-ratio:16/9;border-radius:7px;overflow:hidden;display:grid;place-items:center;font-size:11px}
+.insp .bgs button img,.insp .bgs button video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.insp .bgs button.on{box-shadow:0 0 0 2px var(--acc)}
+.insp .pv{padding:14px 16px} .insp .pv img,.insp .pv video{width:100%;border-radius:10px;display:block}
+.insp .lyr{white-space:pre-wrap;font:inherit;font-size:13.5px;line-height:1.55;margin:0}
+.insp .hint{padding:16px;color:var(--mute)}
+@media (max-width:700px){.insp{top:auto;left:8px;right:8px;width:auto;height:72vh;transform:translateY(105%)}.insp.show{transform:none}.insp .r{grid-template-columns:96px 1fr}}

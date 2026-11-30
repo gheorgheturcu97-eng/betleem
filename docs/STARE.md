@@ -44,6 +44,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   până la Pasul 3.
 
 ## Proiectez (`public/control.html`, `main.html`, `stage.html`)
+- **Interfața nouă + 🔍 Inspector** (2026-11-30, 2026.11.30.3): `html.ui2` (localStorage `reverb.ui`, implicit nouă; „vechi” = cea de
+  dinainte), stilurile în `public/live2.css`; `public/inspector.js` (`createInspector(ctx)`: slide / moment / fundal / cântare,
+  dublu-clic sau ținut apăsat 0,5 s; trimite doar comenzile existente: slideStyle, editSlide, slideSection, updateItem, setKey,
+  arrangement, itemLook, itemBackground, linkLight, autoAdvance, itemBilingual, collect…). Neverificat pe tabletă reală.
 - **⚡ Comenzi** (2026-11-30, neverificat duminică): `src/macros.js` (curățare, `toCommands`, trimitere HTTP / OSC / UDP / TCP,
   `runMacro`), legat în server.js (`startMacro` rulează fiecare pas prin `handleMessage` ca operator; `db.macros`, `macroRun` în
   stare; „la pornire” la `server.listen`). UI: ⚡ în bara de sus (`#bMacro`, `#macroPop`), editorul `#macroModal` (doar liderul).
