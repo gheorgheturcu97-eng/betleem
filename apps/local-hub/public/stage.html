@@ -69,7 +69,7 @@
 <div id="custom"></div>
 <div id="blank">ECRAN NEGRU</div>
 <script type="module">
-  import { connect, esc, stayAwake, outputEvents } from '/client.js';
+  import { connect, esc, stayAwake, outputEvents, fillMessage } from '/client.js';
   import { chordLineToHtml, sectionColor } from '/core/song.js';
   import { renderStage } from '/stagelayout.js';
   // 🧩 the stage arranged by the church (Ecrane → Scenă → Aranjări); none chosen = the usual stage below
@@ -80,6 +80,7 @@
   stayAwake();
   document.ondblclick = () => document.documentElement.requestFullscreen?.();
   let S = null, D = {}, skew = 0;
+  setInterval(() => { if (S?.live?.message?.includes('{') && S.live.messageTo !== 'main') $('msg').textContent = fillMessage(S.live.message, S, skew); }, 500);   // ⏱ live timers in the message
   const KIND = { sermon: 'Predică', prayer: 'Rugăciune', announcement: 'Anunțuri', reading: 'Citire', other: '', media: 'Prezentare' };
   const mmss = s => { s = Math.abs(Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const isVideo = src => /\.(mp4|webm|mov)$/i.test(src);
@@ -172,7 +173,7 @@
     const nowV = parseFloat($('now').style.fontSize) || D.size || 5.4;
     fit($('next'), Math.min(Math.max(D.nextSize || 3.4, nowV * 0.7), nowV * 0.8)); fit($('now'), nowV); svcTick();
     $('blank').style.display = L.blank ? 'block' : 'none';
-    $('msg').style.display = L.message && L.messageTo !== 'main' ? 'block' : 'none'; $('msg').textContent = L.message;
+    $('msg').style.display = L.message && L.messageTo !== 'main' ? 'block' : 'none'; $('msg').textContent = fillMessage(L.message, s, typeof skew === 'number' ? skew : 0);
     tick();
   }, outputEvents('stage', () => outHub));
 </script>

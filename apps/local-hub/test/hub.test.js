@@ -885,6 +885,26 @@ test('🖥 more screens: only the leader adds them; a stream screen is transpare
   a.ws.close();
 });
 
+test('💬 a saved message with a field, ⏱ a named timer that runs, stops and goes on', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveMessage', message: { id: 'par', name: 'Părinți', text: 'Părinții lui {nume} · {ceas} · {timer:Predica}', to: 'main' } });
+  a.send({ type: 'saveTimer', timer: { id: 'pr', name: 'Predica', kind: 'down', minutes: 30 } });
+  await a.next(m => m.type === 'state' && m.state.timers?.some(x => x.id === 'pr') && m.state.messages?.some(x => x.id === 'par'));
+  a.send({ type: 'showMessage', id: 'par', values: { nume: 'Andrei' } });
+  const st = await a.next(m => m.type === 'state' && m.state.live.message.startsWith('Părinții lui Andrei'));
+  assert.equal(st.state.live.message, 'Părinții lui Andrei · {ceas} · {timer:Predica}', 'the live parts stay for the screens');
+  assert.equal(st.state.live.messageTo, 'main');
+  a.send({ type: 'timer', id: 'pr', cmd: 'start' });
+  const on = await a.next(m => m.type === 'state' && m.state.live.timers?.pr);
+  const { fillMessage, timerText } = await import('../public/client.js');
+  assert.match(timerText(on.state.timers[0], on.state.live.timers.pr), /^(30:00|29:5\d)$/);
+  assert.match(fillMessage(on.state.live.message, on.state), /^Părinții lui Andrei · \d\d:\d\d · (30:00|29:5\d)$/);
+  a.send({ type: 'timer', id: 'pr', cmd: 'stop' }); await a.next(m => m.type === 'state' && m.state.live.timers?.pr?.stop);
+  a.send({ type: 'timer', id: 'pr', cmd: 'reset' }); await a.next(m => m.type === 'state' && !m.state.live.timers?.pr);
+  a.send({ type: 'message', value: '' }); a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

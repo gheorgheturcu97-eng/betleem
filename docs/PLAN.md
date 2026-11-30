@@ -147,8 +147,8 @@ Planul complet, din fișierele de date ale ProPresenter 7: **docs/PROPRESENTER.m
 - [x] 6.2 Acțiuni pe slide și pe moment; avans automat.
 - [x] 6.3 Comunicări: HTTP / UDP / TCP / OSC; API compatibil ProPresenter (Companion, Stream Deck); taste și MIDI.
 - [x] 6.4 Ecrane: oricâte, fiecare cu Look-ul lui; anunțuri pe hol; cameră; ieșire OBS; mască.
-- [ ] 6.5 Scena: mai multe layout-uri cu elemente.
-- [ ] 6.6 Mesaje cu câmpuri și timere cu nume.
+- [x] 6.5 Scena: mai multe layout-uri cu elemente.
+- [x] 6.6 Mesaje cu câmpuri și timere cu nume.
 - [ ] 6.7 Editorul de slide: ghiduri, grupare, efecte, text care curge, elemente legate, intrări animate, teme.
 - [ ] 6.8 Import complet din ProPresenter (playlist-uri, props, Looks, mesaje, timere, macro-uri, scene, taste).
 

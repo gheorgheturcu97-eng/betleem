@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 💬 Mesaje salvate cu câmpuri și ⏱ timere cu nume (etapa 6) (2026.11.30.10)
+- Nou: butonul **💬** lângă caseta de mesaj din bara de sus. Caseta de mesaj liber merge ca înainte.
+  - **Mesaje salvate**: „Părinții lui {nume} sunt așteptați la intrare”. La clic, Reverb întreabă doar câmpurile ({nume})
+    și îl pune pe ecran (sală, scenă sau ambele, cum l-ai salvat). {ceas} = ora acum, {timer:Predica} = un timer, care
+    merg singure pe ecran.
+  - **Timere cu nume**: numărătoare (minute), până la o oră, cronometru; ▶ / pauză / ↺. Cele pornite apar și în
+    „Acum pe ecrane” (✕ le oprește).
+  - În ⚡ Comenzi sunt pași noi: „💬 Mesaj salvat” și „⏱ Timer” (pornește / oprește / de la început).
+  Numărătoarea „Începem în” de până acum a rămas neschimbată. (ops `saveMessage`, `showMessage`, `saveTimer`, `timer`;
+  `fillMessage` / `timerText` în client.js, folosite de sală, scenă și aranjările scenei; testate)
+
 ## 2026-11-30 · 🖥 Alte ecrane: hol cu anunțuri, stream pentru OBS, altă sală, cameră (etapa 4) (2026.11.30.9)
 - Nou (Sala și Scena rămân exact cum erau): Ecrane → Sală → **„🖥 Alte ecrane”** → ＋ Ecran nou. Fiecare ecran are numele,
   felul și aspectul lui (un Look):

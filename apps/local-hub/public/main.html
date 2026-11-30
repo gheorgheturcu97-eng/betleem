@@ -60,7 +60,7 @@
 <div id="black"></div>
 <div id="msg"></div>
 <script type="module">
-  import { connect, esc, paintBackground, stayAwake, outputEvents } from '/client.js';
+  import { connect, esc, paintBackground, stayAwake, outputEvents, fillMessage } from '/client.js';
   import { stripChords } from '/core/song.js';
   import { renderLayers } from '/layers.js';
   const $ = id => document.getElementById(id);
@@ -133,6 +133,7 @@
   }
   function bgNow(name) { name = name || ''; if ($('bg').dataset.now === name) return; $('bg').dataset.now = name; paintBackground($('bg'), name); }
   setInterval(tick, 250);
+  setInterval(() => { if (S?.live.message?.includes('{')) $('msg').textContent = fillMessage(S.live.message, S, skew); }, 500);   // ⏱ {timer:…} and {ceas} stay live
   // the video on screen follows Play / Pauză / De la început / Sunet from the control window
   let vidAt = 0;
   function video(L) {
@@ -224,7 +225,7 @@
         fetch('/media/logo.png', { method: 'HEAD' }).then(r => { img.src = r.ok ? '/media/logo.png' : want; }).catch(() => { img.src = want; }); }
     }
     $('msg').style.display = L.message && L.messageTo !== 'stage' ? 'block' : 'none';
-    $('msg').textContent = L.message;
+    $('msg').textContent = fillMessage(L.message, s, skew);
   }, outputEvents(SID ? 'extra' : 'main', () => outHub));
 </script>
 </body>

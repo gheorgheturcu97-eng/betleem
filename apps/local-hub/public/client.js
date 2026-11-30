@@ -61,3 +61,20 @@ export async function stayAwake() {
   try { await navigator.wakeLock?.request('screen'); } catch {}
   document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); });
 }
+
+/** ⏱ The value of a named timer now: "4:59", "12:03" (counting up), "0:00" at the end. `skew` = server clock − this clock. */
+export function timerText(t, run, now = Date.now()) {
+  if (!t) return '';
+  const clock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  if (t.kind === 'up') return clock(run?.start ? ((run.stop || now) - run.start) / 1000 : 0);
+  let end = run?.end;
+  if (!end) { if (t.kind === 'until' && /^\d{1,2}:\d{2}$/.test(t.at || '')) { const [h, m] = t.at.split(':').map(Number), d = new Date(now); d.setHours(h, m, 0, 0); end = +d; } else return clock((t.minutes || 5) * 60); }
+  return clock(((run?.stop || now) - end) / -1000);
+}
+/** 💬 A message with live parts: {ceas} = the clock, {timer:Nume} = a named timer, as it is right now. */
+export function fillMessage(text, S, skew = 0) {
+  if (!text || !text.includes('{')) return text || '';
+  const now = Date.now() + skew;
+  return text.replace(/\{ceas\}/gi, new Date(now).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }))
+    .replace(/\{timer:([^}]+)\}/gi, (_, n) => { const t = (S?.timers || []).find(x => x.id === n || x.name.toLowerCase() === n.trim().toLowerCase()); return t ? timerText(t, S?.live?.timers?.[t.id], now) : ''; });
+}

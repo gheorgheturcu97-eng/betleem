@@ -26,8 +26,8 @@ duminică.
 | **API de rețea** (Companion, Stream Deck, telefoane) | ✅ API compatibil ProPresenter (Setări → Control din rețea) | gata |
 | **Taste și MIDI** (KeyMapping: tastă / notă MIDI → macro, prop, timer, golire) | ✅ tastă sau notă MIDI pe orice comandă, cu „Învață” | gata |
 | **Scena** (layout-uri cu elemente: slide acum / următor, note, ceas, timere, mesaj, acorduri, grup, număr slide, playlist) | 🟡 o scenă bună, reglabilă | ⏳5 mai multe layout-uri de scenă, cu elemente puse unde vrei, schimbate din comenzi |
-| **Mesaje** (șabloane cu câmpuri: text, timer, ceas) | 🟡 un mesaj liber | ⏳6 mesaje salvate cu câmpuri („Părinții lui {nume}…”, „Începem în {timer}”) |
-| **Timere** (numărătoare, până la o oră, cronometru, ceas) | 🟡 numărătoare + timerul slujbei | ⏳6 mai multe timere cu nume, folosite pe ecran, scenă și în mesaje |
+| **Mesaje** (șabloane cu câmpuri: text, timer, ceas) | ✅ mesaje salvate cu câmpuri, {ceas}, {timer:…} | gata |
+| **Timere** (numărătoare, până la o oră, cronometru, ceas) | ✅ timere cu nume, în mesaje, comenzi și „Acum pe ecrane” | gata |
 | **Editorul de slide** (text, forme, media, umbră, contur, gradient, build-uri, ticker, elemente legate, ghiduri) | 🟡 text, imagine, video, formă | ⏳7 ghiduri și aliniere, ordine și grupare, umbră / contur / gradient, text care curge, ceas / timer / CCLI pe slide, intrări animate, teme de slide |
 | **Teme / template-uri** | 🟡 aspectul ecranului, Looks | ⏳7 teme de slide aplicate pe toată cântarea |
 | **Măști** | ⏳ (rar) | ⏳4 o mască simplă pe ecran |

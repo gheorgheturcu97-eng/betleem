@@ -3,7 +3,7 @@
 // codul e al nostru. Un singur desenator pentru ecranul de scenă și pentru editor: ce aranjezi e ce se vede.
 // Pozițiile sunt în % din ecran, literele în cqh (1 = 1% din înălțimea ecranului), ca să arate la fel pe orice ecran.
 
-import { esc } from '/client.js';
+import { esc, fillMessage } from '/client.js';
 import { chordLineToHtml, sectionColor } from '/core/song.js';
 
 export const TYPES = {
@@ -113,7 +113,7 @@ function content(e, x) {
       const c = S?.live?.countdown; if (!c || c.screens === 'main' || c.to <= now) return { html: edit ? '<span class="num">⏳ 4:59</span>' : '', hide: !edit };
       const left = Math.ceil((c.to - now) / 1000); return { html: `<span class="num">${esc(c.label || '')} ${mmss(left)}</span>`, cls: left <= 60 ? 't1' : '' };
     }
-    case 'message': { const m = S?.live?.message && S.live.messageTo !== 'main' ? S.live.message : ''; return { html: m ? esc(m) : ph('Mesajul pentru scenă'), hide: !m && !edit }; }
+    case 'message': { const m = S?.live?.message && S.live.messageTo !== 'main' ? fillMessage(S.live.message, S) : ''; return { html: m ? esc(m) : ph('Mesajul pentru scenă'), hide: !m && !edit }; }
     case 'title': return { html: L?.item === -2 ? `<b>${esc(L.title || 'Biblia')}</b>` : item ? `<b>${esc(item.title || KIND[item.kind] || '')}</b>${item.key ? ' · ton ' + esc(item.key) : ''}${item.leader ? ' · ' + esc(item.leader) : ''}` : ph('Titlul · ton G') };
     case 'group': { const lb = sl?.label || ''; return { html: lb ? `<b style="color:${sectionColor(lb)}">${esc(lb)}</b>` : ph('Refren') }; }
     case 'slideno': return { html: L && slides.length ? `<span class="num">${L.pre ? 'Gol' : `${L.slide + 1} / ${slides.length}`}</span>` : ph('3 / 8') };

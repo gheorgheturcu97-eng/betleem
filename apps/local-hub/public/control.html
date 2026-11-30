@@ -1083,7 +1083,7 @@
       </span>
       <button id="bMacro" class="icon" title="⚡ Comenzi: un buton care face mai multe lucruri deodată (Look, fundal, mesaj, lumini, mixer…)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></svg></button>
       <button id="bCount" class="icon" title="Numărătoare inversă: „Începem în 5:00”"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></button>
-      <span class="msgbox"><input id="msg" placeholder="Mesaj… (Enter)"><select id="msgTo" title="Unde apare mesajul"><option value="both">peste tot</option><option value="main">sală</option><option value="stage">scenă</option></select></span>
+      <span class="msgbox"><button id="bMsgs" class="icon" title="💬 Mesaje salvate (cu câmpuri) și ⏱ timere cu nume"><i data-ic="list"></i></button><input id="msg" placeholder="Mesaj… (Enter)"><select id="msgTo" title="Unde apare mesajul"><option value="both">peste tot</option><option value="main">sală</option><option value="stage">scenă</option></select></span>
     </div>
     <div class="login" id="loginBox">
       <input id="pin" type="password" inputmode="numeric" placeholder="PIN"><button id="bLogin">OK</button>
@@ -1330,6 +1330,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <button id="bEditChurch" class="ghost">⚙ Nume și cod pentru biserica curentă</button>
   <div class="sep"></div>
   <button id="bPcs" class="ghost">🖥 Lucrează de pe mai multe calculatoare…</button>
+</div>
+<div class="pop glass" id="msgPop">
+  <div class="look-head"><b>💬 Mesaje</b><span class="grow"></span><button id="msgAdd" class="mini" title="Un mesaj salvat; {nume} devine un câmp de completat, {ceas} ora, {timer:Nume} un timer">＋ Mesaj</button></div>
+  <div class="mac-list" id="msgList"></div>
+  <div class="look-head" style="margin-top:6px"><b>⏱ Timere</b><span class="grow"></span><button id="tmAdd" class="mini" title="Numărătoare, până la o oră sau cronometru, cu nume">＋ Timer</button></div>
+  <div class="tm-list" id="tmList"></div>
 </div>
 <div class="pop glass" id="macroPop">
   <div class="look-head"><b>⚡ Comenzi</b><span class="grow"></span><button id="macEditBtn" class="mini" title="Scrie sau schimbă comenzile (liderul)">✎ Editează</button></div>
@@ -1672,7 +1678,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const ICON_SUN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>', ICON_MOON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>', ICON_TIMER = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>';
   import { backdrop } from '/glass.js';
   import * as BR from '/bibleref.js';
-  import { connect, esc, paintBackground } from '/client.js';
+  import { connect, esc, paintBackground, timerText, fillMessage } from '/client.js';
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
   import { stripChords, sectionColor, fillChords, sectionKind } from '/core/song.js';
   import { LayerEditor, renderLayers, sameLayers, newLayer } from '/layers.js';
@@ -2231,7 +2237,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ---- ⚡ Comenzi (the idea of ProPresenter's macros): one button = several things, one after the other.
   // The leader writes them here; anyone at the controls presses them from ⚡ in the top bar. The hub runs them (src/macros.js).
   const MAC_KINDS = [['look', '🎭 Look'], ['background', 'Fundal'], ['prop', '🏷 Prop'], ['message', 'Mesaj'], ['countdown', 'Numărătoare'],
-    ['light', '💡 Lumini'], ['go', 'Mergi la'], ['clear', 'Golește'], ['blank', 'Ecran negru'], ['logo', 'Logo'], ['wait', 'Așteaptă'],
+    ['smsg', '💬 Mesaj salvat'], ['timer', '⏱ Timer'], ['light', '💡 Lumini'], ['go', 'Mergi la'], ['clear', 'Golește'], ['blank', 'Ecran negru'], ['logo', 'Logo'], ['wait', 'Așteaptă'],
     ['http', '↗ Trimite HTTP'], ['osc', '↗ Trimite OSC'], ['udp', '↗ Trimite UDP'], ['tcp', '↗ Trimite TCP'], ['macro', '⚡ Altă comandă']];
   const CLEAR_L = { all: 'tot', text: 'textul', background: 'fundalul', props: 'Props', message: 'mesajul', countdown: 'numărătoarea', logo: 'logo-ul', blank: 'ecranul negru' };
   const macPop = $('macroPop'); let macEdit = null;     // the command open in the editor (a copy, saved on „Salvează”)
@@ -2239,6 +2245,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     prop: () => 'Prop ' + ((S.props || []).find(x => x.id === a.id)?.name || '?') + (a.on === 'toggle' ? ' (comută)' : a.on ? ' pornit' : ' oprit'),
     message: () => a.value ? `mesaj „${a.value}”` : 'șterge mesajul', countdown: () => a.off ? 'oprește numărătoarea' : a.at ? 'numărătoare până la ' + a.at : `numărătoare ${a.minutes} min`,
     light: () => 'lumini ' + ((S.lights?.scenes || []).find(x => x.id === a.id)?.name || '?'), go: () => ({ next: 'slide-ul următor', prev: 'slide-ul anterior', first: 'primul moment', item: 'un moment din program' })[a.to],
+    smsg: () => 'mesajul ' + ((S.messages || []).find(x => x.id === a.id)?.name || '?'), timer: () => ({ start: 'pornește', stop: 'oprește', reset: 'resetează' })[a.cmd] + ' timerul ' + ((S.timers || []).find(x => x.id === a.id)?.name || '?'),
     clear: () => 'golește ' + CLEAR_L[a.what], blank: () => a.on ? 'ecran negru' : 'scoate negrul', logo: () => a.on ? 'logo' : 'scoate logo-ul', wait: () => `așteaptă ${a.sec} s`,
     http: () => a.method + ' ' + a.url, osc: () => `OSC ${a.address} → ${a.host}`, udp: () => `UDP → ${a.host}:${a.port}`, tcp: () => `TCP → ${a.host}:${a.port}`,
     macro: () => '⚡ ' + ((S.macros || []).find(x => x.id === a.id)?.name || '?') })[a.do]?.() || a.do;
@@ -2273,6 +2280,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       case 'countdown': return sel('mode', [['min', 'minute'], ['at', 'până la ora'], ['off', 'oprește']], a.off ? 'off' : a.at ? 'at' : 'min')
         + (a.off ? '' : a.at ? inp('at', a.at, '10:00', '', 'time') : inp('minutes', a.minutes ?? 5, '5', '', 'number')) + (a.off ? '' : inp('label', a.label ?? 'Începem în', 'textul de deasupra', 'w'));
       case 'light': return sel('id', (S.lights?.scenes || []).map(x => [x.id, x.name]), a.id);
+      case 'smsg': return sel('id', (S.messages || []).map(x => [x.id, x.name]), a.id) || '<small class="hint">Salvează întâi un mesaj (💬 lângă caseta de mesaj)</small>';
+      case 'timer': return sel('id', (S.timers || []).map(x => [x.id, x.name]), a.id) + sel('cmd', [['start', 'pornește'], ['stop', 'oprește'], ['reset', 'de la început']], a.cmd);
       case 'go': return sel('to', [['next', 'slide-ul următor'], ['prev', 'slide-ul anterior'], ['first', 'primul moment'], ['item', 'momentul…']], a.to)
         + (a.to === 'item' ? sel('item', S.setlist.map(x => [x.id, x.title || x.kind]), a.item) : '');
       case 'clear': return sel('what', Object.entries(CLEAR_L), a.what);
@@ -2310,7 +2319,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><select id="macAdd"><option value="">＋ Adaugă un pas…</option>${MAC_KINDS.map(([v, t]) => opt(v, t)).join('')}</select>
         <span class="grow"></span>${m.fresh ? '' : '<button class="mini" id="macDel">Șterge comanda</button>'}<button class="mini" id="macTry" title="Salvează și rulează acum">▶ Încearcă</button><button id="macSave">Salvează</button></div>`;
   }
-  const macDefaults = k => ({ look: { id: S.looks?.[0]?.id }, prop: { id: S.props?.[0]?.id, on: true }, light: { id: S.lights?.scenes?.[0]?.id }, message: { value: '', to: 'both' },
+  const macDefaults = k => ({ look: { id: S.looks?.[0]?.id }, prop: { id: S.props?.[0]?.id, on: true }, light: { id: S.lights?.scenes?.[0]?.id }, smsg: { id: S.messages?.[0]?.id }, timer: { id: S.timers?.[0]?.id, cmd: 'start' }, message: { value: '', to: 'both' },
     countdown: { minutes: 5, label: 'Începem în' }, go: { to: 'next' }, clear: { what: 'all' }, blank: { on: true }, logo: { on: true }, wait: { sec: 2 },
     http: { method: 'GET', url: '' }, osc: { host: '', port: 10023, address: '/', args: '' }, udp: { host: '', port: 0, text: '' }, tcp: { host: '', port: 0, text: '' },
     macro: { id: (S.macros || []).find(x => x.id !== macEdit.id)?.id }, background: { value: S.live?.background || '' } })[k] || {};
@@ -2387,6 +2396,63 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   setTimeout(() => { if ((S?.macros || []).some(x => x.midi)) midiOn(); }, 2500);   // MIDI only when a command needs it
 
+  // ---- 💬 saved messages with fields and ⏱ named timers (ProPresenter's Messages and Timers), from the message box
+  const msgPop = $('msgPop'), TM_KIND = { down: 'Numărătoare', until: 'Până la ora', up: 'Cronometru' };
+  const fieldsOf = t => [...new Set([...t.matchAll(/\{([^}:]+)\}/g)].map(x => x[1]).filter(k => !/^ceas$/i.test(k)))];
+  function msgFill() {
+    if (!S || !msgPop.classList.contains('show')) return;
+    const lead = hub.role === 'leader';
+    $('msgList').innerHTML = (S.messages || []).map(m => `<button class="mac-b" data-msg="${esc(m.id)}" style="--c:#4d7cff" title="${esc(m.text)}"><i></i>${esc(m.name)}${lead ? `<small data-msgedit="${esc(m.id)}" title="Schimbă">✎</small>` : ''}</button>`).join('')
+      || '<p class="hint" style="margin:0">Niciun mesaj salvat. Ex.: „Părinții lui {nume} sunt așteptați la intrare”.</p>';
+    $('msgAdd').hidden = $('tmAdd').hidden = !lead;
+    tmFill();
+  }
+  function tmFill() {
+    if (!msgPop.classList.contains('show')) return;
+    const lead = hub.role === 'leader';
+    const html = (S.timers || []).map(t => { const r = S.live.timers?.[t.id];
+      return `<div class="tm-row" data-tm="${esc(t.id)}"><span class="grow"><b>${esc(t.name)}</b><small>${TM_KIND[t.kind]}${t.kind === 'down' ? ' ' + t.minutes + ' min' : t.kind === 'until' ? ' ' + t.at : ''}</small></span>
+        <b class="tv${r && !r.stop ? ' on' : ''}">${timerText(t, r, Date.now() + (S.now ? 0 : 0))}</b>
+        <button class="mini" data-tc="${r && !r.stop ? 'stop' : 'start'}" title="${r && !r.stop ? 'Oprește' : 'Pornește'}"><i data-ic="${r && !r.stop ? 'pause' : 'play'}"></i></button><button class="mini" data-tc="reset" title="De la început"><i data-ic="refresh-cw"></i></button>
+        ${lead ? '<button class="mini" data-tc="edit" title="Schimbă"><i data-ic="pencil"></i></button>' : ''}</div>`; }).join('')
+      || '<p class="hint" style="margin:0">Niciun timer. În mesaje îl pui cu {timer:Nume}; pe scenă apare și în aranjări.</p>';
+    if ($('tmList').innerHTML !== html) $('tmList').innerHTML = html;
+  }
+  setInterval(tmFill, 500);
+  $('bMsgs').onclick = e => { e.stopPropagation(); const r = $('bMsgs').getBoundingClientRect();
+    msgPop.style.left = Math.max(10, Math.min(innerWidth - 350, r.left - 40)) + 'px'; msgPop.style.top = (r.bottom + 10) + 'px'; msgPop.classList.toggle('show'); msgFill(); };
+  addEventListener('click', e => { if (msgPop.classList.contains('show') && !msgPop.contains(e.target) && !e.target.closest('#bMsgs,.modal')) msgPop.classList.remove('show'); });
+  async function msgEdit(m = {}) {
+    const r = await ask(m.id ? 'Mesajul „' + m.name + '”' : '💬 Un mesaj salvat\n\nCuvintele între acolade devin câmpuri de completat: {nume}, {sala}. {ceas} = ora acum, {timer:Nume} = un timer.',
+      [{ label: 'Nume (pentru listă)', value: m.name || '' }, { label: 'Textul', value: m.text || 'Părinții lui {nume} sunt așteptați la intrare' },
+       { label: 'Unde apare', type: 'select', value: m.to || 'both', options: [{ value: 'both', label: 'Sală și scenă' }, { value: 'main', label: 'Doar sala' }, { value: 'stage', label: 'Doar scena' }] }].concat(m.id ? [{ label: 'Șterge mesajul', type: 'checkbox', value: false }] : []), 'Salvează');
+    if (!r) return;
+    if (r[3] === true) return send({ type: 'deleteMessage', id: m.id });
+    send({ type: 'saveMessage', message: { id: m.id, name: r[0].trim() || r[1].slice(0, 30), text: r[1], to: r[2] } }); setTimeout(msgFill, 300);
+  }
+  async function tmEdit(t = {}) {
+    const r = await ask(t.id ? 'Timerul „' + t.name + '”' : '⏱ Un timer cu nume', [{ label: 'Nume', value: t.name || '' },
+      { label: 'Fel', type: 'select', value: t.kind || 'down', options: Object.entries(TM_KIND).map(([value, label]) => ({ value, label })) },
+      { label: 'Minute (numărătoare)', value: String(t.minutes || 5) }, { label: 'Ora (până la ora)', value: t.at || '10:00' }].concat(t.id ? [{ label: 'Șterge timerul', type: 'checkbox', value: false }] : []), 'Salvează');
+    if (!r) return;
+    if (r[4] === true) return send({ type: 'deleteTimer', id: t.id });
+    send({ type: 'saveTimer', timer: { id: t.id, name: r[0].trim() || 'Timer', kind: r[1], minutes: +String(r[2]).replace(',', '.') || 5, at: r[3] } }); setTimeout(msgFill, 300);
+  }
+  $('msgAdd').onclick = () => msgEdit(); $('tmAdd').onclick = () => tmEdit();
+  $('msgList').onclick = async e => {
+    const ed = e.target.closest('[data-msgedit]'); if (ed) { e.stopPropagation(); return msgEdit((S.messages || []).find(x => x.id === ed.dataset.msgedit)); }
+    const b = e.target.closest('[data-msg]'); if (!b) return; const m = (S.messages || []).find(x => x.id === b.dataset.msg); if (!m) return;
+    const f = fieldsOf(m.text); let values = {};
+    if (f.length) { const r = await ask(m.text, f.map(k => ({ label: k, value: '' })), 'Arată pe ecran'); if (!r) return; f.forEach((k, i) => values[k] = r[i]); }
+    send({ type: 'showMessage', id: m.id, values }); toast('💬 Pe ecran · ✕ din „Acum pe ecrane” îl scoate');
+  };
+  $('tmList').onclick = e => {
+    const b = e.target.closest('[data-tc]'), row = e.target.closest('[data-tm]'); if (!b || !row) return;
+    const t = (S.timers || []).find(x => x.id === row.dataset.tm); if (!t) return;
+    if (b.dataset.tc === 'edit') return tmEdit(t);
+    send({ type: 'timer', id: t.id, cmd: b.dataset.tc });
+  };
+
   // ---- „Acum pe ecrane”: everything that is on the screens now, each with its own ✕ (clearing one layer, not all)
   function nowBar() {
     if (!S) return;
@@ -2398,7 +2464,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (l.noText) c.push(['notext', 'Text ascuns']);
     if (l.background) c.push(['background', 'Fundal · ' + l.background.replace(/\.[a-z0-9]+$/i, '')]);
     for (const p of (S.props || []).filter(p => p.on)) c.push(['prop:' + p.id, '🏷 ' + p.name]);
-    if (l.message) c.push(['message', 'Mesaj · ' + l.message]);
+    if (l.message) c.push(['message', 'Mesaj · ' + fillMessage(l.message, S)]);
+    for (const t of S.timers || []) { const r = l.timers?.[t.id]; if (r && !r.stop) c.push(['timer:' + t.id, '⏱ ' + t.name]); }
     if (l.countdown) c.push(['countdown', (l.countdown.label || 'Numărătoare')]);
     const html = c.length ? '<small>Acum pe ecrane</small>' + c.map(([k, t]) => `<span class="now-c"><span title="${esc(t)}">${esc(t)}</span><button data-now="${esc(k)}" title="Scoate doar asta">✕</button></span>`).join('') : '';
     if ($('nowBar').innerHTML !== html) $('nowBar').innerHTML = html;
@@ -2409,6 +2476,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (k === 'text') send({ type: 'noText', value: true }); else if (k === 'notext') send({ type: 'noText', value: false });
     else if (k === 'background') send({ type: 'background', value: '' }); else if (k === 'message') send({ type: 'message', value: '' });
     else if (k === 'countdown') send({ type: 'countdown', off: true }); else if (k.startsWith('prop:')) send({ type: 'toggleProp', id: k.slice(5), on: false });
+    else if (k.startsWith('timer:')) send({ type: 'timer', id: k.slice(6), cmd: 'stop' });
   };
   $('lSize').oninput = e => { $('lSizeV').textContent = (+e.target.value).toFixed(1); setLook({ size: +e.target.value }); };
   $('lColor').oninput = e => setLook({ color: e.target.value });
@@ -3098,7 +3166,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
-    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { screensFill(); } catch {} try { insp?.refresh(); } catch {}
+    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { msgFill(); } catch {} try { screensFill(); } catch {} try { insp?.refresh(); } catch {}
     { const pa = S.proApi || {}; $('proApiState').textContent = pa.on ? (pa.ok ? `Pornit: ${(pa.addrs || [])[0] || 'acest calculator'}, portul ${pa.port} (Companion → ProPresenter)` : (pa.error || 'Pornește…')) : 'Companion, Stream Deck: Reverb răspunde ca un ProPresenter (oprit)'; }
     $('noPinState').textContent = S.noPin ? 'Pornit: telefoanele de pe Wi-Fi-ul bisericii intră fără PIN. Apasă ca să ceri iar PIN.' : 'Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&TRACK)';
     if (document.activeElement !== $('svcTitle')) $('svcTitle').value = S.service.title || '';

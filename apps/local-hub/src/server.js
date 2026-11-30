@@ -275,6 +275,7 @@ const live = { item: -1, slide: 0, blank: false, pre: false, cue: null,   // pre
   logo: false, background: '', message: '', since: 0, bible: null,
   noText: false,             // "Fără text": the words go away, the background stays
   messageTo: 'both',         // the message bar: on the audience screen, the stage, or both
+  timers: {},                // ⏱ the named timers that run now: { id: { start, end, stop } }
   countdown: null,           // { to: ms, label, screens, bg } — "Începem în 4:59" on the screens, on its own background
   serviceStart: 0,           // the service timer: starts when the first item of the program goes live
   video: { cmd: 'play', at: 0, muted: false } };   // the video on the audience screen: play / pause / from the start / sound
@@ -431,7 +432,7 @@ function snapshot() {
     screensOpen: { main: open('main'), stage: open('stage') },
     stageOff: !!db.stageOff,
     stageLayouts: db.stageLayouts || [], stageLayoutOn: db.stageLayoutOn || null,
-    screens: db.screens || [],                                     // 🖥 more screens: hol, stream (OBS), another room
+    screens: db.screens || [], messages: db.messages || [], timers: db.timers || [],   // 💬 saved messages, ⏱ named timers                                     // 🖥 more screens: hol, stream (OBS), another room
     macros: db.macros || [], macroRun: macroState,
     proApi: { on: !!db.proApi?.on, port: db.proApi?.port || 50001, ok: proApi.ok, error: proApi.error, addrs: db.proApi?.on ? Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address) : [] },   // 🎛 Companion / Stream Deck                  // ⚡ Comenzi: the buttons, and the one running now   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
     stageRoom: stageRoom(),                                         // false = no monitor of its own for the stage: it is not opened by itself
@@ -796,6 +797,44 @@ function handleMessage(ws, m) {
         const port = Math.round(Number(m.port) || 50001);
         if (port < 1024 || port > 65535 || port === PORT) return reply({ type: 'error', error: 'Alege un port între 1024 și 65535, altul decât ' + PORT });
         db.proApi = { on: !!m.on, port }; save(); proApiApply(); break;
+      }
+      // 💬 saved messages with fields ("Părinții lui {nume}…") and ⏱ timers with names, like in ProPresenter
+      case 'saveMessage': {
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate salva mesaje.' });
+        const x = m.message || {}, c = { id: String(x.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name || x.text || 'Mesaj').trim().slice(0, 40),
+          text: String(x.text || '').slice(0, 200), to: ['both', 'main', 'stage'].includes(x.to) ? x.to : 'both' };
+        if (!c.text.trim()) return reply({ type: 'error', error: 'Scrie textul mesajului' });
+        db.messages ||= []; const i = db.messages.findIndex(z => z.id === c.id); if (i >= 0) db.messages[i] = c; else if (db.messages.length < 40) db.messages.push(c);
+        save(); break;
+      }
+      case 'deleteMessage': if (!need(ws, 'leader')) return; db.messages = (db.messages || []).filter(z => z.id !== m.id); save(); break;
+      case 'showMessage': {                          // the saved text, with the fields filled in now ({ceas} and {timer:…} stay live)
+        const msg = (db.messages || []).find(z => z.id === m.id); if (!msg) return reply({ type: 'error', error: 'Nu găsesc mesajul' });
+        const v = m.values && typeof m.values === 'object' ? m.values : {};
+        live.message = msg.text.replace(/\{([^}:]+)\}/g, (all, k) => (/^ceas$/i.test(k) ? all : String(v[k] ?? '').slice(0, 60))).slice(0, 240);
+        live.messageTo = msg.to; break;
+      }
+      case 'saveTimer': {
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate face timere.' });
+        const x = m.timer || {}, c = { id: String(x.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name || 'Timer').trim().slice(0, 30) || 'Timer',
+          kind: ['down', 'until', 'up'].includes(x.kind) ? x.kind : 'down', minutes: Math.min(600, Math.max(0.1, Number(x.minutes) || 5)), at: /^\d{1,2}:\d{2}$/.test(x.at || '') ? x.at : '10:00' };
+        db.timers ||= []; const i = db.timers.findIndex(z => z.id === c.id); if (i >= 0) db.timers[i] = c; else if (db.timers.length < 20) db.timers.push(c);
+        delete live.timers[c.id]; save(); break;
+      }
+      case 'deleteTimer': if (!need(ws, 'leader')) return; db.timers = (db.timers || []).filter(z => z.id !== m.id); delete live.timers[m.id]; save(); break;
+      case 'timer': {                                // ▶ start · ■ stop · ↺ reset a named timer
+        const t = (db.timers || []).find(z => z.id === m.id); if (!t) return reply({ type: 'error', error: 'Nu găsesc timerul' });
+        const now = Date.now(), r = live.timers[t.id];
+        if (m.cmd === 'reset') delete live.timers[t.id];
+        else if (m.cmd === 'stop') { if (r && !r.stop) r.stop = now; }
+        else if (r?.stop) { const pause = now - r.stop; live.timers[t.id] = { start: r.start + pause, ...(r.end ? { end: r.end + pause } : {}) }; }   // ▶ again: goes on from where it stopped
+        else if (!r) {
+          let end;
+          if (t.kind === 'down') end = now + t.minutes * 60000;
+          if (t.kind === 'until') { const [h, mm] = t.at.split(':').map(Number), d = new Date(); d.setHours(h, mm, 0, 0); if (d < now - 60000) d.setDate(d.getDate() + 1); end = +d; }
+          live.timers[t.id] = { start: now, ...(end ? { end } : {}) };
+        }
+        break;
       }
       case 'saveScreen': {                           // 🖥 a screen of its own: hall 2, lobby with announcements, stream for OBS
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate adăuga ecrane.' });
