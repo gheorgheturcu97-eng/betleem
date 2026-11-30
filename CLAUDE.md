@@ -9,7 +9,7 @@ simply. Volunteers are not technical, so every screen must be obvious. He works 
 You do the work, test it, publish it, and then tell him in a few lines what changed and where to find it.
 He tests on a Mac (MacBook) and a Windows PC, and later on a Mac mini M4 Pro at church.
 
-Read first (every session):
+Read first (every session; in a new Claude account start with `docs/PREDARE.md`, the handover):
 - `docs/STARE.md`: what exists today (every feature and the file it lives in).
 - `docs/PLAN.md`: what comes next, in order, with the agreed decisions.
 - `docs/SCHIMBARI.md`: what changed and how it worked before. `docs/SCRIPT.md`: the session-by-session prompts.
