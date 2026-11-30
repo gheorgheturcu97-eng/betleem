@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 🖥 Reparații după duminica de la Peștera (hub, nepublicat încă)
+- **Scena nu mai acoperă sala.** Înainte: cu un singur proiector, ecranul de scenă se deschidea singur peste el.
+  Acum: Scena se deschide singură doar dacă are monitorul ei. Cu un singur proiector, nu se deschide (apare un mesaj).
+  În Ecrane → SCENĂ e și „✕ Nu folosesc ecranul de scenă”; o pornești la loc alegându-i monitorul.
+- **Sala tăiată pe jumătate.** Înainte: fereastra sălii putea rămâne doar pe o parte din proiector și nu vedeai asta.
+  Acum: fereastra spune cât ocupă din monitor; dacă e mai puțin, pe previzualizarea Sălii apare „⚠ Repară” (o pune pe tot
+  monitorul). Pe Windows cu scalare diferită (laptop 150 %, proiector 100 %) se verifică singură de două ori și se corectează.
+  (`stageRoom`, `stageNotWanted`, `screenHere` cu mărimea, în server.js; `outputEvents` în client.js; control.html)
+
 ## 2026-11-29 · 🎼 PDF pentru o cântare + 🎸 Trimite echipei (Reverb online publicat; hub nepublicat)
 - Nou pe telefon: la o cântare (Proiectez / MD & Track → structura, sau cântarea deschisă) sunt **📄 PDF cu acorduri** (foaie A4
   frumoasă: titlu, ton, BPM, harta V1 C V2…, acordurile deasupra silabelor, în tonul și ordinea din program) și, pentru liderii

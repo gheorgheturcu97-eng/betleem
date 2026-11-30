@@ -49,7 +49,9 @@ export const isOutputWindow = () => window.top === window && /Electron/.test(nav
 export function outputEvents(kind, hubRef) {
   return m => {
     if (!isOutputWindow()) return;
-    if (m.type === 'online') setTimeout(() => hubRef()?.send({ type: 'screenHere', kind }), 0);
+    // with its real size: Live warns when the window covers only part of its monitor (the hall cut in half)
+    const here = () => hubRef()?.send({ type: 'screenHere', kind, w: innerWidth, h: innerHeight, sw: screen.width, sh: screen.height });
+    if (m.type === 'online') { setTimeout(here, 0); setTimeout(here, 2500); if (!outputEvents.rs) { outputEvents.rs = 1; let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(here, 600); }); } }
     if (m.type === 'closeScreen' && m.kind === kind) window.close();
   };
 }

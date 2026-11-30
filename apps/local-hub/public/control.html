@@ -940,6 +940,8 @@
   #slides .slide.pp .txt.scr{position:absolute;z-index:1;width:auto;display:flex;flex-direction:column;overflow:hidden;-webkit-line-clamp:none;font-size:inherit}
   #slides .slide.pp .txt.scr .v2{font-size:.74em;font-weight:500;opacity:.88;margin-top:.9em;padding-top:.7em;border-top:1px solid rgba(255,255,255,.35)}
   #slides .slide.pp .txt.scr .v2.en{font-style:italic;font-size:.7em}
+  .screen .fixscr{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:4;padding:5px 12px;border-radius:999px;border:1px solid}
+  .fixscr{background:rgba(255,159,10,.18)!important;color:#ff9f0a!important;border-color:rgba(255,159,10,.5)!important;font-weight:700}
   #slides .slide.pp .txt.scr .bv{font-size:.82em;line-height:1.35} #slides .slide.pp .txt.scr .bv+.bv{margin-top:1.1em}
   #slides .slide.pp .txt.scr .vn{font-size:.6em;vertical-align:.55em;line-height:0;margin-right:.12em}
   #slides .slide.pp .txt.scr .bref{font-size:.4em;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-top:1.4em}
@@ -1084,9 +1086,9 @@
       <div class="screens glass" id="screens">
         <div class="scr-vis seg mini" id="scrVis" title="Ce ecrane vezi aici (nu schimbă nimic pe ecranele reale)"><button data-v="both">Ambele</button><button data-v="main">Sală</button><button data-v="stage">Scenă</button></div>
         <div class="screen"><iframe src="/main.html" title="Sală" tabindex="-1"></iframe>
-          <span class="cap"><i></i>SALĂ</span><select class="mon" id="monMain" hidden title="Pe ce monitor apare Sala (numele din setările calculatorului)"></select><button class="open" id="bMain" title="Deschide pe proiector">Proiector ↗</button></div>
+          <span class="cap"><i></i>SALĂ</span><select class="mon" id="monMain" hidden title="Pe ce monitor apare Sala (numele din setările calculatorului)"></select><button class="mini fixscr" id="fixMain" hidden>⚠ Repară</button><button class="open" id="bMain" title="Deschide pe proiector">Proiector ↗</button></div>
         <div class="screen"><iframe src="/stage.html" title="Scenă" tabindex="-1"></iframe>
-          <span class="cap"><i></i>SCENĂ</span><select class="mon" id="monStage" hidden title="Pe ce monitor apare Scena (numele din setările calculatorului)"></select><button class="open" id="bStage" title="Deschide pe monitorul de scenă">Scenă ↗</button></div>
+          <span class="cap"><i></i>SCENĂ</span><select class="mon" id="monStage" hidden title="Pe ce monitor apare Scena (numele din setările calculatorului)"></select><button class="mini fixscr" id="fixStage" hidden>⚠ Repară</button><button class="open" id="bStage" title="Deschide pe monitorul de scenă">Scenă ↗</button></div>
       </div>
       <div class="gut h" data-g="scrH" title="Trage ca să mărești ecranele · dublu-clic = normal"></div>
 
@@ -1635,7 +1637,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'church' && !e.ok) toast(e.error);
     if (e.type === 'chords') chordsProgress(e);
     if (e.type === 'md') mdRemote(e);
-    if (e.type === 'displays') { monitors(); if (e.added) toast('🖥 A apărut „' + e.added + '”. Îl alegi la Sală sau Scenă din listă.'); else if (e.removed) toast('🖥 S-a deconectat „' + e.removed + '”.'); }
+    if (e.type === 'displays') { monitors(); if (e.note) toast('🖥 ' + e.note); else if (e.added) toast('🖥 A apărut „' + e.added + '”. Îl alegi la Sală sau Scenă din listă.'); else if (e.removed) toast('🖥 S-a deconectat „' + e.removed + '”.'); }
     if (e.type === 'libraryTidied') { songCache.clear(); search(); render(); toast(`✨ Gata: ${e.caps} din ${e.songs} cântări au acum literă mare la fiecare rând; toate au ${e.lines} rânduri pe slide.${e.chords ? ' Acordurile se caută acum (♪, sus în Bibliotecă).' : ''}`); if (e.chords) $('chordsBox').hidden = false; }
     if (e.type === 'standardized') { songCache.clear(); search(); render(); toast(`Gata: ${e.changed} din ${e.total} cântări au acum Verse / Chorus / Bridge; la ${e.ordered} am pus ordinea Verse 1 · Chorus · Verse 2 · Chorus…`); }
     if (e.type === 'cleaned') { songCache.clear(); search(); render(); toast(`Am curățat ${e.changed} din ${e.total} cântări; la ${e.ordered} am pus refrenul după fiecare strofă.`); }
@@ -2376,7 +2378,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function screensUp(hall = true) {
     if (!window.bnc?.openScreen || REMOTE || window.screen.isExtended === false) return;
     if (hall && !S.screensOpen?.main) openScreen('/main.html', 'bnc-main');
-    if (!S.screensOpen?.stage) openScreen('/stage.html', 'bnc-stage');
+    if (!S.screensOpen?.stage && S.stageRoom !== false) openScreen('/stage.html', 'bnc-stage');   // only on a monitor of its own
   }
   const openScreen = (url, name) => {
     // on a computer joined to another one, the screens show that computer's program
@@ -2387,6 +2389,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else toast('Mută fereastra pe ecranul dorit, apoi apasă F11.');
   };
   $('bMain').onclick = () => openScreen('/main.html', 'bnc-main');
+  for (const [id, kind] of [['fixMain', 'main'], ['fixStage', 'stage']]) $(id).onclick = async e => { e.stopPropagation(); await monitors({ kind, fix: true }); toast('🔧 Am pus ecranul pe tot monitorul. Dacă tot e tăiat, alege monitorul din listă.'); };
   // 🖥 the monitors by their own names (BenQ, Beyond TV…): choose where Sala and Scena go
   async function monitors(post) {
     try {
@@ -2395,8 +2398,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       for (const [sel, kind] of [['monMain', 'main'], ['monStage', 'stage']]) {
         const el = $(sel); el.hidden = false;
         const cur = r.displays.find(d => d.pick.includes(kind)) || r.displays.find(d => d[kind]);
-        el.innerHTML = `<option value="">${cur ? '' : '— alege monitorul —'}</option>` + r.displays.map(d => `<option value="${d.id}" ${cur?.id === d.id ? 'selected' : ''}>${esc(d.name)}${d.control ? ' (aici e programul)' : ''}</option>`).join('')
-          + '<option value="wireless">📡 Ecran fără fir (AirPlay / Miracast)…</option><option value="tv">🌐 Televizor cu browser…</option>';
+        el.innerHTML = (kind === 'stage' && S?.stageOff ? '<option value="" selected>✕ Nu folosesc ecranul de scenă</option>' : `<option value="">${cur ? '' : '— alege monitorul —'}</option>`) + r.displays.map(d => `<option value="${d.id}" ${cur?.id === d.id ? 'selected' : ''}>${esc(d.name)}${d.control ? ' (aici e programul)' : ''}</option>`).join('')
+          + '<option value="wireless">📡 Ecran fără fir (AirPlay / Miracast)…</option><option value="tv">🌐 Televizor cu browser…</option>'
+          + (kind === 'stage' && !S?.stageOff ? '<option value="off">✕ Nu folosesc ecranul de scenă</option>' : '');
       }
       if (post) toast('Gata: ' + (r.displays.find(d => d.id === +post.id)?.name || ''));
     } catch {}
@@ -2422,6 +2426,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const v = $(id).value;
     if (v === 'wireless') return wireless(kind);
     if (v === 'tv') return tvBrowser(kind);
+    if (v === 'off') { toast('Ecranul de scenă e oprit. Îl pornești alegându-i monitorul aici.'); return monitors({ kind, id: 'off' }); }
     monitors({ kind, id: v });
   };
   for (const id of ['monMain', 'monStage']) $(id).onmousedown = () => monitors();
@@ -2722,6 +2727,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const d = new Date(S.service.startsAt); $('svcStart').value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     }
     document.querySelectorAll('.screens .screen').forEach((el, i) => el.classList.toggle('on', !!S.screensOpen?.[i ? 'stage' : 'main']));
+    // 🖥 a screen window that covers only part of its monitor (the hall cut in half at Peștera): say it, and fix it in one click
+    for (const [k, id] of [['main', 'fixMain'], ['stage', 'fixStage']]) { const z = S.screenSize?.[k], bad = !!(z?.sw && S.screensOpen?.[k] && (z.w < z.sw * .92 || z.h < z.sh * .92));
+      $(id).hidden = !bad; if (bad) $(id).title = `${k === 'main' ? 'Sala' : 'Scena'} folosește doar ${z.w}×${z.h} din ${z.sw}×${z.sh}. Apasă ca s-o pun pe tot monitorul. (Dacă e pe același monitor cu programul, alege-i alt monitor din listă.)`; }
     $('mainGrid').classList.toggle('auto', layout.auto === true && S.live.item >= 0 && !S.live.blank);   // ⇔ on screen: side panels retract
     $('bBlank').classList.toggle('on', S.live.blank); $('bOff').classList.toggle('on', !!S.live.blank);
     $('bPreach').hidden = !S.live.preachers; $('bPreach').classList.toggle('off', !!S.live.preacherOff);

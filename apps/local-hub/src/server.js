@@ -403,6 +403,9 @@ function snapshot() {
   const open = k => [...sessions.values()].some(s => s.screen === k);
   return {
     screensOpen: { main: open('main'), stage: open('stage') },
+    stageOff: !!db.stageOff,                                        // 🖥 „Nu folosesc ecranul de scenă”
+    stageRoom: stageRoom(),                                         // false = no monitor of its own for the stage: it is not opened by itself
+    screenSize: Object.fromEntries([...sessions.values()].filter(s => s.screen && s.size).map(s => [s.screen, s.size])),   // what the screen window really shows
     linesDefault: db.linesDefault || 4,                             // lines per slide for songs without their own choice
     labelStd: db.labelStd || '',                                   // 'en' = Verse / Chorus / Bridge     // 🖥 is the projector / stage window open right now
     service: db.service,
@@ -523,7 +526,10 @@ const UNDO_NAMES = { setStems: 'track-urile', setCues: 'cue-urile', setTrack: 't
 function handleMessage(ws, m) {
     const reply = o => ws.send(JSON.stringify(o));
     // 🖥 the projector / stage windows say they are open; a double-click on a preview in Live closes them
-    if (m.type === 'screenHere') { const s = sessions.get(ws); if (s) { s.screen = m.kind === 'stage' ? 'stage' : 'main'; broadcast(); } return; }
+    if (m.type === 'screenHere') { const s = sessions.get(ws); if (s) { s.screen = m.kind === 'stage' ? 'stage' : 'main';
+      const n = v => Math.round(Math.max(0, Math.min(20000, Number(v) || 0)));
+      if (m.w) s.size = { w: n(m.w), h: n(m.h), sw: n(m.sw), sh: n(m.sh) };      // 🖥 the window vs its monitor: a half-covered projector shows here
+      broadcast(); } return; }
     if (m.type === 'closeScreen') {
       if (!need(ws, 'operator')) return;
       for (const [c, s] of sessions) if (s.screen === m.kind && c.readyState === 1) c.send(JSON.stringify({ type: 'closeScreen', kind: m.kind }));
@@ -2524,7 +2530,12 @@ async function handle(req, res) {
           const u = process.platform === 'darwin' ? 'x-apple.systempreferences:com.apple.Displays-Settings.extension' : process.platform === 'win32' ? 'ms-settings:display' : '';
           if (u) EL.shell.openExternal(u).catch(() => {});
         }
-        if (['main', 'stage'].includes(m.kind)) await pickDisplay(m.kind, m.id);
+        if (m.kind === 'stage' && m.id === 'off') {                // ✕ „Nu folosesc ecranul de scenă”
+          db.stageOff = true; db.screenPick.stage = null; save();
+          const w = outWins.stage; if (w && !w.isDestroyed()) { if (w._old && !w._old.isDestroyed()) w._old.destroy(); w.destroy(); }
+          broadcast();
+        } else if (['main', 'stage'].includes(m.kind) && m.fix) { if (outWins[m.kind] && !outWins[m.kind].isDestroyed()) placeOut(m.kind); }   // 🔧 put it back over its whole monitor
+        else if (['main', 'stage'].includes(m.kind)) { if (m.kind === 'stage') db.stageOff = false; await pickDisplay(m.kind, m.id); broadcast(); }
       }
       return json(res, 200, { inApp: !!EL, displays: displaysInfo() });
     }
@@ -3051,6 +3062,23 @@ function coverFor(kind, old) {
   park();
   return c;
 }
+// 🖥 The stage screen opens by itself only on a monitor of its own: with one projector it would cover the hall (Peștera, 29 nov).
+function stageRoom() {
+  if (db.stageOff) return false;
+  if (!EL) return true;
+  const { screen } = EL, all = screen.getAllDisplays();
+  if (db.screenPick.stage && all.some(d => d.id === db.screenPick.stage)) return true;
+  const ctl = controlDisplayId(), mw = outWins.main && !outWins.main.isDestroyed() ? screen.getDisplayMatching(outWins.main.getBounds()).id : null;
+  const hall = all.find(d => d.id === db.screenPick.main)?.id ?? mw ?? all.find(d => d.id !== ctl)?.id;
+  return all.filter(d => d.id !== ctl && d.id !== hall).length > 0;
+}
+function stageNotWanted(w) {
+  if (!w || w.isDestroyed()) return;
+  const why = db.stageOff ? 'Ecranul de scenă e oprit (Ecrane → SCENĂ → alege un monitor ca să-l pornești).'
+    : 'Ai un singur ecran pentru sală: n-am deschis Scena peste el. Dacă vrei Scena, alege-i monitorul în Ecrane → SCENĂ.';
+  setTimeout(() => { try { if (w._cover && !w._cover.isDestroyed()) w._cover.destroy(); if (!w.isDestroyed()) w.destroy(); } catch {} }, 0);
+  const msg = JSON.stringify({ type: 'displays', note: why }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
+}
 function placeOut(kind) {
   if (!EL) return;
   let w = outWins[kind]; if (!w || w.isDestroyed()) return;
@@ -3068,6 +3096,13 @@ function placeOut(kind) {
   w.setBounds(d.bounds);
   if (process.platform === 'darwin') { w.setAlwaysOnTop(true, 'screen-saver'); w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); }
   else w.setFullScreen(true);
+  // Windows with two different scales (laptop 150 %, projector 100 %) can leave the window half over the projector: check twice
+  if (process.platform !== 'darwin') for (const t of [500, 1500]) setTimeout(() => {
+    if (w.isDestroyed()) return; const b = w.getBounds();
+    if (Math.abs(b.x - d.bounds.x) > 2 || Math.abs(b.y - d.bounds.y) > 2 || Math.abs(b.width - d.bounds.width) > 2 || Math.abs(b.height - d.bounds.height) > 2) {
+      w.setFullScreen(false); setTimeout(() => { if (w.isDestroyed()) return; w.setBounds(d.bounds); w.setBounds(d.bounds); w.setFullScreen(true); }, 80);
+    }
+  }, t);
   setTimeout(() => {
     if (w.isDestroyed() || w.isFullScreen()) return;
     w.setBounds(d.bounds);
@@ -3081,6 +3116,7 @@ if (process.versions.electron) {
     const { app, BrowserWindow } = EL;
     const watch = w => {
       const kind = kindOf(w); if (!kind || w._betleem) return;
+      if (kind === 'stage' && !stageRoom()) { w._betleem = true; return stageNotWanted(w); }
       w._betleem = true; outWins[kind] = w;
       if (process.platform === 'darwin') w.on('enter-full-screen', () => setTimeout(() => placeOut(kind), 30));
       const settle = () => { if (db.screenPick[kind] || w.isFullScreen()) placeOut(kind); };
