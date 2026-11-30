@@ -140,21 +140,16 @@ Decizii:
 > Prompt: „Pasul 5 din docs/PLAN.md, prima parte: întâlnirea de marți cu agendă, sarcini și remindere.”
 
 ## Pasul 6. Proiecție peste ProPresenter
-Mai întâi un studiu: ce îl face pe ProPresenter puternic. Apoi, pe rând, ce lipsește:
-- 3 sau mai multe ecrane, fiecare cu aspectul lui;
-- straturi care se șterg separat;
-- treceri line între slide-uri;
-- pasaje din Biblie peste mai multe capitole;
-- mai multe aranjări pentru scenă;
-- macro-uri;
-- intrare video (cameră);
-- animațiile din PowerPoint.
-
-Plus **modul Predicator**: telefon sau tabletă cu înainte și înapoi, slide-ul următor, notițe și timpul rămas. Poate
-mișca doar slide-urile predicii, iar regia preia oricând controlul. Intră prin QR, fără instalare, pe rețeaua bisericii.
-
-> Prompt: „Pasul 6, studiu: caută pe internet funcțiile ProPresenter care contează pentru o biserică și compară-le
-> cu docs/STARE.md. Dă-mi lista în ordinea importanței, fără să schimbi codul.” Apoi: „Pasul 6, modul Predicator.”
+Planul complet, din fișierele de date ale ProPresenter 7: **docs/PROPRESENTER.md** (harta + 8 etape). Interfața rămâne a noastră.
+- [x] Modul Predicator.
+- [ ] 6.1 ⚡ Comenzi (macro-uri) și golire pe straturi. (Ciorna motorului: `src/macros.js`, încă nelegată.)
+- [ ] 6.2 Acțiuni pe slide și pe moment; avans automat.
+- [ ] 6.3 Comunicări: HTTP / UDP / TCP / OSC; API compatibil ProPresenter (Companion, Stream Deck); taste și MIDI.
+- [ ] 6.4 Ecrane: oricâte, fiecare cu Look-ul lui; anunțuri pe hol; cameră; ieșire OBS; mască.
+- [ ] 6.5 Scena: mai multe layout-uri cu elemente.
+- [ ] 6.6 Mesaje cu câmpuri și timere cu nume.
+- [ ] 6.7 Editorul de slide: ghiduri, grupare, efecte, text care curge, elemente legate, intrări animate, teme.
+- [ ] 6.8 Import complet din ProPresenter (playlist-uri, props, Looks, mesaje, timere, macro-uri, scene, taste).
 
 ## Pasul 7. Poze
 Decizii:
