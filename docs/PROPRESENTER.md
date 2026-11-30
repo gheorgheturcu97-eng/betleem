@@ -19,7 +19,7 @@ duminică.
 | **Looks** (ce strat apare pe ce ecran) | ✅ Looks salvate (aspect, fundal, props) | ⏳4 Look pe fiecare ecran, cu straturile bifate |
 | **Straturi**: slide, media, audio, props, mesaje, anunțuri, video input | 🟡 text, fundal, straturi pe slide, props, mesaj | ⏳4 strat Anunțuri (buclă pe hol), ⏳4 cameră |
 | **Grupuri de golire** (Clear Groups) + F-taste | 🟡 Text / Negru / Logo / Curăță tot | ⏳1 golire separată pe fiecare strat + grupuri proprii cu iconiță |
-| **Macro-uri** (o listă de acțiuni, culoare, iconiță, la pornire) | ⏳ | ⏳1 „⚡ Comenzi”: un buton = mai multe acțiuni |
+| **Macro-uri** (o listă de acțiuni, culoare, iconiță, la pornire) | ✅ ⚡ Comenzi (bara de sus din Live) | ⏳2 pe slide / moment |
 | **Acțiuni** (26 de tipuri: Look, media, timer, mesaj, prop, golire, scenă, comunicare, macro…) | 🟡 lumina la secțiune | ⏳1 aceleași acțiuni, în macro-uri ⏳2 și pe slide |
 | **Acțiuni pe slide / cue** + avans automat | 🟡 lumina se schimbă la secțiune | ⏳2 comandă când intră un slide sau un moment; avans automat cu timp |
 | **Comunicări** (MIDI, DMX/Art-Net, TCP, UDP, serial, RossTalk…) | 🟡 MIDI pentru lumini | ⏳3 trimite HTTP / UDP / TCP / OSC din comenzi (mixer, cameră, lumini, alt calculator) |
@@ -64,8 +64,8 @@ duminică.
 | ProPresenter | Varianta noastră, mai simplă | Etapa |
 |---|---|---|
 | Stage Layouts + editor | ✅ 🧩 Aranjarea scenei (15 elemente, modele, aliniere) | gata |
-| Show Controls (bară laterală: Props, Mesaje, Scenă, Audio, Timere) | o singură bară „Acum pe ecrane” în Live, cu ce e pornit și un ✕ pe fiecare | 1 |
-| Clear Groups (F1…F6) | butoane mari pe straturi + grupuri proprii cu iconiță | 1 |
+| Show Controls (bară laterală: Props, Mesaje, Scenă, Audio, Timere) | ✅ bara „Acum pe ecrane” în Live, cu ce e pornit și un ✕ pe fiecare | gata |
+| Clear Groups (F1…F6) | ✅ ✕ pe fiecare strat + comenzi „Golește …” (grupuri proprii) | gata |
 | Macros + Slide Actions + Cues | ⚡ Comenzi, puse pe un buton, pe un slide sau pe un moment | 1–2 |
 | Auto-advance, bucle, Timeline (slide-uri pe timp, sincron cu audio) | avans automat + „🎵 sincron cu track-ul” din MD&TRACK (avem deja secțiunile) | 2 |
 | Calendar (acțiuni programate la o oră) | „La ora 9:55 pornește numărătoarea și Look-ul Pre-slujbă” | 2 |

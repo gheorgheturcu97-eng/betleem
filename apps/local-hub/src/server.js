@@ -19,6 +19,7 @@ import { extractLyrics } from './extract.js';
 import { searchLyrics } from './websearch.js';
 import { addChordsToSongs } from './chords.js';
 import * as propres from './propresenter.js';
+import { cleanMacro, cleanAction, runMacro, sendOut } from './macros.js';
 import { parseAls } from './ableton.js';
 import { feedbackProposal, runAssistant, askAI } from './ai.js';
 import { defaultPlan, applyPlanOp, serviceWarnings, newToken, focusByMonth } from './plan.js';
@@ -421,7 +422,8 @@ function snapshot() {
   return {
     screensOpen: { main: open('main'), stage: open('stage') },
     stageOff: !!db.stageOff,
-    stageLayouts: db.stageLayouts || [], stageLayoutOn: db.stageLayoutOn || null,   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
+    stageLayouts: db.stageLayouts || [], stageLayoutOn: db.stageLayoutOn || null,
+    macros: db.macros || [], macroRun: macroState,                  // ⚡ Comenzi: the buttons, and the one running now   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
     stageRoom: stageRoom(),                                         // false = no monitor of its own for the stage: it is not opened by itself
     screenSize: Object.fromEntries([...sessions.values()].filter(s => s.screen && s.size).map(s => [s.screen, s.size])),   // what the screen window really shows
     linesDefault: db.linesDefault || 4,                             // lines per slide for songs without their own choice
@@ -465,6 +467,7 @@ function snapshot() {
 const server = http.createServer(handle);
 const wss = new WebSocketServer({ server, path: '/ws' });
 const sessions = new Map(); // ws -> { role }
+let macroState = null;      // ⚡ { id, name, at } while a command runs (its button glows in Live)
 
 // Slides that change by themselves (announcements before the service): seconds per slide, again from the start if "în buclă".
 let autoTimer = null, autoKey = '';
@@ -745,6 +748,33 @@ function handleMessage(ws, m) {
       }
       case 'deleteStageLayout': db.stageLayouts = (db.stageLayouts || []).filter(x => x.id !== m.id); if (db.stageLayoutOn === m.id) db.stageLayoutOn = null; save(); break;
       case 'stageLayout': db.stageLayoutOn = (db.stageLayouts || []).some(x => x.id === m.id) ? m.id : null; save(); break;     // null = the usual stage
+      // ⚡ Comenzi: one button that does several things (the idea of ProPresenter's macros). The leader writes them,
+      // anyone at the controls presses them. They run one action after the other, with the same rules as a button.
+      case 'saveMacro': {
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate scrie comenzi.' });
+        const x = cleanMacro(m.macro); db.macros ||= [];
+        const i = db.macros.findIndex(z => z.id === x.id); if (i >= 0) db.macros[i] = x; else if (db.macros.length < 60) db.macros.push(x);
+        save(); break;
+      }
+      case 'deleteMacro': {
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate șterge comenzi.' });
+        db.macros = (db.macros || []).filter(z => z.id !== m.id);
+        for (const z of db.macros) z.actions = z.actions.filter(a => !(a.do === 'macro' && a.id === m.id));
+        save(); break;
+      }
+      case 'moveMacro': {
+        if (!need(ws, 'leader')) return;
+        const l = db.macros || [], i = l.findIndex(z => z.id === m.id), j = clamp(i + (Number(m.by) || 0), 0, l.length - 1);
+        if (i < 0 || i === j) return; l.splice(j, 0, l.splice(i, 1)[0]); save(); break;
+      }
+      case 'runMacro': { const mac = (db.macros || []).find(z => z.id === m.id); if (!mac) return reply({ type: 'error', error: 'Nu găsesc această comandă' });
+        startMacro(mac, ws); return; }
+      case 'testAction': {                           // „Testează” for one message to another machine (mixer, lights, Companion)
+        if (!need(ws, 'leader')) return;
+        const a = cleanAction(m.action); if (!a || !['http', 'udp', 'osc', 'tcp'].includes(a.do)) return reply({ type: 'actionTested', ok: false, result: 'Completează adresa și portul' });
+        sendOut(a).then(r => { try { reply({ type: 'actionTested', ok: r === 'ok', result: r === 'ok' ? 'Trimis' : r }); } catch {} });
+        return;
+      }
       case 'applyLook': if (!applyLook(m.id)) return reply({ type: 'error', error: 'Nu găsesc acest Look' }); save(); break;
       case 'itemLook': {                             // a moment of the program switches to its Look when it goes live (sermon → 📖 Predică)
         const it = db.setlist[m.item]; if (!it) break;
@@ -1240,6 +1270,23 @@ function handleMessage(ws, m) {
     if (before) { history.undo.push({ snap: before, name: UNDO_NAMES[m.type] || '' }); if (history.undo.length > 60) history.undo.shift(); history.redo = []; }
     syncLiveToPlan();
     broadcast();
+}
+
+// ⚡ a macro runs as an operator at the controls would: each step goes through handleMessage, so the same checks apply
+const macroWs = { readyState: 1, send(s) { try { const o = JSON.parse(s); if (o.type === 'error') macroWs.err = o.error; } catch {} } };
+sessions.set(macroWs, { role: 'operator', addr: 'comenzi' });
+function startMacro(mac, from) {
+  macroState = { id: mac.id, name: mac.name, at: Date.now() }; broadcast();
+  runMacro(mac, {
+    run: c => { macroWs.err = ''; handleMessage(macroWs, c); return macroWs.err; },
+    macros: db.macros || [],
+    context: () => ({ setlist: db.setlist, props: db.props || [], live }),
+    log: t => console.log(t),
+  }).then(out => {
+    if (macroState?.id === mac.id) macroState = null; broadcast();
+    const bad = out.filter(x => /nu răspunde|eroare|răspuns \d/.test(x));
+    if (from && from.readyState === 1) from.send(JSON.stringify({ type: 'macroDone', name: mac.name, ok: !bad.length, problems: bad.slice(0, 3) }));
+  }).catch(e => { macroState = null; broadcast(); console.log('⚡', mac.name, e.message); });
 }
 
 /** A change made in Planning to the program that is on Live shows up in Live too. */
@@ -2785,6 +2832,7 @@ server.listen(PORT, '0.0.0.0', () => {
     console.log(`  http://${ip}:${PORT}/control.html   (operator)`);
   }
   console.log(`\n  Ecran principal:  /main.html     Ecran scenă: /stage.html     Telefoane: /live.html`);
+  for (const mac of (db.macros || []).filter(x => x.startup)) startMacro(mac, null);      // ⚡ the commands marked „la pornire”
   if (!PIN) console.log('\n  ATENȚIE: nu ai setat PIN. Oricine din rețea poate controla. Pornește cu PIN=1234 npm start\n');
 });
 

@@ -823,6 +823,26 @@ test('✨ the whole library: a capital letter on every line and 2 lines per slid
   a.ws.close();
 });
 
+test('⚡ Comenzi: only the leader writes them, the operator presses them, and they change the screens', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '1111' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveMacro', macro: { name: 'X', actions: [] } });
+  assert.match((await a.next(m => m.type === 'error')).error, /liderul/);
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveMacro', macro: { id: 'pre', name: 'Pre-slujbă', actions: [{ do: 'message', value: 'Începem curând' }, { do: 'countdown', minutes: 5, label: 'Începem în' }] } });
+  await a.next(m => m.type === 'state' && m.state.macros?.some(x => x.id === 'pre'));
+  a.send({ type: 'login', pin: '1111' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'runMacro', id: 'pre' });
+  const done = await a.next(m => m.type === 'macroDone');
+  assert.equal(done.ok, true);
+  const st = await a.next(m => m.type === 'state' && m.state.live.countdown && !m.state.macroRun);
+  assert.equal(st.state.live.message, 'Începem curând');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'deleteMacro', id: 'pre' });
+  await a.next(m => m.type === 'state' && !m.state.macros.length);
+  a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());
@@ -846,3 +866,4 @@ test('🔒 the public door shows only the volunteer pages, and PIN guessing gets
   for (let i = 0; i < 5; i++) await fetch('http://localhost:4599/api/plan', { headers: { 'x-pin': '000' + i } });
   assert.equal((await fetch('http://localhost:4599/api/plan', { headers: { 'x-pin': '2222' } })).status, 401);
 });
+

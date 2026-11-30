@@ -143,7 +143,7 @@ Decizii:
 Planul complet, din fișierele de date ale ProPresenter 7: **docs/PROPRESENTER.md** (harta + 8 etape). Interfața rămâne a noastră.
 - [x] Modul Predicator.
 - [x] **Întâi (cerut 30 nov): 6.5 Scena aranjată cum vrei** — editor de layout-uri cu elemente (2026-11-30). Urmează: mai multe ecrane de scenă, aranjarea schimbată din comenzi.
-- [ ] 6.1 ⚡ Comenzi (macro-uri) și golire pe straturi. (Ciorna motorului: `src/macros.js`, încă nelegată.)
+- [x] 6.1 ⚡ Comenzi (macro-uri) și golire pe straturi (bara „Acum pe ecrane”). 2026-11-30, nepublicat; neverificat duminică.
 - [ ] 6.2 Acțiuni pe slide și pe moment; avans automat.
 - [ ] 6.3 Comunicări: HTTP / UDP / TCP / OSC; API compatibil ProPresenter (Companion, Stream Deck); taste și MIDI.
 - [ ] 6.4 Ecrane: oricâte, fiecare cu Look-ul lui; anunțuri pe hol; cameră; ieșire OBS; mască.

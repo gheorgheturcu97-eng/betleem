@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import dgram from 'node:dgram';
+import { cleanMacro, cleanAction, toCommands, oscPacket, runMacro } from '../src/macros.js';
+
+test('⚡ a command is cleaned: unknown actions and bad addresses are dropped', () => {
+  const m = cleanMacro({ name: 'Rugăciune', color: 'red', actions: [
+    { do: 'look', id: 'caldă' }, { do: 'rm -rf' }, { do: 'udp', host: 'a b', port: 9 }, { do: 'wait', sec: 999 },
+    { do: 'http', url: 'javascript:alert(1)' }, { do: 'clear', what: 'props' }, { do: 'osc', host: '10.0.0.5', port: 10023, address: '/ch/01/mix/on', args: '0' }] });
+  assert.equal(m.color, '#5e5ce6');
+  assert.deepEqual(m.actions.map(a => a.do), ['look', 'wait', 'clear', 'osc']);
+  assert.equal(m.actions[1].sec, 120);
+  assert.equal(cleanAction({ do: 'osc', host: 'x', port: 1, address: 'fără-slash' }), null);
+});
+
+test('⚡ actions become the commands the hub already knows', () => {
+  const ctx = { setlist: [{ id: 'a' }, { id: 'b' }], props: [{ id: 'p1' }], live: { blank: true, logo: false } };
+  assert.deepEqual(toCommands({ do: 'clear', what: 'all' }, ctx).map(c => c.type), ['clearAll', 'propsOff']);
+  assert.deepEqual(toCommands({ do: 'go', to: 'item', item: 'b', slide: 2 }, ctx), [{ type: 'go', item: 1, slide: 2 }]);
+  assert.deepEqual(toCommands({ do: 'blank', on: true }, ctx), [], 'already black: nothing to do');
+  assert.deepEqual(toCommands({ do: 'logo', on: true }, ctx), [{ type: 'logo' }]);
+  assert.deepEqual(toCommands({ do: 'prop', id: 'lipsă', on: true }, ctx), []);
+});
+
+test('⚡ OSC packet is padded to 4 bytes, with int / float / text arguments', () => {
+  const b = oscPacket('/ch/01/mix/fader', '0.75 3 "Sala mare"');
+  assert.equal(b.length % 4, 0);
+  assert.ok(b.includes(Buffer.from(',fis')));
+});
+
+test('⚡ a command runs its steps in order, sends UDP, and stops two commands that call each other', async () => {
+  const sock = dgram.createSocket('udp4'); const got = new Promise(r => sock.on('message', m => r(m.toString())));
+  await new Promise(r => sock.bind(0, '127.0.0.1', r));
+  const ran = [];
+  const a = cleanMacro({ id: 'a', actions: [{ do: 'message', value: 'Bun venit' }, { do: 'udp', host: '127.0.0.1', port: sock.address().port, text: 'GO' }, { do: 'macro', id: 'b' }] });
+  const b = cleanMacro({ id: 'b', actions: [{ do: 'clear', what: 'message' }, { do: 'macro', id: 'a' }] });
+  const out = await runMacro(a, { run: c => { ran.push(c.type); return ''; }, macros: [a, b], context: () => ({}) });
+  assert.equal(await got, 'GO');
+  sock.close();
+  assert.equal(ran[0], 'message');
+  assert.ok(ran.length <= 10, 'the loop a → b → a stops');
+  assert.ok(out.includes('udp: ok'));
+});

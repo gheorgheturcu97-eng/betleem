@@ -44,6 +44,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   până la Pasul 3.
 
 ## Proiectez (`public/control.html`, `main.html`, `stage.html`)
+- **⚡ Comenzi** (2026-11-30, neverificat duminică): `src/macros.js` (curățare, `toCommands`, trimitere HTTP / OSC / UDP / TCP,
+  `runMacro`), legat în server.js (`startMacro` rulează fiecare pas prin `handleMessage` ca operator; `db.macros`, `macroRun` în
+  stare; „la pornire” la `server.listen`). UI: ⚡ în bara de sus (`#bMacro`, `#macroPop`), editorul `#macroModal` (doar liderul).
+  **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
 - **🧩 Aranjarea scenei** (2026-11-30): `public/stagelayout.js` (TYPES, templates, renderStage, StageEditor), db.stageLayouts /
   db.stageLayoutOn, editorul #slModal din Ecrane → Scenă. Verificat cu Playwright (editor, tragere, scena).
 - **💝 Colectă** (2026-11-29): Ecrane → „Versuri sus + QR” pe cântarea aleasă (it.collect, stratul `colecta-qr`, db.collectQr);

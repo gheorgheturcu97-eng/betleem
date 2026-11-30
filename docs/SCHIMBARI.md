@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · ⚡ Comenzi și „Acum pe ecrane” (ca Macros și Clear Groups din ProPresenter) (hub, nepublicat încă)
+- Nou (nimic din ce exista nu s-a mutat): în bara de sus din Live, lângă numărătoare, butonul **⚡**. Deschide lista de comenzi;
+  un clic = rulează comanda. O comandă face mai mulți pași unul după altul: Look, fundal, Prop pornit / oprit / comutat, mesaj,
+  numărătoare (minute / până la oră / oprește), scenă de lumini, mergi la slide sau la un moment, golește ceva anume,
+  ecran negru, logo, așteaptă N secunde, altă comandă, și semnale spre alte aparate: **HTTP, OSC, UDP, TCP** (mixer, lumini,
+  Companion, alt calculator), fiecare cu „Testează”. Culoare pe fiecare buton; „la pornire” = rulează singură când pornește
+  Reverb. Liderul le scrie (⚡ → ✎ Editează), operatorii le apasă. Butonul pulsează cât timp rulează o comandă.
+- Nou: sub previzualizarea ecranelor, rândul **„Acum pe ecrane”**: tot ce e pornit acum (text, fundal, Props, mesaj,
+  numărătoare, logo, negru), fiecare cu ✕ care scoate doar acel strat. Butoanele vechi (Text / Negru / Logo / Curăță tot,
+  Esc Esc) merg la fel. Rândul nu apare când ecranele sunt goale.
+  (`src/macros.js` legat în server.js: ops `saveMacro`, `deleteMacro`, `moveMacro`, `runMacro`, `testAction`; `db.macros`;
+  control.html: `#bMacro`, `#macroPop`, `#macroModal`, `#nowBar`; teste în `test/macros.test.js` și `test/hub.test.js`)
+
 ## 2026-11-30 · 🧩 Scena aranjată cum vrei (ca Stage Layouts din ProPresenter) (hub, nepublicat încă)
 - Nou (scena obișnuită rămâne neschimbată până alegi altceva): Ecrane → Scenă → **🧩 Aranjarea scenei**. „＋ Nouă” pornește
   de la un model (Trupa: versuri + următorul, Doar versuri mari, Muzicieni: acorduri, Predicator, Ceasuri mari) sau goală;

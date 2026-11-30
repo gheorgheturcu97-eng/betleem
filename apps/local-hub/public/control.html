@@ -562,6 +562,33 @@
   #bCount.on{background:var(--acc);color:var(--acc-ink);width:auto;padding:0 10px;font-variant-numeric:tabular-nums;font-weight:700}
   .msgbox{display:inline-flex;align-items:center;border-radius:999px;background:rgba(0,0,0,.2);border:.5px solid var(--stroke)}
   .msgbox #msg{border:0;background:transparent;width:170px} .msgbox select{width:auto;border:0;background:transparent;padding:4px 8px;font-size:12px;color:var(--mute)}
+  /* ⚡ Comenzi + „Acum pe ecrane” */
+  .mac-list{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow:auto}
+  .mac-b{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border-radius:var(--r-sm);background:rgba(255,255,255,.05);border:0;color:var(--fg);font-size:14px;cursor:pointer;transition:background .15s}
+  .mac-b:hover{background:rgba(255,255,255,.1)} .mac-b i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
+  .mac-b small{margin-left:auto;color:var(--mute);font-size:11.5px}
+  .mac-b.run{background:color-mix(in srgb,var(--c) 30%,transparent)} .mac-b.run i{animation:macPulse .9s ease-in-out infinite}
+  @keyframes macPulse{50%{opacity:.35}} @media (prefers-reduced-motion:reduce){.mac-b.run i{animation:none}}
+  #bMacro.run{color:var(--acc)}
+  .now-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 12px 6px;flex:none;min-height:0}
+  .now-bar:empty{display:none} .now-bar>small{color:var(--mute);font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-right:2px}
+  .now-c{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:999px;background:rgba(255,255,255,.07);font-size:12.5px;max-width:220px}
+  .now-c span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .now-c button{border:0;background:none;color:var(--mute);width:22px;height:22px;border-radius:50%;cursor:pointer;flex:none;padding:0}
+  .now-c button:hover{background:rgba(255,255,255,.12);color:var(--fg)}
+  .modal .glass.macros{width:min(900px,96vw);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+  .mac-ed{display:grid;grid-template-columns:170px 1fr;gap:14px;min-height:320px}
+  .mac-ed .side{display:flex;flex-direction:column;gap:4px;border-right:.5px solid var(--stroke);padding-right:12px}
+  .mac-ed .side button.it{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;border-radius:var(--r-xs);background:none;border:0;color:var(--fg);cursor:pointer}
+  .mac-ed .side button.it.sel{background:rgba(255,255,255,.09)} .mac-ed .side button.it i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+  .mac-acts{display:flex;flex-direction:column;gap:6px}
+  .mac-act{display:grid;grid-template-columns:18px 150px 1fr auto;align-items:start;gap:8px;padding:7px 8px;border-radius:var(--r-xs);background:rgba(255,255,255,.04)}
+  .mac-act>b{font-size:12px;color:var(--mute);padding-top:9px;text-align:right} .mac-act>select{width:100%}
+  .mac-act .f{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+  .mac-act .f input,.mac-act .f select{width:auto;flex:0 1 auto;min-width:0} .mac-act .f input[type=number]{width:86px}
+  .mac-act .f input.w{flex:1 1 140px} .mac-act .mv{display:flex;gap:2px} .mac-act .mv .icon{width:28px;height:28px;opacity:.55} .mac-act:hover .mv .icon{opacity:1}
+  @media (max-width:640px){.mac-act{grid-template-columns:18px 1fr auto}.mac-act .f{grid-column:2/4}}
+  @media (max-width:640px){.mac-ed{grid-template-columns:1fr}.mac-ed .side{border-right:0;padding-right:0;border-bottom:.5px solid var(--stroke);padding-bottom:8px}}
   .pop{position:fixed;z-index:40;width:330px;padding:14px;display:none;flex-direction:column;gap:10px;background:rgba(36,38,48,.82)}
   .pop.show{display:flex} .pop .row{flex-wrap:wrap} .pop .mini{padding:5px 11px;font-size:12.5px}
   .screens{position:relative}
@@ -1050,6 +1077,7 @@
         <button id="bLogo" title="Logo (L)">Logo</button>
         <button id="bClear" class="icon" title="Curăță tot: fără text ascuns, fără fundal, mesaj, numărătoare (Esc Esc)">⌫</button>
       </span>
+      <button id="bMacro" class="icon" title="⚡ Comenzi: un buton care face mai multe lucruri deodată (Look, fundal, mesaj, lumini, mixer…)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5 4.5 13.5H11l-1 8 8.5-11H12z"/></svg></button>
       <button id="bCount" class="icon" title="Numărătoare inversă: „Începem în 5:00”"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></button>
       <span class="msgbox"><input id="msg" placeholder="Mesaj… (Enter)"><select id="msgTo" title="Unde apare mesajul"><option value="both">peste tot</option><option value="main">sală</option><option value="stage">scenă</option></select></span>
     </div>
@@ -1103,6 +1131,7 @@
         <div class="screen"><iframe src="/stage.html" title="Scenă" tabindex="-1"></iframe>
           <span class="cap"><i></i>SCENĂ</span><select class="mon" id="monStage" hidden title="Pe ce monitor apare Scena (numele din setările calculatorului)"></select><button class="mini fixscr" id="fixStage" hidden>⚠ Repară</button><button class="open" id="bStage" title="Deschide pe monitorul de scenă">Scenă ↗</button></div>
       </div>
+      <div class="now-bar" id="nowBar" aria-label="Acum pe ecrane"></div>
       <div class="gut h" data-g="scrH" title="Trage ca să mărești ecranele · dublu-clic = normal"></div>
 
       <div class="slides-panel glass scroll">
@@ -1298,6 +1327,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="sep"></div>
   <button id="bPcs" class="ghost">🖥 Lucrează de pe mai multe calculatoare…</button>
 </div>
+<div class="pop glass" id="macroPop">
+  <div class="look-head"><b>⚡ Comenzi</b><span class="grow"></span><button id="macEditBtn" class="mini" title="Scrie sau schimbă comenzile (liderul)">✎ Editează</button></div>
+  <div class="mac-list" id="macList"></div>
+</div>
+<div class="modal" id="macroModal"><div class="glass macros">
+  <div class="look-head"><b>⚡ Comenzi</b><span class="grow"></span><button id="macClose" class="icon" title="Închide">✕</button></div>
+  <p class="hint">O comandă face mai multe lucruri, unul după altul, dintr-un singur clic: schimbă Look-ul, fundalul, pornește un mesaj sau o numărătoare, o scenă de lumini, și poate trimite un semnal la mixer, lumini sau Companion.</p>
+  <div class="mac-ed">
+    <div class="side"><div id="macSide"></div><button id="macNew" class="mini" style="margin-top:6px">＋ Comandă nouă</button></div>
+    <div id="macBody"></div>
+  </div>
+</div></div>
 <div class="pop glass" id="countPop">
   <div class="look-head"><b>⏱ Numărătoare inversă</b></div>
   <input id="cLabel" value="Începem în" placeholder="Textul de deasupra">
@@ -1653,6 +1694,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'church' && !e.ok) toast(e.error);
     if (e.type === 'chords') chordsProgress(e);
     if (e.type === 'md') mdRemote(e);
+    if (e.type === 'macroDone' && !e.ok) toast('⚡ ' + e.name + ': ' + e.problems.join(' · '));
+    if (e.type === 'actionTested') toast((e.ok ? '✓ ' : '⚠ ') + e.result);
     if (e.type === 'displays') { monitors(); if (e.note) toast('🖥 ' + e.note); else if (e.added) toast('🖥 A apărut „' + e.added + '”. Îl alegi la Sală sau Scenă din listă.'); else if (e.removed) toast('🖥 S-a deconectat „' + e.removed + '”.'); }
     if (e.type === 'libraryTidied') { songCache.clear(); search(); render(); toast(`✨ Gata: ${e.caps} din ${e.songs} cântări au acum literă mare la fiecare rând; toate au ${e.lines} rânduri pe slide.${e.chords ? ' Acordurile se caută acum (♪, sus în Bibliotecă).' : ''}`); if (e.chords) $('chordsBox').hidden = false; }
     if (e.type === 'standardized') { songCache.clear(); search(); render(); toast(`Gata: ${e.changed} din ${e.total} cântări au acum Verse / Chorus / Bridge; la ${e.ordered} am pus ordinea Verse 1 · Chorus · Verse 2 · Chorus…`); }
@@ -2123,6 +2166,141 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     toast('🎭 Look salvat: ' + r[0].trim());
   };
   $('lkItem').onchange = e => { if (S.setlist[sel]) { send({ type: 'itemLook', item: sel, id: e.target.value }); toast(e.target.value ? 'Când intră pe ecran, trece singur la ' + e.target.selectedOptions[0].textContent : 'Momentul rămâne cu aspectul de atunci'); } };
+  // ---- ⚡ Comenzi (the idea of ProPresenter's macros): one button = several things, one after the other.
+  // The leader writes them here; anyone at the controls presses them from ⚡ in the top bar. The hub runs them (src/macros.js).
+  const MAC_KINDS = [['look', '🎭 Look'], ['background', 'Fundal'], ['prop', '🏷 Prop'], ['message', 'Mesaj'], ['countdown', 'Numărătoare'],
+    ['light', '💡 Lumini'], ['go', 'Mergi la'], ['clear', 'Golește'], ['blank', 'Ecran negru'], ['logo', 'Logo'], ['wait', 'Așteaptă'],
+    ['http', '↗ Trimite HTTP'], ['osc', '↗ Trimite OSC'], ['udp', '↗ Trimite UDP'], ['tcp', '↗ Trimite TCP'], ['macro', '⚡ Altă comandă']];
+  const CLEAR_L = { all: 'tot', text: 'textul', background: 'fundalul', props: 'Props', message: 'mesajul', countdown: 'numărătoarea', logo: 'logo-ul', blank: 'ecranul negru' };
+  const macPop = $('macroPop'); let macEdit = null;     // the command open in the editor (a copy, saved on „Salvează”)
+  const macDesc = a => ({ look: () => 'Look ' + ((S.looks || []).find(x => x.id === a.id)?.name || '?'), background: () => a.value ? 'fundal ' + a.value : 'fără fundal',
+    prop: () => 'Prop ' + ((S.props || []).find(x => x.id === a.id)?.name || '?') + (a.on === 'toggle' ? ' (comută)' : a.on ? ' pornit' : ' oprit'),
+    message: () => a.value ? `mesaj „${a.value}”` : 'șterge mesajul', countdown: () => a.off ? 'oprește numărătoarea' : a.at ? 'numărătoare până la ' + a.at : `numărătoare ${a.minutes} min`,
+    light: () => 'lumini ' + ((S.lights?.scenes || []).find(x => x.id === a.id)?.name || '?'), go: () => ({ next: 'slide-ul următor', prev: 'slide-ul anterior', first: 'primul moment', item: 'un moment din program' })[a.to],
+    clear: () => 'golește ' + CLEAR_L[a.what], blank: () => a.on ? 'ecran negru' : 'scoate negrul', logo: () => a.on ? 'logo' : 'scoate logo-ul', wait: () => `așteaptă ${a.sec} s`,
+    http: () => a.method + ' ' + a.url, osc: () => `OSC ${a.address} → ${a.host}`, udp: () => `UDP → ${a.host}:${a.port}`, tcp: () => `TCP → ${a.host}:${a.port}`,
+    macro: () => '⚡ ' + ((S.macros || []).find(x => x.id === a.id)?.name || '?') })[a.do]?.() || a.do;
+  function macroRender() {
+    if (!S) return;
+    const L = S.macros || [], run = S.macroRun?.id;
+    $('bMacro').classList.toggle('run', !!run);
+    $('macEditBtn').hidden = hub.role !== 'leader';
+    $('macList').innerHTML = L.map(m => `<button class="mac-b${m.id === run ? ' run' : ''}" data-id="${esc(m.id)}" style="--c:${esc(m.color)}" title="${esc(m.actions.map(macDesc).join(' · ') || 'nimic încă')}"><i></i>${esc(m.name)}${m.startup ? '<small>la pornire</small>' : ''}</button>`).join('')
+      || `<p class="hint" style="margin:0">Nicio comandă încă.${hub.role === 'leader' ? ' Apasă „✎ Editează” ca să scrii prima (ex. „Rugăciune”: Look cald + lumini + fundal).' : ' Liderul le scrie din ✎.'}</p>`;
+    if ($('macroModal').classList.contains('show')) macEditor(true);
+  }
+  $('bMacro').onclick = e => { e.stopPropagation(); const r = $('bMacro').getBoundingClientRect();
+    macPop.style.left = Math.max(10, Math.min(innerWidth - 340, r.left - 140)) + 'px'; macPop.style.top = (r.bottom + 10) + 'px'; macroRender(); macPop.classList.toggle('show'); };
+  addEventListener('click', e => { if (macPop.classList.contains('show') && !macPop.contains(e.target) && !e.target.closest('#bMacro')) macPop.classList.remove('show'); });
+  $('macList').onclick = e => { const b = e.target.closest('.mac-b'); if (!b) return; send({ type: 'runMacro', id: b.dataset.id }); toast('⚡ ' + b.textContent.replace('la pornire', '').trim()); };
+  const macOpen = id => { const m = (S.macros || []).find(x => x.id === id) || (S.macros || [])[0]; macEdit = m ? structuredClone(m) : null;
+    macPop.classList.remove('show'); $('macroModal').classList.add('show'); macEditor(); };
+  $('macEditBtn').onclick = () => macOpen(macEdit?.id);
+  $('macClose').onclick = () => $('macroModal').classList.remove('show');
+  $('macNew').onclick = () => { macEdit = { id: 'm' + Date.now().toString(36), name: 'Comandă nouă', color: '#5e5ce6', actions: [], fresh: true }; macEditor(); };
+  const opt = (v, t, cur) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(t)}</option>`;
+  function macFields(a, i) {
+    const sel = (k, list, cur) => `<select data-k="${k}">${list.map(([v, t]) => opt(v, t, cur)).join('')}</select>`;
+    const inp = (k, v, ph, cls = '', type = 'text') => `<input data-k="${k}" type="${type}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" class="${cls}">`;
+    const net = () => inp('host', a.host, 'adresa (ex. 192.168.1.50)', 'w') + inp('port', a.port || '', 'port', '', 'number');
+    switch (a.do) {
+      case 'look': return sel('id', (S.looks || []).map(l => [l.id, l.name]), a.id) || '';
+      case 'background': return inp('value', a.value, 'gol = fără fundal', 'w') + '<button class="mini" data-bgnow>← cel de acum</button>';
+      case 'prop': return sel('id', (S.props || []).map(p => [p.id, p.name]), a.id) + sel('on', [['true', 'pornește'], ['false', 'oprește'], ['toggle', 'comută']], String(a.on));
+      case 'message': return inp('value', a.value, 'textul (gol = șterge mesajul)', 'w') + sel('to', [['both', 'peste tot'], ['main', 'sală'], ['stage', 'scenă']], a.to);
+      case 'countdown': return sel('mode', [['min', 'minute'], ['at', 'până la ora'], ['off', 'oprește']], a.off ? 'off' : a.at ? 'at' : 'min')
+        + (a.off ? '' : a.at ? inp('at', a.at, '10:00', '', 'time') : inp('minutes', a.minutes ?? 5, '5', '', 'number')) + (a.off ? '' : inp('label', a.label ?? 'Începem în', 'textul de deasupra', 'w'));
+      case 'light': return sel('id', (S.lights?.scenes || []).map(x => [x.id, x.name]), a.id);
+      case 'go': return sel('to', [['next', 'slide-ul următor'], ['prev', 'slide-ul anterior'], ['first', 'primul moment'], ['item', 'momentul…']], a.to)
+        + (a.to === 'item' ? sel('item', S.setlist.map(x => [x.id, x.title || x.kind]), a.item) : '');
+      case 'clear': return sel('what', Object.entries(CLEAR_L), a.what);
+      case 'blank': case 'logo': return sel('on', [['true', 'pornește'], ['false', 'oprește']], String(a.on !== false));
+      case 'wait': return inp('sec', a.sec ?? 1, 's', '', 'number') + '<small>secunde</small>';
+      case 'http': return sel('method', [['GET', 'GET'], ['POST', 'POST'], ['PUT', 'PUT']], a.method) + inp('url', a.url, 'http://192.168.1.50:8000/api/…', 'w')
+        + (a.method && a.method !== 'GET' ? inp('body', a.body, 'conținut (opțional)', 'w') : '') + '<button class="mini" data-test>Testează</button>';
+      case 'osc': return net() + inp('address', a.address, '/ch/01/mix/on', 'w') + inp('args', a.args, 'valori, ex. 0 sau 0.75', '') + '<button class="mini" data-test>Testează</button>';
+      case 'udp': case 'tcp': return net() + inp('text', a.text, 'textul trimis', 'w') + '<label class="check"><input type="checkbox" data-k="newline"' + (a.newline ? ' checked' : '') + '> Enter la final</label><button class="mini" data-test>Testează</button>';
+      case 'macro': return sel('id', (S.macros || []).filter(x => x.id !== macEdit.id).map(x => [x.id, x.name]), a.id);
+    }
+    return '';
+  }
+  function macEditor(fromState) {
+    const L = S.macros || [], m = macEdit;
+    $('macSide').innerHTML = L.map(x => `<button class="it${x.id === m?.id ? ' sel' : ''}" data-id="${esc(x.id)}" style="--c:${esc(x.color)}"><i></i>${esc(x.name)}</button>`).join('')
+      + (m?.fresh ? `<button class="it sel" style="--c:${esc(m.color)}"><i></i>${esc(m.name)}</button>` : '');
+    if (!m) { $('macBody').innerHTML = '<p class="hint">Nicio comandă încă. Apasă „＋ Comandă nouă”.</p>'; return; }
+    if (fromState && document.activeElement && $('macBody').contains(document.activeElement)) return;     // a state update does not redraw under the cursor
+    $('macBody').innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <input id="macName" value="${esc(m.name)}" maxlength="40" style="flex:1;min-width:160px" placeholder="Numele (ex. Rugăciune)">
+        <input id="macColor" type="color" value="${esc(m.color)}" title="Culoarea butonului" style="width:42px;padding:2px">
+        <label class="check" title="Rulează singură când pornește Reverb (ex. Look-ul și fundalul de pre-slujbă)"><input type="checkbox" id="macStart"${m.startup ? ' checked' : ''}> la pornire</label></div>
+      <div class="mac-acts" id="macActs">${m.actions.map((a, i) => `<div class="mac-act" data-i="${i}"><b>${i + 1}</b>
+        <select data-kind>${MAC_KINDS.map(([v, t]) => opt(v, t, a.do)).join('')}</select><span class="f">${macFields(a, i)}</span>
+        <span class="mv"><button class="icon" data-mv="-1" title="Mai sus">↑</button><button class="icon" data-mv="1" title="Mai jos">↓</button><button class="icon" data-del title="Scoate">✕</button></span></div>`).join('')
+        || '<p class="hint" style="margin:0">Încă nimic. Adaugă primul pas.</p>'}</div>
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><select id="macAdd"><option value="">＋ Adaugă un pas…</option>${MAC_KINDS.map(([v, t]) => opt(v, t)).join('')}</select>
+        <span class="grow"></span>${m.fresh ? '' : '<button class="mini" id="macDel">Șterge comanda</button>'}<button class="mini" id="macTry" title="Salvează și rulează acum">▶ Încearcă</button><button id="macSave">Salvează</button></div>`;
+  }
+  const macDefaults = k => ({ look: { id: S.looks?.[0]?.id }, prop: { id: S.props?.[0]?.id, on: true }, light: { id: S.lights?.scenes?.[0]?.id }, message: { value: '', to: 'both' },
+    countdown: { minutes: 5, label: 'Începem în' }, go: { to: 'next' }, clear: { what: 'all' }, blank: { on: true }, logo: { on: true }, wait: { sec: 2 },
+    http: { method: 'GET', url: '' }, osc: { host: '', port: 10023, address: '/', args: '' }, udp: { host: '', port: 0, text: '' }, tcp: { host: '', port: 0, text: '' },
+    macro: { id: (S.macros || []).find(x => x.id !== macEdit.id)?.id }, background: { value: S.live?.background || '' } })[k] || {};
+  $('macSide').onclick = e => { const b = e.target.closest('.it[data-id]'); if (b) { macEdit = structuredClone((S.macros || []).find(x => x.id === b.dataset.id)); macEditor(); } };
+  $('macBody').addEventListener('input', e => {
+    const m = macEdit; if (!m) return;
+    if (e.target.id === 'macName') { m.name = e.target.value; return; } if (e.target.id === 'macColor') { m.color = e.target.value; return; }
+    if (e.target.id === 'macStart') { m.startup = e.target.checked; return; }
+    const row = e.target.closest('.mac-act'), k = e.target.dataset.k; if (!row || !k) return;
+    const a = m.actions[+row.dataset.i], v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    a[k] = k === 'on' ? (v === 'toggle' ? 'toggle' : v === 'true' || v === true) : ['port', 'minutes', 'sec'].includes(k) ? Number(v) : v;
+  });
+  $('macBody').addEventListener('change', e => {
+    const m = macEdit; if (!m) return;
+    if (e.target.id === 'macAdd' && e.target.value) { m.actions.push({ do: e.target.value, ...macDefaults(e.target.value) }); e.target.blur(); macEditor(); return; }
+    const row = e.target.closest('.mac-act'); if (!row) return; const a = m.actions[+row.dataset.i];
+    if (e.target.matches('[data-kind]')) { m.actions[+row.dataset.i] = { do: e.target.value, ...macDefaults(e.target.value) }; e.target.blur(); macEditor(); }
+    else if (e.target.dataset.k === 'mode') { delete a.off; delete a.at; delete a.minutes; if (e.target.value === 'off') a.off = true; else if (e.target.value === 'at') a.at = '10:00'; else a.minutes = 5; e.target.blur(); macEditor(); }
+    else if (['to', 'method'].includes(e.target.dataset.k)) { e.target.blur(); macEditor(); }
+  });
+  $('macBody').addEventListener('click', async e => {
+    const m = macEdit; if (!m) return; const row = e.target.closest('.mac-act'), i = row ? +row.dataset.i : -1;
+    if (e.target.closest('[data-del]')) { m.actions.splice(i, 1); macEditor(); }
+    else if (e.target.closest('[data-mv]')) { const j = i + +e.target.closest('[data-mv]').dataset.mv; if (j >= 0 && j < m.actions.length) { m.actions.splice(j, 0, m.actions.splice(i, 1)[0]); macEditor(); } }
+    else if (e.target.closest('[data-bgnow]')) { m.actions[i].value = S.live?.background || ''; macEditor(); }
+    else if (e.target.closest('[data-test]')) { send({ type: 'testAction', action: m.actions[i] }); toast('Trimit…'); }
+    else if (e.target.id === 'macSave' || e.target.id === 'macTry') {
+      const { fresh, ...clean } = m; send({ type: 'saveMacro', macro: clean }); delete m.fresh;
+      if (e.target.id === 'macTry') setTimeout(() => send({ type: 'runMacro', id: m.id }), 150); else toast('⚡ Salvat: ' + m.name);
+      document.activeElement?.blur();
+    } else if (e.target.id === 'macDel') {
+      if (!(await ask(`Ștergi comanda „${m.name}”?`, [], 'Șterge'))) return;
+      send({ type: 'deleteMacro', id: m.id }); macEdit = null; setTimeout(() => { macEdit = (S.macros || [])[0] ? structuredClone(S.macros[0]) : null; macEditor(); }, 200);
+    }
+  });
+
+  // ---- „Acum pe ecrane”: everything that is on the screens now, each with its own ✕ (clearing one layer, not all)
+  function nowBar() {
+    if (!S) return;
+    const l = S.live, c = [];
+    const it = S.setlist[l.item];
+    if (l.blank) c.push(['blank', 'Ecran negru']);
+    if (l.logo) c.push(['logo', 'Logo']);
+    if ((it || l.item === -2) && !l.noText) c.push(['text', 'Text · ' + (l.item === -2 ? (l.title || 'Biblia') : (it.title || it.kind))]);
+    if (l.noText) c.push(['notext', 'Text ascuns']);
+    if (l.background) c.push(['background', 'Fundal · ' + l.background.replace(/\.[a-z0-9]+$/i, '')]);
+    for (const p of (S.props || []).filter(p => p.on)) c.push(['prop:' + p.id, '🏷 ' + p.name]);
+    if (l.message) c.push(['message', 'Mesaj · ' + l.message]);
+    if (l.countdown) c.push(['countdown', (l.countdown.label || 'Numărătoare')]);
+    const html = c.length ? '<small>Acum pe ecrane</small>' + c.map(([k, t]) => `<span class="now-c"><span title="${esc(t)}">${esc(t)}</span><button data-now="${esc(k)}" title="Scoate doar asta">✕</button></span>`).join('') : '';
+    if ($('nowBar').innerHTML !== html) $('nowBar').innerHTML = html;
+  }
+  $('nowBar').onclick = e => {
+    const k = e.target.closest('[data-now]')?.dataset.now; if (!k) return;
+    if (k === 'blank') send({ type: 'blank' }); else if (k === 'logo') send({ type: 'logo' });
+    else if (k === 'text') send({ type: 'noText', value: true }); else if (k === 'notext') send({ type: 'noText', value: false });
+    else if (k === 'background') send({ type: 'background', value: '' }); else if (k === 'message') send({ type: 'message', value: '' });
+    else if (k === 'countdown') send({ type: 'countdown', off: true }); else if (k.startsWith('prop:')) send({ type: 'toggleProp', id: k.slice(5), on: false });
+  };
   $('lSize').oninput = e => { $('lSizeV').textContent = (+e.target.value).toFixed(1); setLook({ size: +e.target.value }); };
   $('lColor').oninput = e => setLook({ color: e.target.value });
   $('lChord').oninput = e => setLook({ chordColor: e.target.value });
@@ -2811,7 +2989,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
-    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill();
+    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar();
     $('noPinState').textContent = S.noPin ? 'Pornit: telefoanele de pe Wi-Fi-ul bisericii intră fără PIN. Apasă ca să ceri iar PIN.' : 'Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&TRACK)';
     if (document.activeElement !== $('svcTitle')) $('svcTitle').value = S.service.title || '';
     if (S.service.startsAt && document.activeElement !== $('svcStart')) {
