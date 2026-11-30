@@ -1215,7 +1215,7 @@
           <button id="bChordsAll" class="icon" title="Acorduri pentru toată biblioteca: caută pe net cântările fără acorduri și pune acordurile pe fiecare strofă, refren și bridge"><i data-ic="music"></i></button>
           <button id="bTidy" class="icon" title="✨ Pregătește toată biblioteca: literă mare la începutul fiecărui rând, 2 rânduri pe slide la toate cântările, apoi acordurile pe toată piesa (♪)"><i data-ic="wand-sparkles"></i></button>
           <button id="bBetleemLib" class="icon" title="📥 Adaugă cântările altui Reverb (library.json, o copie de siguranță sau pachetul liderilor); cele care există deja nu se dublează"><i data-ic="download"></i></button><input type="file" id="betleemLibFile" accept=".json,application/json" hidden>
-          <button id="bPro" class="icon" title="⇪ Importă cântările din ProPresenter de pe acest calculator (cele care există deja nu se dublează)"><i data-ic="upload"></i></button>
+          <button id="bPro" class="icon" title="⇪ Importă din ProPresenter de pe acest calculator: cântările, comenzile, mesajele, timerele, playlist-urile (ce există deja nu se dublează)"><i data-ic="upload"></i></button>
           <button id="bClean" class="icon" title="Curăță biblioteca: etichete din semnele site-urilor (1., R:, Str2), fără /: :/, refrenul după fiecare strofă"><i data-ic="sparkles"></i></button><button id="bStd" class="icon" title="Nume standard pentru toate cântările: Verse 1, Chorus, Verse 2, Bridge… (ca în ProPresenter)"><i data-ic="tag"></i></button></div>
       </div>
 
@@ -5544,7 +5544,21 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       + (r.added.length ? ' Am făcut întâi o copie a bibliotecii.' : ''), [], 'OK');
     search();
   }
-  $('bPro').onclick = () => importPro(false);
+  $('bPro').onclick = async () => {               // ⇪ ProPresenter: the songs (as before) and, new, everything else it had
+    const r = await ask('⇪ Ce aduc din ProPresenter de pe acest calculator?\n\nNimic nu se schimbă în ProPresenter; ce există deja aici cu același nume nu se dublează.',
+      [{ label: 'Cântările (prezentările din biblioteci)', type: 'checkbox', value: true },
+       { label: 'Comenzile (macro-uri), mesajele, timerele și playlist-urile', type: 'checkbox', value: true }], 'Importă');
+    if (!r) return;
+    if (r[1]) {
+      try {
+        const x = await api('/api/import/propresenter-config', { method: 'POST', body: '{}' });
+        await ask(`⇪ Din ProPresenter: ${x.macros} comenzi ⚡, ${x.messages} mesaje 💬, ${x.timers} timere ⏱, ${x.playlists} playlist-uri (în Planificare, ca ciorne „ProPresenter · …”).`
+          + (x.skipped ? `\n\n${x.skipped} pași din comenzi n-au avut încă un echivalent aici (de ex. media, scene de scenă, DMX) și i-am lăsat deoparte.` : '')
+          + (x.bad ? `\n${x.bad} fișiere nu le-am putut citi.` : ''), [], 'Am înțeles');
+      } catch (e) { toast(e.message); }
+    }
+    if (r[0]) importPro(false);
+  };
   $('bBetleemLib').onclick = () => $('betleemLibFile').click();
   $('betleemLibFile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;

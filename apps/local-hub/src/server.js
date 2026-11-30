@@ -21,6 +21,7 @@ import { addChordsToSongs } from './chords.js';
 import * as propres from './propresenter.js';
 import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } from './macros.js';
 import { createProApi } from './ppapi.js';
+import { readConfig, configFolders, messageText } from './ppconfig.js';
 import { parseAls } from './ableton.js';
 import { feedbackProposal, runAssistant, askAI } from './ai.js';
 import { defaultPlan, applyPlanOp, serviceWarnings, newToken, focusByMonth } from './plan.js';
@@ -1838,6 +1839,40 @@ function importExtras(m) {
   if (m.slideLayers && typeof m.slideLayers === 'object') o.slideLayers = Object.fromEntries(Object.entries(m.slideLayers).slice(0, 400).map(([k, v]) => [+k, cleanLayers(v)]));
   return o;
 }
+/** ⇪ What ProPresenter had (src/ppconfig.js), put where it belongs here; what already exists by name is not doubled. */
+function importProConfig(c) {
+  const same = (list, n) => (list || []).find(x => (x.name || x.title || '').trim().toLowerCase() === String(n || '').trim().toLowerCase());
+  const rep = { timers: 0, messages: 0, macros: 0, playlists: 0, skipped: 0, files: c.files, bad: c.bad };
+  db.timers ||= []; db.messages ||= []; db.macros ||= [];
+  for (const t of c.timers) if (!same(db.timers, t.name) && db.timers.length < 20) { db.timers.push({ id: crypto.randomUUID(), name: t.name.slice(0, 30), kind: t.kind, minutes: t.minutes || 5, at: t.at || '10:00' }); rep.timers++; }
+  for (const m of c.messages) if (!same(db.messages, m.title) && db.messages.length < 40) { db.messages.push({ id: crypto.randomUUID(), name: m.title.slice(0, 40), text: messageText(m).slice(0, 200), to: 'both' }); rep.messages++; }
+  const made = [];
+  for (const m of c.macros) { if (same(db.macros, m.name) || db.macros.length >= 60) continue; const x = { id: crypto.randomUUID(), name: m.name, color: m.color, startup: false, src: m }; db.macros.push(x); made.push(x); rep.macros++; }
+  for (const x of made) {                              // the steps, now that every command, timer and message has its id here
+    const acts = [];
+    for (const a of x.src.actions) {
+      const pickId = list => same(list, a.ref?.name)?.id;
+      if (a.do === 'clear' || a.do === 'wait') acts.push(a);
+      else if (a.do === 'timer') { const id = pickId(db.timers); id ? acts.push({ do: 'timer', id, cmd: a.cmd }) : rep.skipped++; }
+      else if (a.do === 'smsg') { const id = pickId(db.messages); id ? acts.push({ do: 'smsg', id }) : rep.skipped++; }
+      else if (a.do === 'prop') { const id = pickId(db.props); id ? acts.push({ do: 'prop', id, on: true }) : rep.skipped++; }
+      else if (a.do === 'look') { const id = pickId(db.looks); id ? acts.push({ do: 'look', id }) : rep.skipped++; }
+      else if (a.do === 'macro') { const id = pickId(db.macros); id ? acts.push({ do: 'macro', id }) : rep.skipped++; }
+    }
+    rep.skipped += x.src.skipped;
+    Object.assign(x, cleanMacro({ id: x.id, name: x.name, color: x.color, actions: acts })); delete x.src;
+  }
+  for (const pl of c.playlists.slice(0, 40)) {
+    if (!pl.items.length || db.plan.services.some(s => s.title === 'ProPresenter · ' + pl.name)) continue;
+    const items = pl.items.slice(0, 80).map(it => { const song = it.kind === 'presentation' && db.songs.find(x => x.title.trim().toLowerCase() === it.name.trim().toLowerCase());
+      return song ? { id: crypto.randomUUID(), kind: 'song', songId: song.id, title: song.title, key: song.key || '', minutes: 5, notes: [] }
+        : { id: crypto.randomUUID(), kind: it.kind === 'header' ? 'other' : 'media', title: it.name.slice(0, 120), minutes: it.kind === 'header' ? 0 : 3, notes: [], slides: [] }; });
+    db.plan.services.push({ id: crypto.randomUUID(), date: new Date().toISOString(), title: 'ProPresenter · ' + pl.name.slice(0, 80), status: 'draft', items, assignments: {} });
+    rep.playlists++;
+  }
+  save(); broadcast();
+  return rep;
+}
 function mediaSlides(list) {
   return (Array.isArray(list) ? list : []).slice(0, 400).map(x => String(x))
     .filter(x => /^\/media\/[^/]+$/.test(x) && ['.png', '.jpg', '.jpeg', '.webp', '.mp4', '.webm', '.mov'].includes(path.extname(x).toLowerCase()));
@@ -2778,6 +2813,12 @@ async function handle(req, res) {
       return json(res, 200, await ensureFonts(Array.isArray(m.families) ? m.families : []));
     }
     if (p === '/' ) return redirect(res, '/live.html');
+    if (p === '/api/import/propresenter-config' && req.method === 'POST') {   // ⇪ ProPresenter: comenzi, mesaje, timere, playlist-uri
+      if (!checkLeader(req)) return json(res, 401, { error: 'Doar liderul poate importa din ProPresenter' });
+      const dirs = configFolders(DATA_DIR);
+      if (!dirs.length) return json(res, 404, { error: 'Nu găsesc ProPresenter pe acest calculator. Pune o copie a folderului lui în Documente/Betleem/import-propresenter.' });
+      return json(res, 200, importProConfig(readConfig(dirs)));
+    }
     if (p === '/api/pptx-text' && req.method === 'POST') {    // 📝 the words and notes of a PowerPoint (for „Text editabil” / „Doar textul”)
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const chunks = []; let n = 0; for await (const c of req) { n += c.length; if (n > 300e6) return json(res, 413, { error: 'Fișier prea mare' }); chunks.push(c); }

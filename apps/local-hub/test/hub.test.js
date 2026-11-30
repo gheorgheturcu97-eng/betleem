@@ -922,6 +922,13 @@ test('📝 a presentation as words: editable text slides with notes; the notes a
   a.send({ type: 'removeItem', item: i }); a.ws.close();
 });
 
+test('⇪ ProPresenter settings: only the leader imports them, and a missing ProPresenter is said plainly', async () => {
+  const r1 = await fetch('http://localhost:4599/api/import/propresenter-config', { method: 'POST', headers: { 'x-pin': '1111' }, body: '{}' });
+  assert.equal(r1.status, 401);
+  const r2 = await fetch('http://localhost:4599/api/import/propresenter-config', { method: 'POST', headers: { 'x-pin': '2222' }, body: '{}' });
+  assert.ok([200, 404].includes(r2.status));
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

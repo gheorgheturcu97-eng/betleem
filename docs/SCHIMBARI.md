@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · ⇪ Din ProPresenter: comenzi, mesaje, timere, playlist-uri (etapa 9, prima parte) (2026.11.30.13)
+- Înainte: butonul ⇪ din Bibliotecă aducea doar cântările din ProPresenter. Acum întreabă ce aduci (ambele bifate):
+  cântările (ca înainte) și, nou, **comenzile (macro-uri) cu pașii lor** (golire pe straturi, așteptare, timer, mesaj,
+  Prop, Look, altă comandă), **mesajele cu câmpuri** ({Nume}; timerele din ele devin {timer:…}), **timerele** (numărătoare,
+  până la ora, cronometru) și **playlist-urile** (ca ciorne „ProPresenter · …” în Planificare, cu cântările găsite în
+  biblioteca noastră). Ce există deja cu același nume nu se dublează; pașii fără echivalent (media, DMX…) sunt numărați.
+- Caută singur pe calculatorul cu ProPresenter (Mac și Windows) și într-o copie pusă în Documente/Betleem/import-propresenter.
+  **Neverificat pe fișierele adevărate ale ProPresenter** (doar pe fișiere făcute după aceleași definiții): de încercat pe
+  Mac mini. Încă nu: Props, Looks, aranjările scenei, tastele. (`src/ppconfig.js`, testat; `/api/import/propresenter-config`)
+
 ## 2026-11-30 · 📝 PowerPoint ca text editabil și notițele la predicator (etapa 8, prima parte) (2026.11.30.12)
 - La importul unui PowerPoint (.pptx), în „Unde pun prezentarea?” e acum și **„Cum”**:
   - **Poze exacte** (ca până acum, implicit);
