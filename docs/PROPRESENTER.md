@@ -36,6 +36,9 @@ duminică.
 
 ## Etapele, în ordine
 
+**Schimbare 2026-11-30 (cerută):** Scena aranjată cum vrei tu (etapa 5) trece **prima**.
+
+
 1. **⚡ Comenzi și golire pe straturi.** Macro-uri cu acțiuni (Look, fundal, prop, mesaj, timer, lumină, du-te la slide,
    golește, așteaptă, altă comandă), butoane colorate în Live, una la pornire. Golire separată: text, fundal, props, mesaj,
    timer, plus grupuri proprii. *Unde:* bara de sus din Live (un buton ⚡ cu lista) și Ecrane → „⚡ Comenzi”.

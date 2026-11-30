@@ -142,6 +142,7 @@ Decizii:
 ## Pasul 6. Proiecție peste ProPresenter
 Planul complet, din fișierele de date ale ProPresenter 7: **docs/PROPRESENTER.md** (harta + 8 etape). Interfața rămâne a noastră.
 - [x] Modul Predicator.
+- [ ] **Întâi (cerut 30 nov): 6.5 Scena aranjată cum vrei** — editor de layout-uri cu elemente, ca în ProPresenter.
 - [ ] 6.1 ⚡ Comenzi (macro-uri) și golire pe straturi. (Ciorna motorului: `src/macros.js`, încă nelegată.)
 - [ ] 6.2 Acțiuni pe slide și pe moment; avans automat.
 - [ ] 6.3 Comunicări: HTTP / UDP / TCP / OSC; API compatibil ProPresenter (Companion, Stream Deck); taste și MIDI.
