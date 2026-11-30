@@ -1111,6 +1111,17 @@ Refren:
   const notifyScan = church => notifyCall({ action: 'scan', church_id: church }).catch(() => {});
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  // ↻ a phone that keeps Reverb open for days still gets the newest page: when the page on the internet changes,
+  // it reloads by itself the next time you come back to it (never while you write something)
+  (() => {
+    const tag = r => r.headers.get('etag') || r.headers.get('last-modified') || '';
+    const url = location.pathname, look = () => fetch(url, { method: 'HEAD', cache: 'no-store' }).then(tag).catch(() => '');
+    let first = ''; look().then(t => { first = t; });
+    const busy = () => ['vEdit', 'vItem'].some(id => !document.getElementById(id)?.hidden) || document.getElementById('songPick') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') || document.querySelector('dialog[open]');
+    const check = async () => { if (!first || document.hidden || busy()) return; const t = await look(); if (t && t !== first) location.reload(); };
+    document.addEventListener('visibilitychange', check);
+    setInterval(check, 15 * 60000);
+  })();
   let swReg = null;
   async function bell() {
     if (!('serviceWorker' in navigator)) return;
