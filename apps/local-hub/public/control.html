@@ -950,6 +950,8 @@
 </style>
 <link rel="stylesheet" href="/glass.css">
 <link rel="stylesheet" href="/calm.css">
+<link rel="stylesheet" href="/icons.css">
+<link rel="stylesheet" href="/ds.css">
 <link rel="stylesheet" href="/live2.css">
 
 <style id="pp-slides">
@@ -1092,7 +1094,7 @@
     <button id="bInbox" class="icon inbox-btn" title="Primite: trimite de pe telefon (cod QR) sau prin AirDrop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/></svg><i id="inboxN" hidden></i></button>
     <button id="bKeys" class="icon" title="Scurtături de tastatură"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/></svg></button>
     <button id="aiTop" class="ai-top" title="Asistentul Reverb"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg></button>
-    <button id="bMore" class="more-btn" title="Mai multe: logo, numărătoare, telefoane, Canva, asistent…">⋯ Mai mult</button>
+    <button id="bMore" class="more-btn" title="Mai multe: logo, numărătoare, telefoane, Canva, asistent…"><i data-ic="ellipsis"></i><span class="lbl"> Mai mult</span></button>
     <button id="bTheme" class="icon" title="Mod luminos (zi) / mod întunecat (noapte)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg></button>
     <button id="bSettings" class="icon" title="Setări: Planning Center, Canva, asistent, biserici, calculatoare"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     <button id="updPill" class="remote-pill upd" hidden></button>
@@ -1117,9 +1119,9 @@
           <option value="sermon">Predică</option><option value="prayer">Rugăciune</option>
           <option value="announcement">Anunțuri</option><option value="other">Altceva</option>
         </select>
-        <button id="bAddItem" class="icon" title="Adaugă în program">＋</button>
+        <button id="bAddItem" class="icon" title="Adaugă în program"><i data-ic="plus"></i></button>
         <button class="btn" id="bCanva" title="Un design din Canva: fiecare pagină devine un slide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg></button>
-        <label class="btn" title="PowerPoint, Keynote, PDF, imagini sau video: fiecare pagină devine un slide">Media<input type="file" id="importMedia" accept=".pdf,.pptx,.ppt,.key,.odp,.pps,.ppsx,image/*,video/*" multiple hidden></label>
+        <label class="btn" title="PowerPoint, Keynote, PDF, imagini sau video: fiecare pagină devine un slide"><i data-ic="presentation"></i> Media<input type="file" id="importMedia" accept=".pdf,.pptx,.ppt,.key,.odp,.pps,.ppsx,image/*,video/*" multiple hidden></label>
       </div>
     </aside>
     <div class="gut v" data-g="colL" title="Trage ca să lărgești · dublu-clic = normal"></div>
@@ -1148,7 +1150,7 @@
             <div class="lineup" id="structBox">
               <div class="line"><small title="Secțiunile cântării, câte o dată (ca Groups în ProPresenter): clic sau trage în ordinea de dedesubt">Secțiuni</small><div class="arr groups" id="arrGroups"></div></div>
               <div class="line"><select id="arrPick" title="Aranjamentul: ordinea secțiunilor, salvată pe cântare cu un nume (ca în ProPresenter)"></select><div class="arr" id="arrChips" title="Ordinea secțiunilor în acest program: trage ca s-o schimbi; ✕ scoate o secțiune. Etichetele le pui din ✎ pe slide."></div>
-                <select id="arrAdd" title="Mai pune o secțiune"><option value="">＋</option></select><button id="arrBi" class="mini" hidden title="Arată engleza sub versurile în română, pe ecranul din sală (doar la această cântare din program)">🌐 Bilingv</button><button id="arrReset" class="icon" title="Ordinea din cântare">↺</button><button id="arrPdf" class="mini" title="Cântarea ca PDF cu acorduri, în tonul și ordinea din program">📄 PDF</button></div>
+                <select id="arrAdd" title="Mai pune o secțiune"><option value="">＋</option></select><button id="arrBi" class="mini" hidden title="Arată engleza sub versurile în română, pe ecranul din sală (doar la această cântare din program)"><i data-ic="globe"></i> Bilingv</button><button id="arrReset" class="icon" title="Ordinea din cântare"><i data-ic="refresh-cw"></i></button><button id="arrPdf" class="mini" title="Cântarea ca PDF cu acorduri, în tonul și ordinea din program"><i data-ic="file-text"></i> PDF</button></div>
             </div>
           </div>
           <div class="mediabar" id="mediaBar" hidden>
@@ -1165,7 +1167,7 @@
             <span class="ql" title="Cum se schimbă versurile pe ecranul din sală (pe un slide anume: dublu-clic pe slide → Tranziție)"><small>Tranziție</small><select id="qTr"><option value="cut">✂ Tăiere</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option></select><select id="qTrDur"><option value="250">0,25 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></span>
             <button data-q="more" title="Toate setările ecranelor (culori, umbră, scenă…)">⚙</button>
           </div>
-          <label class="zoom" title="Mărimea slide-urilor aici, în listă (nu pe ecran)">🔍<input type="range" id="slideZoom" min="150" max="420" step="10"></label>
+          <label class="zoom" title="Mărimea slide-urilor aici, în listă (nu pe ecran)"><i data-ic="zoom-in"></i><input type="range" id="slideZoom" min="150" max="420" step="10"></label>
         </div>
         <div id="slides"></div>
       </div>
@@ -1173,10 +1175,10 @@
 
       <div class="bg-panel glass" id="bgPanel">
         <div class="bg-head">
-          <div class="seg bgtabs"><button data-bt="bg" class="sel">Fundaluri</button><button data-bt="light" data-mod="lumini" title="💡 Scenele de lumini (MIDI), legate de program și de secțiuni">💡 Lumini</button><button data-bt="props" title="🏷 Props: logo, bandă, text fix, anunț. Stau pe ecran peste orice slide, până le oprești">🏷 Props</button></div><label class="zoom" title="Mărimea fundalurilor">🔍<input type="range" id="bgZoom" min="90" max="300" step="10"></label><span class="grow"></span>
-          <button id="bPin" class="btn" title="Fundalul ales apare automat la această cântare">📌 Fixează</button>
-          <label class="btn" title="Adaugă fundaluri: imagini sau video">＋ Adaugă<input type="file" id="upload" accept="image/*,video/*" multiple hidden></label>
-          <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc">⇩ Din rețea</button>
+          <div class="seg bgtabs"><button data-bt="bg" class="sel"><i data-ic="image"></i> Fundaluri</button><button data-bt="light" data-mod="lumini" title="💡 Scenele de lumini (MIDI), legate de program și de secțiuni"><i data-ic="lightbulb"></i> Lumini</button><button data-bt="props" title="🏷 Props: logo, bandă, text fix, anunț. Stau pe ecran peste orice slide, până le oprești"><i data-ic="layers"></i> Props</button></div><label class="zoom" title="Mărimea fundalurilor"><i data-ic="zoom-in"></i><input type="range" id="bgZoom" min="90" max="300" step="10"></label><span class="seg mini bg-filter" id="bgFilter" title="Ce fundaluri vezi aici"><button data-f="all" class="sel">Toate</button><button data-f="img">Poze</button><button data-f="video">Video</button></span><span class="grow"></span>
+          <button id="bPin" class="btn" title="Fundalul ales apare automat la această cântare"><i data-ic="pin"></i><span class="lbl"> Fixează</span></button>
+          <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*" multiple hidden></label>
+          <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
         </div>
         <div id="gallery"></div>
         <div id="propPanel" hidden>
@@ -1187,7 +1189,7 @@
         <div id="lightPanel" hidden>
           <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul la care e conectat cablul USB–MIDI"><input type="checkbox" id="ltHere"> Lumini de pe acest calculator</label>
             <select id="ltPort" title="Ieșirea MIDI (cablul spre dimmer)"></select><span class="grow"></span><span class="hint" id="ltNow"></span>
-            <button id="ltAdd" class="btn">＋ Scenă</button></div>
+            <button id="ltAdd" class="btn"><i data-ic="plus"></i> Scenă</button></div>
           <div id="ltScenes"></div>
           <p class="hint" style="margin:6px 0 0">Apasă o scenă ca s-o pornești. Clic dreapta: pune-o pe momentul ales din program sau pe secțiunea de pe ecran (refrenul, de exemplu), și se schimbă singură.</p>
         </div>
@@ -1209,12 +1211,12 @@
         <div class="tags" id="tagFilter"></div>
         <div id="results" class="scroll"></div>
         <div id="chordsBox" class="chords-box" hidden><div class="bar"><i id="chordsBar"></i></div><span id="chordsText"></span><button id="bChordsStop" class="ghost">Oprește</button></div>
-        <div class="libbar"><button id="bNew2" class="acc">＋ Cântare nouă</button><span class="grow"></span>
-          <button id="bChordsAll" class="icon" title="Acorduri pentru toată biblioteca: caută pe net cântările fără acorduri și pune acordurile pe fiecare strofă, refren și bridge">♪</button>
-          <button id="bTidy" class="icon" title="✨ Pregătește toată biblioteca: literă mare la începutul fiecărui rând, 2 rânduri pe slide la toate cântările, apoi acordurile pe toată piesa (♪)">✨</button>
-          <button id="bBetleemLib" class="icon" title="📥 Adaugă cântările altui Reverb (library.json, o copie de siguranță sau pachetul liderilor); cele care există deja nu se dublează">📥</button><input type="file" id="betleemLibFile" accept=".json,application/json" hidden>
-          <button id="bPro" class="icon" title="⇪ Importă cântările din ProPresenter de pe acest calculator (cele care există deja nu se dublează)">⇪</button>
-          <button id="bClean" class="icon" title="Curăță biblioteca: etichete din semnele site-urilor (1., R:, Str2), fără /: :/, refrenul după fiecare strofă">🧹</button><button id="bStd" class="icon" title="Nume standard pentru toate cântările: Verse 1, Chorus, Verse 2, Bridge… (ca în ProPresenter)">🏷</button></div>
+        <div class="libbar"><button id="bNew2" class="acc"><i data-ic="plus"></i> Cântare nouă</button><span class="grow"></span>
+          <button id="bChordsAll" class="icon" title="Acorduri pentru toată biblioteca: caută pe net cântările fără acorduri și pune acordurile pe fiecare strofă, refren și bridge"><i data-ic="music"></i></button>
+          <button id="bTidy" class="icon" title="✨ Pregătește toată biblioteca: literă mare la începutul fiecărui rând, 2 rânduri pe slide la toate cântările, apoi acordurile pe toată piesa (♪)"><i data-ic="wand-sparkles"></i></button>
+          <button id="bBetleemLib" class="icon" title="📥 Adaugă cântările altui Reverb (library.json, o copie de siguranță sau pachetul liderilor); cele care există deja nu se dublează"><i data-ic="download"></i></button><input type="file" id="betleemLibFile" accept=".json,application/json" hidden>
+          <button id="bPro" class="icon" title="⇪ Importă cântările din ProPresenter de pe acest calculator (cele care există deja nu se dublează)"><i data-ic="upload"></i></button>
+          <button id="bClean" class="icon" title="Curăță biblioteca: etichete din semnele site-urilor (1., R:, Str2), fără /: :/, refrenul după fiecare strofă"><i data-ic="sparkles"></i></button><button id="bStd" class="icon" title="Nume standard pentru toate cântările: Verse 1, Chorus, Verse 2, Bridge… (ca în ProPresenter)"><i data-ic="tag"></i></button></div>
       </div>
 
       <div class="tab" id="tab-bible">
@@ -1669,6 +1671,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import { stripChords, sectionColor, fillChords, sectionKind } from '/core/song.js';
   import { LayerEditor, renderLayers, sameLayers, newLayer } from '/layers.js';
   import { createInspector } from '/inspector.js';
+  const KIND_IC = { song: 'music', sermon: 'book-open', prayer: 'hand-heart', announcement: 'megaphone', other: 'circle-dot', media: 'presentation', reading: 'book-open', bible: 'book-open' };
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', reading: 'citire', bible: 'biblie' };
   const $ = id => document.getElementById(id);
   let S = null, sel = -1;
@@ -3012,13 +3015,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('mainGrid').classList.toggle('auto', layout.auto === true && S.live.item >= 0 && !S.live.blank);   // ⇔ on screen: side panels retract
     $('bBlank').classList.toggle('on', S.live.blank); $('bOff').classList.toggle('on', !!S.live.blank);
     $('bPreach').hidden = !S.live.preachers; $('bPreach').classList.toggle('off', !!S.live.preacherOff);
-    $('bPreach').textContent = S.live.preacherOff ? '🎤 Dă-i controlul' : '🎤 Predicatorul · Preia'; $('bOff').textContent = S.live.blank ? '⏻ Ecran gol · Esc ca să revină' : '⏻ Ecran gol'; $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
+    $('bPreach').textContent = S.live.preacherOff ? '🎤 Dă-i controlul' : '🎤 Predicatorul · Preia'; { const h = S.live.blank ? '<i data-ic="power"></i> Ecran gol <small>· Esc ca să revină</small>' : '<i data-ic="power"></i> Ecran gol'; if ($('bOff').innerHTML !== h) $('bOff').innerHTML = h; } $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
     if (document.activeElement !== $('msgTo')) $('msgTo').value = S.live.messageTo || 'both';
     renderMediaBar();
     const slHtml = S.setlist.map((it, i) => `<div class="item ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''}" data-i="${i}" draggable="true" ${it.kind !== 'song' ? `data-k="${esc(it.kind)}"` : ''}>
-      <span class="num">${i + 1}</span>
-      ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}</b><small>${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc([it.kind === 'song' ? (it.key ? 'ton ' + it.key : 'cântare') : KIND[it.kind], it.minutes ? it.minutes + ' min' : '', it.slideCount ? it.slideCount + ' slide-uri' : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în 📥 Primite">📎 prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨">🎨 Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small></span>
-      <span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)">📎</button><button data-a="cva" title="Prezentarea acestui moment din Canva">🎨</button>' : ''}<button data-a="del" title="Scoate din program">✕</button></span></div>`).join('')
+      <span class="num">${i + 1}</span><i class="kd" data-ic="${KIND_IC[it.kind] || 'circle-dot'}"></i>
+      ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}</b><small>${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc([it.kind === 'song' ? (it.key ? 'ton ' + it.key : 'cântare') : KIND[it.kind], it.slideCount ? it.slideCount + ' slide-uri' : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în 📥 Primite">📎 prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨">🎨 Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small></span>
+      ${it.minutes ? `<span class="dur" title="Minute planificate">${it.minutes}′</span>` : ''}<span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)"><i data-ic="paperclip"></i></button><button data-a="cva" title="Prezentarea acestui moment din Canva"><i data-ic="palette"></i></button>' : ''}<button data-a="del" title="Scoate din program"><i data-ic="x"></i></button></span></div>`).join('')
       || '<div class="empty">Programul e gol.<br>Alege cântări din Bibliotecă →</div>';
     if ($('setlist').dataset.html !== slHtml) { $('setlist').innerHTML = slHtml; $('setlist').dataset.html = slHtml; }
     document.querySelectorAll('#setlist .item').forEach(el => {
@@ -3090,7 +3093,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <div class="thumb"><div class="txt empty">Gol · ${esc(it.title || '')}</div></div><div class="foot"><span class="n">▢</span><span class="lb none">Gol (sala nu vede nimic)</span></div></div>` : '';
       $('slides').innerHTML = golHtml + slides.map((sl, i) => `<div class="slide pp ${sel === S.live.item && i === S.live.slide && !S.live.pre ? 'live' : ''} ${cue && !cue.pre && cue.slide === i ? 'cued' : ''} ${i === pickedSlide ? 'picked' : ''}" data-s="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
         ${it.kind === 'song' ? `<span class="tools">
-          <button data-t="copy" title="Copiază textul slide-ului">📋</button><button data-t="dup" title="Repetă slide-ul (doar în acest program)">⧉</button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție">✎</button><button data-t="del" title="Șterge slide-ul din acest program (Delete)">🗑</button></span>` : ''}${sl.image ? `<div class="pic">${/\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="metadata"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}</div>`
+          <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${/\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="metadata"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}</div>`
           : `<div class="thumb" style="--bgimg:${bgImg};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${bgVid}${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
         <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || (sl.image ? '' : 'fără secțiune'))}</span>${it.slideStyles?.[i] ? '<span class="styled" title="Slide cu aspect propriu">Aa</span>' : ''}${(it.slideLayers?.[i] ?? it.layers)?.length ? '<span class="styled" title="Slide cu straturi (✎ ca să le editezi)">🧱</span>' : ''}</div></div>`).join('');
     }
@@ -3415,6 +3418,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const t = b.dataset.bt, light = t === 'light', other = t !== 'bg';
     $('gallery').style.display = other ? 'none' : ''; $('lightPanel').hidden = !light; $('propPanel').hidden = t !== 'props';
     for (const id of ['bgZoom', 'bPin', 'upload']) { const el = $(id)?.closest('label,button'); if (el) el.style.display = other ? 'none' : ''; }
+    $('bgFilter').style.visibility = other ? 'hidden' : '';
     if (light) ltRender(); if (t === 'props') prRender();
   });
   // ================= 🏷 PROPS: logo, banner, fixed text over any slide, on and off with one click
@@ -5244,13 +5248,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     };
     tick();
   };
+  $('bgFilter').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; bgFilter = b.dataset.f;
+    $('bgFilter').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); renderGallery(); };
   async function loadMedia() { media = await fetch('/api/media').then(r => r.json()).catch(() => []); renderGallery(); }
+  let bgFilter = 'all';        // Toate / Poze / Video (only what you see here; nothing is changed)
   function renderGallery() {
     if (!S) return;
     if (media === null) return loadMedia();
     const cur = S.live.background, pinned = S.setlist[sel]?.background || '';
     const tile = (name, label, inner) => `<div class="bg ${name === cur ? 'on' : ''}" data-n="${esc(name)}" title="${esc(label)}">${inner}${name && name === pinned ? '<b class="pin">📌</b>' : ''}<span>${esc(label)}</span>${name ? '<button class="bg-x" title="Mută în Coș (se poate anula)">✕</button>' : ''}</div>`;
-    const html = [tile('', 'Fără fundal', '')].concat(media.filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m)).map(m => {
+    const isVid = m => /\.(mp4|webm|mov)$/i.test(m);
+    const html = [tile('', 'Fără fundal', '')].concat(media.filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m))
+      .filter(m => bgFilter === 'all' || (bgFilter === 'video') === isVid(m)).map(m => {
       const src = '/media/' + encodeURIComponent(m);
       const inner = /\.(mp4|webm|mov)$/i.test(m) ? `<video src="${src}#t=1" muted preload="metadata"></video>` : `<img src="${src}" loading="lazy" alt="">`;
       // the backgrounds that come with the app: "fundal-apus-cald.jpg" → "Apus cald", "miscare-aurora.mp4" → "▶ Aurora"

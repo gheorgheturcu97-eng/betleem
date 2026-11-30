@@ -1,6 +1,23 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · Sistemul de design nou (Liquid Glass discret) + Proiectez refăcut (2026.11.30.4)
+- Nou: un singur sistem de design pentru interfața nouă (`public/ds.css`): straturi de grafit noaptea, gri neutru ziua,
+  sticlă doar pe ce plutește (bara de sus, meniuri, inspector), aceleași butoane, câmpuri, liste derulante, slidere, file,
+  bare de derulare și focus peste tot; fontul sistemului pe Mac (SF Pro), Inter în rest. Iconițe Lucide incluse în aplicație
+  (`public/icons.css`, merg fără internet) în locul emoji-urilor din bara fundalurilor, bibliotecă, program și slide-uri.
+- Proiectez. Înainte → Acum:
+  - Programul: chenar galben la predică / anunțuri și minutele în text → o iconiță pentru felul momentului, minutele
+    într-o etichetă mică (5′), momentul de pe ecran cu o linie roșie, uneltele (ton, prezentare, ✕) apar la trecerea mouse-ului.
+  - Slide-urile: bandă colorată plină jos și chenar gros → o linie subțire în culoarea secțiunii, punct colorat + nume;
+    slide-ul ales = inel albastru, slide-ul de pe ecran = inel roșu subțire + eticheta **LIVE**; uneltele într-o capsulă.
+  - Sală / Scenă: punctul devine roșu doar când ecranul e deschis; „Proiector ↗” apare la trecerea mouse-ului.
+  - Fundaluri: filtru nou **Toate / Poze / Video** (doar ce vezi; nu schimbă nimic); pe ecrane mai mici butoanele rămân doar
+    cu iconiță.
+  - 🔍 Inspectorul are acum secțiunile **Text, Secțiunea, Aspect (cu tranziția), Fundal, Lumini, Props**; Props se pornesc
+    și se opresc de acolo cu un comutator; secțiunile deschise / închise sunt ținute minte.
+  Nicio funcție mutată sau scoasă; interfața veche rămâne la un clic (Vizualizare → „Interfața nouă”).
+
 ## 2026-11-30 · Proiectez: interfața nouă + 🔍 detaliile la dublu-clic (2026.11.30.3)
 - **Interfața nouă** (pornită; Vizualizare → „Interfața nouă” sau ⋯ Mai mult → „Interfața” te întoarce la cea veche, ținut
   minte pe fiecare calculator). Înainte: sticlă peste sticlă, chenare peste tot, momentul de pe ecran marcat cu albastru.

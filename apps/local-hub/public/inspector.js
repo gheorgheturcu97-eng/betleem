@@ -18,13 +18,16 @@ export function createInspector(ctx) {
   const $ = id => el.querySelector('#' + id);
   let cur = null;              // { kind, i, slide, name, id }
   let scope = 'slide';         // where a slide's look goes: this slide / the whole song / every song
-  const open = what => { cur = what; el.classList.add('show'); document.body.classList.add('insp-on'); draw(true); };
+  const open = what => { const h = document.querySelector('header.top')?.getBoundingClientRect(); if (h && h.bottom > 0 && innerWidth > 700) el.style.top = Math.round(h.bottom + 10) + 'px';
+    cur = what; el.classList.add('show'); document.body.classList.add('insp-on'); draw(true); };
   const close = () => { cur = null; el.classList.remove('show'); document.body.classList.remove('insp-on'); };
   $('inX').onclick = close;
   addEventListener('keydown', e => { if (e.key === 'Escape' && cur && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.stopImmediatePropagation(); close(); } }, true);
 
   // ---- small builders (one look for every control)
-  const sec = (title, body, open = true) => `<details class="sec" ${open ? 'open' : ''}><summary>${title}</summary><div class="in">${body}</div></details>`;
+  const openSecs = new Set(['Text', 'Secțiunea', 'Aspect', 'Detalii', 'Cântarea', 'Versuri']);   // remembered while the app is open
+  const IC = { Text: 'type', 'Secțiunea': 'tag', Aspect: 'palette', Fundal: 'image', Lumini: 'lightbulb', Props: 'layers', Detalii: 'list', 'Cântarea': 'music', Prezentarea: 'presentation', Versuri: 'file-text' };
+  const sec = (title, body) => `<details class="sec" data-sec-name="${title}" ${openSecs.has(title) ? 'open' : ''}><summary><i data-ic="${IC[title] || 'circle-dot'}"></i>${title}</summary><div class="in">${body}</div></details>`;
   const row = (label, ctl) => `<label class="r"><span>${label}</span>${ctl}</label>`;
   const opt = (v, t, c) => `<option value="${esc(v)}"${String(v) === String(c) ? ' selected' : ''}>${esc(t)}</option>`;
   const seg = (k, list, c) => `<span class="sg" data-k="${k}">${list.map(([v, t, tip]) => `<button type="button" data-v="${esc(v)}" class="${String(v) === String(c) ? 'on' : ''}" ${tip ? `title="${esc(tip)}"` : ''}>${t}</button>`).join('')}</span>`;
@@ -40,6 +43,12 @@ export function createInspector(ctx) {
     $('inB').scrollTop = first ? 0 : keep;
   }
 
+  // ---- shared pieces: the backgrounds as pictures, the Props as switches
+  const thumb = n => /\.(mp4|webm|mov)$/i.test(n) ? `<video src="/media/${encodeURIComponent(n)}#t=1" muted preload="metadata"></video>` : `<img loading="lazy" src="/media/${encodeURIComponent(n)}" alt="">`;
+  const bgGrid = cur => `<div class="bgs">${['', ...(ctx.media() || []).filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m)).slice(0, 90)]
+    .map(n => `<button data-bg="${esc(n)}" class="${cur === n ? 'on' : ''}" title="${esc(n || 'Fără fundal')}">${n ? thumb(n) : '<span>Fără</span>'}</button>`).join('')}</div>`;
+  const propsList = S => (S.props || []).length ? `<div class="props">${S.props.map(p => `<button data-prop="${esc(p.id)}" class="${p.on ? 'on' : ''}"><i data-ic="layers"></i>${esc(p.name)}<span class="sw"></span></button>`).join('')}</div><small class="hint">Stau peste orice slide până le oprești.</small>`
+    : '<p class="hint">Niciun Prop încă (logo, bandă, anunț). Le faci din Fundaluri → Props.</p>';
   // ---- a slide
   function styleOf(S, it, i) {
     const base = { ...S.display.main, ...(it.display || {}) };
@@ -51,9 +60,9 @@ export function createInspector(ctx) {
     const song = it.kind === 'song', st = styleOf(S, it, cur.slide), live = S.live.item === cur.i && S.live.slide === cur.slide && !S.live.pre;
     $('inK').textContent = 'Slide'; $('inK').style.setProperty('--c', sl.label ? ctx.sectionColor(sl.label) : '#8c929a');
     $('inT').textContent = `${cur.slide + 1} · ${sl.label || 'fără secțiune'} · ${it.title || ''}`;
-    $('inQ').innerHTML = `<button data-do="live" class="${live ? 'on' : ''}">${live ? '● Pe ecran' : '▶ Pe ecran'}</button>
-      ${song ? `<button data-do="dup" title="Repetă slide-ul după el (doar în acest program)">⧉ Repetă</button><button data-do="full" title="Editorul mare: straturi, poziția textului, imagini">✎ Editor mare</button><button data-do="del" class="dng" title="Scoate slide-ul din acest program">Șterge</button>` : ''}
-      <button data-do="prev" title="Slide-ul anterior">‹</button><button data-do="next" title="Slide-ul următor">›</button>`;
+    $('inQ').innerHTML = `<button data-do="live" class="${live ? 'on' : ''}"><i data-ic="${live ? 'circle-dot' : 'play'}"></i>${live ? 'Pe ecran' : 'Pe ecran'}</button>
+      ${song ? `<button data-do="dup" title="Repetă slide-ul după el (doar în acest program)"><i data-ic="copy"></i>Repetă</button><button data-do="full" title="Editorul mare: straturi, poziția textului, imagini"><i data-ic="square-pen"></i>Editor mare</button><button data-do="del" class="dng" title="Scoate slide-ul din acest program"><i data-ic="trash-2"></i></button>` : ''}
+      <span style="flex:1"></span><button data-do="prev" title="Slide-ul anterior"><i data-ic="chevron-left"></i></button><button data-do="next" title="Slide-ul următor"><i data-ic="chevron-right"></i></button>`;
     const text = sl.lines.map(l => ctx.stripChords(l)).join('\n');
     const lights = S.lights?.scenes || [];
     $('inB').innerHTML = (song ? sec('Text', `<textarea id="inText" rows="${Math.max(3, sl.lines.length + 1)}" spellcheck="false">${esc(text)}</textarea>
@@ -68,11 +77,16 @@ export function createInspector(ctx) {
         ${row('Rânduri', range('lineHeight', st.lineHeight ?? 1.3, 0.8, 2.2, 0.05))}
         ${row('Fundal mai întunecat', range('dim', st.dim ?? 35, 0, 90, 1, '%'))}
         <div class="tgs">${tog('upper', st.upper, 'MAJUSCULE')}${tog('shadow', st.shadow, 'Umbră')}${tog('italic', st.italic, 'Italic')}</div>
-        <div class="bar"><span class="grow"></span><button data-do="resetLook" title="Înapoi la aspectul general">↺ Aspectul general</button></div>`)
-      + sec('Tranziție', `${row('Felul', `<select data-k="tr">${TR.map(([v, t]) => opt(v, t, st.tr || 'cut')).join('')}</select>`)}
-        ${row('Durata', range('trDur', st.trDur ?? 500, 0, 3000, 50, ' ms'))}`, false)
-      + (song && lights.length ? sec('💡 Lumini la această secțiune', `<select data-do="light">${opt('', '— fără —', '')}${lights.map(x => opt(x.id, x.name, ctx.songLight?.(it, sl.label))).join('')}</select>
-        <small>Când intră pe ecran ${esc(sl.label || 'secțiunea')}, se aprinde scena aleasă.</small>`, false) : '');
+        <div class="sub">Tranziția</div>
+        ${row('Felul', `<select data-k="tr">${TR.map(([v, t]) => opt(v, t, st.tr || 'cut')).join('')}</select>`)}
+        ${row('Durata', range('trDur', st.trDur ?? 500, 0, 3000, 50, ' ms'))}
+        <div class="bar"><span class="grow"></span><button data-do="resetLook" title="Înapoi la aspectul general"><i data-ic="refresh-cw"></i> Aspectul general</button></div>`)
+      + sec('Fundal', bgGrid(it.background || '') + `<small class="hint">Fundalul ${song ? 'întregii cântări' : 'acestui moment'}: apare singur când intră pe ecran.</small>`)
+      + sec('Lumini', lights.length ? (song ? row(esc(sl.label || 'Secțiunea'), `<select data-do="light">${opt('', '— fără —', '')}${lights.map(x => opt(x.id, x.name, ctx.songLight?.(it, sl.label))).join('')}</select>`) : '')
+          + row('Tot momentul', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
+          + `<small class="hint">Scena pornește singură când intră pe ecran ${song ? esc(sl.label || 'secțiunea') + ' sau momentul' : 'momentul'}.</small>`
+        : '<p class="hint">Nicio scenă de lumini încă. Le faci din Fundaluri → Lumini.</p>')
+      + sec('Props', propsList(S));
     const f = $('inB').querySelector('[data-k="font"]'); if (f) f.value = st.font || '';
   }
   function setStyle(patch) {
@@ -89,41 +103,43 @@ export function createInspector(ctx) {
     $('inK').textContent = song ? 'Cântare' : (ctx.KIND[it.kind] || 'Moment'); $('inK').style.setProperty('--c', song ? '#4d7cff' : '#d9a441');
     $('inT').textContent = `${cur.i + 1} · ${it.title || ctx.KIND[it.kind] || ''}`;
     const live = S.live.item === cur.i;
-    $('inQ').innerHTML = `<button data-do="go" class="${live ? 'on' : ''}">${live ? '● Pe ecran' : '▶ Pe ecran'}</button>
-      ${song ? '<button data-do="md" title="Deschide în MD&TRACK">♪ MD&TRACK</button><button data-do="pdf" title="Foaia cu acorduri">PDF</button>' : '<button data-do="attach" title="PowerPoint, Keynote, PDF, poze">Atașează prezentare</button>'}
-      <button data-do="dupItem">⧉ Dublează</button><button data-do="delItem" class="dng">Scoate</button>`;
-    const bgs = ['', ...media.filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m)).slice(0, 80)];
-    const thumb = n => /\.(mp4|webm|mov)$/i.test(n) ? `<video src="/media/${encodeURIComponent(n)}#t=1" muted preload="metadata"></video>` : `<img loading="lazy" src="/media/${encodeURIComponent(n)}" alt="">`;
+    $('inQ').innerHTML = `<button data-do="go" class="${live ? 'on' : ''}"><i data-ic="${live ? 'circle-dot' : 'play'}"></i>Pe ecran</button>
+      ${song ? '<button data-do="md" title="Deschide în MD&TRACK"><i data-ic="audio-lines"></i>MD&TRACK</button><button data-do="pdf" title="Foaia cu acorduri"><i data-ic="file-text"></i>PDF</button>' : '<button data-do="attach" title="PowerPoint, Keynote, PDF, poze"><i data-ic="paperclip"></i>Prezentare</button>'}
+      <button data-do="dupItem" title="Dublează"><i data-ic="copy"></i></button><button data-do="delItem" class="dng" title="Scoate din program"><i data-ic="trash-2"></i></button>`;
     $('inB').innerHTML = sec('Detalii', `${row('Nume', `<input data-it="title" value="${esc(it.title || '')}" ${song ? 'disabled title="Numele cântării se schimbă în bibliotecă"' : ''}>`)}
         ${row('Minute', `<input data-it="minutes" type="number" min="0" max="240" value="${esc(it.minutes ?? '')}" placeholder="—">`)}
         ${row('Cine', `<input data-it="leader" value="${esc(it.leader || '')}" placeholder="ex. Andrei">`)}`)
       + (song ? sec('Cântarea', `${row('Ton', `<select data-do="key">${opt('', '— original —', it.key || '')}${KEYS.map(k => opt(k, k, it.key || '')).join('')}</select>`)}
         ${row('Rânduri pe slide', `<span class="step"><button data-do="rows-">−</button><b>${it.maxLines || S.linesDefault || 4}</b><button data-do="rows+">＋</button></span>`)}
-        <div class="tgs">${tog('bilingual', it.bilingual, '🌐 Bilingv (engleza dedesubt)')}${tog('collect', !!it.collect, '💝 Colectă: versuri sus + QR')}</div>
+        <div class="tgs">${tog('bilingual', it.bilingual, 'Bilingv (engleza dedesubt)')}${tog('collect', !!it.collect, 'Colectă: versuri sus + QR')}</div>
         <div class="bar"><span class="grow"></span><button data-do="arr" title="Ordinea secțiunilor, aranjamentele salvate">Ordinea secțiunilor…</button></div>`) : '')
       + (!song && it.kind !== 'bible' ? sec('Prezentarea', `${row('Singur, la fiecare', `<span class="step"><input data-do="auto" type="number" min="0" max="600" value="${esc(it.autoAdvance || '')}" placeholder="—" style="width:80px"><small>secunde</small></span>`)}
-        <div class="tgs">${tog('loop', it.loop, '↻ În buclă (anunțuri)')}</div>
+        <div class="tgs">${tog('loop', it.loop, 'În buclă (anunțuri)')}</div>
         <div class="bar"><span class="grow"></span><button data-do="canva">Din Canva…</button></div>`) : '')
-      + sec('Aspect pe ecran', `${row('Look', `<select data-do="look">${opt('', '— rămâne cum e —', it.look || '')}${looks.map(l => opt(l.id, l.name, it.look || '')).join('')}</select>`)}
-        ${lights.length ? row('💡 Lumini', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`) : ''}
-        <div class="lbl">Fundal</div><div class="bgs">${bgs.map(n => `<button data-bg="${esc(n)}" class="${(it.background || '') === n ? 'on' : ''}" title="${esc(n || 'Fără fundal')}">${n ? thumb(n) : '<span>Fără</span>'}</button>`).join('')}</div>`);
+      + sec('Aspect', row('Look', `<select data-do="look">${opt('', '— rămâne cum e —', it.look || '')}${looks.map(l => opt(l.id, l.name, it.look || '')).join('')}</select>`)
+        + `<small class="hint">Când momentul intră pe ecran, trece singur la Look-ul ales.</small>`)
+      + sec('Fundal', bgGrid(it.background || ''))
+      + sec('Lumini', lights.length ? row('Scena', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
+        : '<p class="hint">Nicio scenă de lumini încă. Le faci din Fundaluri → Lumini.</p>')
+      + sec('Props', propsList(S));
   }
 
   // ---- a background, a song from the library
   function drawBg() {
     if (cur.name && !(ctx.media() || []).includes(cur.name)) return false;
     $('inK').textContent = 'Fundal'; $('inK').style.setProperty('--c', '#30a46c'); $('inT').textContent = cur.name || 'Fără fundal';
-    $('inQ').innerHTML = `<button data-do="bgNow">▶ Pune acum</button><button data-do="bgPin" title="Apare singur când intră momentul ales din program">📌 Pe momentul ales</button>${cur.name ? '<button data-do="bgDel" class="dng">Mută în Coș</button>' : ''}`;
+    $('inQ').innerHTML = `<button data-do="bgNow"><i data-ic="play"></i>Pune acum</button><button data-do="bgPin" title="Apare singur când intră momentul ales din program"><i data-ic="pin"></i>Pe momentul ales</button>${cur.name ? '<button data-do="bgDel" class="dng" title="Mută în Coș"><i data-ic="trash-2"></i></button>' : ''}`;
     $('inB').innerHTML = cur.name ? `<div class="pv">${/\.(mp4|webm|mov)$/i.test(cur.name) ? `<video src="/media/${encodeURIComponent(cur.name)}" muted autoplay loop playsinline></video>` : `<img src="/media/${encodeURIComponent(cur.name)}" alt="">`}</div>` : '';
   }
   function drawSong() {
     $('inK').textContent = 'Bibliotecă'; $('inK').style.setProperty('--c', '#4d7cff'); $('inT').textContent = cur.title || 'Cântare';
-    $('inQ').innerHTML = '<button data-do="songAdd">＋ În program</button><button data-do="songEdit">✎ Editează</button><button data-do="songCopy">Copiază versurile</button><button data-do="songDel" class="dng">Șterge…</button>';
+    $('inQ').innerHTML = '<button data-do="songAdd"><i data-ic="plus"></i>În program</button><button data-do="songEdit"><i data-ic="pencil"></i>Editează</button><button data-do="songCopy"><i data-ic="clipboard"></i>Copiază</button><button data-do="songDel" class="dng" title="Șterge din bibliotecă"><i data-ic="trash-2"></i></button>';
     $('inB').innerHTML = cur.body ? sec('Versuri', `<pre class="lyr">${esc(cur.body.split('\n').map(l => ctx.stripChords(l)).join('\n'))}</pre>`) : '<p class="hint">Se încarcă…</p>';
     if (!cur.body) fetch('/api/songs/' + cur.id).then(r => r.json()).then(s => { if (cur?.id === s.id) { cur.body = s.body; cur.title = s.title; draw(true); } }).catch(() => {});
   }
 
   // ---- what the controls do
+  el.addEventListener('toggle', e => { const d = e.target; if (d.dataset?.secName) d.open ? openSecs.add(d.dataset.secName) : openSecs.delete(d.dataset.secName); }, true);
   el.addEventListener('click', async e => {
     const S = ctx.S; if (!cur || !S) return;
     const b = e.target.closest('button'); if (!b) return;
@@ -147,6 +163,7 @@ export function createInspector(ctx) {
       if (!label) { const r = await ask('Numele secțiunii', [{ label: 'Nume', value: '' }], 'Pune'); label = r?.[0]?.trim(); if (!label) return; }
       send({ type: 'slideSection', item: cur.i, slide: cur.slide, label }); return;
     }
+    if (b.dataset.prop) { const on = !b.classList.contains('on'); send({ type: 'toggleProp', id: b.dataset.prop, on }); b.classList.toggle('on', on); return; }
     if (b.dataset.bg != null) { send({ type: 'itemBackground', item: cur.i, value: b.dataset.bg }); return; }
     const d = b.dataset.do; if (!d) return;
     const slides = ctx.slides();

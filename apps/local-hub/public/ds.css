@@ -1,0 +1,124 @@
+/* Reverb · sistemul de design (2026-11-30), pentru interfața nouă (html.ui2) a tuturor paginilor din aplicație.
+   Extinde calm.css (nu îl dublează): aceleași nume de variabile (--fg, --mute, --acc…), plus un set mic de straturi,
+   spații, colțuri, umbre și materiale, și componentele de bază (butoane, câmpuri, liste, file, slidere, popover-uri).
+   Grafit în modul de noapte, gri neutru (nu alb pur) ziua. Sticlă doar pe ce plutește (bara de sus, popover-uri,
+   inspector); panourile mari sunt suprafețe mate, ca să nu încarce placa video a Mac-ului care face și sunet și stream. */
+
+html.ui2{
+  /* straturi: de la fundalul ferestrei spre ce e deasupra */
+  --l0:#101114;  --l1:#17181c;  --l2:#1d1e23;  --l3:#25272d;
+  --fill:rgba(255,255,255,.055); --fill-2:rgba(255,255,255,.085); --fill-3:rgba(255,255,255,.12);
+  --sep:rgba(255,255,255,.07);   --sep-2:rgba(255,255,255,.12);
+  --fg:#ececf0; --mute:rgba(235,235,245,.64); --faint:rgba(235,235,245,.4);
+  --acc:#4d7cff; --acc-2:#3d6cf2; --acc-ink:#fff; --acc-soft:rgba(77,124,255,.16); --acc-line:rgba(77,124,255,.55);
+  --live:#ff453a; --live-soft:rgba(255,69,58,.16); --ok:#32d074; --warn:#ffb340;
+  /* materialul de sticlă: doar pentru ce plutește */
+  --mat:rgba(29,30,35,.74); --mat-blur:blur(22px) saturate(165%); --mat-edge:inset 0 .5px 0 rgba(255,255,255,.09);
+  /* colțuri, spații, umbre, mișcare */
+  --r1:6px; --r2:8px; --r3:12px; --r4:16px; --r5:20px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
+  --sh-1:0 1px 2px rgba(0,0,0,.22); --sh-2:0 6px 18px rgba(0,0,0,.26),0 1px 3px rgba(0,0,0,.2); --sh-3:0 18px 48px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.25);
+  --ease:cubic-bezier(.22,.8,.24,1); --t1:.15s; --t2:.22s;
+  /* tipografia: SF Pro pe Mac (fontul sistemului), Inter în rest */
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --fs-cap:11px; --fs-meta:12px; --fs-body:13px; --fs-ctl:13px; --fs-h3:15px; --fs-h2:17px;
+  color-scheme:dark;
+}
+html.ui2.light{
+  --l0:#e9ebef; --l1:#f3f4f6; --l2:#fafafb; --l3:#ffffff;
+  --fill:rgba(20,24,40,.05); --fill-2:rgba(20,24,40,.075); --fill-3:rgba(20,24,40,.11);
+  --sep:rgba(20,24,40,.08); --sep-2:rgba(20,24,40,.14);
+  --fg:#1c1d21; --mute:rgba(28,29,33,.62); --faint:rgba(28,29,33,.4);
+  --acc:#2f66f0; --acc-2:#2556d6; --acc-soft:rgba(47,102,240,.12); --acc-line:rgba(47,102,240,.5);
+  --live:#e5352b; --live-soft:rgba(229,53,43,.12);
+  --mat:rgba(250,250,252,.78); --mat-edge:inset 0 .5px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(20,24,40,.08);
+  --sh-1:0 1px 2px rgba(20,30,60,.08); --sh-2:0 6px 18px rgba(20,30,60,.1),0 1px 3px rgba(20,30,60,.06); --sh-3:0 18px 48px rgba(20,30,60,.16),0 2px 8px rgba(20,30,60,.08);
+  color-scheme:light;
+}
+
+/* ---------- fundalul ferestrei: calm, fără aurore */
+html.ui2 body{background:var(--l0)!important;color:var(--fg);font-family:var(--font);font-size:var(--fs-body);letter-spacing:-.005em}
+html.ui2 body::before{background:radial-gradient(1200px 520px at 50% -14%,rgba(120,140,200,.08),transparent 70%)}
+html.ui2.light body::before{background:radial-gradient(1200px 520px at 50% -14%,rgba(255,255,255,.7),transparent 70%)}
+html.ui2 .aurora{display:none!important}
+html.ui2 body.has-bg .backdrop{opacity:.35}
+
+/* ---------- suprafețe */
+html.ui2 .glass{background:var(--l1)!important;border:0!important;border-radius:var(--r4);box-shadow:0 0 0 .5px var(--sep),var(--sh-1)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.ui2 .glass::before{display:none!important}
+/* ce plutește: material de sticlă */
+html.ui2 .pop.glass, html.ui2 .pop, html.ui2 .ctx, html.ui2 #ctxMenu, html.ui2 .modal>.glass, html.ui2 header.top{
+  background:var(--mat)!important;backdrop-filter:var(--mat-blur)!important;-webkit-backdrop-filter:var(--mat-blur)!important;
+  box-shadow:var(--mat-edge),0 0 0 .5px var(--sep),var(--sh-3)!important;border:0!important}
+html.ui2 header.top{box-shadow:var(--mat-edge),0 0 0 .5px var(--sep),var(--sh-2)!important}
+html.ui2 .modal{background:rgba(0,0,0,.32)!important;backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important}
+html.ui2.light .modal{background:rgba(30,35,50,.18)!important}
+html.ui2 .modal>.glass{border-radius:var(--r5)!important}
+html.ui2 .pop{border-radius:var(--r4)!important;animation:dsIn var(--t2) var(--ease)}
+@keyframes dsIn{from{opacity:0;transform:translateY(-4px) scale(.985)}}
+
+/* ---------- text */
+html.ui2 h2{font-size:var(--fs-cap)!important;font-weight:600!important;letter-spacing:.06em!important;text-transform:uppercase;color:var(--faint)!important}
+html.ui2 .hint{color:var(--mute);font-size:var(--fs-meta)}
+html.ui2 small{font-size:var(--fs-meta)}
+
+/* ---------- butoane: umplere discretă, fără contur; apăsare, hover, focus clare */
+html.ui2 button, html.ui2 .btn{font-family:var(--font);color:var(--fg);background:var(--fill);border:0;box-shadow:none;
+  transition:background-color var(--t1) var(--ease),color var(--t1) var(--ease),box-shadow var(--t1) var(--ease),transform .08s var(--ease)}
+html.ui2 button:hover, html.ui2 .btn:hover{background:var(--fill-2)}
+html.ui2 button:active, html.ui2 .btn:active{transform:scale(.97);background:var(--fill-3)}
+html.ui2 button:disabled{opacity:.42;transform:none}
+html.ui2 button.acc, html.ui2 .acc-b{background:var(--acc);color:var(--acc-ink);font-weight:600}
+html.ui2 button.acc:hover, html.ui2 .acc-b:hover{background:var(--acc-2)}
+html.ui2 button.on, html.ui2 button.sel:not(.seg button){background:var(--acc-soft);color:var(--acc)}
+html.ui2 button.ghost, html.ui2 button.icon{background:transparent}
+html.ui2 button.icon{width:32px;height:32px;padding:0;border-radius:var(--r2);color:var(--mute)}
+html.ui2 button.icon:hover{background:var(--fill-2);color:var(--fg)}
+html.ui2 button.icon.on, html.ui2 button.icon.sel{background:var(--acc-soft);color:var(--acc)}
+html.ui2 :focus-visible{outline:2px solid var(--acc-line)!important;outline-offset:2px}
+html.ui2 svg.ic{stroke-width:1.75}
+
+/* ---------- câmpuri și liste derulante */
+html.ui2 input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]), html.ui2 select, html.ui2 textarea{
+  font-family:var(--font);font-size:var(--fs-ctl);color:var(--fg);background:var(--fill);border:0;border-radius:var(--r2);
+  box-shadow:inset 0 0 0 .5px var(--sep);transition:box-shadow var(--t1),background-color var(--t1)}
+html.ui2 input:not([type=range]):hover, html.ui2 select:hover, html.ui2 textarea:hover{background:var(--fill-2)}
+html.ui2 input:not([type=range]):focus, html.ui2 select:focus, html.ui2 textarea:focus{background:var(--fill-2);box-shadow:0 0 0 1px var(--acc-line),0 0 0 4px var(--acc-soft);outline:none!important}
+html.ui2 textarea{font-family:var(--font)}
+html.ui2 select{appearance:none;-webkit-appearance:none;padding-right:26px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 7px center;background-size:13px}
+html.ui2 select option{background:var(--l2);color:var(--fg)}
+html.ui2 input[type=checkbox]{accent-color:var(--acc)}
+html.ui2 input[type=color]{-webkit-appearance:none;appearance:none;width:30px;height:22px;padding:0;border:0;border-radius:var(--r1);background:none;cursor:pointer;box-shadow:0 0 0 .5px var(--sep-2)}
+html.ui2 input[type=color]::-webkit-color-swatch-wrapper{padding:0} html.ui2 input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
+
+/* ---------- slidere: șină subțire, buton rotund cu umbră */
+html.ui2 input[type=range]{-webkit-appearance:none;appearance:none;background:transparent!important;height:20px;padding:0;border:0!important;box-shadow:none!important;cursor:pointer}
+html.ui2 input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:var(--fill-3)}
+html.ui2 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 1px 4px rgba(0,0,0,.35);transition:transform var(--t1)}
+html.ui2 input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
+html.ui2 input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--fill-3)}
+html.ui2 input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+
+/* ---------- file (segmented) */
+html.ui2 .seg{background:var(--fill)!important;border:0!important;border-radius:var(--r2)!important;padding:2px!important;gap:2px!important}
+html.ui2 .seg button{background:transparent!important;color:var(--mute);border-radius:6px!important;padding:4px 11px;font-weight:500}
+html.ui2 .seg button:hover{color:var(--fg);background:var(--fill)!important}
+html.ui2 .seg button.sel{background:var(--l3)!important;color:var(--fg)!important;box-shadow:var(--sh-1),0 0 0 .5px var(--sep)!important;font-weight:600}
+html.ui2.light .seg button.sel{background:#fff!important}
+
+/* ---------- etichete (chips) */
+html.ui2 .ds-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:var(--fill);font-size:var(--fs-meta);font-weight:500}
+
+/* ---------- meniurile de clic dreapta și meniul de sus */
+html.ui2 .ctx button, html.ui2 #ctxMenu button{background:transparent!important;border-radius:var(--r1)!important}
+html.ui2 .ctx button:hover, html.ui2 #ctxMenu button:hover{background:var(--acc)!important;color:#fff!important}
+
+/* ---------- bare de derulare discrete */
+html.ui2 ::-webkit-scrollbar{width:10px;height:10px}
+html.ui2 ::-webkit-scrollbar-thumb{background:var(--fill-3);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+html.ui2 ::-webkit-scrollbar-thumb:hover{background-color:var(--sep-2)}
+html.ui2 ::-webkit-scrollbar-track{background:transparent}
+
+@media (prefers-reduced-motion:reduce){html.ui2 *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
