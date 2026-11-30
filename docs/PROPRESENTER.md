@@ -28,7 +28,7 @@ duminică.
 | **Scena** (layout-uri cu elemente: slide acum / următor, note, ceas, timere, mesaj, acorduri, grup, număr slide, playlist) | 🟡 o scenă bună, reglabilă | ⏳5 mai multe layout-uri de scenă, cu elemente puse unde vrei, schimbate din comenzi |
 | **Mesaje** (șabloane cu câmpuri: text, timer, ceas) | ✅ mesaje salvate cu câmpuri, {ceas}, {timer:…} | gata |
 | **Timere** (numărătoare, până la o oră, cronometru, ceas) | ✅ timere cu nume, în mesaje, comenzi și „Acum pe ecrane” | gata |
-| **Editorul de slide** (text, forme, media, umbră, contur, gradient, build-uri, ticker, elemente legate, ghiduri) | 🟡 text, imagine, video, formă | ⏳7 ghiduri și aliniere, ordine și grupare, umbră / contur / gradient, text care curge, ceas / timer / CCLI pe slide, intrări animate, teme de slide |
+| **Editorul de slide** (text, forme, media, umbră, contur, gradient, build-uri, ticker, elemente legate, ghiduri) | ✅ text, imagine, video, formă, gradient, sticlă, contur, ticker, {ceas}/{timer}/{titlu}, 8 intrări, linii de aliniere | ⏳7 ghiduri și aliniere, ordine și grupare, umbră / contur / gradient, text care curge, ceas / timer / CCLI pe slide, intrări animate, teme de slide |
 | **Teme / template-uri** | 🟡 aspectul ecranului, Looks | ⏳7 teme de slide aplicate pe toată cântarea |
 | **Măști** | ⏳ (rar) | ⏳4 o mască simplă pe ecran |
 | **Biblie, aranjamente, playlist, Planning Center** | ✅ | — |

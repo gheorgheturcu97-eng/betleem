@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 🧱 Editorul de slide și de Props mai bogat (etapa 7) (2026.11.30.11)
+- Nou în editorul de straturi (slide-uri și Props), nimic schimbat la ce exista:
+  - **Gradient** (a doua culoare + direcția) și **sticlă** (încețoșează ce e în spatele casetei) la orice casetă / formă;
+  - **contur la litere** (culoare + grosime) și distanța dintre rânduri;
+  - **text care curge** ca o bandă de știri, cu viteza aleasă;
+  - **text viu**: {ceas}, {timer:Nume} și {titlu} (momentul de pe ecran) se schimbă singure pe ecran;
+  - intrări noi: din dreapta, de sus, din ceață, „scris pe loc”;
+  - **linii roz** când o casetă se lipește de mijlocul sau marginile ecranului (ca la aranjarea scenei).
+  (`public/layers.js`: `refreshLive`, gradient / stroke / ticker; `cleanLayers` în server.js le păstrează)
+
 ## 2026-11-30 · 💬 Mesaje salvate cu câmpuri și ⏱ timere cu nume (etapa 6) (2026.11.30.10)
 - Nou: butonul **💬** lângă caseta de mesaj din bara de sus. Caseta de mesaj liber merge ca înainte.
   - **Mesaje salvate**: „Părinții lui {nume} sunt așteptați la intrare”. La clic, Reverb întreabă doar câmpurile ({nume})

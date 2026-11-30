@@ -251,12 +251,14 @@ function cleanLayers(list) {
   return (Array.isArray(list) ? list : []).slice(0, 40).filter(l => ['text', 'image', 'video', 'shape'].includes(l?.type)).map(l => {
     const o = { id: String(l.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40) || crypto.randomUUID().slice(0, 8), type: l.type, name: String(l.name || '').slice(0, 40),
       x: num(l.x, -100, 100, 0), y: num(l.y, -100, 100, 0), w: num(l.w, 1, 200, 30), h: num(l.h, 1, 200, 20), opacity: num(l.opacity, 0, 1, 1),
-      hidden: !!l.hidden, locked: !!l.locked, under: !!l.under, anim: ['none', 'fade', 'rise', 'zoom', 'left'].includes(l.anim) ? l.anim : 'none',
-      bg: hex(l.bg), bgAlpha: num(l.bgAlpha, 0, 1, 1), radius: num(l.radius, 0, 50, 0), border: hex(l.border), borderW: num(l.borderW, 0, 5, 0) };
+      hidden: !!l.hidden, locked: !!l.locked, under: !!l.under, anim: ['none', 'fade', 'rise', 'zoom', 'left', 'right', 'down', 'blur', 'type'].includes(l.anim) ? l.anim : 'none',
+      bg: hex(l.bg), bgAlpha: num(l.bgAlpha, 0, 1, 1), radius: num(l.radius, 0, 50, 0), border: hex(l.border), borderW: num(l.borderW, 0, 5, 0),
+      ...(hex(l.grad) ? { grad: hex(l.grad), gradAngle: num(l.gradAngle, 0, 360, 180) } : {}), ...(l.blur ? { blur: num(l.blur, 0, 10, 0) } : {}) };
     if (l.type === 'text') Object.assign(o, { text: String(l.text || '').slice(0, 2000), font: String(l.font || 'Inter').slice(0, 60).replace(/[^\w\s-]/g, ''),
       size: num(l.size, 0.5, 40, 6), color: hex(l.color) || '#ffffff', weight: [400, 500, 600, 700, 800].includes(+l.weight) ? +l.weight : 700,
       align: ['left', 'center', 'right'].includes(l.align) ? l.align : 'center', valign: ['top', 'middle', 'bottom'].includes(l.valign) ? l.valign : 'middle',
-      italic: !!l.italic, upper: !!l.upper, shadow: !!l.shadow });
+      italic: !!l.italic, upper: !!l.upper, shadow: !!l.shadow, lineHeight: num(l.lineHeight, 0.7, 3, 1.25),
+      ...(hex(l.stroke) && +l.strokeW > 0 ? { stroke: hex(l.stroke), strokeW: num(l.strokeW, 0, 2, 0.2) } : {}), ...(l.ticker ? { ticker: true, tickSpeed: num(l.tickSpeed, 2, 60, 12) } : {}) });
     if (l.type === 'image' || l.type === 'video') Object.assign(o, { src: path.basename(String(l.src || '')).slice(0, 200), fit: l.fit === 'cover' ? 'cover' : 'contain' });
     if (l.type === 'shape') o.shape = l.shape === 'ellipse' ? 'ellipse' : 'rect';
     return o;

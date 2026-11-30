@@ -62,7 +62,7 @@
 <script type="module">
   import { connect, esc, paintBackground, stayAwake, outputEvents, fillMessage } from '/client.js';
   import { stripChords } from '/core/song.js';
-  import { renderLayers } from '/layers.js';
+  import { renderLayers, refreshLive } from '/layers.js';
   const $ = id => document.getElementById(id);
   // 🖥 this page can also be another screen of the church: ecran.html?s=<id> (hol, stream, altă sală); ?obs = transparent
   const Q = new URLSearchParams(location.search), SID = Q.get('s') || '', OBS = Q.has('obs');
@@ -133,7 +133,8 @@
   }
   function bgNow(name) { name = name || ''; if ($('bg').dataset.now === name) return; $('bg').dataset.now = name; paintBackground($('bg'), name); }
   setInterval(tick, 250);
-  setInterval(() => { if (S?.live.message?.includes('{')) $('msg').textContent = fillMessage(S.live.message, S, skew); }, 500);   // ⏱ {timer:…} and {ceas} stay live
+  setInterval(() => { if (!S) return; if (S.live.message?.includes('{')) $('msg').textContent = fillMessage(S.live.message, S, skew);
+    refreshLive(document.body, raw => fillMessage(raw, S, skew)); }, 500);   // ⏱ {timer:…}, {ceas}, {titlu} stay live (messages and text layers)   // ⏱ {timer:…} and {ceas} stay live
   // the video on screen follows Play / Pauză / De la început / Sunet from the control window
   let vidAt = 0;
   function video(L) {

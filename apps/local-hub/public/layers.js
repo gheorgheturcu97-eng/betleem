@@ -14,6 +14,10 @@ const CSS = `
 .ly-edit .ly:hover{outline:1px solid rgba(120,180,255,.8)}
 .ly-edit .ly.sel{outline:2px solid #4da3ff;outline-offset:1px}
 .ly .h{display:none}
+.ly .lt.tick{white-space:nowrap;width:max-content;animation:lyTick var(--ts,12s) linear infinite;padding-left:100%!important}
+@keyframes lyTick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+.ly-guide{position:absolute;z-index:5;background:#ff4fa3;pointer-events:none}
+.ly-guide.v{top:0;bottom:0;width:1px} .ly-guide.h{left:0;right:0;height:1px}
 .ly-edit .ly.sel .h{display:block;position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border-radius:4px;background:#4da3ff;cursor:nwse-resize;z-index:2}
 .lye{display:flex;flex-direction:column;gap:8px}
 .lye-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -64,20 +68,28 @@ function make(l) {
 function paint(el, l, editing) {
   const s = el.style;
   Object.assign(s, { left: l.x + '%', top: l.y + '%', width: l.w + '%', height: l.h + '%', opacity: l.opacity ?? 1,
-    background: l.bg ? rgba(l.bg, l.bgAlpha ?? 1) : '', borderRadius: l.shape === 'ellipse' ? '50%' : (l.radius || 0) + 'cqh',
+    background: l.bg ? (l.grad ? `linear-gradient(${l.gradAngle ?? 180}deg, ${rgba(l.bg, l.bgAlpha ?? 1)}, ${rgba(l.grad, l.bgAlpha ?? 1)})` : rgba(l.bg, l.bgAlpha ?? 1)) : '',
+    backdropFilter: l.blur ? `blur(${l.blur}cqh)` : '', borderRadius: l.shape === 'ellipse' ? '50%' : (l.radius || 0) + 'cqh',
     border: l.border && l.borderW ? `${l.borderW}cqh solid ${l.border}` : '', justifyContent: V[l.valign] || 'center' });
   el.classList.toggle('off', !!(editing && l.hidden)); el.classList.toggle('locked', !!(editing && l.locked));
   if (l.type === 'text') {
     const t = el.querySelector('.lt'); t.textContent = l.text || '';
     Object.assign(t.style, { fontFamily: `"${l.font || 'Inter'}", "Segoe UI", Arial, sans-serif`, fontSize: (l.size || 6) + 'cqh', color: l.color || '#fff',
       fontWeight: l.weight || 700, textAlign: l.align || 'center', fontStyle: l.italic ? 'italic' : 'normal', textTransform: l.upper ? 'uppercase' : 'none',
-      lineHeight: l.lineHeight || 1.25, textShadow: l.shadow ? '0 .3cqh 1.2cqh rgba(0,0,0,.85)' : 'none', padding: (l.pad ?? 1) + 'cqh' });
+      lineHeight: l.lineHeight || 1.25, textShadow: l.shadow ? '0 .3cqh 1.2cqh rgba(0,0,0,.85)' : 'none', padding: (l.pad ?? 1) + 'cqh',
+      webkitTextStroke: l.stroke && l.strokeW ? `${l.strokeW}cqh ${l.stroke}` : '', paintOrder: 'stroke fill' });
+    t.classList.toggle('tick', !!l.ticker); if (l.ticker) t.style.setProperty('--ts', (l.tickSpeed || 12) + 's');
+    if ((l.text || '').includes('{')) t.dataset.raw = l.text; else delete t.dataset.raw;   // ⏱ {ceas} {timer:…} {titlu}: filled by the page, live
   }
   const m = el.querySelector('img,video'); if (m) m.style.objectFit = l.fit || 'contain';
 }
 
 const ANIM = { fade: [{ opacity: 0 }, {}], rise: [{ opacity: 0, transform: 'translateY(4cqh)' }, { transform: 'none' }],
-  zoom: [{ opacity: 0, transform: 'scale(.85)' }, { transform: 'none' }], left: [{ opacity: 0, transform: 'translateX(-8cqw)' }, { transform: 'none' }] };
+  zoom: [{ opacity: 0, transform: 'scale(.85)' }, { transform: 'none' }], left: [{ opacity: 0, transform: 'translateX(-8cqw)' }, { transform: 'none' }],
+  right: [{ opacity: 0, transform: 'translateX(8cqw)' }, { transform: 'none' }], down: [{ opacity: 0, transform: 'translateY(-4cqh)' }, { transform: 'none' }],
+  blur: [{ opacity: 0, filter: 'blur(2cqh)' }, { filter: 'blur(0)' }], type: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }] };
+/** ⏱ The text layers with live parts ({ceas}, {timer:…}): `fill(raw)` gives the text for now. Call it every half second. */
+export function refreshLive(root, fill) { root.querySelectorAll('.lt[data-raw]').forEach(t => { const v = fill(t.dataset.raw); if (t.textContent !== v) t.textContent = v; }); }
 
 /**
  * Show `layers` in `box` (a .ly-box). Elements are kept by id, so a picture or video that stays from one slide to the
@@ -95,7 +107,7 @@ export function renderLayers(box, layers, { animate = false, editing = false } =
     if (!el) { el = make(l); el.dataset.id = l.id; el.dataset.k = kindKey(l); }
     paint(el, l, editing);
     if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
-    if (fresh && animate && ANIM[l.anim]) el.animate(ANIM[l.anim], { duration: 450, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    if (fresh && animate && ANIM[l.anim]) el.animate(ANIM[l.anim], { duration: l.anim === 'type' ? 900 : 450, easing: l.anim === 'type' ? 'steps(24)' : 'cubic-bezier(.2,.7,.2,1)' });
     keep.add(l.id);
   });
   for (const [id, el] of have) if (!keep.has(id)) {
@@ -202,6 +214,10 @@ export class LayerEditor {
       h += row('Culoare', `<input type="color" data-k="color" value="${l.color}"><select data-k="weight" data-n="1">${[400, 500, 600, 700, 800].map(w => opt(w, { 400: 'Normal', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Foarte gros' }[w], l.weight)).join('')}</select>`);
       h += row('Aliniere', `<select data-k="align">${opt('left', 'Stânga', l.align)}${opt('center', 'Mijloc', l.align)}${opt('right', 'Dreapta', l.align)}</select><select data-k="valign">${opt('top', 'Sus', l.valign)}${opt('middle', 'Mijloc', l.valign)}${opt('bottom', 'Jos', l.valign)}</select>`);
       h += row('', `<label class="check"><input type="checkbox" data-k="italic" ${l.italic ? 'checked' : ''}> <i>Italic</i></label><label class="check"><input type="checkbox" data-k="upper" ${l.upper ? 'checked' : ''}> MAJ</label><label class="check"><input type="checkbox" data-k="shadow" ${l.shadow ? 'checked' : ''}> Umbră</label>`);
+      h += row('Contur', `<input type="color" data-k="stroke" value="${l.stroke || '#000000'}"><input type="range" data-k="strokeW" data-n="1" min="0" max="1" step="0.05" value="${l.strokeW || 0}" title="Grosimea conturului literelor">`);
+      h += row('Rânduri', `<input type="range" data-k="lineHeight" data-n="1" min="0.8" max="2.4" step="0.05" value="${l.lineHeight || 1.25}">`);
+      h += row('', `<label class="check" title="Textul trece de la dreapta la stânga, ca o bandă de știri"><input type="checkbox" data-k="ticker" ${l.ticker ? 'checked' : ''}> Text care curge</label><input type="range" data-k="tickSpeed" data-n="1" min="4" max="40" step="1" value="${l.tickSpeed || 12}" title="Cât de încet (secunde pe trecere)">`);
+      h += `<p class="lye-empty">În text: {ceas} = ora, {timer:Nume} = un timer, {titlu} = momentul de pe ecran.</p>`;
     }
     if (l.type === 'image' || l.type === 'video') {
       h += row(l.type === 'video' ? 'Video' : 'Imagine', `<select data-k="src">${opt('', media.length ? '— alege —' : '(încarcă întâi la Fundaluri)', l.src)}${media.map(f => opt(esc(f), esc(f), l.src)).join('')}</select>`);
@@ -209,13 +225,16 @@ export class LayerEditor {
     }
     if (l.type === 'shape') h += row('Formă', `<select data-k="shape">${opt('rect', 'Dreptunghi / bandă', l.shape)}${opt('ellipse', 'Cerc / elipsă', l.shape)}</select>`);
     h += row('Fundal', `<input type="color" data-k="bg" value="${l.bg || '#000000'}"><input type="range" data-k="bgAlpha" data-n="1" min="0" max="1" step="0.05" value="${l.bg ? l.bgAlpha ?? 1 : 0}" title="Cât de plin e fundalul">`);
+    h += row('Gradient', `<input type="color" data-k="grad" value="${l.grad || '#000000'}" title="A doua culoare (gol = o singură culoare)"><input type="range" data-k="gradAngle" data-n="1" min="0" max="360" step="15" value="${l.gradAngle ?? 180}" title="Direcția"><button type="button" data-nograd title="Fără gradient">✕</button>`);
+    h += row('Sticlă', `<input type="range" data-k="blur" data-n="1" min="0" max="6" step="0.5" value="${l.blur || 0}" title="Încețoșează ce e în spatele casetei">`);
     h += row('Colțuri', `<input type="range" data-k="radius" data-n="1" min="0" max="10" step="0.5" value="${l.radius || 0}">`);
     h += row('Chenar', `<input type="color" data-k="border" value="${l.border || '#ffffff'}"><input type="range" data-k="borderW" data-n="1" min="0" max="2" step="0.1" value="${l.borderW || 0}">`);
     h += row('Opacitate', `<input type="range" data-k="opacity" data-n="1" min="0" max="1" step="0.05" value="${l.opacity ?? 1}">`);
     h += row('Poziție', ['x', 'y', 'w', 'h'].map(k => `<input type="number" data-k="${k}" data-n="1" step="0.5" min="0" max="100" value="${l[k]}" title="${{ x: 'Stânga', y: 'Sus', w: 'Lățime', h: 'Înălțime' }[k]} (%)">`).join(''));
     h += row('Strat', `<select data-k="under">${opt('0', 'Peste versuri', l.under ? 1 : 0)}${opt('1', 'Sub versuri', l.under ? 1 : 0)}</select>`);
-    h += row('Apare cu', `<select data-k="anim">${opt('none', 'Direct', l.anim)}${opt('fade', 'Stingere', l.anim)}${opt('rise', 'Ridicare', l.anim)}${opt('zoom', 'Zoom', l.anim)}${opt('left', 'Din stânga', l.anim)}</select>`);
+    h += row('Apare cu', `<select data-k="anim">${opt('none', 'Direct', l.anim)}${opt('fade', 'Stingere', l.anim)}${opt('rise', 'Ridicare', l.anim)}${opt('zoom', 'Zoom', l.anim)}${opt('left', 'Din stânga', l.anim)}${opt('right', 'Din dreapta', l.anim)}${opt('down', 'De sus', l.anim)}${opt('blur', 'Din ceață', l.anim)}${opt('type', 'Scris pe loc', l.anim)}</select>`);
     this.props.innerHTML = h;
+    this.props.querySelector('[data-nograd]')?.addEventListener('click', () => { this.record(); delete l.grad; this.renderProps(); renderLayers(l.under ? this.under : this.over, this.layers.filter(x => !!x.under === !!l.under), { editing: true }); this.onChange(); });
     const fs = this.props.querySelector('[data-k=font]'); if (fs) { fs.value = l.font; if (fs.value !== l.font) fs.insertAdjacentHTML('afterbegin', opt(esc(l.font), esc(l.font), l.font)); }
     let lastKey = '', lastAt = 0;
     const apply = e => {
@@ -251,14 +270,20 @@ export class LayerEditor {
       if (resize) { l.w = r1(c(start.w + dx, 2, 100 - start.x)); l.h = r1(c(start.h + dy, 2, 100 - start.y)); }
       else {                                              // snaps to the middle and the edges, like a design app
         let x = c(start.x + dx, -start.w + 2, 98), y = c(start.y + dy, -start.h + 2, 98);
-        for (const [t, k] of [[50 - start.w / 2, 'x'], [0, 'x'], [100 - start.w, 'x']]) if (k === 'x' && Math.abs(x - t) < 1.2) x = t;
-        for (const t of [50 - start.h / 2, 0, 100 - start.h]) if (Math.abs(y - t) < 1.2) y = t;
+        let gx = null, gy = null;
+        for (const [t, g] of [[50 - start.w / 2, 50], [0, 0], [100 - start.w, 100]]) if (Math.abs(x - t) < 1.2) { x = t; gx = g; }
+        for (const [t, g] of [[50 - start.h / 2, 50], [0, 0], [100 - start.h, 100]]) if (Math.abs(y - t) < 1.2) { y = t; gy = g; }
         l.x = r1(x); l.y = r1(y);
+        const host = l.under ? this.under : this.over;     // 📏 pink lines where it snaps, like in the stage editor
+        host.querySelectorAll('.ly-guide').forEach(g => g.remove());
+        if (gx !== null) host.append(Object.assign(document.createElement('i'), { className: 'ly-guide v', style: `left:${gx}%` }));
+        if (gy !== null) host.append(Object.assign(document.createElement('i'), { className: 'ly-guide h', style: `top:${gy}%` }));
       }
       renderLayers(l.under ? this.under : this.over, this.layers.filter(x => !!x.under === !!l.under), { editing: true });
     };
     const up = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      for (const b of [this.under, this.over]) b.querySelectorAll('.ly-guide').forEach(g => g.remove());
       if (moved) { this.past.push(before); this.future = []; this.render(); this.onChange(); }
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);

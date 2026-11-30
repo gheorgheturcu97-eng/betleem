@@ -75,6 +75,6 @@ export function timerText(t, run, now = Date.now()) {
 export function fillMessage(text, S, skew = 0) {
   if (!text || !text.includes('{')) return text || '';
   const now = Date.now() + skew;
-  return text.replace(/\{ceas\}/gi, new Date(now).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }))
+  return text.replace(/\{titlu\}/gi, () => S?.setlist?.[S?.live?.item]?.title || '').replace(/\{ceas\}/gi, new Date(now).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }))
     .replace(/\{timer:([^}]+)\}/gi, (_, n) => { const t = (S?.timers || []).find(x => x.id === n || x.name.toLowerCase() === n.trim().toLowerCase()); return t ? timerText(t, S?.live?.timers?.[t.id], now) : ''; });
 }
