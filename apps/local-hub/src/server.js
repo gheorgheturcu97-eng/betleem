@@ -19,7 +19,7 @@ import { extractLyrics } from './extract.js';
 import { searchLyrics } from './websearch.js';
 import { addChordsToSongs } from './chords.js';
 import * as propres from './propresenter.js';
-import { cleanMacro, cleanAction, runMacro, sendOut } from './macros.js';
+import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } from './macros.js';
 import { parseAls } from './ableton.js';
 import { feedbackProposal, runAssistant, askAI } from './ai.js';
 import { defaultPlan, applyPlanOp, serviceWarnings, newToken, focusByMonth } from './plan.js';
@@ -489,8 +489,17 @@ function scheduleAuto() {
   }, secs * 1000);
   autoTimer.unref?.();
 }
+// ⚡ commands on a moment / on a slide: they run when that moment or slide goes on the screens (by hand, by itself, from a
+// phone). Not while another command runs, so two slides that move each other cannot loop.
+let lastLive = null;
+function liveActions() {
+  const it = db.setlist[live.item], now = { id: it?.id || '', slide: live.slide, pre: !!live.pre };
+  const before = lastLive; lastLive = now;
+  if (!before || macroState || live.blank) return;
+  for (const id of liveTriggers(before, now, it)) { const mac = (db.macros || []).find(m => m.id === id); if (mac) startMacro(mac, null); }
+}
 function broadcast() {
-  trackSince(); scheduleAuto();
+  trackSince(); scheduleAuto(); liveActions();
   const msg = JSON.stringify({ type: 'state', state: snapshot() });
   for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
 }
@@ -523,7 +532,7 @@ wss.on('connection', (ws, req) => {
 /** One command from a screen, a phone or the AI assistant. `ws` only needs send(); its role is in `sessions`. */
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
-const UNDOABLE = new Set(['setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
+const UNDOABLE = new Set(['itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
   'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
@@ -540,7 +549,7 @@ function restoreSnapshot(sn) {
   live.item = sn.liveItemId ? db.setlist.findIndex(x => x.id === sn.liveItemId) : -1;
   live.slide = live.item >= 0 ? clamp(sn.slide, 0, Math.max(0, slidesFor(live.item).length - 1)) : 0;
 }
-const UNDO_NAMES = { setStems: 'track-urile', setCues: 'cue-urile', setTrack: 'track-ul', setBpm: 'tempo-ul', setKey: 'schimbarea tonului', addItem: 'adăugarea în program', removeItem: 'scoaterea din program', moveItem: 'mutarea în program', updateItem: 'modificarea din program',
+const UNDO_NAMES = { itemMacro: 'comanda momentului', slideMacro: 'comanda slide-ului', setStems: 'track-urile', setCues: 'cue-urile', setTrack: 'track-ul', setBpm: 'tempo-ul', setKey: 'schimbarea tonului', addItem: 'adăugarea în program', removeItem: 'scoaterea din program', moveItem: 'mutarea în program', updateItem: 'modificarea din program',
   deleteSong: 'ștergerea cântării', service: 'schimbarea serviciului', saveSong: 'salvarea cântării', editSlide: 'textul slide-ului', slideSection: 'eticheta',
   tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', saveStageLayout: 'aranjarea scenei', deleteStageLayout: 'ștergerea aranjării', stageLayout: 'schimbarea aranjării scenei', collectQr: 'codul QR',
   itemBackground: 'fundalul cântării', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
@@ -762,12 +771,26 @@ function handleMessage(ws, m) {
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate șterge comenzi.' });
         db.macros = (db.macros || []).filter(z => z.id !== m.id);
         for (const z of db.macros) z.actions = z.actions.filter(a => !(a.do === 'macro' && a.id === m.id));
+        for (const it of db.setlist) { if (it.macro === m.id) delete it.macro;
+          if (it.slideMacros) { for (const k of Object.keys(it.slideMacros)) if (it.slideMacros[k] === m.id) delete it.slideMacros[k]; if (!Object.keys(it.slideMacros).length) delete it.slideMacros; } }
         save(); break;
       }
       case 'moveMacro': {
         if (!need(ws, 'leader')) return;
         const l = db.macros || [], i = l.findIndex(z => z.id === m.id), j = clamp(i + (Number(m.by) || 0), 0, l.length - 1);
         if (i < 0 || i === j) return; l.splice(j, 0, l.splice(i, 1)[0]); save(); break;
+      }
+      case 'itemMacro': {                            // ⚡ a command when this moment starts (null = none)
+        const it = db.setlist[m.item]; if (!it) break;
+        if (m.id && (db.macros || []).some(z => z.id === m.id)) it.macro = String(m.id); else delete it.macro;
+        save(); break;
+      }
+      case 'slideMacro': {                           // ⚡ a command when this slide comes on the screens
+        const it = db.setlist[m.item]; const n = Number(m.slide); if (!it || !Number.isInteger(n) || n < 0 || n > 500) break;
+        it.slideMacros ||= {};
+        if (m.id && (db.macros || []).some(z => z.id === m.id)) it.slideMacros[n] = String(m.id); else delete it.slideMacros[n];
+        if (!Object.keys(it.slideMacros).length) delete it.slideMacros;
+        save(); break;
       }
       case 'runMacro': { const mac = (db.macros || []).find(z => z.id === m.id); if (!mac) return reply({ type: 'error', error: 'Nu găsesc această comandă' });
         startMacro(mac, ws); return; }
@@ -2841,6 +2864,10 @@ server.listen(PORT, '0.0.0.0', () => {
   }
   console.log(`\n  Ecran principal:  /main.html     Ecran scenă: /stage.html     Telefoane: /live.html`);
   for (const mac of (db.macros || []).filter(x => x.startup)) startMacro(mac, null);      // ⚡ the commands marked „la pornire”
+  // ⏰ the commands with a time of day: checked once a minute, on the minute (a timer, not a busy loop)
+  const ranToday = {};
+  const tick = () => { for (const mac of dueMacros(db.macros, new Date(), ranToday)) startMacro(mac, null); setTimeout(tick, 60000 - Date.now() % 60000 + 200).unref?.(); };
+  setTimeout(tick, 60000 - Date.now() % 60000 + 200).unref?.();
   if (!PIN) console.log('\n  ATENȚIE: nu ai setat PIN. Oricine din rețea poate controla. Pornește cu PIN=1234 npm start\n');
 });
 

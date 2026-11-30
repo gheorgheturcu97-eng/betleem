@@ -21,7 +21,7 @@ duminică.
 | **Grupuri de golire** (Clear Groups) + F-taste | 🟡 Text / Negru / Logo / Curăță tot | ⏳1 golire separată pe fiecare strat + grupuri proprii cu iconiță |
 | **Macro-uri** (o listă de acțiuni, culoare, iconiță, la pornire) | ✅ ⚡ Comenzi (bara de sus din Live) | ⏳2 pe slide / moment |
 | **Acțiuni** (26 de tipuri: Look, media, timer, mesaj, prop, golire, scenă, comunicare, macro…) | 🟡 lumina la secțiune | ⏳1 aceleași acțiuni, în macro-uri ⏳2 și pe slide |
-| **Acțiuni pe slide / cue** + avans automat | 🟡 lumina se schimbă la secțiune | ⏳2 comandă când intră un slide sau un moment; avans automat cu timp |
+| **Acțiuni pe slide / cue** + avans automat | ✅ comandă ⚡ pe slide și pe moment; avans automat cu buclă | gata |
 | **Comunicări** (MIDI, DMX/Art-Net, TCP, UDP, serial, RossTalk…) | 🟡 MIDI pentru lumini | ⏳3 trimite HTTP / UDP / TCP / OSC din comenzi (mixer, cameră, lumini, alt calculator) |
 | **API de rețea** (Companion, Stream Deck, telefoane) | 🟡 telefonul nostru, modul Predicator | ⏳3 API compatibil ProPresenter: Companion / Stream Deck merg fără setări speciale |
 | **Taste și MIDI** (KeyMapping: tastă / notă MIDI → macro, prop, timer, golire) | 🟡 scurtături fixe | ⏳3 tastă sau notă MIDI pe orice comandă („🎓 Învață”) |
@@ -68,7 +68,7 @@ duminică.
 | Clear Groups (F1…F6) | ✅ ✕ pe fiecare strat + comenzi „Golește …” (grupuri proprii) | gata |
 | Macros + Slide Actions + Cues | ⚡ Comenzi, puse pe un buton, pe un slide sau pe un moment | 1–2 |
 | Auto-advance, bucle, Timeline (slide-uri pe timp, sincron cu audio) | avans automat + „🎵 sincron cu track-ul” din MD&TRACK (avem deja secțiunile) | 2 |
-| Calendar (acțiuni programate la o oră) | „La ora 9:55 pornește numărătoarea și Look-ul Pre-slujbă” | 2 |
+| Calendar (acțiuni programate la o oră) | ✅ „⏰ Singură, la ora 9:55” pe orice comandă, pe zile | gata |
 | Communications (MIDI, DMX/Art-Net, TCP, UDP, serial, RossTalk) | HTTP / UDP / TCP / OSC / MIDI din comenzi, cu „Testează” | 3 |
 | API + Remote + Stage App | API compatibil ProPresenter (Companion, Stream Deck), telefonul nostru | 3 |
 | KeyMapping (tastă / notă MIDI pe orice) | „🎓 Învață”: apeși comanda, apeși tasta sau nota | 3 |

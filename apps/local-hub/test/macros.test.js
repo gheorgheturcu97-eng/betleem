@@ -41,3 +41,23 @@ test('⚡ a command runs its steps in order, sends UDP, and stops two commands t
   assert.ok(ran.length <= 10, 'the loop a → b → a stops');
   assert.ok(out.includes('udp: ok'));
 });
+
+test('⏰ a command with a time runs once, on its days only', async () => {
+  const { dueMacros } = await import('../src/macros.js');
+  const m = cleanMacro({ id: 'pre', at: '9:55', days: [0, 'x', 9] });
+  assert.equal(m.at, '09:55'); assert.deepEqual(m.days, [0]);
+  const sun = new Date(2026, 11, 6, 9, 55), mon = new Date(2026, 11, 7, 9, 55), ran = {};
+  assert.equal(dueMacros([m], sun, ran).length, 1);
+  assert.equal(dueMacros([m], sun, ran).length, 0, 'not twice the same day');
+  assert.equal(dueMacros([m], mon, {}).length, 0, 'only on Sunday');
+  assert.equal(cleanMacro({ at: '25:00' }).at, undefined);
+});
+
+test('▶ the moment’s command when it starts, the slide’s command when the slide comes on', async () => {
+  const { liveTriggers } = await import('../src/macros.js');
+  const it = { id: 'a', macro: 'rugaciune', slideMacros: { 2: 'lumini' } };
+  assert.deepEqual(liveTriggers({ id: 'b', slide: 0 }, { id: 'a', slide: 0 }, it), ['rugaciune']);
+  assert.deepEqual(liveTriggers({ id: 'a', slide: 1 }, { id: 'a', slide: 2 }, it), ['lumini']);
+  assert.deepEqual(liveTriggers({ id: 'a', slide: 2 }, { id: 'a', slide: 2 }, it), [], 'nothing moved');
+  assert.deepEqual(liveTriggers({ id: 'b', slide: 5 }, { id: 'a', slide: 2, pre: true }, it), ['rugaciune'], 'the empty slide before a song: only the moment');
+});

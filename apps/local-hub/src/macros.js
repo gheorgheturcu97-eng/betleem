@@ -50,6 +50,9 @@ export function cleanMacro(m) {
     color: /^#[0-9a-f]{6}$/i.test(m?.color || '') ? m.color : '#5e5ce6',
     actions: (Array.isArray(m?.actions) ? m.actions : []).slice(0, 40).map(cleanAction).filter(Boolean),
     ...(m?.startup ? { startup: true } : {}),
+    // ⏰ runs by itself at a time of day (ProPresenter's Calendar): "09:55", on these days (0 = Sunday; none = every day)
+    ...(/^([01]?\d|2[0-3]):[0-5]\d$/.test(m?.at || '') ? { at: m.at.padStart(5, '0'),
+      days: [...new Set((Array.isArray(m.days) ? m.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort() } : {}),
   };
 }
 
@@ -133,5 +136,24 @@ export async function runMacro(macro, { run, macros, context, depth = 0, log = (
     if (a.do === 'macro') { const m2 = macros.find(x => x.id === a.id); out.push(...await runMacro(m2, { run, macros, context, depth: depth + 1, log })); continue; }
     for (const c of toCommands(a, context())) { const err = run(c); out.push(`${c.type}${err ? ': ' + err : ''}`); }
   }
+  return out;
+}
+
+/** ⏰ The commands due at this minute: `now` a Date; `ran` remembers what already ran today (id → "YYYY-MM-DD"). */
+export function dueMacros(macros, now, ran = {}) {
+  const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const due = (macros || []).filter(m => m.at === hm && (!m.days?.length || m.days.includes(now.getDay())) && ran[m.id] !== day);
+  for (const m of due) ran[m.id] = day;
+  return due;
+}
+
+/** ▶ What goes on when the screens move on: the moment's command when a moment starts, the slide's command when a slide
+ *  comes on (ProPresenter's slide and cue actions). `before` / `after` are { id, slide, pre }; returns the macro ids. */
+export function liveTriggers(before, after, item) {
+  if (!item || !after.id) return [];
+  const out = [];
+  if (before.id !== after.id && item.macro) out.push(item.macro);
+  if (!after.pre && (before.id !== after.id || before.slide !== after.slide || before.pre) && item.slideMacros?.[after.slide]) out.push(item.slideMacros[after.slide]);
   return out;
 }

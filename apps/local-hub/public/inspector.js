@@ -26,7 +26,7 @@ export function createInspector(ctx) {
 
   // ---- small builders (one look for every control)
   const openSecs = new Set(['Text', 'Secțiunea', 'Aspect', 'Detalii', 'Cântarea', 'Versuri']);   // remembered while the app is open
-  const IC = { Text: 'type', 'Secțiunea': 'tag', Aspect: 'palette', Fundal: 'image', Lumini: 'lightbulb', Props: 'layers', Detalii: 'list', 'Cântarea': 'music', Prezentarea: 'presentation', Versuri: 'file-text' };
+  const IC = { Text: 'type', 'Secțiunea': 'tag', Aspect: 'palette', Fundal: 'image', Lumini: 'lightbulb', Props: 'layers', Detalii: 'list', 'Cântarea': 'music', Prezentarea: 'presentation', Versuri: 'file-text', 'Comandă': 'zap' };
   const sec = (title, body) => `<details class="sec" data-sec-name="${title}" ${openSecs.has(title) ? 'open' : ''}><summary><i data-ic="${IC[title] || 'circle-dot'}"></i>${title}</summary><div class="in">${body}</div></details>`;
   const row = (label, ctl) => `<label class="r"><span>${label}</span>${ctl}</label>`;
   const opt = (v, t, c) => `<option value="${esc(v)}"${String(v) === String(c) ? ' selected' : ''}>${esc(t)}</option>`;
@@ -49,6 +49,9 @@ export function createInspector(ctx) {
     .map(n => `<button data-bg="${esc(n)}" class="${cur === n ? 'on' : ''}" title="${esc(n || 'Fără fundal')}">${n ? thumb(n) : '<span>Fără</span>'}</button>`).join('')}</div>`;
   const propsList = S => (S.props || []).length ? `<div class="props">${S.props.map(p => `<button data-prop="${esc(p.id)}" class="${p.on ? 'on' : ''}"><i data-ic="layers"></i>${esc(p.name)}<span class="sw"></span></button>`).join('')}</div><small class="hint">Stau peste orice slide până le oprești.</small>`
     : '<p class="hint">Niciun Prop încă (logo, bandă, anunț). Le faci din Fundaluri → Props.</p>';
+  const macroPick = (doKey, curId, when) => (ctx.S.macros || []).length
+    ? row('Rulează', `<select data-do="${doKey}">${opt('', '— nimic —', curId || '')}${ctx.S.macros.map(m => opt(m.id, m.name, curId || '')).join('')}</select>`) + `<small class="hint">${when}</small>`
+    : '<p class="hint">Nicio comandă încă. Le scrii din ⚡ (bara de sus) → ✎ Editează.</p>';
   // ---- a slide
   function styleOf(S, it, i) {
     const base = { ...S.display.main, ...(it.display || {}) };
@@ -86,7 +89,8 @@ export function createInspector(ctx) {
           + row('Tot momentul', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
           + `<small class="hint">Scena pornește singură când intră pe ecran ${song ? esc(sl.label || 'secțiunea') + ' sau momentul' : 'momentul'}.</small>`
         : '<p class="hint">Nicio scenă de lumini încă. Le faci din Fundaluri → Lumini.</p>')
-      + sec('Props', propsList(S));
+      + sec('Props', propsList(S))
+      + sec('Comandă', macroPick('slideMacro', it.slideMacros?.[cur.slide], 'Comanda ⚡ pornește singură când acest slide intră pe ecran (lumini, mesaj, Look, semnal la mixer…).'));
     const f = $('inB').querySelector('[data-k="font"]'); if (f) f.value = st.font || '';
   }
   function setStyle(patch) {
@@ -121,7 +125,8 @@ export function createInspector(ctx) {
       + sec('Fundal', bgGrid(it.background || ''))
       + sec('Lumini', lights.length ? row('Scena', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
         : '<p class="hint">Nicio scenă de lumini încă. Le faci din Fundaluri → Lumini.</p>')
-      + sec('Props', propsList(S));
+      + sec('Props', propsList(S))
+      + sec('Comandă', macroPick('itemMacro', it.macro, 'Comanda ⚡ pornește singură când acest moment începe (de ex. „Rugăciune”: lumină caldă + fundal + numărătoare).'));
   }
 
   // ---- a background, a song from the library
@@ -208,6 +213,8 @@ export function createInspector(ctx) {
     else if (d === 'look') send({ type: 'itemLook', item: cur.i, id: t.value });
     else if (d === 'itemLight') send({ type: 'linkLight', item: cur.i, id: t.value });
     else if (d === 'light') { const sl = ctx.slides()[cur.slide]; send({ type: 'linkLight', item: cur.i, section: sl?.label || '', id: t.value }); }
+    else if (d === 'slideMacro') send({ type: 'slideMacro', item: cur.i, slide: cur.slide, id: t.value });
+    else if (d === 'itemMacro') send({ type: 'itemMacro', item: cur.i, id: t.value });
     else if (d === 'auto') send({ type: 'autoAdvance', item: cur.i, seconds: +t.value || 0, loop: !!it.loop });
   });
 

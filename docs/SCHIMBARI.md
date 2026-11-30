@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · ⚡ Comenzi pe slide, pe moment și la o oră (etapa 2 din planul ProPresenter) (2026.11.30.7)
+- Nou (nimic nu pornește singur până nu alegi tu): **dublu-clic pe un slide → „Comandă”**: o comandă ⚡ care pornește
+  singură când slide-ul intră pe ecran (ca Slide Actions din ProPresenter). **Dublu-clic pe un moment → „Comandă”**: pornește
+  când începe momentul (de ex. „Rugăciune” = lumină caldă + fundal + numărătoare). Merge și când slide-urile se schimbă
+  singure, din telefon sau din MD&TRACK. Slide-ul și momentul cu comandă au o mică iconiță ⚡ galbenă.
+- Nou în ⚡ → ✎ Editează: **„⏰ Singură, la ora 09:55”**, în zilele alese (L Ma Mi J V S D; niciuna = în fiecare zi), ca
+  Calendarul din ProPresenter. Rulează o singură dată pe zi, cât e deschis Reverb.
+- Siguranță: o comandă pornită de alt slide nu mai pornește la rândul ei comenzi de slide (nu se pot plimba la nesfârșit);
+  dacă ștergi o comandă, dispare și de pe slide-urile și momentele unde era pusă; ⌘Z anulează punerea ei.
+  (`liveTriggers`, `dueMacros` în src/macros.js, testate; ops `itemMacro`, `slideMacro`; `liveActions()` în server.js)
+
 ## 2026-11-30 · Planificare în sistemul de design nou + bara de sus pe ecrane mici (2026.11.30.6)
 - Planificare (doar aspectul): viziunea echipei într-o bandă discretă (nu o cutie punctată); serviciile ca o bară laterală,
   data ca un mic calendar albastru la cel ales; departamentele echipei fără cutii în cutii; iconițe Lucide la PDF, QR,

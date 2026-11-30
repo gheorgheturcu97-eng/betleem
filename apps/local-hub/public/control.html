@@ -2198,14 +2198,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const L = S.macros || [], run = S.macroRun?.id;
     $('bMacro').classList.toggle('run', !!run);
     $('macEditBtn').hidden = hub.role !== 'leader';
-    $('macList').innerHTML = L.map(m => `<button class="mac-b${m.id === run ? ' run' : ''}" data-id="${esc(m.id)}" style="--c:${esc(m.color)}" title="${esc(m.actions.map(macDesc).join(' · ') || 'nimic încă')}"><i></i>${esc(m.name)}${m.startup ? '<small>la pornire</small>' : ''}</button>`).join('')
+    $('macList').innerHTML = L.map(m => `<button class="mac-b${m.id === run ? ' run' : ''}" data-id="${esc(m.id)}" style="--c:${esc(m.color)}" title="${esc(m.actions.map(macDesc).join(' · ') || 'nimic încă')}"><i></i>${esc(m.name)}${m.startup ? '<small>la pornire</small>' : ''}${m.at ? `<small>⏰ ${esc(m.at)}</small>` : ''}</button>`).join('')
       || `<p class="hint" style="margin:0">Nicio comandă încă.${hub.role === 'leader' ? ' Apasă „✎ Editează” ca să scrii prima (ex. „Rugăciune”: Look cald + lumini + fundal).' : ' Liderul le scrie din ✎.'}</p>`;
     if ($('macroModal').classList.contains('show')) macEditor(true);
   }
   $('bMacro').onclick = e => { e.stopPropagation(); const r = $('bMacro').getBoundingClientRect();
     macPop.style.left = Math.max(10, Math.min(innerWidth - 340, r.left - 140)) + 'px'; macPop.style.top = (r.bottom + 10) + 'px'; macroRender(); macPop.classList.toggle('show'); };
   addEventListener('click', e => { if (macPop.classList.contains('show') && !macPop.contains(e.target) && !e.target.closest('#bMacro')) macPop.classList.remove('show'); });
-  $('macList').onclick = e => { const b = e.target.closest('.mac-b'); if (!b) return; send({ type: 'runMacro', id: b.dataset.id }); toast('⚡ ' + b.textContent.replace('la pornire', '').trim()); };
+  $('macList').onclick = e => { const b = e.target.closest('.mac-b'); if (!b) return; send({ type: 'runMacro', id: b.dataset.id }); toast('⚡ ' + b.textContent.replace('la pornire', '').replace(/⏰.*/, '').trim()); };
   const macOpen = id => { const m = (S.macros || []).find(x => x.id === id) || (S.macros || [])[0]; macEdit = m ? structuredClone(m) : null;
     macPop.classList.remove('show'); $('macroModal').classList.add('show'); macEditor(); };
   $('macEditBtn').onclick = () => macOpen(macEdit?.id);
@@ -2247,6 +2247,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <input id="macName" value="${esc(m.name)}" maxlength="40" style="flex:1;min-width:160px" placeholder="Numele (ex. Rugăciune)">
         <input id="macColor" type="color" value="${esc(m.color)}" title="Culoarea butonului" style="width:42px;padding:2px">
         <label class="check" title="Rulează singură când pornește Reverb (ex. Look-ul și fundalul de pre-slujbă)"><input type="checkbox" id="macStart"${m.startup ? ' checked' : ''}> la pornire</label></div>
+      <div class="row mac-when" style="gap:8px;flex-wrap:wrap;margin:-2px 0 10px"><label class="check" title="Ca Calendarul din ProPresenter: comanda pornește singură la ora aleasă"><input type="checkbox" id="macAtOn"${m.at ? ' checked' : ''}> ⏰ Singură, la ora</label>
+        <input id="macAt" type="time" value="${esc(m.at || '09:55')}" style="width:auto"${m.at ? '' : ' disabled'}>
+        <span class="mac-days" ${m.at ? '' : 'hidden'}>${[[1, 'L'], [2, 'Ma'], [3, 'Mi'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']].map(([d, t]) => `<button type="button" class="mini${(m.days || []).includes(d) ? ' on' : ''}" data-day="${d}">${t}</button>`).join('')}<small class="hint">${(m.days || []).length ? '' : 'în fiecare zi'}</small></span></div>
       <div class="mac-acts" id="macActs">${m.actions.map((a, i) => `<div class="mac-act" data-i="${i}"><b>${i + 1}</b>
         <select data-kind>${MAC_KINDS.map(([v, t]) => opt(v, t, a.do)).join('')}</select><span class="f">${macFields(a, i)}</span>
         <span class="mv"><button class="icon" data-mv="-1" title="Mai sus">↑</button><button class="icon" data-mv="1" title="Mai jos">↓</button><button class="icon" data-del title="Scoate">✕</button></span></div>`).join('')
@@ -2263,6 +2266,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const m = macEdit; if (!m) return;
     if (e.target.id === 'macName') { m.name = e.target.value; return; } if (e.target.id === 'macColor') { m.color = e.target.value; return; }
     if (e.target.id === 'macStart') { m.startup = e.target.checked; return; }
+    if (e.target.id === 'macAtOn') { if (e.target.checked) { m.at = $('macAt').value || '09:55'; m.days ||= []; } else { delete m.at; delete m.days; } macEditor(); return; }
+    if (e.target.id === 'macAt') { if (m.at) m.at = e.target.value; return; }
     const row = e.target.closest('.mac-act'), k = e.target.dataset.k; if (!row || !k) return;
     const a = m.actions[+row.dataset.i], v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     a[k] = k === 'on' ? (v === 'toggle' ? 'toggle' : v === 'true' || v === true) : ['port', 'minutes', 'sec'].includes(k) ? Number(v) : v;
@@ -2277,6 +2282,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   });
   $('macBody').addEventListener('click', async e => {
     const m = macEdit; if (!m) return; const row = e.target.closest('.mac-act'), i = row ? +row.dataset.i : -1;
+    if (e.target.closest('[data-day]')) { const d = +e.target.closest('[data-day]').dataset.day; m.days ||= []; m.days = m.days.includes(d) ? m.days.filter(x => x !== d) : [...m.days, d]; macEditor(); return; }
     if (e.target.closest('[data-del]')) { m.actions.splice(i, 1); macEditor(); }
     else if (e.target.closest('[data-mv]')) { const j = i + +e.target.closest('[data-mv]').dataset.mv; if (j >= 0 && j < m.actions.length) { m.actions.splice(j, 0, m.actions.splice(i, 1)[0]); macEditor(); } }
     else if (e.target.closest('[data-bgnow]')) { m.actions[i].value = S.live?.background || ''; macEditor(); }
@@ -3020,7 +3026,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     renderMediaBar();
     const slHtml = S.setlist.map((it, i) => `<div class="item ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''}" data-i="${i}" draggable="true" ${it.kind !== 'song' ? `data-k="${esc(it.kind)}"` : ''}>
       <span class="num">${i + 1}</span><i class="kd" data-ic="${KIND_IC[it.kind] || 'circle-dot'}"></i>
-      ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}</b><small>${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc([it.kind === 'song' ? (it.key ? 'ton ' + it.key : 'cântare') : KIND[it.kind], it.slideCount ? it.slideCount + ' slide-uri' : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în 📥 Primite">📎 prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨">🎨 Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small></span>
+      ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}${it.macro ? ` <i data-ic="zap" class="mac" title="Comanda ⚡ ${esc((S.macros || []).find(m => m.id === it.macro)?.name || '')} pornește când începe momentul"></i>` : ''}</b><small>${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc([it.kind === 'song' ? (it.key ? 'ton ' + it.key : 'cântare') : KIND[it.kind], it.slideCount ? it.slideCount + ' slide-uri' : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în 📥 Primite">📎 prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨">🎨 Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small></span>
       ${it.minutes ? `<span class="dur" title="Minute planificate">${it.minutes}′</span>` : ''}<span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)"><i data-ic="paperclip"></i></button><button data-a="cva" title="Prezentarea acestui moment din Canva"><i data-ic="palette"></i></button>' : ''}<button data-a="del" title="Scoate din program"><i data-ic="x"></i></button></span></div>`).join('')
       || '<div class="empty">Programul e gol.<br>Alege cântări din Bibliotecă →</div>';
     if ($('setlist').dataset.html !== slHtml) { $('setlist').innerHTML = slHtml; $('setlist').dataset.html = slHtml; }
@@ -3095,7 +3101,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         ${it.kind === 'song' ? `<span class="tools">
           <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${/\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="metadata"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}</div>`
           : `<div class="thumb" style="--bgimg:${bgImg};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${bgVid}${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
-        <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || (sl.image ? '' : 'fără secțiune'))}</span>${it.slideStyles?.[i] ? '<span class="styled" title="Slide cu aspect propriu">Aa</span>' : ''}${(it.slideLayers?.[i] ?? it.layers)?.length ? '<span class="styled" title="Slide cu straturi (✎ ca să le editezi)">🧱</span>' : ''}</div></div>`).join('');
+        <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || (sl.image ? '' : 'fără secțiune'))}</span>${it.slideStyles?.[i] ? '<span class="styled" title="Slide cu aspect propriu">Aa</span>' : ''}${it.slideMacros?.[i] ? `<span class="styled mac" title="Comanda ⚡ ${esc((S.macros || []).find(m => m.id === it.slideMacros[i])?.name || '')} pornește când slide-ul intră pe ecran"><i data-ic="zap"></i></span>` : ''}${(it.slideLayers?.[i] ?? it.layers)?.length ? '<span class="styled" title="Slide cu straturi (✎ ca să le editezi)">🧱</span>' : ''}</div></div>`).join('');
     }
     // a long verse gets smaller letters, exactly like on the hall screen (down to 2vh)
     document.querySelectorAll('#slides .txt.scr').forEach(t => {

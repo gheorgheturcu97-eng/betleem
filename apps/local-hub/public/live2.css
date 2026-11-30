@@ -303,3 +303,8 @@ html.ui2.light .tport .icon{color:var(--mute);background:transparent} html.ui2.l
 html.ui2.light .arrange{background:#17181c!important}
 html.ui2 .dots i:not(.on){background:var(--fill-3)}
 html.ui2 .tempo-pill .met-btn{background:transparent}
+/* ⚡ o comandă pusă pe un moment sau pe un slide */
+.item .t b i.mac, .slide .styled.mac i{width:12px;height:12px;color:#ffcc33;vertical-align:-1px}
+html.ui2 #macroPop .mac-b small+small{margin-left:6px}
+.mac-days{display:inline-flex;gap:3px;align-items:center} .mac-days .mini{padding:3px 8px;font-size:11.5px;min-width:30px}
+.mac-days .mini.on{background:var(--acc)!important;color:#fff!important}

@@ -853,6 +853,25 @@ test('↻ an update restarts Reverb only when nobody needs it', async () => {
   assert.equal(quietForUpdate({ now: night, touch: night - 40 * min, onScreen: true, playing: false }), true, 'a slide forgotten on screen at night');
 });
 
+test('⚡ a command on a slide runs when that slide goes on the screens', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveMacro', macro: { id: 'msg2', name: 'Mesaj', actions: [{ do: 'message', value: 'Slide doi' }] } });
+  const st = await a.next(m => m.type === 'state' && m.state.macros?.some(x => x.id === 'msg2'));
+  const songItem = st.state.setlist.findIndex(x => x.kind === 'song');
+  a.send({ type: 'message', value: '' });
+  a.send({ type: 'slideMacro', item: songItem, slide: 1, id: 'msg2' });
+  await a.next(m => m.type === 'state' && m.state.setlist[songItem].slideMacros?.[1] === 'msg2');
+  a.send({ type: 'go', item: songItem, slide: 0 }); await a.next(m => m.type === 'state' && m.state.live.slide === 0);
+  a.send({ type: 'go', item: songItem, slide: 1 });
+  const on = await a.next(m => m.type === 'state' && m.state.live.message === 'Slide doi');
+  assert.equal(on.state.live.slide, 1);
+  a.send({ type: 'deleteMacro', id: 'msg2' });
+  const gone = await a.next(m => m.type === 'state' && !m.state.macros.some(x => x.id === 'msg2'));
+  assert.equal(gone.state.setlist[songItem].slideMacros, undefined, 'deleting the command takes it off the slide');
+  a.send({ type: 'message', value: '' }); a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());
