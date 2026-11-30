@@ -941,6 +941,19 @@
   #slides .slide.pp .txt.scr .v2{font-size:.74em;font-weight:500;opacity:.88;margin-top:.9em;padding-top:.7em;border-top:1px solid rgba(255,255,255,.35)}
   #slides .slide.pp .txt.scr .v2.en{font-style:italic;font-size:.7em}
   .screen .fixscr{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:4;padding:5px 12px;border-radius:999px;border:1px solid}
+
+  /* 🧩 the stage layout editor */
+  #slModal .sl-sheet{background:#141518;width:min(1500px,96vw);max-width:none;height:min(900px,94vh);display:flex;flex-direction:column;gap:10px;padding:14px}
+  .sl-top{display:flex;gap:8px;align-items:center} .sl-top #slName{font-size:16px;font-weight:600;width:280px} .sl-top .grow{flex:1}
+  .sl-body{flex:1;min-height:0;display:grid;grid-template-columns:190px 1fr 250px;gap:12px}
+  .sl-add,.sl-insp{overflow:auto;display:flex;flex-direction:column;gap:5px} .sl-add .cap2,.sl-insp .cap2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:2px 0}
+  #slTypes{display:flex;flex-direction:column;gap:4px} #slTypes button{justify-content:flex-start;text-align:left;height:32px;font-size:13px;padding:0 10px}
+  .sl-stagewrap{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+  .sl-stage,.sl-stage.sl-box{position:relative;inset:auto;width:100%;aspect-ratio:16/9;max-height:calc(100% - 30px);border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+  .sl-insp .lf{display:flex;align-items:center;gap:8px} .sl-insp .lf>span{width:82px;font-size:12px;color:var(--mute);flex:none}
+  .sl-insp .lf input[type=range]{flex:1} .sl-insp .lf select{flex:1;min-width:0} .sl-insp textarea{width:100%;min-height:60px}
+  .sl-insp input[type=color],.sl-add input[type=color]{width:46px;height:30px;padding:2px;border-radius:8px;flex:none}
+  .sl-insp .row2{display:flex;gap:6px;flex-wrap:wrap} .sl-insp .row2 button{height:28px;font-size:12px;padding:0 9px}
   .fixscr{background:rgba(255,159,10,.18)!important;color:#ff9f0a!important;border-color:rgba(255,159,10,.5)!important;font-weight:700}
   #slides .slide.pp .txt.scr .bv{font-size:.82em;line-height:1.35} #slides .slide.pp .txt.scr .bv+.bv{margin-top:1.1em}
   #slides .slide.pp .txt.scr .vn{font-size:.6em;vertical-align:.55em;line-height:0;margin-right:.12em}
@@ -1504,6 +1517,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   </div>
   <div class="look-pv"><iframe id="lookPv" title="Previzualizare" tabindex="-1"></iframe></div>
   <div class="row"><button id="lookOpen" class="mini">Deschide pe ecran ↗</button><span class="grow"></span><button id="lTimerReset" class="mini stage-only" title="Timer-ul pornește din nou pentru ce e acum pe ecran">⟲ Timer de la zero</button></div>
+  <div class="look-sec stage-only">🧩 Aranjarea scenei</div>
+  <div class="row stage-only" style="gap:6px;flex-wrap:wrap"><select id="slSel" title="Cum arată ecranul de scenă" style="flex:1;min-width:150px"></select>
+    <button id="slEdit" class="mini" title="Pune elementele unde vrei, ca în ProPresenter">✎ Aranjează</button><button id="slNew" class="mini" title="O aranjare nouă, pornind de la un model">＋ Nouă</button></div>
   <div class="look-sec stage-only">Ce apare pe scenă</div>
   <div class="checks stage-only">
     <label class="check" title="Pe ecranul de scenă apare exact ce vede sala (ceasul și timerul rămân sus)"><input type="checkbox" id="lMirror"> 🪞 Arată ecranul din sală</label>
@@ -2029,7 +2045,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function fillLook() {
     if (!S?.display || !look.classList.contains('show')) return;
     look.classList.toggle('stage', lookScreen === 'stage'); look.classList.toggle('main', lookScreen === 'main');
-    looksFill(); drawCollect();
+    looksFill(); drawCollect(); slFill();
     $('lookItemRow').style.display = lookScreen === 'main' && S.setlist[sel] ? 'flex' : 'none';
     const d = currentLook();
     $('lFont').value = d.font; $('lSize').value = d.size; $('lSizeV').textContent = (+d.size).toFixed(1);
@@ -2139,6 +2155,81 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       try { const r = await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: file }); send({ type: 'collectQr', name: r.name || name }); toast('QR-ul nou e pus la toate cântările de colectă'); }
       catch (e) { toast('Nu am putut încărca imaginea: ' + (e.message || e)); } };
     f.click(); };
+
+  // 🧩 the stage arranged as the church wants (ideea din ProPresenter: Stage Layouts). The usual stage stays the default.
+  let SL = null, slEd = null, slEditing = null;
+  const slLoad = async () => SL ||= await import('/stagelayout.js');
+  function slFill() {
+    const list = S?.stageLayouts || [], on = S?.stageLayoutOn || '';
+    $('slSel').innerHTML = `<option value="">Scena obișnuită</option>` + list.map(l => `<option value="${esc(l.id)}" ${l.id === on ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
+    $('slEdit').disabled = !on;
+  }
+  $('slSel').onchange = () => { send({ type: 'stageLayout', id: $('slSel').value || null }); toast($('slSel').value ? '🧩 Scena are acum aranjarea „' + $('slSel').selectedOptions[0].text + '”' : 'Scena obișnuită'); };
+  $('slNew').onclick = async () => {
+    const M = await slLoad(), tpl = M.templates();
+    const v = await ask('O aranjare nouă pentru scenă. Pornești de la:', [{ label: 'Model', type: 'select', options: [...tpl.map((t, i) => ({ value: String(i), label: t.name })), { value: 'gol', label: 'O scenă goală' }], value: '0' }], 'Mai departe');
+    if (!v) return;
+    const l = v[0] === 'gol' ? { id: crypto.randomUUID(), name: 'Aranjarea mea', bg: '#0b0b0d', els: [] } : { ...tpl[+v[0]], id: crypto.randomUUID() };
+    slOpen(l);
+  };
+  $('slEdit').onclick = () => { const l = (S.stageLayouts || []).find(x => x.id === S.stageLayoutOn); if (l) slOpen(l); };
+  const slCtx = () => { if (!S) return {}; const L = S.live, item = S.setlist[L.item]; return { S, L, item, slides: L.slides || [], skew: (S.now || Date.now()) - Date.now() }; };
+  async function slOpen(layout) {
+    const M = await slLoad(); M.ensureCss(); slEditing = layout;
+    $('slName').value = layout.name; $('slBg').value = layout.bg || '#0b0b0d';
+    $('slTypes').innerHTML = Object.entries(M.TYPES).map(([k, t]) => `<button data-t="${k}">${t.icon} ${esc(t.name)}</button>`).join('');
+    $('slStage').innerHTML = '';
+    slEd = new M.StageEditor($('slStage'), layout, { ctx: slCtx, onSelect: slInsp, onChange: () => {} });
+    $('slDel').hidden = !(S.stageLayouts || []).some(x => x.id === layout.id);
+    $('slModal').classList.add('show'); slInsp(null);
+    clearInterval(slOpen.t); slOpen.t = setInterval(() => $('slModal').classList.contains('show') ? slEd.draw() : clearInterval(slOpen.t), 1000);   // clocks tick
+  }
+  $('slTypes').onclick = e => { const b = e.target.closest('[data-t]'); if (b) slEd.add(b.dataset.t); };
+  $('slBg').oninput = () => { slEd.layout.bg = $('slBg').value; slEd.draw(); };
+  $('slUndo').onclick = () => slEd.undo(); $('slRedo').onclick = () => slEd.redo();
+  const slClose = () => { $('slModal').classList.remove('show'); slEd = null; };
+  $('slCancel').onclick = slClose;
+  $('slSave').onclick = () => { const l = { ...slEd.layout, name: $('slName').value.trim() || 'Aranjare' }; send({ type: 'saveStageLayout', layout: l, use: true }); slClose(); toast('🧩 Scena folosește acum „' + l.name + '”'); };
+  $('slDel').onclick = async () => { if (!await ask(`Ștergi aranjarea „${slEditing.name}”? (Ctrl+Z o aduce înapoi)`, [], 'Șterge')) return; send({ type: 'deleteStageLayout', id: slEditing.id }); slClose(); };
+  function slInsp(e) {
+    const box = $('slInsp');
+    if (!e) { box.innerHTML = '<div class="cap2">Element</div><p class="hint">Apasă pe un element ca să-l schimbi, sau adaugă unul din stânga.</p>'; return; }
+    const T = SL.TYPES[e.type], has = k => ({ chords: ['now', 'next', 'chart'], labels: ['now', 'next', 'program'], seconds: ['clock'], text: ['text'], count: ['program'] })[k].includes(e.type);
+    const opt = (v, l, c) => `<option value="${v}" ${String(c) === String(v) ? 'selected' : ''}>${l}</option>`;
+    box.innerHTML = `<div class="cap2">${T.icon} ${esc(T.name)}</div>
+      ${e.type === 'mirror' ? '' : `<div class="lf"><span>Litere</span><input type="range" data-k="size" data-n="1" min="1" max="30" step="0.2" value="${e.size}"><b>${e.size}</b></div>
+      <div class="lf"><span>Culoare</span><input type="color" data-k="color" value="${e.color}"></div>
+      <div class="lf"><span>Aliniere</span><select data-k="align">${opt('left', 'stânga', e.align)}${opt('center', 'centru', e.align)}${opt('right', 'dreapta', e.align)}</select></div>
+      <div class="lf"><span>Pe verticală</span><select data-k="valign">${opt('top', 'sus', e.valign)}${opt('middle', 'mijloc', e.valign)}${opt('bottom', 'jos', e.valign)}</select></div>
+      <div class="lf"><span>Fundal</span><input type="checkbox" data-k="bgOn" ${e.bg ? 'checked' : ''}><input type="color" data-k="bg" value="${e.bg || '#1b1d22'}"></div>
+      ${e.bg ? `<div class="lf"><span>Transparență</span><input type="range" data-k="bgAlpha" data-n="1" min="0" max="1" step="0.05" value="${e.bgAlpha ?? 1}"></div>` : ''}
+      <label class="check"><input type="checkbox" data-k="bold" ${e.bold !== false ? 'checked' : ''}> Litere groase</label>`}
+      ${has('chords') ? `<label class="check"><input type="checkbox" data-k="chords" ${e.chords !== false ? 'checked' : ''}> Cu acorduri</label>` : ''}
+      ${has('labels') ? `<label class="check"><input type="checkbox" data-k="labels" ${e.labels !== false ? 'checked' : ''}> Cu eticheta (Strofa, Urmează…)</label>` : ''}
+      ${has('seconds') ? `<label class="check"><input type="checkbox" data-k="seconds" ${e.seconds ? 'checked' : ''}> Cu secunde</label>` : ''}
+      ${has('count') ? `<div class="lf"><span>Câte momente</span><input type="number" data-k="count" data-n="1" min="1" max="8" value="${e.count || 3}"></div>` : ''}
+      ${has('text') ? `<textarea data-k="text">${esc(e.text || '')}</textarea>` : ''}
+      <div class="lf"><span>Poziție</span><small>${Math.round(e.x)}%, ${Math.round(e.y)}% · ${Math.round(e.w)}×${Math.round(e.h)}%</small></div>
+      <div class="row2"><button data-a="dup">⧉ Dublează</button><button data-a="front">⬆ Deasupra</button><button data-a="back">⬇ Dedesubt</button><button data-a="del">🗑 Șterge</button></div>`;
+  }
+  $('slInsp').oninput = $('slInsp').onchange = ev => { const el = ev.target, k = el.dataset.k; if (!k || !slEd?.el) return;
+    if (k === 'bgOn') { slEd.set('bg', el.checked ? ($('slInsp').querySelector('[data-k=bg]').value) : ''); return slInsp(slEd.el); }
+    const v = el.type === 'checkbox' ? el.checked : el.dataset.n ? +el.value : el.value;
+    if (ev.type === 'input' && el.type === 'range') { slEd.el[k] = v; slEd.draw(); el.nextElementSibling && (el.nextElementSibling.textContent = v); return; }
+    slEd.set(k, v); if (k === 'bg') slInsp(slEd.el); };
+  $('slInsp').onclick = ev => { const a = ev.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'dup') slEd.duplicate(); if (a === 'front') slEd.order(1); if (a === 'back') slEd.order(-1); if (a === 'del') slEd.remove(); };
+  addEventListener('keydown', e => {
+    if (!$('slModal').classList.contains('show') || !slEd || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    const st = e.shiftKey ? 5 : 0.5;
+    if (e.key === 'ArrowLeft') slEd.nudge(-st, 0); else if (e.key === 'ArrowRight') slEd.nudge(st, 0); else if (e.key === 'ArrowUp') slEd.nudge(0, -st); else if (e.key === 'ArrowDown') slEd.nudge(0, st);
+    else if (e.key === 'Delete' || e.key === 'Backspace') slEd.remove();
+    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') e.shiftKey ? slEd.redo() : slEd.undo();
+    else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') slEd.duplicate();
+    else if (e.key === 'Escape') slClose();
+    else return;
+    e.preventDefault(); e.stopPropagation(); if (slEd) slInsp(slEd.el);
+  }, true);
   $('lReset').onclick = () => { if (S.setlist[sel]) { send({ type: 'itemDisplay', item: sel, patch: null }); toast('Cântarea folosește din nou aspectul general'); } };
 
   // ---- AI assistant (Claude or local model, chosen in ⚙)
@@ -2486,7 +2577,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   addEventListener('keydown', e => {
     // a key already used by a window (e.g. Esc that closed the slide editor) must not also blank the screens
     if (e.defaultPrevented || document.activeElement?.isContentEditable) return;
-    if ($('modal').classList.contains('show') || $('sedModal').classList.contains('show') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if ($('modal').classList.contains('show') || $('sedModal').classList.contains('show') || $('slModal')?.classList.contains('show') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); send({ type: 'next' }); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') send({ type: 'prev' });
     if (e.key === 'b' || e.key === 'B' || e.key === '.') offToggle();
@@ -5331,5 +5422,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     toast(r.body ? 'Importat. Verifică versurile, apoi Salvează.' : 'Nu am găsit text. Selectează versurile pe pagină și încearcă din nou.');
   });
 </script>
+<div class="modal" id="slModal"><div class="sheet sl-sheet">
+  <div class="sl-top"><input id="slName" maxlength="40" placeholder="Numele aranjării"><span class="grow"></span>
+    <button id="slUndo" class="icon" title="Anulează (⌘Z)">↶</button><button id="slRedo" class="icon" title="Refă">↷</button>
+    <button id="slDel" class="ghost" title="Șterge aranjarea">🗑</button><button id="slCancel" class="ghost">Renunță</button><button id="slSave" class="acc">Salvează și folosește</button></div>
+  <div class="sl-body">
+    <aside class="sl-add"><div class="cap2">Adaugă pe scenă</div><div id="slTypes"></div>
+      <div class="cap2" style="margin-top:10px">Fundal</div><input type="color" id="slBg"></aside>
+    <div class="sl-stagewrap"><div class="sl-stage" id="slStage"></div><p class="hint">Trage elementele; colțul albastru le face mai mari. Liniile roz = aliniat. Săgețile mută fin, Delete șterge.</p></div>
+    <aside class="sl-insp" id="slInsp"></aside>
+  </div></div></div>
 </body>
 </html>

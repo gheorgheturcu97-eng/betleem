@@ -44,6 +44,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   până la Pasul 3.
 
 ## Proiectez (`public/control.html`, `main.html`, `stage.html`)
+- **🧩 Aranjarea scenei** (2026-11-30): `public/stagelayout.js` (TYPES, templates, renderStage, StageEditor), db.stageLayouts /
+  db.stageLayoutOn, editorul #slModal din Ecrane → Scenă. Verificat cu Playwright (editor, tragere, scena).
 - **💝 Colectă** (2026-11-29): Ecrane → „Versuri sus + QR” pe cântarea aleasă (it.collect, stratul `colecta-qr`, db.collectQr);
   „📷 Schimbă QR-ul” o dată pentru toate. **📖 Biblia**: numărul versetului sus, ambele traduceri egale, referința jos. Verificat cu Playwright.
 - Slide-urile în listă arată ca în ProPresenter (2026-11-28): ecrane mici 16:9 cu fundalul și fontul de pe proiector,

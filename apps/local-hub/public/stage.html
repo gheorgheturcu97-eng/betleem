@@ -55,6 +55,8 @@
   .ly{white-space:pre}
   .second{margin-top:1.5vh;padding-top:1.2vh;border-top:1px solid #333;font-size:.75em;color:#aab0b8}
   .verse{line-height:1.25}
+  body.custom>header,body.custom>main,body.custom>#msg,body.custom>footer,body.custom>#mirror{display:none!important}
+  #custom{position:fixed;inset:0;display:none} body.custom #custom{display:block}
   #blank{position:fixed;top:1vh;left:50%;transform:translateX(-50%);background:#b00020;color:#fff;padding:.5vh 1vw;font-size:2.4vh;display:none;border-radius:4px}
 </style>
 </head>
@@ -64,10 +66,16 @@
 <main><div id="now"></div><div id="next"></div></main>
 <iframe id="mirror" title="Ecranul din sală" hidden></iframe>
 <footer id="prog"></footer>
+<div id="custom"></div>
 <div id="blank">ECRAN NEGRU</div>
 <script type="module">
   import { connect, esc, stayAwake, outputEvents } from '/client.js';
   import { chordLineToHtml, sectionColor } from '/core/song.js';
+  import { renderStage } from '/stagelayout.js';
+  // 🧩 the stage arranged by the church (Ecrane → Scenă → Aranjări); none chosen = the usual stage below
+  let lay = null, lx = null;
+  const drawCustom = () => { if (lay && lx) renderStage($('custom'), lay, { ...lx, skew }); };
+  setInterval(drawCustom, 500);
   const $ = id => document.getElementById(id);
   stayAwake();
   document.ondblclick = () => document.documentElement.requestFullscreen?.();
@@ -142,6 +150,10 @@
     // 👆 a slide chosen with one click shows here first (the hall keeps what it has until the double-click)
     const L = s.live.cue ? { ...s.live, item: s.live.cue.item, slide: s.live.cue.slide, pre: s.live.cue.pre, slides: s.live.cueSlides || [], blank: false } : s.live, item = s.setlist[L.item];
     document.body.classList.toggle('cued', !!s.live.cue);
+    lay = (s.stageLayouts || []).find(x => x.id === s.stageLayoutOn) || null;
+    document.body.classList.toggle('custom', !!lay);
+    if (lay) { document.documentElement.style.setProperty('--chord', s.display?.stage?.chordColor || '#f5b301'); $('custom').style.setProperty('--sl-font', `"${s.display?.stage?.font || 'Helvetica Neue'}", "Segoe UI", Arial, sans-serif`);
+      lx = { S: s, L, item, slides: L.slides || [] }; drawCustom(); $('blank').style.display = L.blank ? 'block' : 'none'; return; }
     $('head').innerHTML = L.item === -2 ? `<b>${esc(L.title || 'Biblia')}</b>` : item ? `<b>${esc(item.title || KIND[item.kind] || '')}</b>${item.key ? ' · ton ' + esc(item.key) : ''}${item.leader ? ' · ' + esc(item.leader) : ''}` : '';
     $('pos').textContent = (s.live.cue ? 'Doar pe scenă · ' : '') + (L.pre ? 'Gol' : L.slides.length > 1 ? `${L.slide + 1} / ${L.slides.length}` : '');
     $('now').innerHTML = L.pre ? `<div class="label"><span class="up">Gol</span></div><div class="line" style="opacity:.55">${esc(item?.title || '')}</div>` : render(L.slides[L.slide]);

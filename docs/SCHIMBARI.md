@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 🧩 Scena aranjată cum vrei (ca Stage Layouts din ProPresenter) (hub, nepublicat încă)
+- Nou (scena obișnuită rămâne neschimbată până alegi altceva): Ecrane → Scenă → **🧩 Aranjarea scenei**. „＋ Nouă” pornește
+  de la un model (Trupa: versuri + următorul, Doar versuri mari, Muzicieni: acorduri, Predicator, Ceasuri mari) sau goală;
+  „✎ Aranjează” deschide editorul: 15 elemente (versurile acum, următorul slide, toată cântarea cu acorduri, ceas, timpul
+  momentului, timpul slujbei, numărătoare, mesaj, titlu și ton, secțiunea, numărul slide-ului, programul, notițe, text
+  propriu, ecranul din sală), trase și mărite cu mouse-ul, aliniere cu linii roz, săgeți, ⌘Z, Delete, ⌘D. Litere, culoare,
+  aliniere, fundal pe fiecare. Literele se micșorează singure ca să încapă. Mai multe aranjări, schimbate din listă.
+  (`public/stagelayout.js`; ops `saveStageLayout` / `deleteStageLayout` / `stageLayout` cu ↶ în server.js; stage.html)
+
 ## 2026-11-30 · 🖥 Reparații după duminica de la Peștera (hub, nepublicat încă)
 - **Scena nu mai acoperă sala.** Înainte: cu un singur proiector, ecranul de scenă se deschidea singur peste el.
   Acum: Scena se deschide singură doar dacă are monitorul ei. Cu un singur proiector, nu se deschide (apare un mesaj).

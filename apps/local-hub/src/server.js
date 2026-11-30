@@ -182,6 +182,23 @@ function cleanLook(x, old = {}) {
   const pr = 'props' in x ? x.props : old.props; if (Array.isArray(pr)) l.props = pr.map(String).slice(0, 50);
   return l;
 }
+// 🧩 Scena aranjată cum vrei (stage layouts): elemente puse oriunde; null = scena obișnuită (neschimbată)
+const STAGE_TYPES = ['now', 'next', 'chart', 'clock', 'timer', 'service', 'countdown', 'message', 'title', 'group', 'slideno', 'program', 'notes', 'text', 'mirror'];
+function cleanStageLayout(l) {
+  const n = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
+  const col = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d;
+  return {
+    id: String(l?.id || crypto.randomUUID()).slice(0, 40), name: String(l?.name || 'Aranjare').slice(0, 40), bg: col(l?.bg, '#0b0b0d'),
+    els: (Array.isArray(l?.els) ? l.els : []).filter(e => STAGE_TYPES.includes(e?.type)).slice(0, 30).map(e => ({
+      id: String(e.id || crypto.randomUUID()).slice(0, 20), type: e.type,
+      x: n(e.x, 0, 100, 0), y: n(e.y, 0, 100, 0), w: n(e.w, 2, 100, 30), h: n(e.h, 2, 100, 10), size: n(e.size, 0, 40, 4),
+      color: col(e.color, '#ffffff'), bg: col(e.bg, ''), bgAlpha: n(e.bgAlpha, 0, 1, 1),
+      align: ['left', 'center', 'right'].includes(e.align) ? e.align : 'left', valign: ['top', 'middle', 'bottom'].includes(e.valign) ? e.valign : 'middle',
+      chords: e.chords !== false, labels: e.labels !== false, bold: e.bold !== false, seconds: !!e.seconds,
+      ...(e.type === 'text' ? { text: String(e.text || '').slice(0, 500) } : {}), ...(e.type === 'program' ? { count: Math.round(n(e.count, 1, 8, 3)) } : {}),
+    })),
+  };
+}
 function applyLook(id) {
   const l = (db.looks || []).find(x => x.id === id); if (!l) return false;
   if (l.main) db.display.main = { ...DISPLAY_DEFAULTS.main, ...l.main };
@@ -403,7 +420,8 @@ function snapshot() {
   const open = k => [...sessions.values()].some(s => s.screen === k);
   return {
     screensOpen: { main: open('main'), stage: open('stage') },
-    stageOff: !!db.stageOff,                                        // 🖥 „Nu folosesc ecranul de scenă”
+    stageOff: !!db.stageOff,
+    stageLayouts: db.stageLayouts || [], stageLayoutOn: db.stageLayoutOn || null,   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
     stageRoom: stageRoom(),                                         // false = no monitor of its own for the stage: it is not opened by itself
     screenSize: Object.fromEntries([...sessions.values()].filter(s => s.screen && s.size).map(s => [s.screen, s.size])),   // what the screen window really shows
     linesDefault: db.linesDefault || 4,                             // lines per slide for songs without their own choice
@@ -502,25 +520,25 @@ wss.on('connection', (ws, req) => {
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
 const UNDOABLE = new Set(['setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
-  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
+  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
   return {
-    setlist: structuredClone(db.setlist), service: structuredClone(db.service), display: structuredClone(db.display), props: structuredClone(db.props || []), looks: structuredClone(db.looks || []), lookOn: db.lookOn || null,
+    setlist: structuredClone(db.setlist), service: structuredClone(db.service), display: structuredClone(db.display), props: structuredClone(db.props || []), looks: structuredClone(db.looks || []), lookOn: db.lookOn || null, stageLayouts: structuredClone(db.stageLayouts || []), stageLayoutOn: db.stageLayoutOn || null,
     plan: structuredClone(db.plan?.services || []),
     songs: db.songs.map(x => ({ ...x, ...(x.arrangement ? { arrangement: [...x.arrangement] } : {}), ...(x.tags ? { tags: [...x.tags] } : {}) })),
     liveItemId: db.setlist[live.item]?.id || null, slide: live.slide,
   };
 }
 function restoreSnapshot(sn) {
-  db.setlist = sn.setlist; db.service = sn.service; db.display = sn.display; db.songs = sn.songs; if (sn.props) db.props = sn.props; if (sn.looks) { db.looks = sn.looks; db.lookOn = sn.lookOn; }
+  db.setlist = sn.setlist; db.service = sn.service; db.display = sn.display; db.songs = sn.songs; if (sn.props) db.props = sn.props; if (sn.looks) { db.looks = sn.looks; db.lookOn = sn.lookOn; } if (sn.stageLayouts) { db.stageLayouts = sn.stageLayouts; db.stageLayoutOn = sn.stageLayoutOn; }
   if (db.plan) db.plan.services = sn.plan;
   live.item = sn.liveItemId ? db.setlist.findIndex(x => x.id === sn.liveItemId) : -1;
   live.slide = live.item >= 0 ? clamp(sn.slide, 0, Math.max(0, slidesFor(live.item).length - 1)) : 0;
 }
 const UNDO_NAMES = { setStems: 'track-urile', setCues: 'cue-urile', setTrack: 'track-ul', setBpm: 'tempo-ul', setKey: 'schimbarea tonului', addItem: 'adăugarea în program', removeItem: 'scoaterea din program', moveItem: 'mutarea în program', updateItem: 'modificarea din program',
   deleteSong: 'ștergerea cântării', service: 'schimbarea serviciului', saveSong: 'salvarea cântării', editSlide: 'textul slide-ului', slideSection: 'eticheta',
-  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', collectQr: 'codul QR',
+  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', saveStageLayout: 'aranjarea scenei', deleteStageLayout: 'ștergerea aranjării', stageLayout: 'schimbarea aranjării scenei', collectQr: 'codul QR',
   itemBackground: 'fundalul cântării', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
 
 function handleMessage(ws, m) {
@@ -719,6 +737,14 @@ function handleMessage(ws, m) {
       }
       case 'deleteLook': db.looks = (db.looks || []).filter(z => z.id !== m.id); if (db.lookOn === m.id) db.lookOn = null;
         for (const it of db.setlist) if (it.look === m.id) delete it.look; save(); break;
+      case 'saveStageLayout': {                      // 🧩 a stage layout, new or changed
+        const l = cleanStageLayout(m.layout); db.stageLayouts ||= [];
+        const i = db.stageLayouts.findIndex(x => x.id === l.id); if (i >= 0) db.stageLayouts[i] = l; else db.stageLayouts.push(l);
+        if (m.use) db.stageLayoutOn = l.id;
+        save(); break;
+      }
+      case 'deleteStageLayout': db.stageLayouts = (db.stageLayouts || []).filter(x => x.id !== m.id); if (db.stageLayoutOn === m.id) db.stageLayoutOn = null; save(); break;
+      case 'stageLayout': db.stageLayoutOn = (db.stageLayouts || []).some(x => x.id === m.id) ? m.id : null; save(); break;     // null = the usual stage
       case 'applyLook': if (!applyLook(m.id)) return reply({ type: 'error', error: 'Nu găsesc acest Look' }); save(); break;
       case 'itemLook': {                             // a moment of the program switches to its Look when it goes live (sermon → 📖 Predică)
         const it = db.setlist[m.item]; if (!it) break;
