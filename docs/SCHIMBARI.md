@@ -13,6 +13,10 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   peste capitole, și „În program” adaugă tot pasajul.
 - Nou în fereastra de detalii a unui moment (dublu-clic) → Aspect: **„Pe toate cântările”** (sau „Pe tot programul”):
   același aspect al textului, Look și fundal pe toate. ⌘Z anulează.
+- **Înainte:** din Canva se putea lua doar un design din lista contului bisericii. **Acum:** în fereastra Canva poți lipi
+  și **linkul primit de la predicator** (canva.com/design/… sau canva.link/…) + Enter. Merge dacă designul e partajat
+  cu contul Canva al bisericii.
+- 🔑 Aplicația poate accepta și o **cheie de rezervă** pentru actualizări (cheia însăși se face pe MacBook).
 
 ## 2026-11-30 · 🎵 Muzica dinainte și de după serviciu (2026.11.30.16)
 - Nou: în bara de jos din Proiectez, lângă Fundaluri / Lumini / Props, fila **🎵 Audio**: piesele (mp3, m4a, wav) din folderul

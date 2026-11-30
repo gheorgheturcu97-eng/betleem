@@ -1558,7 +1558,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <div class="row"><button id="cvReset" class="mini ghost">Schimbă datele</button><span class="grow"></span><button id="cvGo" class="acc">Conectează Canva</button></div>
   </div>
   <div id="cvBrowse" hidden>
-    <div class="row"><input id="cvQ" placeholder="Caută un design după nume…"><button id="cvOut" class="mini ghost" title="Deconectează Canva de pe acest calculator">Deconectează</button></div>
+    <div class="row"><input id="cvQ" placeholder="Caută un design după nume, sau lipește linkul primit (canva.com/design/…)"><button id="cvOut" class="mini ghost" title="Deconectează Canva de pe acest calculator">Deconectează</button></div>
     <p class="hint" id="cvFor"></p>
     <div class="cv-grid" id="cvGrid"></div>
     <div class="row"><span class="grow"></span><button id="cvMore" class="mini" hidden>Mai multe</button></div>
@@ -3093,10 +3093,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       $('cvGrid').querySelectorAll('.cv-d').forEach(b => b.onclick = () => cvImport(b.dataset.id, b.dataset.t));
     } catch (e) { $('cvGrid').innerHTML = `<p class="hint">${esc(e.message)}</p>`; }
   }
-  async function cvImport(id, title) {
+  async function cvImport(id, title, link) {
     toast('Iau „' + title + '” din Canva…'); $('canvaModal').classList.remove('show');
     try {
-      const d = await cvApi('/api/canva/import', { method: 'POST', body: JSON.stringify({ id, title }) });
+      const d = await cvApi('/api/canva/import', { method: 'POST', body: JSON.stringify(link ? { link } : { id, title }) });
       if (cvTarget >= 0 && S.setlist[cvTarget]) { send({ type: 'updateItem', item: cvTarget, patch: { slides: d.slides } }); toast(`${d.slides.length} slide-uri din Canva la „${S.setlist[cvTarget].title || KIND[S.setlist[cvTarget].kind]}”`); }
       else { const at = sel >= 0 ? sel + 1 : S.setlist.length; send({ type: 'addItem', kind: 'media', title: d.title, slides: d.slides, minutes: 2, at }); sel = at; toast(`„${d.title}”: ${d.slides.length} slide-uri în program`); }
     } catch (e) { toast(e.message); }
@@ -3124,7 +3124,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('cvReset').onclick = () => { $('cvSetup').hidden = false; $('cvLogin').hidden = true; };
   $('cvGo').onclick = async () => { try { const r = await cvApi('/api/canva/login'); window.open(r.url, '_blank'); toast('Am deschis Canva în browser'); } catch (e) { toast(e.message); } };
   $('cvOut').onclick = async () => { await cvApi('/api/canva/disconnect', { method: 'POST', body: '{}' }).catch(() => {}); canvaRefresh(); };
-  $('cvQ').oninput = () => { clearTimeout(cvQT); cvQT = setTimeout(() => cvLoad(true), 400); };
+  const cvLink = v => /^https:\/\/([\w-]+\.)?(canva\.com\/design\/|canva\.link\/)/i.test(v.trim());
+  $('cvQ').oninput = () => { clearTimeout(cvQT); if (cvLink($('cvQ').value)) { $('cvGrid').innerHTML = '<p class="hint">Link Canva: apasă Enter ca să-l aduc în program.</p>'; return; } cvQT = setTimeout(() => cvLoad(true), 400); };
+  $('cvQ').onkeydown = e => { if (e.key === 'Enter' && cvLink($('cvQ').value)) { e.preventDefault(); const l = $('cvQ').value.trim(); $('cvQ').value = ''; cvImport('', 'designul din link', l); } };
   $('cvMore').onclick = () => cvLoad(false);
   // a presentation for a moment already in the program (the sermon's slides…)
   function attachTo(i) {

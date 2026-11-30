@@ -2455,6 +2455,7 @@ async function handle(req, res) {
       if (p === '/api/canva/designs') return json(res, 200, await canva.designs(url.searchParams.get('q') || '', url.searchParams.get('c') || ''));
       if (p === '/api/canva/import' && req.method === 'POST') {
         const v = JSON.parse(await body(req, 10_000));
+        if (v.link) return json(res, 200, await canva.importLink(String(v.link).slice(0, 500)));   // a link the preacher sent
         return json(res, 200, await canva.importDesign(String(v.id || ''), String(v.title || 'Canva').slice(0, 80)));
       }
       if (!checkLeader(req)) return json(res, 401, { error: 'Doar liderul poate conecta Canva (PIN de lider).' });

@@ -83,6 +83,25 @@ export function createCanva({ dataDir, port, mediaDir, log = () => {} }) {
     return { items: (j.items || []).map(d => ({ id: d.id, title: d.title || 'Fără titlu', thumb: d.thumbnail?.url || '', pages: d.page_count || 0, updated: d.updated_at || 0 })), continuation: j.continuation || '' };
   }
 
+  /** A Canva link (canva.com/design/DAF…/…, or a short canva.link/…) → the design id; '' if it is not one. */
+  async function designFromLink(link) {
+    let u; try { u = new URL(String(link).trim()); } catch { return ''; }
+    const id = x => (x.pathname.match(/^\/design\/([\w-]{6,60})/) || [])[1] || '';
+    if (/(^|\.)canva\.com$/i.test(u.hostname)) return id(u);
+    if (/^canva\.link$/i.test(u.hostname) && u.protocol === 'https:') {       // the short link only tells where it goes; we follow one step, to Canva only
+      const r = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(10_000) }).catch(() => null);
+      const to = r?.headers.get('location'); let t; try { t = new URL(to, u); } catch { return ''; }
+      return /(^|\.)canva\.com$/i.test(t.hostname) ? id(t) : '';
+    }
+    return '';
+  }
+  async function importLink(link, progress) {
+    const id = await designFromLink(link); if (!id) throw new Error('Nu e un link de design Canva (canva.com/design/…).');
+    let title = 'Canva'; try { title = (await call('/designs/' + encodeURIComponent(id))).design?.title || title; }
+    catch { throw new Error('Contul Canva al bisericii nu are acces la acest design. Cere-i autorului: Distribuie → adaugă contul bisericii.'); }
+    return importDesign(id, title, progress);
+  }
+
   /** Every page of a design as a picture in the media folder; returns the slide addresses. */
   async function importDesign(id, title = 'Canva', progress = () => {}) {
     if (!/^[\w-]{4,60}$/.test(id)) throw new Error('Design greșit');
@@ -105,5 +124,5 @@ export function createCanva({ dataDir, port, mediaDir, log = () => {} }) {
     return { title, slides };
   }
 
-  return { status, setCredentials, disconnect, loginUrl, callback, designs, importDesign, redirect };
+  return { status, setCredentials, disconnect, loginUrl, callback, designs, importDesign, importLink, designFromLink, redirect };
 }
