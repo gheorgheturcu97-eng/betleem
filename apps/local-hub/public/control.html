@@ -1268,20 +1268,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <!-- MUSIC: key, tempo, metronome, pad and track for the band (sound keeps playing when you go back to Live) -->
   <section class="mview" id="musicView" hidden>
     <aside class="panel glass" id="mSide">
-      <div class="panel-head"><h2>Cântările</h2><span class="grow"></span><button id="mSideHide" class="icon" title="Ascunde lista">⟨</button></div>
+      <div class="panel-head"><h2>Cântările</h2><span class="grow"></span><button id="mSideHide" class="icon" title="Ascunde lista"><i data-ic="chevron-left"></i></button></div>
       <label class="check"><input type="checkbox" id="mFollow" checked> Urmează cântarea de pe ecran</label>
       <div id="mList" class="scroll"></div>
     </aside>
     <div class="daw">
       <div class="glass dawbar mbar">
-        <button id="mSideShow" class="icon" title="Arată cântările din program">☰</button>
+        <button id="mSideShow" class="icon" title="Arată cântările din program"><i data-ic="panel-left"></i></button>
         <div class="song"><small class="hint" id="mNow">Acum</small><b id="mTitle2">—</b><small class="hint" id="mNext"></small></div>
         <span class="tool keyt" title="Tonul pentru acest program"><small>Ton</small><button id="mKeyDown" class="icon">−</button><select id="mKey"></select><button id="mKeyUp" class="icon">＋</button></span>
         <span class="tport">
-          <button id="secPrev" class="icon" title="Secțiunea anterioară (↑)">⏮</button>
-          <button id="tlPlay" class="bigplay sm" title="Pornește / pauză (Spațiu)">▶</button>
-          <button id="tlStop" class="icon" title="Stop, la început">⏹</button>
-          <button id="secNext" class="icon" title="Secțiunea următoare (↓)">⏭</button>
+          <button id="secPrev" class="icon" title="Secțiunea anterioară (↑)"><i data-ic="skip-back"></i></button>
+          <button id="tlPlay" class="bigplay sm" title="Pornește / pauză (Spațiu)"><i data-ic="play"></i></button>
+          <button id="tlStop" class="icon" title="Stop, la început"><i data-ic="square"></i></button>
+          <button id="secNext" class="icon" title="Secțiunea următoare (↓)"><i data-ic="skip-forward"></i></button>
           <span class="time" id="tlTime">0:00 / 0:00</span>
           <span class="secnow" id="secNow"></span>
         </span>
@@ -1291,8 +1291,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
           <input id="bpm" type="number" min="30" max="300" placeholder="—" title="Tempo (BPM): scrie, rotița sau ↑ ↓"><small>BPM</small>
           <select id="beats" title="Timpi pe măsură"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option><option value="2">2/4</option></select>
         </span>
-        <button id="mVoice" class="voice-btn" title="🎙 Comandă vocală: „refrenul”, „strofa doi”, „următoarea”, „tobele mai încet”, „tempo 72”…">🎙</button>
-        <button id="mTools" class="icon" title="Cue-uri, track-uri, sunet">⋯</button>
+        <button id="mVoice" class="voice-btn" title="🎙 Comandă vocală: „refrenul”, „strofa doi”, „următoarea”, „tobele mai încet”, „tempo 72”…"><i data-ic="mic"></i></button>
+        <button id="mTools" class="icon" title="Cue-uri, track-uri, sunet"><i data-ic="sliders-horizontal"></i></button>
         <small class="hint" id="mOrig" hidden></small>
         <button id="tlStart" hidden></button>
       </div>
@@ -4404,7 +4404,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (mt.playing) markSection(); if (!$('musicView').hidden) meters();
   };
   mt.onEnd = () => { setPlay(false); if (learning) finishLearning(); };
-  const setPlay = on => { on = on || mt.playing || pad.playing; $('tlPlay').textContent = on ? '❚❚' : '▶'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying()); };
+  const setPlay = on => { on = on || mt.playing || pad.playing; $('tlPlay').innerHTML = on ? '<i data-ic="pause"></i>' : '<i data-ic="play"></i>'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying()); };
   // ▶ / ❚❚ is for everything that sounds: the tracks and the pad stop together and start together
   // (the pad alone keeps its own ▶ in the mixer; without tracks, ▶ starts just the pad)
   $('tlPlay').onclick = async () => {
@@ -4555,8 +4555,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function renderMixer() {
     const stems = mt.ch;
     $('mixer').innerHTML =
-      strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${met.playing ? 'on' : ''}" id="metPlay">${met.playing ? '❚❚' : '▶'}</button>`)
-      + strip('pad', 'Pad', pad.vol, `<button class="bigplay sm ${pad.playing ? 'on' : ''}" id="padPlay">${pad.playing ? '❚❚' : '▶'}</button>
+      strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${met.playing ? 'on' : ''}" id="metPlay"><i data-ic="${met.playing ? 'pause' : 'play'}"></i></button>`)
+      + strip('pad', 'Pad', pad.vol, `<button class="bigplay sm ${pad.playing ? 'on' : ''}" id="padPlay"><i data-ic="${pad.playing ? 'pause' : 'play'}"></i></button>
           <select id="padKey" title="Tonul pad-ului"><option value="">Ton auto</option>${PAD_KEYS.map(k => `<option ${k === padKeyManual ? 'selected' : ''}>${k}</option>`).join('')}</select>
           <select id="padSound">${Object.entries(PAD_SOUNDS).map(([k, v]) => `<option value="${k}" ${k === pad.sound ? 'selected' : ''}>${v.name}</option>`).join('')}${padFiles ? `<option value="fisiere" ${pad.sound === 'fisiere' ? 'selected' : ''}>Pad-urile voastre (${padFiles})</option>` : ''}</select>`)
       + stems.map((c, i) => strip(i, c.name || c.file, c.vol,

@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · MD&TRACK în sistemul de design nou (2026.11.30.5)
+- Înainte → Acum (doar aspectul, nimic mutat): lista cântărilor din stânga era din carduri cu chenar → acum o bară
+  laterală ca în macOS (cântarea de pe ecran are un punct roșu); transportul e o capsulă cu butonul ▶ rotund și iconițe
+  Lucide (secțiunea anterioară / stop / următoarea, microfonul, uneltele); ceasul rămâne verde pe negru, ca la un aparat.
+  Mixerul: numele canalului era pe o bandă plină de culoare (galben la MASTER, mov la PAD) → acum o linie subțire sus și
+  un punct colorat lângă nume; M / S rămân galben și verde. Ziua, aranjamentul, transportul și mixerul rămân întunecate,
+  ca o placă de sunet adevărată.
+
 ## 2026-11-30 · Sistemul de design nou (Liquid Glass discret) + Proiectez refăcut (2026.11.30.4)
 - Nou: un singur sistem de design pentru interfața nouă (`public/ds.css`): straturi de grafit noaptea, gri neutru ziua,
   sticlă doar pe ce plutește (bara de sus, meniuri, inspector), aceleași butoane, câmpuri, liste derulante, slidere, file,

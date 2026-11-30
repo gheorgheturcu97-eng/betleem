@@ -242,3 +242,62 @@ html.light .insp .sg button.on{background:#fff}
 .insp .hint{padding:16px;color:var(--mute)} .insp .in .hint{padding:0}
 @media (prefers-reduced-motion:reduce){.insp{transition:none}}
 @media (max-width:700px){.insp{top:auto;left:8px;right:8px;width:auto;height:74vh;transform:translateY(105%)}.insp.show{transform:none}.insp .r{grid-template-columns:88px 1fr}}
+
+/* ================================================================ MD&TRACK în interfața nouă
+   Mixerul rămâne „aparat” (întunecat și ziua, ca o placă de sunet adevărată), dar mai liniștit: culoarea canalului e o linie
+   sus și un punct la nume, nu o bandă plină; lista cântărilor e o bară laterală; transportul e o singură capsulă. */
+html.ui2 #mSide{padding:12px 10px!important}
+html.ui2 #mList{gap:2px!important}
+html.ui2 #mList .it{background:transparent!important;border:0!important;border-radius:var(--r2)!important;padding:8px 10px!important;transition:background-color var(--t1)}
+html.ui2 #mList .it:hover{background:var(--fill)!important}
+html.ui2 #mList .it.on{background:var(--acc-soft)!important}
+html.ui2 #mList .it.live b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--live);margin-left:7px;vertical-align:2px}
+html.ui2 #mList .it .row1 b{font-size:13.5px}
+html.ui2 #mList .it .row1 small{color:var(--faint);font-size:11.5px}
+html.ui2 .struct .sc{height:20px;min-width:22px;border-radius:5px;font-size:10.5px;font-weight:700;background:color-mix(in srgb,var(--sc) 82%,#000)!important;color:#fff!important}
+html.ui2.light .struct .sc{background:color-mix(in srgb,var(--sc) 88%,#fff)!important;color:#111!important}
+html.ui2 .struct .sc.now{outline:2px solid var(--fg)}
+html.ui2 .struct button{background:transparent;color:var(--faint)} html.ui2 .struct button:hover{color:var(--fg);background:var(--fill-2)}
+/* bara de sus a MD&TRACK */
+html.ui2 .mbar{background:var(--l1)!important;border-radius:var(--r4)!important;padding:8px 10px!important}
+html.ui2 .mbar .song small{color:var(--faint)}
+html.ui2 .mbar .song b{font-size:19px;font-weight:700;letter-spacing:-.01em}
+html.ui2 .dawbar .tool{background:var(--fill)!important;border:0!important;border-radius:var(--r3)!important;padding:3px 4px 3px 10px}
+html.ui2 .dawbar .tool .icon{background:transparent;border-radius:var(--r2)} html.ui2 .dawbar .tool .icon:hover{background:var(--fill-2)}
+html.ui2 .mbar .keyt select{background-color:transparent!important;box-shadow:none!important;font-size:18px!important;font-weight:700;color:var(--acc)}
+html.ui2 .tport{background:var(--fill)!important;border:0!important;border-radius:var(--r3)!important;padding:4px 6px!important;gap:4px!important}
+html.ui2 .tport .icon{width:32px;height:32px}
+html.ui2 .tport .bigplay{width:40px;height:40px;border-radius:50%!important;background:var(--fg)!important;color:var(--l0)!important;display:grid;place-items:center;box-shadow:var(--sh-1)}
+html.ui2 .tport .bigplay i{width:18px;height:18px}
+html.ui2 .tport .bigplay.on{background:var(--acc)!important;color:#fff!important}
+html.ui2 .tport .time{background:#0b0c0f!important;border-radius:var(--r2)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.06)}
+html.ui2 .tport .time b{font:650 19px/1.1 ui-monospace,"SF Mono",Menlo,monospace!important;color:#86f2ae!important;letter-spacing:.02em}
+html.ui2 .tempo-pill{background:var(--fill)!important;border:0!important;border-radius:var(--r3)!important}
+html.ui2 .tempo-pill input, html.ui2 .tempo-pill select{background-color:transparent!important;box-shadow:none!important}
+html.ui2 .voice-btn{width:36px;height:36px;border-radius:50%!important;display:grid;place-items:center;padding:0}
+/* aranjamentul (secțiunile pe timp) */
+html.ui2 .arrange{background:var(--l1)!important;border-radius:var(--r4)!important}
+html.ui2 .arow .th{border-right:.5px solid var(--sep)!important}
+/* mixerul */
+html.ui2 .mixer{background:#121316!important;border-radius:var(--r4)!important;gap:4px!important;box-shadow:0 0 0 .5px var(--sep),var(--sh-1)!important}
+html.ui2 .mixer .strip{background:#1c1d21!important;border-radius:var(--r2)!important;border-top:2px solid var(--tc)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.05)!important}
+html.ui2 .mixer .strip .scr, html.ui2 .mixer .strip .nm{background:transparent!important;color:#e9e9ee!important;box-shadow:none!important;border-top:.5px solid rgba(255,255,255,.06);font-weight:700;letter-spacing:.05em;padding:7px 3px}
+html.ui2 .mixer .strip .scr::before, html.ui2 .mixer .strip .nm::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--tc);margin-right:5px;vertical-align:1px}
+html.ui2 .mixer .strip .scr small, html.ui2 .mixer .strip .nm small{color:#8b9099!important}
+html.ui2 .mixer .strip.master{background:#1f2024!important;border-top-color:var(--acc)!important}
+html.ui2 .mixer .strip .bt button{border-radius:5px!important;background:#2a2b30!important;color:#c9cad0}
+html.ui2 .mixer .strip .bt .m.on{background:#ffcc33!important;color:#1a1400!important} html.ui2 .mixer .strip .bt .s.on{background:#32d074!important;color:#04200f!important}
+html.ui2 .mixer .strip .bigplay{width:32px;height:32px;border-radius:50%!important;display:grid;place-items:center;background:#2a2b30!important;color:#fff}
+html.ui2 .mixer .strip .bigplay.on{background:var(--acc)!important}
+html.ui2 .mixer .strip .bigplay i{width:14px;height:14px}
+html.ui2 .mixer .strip select{background-color:#24252a!important;color:#d8d9de;box-shadow:none!important;border-radius:5px!important;padding-right:16px!important;background-size:10px!important;background-position:right 3px center!important}
+html.ui2 .mixer .addtrk, html.ui2 .mixer .strip.add{border-radius:var(--r2)!important}
+/* ziua, aranjamentul, transportul și mixerul rămân întunecate ca un aparat: aici folosesc culorile de noapte */
+html.ui2.light .arrange, html.ui2.light .tport, html.ui2.light .mixer{
+  --fg:#ececf0; --mute:rgba(235,235,245,.64); --faint:rgba(235,235,245,.4); --fill:rgba(255,255,255,.06); --fill-2:rgba(255,255,255,.09); --fill-3:rgba(255,255,255,.13);
+  --sep:rgba(255,255,255,.07); --sep-2:rgba(255,255,255,.12); --l0:#101114; --l1:#17181c; --l2:#1d1e23; --l3:#25272d; color:var(--fg)}
+html.ui2.light .tport{background:#1b1c20!important}
+html.ui2.light .tport .icon{color:var(--mute);background:transparent} html.ui2.light .tport .icon:hover{color:#fff;background:var(--fill-2)}
+html.ui2.light .arrange{background:#17181c!important}
+html.ui2 .dots i:not(.on){background:var(--fill-3)}
+html.ui2 .tempo-pill .met-btn{background:transparent}
