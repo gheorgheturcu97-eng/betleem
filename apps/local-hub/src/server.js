@@ -20,6 +20,7 @@ import { searchLyrics } from './websearch.js';
 import { addChordsToSongs } from './chords.js';
 import * as propres from './propresenter.js';
 import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } from './macros.js';
+import { createProApi } from './ppapi.js';
 import { parseAls } from './ableton.js';
 import { feedbackProposal, runAssistant, askAI } from './ai.js';
 import { defaultPlan, applyPlanOp, serviceWarnings, newToken, focusByMonth } from './plan.js';
@@ -423,7 +424,8 @@ function snapshot() {
     screensOpen: { main: open('main'), stage: open('stage') },
     stageOff: !!db.stageOff,
     stageLayouts: db.stageLayouts || [], stageLayoutOn: db.stageLayoutOn || null,
-    macros: db.macros || [], macroRun: macroState,                  // ⚡ Comenzi: the buttons, and the one running now   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
+    macros: db.macros || [], macroRun: macroState,
+    proApi: { on: !!db.proApi?.on, port: db.proApi?.port || 50001, ok: proApi.ok, error: proApi.error, addrs: db.proApi?.on ? Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address) : [] },   // 🎛 Companion / Stream Deck                  // ⚡ Comenzi: the buttons, and the one running now   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
     stageRoom: stageRoom(),                                         // false = no monitor of its own for the stage: it is not opened by itself
     screenSize: Object.fromEntries([...sessions.values()].filter(s => s.screen && s.size).map(s => [s.screen, s.size])),   // what the screen window really shows
     linesDefault: db.linesDefault || 4,                             // lines per slide for songs without their own choice
@@ -468,6 +470,7 @@ const server = http.createServer(handle);
 const wss = new WebSocketServer({ server, path: '/ws' });
 const sessions = new Map(); // ws -> { role }
 let lastTouch = Date.now();  // ↻ the last time someone pressed something (an update restarts only when nobody works)
+const proApi = { server: null, ok: false, error: '' };   // 🎛 the ProPresenter-compatible door (off until the leader starts it)
 let macroState = null;      // ⚡ { id, name, at } while a command runs (its button glows in Live)
 
 // Slides that change by themselves (announcements before the service): seconds per slide, again from the start if "în buclă".
@@ -779,6 +782,12 @@ function handleMessage(ws, m) {
         if (!need(ws, 'leader')) return;
         const l = db.macros || [], i = l.findIndex(z => z.id === m.id), j = clamp(i + (Number(m.by) || 0), 0, l.length - 1);
         if (i < 0 || i === j) return; l.splice(j, 0, l.splice(i, 1)[0]); save(); break;
+      }
+      case 'proApi': {                               // 🎛 Settings → „Control din rețea”
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate porni controlul din rețea.' });
+        const port = Math.round(Number(m.port) || 50001);
+        if (port < 1024 || port > 65535 || port === PORT) return reply({ type: 'error', error: 'Alege un port între 1024 și 65535, altul decât ' + PORT });
+        db.proApi = { on: !!m.on, port }; save(); proApiApply(); break;
       }
       case 'itemMacro': {                            // ⚡ a command when this moment starts (null = none)
         const it = db.setlist[m.item]; if (!it) break;
@@ -1313,6 +1322,31 @@ function startMacro(mac, from) {
     if (from && from.readyState === 1) from.send(JSON.stringify({ type: 'macroDone', name: mac.name, ok: !bad.length, problems: bad.slice(0, 3) }));
   }).catch(e => { macroState = null; broadcast(); console.log('⚡', mac.name, e.message); });
 }
+
+// 🎛 Companion / Stream Deck: a second small door that speaks ProPresenter's API, only to the church network
+const apiWs = { readyState: 1, send(x) { try { const o = JSON.parse(x); if (o.type === 'error') apiWs.err = o.error; } catch {} } };
+sessions.set(apiWs, { role: 'operator', addr: 'companion' });
+const proApiHandle = createProApi({
+  run: c => { apiWs.err = ''; handleMessage(apiWs, c); return apiWs.err; },
+  state: () => ({ live, setlist: db.setlist, macros: db.macros || [], looks: db.looks || [], props: db.props || [], church: activeChurch()?.name }),
+  slides: i => (i >= 0 ? slidesFor(i) : []),
+});
+function proApiApply() {
+  const want = db.proApi?.on ? db.proApi.port || 50001 : 0;
+  const cur = proApi.server; proApi.server = null; proApi.ok = false; proApi.error = '';
+  const start = () => {
+    if (!want) return broadcast();
+    const srv = http.createServer((req, res) => {
+      if (!isLan(req.socket.remoteAddress)) { res.writeHead(403); return res.end(); }        // never from the internet
+      proApiHandle(req, res).catch(e => { try { res.writeHead(500); res.end(); } catch {} logError('control din rețea', e); });
+    });
+    srv.on('error', e => { proApi.ok = false; proApi.error = e.code === 'EADDRINUSE' ? `Portul ${want} e folosit de alt program (poate chiar ProPresenter). Alege altul.` : e.message; broadcast(); });
+    srv.listen(want, '0.0.0.0', () => { proApi.ok = true; broadcast(); });
+    proApi.server = srv;
+  };
+  if (cur) cur.close(() => start()); else start();
+}
+setTimeout(() => { if (db.proApi?.on) proApiApply(); }, 500).unref?.();
 
 /** A change made in Planning to the program that is on Live shows up in Live too. */
 /** Every song with: times sung in the last `days` days, the last time, the next planned time. */

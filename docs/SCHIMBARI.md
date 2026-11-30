@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 🎛 Companion / Stream Deck și ⌨ 🎹 taste și MIDI pe comenzi (etapa 3 din planul ProPresenter) (2026.11.30.8)
+- Nou, **oprit până îl pornești**: ⚙ Setări → **„Control din rețea”**. Reverb răspunde ca un ProPresenter 7 (API-ul lui
+  „v1”), așa că **Bitfocus Companion** (modulul ProPresenter), Stream Deck și alte aplicații pot: slide-ul următor / anterior,
+  un slide anume, momentul următor din program, golirea unui strat (text, fundal, Props, mesaj) sau a tuturor, comenzile ⚡,
+  Look-urile, Props, mesajul pe scenă, numărătoarea, și citesc textul slide-ului de acum și al celui următor.
+  Doar de pe calculatoarele din rețeaua bisericii (de pe internet e refuzat); fiecare comandă trece prin aceleași reguli ca un
+  buton din Live. Portul se alege (implicit 50001); dacă e ocupat (de exemplu de ProPresenter), Setările spun asta.
+- Nou în ⚡ → ✎ Editează: **„Pornește și cu: o tastă / o notă MIDI”** cu „Învață”: apeși butonul, apoi tasta (F5, Shift+1…)
+  sau clapa / butonul de pe controlerul MIDI. Tastele folosite deja în Live (Spațiu, săgeți, B, L, T, F2, F3, F8…) nu se pot
+  lua. MIDI pornește doar dacă o comandă îl folosește. (`src/ppapi.js`, testat; `proApi` în server.js; control.html)
+
 ## 2026-11-30 · ⚡ Comenzi pe slide, pe moment și la o oră (etapa 2 din planul ProPresenter) (2026.11.30.7)
 - Nou (nimic nu pornește singur până nu alegi tu): **dublu-clic pe un slide → „Comandă”**: o comandă ⚡ care pornește
   singură când slide-ul intră pe ecran (ca Slide Actions din ProPresenter). **Dublu-clic pe un moment → „Comandă”**: pornește

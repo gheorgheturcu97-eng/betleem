@@ -22,9 +22,9 @@ duminică.
 | **Macro-uri** (o listă de acțiuni, culoare, iconiță, la pornire) | ✅ ⚡ Comenzi (bara de sus din Live) | ⏳2 pe slide / moment |
 | **Acțiuni** (26 de tipuri: Look, media, timer, mesaj, prop, golire, scenă, comunicare, macro…) | 🟡 lumina la secțiune | ⏳1 aceleași acțiuni, în macro-uri ⏳2 și pe slide |
 | **Acțiuni pe slide / cue** + avans automat | ✅ comandă ⚡ pe slide și pe moment; avans automat cu buclă | gata |
-| **Comunicări** (MIDI, DMX/Art-Net, TCP, UDP, serial, RossTalk…) | 🟡 MIDI pentru lumini | ⏳3 trimite HTTP / UDP / TCP / OSC din comenzi (mixer, cameră, lumini, alt calculator) |
-| **API de rețea** (Companion, Stream Deck, telefoane) | 🟡 telefonul nostru, modul Predicator | ⏳3 API compatibil ProPresenter: Companion / Stream Deck merg fără setări speciale |
-| **Taste și MIDI** (KeyMapping: tastă / notă MIDI → macro, prop, timer, golire) | 🟡 scurtături fixe | ⏳3 tastă sau notă MIDI pe orice comandă („🎓 Învață”) |
+| **Comunicări** (MIDI, DMX/Art-Net, TCP, UDP, serial, RossTalk…) | ✅ HTTP / UDP / TCP / OSC din comenzi; MIDI pentru lumini | ⏳ DMX/Art-Net |
+| **API de rețea** (Companion, Stream Deck, telefoane) | ✅ API compatibil ProPresenter (Setări → Control din rețea) | gata |
+| **Taste și MIDI** (KeyMapping: tastă / notă MIDI → macro, prop, timer, golire) | ✅ tastă sau notă MIDI pe orice comandă, cu „Învață” | gata |
 | **Scena** (layout-uri cu elemente: slide acum / următor, note, ceas, timere, mesaj, acorduri, grup, număr slide, playlist) | 🟡 o scenă bună, reglabilă | ⏳5 mai multe layout-uri de scenă, cu elemente puse unde vrei, schimbate din comenzi |
 | **Mesaje** (șabloane cu câmpuri: text, timer, ceas) | 🟡 un mesaj liber | ⏳6 mesaje salvate cu câmpuri („Părinții lui {nume}…”, „Începem în {timer}”) |
 | **Timere** (numărătoare, până la o oră, cronometru, ceas) | 🟡 numărătoare + timerul slujbei | ⏳6 mai multe timere cu nume, folosite pe ecran, scenă și în mesaje |

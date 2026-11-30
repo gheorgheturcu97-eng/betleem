@@ -1427,6 +1427,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <button data-s="brand"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5s-6.5 7.2-6.5 11.5a6.5 6.5 0 0 0 13 0C18.5 9.7 12 2.5 12 2.5z"/></svg></i><b>Aspect și funcții</b><span>Culoarea bisericii și ce module folosiți (restul se ascund)</span></button>
     <button data-s="share"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></i><b>Dă aplicația altor biserici</b><span>Linkuri personale pentru liderii din zonă: aplicația de Mac cu toate cântările, de pe acest Mac</span></button>
     <button data-s="reverb"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5a4.5 4.5 0 0 0 6.4.4l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10.5a4.5 4.5 0 0 0-6.4-.4l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg></i><b>Reverb online</b><span id="reverbState">Leagă Planificarea de aici cu programul din linkurile oamenilor</span></button>
+    <button data-s="proapi"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M9 8h.01M12 8h.01M15 8h.01M9 12h6"/></svg></i><b>Control din rețea</b><span id="proApiState">Companion, Stream Deck: Reverb răspunde ca un ProPresenter (oprit)</span></button>
     <button data-s="nopin"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg></i><b>Fără PIN</b><span id="noPinState">Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&amp;TRACK)</span></button>
     <button data-s="sec"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i><b>Acces de acasă și backup</b><span>Voluntarii își văd programarea de acasă; copii zilnice pe NAS</span></button>
   </div>
@@ -2198,14 +2199,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const L = S.macros || [], run = S.macroRun?.id;
     $('bMacro').classList.toggle('run', !!run);
     $('macEditBtn').hidden = hub.role !== 'leader';
-    $('macList').innerHTML = L.map(m => `<button class="mac-b${m.id === run ? ' run' : ''}" data-id="${esc(m.id)}" style="--c:${esc(m.color)}" title="${esc(m.actions.map(macDesc).join(' · ') || 'nimic încă')}"><i></i>${esc(m.name)}${m.startup ? '<small>la pornire</small>' : ''}${m.at ? `<small>⏰ ${esc(m.at)}</small>` : ''}</button>`).join('')
+    $('macList').innerHTML = L.map(m => `<button class="mac-b${m.id === run ? ' run' : ''}" data-id="${esc(m.id)}" style="--c:${esc(m.color)}" title="${esc(m.actions.map(macDesc).join(' · ') || 'nimic încă')}"><i></i>${esc(m.name)}${m.startup ? '<small>la pornire</small>' : ''}${m.at ? `<small>⏰ ${esc(m.at)}</small>` : ''}${m.key ? `<small>${esc(m.key)}</small>` : ''}</button>`).join('')
       || `<p class="hint" style="margin:0">Nicio comandă încă.${hub.role === 'leader' ? ' Apasă „✎ Editează” ca să scrii prima (ex. „Rugăciune”: Look cald + lumini + fundal).' : ' Liderul le scrie din ✎.'}</p>`;
     if ($('macroModal').classList.contains('show')) macEditor(true);
   }
   $('bMacro').onclick = e => { e.stopPropagation(); const r = $('bMacro').getBoundingClientRect();
     macPop.style.left = Math.max(10, Math.min(innerWidth - 340, r.left - 140)) + 'px'; macPop.style.top = (r.bottom + 10) + 'px'; macroRender(); macPop.classList.toggle('show'); };
   addEventListener('click', e => { if (macPop.classList.contains('show') && !macPop.contains(e.target) && !e.target.closest('#bMacro')) macPop.classList.remove('show'); });
-  $('macList').onclick = e => { const b = e.target.closest('.mac-b'); if (!b) return; send({ type: 'runMacro', id: b.dataset.id }); toast('⚡ ' + b.textContent.replace('la pornire', '').replace(/⏰.*/, '').trim()); };
+  $('macList').onclick = e => { const b = e.target.closest('.mac-b'); if (!b) return; send({ type: 'runMacro', id: b.dataset.id }); toast('⚡ ' + (S.macros || []).find(x => x.id === b.dataset.id)?.name); };
   const macOpen = id => { const m = (S.macros || []).find(x => x.id === id) || (S.macros || [])[0]; macEdit = m ? structuredClone(m) : null;
     macPop.classList.remove('show'); $('macroModal').classList.add('show'); macEditor(); };
   $('macEditBtn').onclick = () => macOpen(macEdit?.id);
@@ -2247,6 +2248,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <input id="macName" value="${esc(m.name)}" maxlength="40" style="flex:1;min-width:160px" placeholder="Numele (ex. Rugăciune)">
         <input id="macColor" type="color" value="${esc(m.color)}" title="Culoarea butonului" style="width:42px;padding:2px">
         <label class="check" title="Rulează singură când pornește Reverb (ex. Look-ul și fundalul de pre-slujbă)"><input type="checkbox" id="macStart"${m.startup ? ' checked' : ''}> la pornire</label></div>
+      <div class="row mac-keys" style="gap:8px;flex-wrap:wrap;margin:-2px 0 8px"><small class="hint">Pornește și cu</small>
+        <button type="button" class="mini${macLearn === 'key' ? ' on' : ''}" id="macKey" title="Apasă, apoi apasă tasta (F1–F12, o literă, Shift+1…)"><i data-ic="keyboard"></i> ${macLearn === 'key' ? 'Apasă tasta…' : m.key ? esc(m.key) : 'o tastă'}</button>
+        <button type="button" class="mini${macLearn === 'midi' ? ' on' : ''}" id="macMidi" title="Apasă, apoi apasă clapa sau butonul de pe controlerul MIDI"><i data-ic="piano"></i> ${macLearn === 'midi' ? 'Apasă clapa MIDI…' : m.midi ? `${m.midi.type === 'note' ? 'nota' : 'CC'} ${m.midi.n} · canal ${m.midi.ch}` : 'o notă MIDI'}</button>
+        ${m.key || m.midi ? '<button type="button" class="mini" id="macKeyX" title="Fără tastă și fără MIDI">✕</button>' : ''}</div>
       <div class="row mac-when" style="gap:8px;flex-wrap:wrap;margin:-2px 0 10px"><label class="check" title="Ca Calendarul din ProPresenter: comanda pornește singură la ora aleasă"><input type="checkbox" id="macAtOn"${m.at ? ' checked' : ''}> ⏰ Singură, la ora</label>
         <input id="macAt" type="time" value="${esc(m.at || '09:55')}" style="width:auto"${m.at ? '' : ' disabled'}>
         <span class="mac-days" ${m.at ? '' : 'hidden'}>${[[1, 'L'], [2, 'Ma'], [3, 'Mi'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']].map(([d, t]) => `<button type="button" class="mini${(m.days || []).includes(d) ? ' on' : ''}" data-day="${d}">${t}</button>`).join('')}<small class="hint">${(m.days || []).length ? '' : 'în fiecare zi'}</small></span></div>
@@ -2282,6 +2287,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   });
   $('macBody').addEventListener('click', async e => {
     const m = macEdit; if (!m) return; const row = e.target.closest('.mac-act'), i = row ? +row.dataset.i : -1;
+    if (e.target.closest('#macKey')) { macLearn = macLearn === 'key' ? '' : 'key'; macEditor(); return; }
+    if (e.target.closest('#macMidi')) { macLearn = macLearn === 'midi' ? '' : 'midi'; if (macLearn) midiOn(); macEditor(); return; }
+    if (e.target.closest('#macKeyX')) { delete m.key; delete m.midi; macLearn = ''; macEditor(); return; }
     if (e.target.closest('[data-day]')) { const d = +e.target.closest('[data-day]').dataset.day; m.days ||= []; m.days = m.days.includes(d) ? m.days.filter(x => x !== d) : [...m.days, d]; macEditor(); return; }
     if (e.target.closest('[data-del]')) { m.actions.splice(i, 1); macEditor(); }
     else if (e.target.closest('[data-mv]')) { const j = i + +e.target.closest('[data-mv]').dataset.mv; if (j >= 0 && j < m.actions.length) { m.actions.splice(j, 0, m.actions.splice(i, 1)[0]); macEditor(); } }
@@ -2296,6 +2304,40 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       send({ type: 'deleteMacro', id: m.id }); macEdit = null; setTimeout(() => { macEdit = (S.macros || [])[0] ? structuredClone(S.macros[0]) : null; macEditor(); }, 200);
     }
   });
+
+  // ---- ⌨ 🎹 a key or a MIDI note on any command (ProPresenter's KeyMapping), with „Învață”
+  let macLearn = '';
+  const RESERVED = new Set(['Space', 'Tab', 'B', 'L', 'T', 'F2', 'F3', 'F8', 'Home', 'End', 'PageUp', 'PageDown']);
+  const keyName = e => { const k = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    if (['Control', 'Alt', 'Shift', 'Meta'].includes(k)) return '';
+    return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey && k.length > 1 ? 'Shift+' : e.shiftKey && /[A-Z0-9]/.test(k) ? 'Shift+' : '') + (e.metaKey ? 'Meta+' : '') + k; };
+  addEventListener('keydown', e => {
+    if (macLearn === 'key' && $('macroModal').classList.contains('show')) {
+      const k = keyName(e); if (!k) return; e.preventDefault(); e.stopImmediatePropagation();
+      if (e.key === 'Escape') { macLearn = ''; return macEditor(); }
+      if (RESERVED.has(k)) return toast(`Tasta ${k} e deja folosită în Live. Alege alta (F1, F4, F5… sau o literă cu Shift).`);
+      const other = (S.macros || []).find(x => x.key === k && x.id !== macEdit.id); if (other) toast(`${k} era la „${other.name}”; acum e aici.`);
+      macEdit.key = k; macLearn = ''; return macEditor();
+    }
+    if (typingIn(document.activeElement) || document.querySelector('.modal.show')) return;
+    const k = keyName(e), mac = k && (S?.macros || []).find(x => x.key === k);
+    if (mac) { e.preventDefault(); e.stopImmediatePropagation(); send({ type: 'runMacro', id: mac.id }); toast('⚡ ' + mac.name); }
+  }, true);
+  let midiAccess = null;
+  async function midiOn() {
+    if (midiAccess || !navigator.requestMIDIAccess) { if (!navigator.requestMIDIAccess) toast('MIDI nu merge în acest browser'); return; }
+    try { midiAccess = await navigator.requestMIDIAccess(); } catch { return toast('Nu am primit voie la MIDI'); }
+    const hook = () => { for (const inp of midiAccess.inputs.values()) inp.onmidimessage = onMidi; };
+    hook(); midiAccess.onstatechange = hook;
+  }
+  function onMidi(ev) {
+    const [st, n, v] = ev.data, type = (st & 0xf0) === 0x90 && v > 0 ? 'note' : (st & 0xf0) === 0xb0 && v > 0 ? 'cc' : ''; if (!type) return;
+    const ch = (st & 0x0f) + 1;
+    if (macLearn === 'midi' && macEdit) { macEdit.midi = { type, ch, n }; macLearn = ''; return macEditor(); }
+    const mac = (S?.macros || []).find(x => x.midi && x.midi.type === type && x.midi.ch === ch && x.midi.n === n);
+    if (mac) { send({ type: 'runMacro', id: mac.id }); toast('⚡ ' + mac.name); }
+  }
+  setTimeout(() => { if ((S?.macros || []).some(x => x.midi)) midiOn(); }, 2500);   // MIDI only when a command needs it
 
   // ---- „Acum pe ecrane”: everything that is on the screens now, each with its own ✕ (clearing one layer, not all)
   function nowBar() {
@@ -3009,6 +3051,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try { qLookFill(); } catch {}
     if (!S) return;
     churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { insp?.refresh(); } catch {}
+    { const pa = S.proApi || {}; $('proApiState').textContent = pa.on ? (pa.ok ? `Pornit: ${(pa.addrs || [])[0] || 'acest calculator'}, portul ${pa.port} (Companion → ProPresenter)` : (pa.error || 'Pornește…')) : 'Companion, Stream Deck: Reverb răspunde ca un ProPresenter (oprit)'; }
     $('noPinState').textContent = S.noPin ? 'Pornit: telefoanele de pe Wi-Fi-ul bisericii intră fără PIN. Apasă ca să ceri iar PIN.' : 'Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&TRACK)';
     if (document.activeElement !== $('svcTitle')) $('svcTitle').value = S.service.title || '';
     if (S.service.startsAt && document.activeElement !== $('svcStart')) {
@@ -3407,6 +3450,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (x === 'phones') $('bPhones').click(); else if (x === 'audio') { showView('music'); $('audioOut').click(); }
     else if (x === 'lite') setLite(!document.documentElement.classList.contains('lite'));
     else if (x === 'reverb') openReverb();
+    else if (x === 'proapi') (async () => {
+      const ips = await fetch('/api/this').then(r => r.json()).then(j => (j.urls || []).map(u => u.replace(/^https?:\/\//, '').replace(/:\d+$/, ''))).catch(() => S?.proApi?.addrs || []);
+      const r = await ask(`🎛 Control din rețea\n\nBitfocus Companion, Stream Deck și alte aplicații pentru ProPresenter pot schimba slide-urile, golesc ecranele, pornesc comenzile ⚡, Look-urile și Props. Doar de pe calculatoarele din rețeaua bisericii, niciodată de pe internet.\n\nÎn Companion: adaugă „ProPresenter”, adresa ${ips[0] || 'acestui calculator'}, portul de mai jos.`,
+        [{ label: 'Pornit', type: 'checkbox', value: !!S?.proApi?.on }, { label: 'Portul', value: String(S?.proApi?.port || 50001) }], 'Salvează');
+      if (r) send({ type: 'proApi', on: r[0] === true, port: +r[1] || 50001 });
+    })();
     else if (x === 'nopin') { const on = !S?.noPin;
       (async () => {
         if (on && !(await ask('🔓 Scot PIN-urile? Oricine e pe Wi-Fi-ul bisericii va putea schimba ecranele și track-urile și va vedea Planificarea (cu telefoanele voluntarilor). De pe internet tot nu se poate intra. Le pui la loc tot de aici.', [], 'Scoate PIN-urile'))) return;

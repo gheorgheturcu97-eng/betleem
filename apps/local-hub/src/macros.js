@@ -50,6 +50,9 @@ export function cleanMacro(m) {
     color: /^#[0-9a-f]{6}$/i.test(m?.color || '') ? m.color : '#5e5ce6',
     actions: (Array.isArray(m?.actions) ? m.actions : []).slice(0, 40).map(cleanAction).filter(Boolean),
     ...(m?.startup ? { startup: true } : {}),
+    // ⌨ a key and 🎹 a MIDI note / CC that run it (ProPresenter's KeyMapping)
+    ...(/^((Ctrl|Alt|Shift|Meta)\+){0,3}([A-Z0-9]|F([1-9]|1[0-9]|2[0-4])|Space|Tab|Insert|Home|End|PageUp|PageDown|[\[\]\\;',./`=-])$/.test(m?.key || '') ? { key: m.key } : {}),
+    ...(m?.midi && ['note', 'cc'].includes(m.midi.type) ? { midi: { type: m.midi.type, ch: num(m.midi.ch, 1, 16, 1), n: Math.round(num(m.midi.n, 0, 127, 0)) } } : {}),
     // ⏰ runs by itself at a time of day (ProPresenter's Calendar): "09:55", on these days (0 = Sunday; none = every day)
     ...(/^([01]?\d|2[0-3]):[0-5]\d$/.test(m?.at || '') ? { at: m.at.padStart(5, '0'),
       days: [...new Set((Array.isArray(m.days) ? m.days : []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort() } : {}),
