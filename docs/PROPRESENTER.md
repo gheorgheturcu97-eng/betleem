@@ -59,4 +59,50 @@ duminică.
 8. **Import complet din ProPresenter.** Dintr-o singură mișcare: prezentări, playlist-uri, props, Looks, mesaje,
    timere, macro-uri, scene, taste. O biserică trece de pe ProPresenter fără să refacă nimic.
 
+## Tot restul din ProPresenter (catalogul complet, 2026-11-30) și cum îl facem mai simplu
+
+| ProPresenter | Varianta noastră, mai simplă | Etapa |
+|---|---|---|
+| Stage Layouts + editor | ✅ 🧩 Aranjarea scenei (15 elemente, modele, aliniere) | gata |
+| Show Controls (bară laterală: Props, Mesaje, Scenă, Audio, Timere) | o singură bară „Acum pe ecrane” în Live, cu ce e pornit și un ✕ pe fiecare | 1 |
+| Clear Groups (F1…F6) | butoane mari pe straturi + grupuri proprii cu iconiță | 1 |
+| Macros + Slide Actions + Cues | ⚡ Comenzi, puse pe un buton, pe un slide sau pe un moment | 1–2 |
+| Auto-advance, bucle, Timeline (slide-uri pe timp, sincron cu audio) | avans automat + „🎵 sincron cu track-ul” din MD&TRACK (avem deja secțiunile) | 2 |
+| Calendar (acțiuni programate la o oră) | „La ora 9:55 pornește numărătoarea și Look-ul Pre-slujbă” | 2 |
+| Communications (MIDI, DMX/Art-Net, TCP, UDP, serial, RossTalk) | HTTP / UDP / TCP / OSC / MIDI din comenzi, cu „Testează” | 3 |
+| API + Remote + Stage App | API compatibil ProPresenter (Companion, Stream Deck), telefonul nostru | 3 |
+| KeyMapping (tastă / notă MIDI pe orice) | „🎓 Învață”: apeși comanda, apeși tasta sau nota | 3 |
+| Multiscreen, Audience Looks, Alt-Theme (alt aspect pentru stream) | Ecrane cu Look propriu; „aspect pentru stream” pe aceeași cântare | 4 |
+| Announcements layer (a doua prezentare pe hol / stream) | ecranul de hol cu anunțurile (avem deja folderul 📣) în buclă | 4 |
+| Video inputs, NDI / SDI, Alpha key, Record output | cameră ca fundal; pagina pentru OBS cu fundal transparent; înregistrare din OBS | 4 |
+| Masks, Edge blend, Test patterns | mască simplă; model de test pentru reglat proiectorul | 4 |
+| Messages cu câmpuri, Timers (countdown / la oră / elapsed), Clock | mesaje salvate cu câmpuri, timere cu nume, folosite în scenă și comenzi | 6 |
+| Editor: snapping, guides, pen tool, shapes, gradients, fill with media / text, text scaling, ALL CAPS, liste, linie în spatele textului, builds | ghiduri și aliniere (gata la scenă), forme, gradient, umbră, intrări animate, „încape singur” (avem) | 7 |
+| Themes / templates, Reflow editor | teme de slide pe toată cântarea; editorul de text al cântării (avem) | 7 |
+| Media Inspector (efecte, crop, audio mapping), Media bin, Audio bin, Playlists audio | fundaluri cu efecte simple (blur, întunecare), crop; listă audio pentru pre-slujbă | 4 / 7 |
+| Bible (traduceri multiple, pasaje lungi) | ✅ două traduceri; ⏳ pasaje peste capitole | 7 |
+| Planning Center Live, CCLI | ✅ PCO; ⏳ raport CCLI automat din istoric | 8 |
+| ProContent (bibliotecă de media) | fundaluri incluse (avem); căutare în Pexels / Unsplash gratuite | 8 |
+| Network Link (mai multe calculatoare sincron) | ✅ „Mai multe calculatoare” | gata |
+
+## Cum convertește ProPresenter PowerPoint-ul și ce luăm de acolo
+
+Din fișierele lui (`pptparams.proto`, `analyticsPowerPoint.proto`, acțiunea „External Presentation”):
+- **4 moduri de import:** *poze* (fiecare slide o imagine), *doar textul*, *text + poze*, și *Open XML* (citește
+  PowerPoint-ul direct și face elemente editabile: casete de text cu poziția lor, forme, imagini).
+- **„Ignoră fundalurile”**: aduce doar textul, peste fundalul bisericii.
+- **Rezoluția țintă** (lățime × înălțime) aleasă la import.
+- **External Presentation**: ProPresenter pornește prezentarea direct în PowerPoint / Keynote, cu animațiile lor.
+
+Ce facem noi, mai bine:
+1. **Alegerea modului făcută singură**, cu un rând de explicație: poze exacte (implicit, ca acum), *„Text editabil”*
+   (citim PPTX-ul cu `showcheck.js` și facem straturi de text editabile în poziția lor; corectezi o greșeală fără
+   PowerPoint) și *„Doar textul, peste fundalul nostru”* (ignoră fundalurile).
+2. **Rezoluția după proiector**, nu fixă: convertim la mărimea ecranului din sală (1080p / 4K).
+3. **Notițele din PowerPoint** ajung la Predicator (telefon) și în elementul „Notițele” de pe scenă.
+4. **Raportul de import** (avem 🔎) spune ce s-a pierdut: fonturi, animații, video, tranziții, cu „Repară”.
+5. **Puntea PowerPoint / Keynote** (cerută pe 29 nov): prezentarea rulează în PowerPoint, Reverb o preia pe ecrane,
+   cu ⟵ ⟶ din Proiectez. Opțiune separată, oprită de la sine.
+6. **Canva**: export direct ca poze sau video prin contul conectat (avem `canva.js`).
+
 Fiecare etapă: cod pe ce există (regula de aur), teste, captură de ecran, „Înainte / Acum”, publicare.
