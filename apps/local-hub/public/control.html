@@ -1695,6 +1695,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'chords') chordsProgress(e);
     if (e.type === 'md') mdRemote(e);
     if (e.type === 'macroDone' && !e.ok) toast('⚡ ' + e.name + ': ' + e.problems.join(' · '));
+    if (e.type === 'restarting') toast('↻ Reverb ' + e.version + ' pornește acum. Revin în câteva secunde.');
     if (e.type === 'actionTested') toast((e.ok ? '✓ ' : '⚠ ') + e.result);
     if (e.type === 'displays') { monitors(); if (e.note) toast('🖥 ' + e.note); else if (e.added) toast('🖥 A apărut „' + e.added + '”. Îl alegi la Sală sau Scenă din listă.'); else if (e.removed) toast('🖥 S-a deconectat „' + e.removed + '”.'); }
     if (e.type === 'libraryTidied') { songCache.clear(); search(); render(); toast(`✨ Gata: ${e.caps} din ${e.songs} cântări au acum literă mare la fiecare rând; toate au ${e.lines} rânduri pe slide.${e.chords ? ' Acordurile se caută acum (♪, sus în Bibliotecă).' : ''}`); if (e.chords) $('chordsBox').hidden = false; }
@@ -2002,9 +2003,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // a new version is unpacked and waits: it is used from the next start
   function showUpdate(u) {
     const b = $('updPill'); b.hidden = false; b.textContent = '↻ Versiune nouă';
-    b.title = `Reverb ${u.ready} e pregătit${u.from ? ' (de la ' + u.from + ')' : ''}. Închide și deschide Reverb când nu e serviciu.`;
+    b.title = `Reverb ${u.ready} e pregătit${u.from ? ' (de la ' + u.from + ')' : ''}. Apasă ca să repornești acum (câteva secunde). Altfel pornește singur când nu lucrează nimeni.`;
   }
-  $('updPill').onclick = () => toast($('updPill').title);
+  $('updPill').onclick = async () => {
+    if (!(await ask($('updPill').title.replace('Apasă ca să repornești acum (câteva secunde). ', '') + '\n\nRepornești acum? Ecranele se închid câteva secunde.', [], '↻ Repornește'))) return;
+    try { await api('/api/update/restart', { method: 'POST', body: '{}' }); toast('↻ Repornesc…'); } catch (e) { toast(e.message); }
+  };
   fetch('/api/update').then(r => r.json()).then(u => { if (u.ready) showUpdate(u); }).catch(() => {});
 
   // ---- 🖥 several computers

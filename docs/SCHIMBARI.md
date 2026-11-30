@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · ↻ Actualizările ajung singure pe toate calculatoarele și telefoanele (2026.11.30.2)
+- Înainte: un calculator descărca versiunea nouă, dar o folosea abia după ce cineva închidea și deschidea Reverb
+  (unele stăteau zile întregi pe versiunea veche). Acum: Reverb repornește singur, în câteva secunde, doar când nu are
+  nevoie nimeni de el: nimic pe ecrane, track-urile oprite și nimeni n-a apăsat nimic de 10 minute; sau noaptea (1–5)
+  după 30 de minute de liniște. Niciodată în timpul unui serviciu. Pastila „↻ Versiune nouă” pornește acum repornirea
+  la un clic (cu întrebare). Merge pe Mac, Windows și Linux; calculatoarele fără internet o iau de la cele din rețea.
+  (`quietForUpdate`, `restartForUpdate`, `/api/update/restart` în server.js)
+- Înainte: pe telefon, Reverb online lăsat deschis zile întregi rămânea la pagina veche. Acum: când revii în aplicație
+  și pagina de pe internet s-a schimbat, se reîncarcă singură (niciodată cât scrii sau editezi ceva).
+
 ## 2026-11-30 · versiunea 2026.11.30.1 publicată (tot ce era „nepublicat” mai jos, de la 29 nov)
 
 ## 2026-11-30 · ⚡ Comenzi și „Acum pe ecrane” (ca Macros și Clear Groups din ProPresenter) (hub, publicat în 2026.11.30.1)

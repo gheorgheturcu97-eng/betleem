@@ -843,6 +843,16 @@ test('⚡ Comenzi: only the leader writes them, the operator presses them, and t
   a.ws.close();
 });
 
+test('↻ an update restarts Reverb only when nobody needs it', async () => {
+  const { quietForUpdate } = await import('../src/server.js');
+  const day = new Date(2026, 11, 6, 11, 0).getTime(), night = new Date(2026, 11, 6, 3, 0).getTime(), min = 60000;
+  assert.equal(quietForUpdate({ now: day, touch: day - 15 * min, onScreen: false, playing: false }), true, 'empty screens, nobody working');
+  assert.equal(quietForUpdate({ now: day, touch: day - 45 * min, onScreen: true, playing: false }), false, 'the sermon slide stays on for a long time');
+  assert.equal(quietForUpdate({ now: day, touch: day - 2 * min, onScreen: false, playing: false }), false, 'someone just pressed something');
+  assert.equal(quietForUpdate({ now: day, touch: day - 60 * min, onScreen: false, playing: true }), false, 'tracks playing');
+  assert.equal(quietForUpdate({ now: night, touch: night - 40 * min, onScreen: true, playing: false }), true, 'a slide forgotten on screen at night');
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

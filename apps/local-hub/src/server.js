@@ -467,6 +467,7 @@ function snapshot() {
 const server = http.createServer(handle);
 const wss = new WebSocketServer({ server, path: '/ws' });
 const sessions = new Map(); // ws -> { role }
+let lastTouch = Date.now();  // ↻ the last time someone pressed something (an update restarts only when nobody works)
 let macroState = null;      // ⚡ { id, name, at } while a command runs (its button glows in Live)
 
 // Slides that change by themselves (announcements before the service): seconds per slide, again from the start if "în buclă".
@@ -600,6 +601,7 @@ function handleMessage(ws, m) {
       broadcast(); return;
     }
     if (!need(ws, 'operator')) return reply({ type: 'error', error: 'Nu ai drept de control. Introdu PIN-ul.' });
+    if (ws !== macroWs) lastTouch = Date.now();          // ↻ an update waits while someone works at the controls
     // 🎛 MD&TRACK from the phone: the phone sends a command, the computer with the tracks does it and tells where it is.
     // Only passed along (nothing saved, no full state sent), so it stays light even every second.
     if (m.type === 'md' || m.type === 'mdState') {
@@ -2301,6 +2303,12 @@ async function handle(req, res) {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       await updater.fromGithub(); return json(res, 200, updater.state);
     }
+    if (p === '/api/update/restart' && req.method === 'POST') {   // „↻ Repornește acum” on the pill
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      if (!UPDATES || !updater.state.ready) return json(res, 409, { error: 'Nu e nicio versiune nouă de pornit' });
+      if (mdPlaying()) return json(res, 409, { error: 'Oprește întâi track-urile' });
+      return json(res, 200, { ok: await restartForUpdate() });
+    }
     if (p === '/api/update/manifest' && req.method === 'GET') { const pk = updater.packageForPeers(); return pk ? json(res, 200, pk.manifest) : json(res, 404, { error: 'nu am' }); }
     if (p === '/api/update/package' && req.method === 'GET') {  // signed: the other computer checks it before using it
       const pk = updater.packageForPeers(); if (!pk || !fs.existsSync(pk.file)) return json(res, 404, { error: 'nu am' });
@@ -2953,6 +2961,24 @@ const UPDATE_REPO = (() => { try { return JSON.parse(fs.readFileSync(path.join(D
 const updater = createUpdater({ root: ROOT, dataDir: DATA_DIR, version: VERSION, repo: UPDATE_REPO, log: logError,
   onState: st => { const msg = JSON.stringify({ type: 'update', ...st }); for (const ws of wss.clients) if (ws.readyState === 1 && sessions.get(ws)?.role !== 'viewer') ws.send(msg); } });
 const UPDATES = !!process.versions.electron && process.env.UPDATES !== '0';
+// ↻ A downloaded update is used from the next start. So that every computer really gets it (not only after someone
+// closes the app), Reverb restarts by itself, but only when nobody needs it: nothing on the screens, no tracks playing,
+// nobody pressed anything for 10 minutes; or at night (1–5) after 30 quiet minutes. Never during a service.
+export function quietForUpdate({ now = Date.now(), touch = lastTouch, onScreen = live.item >= 0 && !live.blank, playing = mdPlaying() } = {}) {
+  if (playing) return false;
+  const idle = now - touch, h = new Date(now).getHours();
+  return (!onScreen && idle > 10 * 60000) || (h >= 1 && h < 5 && idle > 30 * 60000);
+}
+function mdPlaying() { try { const md = lastMd && JSON.parse(lastMd).md; return !!(md && (md.playing || md.click)); } catch { return false; } }
+async function restartForUpdate() {
+  clearTimeout(saveTimer);
+  try { const tmp = DB_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 2)); fs.renameSync(tmp, DB_FILE); } catch (e) { logError('salvare înainte de repornire', e); return false; }
+  const msg = JSON.stringify({ type: 'restarting', version: updater.state.ready });
+  for (const c of wss.clients) if (c.readyState === 1) c.send(msg);
+  setTimeout(async () => { try { const { app } = await import('electron'); app.relaunch(); app.exit(0); } catch (e) { logError('repornire', e); } }, 800);
+  return true;
+}
+if (UPDATES) setInterval(() => { if (updater.state.ready && quietForUpdate()) restartForUpdate(); }, 60000).unref();
 if (UPDATES) { setTimeout(() => updater.fromGithub(), 30000).unref(); setInterval(() => updater.fromGithub(), 30 * 60 * 1000).unref(); }
 
 function peerList() {
