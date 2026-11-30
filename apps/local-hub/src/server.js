@@ -175,6 +175,13 @@ if (!Array.isArray(db.looks)) {
     { id: 'predica', name: '📖 Predică', main: { ...m, align: 'left', valign: 'bottom', size: 4.4, upper: false, dim: 55, tr: 'fade', trDur: 400 } },
   ];
 }
+function cleanScreen(x = {}) {
+  const kind = ['hall', 'lobby', 'stream'].includes(x.kind) ? x.kind : 'hall', b = (v, d) => (typeof v === 'boolean' ? v : d), sh = x.show || {};
+  return { id: String(x.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name || 'Ecran').trim().slice(0, 40) || 'Ecran', kind,
+    look: String(x.look || '').slice(0, 40),
+    show: { text: b(sh.text, true), background: b(sh.background, kind !== 'stream'), props: b(sh.props, true), message: b(sh.message, kind !== 'lobby'), countdown: b(sh.countdown, true), logo: b(sh.logo, true) },
+    transparent: b(x.transparent, kind === 'stream'), camera: String(x.camera || '').slice(0, 200), lobbySec: Math.min(60, Math.max(3, Math.round(Number(x.lobbySec) || 8))) };
+}
 function cleanLook(x, old = {}) {
   const l = { id: String(x.id || old.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name ?? old.name ?? 'Look').trim().slice(0, 40) || 'Look' };
   const main = 'main' in x ? x.main : old.main, stage = 'stage' in x ? x.stage : old.stage;
@@ -424,6 +431,7 @@ function snapshot() {
     screensOpen: { main: open('main'), stage: open('stage') },
     stageOff: !!db.stageOff,
     stageLayouts: db.stageLayouts || [], stageLayoutOn: db.stageLayoutOn || null,
+    screens: db.screens || [],                                     // 🖥 more screens: hol, stream (OBS), another room
     macros: db.macros || [], macroRun: macroState,
     proApi: { on: !!db.proApi?.on, port: db.proApi?.port || 50001, ok: proApi.ok, error: proApi.error, addrs: db.proApi?.on ? Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address) : [] },   // 🎛 Companion / Stream Deck                  // ⚡ Comenzi: the buttons, and the one running now   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
     stageRoom: stageRoom(),                                         // false = no monitor of its own for the stage: it is not opened by itself
@@ -560,7 +568,7 @@ const UNDO_NAMES = { itemMacro: 'comanda momentului', slideMacro: 'comanda slide
 function handleMessage(ws, m) {
     const reply = o => ws.send(JSON.stringify(o));
     // 🖥 the projector / stage windows say they are open; a double-click on a preview in Live closes them
-    if (m.type === 'screenHere') { const s = sessions.get(ws); if (s) { s.screen = m.kind === 'stage' ? 'stage' : 'main';
+    if (m.type === 'screenHere') { const s = sessions.get(ws); if (s) { s.screen = m.kind === 'stage' ? 'stage' : m.kind === 'main' ? 'main' : 'extra';
       const n = v => Math.round(Math.max(0, Math.min(20000, Number(v) || 0)));
       if (m.w) s.size = { w: n(m.w), h: n(m.h), sw: n(m.sw), sh: n(m.sh) };      // 🖥 the window vs its monitor: a half-covered projector shows here
       broadcast(); } return; }
@@ -789,6 +797,13 @@ function handleMessage(ws, m) {
         if (port < 1024 || port > 65535 || port === PORT) return reply({ type: 'error', error: 'Alege un port între 1024 și 65535, altul decât ' + PORT });
         db.proApi = { on: !!m.on, port }; save(); proApiApply(); break;
       }
+      case 'saveScreen': {                           // 🖥 a screen of its own: hall 2, lobby with announcements, stream for OBS
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate adăuga ecrane.' });
+        const x = cleanScreen(m.screen); db.screens ||= [];
+        const i = db.screens.findIndex(z => z.id === x.id); if (i >= 0) db.screens[i] = x; else if (db.screens.length < 12) db.screens.push(x);
+        save(); break;
+      }
+      case 'deleteScreen': if (!need(ws, 'leader')) return; db.screens = (db.screens || []).filter(z => z.id !== m.id); save(); break;
       case 'itemMacro': {                            // ⚡ a command when this moment starts (null = none)
         const it = db.setlist[m.item]; if (!it) break;
         if (m.id && (db.macros || []).some(z => z.id === m.id)) it.macro = String(m.id); else delete it.macro;
@@ -2702,6 +2717,7 @@ async function handle(req, res) {
       return json(res, 200, await ensureFonts(Array.isArray(m.families) ? m.families : []));
     }
     if (p === '/' ) return redirect(res, '/live.html');
+    if (p === '/ecran.html') return file(res, PUBLIC, 'main.html', req);      // 🖥 another screen (hol, stream): the hall page with ?s=<id>
     return file(res, PUBLIC, p.slice(1), req);
   } catch (e) {
     if (!(e instanceof SyntaxError)) logError('cerere ' + p, e);

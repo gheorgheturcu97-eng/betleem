@@ -38,10 +38,18 @@
          text-shadow:0 .4vh 2vh rgba(0,0,0,.7);font-family:Inter,"Helvetica Neue",Arial,sans-serif}
   #count small{font-size:4vh;font-weight:500;letter-spacing:.02em;opacity:.9}
   #count b{font-size:20vh;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+  /* 🖥 alte ecrane (ecran.html?s=…): hol cu anunțuri, stream pentru OBS (fundal transparent), altă sală */
+  #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+  html.alpha,html.alpha body{background:transparent!important}
+  html.alpha #bg,html.alpha #shade,html.alpha #black,html.alpha #pic{display:none!important}
+  html.no-bg #bg,html.no-bg #shade{display:none} html.no-props #props{display:none} html.no-msg #msg{display:none!important}
+  html.no-count #count{display:none!important} html.no-logo #logo{display:none!important} html.no-text #text{display:none}
+  html.lobby #lyUnder,html.lobby #lyOver{display:none}
+  .welcome b{display:block;font-size:1.6em;letter-spacing:-.01em} .welcome small{display:block;font-size:.5em;font-weight:500;opacity:.8;margin-top:.6em}
 </style>
 </head>
 <body>
-<div id="bg"></div><div id="shade"></div>
+<div id="bg"></div><div id="shade"></div><video id="cam" muted playsinline autoplay></video>
 <div id="lyUnder" class="ly-box"></div>
 <div id="text" class="txt"></div>
 <div id="pic"></div>
@@ -56,6 +64,36 @@
   import { stripChords } from '/core/song.js';
   import { renderLayers } from '/layers.js';
   const $ = id => document.getElementById(id);
+  // 🖥 this page can also be another screen of the church: ecran.html?s=<id> (hol, stream, altă sală); ?obs = transparent
+  const Q = new URLSearchParams(location.search), SID = Q.get('s') || '', OBS = Q.has('obs');
+  let SCR = null, camOn = '', lobbyT = null, lobbyK = 0, lobbyKey = '';
+  function screenSetup(s) {
+    SCR = SID ? (s.screens || []).find(x => x.id === SID) || null : null;
+    const h = document.documentElement, sh = SCR?.show || {};
+    h.classList.toggle('alpha', OBS || !!SCR?.transparent);
+    for (const [k, c] of [['background', 'no-bg'], ['props', 'no-props'], ['message', 'no-msg'], ['countdown', 'no-count'], ['logo', 'no-logo'], ['text', 'no-text']]) h.classList.toggle(c, !!SCR && sh[k] === false);
+    h.classList.toggle('lobby', SCR?.kind === 'lobby');
+    if (SCR) document.title = 'Reverb – ' + SCR.name;
+    const cam = SCR?.camera || '';                     // 📷 the camera behind the words (or alone)
+    if (cam !== camOn) { camOn = cam; const v = $('cam');
+      v.srcObject?.getTracks().forEach(t => t.stop()); v.srcObject = null; v.style.display = 'none';
+      if (cam) navigator.mediaDevices?.getUserMedia({ video: cam === 'default' ? { width: 1920, height: 1080 } : { deviceId: { exact: cam }, width: 1920, height: 1080 }, audio: false })
+        .then(st => { if (camOn !== cam) return st.getTracks().forEach(t => t.stop()); v.srcObject = st; v.style.display = 'block'; }).catch(() => {});
+    }
+  }
+  // 📣 the lobby: the announcements of the program (their pictures) one after another, by themselves
+  function lobby(s) {
+    const list = s.setlist.filter(it => it.kind === 'announcement' && it.slides?.length).flatMap(it => it.slides);
+    const key = list.join('|') + SCR.lobbySec;
+    if (key !== lobbyKey) { lobbyKey = key; clearInterval(lobbyT); lobbyK = 0;
+      if (list.length) { const show = () => { showPic(list[lobbyK % list.length], { type: 'fade', dur: 800 }, true); lobbyK++; }; show(); if (list.length > 1) lobbyT = setInterval(show, SCR.lobbySec * 1000); }
+      else showPic('');
+    }
+    $('pic').style.display = list.length ? 'block' : 'none';
+    const html = list.length ? '' : `<div class="welcome"><b>Bine ați venit</b><small>${esc(s.church?.name || '')}</small></div>`;
+    $('text').classList.toggle('hide', !html); if (html !== lastHtml) swapText(html, { tr: 'fade', trDur: 800 });
+    $('black').classList.remove('on');
+  }
   stayAwake();
   document.ondblclick = () => document.documentElement.requestFullscreen?.();
   // look of the text: general settings, a song may override them
@@ -148,8 +186,11 @@
   const picTr = d => !d.tr || d.tr === 'cut' ? null : { type: 'fade', dur: Number.isFinite(+d.trDur) ? +d.trDur : TR_DEF };
   const outHub = connect(s => {
     S = s; if (s.now) skew = s.now - Date.now();
+    screenSetup(s);
     const L = s.live, item = s.setlist[L.item];
-    const dd = s.display ? { ...s.display.main, ...(item?.display || {}), ...(item?.slideStyles?.[L.slide] || {}) } : {};
+    const base = SCR?.look ? { ...s.display?.main, ...((s.looks || []).find(l => l.id === SCR.look)?.main || {}) } : s.display?.main;
+    const dd = s.display ? { ...base, ...(item?.display || {}), ...(item?.slideStyles?.[L.slide] || {}) } : {};
+    if (SCR?.kind === 'lobby') { if (s.display) style(base); tick(); renderLayers($('props'), (s.props || []).filter(p => p.on).flatMap(p => p.layers.map(l => ({ ...l, id: p.id + '-' + l.id }))), { animate: true }); return lobby(s); }
     if (s.display) style(dd);
     tick();
     const slide = L.pre ? null : L.slides[L.slide];     // ▢ the empty slide before a song: nothing for the hall
@@ -184,7 +225,7 @@
     }
     $('msg').style.display = L.message && L.messageTo !== 'stage' ? 'block' : 'none';
     $('msg').textContent = L.message;
-  }, outputEvents('main', () => outHub));
+  }, outputEvents(SID ? 'extra' : 'main', () => outHub));
 </script>
 </body>
 </html>

@@ -872,6 +872,19 @@ test('⚡ a command on a slide runs when that slide goes on the screens', async 
   a.send({ type: 'message', value: '' }); a.ws.close();
 });
 
+test('🖥 more screens: only the leader adds them; a stream screen is transparent and without background by default', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveScreen', screen: { id: 'st', name: 'Stream', kind: 'stream', lobbySec: 999 } });
+  const st = await a.next(m => m.type === 'state' && m.state.screens?.some(x => x.id === 'st'));
+  const x = st.state.screens.find(z => z.id === 'st');
+  assert.equal(x.transparent, true); assert.equal(x.show.background, false); assert.equal(x.lobbySec, 60);
+  const page = await fetch('http://localhost:4599/ecran.html?s=st').then(r => r.text());
+  assert.match(page, /outputEvents\(SID/);
+  a.send({ type: 'deleteScreen', id: 'st' }); await a.next(m => m.type === 'state' && !m.state.screens.length);
+  a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

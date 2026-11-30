@@ -1562,6 +1562,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <div class="lk-row"><button id="lkSave" class="mini" title="Ține minte aspectul de acum ca Look (textul din sală; la alegere scena, fundalul și Props)">＋ Salvează aspectul de acum</button>
       <span class="grow"></span><span class="lk-item" id="lkItemRow" title="Când acest moment din program intră pe ecran, trece singur la Look-ul ales"><small>Momentul ales trece la</small><select id="lkItem"></select></span></div>
   </div>
+  <div class="looks main-only" id="scrBox">
+    <div class="look-sec">🖥 Alte ecrane · hol, stream (OBS), altă sală</div>
+    <div id="scrList" class="scr-list"></div>
+    <div class="lk-row"><button id="scrAdd" class="mini" title="Un ecran în plus, cu aspectul lui: televizorul din hol cu anunțurile, stream-ul în OBS cu fundal transparent, o a doua sală">＋ Ecran nou</button><span class="grow"></span><small class="hint">Se deschide în browser, pe orice calculator sau televizor din rețea.</small></div>
+  </div>
   <div class="look-pv"><iframe id="lookPv" title="Previzualizare" tabindex="-1"></iframe></div>
   <div class="row"><button id="lookOpen" class="mini">Deschide pe ecran ↗</button><span class="grow"></span><button id="lTimerReset" class="mini stage-only" title="Timer-ul pornește din nou pentru ce e acum pe ecran">⟲ Timer de la zero</button></div>
   <div class="look-sec stage-only">🧩 Aranjarea scenei</div>
@@ -2149,6 +2154,49 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('qFont').onchange = e => send({ type: 'display', screen: 'main', patch: { font: e.target.value } });
   $('qTr').onchange = e => send({ type: 'display', screen: 'main', patch: { tr: e.target.value } });
   $('qTrDur').onchange = e => send({ type: 'display', screen: 'main', patch: { trDur: +e.target.value } });
+  // ---- 🖥 more screens (ProPresenter's Screens + Looks per screen): a lobby TV with the announcements, a stream page for
+  // OBS with a transparent background, another room. Each one opens ecran.html?s=<id> in a browser, here or on another computer.
+  const SCR_KIND = { hall: 'Altă sală', lobby: 'Hol · anunțuri în buclă', stream: 'Stream · OBS, fundal transparent' };
+  function screensFill() {
+    if (!S) return; const L = S.screens || [];
+    const lead = hub.role === 'leader';
+    $('scrList').innerHTML = L.map(x => `<div class="scr-row" data-id="${esc(x.id)}"><i data-ic="${x.kind === 'stream' ? 'cast' : x.kind === 'lobby' ? 'megaphone' : 'monitor'}"></i>
+      <span class="grow"><b>${esc(x.name)}</b><small>${esc(SCR_KIND[x.kind])}${x.look ? ' · ' + esc((S.looks || []).find(l => l.id === x.look)?.name || '') : ''}${x.camera ? ' · cameră' : ''}</small></span>
+      <button class="mini" data-scr="open" title="Deschide în browser (pe acest calculator)"><i data-ic="external-link"></i></button><button class="mini" data-scr="link" title="Copiază linkul (pentru OBS sau alt calculator / televizor)"><i data-ic="link"></i></button>
+      ${lead ? '<button class="mini" data-scr="edit" title="Schimbă"><i data-ic="pencil"></i></button><button class="mini" data-scr="del" title="Șterge"><i data-ic="trash-2"></i></button>' : ''}</div>`).join('')
+      || '<small class="hint">Niciun ecran în plus. Sala și Scena rămân cum sunt.</small>';
+    $('scrAdd').hidden = !lead;
+  }
+  async function screenUrl(id) {
+    let host = location.host;
+    if (/^(localhost|127\.)/.test(location.hostname)) { const u = await fetch('/api/this').then(r => r.json()).then(j => j.urls?.[0]).catch(() => ''); if (u) host = u.replace(/^https?:\/\//, ''); }
+    return `http://${host}/ecran.html?s=${encodeURIComponent(id)}`;
+  }
+  async function screenEdit(x = {}) {
+    let cams = [];
+    try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch {}
+    const r = await ask(x.id ? 'Ecranul „' + x.name + '”' : '🖥 Un ecran nou',
+      [{ label: 'Nume', value: x.name || '' },
+       { label: 'Ce arată', type: 'select', value: x.kind || 'lobby', options: Object.entries(SCR_KIND).map(([value, label]) => ({ value, label })) },
+       { label: 'Aspectul (Look)', type: 'select', value: x.look || '', options: [{ value: '', label: '— la fel ca Sala —' }, ...(S.looks || []).map(l => ({ value: l.id, label: l.name }))] },
+       { label: 'Cameră în spate', type: 'select', value: x.camera || '', options: [{ value: '', label: '— fără —' }, { value: 'default', label: 'Camera calculatorului' }, ...cams.filter(c => c.deviceId).map((c, i) => ({ value: c.deviceId, label: c.label || 'Cameră ' + (i + 1) }))] },
+       { label: 'Arată fundalul', type: 'checkbox', value: x.show ? x.show.background : (x.kind || 'lobby') !== 'stream' },
+       { label: 'Arată mesajele', type: 'checkbox', value: x.show ? x.show.message : true },
+       { label: 'Anunțurile se schimbă la (secunde, doar la Hol)', value: String(x.lobbySec || 8) }], x.id ? 'Salvează' : 'Adaugă');
+    if (!r || !r[0].trim()) return;
+    send({ type: 'saveScreen', screen: { id: x.id, name: r[0].trim(), kind: r[1], look: r[2], camera: r[3], show: { background: r[4], message: r[5] }, transparent: r[1] === 'stream', lobbySec: +r[6] || 8 } });
+    toast('🖥 ' + r[0].trim() + ': apasă ↗ ca să-l deschizi, sau 🔗 pentru OBS / alt calculator');
+  }
+  $('scrAdd').onclick = () => screenEdit();
+  $('scrList').onclick = async e => {
+    const b = e.target.closest('[data-scr]'), row = e.target.closest('.scr-row'); if (!b || !row) return;
+    const x = (S.screens || []).find(z => z.id === row.dataset.id); if (!x) return;
+    const k = b.dataset.scr;
+    if (k === 'open') window.open(await screenUrl(x.id), '_blank');
+    if (k === 'link') { const u = await screenUrl(x.id); copyText(u); toast('Link copiat: ' + u + (x.kind === 'stream' ? ' · în OBS: Sursă nouă → Browser, 1920×1080' : '')); }
+    if (k === 'edit') screenEdit(x);
+    if (k === 'del' && await ask(`Ștergi ecranul „${x.name}”?`, [], 'Șterge')) send({ type: 'deleteScreen', id: x.id });
+  };
   // ---- 🎭 Looks (idea from ProPresenter): the whole look in one click; a moment of the program can switch by itself
   function looksFill() {
     if (!S) return;
@@ -3050,7 +3098,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
-    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { insp?.refresh(); } catch {}
+    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { screensFill(); } catch {} try { insp?.refresh(); } catch {}
     { const pa = S.proApi || {}; $('proApiState').textContent = pa.on ? (pa.ok ? `Pornit: ${(pa.addrs || [])[0] || 'acest calculator'}, portul ${pa.port} (Companion → ProPresenter)` : (pa.error || 'Pornește…')) : 'Companion, Stream Deck: Reverb răspunde ca un ProPresenter (oprit)'; }
     $('noPinState').textContent = S.noPin ? 'Pornit: telefoanele de pe Wi-Fi-ul bisericii intră fără PIN. Apasă ca să ceri iar PIN.' : 'Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&TRACK)';
     if (document.activeElement !== $('svcTitle')) $('svcTitle').value = S.service.title || '';

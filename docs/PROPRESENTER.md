@@ -15,9 +15,9 @@ duminică.
 
 | ProPresenter (din fișierele lui) | Reverb azi | Ce facem |
 |---|---|---|
-| **Ecrane** (ProPresenterScreen: oricâte, tip sală / scenă, combinate, edge blend) | 🟡 sală + scenă, ecran pe orice monitor | ⏳4 oricâte ecrane: sală, scenă, hol, stream; fiecare cu Look-ul lui |
+| **Ecrane** (ProPresenterScreen: oricâte, tip sală / scenă, combinate, edge blend) | ✅ sală + scenă + până la 12 ecrane în plus (hol, stream, altă sală), fiecare cu Look-ul lui | ⏳ edge blend |
 | **Looks** (ce strat apare pe ce ecran) | ✅ Looks salvate (aspect, fundal, props) | ⏳4 Look pe fiecare ecran, cu straturile bifate |
-| **Straturi**: slide, media, audio, props, mesaje, anunțuri, video input | 🟡 text, fundal, straturi pe slide, props, mesaj | ⏳4 strat Anunțuri (buclă pe hol), ⏳4 cameră |
+| **Straturi**: slide, media, audio, props, mesaje, anunțuri, video input | ✅ text, fundal, straturi pe slide, props, mesaj, anunțuri în buclă (hol), cameră | gata |
 | **Grupuri de golire** (Clear Groups) + F-taste | 🟡 Text / Negru / Logo / Curăță tot | ⏳1 golire separată pe fiecare strat + grupuri proprii cu iconiță |
 | **Macro-uri** (o listă de acțiuni, culoare, iconiță, la pornire) | ✅ ⚡ Comenzi (bara de sus din Live) | ⏳2 pe slide / moment |
 | **Acțiuni** (26 de tipuri: Look, media, timer, mesaj, prop, golire, scenă, comunicare, macro…) | 🟡 lumina la secțiune | ⏳1 aceleași acțiuni, în macro-uri ⏳2 și pe slide |

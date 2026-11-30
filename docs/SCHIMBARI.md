@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 🖥 Alte ecrane: hol cu anunțuri, stream pentru OBS, altă sală, cameră (etapa 4) (2026.11.30.9)
+- Nou (Sala și Scena rămân exact cum erau): Ecrane → Sală → **„🖥 Alte ecrane”** → ＋ Ecran nou. Fiecare ecran are numele,
+  felul și aspectul lui (un Look):
+  - **Hol · anunțuri în buclă**: arată singur pozele momentelor „Anunțuri” din program, una după alta (la câte secunde
+    alegi); fără anunțuri, „Bine ați venit” + numele bisericii pe fundalul de acum.
+  - **Stream · OBS**: fundal transparent, doar versurile (și Props), pentru o sursă Browser în OBS (1920×1080).
+  - **Altă sală**: ce vede Sala, cu alt Look.
+  - **Cameră în spate** (opțional): imaginea unei camere sub versuri.
+  Se deschid în browser (↗ pe acest calculator) sau cu linkul copiat (🔗) pe alt calculator, un televizor sau în OBS.
+  Pagina: `/ecran.html?s=<id>` (aceeași pagină ca Sala, deci aceleași versuri, tranziții și Props). Camera e neverificată
+  pe o cameră reală. (`cleanScreen`, ops `saveScreen` / `deleteScreen`, main.html, control.html)
+
 ## 2026-11-30 · 🎛 Companion / Stream Deck și ⌨ 🎹 taste și MIDI pe comenzi (etapa 3 din planul ProPresenter) (2026.11.30.8)
 - Nou, **oprit până îl pornești**: ⚙ Setări → **„Control din rețea”**. Reverb răspunde ca un ProPresenter 7 (API-ul lui
   „v1”), așa că **Bitfocus Companion** (modulul ProPresenter), Stream Deck și alte aplicații pot: slide-ul următor / anterior,

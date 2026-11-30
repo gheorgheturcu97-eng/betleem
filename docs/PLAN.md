@@ -146,7 +146,7 @@ Planul complet, din fișierele de date ale ProPresenter 7: **docs/PROPRESENTER.m
 - [x] 6.1 ⚡ Comenzi (macro-uri) și golire pe straturi (bara „Acum pe ecrane”). 2026-11-30, nepublicat; neverificat duminică.
 - [x] 6.2 Acțiuni pe slide și pe moment; avans automat.
 - [x] 6.3 Comunicări: HTTP / UDP / TCP / OSC; API compatibil ProPresenter (Companion, Stream Deck); taste și MIDI.
-- [ ] 6.4 Ecrane: oricâte, fiecare cu Look-ul lui; anunțuri pe hol; cameră; ieșire OBS; mască.
+- [x] 6.4 Ecrane: oricâte, fiecare cu Look-ul lui; anunțuri pe hol; cameră; ieșire OBS; mască.
 - [ ] 6.5 Scena: mai multe layout-uri cu elemente.
 - [ ] 6.6 Mesaje cu câmpuri și timere cu nume.
 - [ ] 6.7 Editorul de slide: ghiduri, grupare, efecte, text care curge, elemente legate, intrări animate, teme.
