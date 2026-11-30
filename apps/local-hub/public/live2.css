@@ -330,3 +330,12 @@ html.ui2 .msgbox #bMsgs{width:28px;height:28px;margin-left:2px}
 .au-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px;max-height:150px;overflow:auto}
 .au-it{display:flex;align-items:center;gap:8px;justify-content:flex-start;padding:6px 10px;font-size:12.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .au-it.on{background:var(--acc-soft,rgba(77,124,255,.18))!important;color:var(--acc,#4d7cff)}
+/* ✓ Duminica e gata? (Proiectez) */
+.chk-btn{position:relative} .chk-btn.bad{color:#ffb340!important}
+.chk-btn b{position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#ff453a;color:#fff;font-size:10px;line-height:16px;font-weight:700}
+#chkPop{width:380px;max-height:70vh;overflow:auto}
+.chk-list{display:flex;flex-direction:column;gap:3px}
+.chk-it{display:flex;align-items:flex-start;gap:9px;text-align:left;white-space:normal;justify-content:flex-start;padding:7px 9px;font-size:12.5px;line-height:1.35;background:transparent!important}
+.chk-it:hover{background:rgba(255,255,255,.06)!important} .chk-it i{flex:none;margin-top:1px}
+.chk-it.n i{color:#ff9f0a} .chk-it.i i{color:var(--mute)} .chk-it.y{color:var(--mute)} .chk-it.y i{color:#32d074}
+.chk-ok{margin:2px 0 6px;color:#32d074;font-weight:600}

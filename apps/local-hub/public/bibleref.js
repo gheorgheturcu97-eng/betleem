@@ -38,17 +38,35 @@ export function findBook(text) {
   return i;
 }
 
-/** "Ioan 3:16-18" → { book: 42, chapter: 3, from: 16, to: 18 }; "Ps 23" → whole chapter (from/to 0). Null if it is not a reference. */
+/** "Ioan 3:16-18" → { book: 42, chapter: 3, from: 16, to: 18 }; "Ps 23" → whole chapter (from/to 0).
+ *  Across chapters: "Ioan 3:16-4:3" → { chapter: 3, from: 16, toChapter: 4, to: 3 }; "Ioan 3-4" → both chapters whole. Null if it is not a reference. */
 export function parseRef(text) {
-  const m = String(text).trim().match(/^(\d?\s*\.?\s*[^\d:.,]+?)\s*(\d+)?(?:\s*[:., ]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?\s*$/);
+  const m = String(text).trim().match(/^(\d?\s*\.?\s*[^\d:.,]+?)\s*(\d+)?(?:\s*[:., ]\s*(\d+))?(?:\s*[-–]\s*(\d+)(?:\s*[:.]\s*(\d+))?)?\s*$/);
   if (!m) return null;
   const book = findBook(m[1]); if (book < 0) return null;
-  const chapter = Number(m[2]) || 1, from = Number(m[3]) || 0, to = Number(m[4]) || from;
+  const chapter = Number(m[2]) || 1, from = Number(m[3]) || 0;
+  if (m[5] && Number(m[4]) > chapter) return { book, chapter, from, toChapter: Number(m[4]), to: Number(m[5]) };   // 3:16-4:3
+  if (m[4] && !m[3] && Number(m[4]) > chapter) return { book, chapter, from: 0, toChapter: Number(m[4]), to: 0 };   // 3-4
+  const to = Number(m[5] && Number(m[4]) === chapter ? m[5] : m[4]) || from;
   return { book, chapter, from, to: Math.max(from, to) };
+}
+
+/** The chapters of a passage, each with its first and last verse. `len(chapter)` = how many verses that chapter has. */
+export function refParts(ref, len) {
+  if (!ref) return [];
+  const last = Math.max(ref.chapter, Math.min(ref.chapter + 9, ref.toChapter || ref.chapter)), out = [];
+  for (let c = ref.chapter; c <= last; c++) {
+    const n = len(c); if (!n) break;
+    const from = c === ref.chapter ? Math.max(1, ref.from || 1) : 1;
+    const to = c === last ? Math.min(n, ref.to || n) : n;
+    if (to >= from) out.push({ chapter: c, from, to });
+  }
+  return out;
 }
 
 export function formatRef(r, lang = 'ro') {
   if (!r) return '';
+  if (r.toChapter > r.chapter) return `${bookName(r.book, lang)} ${r.chapter}${r.from ? ':' + r.from : ''}-${r.toChapter}${r.to ? ':' + r.to : ''}`;
   const v = r.from ? ':' + r.from + (r.to && r.to !== r.from ? '-' + r.to : '') : '';
   return `${bookName(r.book, lang)} ${r.chapter}${v}`;
 }

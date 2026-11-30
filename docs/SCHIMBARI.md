@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · ✅ Duminica e gata?, 🛟 siguranță la căderi, 🔎 caută orice, 📖 Biblia pe mai multe capitole, 🎨 un aspect pe tot programul (2026.11.30.17)
+- Nou în Proiectez: butonul **✅ Gata?** verifică programul înainte de serviciu (cântări goale, fonturi lipsă, fișiere
+  care lipsesc, ecrane neconectate) și spune ce e de reparat.
+- **Înainte:** dacă Reverb se închidea brusc în timpul serviciului, pornea cu ecranele goale.
+  **Acum:** pornește înapoi exact pe slide-ul de dinainte (dacă a trecut mai puțin de 6 ore), cu fundalul și mesajul.
+- **Înainte:** ⌘K / Ctrl+K găsea doar comenzi (negru, biblia, numărătoare…).
+  **Acum:** găsește și momente din program, **cuvinte de pe orice slide** (Enter îl arată în listă, ⇧Enter îl pune pe
+  ecran), cântări din bibliotecă (le adaugă în program) și trimiteri biblice („Ioan 3:16”).
+- **Înainte:** în Biblie se putea un singur capitol odată. **Acum:** „Ioan 3:16-4:3” sau „Ioan 3-4” merg verset cu verset
+  peste capitole, și „În program” adaugă tot pasajul.
+- Nou în fereastra de detalii a unui moment (dublu-clic) → Aspect: **„Pe toate cântările”** (sau „Pe tot programul”):
+  același aspect al textului, Look și fundal pe toate. ⌘Z anulează.
+
 ## 2026-11-30 · 🎵 Muzica dinainte și de după serviciu (2026.11.30.16)
 - Nou: în bara de jos din Proiectez, lângă Fundaluri / Lumini / Props, fila **🎵 Audio**: piesele (mp3, m4a, wav) din folderul
   de media, una după alta, în buclă; ▶ / pauză / următoarea / **Stinge încet** (6 secunde, când începe serviciul) și volumul.

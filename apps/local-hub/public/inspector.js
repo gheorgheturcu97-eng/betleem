@@ -85,7 +85,7 @@ export function createInspector(ctx) {
         <div class="sub">Tranziția</div>
         ${row('Felul', `<select data-k="tr">${TR.map(([v, t]) => opt(v, t, st.tr || 'cut')).join('')}</select>`)}
         ${row('Durata', range('trDur', st.trDur ?? 500, 0, 3000, 50, ' ms'))}
-        <div class="bar"><span class="grow"></span><button data-do="resetLook" title="Înapoi la aspectul general"><i data-ic="refresh-cw"></i> Aspectul general</button></div>`)
+        <div class="bar">${scope === 'song' ? '<button data-do="copyLook" title="Același text, Look și fundal pe toate cântările din program"><i data-ic="copy"></i> Pe toate cântările</button>' : ''}<span class="grow"></span><button data-do="resetLook" title="Înapoi la aspectul general"><i data-ic="refresh-cw"></i> Aspectul general</button></div>`)
       + sec('Fundal', bgGrid(it.background || '') + `<small class="hint">Fundalul ${song ? 'întregii cântări' : 'acestui moment'}: apare singur când intră pe ecran.</small>`)
       + sec('Lumini', lights.length ? (song ? row(esc(sl.label || 'Secțiunea'), `<select data-do="light">${opt('', '— fără —', '')}${lights.map(x => opt(x.id, x.name, ctx.songLight?.(it, sl.label))).join('')}</select>`) : '')
           + row('Tot momentul', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
@@ -123,7 +123,8 @@ export function createInspector(ctx) {
         <div class="tgs">${tog('loop', it.loop, 'În buclă (anunțuri)')}</div>
         <div class="bar"><span class="grow"></span><button data-do="canva">Din Canva…</button></div>`) : '')
       + sec('Aspect', row('Look', `<select data-do="look">${opt('', '— rămâne cum e —', it.look || '')}${looks.map(l => opt(l.id, l.name, it.look || '')).join('')}</select>`)
-        + `<small class="hint">Când momentul intră pe ecran, trece singur la Look-ul ales.</small>`)
+        + `<small class="hint">Când momentul intră pe ecran, trece singur la Look-ul ales.</small>`
+        + `<div class="bar"><span class="grow"></span><button data-do="copyLook" title="Același aspect al textului, Look și fundal pe ${song ? 'toate cântările' : 'toate momentele'} din program"><i data-ic="copy"></i> ${song ? 'Pe toate cântările' : 'Pe tot programul'}</button></div>`)
       + sec('Fundal', bgGrid(it.background || ''))
       + sec('Lumini', lights.length ? row('Scena', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
         : '<p class="hint">Nicio scenă de lumini încă. Le faci din Fundaluri → Lumini.</p>')
@@ -183,6 +184,7 @@ export function createInspector(ctx) {
       case 'saveText': { const t = $('inText').value; if (!t.trim()) return toast('Slide-ul nu poate fi gol'); send({ type: 'editSlide', item: cur.i, slide: cur.slide, text: t }); toast('Textul e salvat'); $('inText').blur(); break; }
       case 'resetLook': if (scope === 'slide') send({ type: 'slideStyle', item: cur.i, slide: cur.slide, patch: null }); else if (scope === 'song') send({ type: 'slideStyle', item: cur.i, scope: 'song', patch: null }); else toast('„Toate” e chiar aspectul general'); break;
       case 'go': send({ type: 'go', item: cur.i, slide: 0 }); break;
+      case 'copyLook': { const all = it.kind !== 'song'; send({ type: 'copyLook', item: cur.i, to: all ? 'all' : 'songs' }); toast((all ? 'Tot programul' : 'Toate cântările din program') + ' arată acum ca „' + (it.title || 'acesta') + '” · ⌘Z anulează'); break; }
       case 'md': ctx.openMusic(cur.i); close(); break;
       case 'pdf': window.open('/print.html?song=' + encodeURIComponent(it.songId) + (it.key ? '&key=' + encodeURIComponent(it.key) : ''), '_blank'); break;
       case 'attach': ctx.attachTo(cur.i); break;

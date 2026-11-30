@@ -643,7 +643,8 @@
   .pal input{font-size:16px;padding:12px 14px;border-radius:12px}
   .pal-list{max-height:52vh;overflow:auto;display:flex;flex-direction:column}
   .pal-list button{display:grid;grid-template-columns:100px 1fr auto;gap:10px;align-items:center;text-align:left;background:transparent!important;border:0!important;box-shadow:none!important;padding:8px 12px!important;border-radius:9px;font-size:13.5px}
-  .pal-list button small{color:var(--faint);font-size:11.5px}
+  .pal-list button small{color:var(--faint);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pal-list button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pal-list button kbd{white-space:nowrap;font-size:11px;color:var(--faint)}
   .pal-list button.sel,.pal-list button:hover{background:rgba(255,255,255,.1)!important}
   /* ---------- Muzică: a DAW, quiet and clear */
   .transport2 .time{display:inline-flex;align-items:baseline;gap:8px;padding:4px 14px;border-radius:10px;background:rgba(0,0,0,.55);border:.5px solid rgba(255,255,255,.08);min-width:0}
@@ -1058,7 +1059,7 @@
   <nav class="menubar" id="menubar" aria-label="Meniu"></nav>
   <div class="menu-drop glass" id="menuDrop" hidden></div>
   <div class="modal" id="palette"><div class="glass pal">
-    <input id="palQ" placeholder="Ce vrei să faci? ex. negru, biblia, numărătoare, fundal…" autocomplete="off">
+    <input id="palQ" placeholder="Caută orice: o comandă, o cântare, cuvinte de pe slide, Ioan 3:16…" autocomplete="off">
     <div id="palList" class="pal-list"></div>
   </div></div>
   <header class="top glass">
@@ -1107,6 +1108,7 @@
     <aside class="panel glass" id="pLeft"><button class="hidep" data-hide="L" title="Ascunde Programul (Ctrl/⌘+1) · clic pe bară îl aduce înapoi">‹</button>
       <div class="panel-head"><h2>Program</h2><select id="progSel" class="grow" hidden title="Alege programul (duminică, Crăciun…)"></select>
         <button id="progCur" class="prog-cur grow" title="Alege alt program (serviciu)"><span id="progCurT">—</span><i>▾</i></button>
+        <button id="bCheck" class="icon chk-btn" title="✓ Duminica e gata? Verifică tot ce ar putea merge rău pe ecrane"><i data-ic="check"></i><b id="chkN" hidden></b></button>
         <button id="progAdd" class="icon prog-add" title="Adaugă un program din Planning Center (sau unul nou)">＋</button></div>
       <div class="prog-pick" id="progPick"></div>
       <div class="svc">
@@ -1339,6 +1341,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <button id="bEditChurch" class="ghost">⚙ Nume și cod pentru biserica curentă</button>
   <div class="sep"></div>
   <button id="bPcs" class="ghost">🖥 Lucrează de pe mai multe calculatoare…</button>
+</div>
+<div class="pop glass" id="chkPop">
+  <div class="look-head"><b>✓ Duminica e gata?</b><span class="grow"></span><button id="chkAgain" class="mini" title="Verifică din nou"><i data-ic="refresh-cw"></i></button></div>
+  <div id="chkList" class="chk-list"></div>
 </div>
 <div class="pop glass" id="msgPop">
   <div class="look-head"><b>💬 Mesaje</b><span class="grow"></span><button id="msgAdd" class="mini" title="Un mesaj salvat; {nume} devine un câmp de completat, {ceas} ora, {timer:Nume} un timer">＋ Mesaj</button></div>
@@ -2003,22 +2009,56 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   addEventListener('click', e => { if (openMenu >= 0 && !$('menuDrop').contains(e.target)) showMenu(-1); });
   // the palette: type a few letters of anything the program can do
   let palSel = 0, palItems = [];
-  function openPalette() { $('palette').classList.add('show'); $('palQ').value = ''; renderPalette(); setTimeout(() => $('palQ').focus(), 30); }
+  // ⌘K also finds: a moment of the program, a slide by its words (any moment), a song from the library, a Bible reference
+  let palIdx = [], palLib = [], palLibQ = '', palLibT = 0;
+  async function palIndex() {
+    const list = S?.setlist || [], out = [];
+    for (let i = 0; i < list.length; i++) {
+      let sl = []; try { sl = await previewSlides(list[i]); } catch {}
+      sl.forEach((x, s) => { const t = (x.lines || []).map(l => stripChords(l)).join(' ').replace(/\s+/g, ' ').trim(); if (t) out.push({ i, s, t, f: foldC(t) }); });
+    }
+    palIdx = out; if ($('palette').classList.contains('show')) renderPalette();
+  }
+  function openPalette() { $('palette').classList.add('show'); $('palQ').value = ''; palLib = []; palLibQ = ''; renderPalette(); palIndex(); setTimeout(() => $('palQ').focus(), 30); }
   const foldC = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function palJump(i, s, onAir) {                     // show that moment (and slide) in the list; ⇧Enter puts it on the screens
+    if (onAir) return send({ type: 'go', item: i, slide: s >= 0 ? s : 0 });
+    sel = i; pickedSlide = s; pickedMany.clear(); render(); loadSongInEditor(S.setlist[i]);
+    setTimeout(() => { const el = document.querySelector(`#slides .slide[data-s="${s}"]`); if (el) { document.querySelectorAll('#slides .slide').forEach(x => x.classList.toggle('picked', x === el)); el.scrollIntoView({ block: 'center' }); } }, 350);
+  }
+  function findMore(raw, q) {
+    if (q.length < 2) return [];
+    const out = [], name = i => S.setlist[i]?.title || KIND[S.setlist[i]?.kind] || 'Moment';
+    (S?.setlist || []).forEach((it, i) => { if (foldC(it.title || '').includes(q)) out.push({ menu: 'În program', l: (i + 1) + '. ' + (it.title || KIND[it.kind]), run: on => palJump(i, 0, on), live: 1 }); });
+    if (q.length >= 3) for (const x of palIdx) {
+      const at = x.f.indexOf(q); if (at < 0) continue;
+      const a = Math.max(0, at - 24), snip = (a ? '…' : '') + x.t.slice(a, at + q.length + 40) + (at + q.length + 40 < x.t.length ? '…' : '');
+      out.push({ menu: name(x.i).slice(0, 16), l: '„' + snip + '”', run: on => palJump(x.i, x.s, on), live: 1 });
+      if (out.length > 30) break;
+    }
+    if (/\d/.test(raw)) { const r = BR.parseRef(raw); if (r && r.chapter) out.push({ menu: 'Biblia', l: 'Arată ' + BR.formatRef(r), run: () => send({ type: 'bible', versions: versions(), ref: r, slide: 0 }) }); }
+    for (const sg of palLib.slice(0, 6)) out.push({ menu: 'Bibliotecă', l: 'Adaugă în program: ' + sg.title, run: () => { send({ type: 'addItem', kind: 'song', songId: sg.id, key: sg.key, minutes: 5, at: sel >= 0 ? sel + 1 : S.setlist.length }); toast('„' + sg.title + '” e în program'); } });
+    if (q.length >= 3 && palLibQ !== q) {             // the library answers a moment later (no request on every key)
+      palLibQ = q; clearTimeout(palLibT);
+      palLibT = setTimeout(async () => { try { const l = await fetch('/api/songs?q=' + encodeURIComponent(raw)).then(r => r.json()); if (palLibQ === q) { palLib = l; renderPalette(); } } catch {} }, 220);
+    }
+    return out;
+  }
   function renderPalette() {
-    const q = foldC($('palQ').value.trim());
-    palItems = cmds.filter(c => (!c.on || c.on()) && (!q || foldC(c.menu + ' ' + c.l).includes(q) || foldC(c.l).split(/\W+/).some(w => w.startsWith(q))));
+    const raw = $('palQ').value.trim(), q = foldC(raw);
+    if (palLibQ && palLibQ !== q) palLib = [];
+    palItems = cmds.filter(c => (!c.on || c.on()) && (!q || foldC(c.menu + ' ' + c.l).includes(q) || foldC(c.l).split(/\W+/).some(w => w.startsWith(q)))).concat(findMore(raw, q));
     palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
-    $('palList').innerHTML = palItems.map((c, i) => `<button class="${i === palSel ? 'sel' : ''}" data-i="${i}"><small>${esc(c.menu)}</small><span>${esc(c.l)}</span><kbd>${c.k ? esc(kb(c.k)) : ''}</kbd></button>`).join('') || '<p class="hint">Nimic găsit.</p>';
-    $('palList').querySelectorAll('[data-i]').forEach(b => b.onclick = () => runPal(+b.dataset.i));
+    $('palList').innerHTML = palItems.map((c, i) => `<button class="${i === palSel ? 'sel' : ''}" data-i="${i}"><small>${esc(c.menu)}</small><span>${esc(c.l)}</span><kbd>${c.k ? esc(kb(c.k)) : c.live ? '⇧↵ pe ecran' : ''}</kbd></button>`).join('') || '<p class="hint">Nimic găsit.</p>';
+    $('palList').querySelectorAll('[data-i]').forEach(b => b.onclick = e => runPal(+b.dataset.i, e.shiftKey));
     $('palList').querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
   }
-  const runPal = i => { const c = palItems[i]; $('palette').classList.remove('show'); c?.run(); };
+  const runPal = (i, on) => { const c = palItems[i]; $('palette').classList.remove('show'); c?.run(on); };
   $('palQ').oninput = () => { palSel = 0; renderPalette(); };
   $('palQ').onkeydown = e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); palSel = Math.min(palItems.length - 1, palSel + 1); renderPalette(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); palSel = Math.max(0, palSel - 1); renderPalette(); }
-    else if (e.key === 'Enter') { e.preventDefault(); runPal(palSel); }
+    else if (e.key === 'Enter') { e.preventDefault(); runPal(palSel, e.shiftKey); }
     else if (e.key === 'Escape') $('palette').classList.remove('show');
   };
   $('palette').onclick = e => { if (e.target === $('palette')) $('palette').classList.remove('show'); };
@@ -2505,6 +2545,34 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('auLoop').onchange = () => send({ type: 'audio', cmd: 'vol', loop: $('auLoop').checked });
   $('auVol').oninput = e => { clearTimeout(AU.vt); AU.vt = setTimeout(() => send({ type: 'audio', cmd: 'vol', vol: +e.target.value }), 120); };
   $('auList').onclick = e => { const b = e.target.closest('[data-au]'); if (!b) return; const list = auFiles(); send({ type: 'audio', cmd: 'play', list, i: list.indexOf(b.dataset.au), loop: $('auLoop').checked }); };
+
+  // ---- ✓ „Duminica e gata?” for the screens: the hub checks the program and the media, this page the fonts and the monitors
+  const chkPop = $('chkPop');
+  async function runCheck(show) {
+    let list = [];
+    try { list = await api('/api/check'); } catch { return; }
+    const fonts = new Set([S.display?.main?.font, ...S.setlist.flatMap(it => [it.display?.font, ...Object.values(it.slideStyles || {}).map(x => x?.font)])].filter(Boolean));
+    const cv = document.createElement('canvas').getContext('2d'), w = f => { cv.font = f; return cv.measureText('mmmmmmwwwwwlliIIO0 Șțăîâ').width; };
+    const hasFont = f => { try { document.fonts.load(`16px "${f}"`); } catch {}
+      return ['monospace', 'serif'].some(b => w(`32px "${f}", ${b}`) !== w(`32px ${b}`)) || /^(system-ui|sans-serif|serif|monospace)$/i.test(f); };
+    for (const f of fonts) if (!hasFont(f)) list.push({ ok: false, text: `Fontul „${f}” nu e pe acest calculator (pe ecran apare altul)` });
+    document.querySelectorAll('.screen .fixscr').forEach((b, k) => { if (b.offsetParent) list.push({ ok: false, text: (k ? 'Scena' : 'Sala') + ' nu umple monitorul (apasă ⚠ Repară pe previzualizare)' }); });
+    const bad = list.filter(x => x.ok === false).length, info = list.filter(x => x.ok === null).length;
+    $('chkN').hidden = !bad; $('chkN').textContent = bad; $('bCheck').classList.toggle('bad', !!bad);
+    $('chkList').innerHTML = (bad ? '' : `<p class="chk-ok">✓ Totul e pregătit pentru ecrane${info ? ' (vezi notele)' : ''}.</p>`)
+      + list.sort((a, b) => (a.ok === false ? 0 : a.ok === null ? 1 : 2) - (b.ok === false ? 0 : b.ok === null ? 1 : 2))
+        .map(x => `<button class="chk-it ${x.ok === false ? 'n' : x.ok === null ? 'i' : 'y'}" ${x.i != null ? `data-i="${x.i}"` : ''} ${x.fix ? `data-fix="${x.fix}"` : ''}><i data-ic="${x.ok === false ? 'triangle-alert' : x.ok === null ? 'circle-dot' : 'check'}"></i>${esc(x.text)}</button>`).join('');
+    if (show) { const r = $('bCheck').getBoundingClientRect(); chkPop.style.left = Math.max(10, r.left - 20) + 'px'; chkPop.style.top = (r.bottom + 8) + 'px'; chkPop.classList.add('show'); }
+  }
+  $('bCheck').onclick = e => { e.stopPropagation(); if (chkPop.classList.contains('show')) return chkPop.classList.remove('show'); runCheck(true); };
+  $('chkAgain').onclick = () => runCheck(true);
+  addEventListener('click', e => { if (chkPop.classList.contains('show') && !chkPop.contains(e.target) && !e.target.closest('#bCheck')) chkPop.classList.remove('show'); });
+  $('chkList').onclick = e => { const b = e.target.closest('.chk-it'); if (!b) return;
+    if (b.dataset.i != null) { sel = +b.dataset.i; render(); chkPop.classList.remove('show'); }
+    if (b.dataset.fix === 'main' && !S.screensOpen?.main) openScreen('/main.html', 'bnc-main');
+    if (b.dataset.fix === 'stage' && !S.screensOpen?.stage) openScreen('/stage.html', 'bnc-stage');
+    setTimeout(() => runCheck(chkPop.classList.contains('show')), 1500); };
+  setTimeout(() => runCheck(false), 4000);              // the count on the button, once after opening (no polling)
 
   // ---- „Acum pe ecrane”: everything that is on the screens now, each with its own ✕ (clearing one layer, not all)
   function nowBar() {
@@ -3429,13 +3497,17 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const versions = () => [$('bibA').value, $('bibB').value].filter(Boolean);
   async function bibleSlidesFor(ref, vs) {
     if (!ref || !vs?.length) return [];
-    const [a, b] = await Promise.all(vs.map(v => getChapter(v, ref.book, ref.chapter)));
     const info = v => bib.list.find(x => x.id === v) || { short: v.toUpperCase(), lang: 'ro' };
-    const from = Math.max(1, ref.from || 1), to = Math.min(a.verses.length, ref.to || a.verses.length), out = [];
-    for (let v = from; v <= to; v++) {
-      const r = { book: ref.book, chapter: ref.chapter, from: v };
-      out.push({ label: BR.formatRef(r, info(vs[0]).lang), lines: [a.verses[v - 1] || ''], bible: info(vs[0]).short, verse: v,
-        ...(b ? { second: { lines: [b.verses[v - 1] || ''], label: BR.formatRef(r, info(vs[1]).lang), bible: info(vs[1]).short } } : {}) });
+    const last = ref.toChapter > ref.chapter ? Math.min(ref.chapter + 9, ref.toChapter) : ref.chapter, chs = {};
+    for (let c = ref.chapter; c <= last; c++) chs[c] = await Promise.all(vs.map(v => getChapter(v, ref.book, c)));   // one chapter, or several (Ioan 3:16-4:3)
+    const out = [];
+    for (const part of BR.refParts(ref, c => chs[c]?.[0]?.verses?.length || 0)) {
+      const [a, b] = chs[part.chapter];
+      for (let v = part.from; v <= part.to; v++) {
+        const r = { book: ref.book, chapter: part.chapter, from: v };
+        out.push({ label: BR.formatRef(r, info(vs[0]).lang), lines: [a.verses[v - 1] || ''], bible: info(vs[0]).short, verse: v, chapter: part.chapter,
+          ...(b ? { second: { lines: [b.verses[v - 1] || ''], label: BR.formatRef(r, info(vs[1]).lang), bible: info(vs[1]).short } } : {}) });
+      }
     }
     return out;
   }
@@ -3458,11 +3530,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     renderVerses(); bibSave();
   }
   function renderVerses() {
-    const lv = S?.live.item === -2 && S.live.bible?.ref.book === bib.book && S.live.bible?.ref.chapter === bib.chapter ? S.live.slides[S.live.slide]?.verse : 0;
+    const ls = S?.live.item === -2 && S.live.bible?.ref.book === bib.book ? S.live.slides?.[S.live.slide] : null;
+    const lv = ls && (ls.chapter || S.live.bible.ref.chapter) === bib.chapter ? ls.verse : 0;
     const [f, t] = bib.sel || [0, -1];
     $('bibVerses').innerHTML = bib.verses.map((v, i) => `<div class="vs ${i + 1 >= f && i + 1 <= t ? 'sel' : ''} ${i + 1 === lv ? 'live' : ''}" data-v="${i + 1}">
       <b>${i + 1}</b><span>${esc(v)}${bib.second[i] ? `<small>${esc(bib.second[i])}</small>` : ''}</span></div>`).join('');
-    $('bibInfo').textContent = bib.sel ? BR.formatRef({ book: bib.book, chapter: bib.chapter, from: f, to: t }) + ' ales' : 'Clic pe verset = pe ecran · Shift+clic = mai multe';
+    $('bibInfo').textContent = bib.ref && !bib.sel ? BR.formatRef(bib.ref) + ' pe ecran · „În program” îl adaugă întreg' : bib.sel ? BR.formatRef({ book: bib.book, chapter: bib.chapter, from: f, to: t }) + ' ales' : 'Clic pe verset = pe ecran · Shift+clic = mai multe';
     document.querySelector('#bibVerses .vs.live')?.scrollIntoView({ block: 'nearest' });
   }
   // the whole chapter goes on the screen, starting at the verse: Înainte goes on verse by verse
@@ -3474,17 +3547,22 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const el = e.target.closest('.vs'); if (!el) return;
     const v = +el.dataset.v;
     if (e.shiftKey && bib.sel) { bib.sel = [Math.min(bib.sel[0], v), Math.max(bib.sel[1], v)]; renderVerses(); return showBible(bib.sel[0], bib.sel[1]); }
-    bib.sel = [v, v]; renderVerses(); showBible(v);
+    bib.ref = null; bib.sel = [v, v]; renderVerses(); showBible(v);
   };
-  $('bibBook').onchange = e => { bib.book = +e.target.value; bib.chapter = 1; bib.sel = null; loadChapter(); };
-  $('bibCh').onchange = e => { bib.chapter = +e.target.value; bib.sel = null; loadChapter(); };
-  $('bibPrev').onclick = () => { if (bib.chapter > 1) { bib.chapter--; bib.sel = null; loadChapter(); } };
-  $('bibNext').onclick = () => { if (bib.chapter < $('bibCh').options.length) { bib.chapter++; bib.sel = null; loadChapter(); } };
+  $('bibBook').onchange = e => { bib.book = +e.target.value; bib.chapter = 1; bib.sel = bib.ref = null; loadChapter(); };
+  $('bibCh').onchange = e => { bib.chapter = +e.target.value; bib.sel = bib.ref = null; loadChapter(); };
+  $('bibPrev').onclick = () => { if (bib.chapter > 1) { bib.chapter--; bib.sel = bib.ref = null; loadChapter(); } };
+  $('bibNext').onclick = () => { if (bib.chapter < $('bibCh').options.length) { bib.chapter++; bib.sel = bib.ref = null; loadChapter(); } };
   $('bibA').onchange = $('bibB').onchange = () => { chapterCache.clear(); loadChapter(); };
   $('bibQ').onkeydown = async e => {
     if (e.key !== 'Enter') return;
     const q = $('bibQ').value.trim(); if (!q) return;
     const r = BR.parseRef(q);
+    if (r?.toChapter) {                                // across chapters (Ioan 3:16-4:3, Ioan 3-4): the whole passage goes on, verse by verse
+      bib.book = r.book; bib.chapter = r.chapter; bib.sel = null; await loadChapter();
+      bib.ref = r; renderVerses();
+      return send({ type: 'bible', versions: versions(), ref: r, slide: 0 });
+    }
     if (r) {
       bib.book = r.book; bib.chapter = r.chapter; bib.sel = r.from ? [r.from, r.to] : null;
       await loadChapter();
@@ -3500,6 +3578,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     });
   };
   $('bibAdd').onclick = () => {
+    if (bib.ref && !bib.sel) {                         // the passage across chapters typed last
+      send({ type: 'addItem', kind: 'bible', ref: bib.ref, versions: versions(), minutes: 3, at: sel >= 0 ? sel + 1 : S.setlist.length });
+      return toast(BR.formatRef(bib.ref) + ' pus în program');
+    }
     const [f, t] = bib.sel || [0, 0];
     const at = sel >= 0 ? sel + 1 : S.setlist.length;
     send({ type: 'addItem', kind: 'bible', ref: { book: bib.book, chapter: bib.chapter, from: f, to: t }, versions: versions(), minutes: 2, at });

@@ -29,7 +29,7 @@ import { createReverbSync } from './reverb-sync.js';
 import * as pco from './pco.js';
 import { createCanva } from './canva.js';
 import { createUpdater, newer } from './updater.js';
-import { bookName, formatRef, parseRef, BOOKS } from '../public/bibleref.js';
+import { bookName, formatRef, parseRef, refParts, BOOKS } from '../public/bibleref.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -322,13 +322,14 @@ function bibleSlides(ref, versions) {
   if (!ref) return [];
   const [a, b] = (versions || []).map(bible);
   const main = a || bible('vdc'); if (!main) return [];
-  const verses = main.books[ref.book]?.[ref.chapter - 1] || [];
-  const from = Math.max(1, ref.from || 1), to = Math.min(verses.length, ref.to || verses.length);
   const out = [];
-  for (let v = from; v <= to; v++) {
-    const r = { book: ref.book, chapter: ref.chapter, from: v, to: v };
-    out.push({ label: formatRef(r, main.lang), lines: [verses[v - 1] || ''], bible: main.short, verse: v,
-      ...(b ? { second: { lines: [b.books[ref.book]?.[ref.chapter - 1]?.[v - 1] || ''], label: formatRef(r, b.lang), bible: b.short } } : {}) });
+  for (const part of refParts(ref, c => main.books[ref.book]?.[c - 1]?.length || 0)) {    // one chapter, or several (Ioan 3:16-4:3)
+    const verses = main.books[ref.book][part.chapter - 1];
+    for (let v = part.from; v <= part.to; v++) {
+      const r = { book: ref.book, chapter: part.chapter, from: v, to: v };
+      out.push({ label: formatRef(r, main.lang), lines: [verses[v - 1] || ''], bible: main.short, verse: v, chapter: part.chapter,
+        ...(b ? { second: { lines: [b.books[ref.book]?.[part.chapter - 1]?.[v - 1] || ''], label: formatRef(r, b.lang), bible: b.short } } : {}) });
+    }
   }
   return out;
 }
@@ -336,8 +337,9 @@ function cleanRef(r) {
   if (!r) return null;
   const book = Math.round(+r.book), chapter = Math.round(+r.chapter);
   if (!(book >= 0 && book < 66 && chapter >= 1 && chapter <= 150)) return null;
-  const from = Math.max(0, Math.round(+r.from || 0)), to = Math.max(from, Math.round(+r.to || from));
-  return { book, chapter, from, to };
+  const from = Math.max(0, Math.round(+r.from || 0)), toChapter = Math.round(+r.toChapter || 0);
+  if (toChapter > chapter && toChapter <= 150) return { book, chapter, from, toChapter: Math.min(toChapter, chapter + 9), to: Math.max(0, Math.round(+r.to || 0)) };
+  return { book, chapter, from, to: Math.max(from, Math.round(+r.to || from)) };
 }
 const cleanVersions = v => (Array.isArray(v) ? v : []).slice(0, 2).map(x => String(x).toLowerCase().replace(/[^a-z0-9_-]/g, '')).filter(x => x && bible(x));
 
@@ -522,8 +524,38 @@ function liveActions() {
   if (!before || macroState || live.blank) return;
   for (const id of liveTriggers(before, now, it)) { const mac = (db.macros || []).find(m => m.id === id); if (mac) startMacro(mac, null); }
 }
+// 🛟 what is on the screens is written to disk (a second after it changes), so after a crash, a power cut or a restart
+// Reverb comes back on the same moment and slide, with the same background, message and timers (within 6 hours)
+const LIVE_FILE = path.join(DATA_DIR, 'live-now.json');
+// one bad request must never stop the screens on Sunday: it is written in the log and the hub goes on
+process.on('uncaughtException', e => { try { logError('neprins', e); } catch {} });
+process.on('unhandledRejection', e => { try { logError('neprins (promisiune)', e); } catch {} });
+let liveSaveT = null, liveSaved = '';
+function liveSave() {
+  clearTimeout(liveSaveT);
+  liveSaveT = setTimeout(() => {
+    const it = db.setlist[live.item];
+    const x = JSON.stringify({ at: Date.now(), itemId: it?.id || '', slide: live.slide, pre: !!live.pre, background: live.background || '', blank: !!live.blank,
+      logo: !!live.logo, noText: !!live.noText, message: live.message || '', messageTo: live.messageTo, timers: live.timers || {}, countdown: live.countdown || null });
+    if (x.replace(/"at":\d+,/, '') === liveSaved) return; liveSaved = x.replace(/"at":\d+,/, '');
+    try { fs.writeFileSync(LIVE_FILE + '.tmp', x); fs.renameSync(LIVE_FILE + '.tmp', LIVE_FILE); } catch {}
+  }, 1000);
+  liveSaveT.unref?.();
+}
+function liveRestore() {
+  try {
+    const x = JSON.parse(fs.readFileSync(LIVE_FILE, 'utf8'));
+    if (!x || Date.now() - x.at > 6 * 3600e3) return false;
+    const i = db.setlist.findIndex(it => it.id === x.itemId);
+    if (i >= 0) { live.item = i; live.slide = Math.max(0, Number(x.slide) || 0); live.pre = !!x.pre; }
+    Object.assign(live, { background: x.background || live.background, blank: !!x.blank, logo: !!x.logo, noText: !!x.noText,
+      message: x.message || '', messageTo: x.messageTo || 'both', timers: x.timers || {}, countdown: x.countdown || null });
+    console.log('  🛟 Revin unde eram: ' + (i >= 0 ? `${db.setlist[i].title || db.setlist[i].kind}, slide ${live.slide + 1}` : 'fundalul și mesajul'));
+    return true;
+  } catch { return false; }
+}
 function broadcast() {
-  trackSince(); scheduleAuto(); liveActions();
+  trackSince(); scheduleAuto(); liveActions(); liveSave();
   const msg = JSON.stringify({ type: 'state', state: snapshot() });
   for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
 }
@@ -556,7 +588,7 @@ wss.on('connection', (ws, req) => {
 /** One command from a screen, a phone or the AI assistant. `ws` only needs send(); its role is in `sessions`. */
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
-const UNDOABLE = new Set(['itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
+const UNDOABLE = new Set(['copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
   'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
@@ -962,6 +994,17 @@ function handleMessage(ws, m) {
           const n = Number(m.slide); if (!Number.isInteger(n) || n < 0 || n > 500) break;
           it.slideStyles ||= {};
           if (m.patch) it.slideStyles[n] = cleanDisplay('main', m.patch); else delete it.slideStyles[n];
+        }
+        save(); break;
+      }
+      case 'copyLook': {                             // 🎨 the look of this moment (text, Look, background) on every song of the program, or on every moment
+        const it = db.setlist[m.item]; if (!it) break;
+        for (const x of db.setlist) {
+          if (x === it || (m.to !== 'all' && x.kind !== 'song') || (m.to === 'all' && x.slides?.length && !x.texts?.length)) continue;   // a picture presentation keeps its pictures
+          if (it.display) x.display = { ...it.display }; else delete x.display;
+          delete x.slideStyles;
+          if (it.look) x.look = it.look; else delete x.look;
+          if (m.background !== false) x.background = it.background || '';
         }
         save(); break;
       }
@@ -1859,6 +1902,35 @@ function importExtras(m) {
   if (m.slideLayers && typeof m.slideLayers === 'object') o.slideLayers = Object.fromEntries(Object.entries(m.slideLayers).slice(0, 400).map(([k, v]) => [+k, cleanLayers(v)]));
   return o;
 }
+/** ✓ „Duminica e gata?” for the screens: what would go wrong on Sunday, found before Sunday. Each line: { ok, text, i? (the moment) }. */
+function projectionCheck() {
+  const out = [], have = n => !n || fs.existsSync(path.join(MEDIA_DIR, path.basename(String(n))));
+  const open = k => [...sessions.values()].some(s => s.screen === k);
+  out.push({ ok: open('main'), text: open('main') ? 'Sala e deschisă' : 'Sala nu e deschisă pe proiector (Ecrane → Sală → Deschide)', fix: 'main' });
+  if (!db.stageOff) out.push({ ok: open('stage'), text: open('stage') ? 'Scena e deschisă' : 'Scena nu e deschisă (sau bifează „Nu folosesc ecranul de scenă”)', fix: 'stage' });
+  if (!db.setlist.length) out.push({ ok: false, text: 'Programul e gol' });
+  const bgMain = db.display?.main?.background ?? '';
+  if (live.background && !have(live.background)) out.push({ ok: false, text: `Fundalul de acum (${live.background}) lipsește din folderul de media` });
+  db.setlist.forEach((it, i) => {
+    const name = `${i + 1}. ${it.title || it.kind}`;
+    if (it.kind === 'song') {
+      const song = db.songs.find(x => x.id === it.songId);
+      if (!song) return out.push({ ok: false, text: `${name}: cântarea nu mai e în bibliotecă`, i });
+      let sl = []; try { sl = slidesFor(i) || []; } catch {}
+      if (!sl.length) out.push({ ok: false, text: `${name}: nu are versuri`, i });
+      else if (sl.some(x => !x.lines?.some(l => String(l).trim()) && !x.image)) out.push({ ok: false, text: `${name}: are slide-uri goale`, i });
+    }
+    if (['sermon', 'media'].includes(it.kind) && !it.slides?.length && !it.texts?.length) out.push({ ok: null, text: `${name}: fără prezentare (doar titlul pe ecran)`, i });
+    if (it.kind === 'announcement' && !it.slides?.length && !it.news && !it.texts?.length) out.push({ ok: null, text: `${name}: anunțurile nu sunt scrise încă`, i });
+    if (it.background && !have(it.background)) out.push({ ok: false, text: `${name}: fundalul „${it.background}” lipsește`, i });
+    if (it.slides?.length && it.slides.some(src => !have(String(src).replace(/^\/media\//, '')))) out.push({ ok: false, text: `${name}: unele poze ale prezentării lipsesc`, i });
+    if (it.look && !(db.looks || []).some(l => l.id === it.look)) out.push({ ok: false, text: `${name}: Look-ul ales a fost șters`, i });
+  });
+  if (bgMain && !have(bgMain)) out.push({ ok: false, text: 'Fundalul general lipsește din folderul de media' });
+  for (const t of (db.macros || []).filter(m => m.at)) out.push({ ok: true, text: `⏰ ${t.name} pornește singură la ${t.at}` });
+  return out;
+}
+
 /** ⇪ What ProPresenter had (src/ppconfig.js), put where it belongs here; what already exists by name is not doubled. */
 function importProConfig(c) {
   const same = (list, n) => (list || []).find(x => (x.name || x.title || '').trim().toLowerCase() === String(n || '').trim().toLowerCase());
@@ -2839,6 +2911,7 @@ async function handle(req, res) {
       if (!dirs.length) return json(res, 404, { error: 'Nu găsesc ProPresenter pe acest calculator. Pune o copie a folderului lui în Documente/Betleem/import-propresenter.' });
       return json(res, 200, importProConfig(readConfig(dirs)));
     }
+    if (p === '/api/check' && req.method === 'GET') { if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' }); return json(res, 200, projectionCheck()); }
     if (p === '/api/ccli-report' && req.method === 'GET') {  // 📄 CCLI: every song sung in a period, how many times and when (CSV for the licence report)
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const days = Math.min(730, Math.max(7, Number(url.searchParams.get('days')) || 182)), from = Date.now() - days * 86400e3, now = Date.now();
@@ -3053,6 +3126,7 @@ server.listen(PORT, '0.0.0.0', () => {
     console.log(`  http://${ip}:${PORT}/control.html   (operator)`);
   }
   console.log(`\n  Ecran principal:  /main.html     Ecran scenă: /stage.html     Telefoane: /live.html`);
+  if (liveRestore()) { lastLive = null; broadcast(); }                                    // 🛟 back where we were before a crash
   for (const mac of (db.macros || []).filter(x => x.startup)) startMacro(mac, null);      // ⚡ the commands marked „la pornire”
   // ⏰ the commands with a time of day: checked once a minute, on the minute (a timer, not a busy loop)
   const ranToday = {};

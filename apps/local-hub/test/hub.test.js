@@ -302,6 +302,10 @@ test('Bible: versions, a passage on screen in two languages, a passage in the pr
   a.send({ type: 'addItem', kind: 'bible', ref: { book: 18, chapter: 23, from: 1, to: 3 }, versions: ['vdc'], at: 0 });
   const p = await a.next(m => m.type === 'state' && m.state.setlist[0]?.kind === 'bible');
   assert.equal(p.state.setlist[0].title, 'Psalmii 23:1-3'); assert.equal(p.state.setlist[0].slideCount, 3);
+  a.send({ type: 'bible', versions: ['vdc'], ref: { book: 42, chapter: 3, from: 35, toChapter: 4, to: 2 }, slide: 0 });   // across chapters
+  const x = await a.next(m => m.type === 'state' && m.state.live.slides?.length === 4);
+  assert.deepEqual(x.state.live.slides.map(z => z.label), ['Ioan 3:35', 'Ioan 3:36', 'Ioan 4:1', 'Ioan 4:2']);
+  assert.match(x.state.live.title, /Ioan 3:35-4:2/);
   a.ws.close();
 });
 
@@ -920,6 +924,23 @@ test('📝 a presentation as words: editable text slides with notes; the notes a
   const r = await fetch('http://localhost:4599/api/pptx-text', { method: 'POST', headers: { 'x-pin': '2222' }, body: fs.readFileSync(new URL('./fixtures/predica.pptx', import.meta.url)) }).then(r => r.json());
   assert.equal(r.slides[0].notes.split('\n')[0], 'Începe cu rugăciunea');
   a.send({ type: 'removeItem', item: i }); a.ws.close();
+});
+
+test('🎨 one look for the whole program: copied from a moment to every moment, ⌘Z brings back the old ones', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'addItem', kind: 'other', title: 'Tema A', at: 0 }); a.send({ type: 'addItem', kind: 'other', title: 'Tema B', at: 1 });
+  await a.next(m => m.type === 'state' && m.state.setlist[1]?.title === 'Tema B');
+  a.send({ type: 'slideStyle', item: 0, scope: 'song', patch: { font: 'Inter', size: 9, color: '#ffcc00' } });
+  a.send({ type: 'itemBackground', item: 0, value: 'x.jpg' });
+  await a.next(m => m.type === 'state' && m.state.setlist[0].background === 'x.jpg');
+  a.send({ type: 'copyLook', item: 0, to: 'all' });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist[1].display?.size === 9);
+  assert.equal(st.state.setlist[1].display.color, '#ffcc00'); assert.equal(st.state.setlist[1].background, 'x.jpg');
+  a.send({ type: 'undo' });
+  const u = await a.next(m => m.type === 'state' && !m.state.setlist[1].display);
+  assert.equal(u.state.setlist[1].background || '', '');
+  a.send({ type: 'removeItem', item: 1 }); a.send({ type: 'removeItem', item: 0 }); a.ws.close();
 });
 
 test('⇪ ProPresenter settings: only the leader imports them, and a missing ProPresenter is said plainly', async () => {

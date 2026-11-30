@@ -277,3 +277,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **Reverb.dmg** (`buildPackage` în `src/server.js`, `public/descarca.html`): ditto → plutil (nume Reverb) → codesign ad hoc --deep → hdiutil UDZO, cu scurtătură „Aplicații”. Se face doar pe Mac. **Neverificat pe Mac** (scris aici, pe Linux).
 - **Sincronizarea stem-urilor** (`public/music.js` `alignAt`, `keepInStep`): pornire aliniată, corecție prin viteză (±2 %), salt doar peste 150 ms. Test: `test/music-sync.test.js`; măsurat în Chromium fără placă. **Neverificat pe Mac mini.**
 - **Motor nou (probă)** (`public/stem-worklet.js` StemCore/StemProcessor, `public/music.js` StemEngine; comutator ⚙ Rutare → Motor audio, preferința `betleem.music.engine = "nou"`): un ceas, WSOLA comun, salturi pe ceas (`mt.jumpAt`). Teste: `test/stem-engine.test.js`. **Neverificat pe Mac/placă.**
+
+## 2026-11-30 seara (2026.11.30.17)
+- ✅ `projectionCheck()` + `/api/check` (server.js), `#bCheck` / `#chkPop` / `runCheck()` în control.html. Verificat cu Playwright.
+- 🛟 `liveSave()` / `liveRestore()` → `Documents/Betleem/live-now.json` (max 6 h), `uncaughtException` → `logError`. Test `restore.test.js`.
+- 🔎 Paleta ⌘K: `palIndex()` / `findMore()` / `palJump()` în control.html (slide-uri din `previewSlides`, `/api/songs?q=`, `BR.parseRef`). Verificat cu Playwright.
+- 📖 `refParts()` + `toChapter` în `public/bibleref.js`; `bibleSlides` (server) și `bibleSlidesFor` (client) pe mai multe capitole (max 10). Teste `bibleref.test.js` + hub.
+- 🎨 op `copyLook` (undo) + butoanele „Pe toate cântările / Pe tot programul” în inspector.js. Test hub.
+- Urmează: teme din template-urile ProPresenter ale bisericii (aștept fișierele .pro în Documents/Betleem/import-propresenter).
+
