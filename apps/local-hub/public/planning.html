@@ -357,6 +357,7 @@
         <input id="sgQ" placeholder="Caută cântarea…">
         <select id="sgDays" title="Perioada"><option value="30">ultima lună</option><option value="90" selected>ultimele 3 luni</option><option value="180">ultimele 6 luni</option><option value="365">ultimul an</option></select>
         <select id="sgScope" title="Ce biserici"><option value="church">doar această biserică</option><option value="all">toate bisericile</option></select>
+        <button id="sgCcli" title="Raportul pentru licența CCLI: fiecare cântare cântată în perioada aleasă, de câte ori și când (fișier CSV, se deschide în Excel / Numbers)"><i data-ic="file-text"></i> Raport CCLI</button>
         <select id="sgSort"><option value="most">cele mai cântate</option><option value="least">cele mai puțin cântate</option><option value="never">necântate de mult</option><option value="abc">A–Z</option></select>
       </div>
       <div class="sg-bulk" id="sgBulk" hidden><b id="sgN"></b><span class="hint">alese ·</span><input id="sgTag" list="tagList" placeholder="categoria" style="width:170px"><button id="sgAdd" class="acc">Pune categoria</button><button id="sgRm">Scoate categoria</button><span class="grow"></span><button id="sgNone" class="ghost">Renunță</button></div>
@@ -483,6 +484,12 @@
     });
   $('pinGo').onclick = () => hub.login($('pinIn').value);
   $('pinIn').onkeydown = e => { if (e.key === 'Enter') hub.login($('pinIn').value); };
+  document.getElementById('sgCcli').onclick = async () => {     // 📄 CCLI report for the chosen period
+    const days = document.getElementById('sgDays').value;
+    const r = await fetch('/api/ccli-report?days=' + days, { headers: { 'x-pin': hub.pin() } }); if (!r.ok) return;
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await r.blob()), download: `raport-ccli-${new Date().toISOString().slice(0, 10)}.csv` });
+    document.body.append(a); a.click(); a.remove();
+  };
   const api = (body) => fetch('/api/plan', { method: body ? 'POST' : 'GET', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   const op = async o => { try { P = await api(o); render(); } catch (e) { toast(e.message); } };

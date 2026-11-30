@@ -61,3 +61,12 @@ test('▶ the moment’s command when it starts, the slide’s command when the 
   assert.deepEqual(liveTriggers({ id: 'a', slide: 2 }, { id: 'a', slide: 2 }, it), [], 'nothing moved');
   assert.deepEqual(liveTriggers({ id: 'b', slide: 5 }, { id: 'a', slide: 2, pre: true }, it), ['rugaciune'], 'the empty slide before a song: only the moment');
 });
+
+test('💡 Art-Net: channels and values become one DMX packet; a command sends it by UDP', async () => {
+  const { artDmx, dmxValues } = await import('../src/macros.js');
+  assert.deepEqual(dmxValues('1=255, 3-4=10, 600=1, x'), [[1, 255], [3, 10], [4, 10]]);
+  const b = artDmx(1, '1=255, 4=10');
+  assert.equal(b.toString('latin1', 0, 7), 'Art-Net'); assert.equal(b.readUInt16LE(8), 0x5000); assert.equal(b.readUInt16LE(14), 1);
+  assert.equal(b.readUInt16BE(16), 4); assert.equal(b[18], 255); assert.equal(b[21], 10);
+  assert.equal(cleanAction({ do: 'artnet', host: '10.0.0.5', values: 'nimic' }), null);
+});

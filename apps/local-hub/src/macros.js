@@ -7,7 +7,7 @@ import net from 'node:net';
 import crypto from 'node:crypto';
 
 export const CLEAR_WHAT = ['all', 'text', 'background', 'props', 'message', 'countdown', 'logo', 'blank'];
-export const ACTIONS = ['clear', 'look', 'background', 'prop', 'message', 'smsg', 'timer', 'countdown', 'light', 'go', 'blank', 'logo', 'wait', 'http', 'udp', 'osc', 'tcp', 'macro'];
+export const ACTIONS = ['clear', 'look', 'background', 'prop', 'message', 'smsg', 'timer', 'countdown', 'light', 'go', 'blank', 'logo', 'wait', 'http', 'udp', 'osc', 'tcp', 'artnet', 'macro'];
 
 const str = (v, n = 200) => String(v ?? '').slice(0, n);
 const num = (v, lo, hi, d = 0) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
@@ -33,6 +33,10 @@ export function cleanAction(a) {
       o.url = url; o.method = ['GET', 'POST', 'PUT'].includes(String(a.method).toUpperCase()) ? String(a.method).toUpperCase() : 'GET';
       if (o.method !== 'GET' && a.body) o.body = str(a.body, 4000);
       break;
+    }
+    case 'artnet': {                                 // 💡 DMX over the network (Art-Net): lights, dimmers, LED bars
+      o.host = host(a.host); if (!o.host) return null; o.universe = Math.round(num(a.universe, 0, 32767, 0));
+      o.values = str(a.values, 2000).replace(/[^\d=,\s-]/g, ''); if (!dmxValues(o.values).length) return null; break;
     }
     case 'udp': case 'tcp': case 'osc': {
       o.host = host(a.host); o.port = Math.round(num(a.port, 1, 65535, 0)); if (!o.host || !o.port) return null;
@@ -107,6 +111,20 @@ const payload = a => {
   if (a.hex) { const h = a.text.replace(/[^0-9a-f]/gi, ''); return Buffer.from(h.length % 2 ? h.slice(0, -1) : h, 'hex'); }
   return Buffer.from(a.text.replace(/\\r/g, '\r').replace(/\\n/g, '\n') + (a.newline ? '\r\n' : ''), 'utf8');
 };
+/** "1=255, 2=128, 10-12=0" → [[channel, value]…] (channels 1–512, values 0–255). */
+export function dmxValues(text) {
+  const out = [];
+  for (const part of String(text || '').split(/[,\s]+/)) { const m = part.match(/^(\d+)(?:-(\d+))?=(\d+)$/); if (!m) continue;
+    const a = +m[1], b = +(m[2] || m[1]), v = Math.min(255, +m[3]); for (let c = Math.max(1, a); c <= Math.min(512, b); c++) out.push([c, v]); }
+  return out;
+}
+/** One Art-Net ArtDMX packet for a universe (channels not written are 0). */
+export function artDmx(universe, values) {
+  const pairs = dmxValues(values), len = Math.max(2, Math.ceil(Math.max(...pairs.map(p => p[0]), 2) / 2) * 2), b = Buffer.alloc(18 + len);
+  b.write('Art-Net\0', 0, 'latin1'); b.writeUInt16LE(0x5000, 8); b.writeUInt16BE(14, 10); b[12] = 0; b[13] = 0;
+  b.writeUInt16LE(universe & 0x7fff, 14); b.writeUInt16BE(len, 16); for (const [c, v] of pairs) b[17 + c] = v;
+  return b;
+}
 /** Sends one outgoing action; resolves to a short Romanian result (never throws, never waits more than 4 s). */
 export function sendOut(a) {
   const done = new Promise(resolve => {
@@ -116,8 +134,9 @@ export function sendOut(a) {
         const ctl = AbortSignal.timeout(4000);
         fetch(a.url, { method: a.method, signal: ctl, ...(a.body ? { body: a.body, headers: { 'content-type': /^\s*[{[]/.test(a.body) ? 'application/json' : 'text/plain' } } : {}) })
           .then(r => fin(r.ok ? 'ok' : 'răspuns ' + r.status)).catch(e => fin('nu răspunde (' + (e.name === 'TimeoutError' ? 'timp depășit' : e.code || e.message) + ')'));
-      } else if (a.do === 'udp' || a.do === 'osc') {
-        const buf = a.do === 'osc' ? oscPacket(a.address, a.args) : payload(a);
+      } else if (a.do === 'udp' || a.do === 'osc' || a.do === 'artnet') {
+        const buf = a.do === 'osc' ? oscPacket(a.address, a.args) : a.do === 'artnet' ? artDmx(a.universe, a.values) : payload(a);
+        if (a.do === 'artnet') a = { ...a, port: 6454 };
         const sock = dgram.createSocket(a.host.includes(':') ? 'udp6' : 'udp4');
         sock.on('error', e => { try { sock.close(); } catch {} fin('eroare: ' + e.code); });
         sock.bind(() => { try { if (/\.255$/.test(a.host)) sock.setBroadcast(true); } catch {}
@@ -138,7 +157,7 @@ export async function runMacro(macro, { run, macros, context, depth = 0, log = (
   if (!macro || depth > 3) return out;
   for (const a of macro.actions || []) {
     if (a.do === 'wait') { await new Promise(r => setTimeout(r, a.sec * 1000)); continue; }
-    if (['http', 'udp', 'osc', 'tcp'].includes(a.do)) { const r = await sendOut(a); out.push(`${a.do}: ${r}`); if (r !== 'ok') log(`⚡ ${macro.name}: ${a.do} ${a.host || a.url} → ${r}`); continue; }
+    if (['http', 'udp', 'osc', 'tcp', 'artnet'].includes(a.do)) { const r = await sendOut(a); out.push(`${a.do}: ${r}`); if (r !== 'ok') log(`⚡ ${macro.name}: ${a.do} ${a.host || a.url} → ${r}`); continue; }
     if (a.do === 'macro') { const m2 = macros.find(x => x.id === a.id); out.push(...await runMacro(m2, { run, macros, context, depth: depth + 1, log })); continue; }
     for (const c of toCommands(a, context())) { const err = run(c); out.push(`${c.type}${err ? ': ' + err : ''}`); }
   }

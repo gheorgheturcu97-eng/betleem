@@ -22,7 +22,7 @@ duminică.
 | **Macro-uri** (o listă de acțiuni, culoare, iconiță, la pornire) | ✅ ⚡ Comenzi (bara de sus din Live) | ⏳2 pe slide / moment |
 | **Acțiuni** (26 de tipuri: Look, media, timer, mesaj, prop, golire, scenă, comunicare, macro…) | 🟡 lumina la secțiune | ⏳1 aceleași acțiuni, în macro-uri ⏳2 și pe slide |
 | **Acțiuni pe slide / cue** + avans automat | ✅ comandă ⚡ pe slide și pe moment; avans automat cu buclă | gata |
-| **Comunicări** (MIDI, DMX/Art-Net, TCP, UDP, serial, RossTalk…) | ✅ HTTP / UDP / TCP / OSC din comenzi; MIDI pentru lumini | ⏳ DMX/Art-Net |
+| **Comunicări** (MIDI, DMX/Art-Net, TCP, UDP, serial, RossTalk…) | ✅ HTTP / UDP / TCP / OSC / Art-Net (DMX) din comenzi; MIDI pentru lumini | gata |
 | **API de rețea** (Companion, Stream Deck, telefoane) | ✅ API compatibil ProPresenter (Setări → Control din rețea) | gata |
 | **Taste și MIDI** (KeyMapping: tastă / notă MIDI → macro, prop, timer, golire) | ✅ tastă sau notă MIDI pe orice comandă, cu „Învață” | gata |
 | **Scena** (layout-uri cu elemente: slide acum / următor, note, ceas, timere, mesaj, acorduri, grup, număr slide, playlist) | 🟡 o scenă bună, reglabilă | ⏳5 mai multe layout-uri de scenă, cu elemente puse unde vrei, schimbate din comenzi |
@@ -75,13 +75,13 @@ duminică.
 | Multiscreen, Audience Looks, Alt-Theme (alt aspect pentru stream) | Ecrane cu Look propriu; „aspect pentru stream” pe aceeași cântare | 4 |
 | Announcements layer (a doua prezentare pe hol / stream) | ecranul de hol cu anunțurile (avem deja folderul 📣) în buclă | 4 |
 | Video inputs, NDI / SDI, Alpha key, Record output | cameră ca fundal; pagina pentru OBS cu fundal transparent; înregistrare din OBS | 4 |
-| Masks, Edge blend, Test patterns | mască simplă; model de test pentru reglat proiectorul | 4 |
+| Masks, Edge blend, Test patterns | ✅ model de test (grilă, culori); ⏳ mască, edge blend | 4 |
 | Messages cu câmpuri, Timers (countdown / la oră / elapsed), Clock | mesaje salvate cu câmpuri, timere cu nume, folosite în scenă și comenzi | 6 |
 | Editor: snapping, guides, pen tool, shapes, gradients, fill with media / text, text scaling, ALL CAPS, liste, linie în spatele textului, builds | ghiduri și aliniere (gata la scenă), forme, gradient, umbră, intrări animate, „încape singur” (avem) | 7 |
 | Themes / templates, Reflow editor | teme de slide pe toată cântarea; editorul de text al cântării (avem) | 7 |
 | Media Inspector (efecte, crop, audio mapping), Media bin, Audio bin, Playlists audio | fundaluri cu efecte simple (blur, întunecare), crop; listă audio pentru pre-slujbă | 4 / 7 |
 | Bible (traduceri multiple, pasaje lungi) | ✅ două traduceri; ⏳ pasaje peste capitole | 7 |
-| Planning Center Live, CCLI | ✅ PCO; ⏳ raport CCLI automat din istoric | 8 |
+| Planning Center Live, CCLI | ✅ PCO; ✅ raport CCLI (CSV) din istoric | gata |
 | ProContent (bibliotecă de media) | fundaluri incluse (avem); căutare în Pexels / Unsplash gratuite | 8 |
 | Network Link (mai multe calculatoare sincron) | ✅ „Mai multe calculatoare” | gata |
 

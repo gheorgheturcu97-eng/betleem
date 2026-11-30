@@ -38,6 +38,11 @@
          text-shadow:0 .4vh 2vh rgba(0,0,0,.7);font-family:Inter,"Helvetica Neue",Arial,sans-serif}
   #count small{font-size:4vh;font-weight:500;letter-spacing:.02em;opacity:.9}
   #count b{font-size:20vh;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+  /* 🎯 model de test pentru reglat proiectorul */
+  #test{position:fixed;inset:0;z-index:9;display:none}
+  #test.grid{display:block;background-color:#000;background-image:repeating-linear-gradient(0deg,transparent 0 calc(10vh - 1px),rgba(255,255,255,.7) calc(10vh - 1px) 10vh),repeating-linear-gradient(90deg,transparent 0 calc(10vw - 1px),rgba(255,255,255,.7) calc(10vw - 1px) 10vw);box-shadow:inset 0 0 0 4px #ff3b30}
+  #test.grid::after{content:"";position:absolute;left:50%;top:50%;width:30vh;height:30vh;margin:-15vh;border:3px solid #ff3b30;border-radius:50%}
+  #test.colors{display:block;background:linear-gradient(90deg,#fff 0 14.28%,#ff0 0 28.56%,#0ff 0 42.84%,#0f0 0 57.12%,#f0f 0 71.4%,#f00 0 85.68%,#00f 0)}
   /* 🖥 alte ecrane (ecran.html?s=…): hol cu anunțuri, stream pentru OBS (fundal transparent), altă sală */
   #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none}
   html.alpha,html.alpha body{background:transparent!important}
@@ -59,6 +64,7 @@
 <div id="count"><small id="countLabel"></small><b id="countTime"></b></div>
 <div id="black"></div>
 <div id="msg"></div>
+<div id="test"></div>
 <script type="module">
   import { connect, esc, paintBackground, stayAwake, outputEvents, fillMessage } from '/client.js';
   import { stripChords } from '/core/song.js';
@@ -227,6 +233,7 @@
     }
     $('msg').style.display = L.message && L.messageTo !== 'stage' ? 'block' : 'none';
     $('msg').textContent = fillMessage(L.message, s, skew);
+    $('test').className = L.test || '';
   }, outputEvents(SID ? 'extra' : 'main', () => outHub));
 </script>
 </body>

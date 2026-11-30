@@ -278,6 +278,7 @@ const live = { item: -1, slide: 0, blank: false, pre: false, cue: null,   // pre
   logo: false, background: '', message: '', since: 0, bible: null,
   noText: false,             // "Fără text": the words go away, the background stays
   messageTo: 'both',         // the message bar: on the audience screen, the stage, or both
+  test: '',                  // 🎯 a test pattern on the screens (to set up a projector): '' / 'grid' / 'colors'
   timers: {},                // ⏱ the named timers that run now: { id: { start, end, stop } }
   countdown: null,           // { to: ms, label, screens, bg } — "Începem în 4:59" on the screens, on its own background
   serviceStart: 0,           // the service timer: starts when the first item of the program goes live
@@ -842,6 +843,7 @@ function handleMessage(ws, m) {
         }
         break;
       }
+      case 'testPattern': live.test = ['grid', 'colors'].includes(m.value) && live.test !== m.value ? m.value : ''; break;   // 🎯 on / off
       case 'saveScreen': {                           // 🖥 a screen of its own: hall 2, lobby with announcements, stream for OBS
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate adăuga ecrane.' });
         const x = cleanScreen(m.screen); db.screens ||= [];
@@ -865,7 +867,7 @@ function handleMessage(ws, m) {
         startMacro(mac, ws); return; }
       case 'testAction': {                           // „Testează” for one message to another machine (mixer, lights, Companion)
         if (!need(ws, 'leader')) return;
-        const a = cleanAction(m.action); if (!a || !['http', 'udp', 'osc', 'tcp'].includes(a.do)) return reply({ type: 'actionTested', ok: false, result: 'Completează adresa și portul' });
+        const a = cleanAction(m.action); if (!a || !['http', 'udp', 'osc', 'tcp', 'artnet'].includes(a.do)) return reply({ type: 'actionTested', ok: false, result: 'Completează adresa și portul' });
         sendOut(a).then(r => { try { reply({ type: 'actionTested', ok: r === 'ok', result: r === 'ok' ? 'Trimis' : r }); } catch {} });
         return;
       }
@@ -2818,6 +2820,19 @@ async function handle(req, res) {
       const dirs = configFolders(DATA_DIR);
       if (!dirs.length) return json(res, 404, { error: 'Nu găsesc ProPresenter pe acest calculator. Pune o copie a folderului lui în Documente/Betleem/import-propresenter.' });
       return json(res, 200, importProConfig(readConfig(dirs)));
+    }
+    if (p === '/api/ccli-report' && req.method === 'GET') {  // 📄 CCLI: every song sung in a period, how many times and when (CSV for the licence report)
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const days = Math.min(730, Math.max(7, Number(url.searchParams.get('days')) || 182)), from = Date.now() - days * 86400e3, now = Date.now();
+      const use = new Map();
+      for (const svc of db.plan?.services || []) { const t = Date.parse(svc.date); if (!(t >= from && t <= now)) continue;
+        for (const it of svc.items || []) if (it.kind === 'song' && it.songId) { const u = use.get(it.songId) || []; u.push(svc.date.slice(0, 10)); use.set(it.songId, u); } }
+      const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const rows = [...use].map(([id, dates]) => { const sg = db.songs.find(x => x.id === id) || {}; return [sg.title || '?', sg.author || '', sg.ccli || '', dates.length, [...new Set(dates)].sort().join(' ')]; })
+        .sort((a, b) => b[3] - a[3] || a[0].localeCompare(b[0], 'ro'));
+      const csv = '\ufeff' + [['Titlu', 'Autor', 'Nr. CCLI', 'De câte ori', 'Când'], ...rows].map(r => r.map(q).join(',')).join('\r\n');
+      res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="raport-ccli-${new Date().toISOString().slice(0, 10)}.csv"` });
+      return res.end(csv);
     }
     if (p === '/api/pptx-text' && req.method === 'POST') {    // 📝 the words and notes of a PowerPoint (for „Text editabil” / „Doar textul”)
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });

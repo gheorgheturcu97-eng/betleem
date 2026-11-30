@@ -1568,6 +1568,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <div class="lk-row"><button id="lkSave" class="mini" title="Ține minte aspectul de acum ca Look (textul din sală; la alegere scena, fundalul și Props)">＋ Salvează aspectul de acum</button>
       <span class="grow"></span><span class="lk-item" id="lkItemRow" title="Când acest moment din program intră pe ecran, trece singur la Look-ul ales"><small>Momentul ales trece la</small><select id="lkItem"></select></span></div>
   </div>
+  <div class="lk-row main-only" style="gap:6px"><small class="hint">🎯 Model de test pentru reglat proiectorul:</small><button class="mini" data-test-p="grid">Grilă</button><button class="mini" data-test-p="colors">Culori</button></div>
   <div class="looks main-only" id="scrBox">
     <div class="look-sec">🖥 Alte ecrane · hol, stream (OBS), altă sală</div>
     <div id="scrList" class="scr-list"></div>
@@ -2160,6 +2161,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('qFont').onchange = e => send({ type: 'display', screen: 'main', patch: { font: e.target.value } });
   $('qTr').onchange = e => send({ type: 'display', screen: 'main', patch: { tr: e.target.value } });
   $('qTrDur').onchange = e => send({ type: 'display', screen: 'main', patch: { trDur: +e.target.value } });
+  document.querySelectorAll('[data-test-p]').forEach(b => b.onclick = () => send({ type: 'testPattern', value: b.dataset.testP }));
   // ---- 🖥 more screens (ProPresenter's Screens + Looks per screen): a lobby TV with the announcements, a stream page for
   // OBS with a transparent background, another room. Each one opens ecran.html?s=<id> in a browser, here or on another computer.
   const SCR_KIND = { hall: 'Altă sală', lobby: 'Hol · anunțuri în buclă', stream: 'Stream · OBS, fundal transparent' };
@@ -2238,7 +2240,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // The leader writes them here; anyone at the controls presses them from ⚡ in the top bar. The hub runs them (src/macros.js).
   const MAC_KINDS = [['look', '🎭 Look'], ['background', 'Fundal'], ['prop', '🏷 Prop'], ['message', 'Mesaj'], ['countdown', 'Numărătoare'],
     ['smsg', '💬 Mesaj salvat'], ['timer', '⏱ Timer'], ['light', '💡 Lumini'], ['go', 'Mergi la'], ['clear', 'Golește'], ['blank', 'Ecran negru'], ['logo', 'Logo'], ['wait', 'Așteaptă'],
-    ['http', '↗ Trimite HTTP'], ['osc', '↗ Trimite OSC'], ['udp', '↗ Trimite UDP'], ['tcp', '↗ Trimite TCP'], ['macro', '⚡ Altă comandă']];
+    ['http', '↗ Trimite HTTP'], ['osc', '↗ Trimite OSC'], ['udp', '↗ Trimite UDP'], ['tcp', '↗ Trimite TCP'], ['artnet', '💡 Art-Net (DMX)'], ['macro', '⚡ Altă comandă']];
   const CLEAR_L = { all: 'tot', text: 'textul', background: 'fundalul', props: 'Props', message: 'mesajul', countdown: 'numărătoarea', logo: 'logo-ul', blank: 'ecranul negru' };
   const macPop = $('macroPop'); let macEdit = null;     // the command open in the editor (a copy, saved on „Salvează”)
   const macDesc = a => ({ look: () => 'Look ' + ((S.looks || []).find(x => x.id === a.id)?.name || '?'), background: () => a.value ? 'fundal ' + a.value : 'fără fundal',
@@ -2247,7 +2249,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     light: () => 'lumini ' + ((S.lights?.scenes || []).find(x => x.id === a.id)?.name || '?'), go: () => ({ next: 'slide-ul următor', prev: 'slide-ul anterior', first: 'primul moment', item: 'un moment din program' })[a.to],
     smsg: () => 'mesajul ' + ((S.messages || []).find(x => x.id === a.id)?.name || '?'), timer: () => ({ start: 'pornește', stop: 'oprește', reset: 'resetează' })[a.cmd] + ' timerul ' + ((S.timers || []).find(x => x.id === a.id)?.name || '?'),
     clear: () => 'golește ' + CLEAR_L[a.what], blank: () => a.on ? 'ecran negru' : 'scoate negrul', logo: () => a.on ? 'logo' : 'scoate logo-ul', wait: () => `așteaptă ${a.sec} s`,
-    http: () => a.method + ' ' + a.url, osc: () => `OSC ${a.address} → ${a.host}`, udp: () => `UDP → ${a.host}:${a.port}`, tcp: () => `TCP → ${a.host}:${a.port}`,
+    http: () => a.method + ' ' + a.url, artnet: () => `DMX univers ${a.universe} → ${a.host}`, osc: () => `OSC ${a.address} → ${a.host}`, udp: () => `UDP → ${a.host}:${a.port}`, tcp: () => `TCP → ${a.host}:${a.port}`,
     macro: () => '⚡ ' + ((S.macros || []).find(x => x.id === a.id)?.name || '?') })[a.do]?.() || a.do;
   function macroRender() {
     if (!S) return;
@@ -2291,6 +2293,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         + (a.method && a.method !== 'GET' ? inp('body', a.body, 'conținut (opțional)', 'w') : '') + '<button class="mini" data-test>Testează</button>';
       case 'osc': return net() + inp('address', a.address, '/ch/01/mix/on', 'w') + inp('args', a.args, 'valori, ex. 0 sau 0.75', '') + '<button class="mini" data-test>Testează</button>';
       case 'udp': case 'tcp': return net() + inp('text', a.text, 'textul trimis', 'w') + '<label class="check"><input type="checkbox" data-k="newline"' + (a.newline ? ' checked' : '') + '> Enter la final</label><button class="mini" data-test>Testează</button>';
+      case 'artnet': return inp('host', a.host, 'adresa (ex. 2.0.0.10 sau 192.168.1.255)', 'w') + inp('universe', a.universe ?? 0, 'univers', '', 'number')
+        + inp('values', a.values, 'canal=valoare, ex. 1=255, 2=128, 5-8=0', 'w') + '<button class="mini" data-test>Testează</button><small class="hint">Canalele nescrise sunt 0.</small>';
       case 'macro': return sel('id', (S.macros || []).filter(x => x.id !== macEdit.id).map(x => [x.id, x.name]), a.id);
     }
     return '';
@@ -2321,7 +2325,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   const macDefaults = k => ({ look: { id: S.looks?.[0]?.id }, prop: { id: S.props?.[0]?.id, on: true }, light: { id: S.lights?.scenes?.[0]?.id }, smsg: { id: S.messages?.[0]?.id }, timer: { id: S.timers?.[0]?.id, cmd: 'start' }, message: { value: '', to: 'both' },
     countdown: { minutes: 5, label: 'Începem în' }, go: { to: 'next' }, clear: { what: 'all' }, blank: { on: true }, logo: { on: true }, wait: { sec: 2 },
-    http: { method: 'GET', url: '' }, osc: { host: '', port: 10023, address: '/', args: '' }, udp: { host: '', port: 0, text: '' }, tcp: { host: '', port: 0, text: '' },
+    http: { method: 'GET', url: '' }, artnet: { host: '2.255.255.255', universe: 0, values: '1=255' }, osc: { host: '', port: 10023, address: '/', args: '' }, udp: { host: '', port: 0, text: '' }, tcp: { host: '', port: 0, text: '' },
     macro: { id: (S.macros || []).find(x => x.id !== macEdit.id)?.id }, background: { value: S.live?.background || '' } })[k] || {};
   $('macSide').onclick = e => { const b = e.target.closest('.it[data-id]'); if (b) { macEdit = structuredClone((S.macros || []).find(x => x.id === b.dataset.id)); macEditor(); } };
   $('macBody').addEventListener('input', e => {
@@ -2332,7 +2336,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.target.id === 'macAt') { if (m.at) m.at = e.target.value; return; }
     const row = e.target.closest('.mac-act'), k = e.target.dataset.k; if (!row || !k) return;
     const a = m.actions[+row.dataset.i], v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-    a[k] = k === 'on' ? (v === 'toggle' ? 'toggle' : v === 'true' || v === true) : ['port', 'minutes', 'sec'].includes(k) ? Number(v) : v;
+    a[k] = k === 'on' ? (v === 'toggle' ? 'toggle' : v === 'true' || v === true) : ['port', 'minutes', 'sec', 'universe'].includes(k) ? Number(v) : v;
   });
   $('macBody').addEventListener('change', e => {
     const m = macEdit; if (!m) return;
@@ -2458,6 +2462,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!S) return;
     const l = S.live, c = [];
     const it = S.setlist[l.item];
+    if (l.test) c.push(['test', '🎯 Model de test']);
     if (l.blank) c.push(['blank', 'Ecran negru']);
     if (l.logo) c.push(['logo', 'Logo']);
     if ((it || l.item === -2) && !l.noText) c.push(['text', 'Text · ' + (l.item === -2 ? (l.title || 'Biblia') : (it.title || it.kind))]);
@@ -2472,6 +2477,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   $('nowBar').onclick = e => {
     const k = e.target.closest('[data-now]')?.dataset.now; if (!k) return;
+    if (k === 'test') send({ type: 'testPattern', value: S.live.test });
     if (k === 'blank') send({ type: 'blank' }); else if (k === 'logo') send({ type: 'logo' });
     else if (k === 'text') send({ type: 'noText', value: true }); else if (k === 'notext') send({ type: 'noText', value: false });
     else if (k === 'background') send({ type: 'background', value: '' }); else if (k === 'message') send({ type: 'message', value: '' });

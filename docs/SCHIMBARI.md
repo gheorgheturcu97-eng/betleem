@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 💡 Art-Net (DMX), 🎯 model de test, 📄 raport CCLI (2026.11.30.14)
+- Nou în ⚡ Comenzi: pasul **„💡 Art-Net (DMX)”**: adresa, universul și canalele („1=255, 2=128, 5-8=0”), cu „Testează”.
+  Așa o comandă aprinde lumini, dimmere sau bare LED prin rețea (pe lângă MIDI-ul de până acum).
+- Nou în Ecrane → Sală: **🎯 Model de test** (grilă cu cerc, sau benzi de culori) pe ecranul din sală, ca să reglezi
+  proiectorul; apare și în „Acum pe ecrane”, cu ✕.
+- Nou în Planificare → Cântări: **„Raport CCLI”**: un fișier CSV (Excel / Numbers) cu fiecare cântare cântată în perioada
+  aleasă, autorul, numărul CCLI, de câte ori și în ce zile.
+
 ## 2026-11-30 · ⇪ Din ProPresenter: comenzi, mesaje, timere, playlist-uri (etapa 9, prima parte) (2026.11.30.13)
 - Înainte: butonul ⇪ din Bibliotecă aducea doar cântările din ProPresenter. Acum întreabă ce aduci (ambele bifate):
   cântările (ca înainte) și, nou, **comenzile (macro-uri) cu pașii lor** (golire pe straturi, așteptare, timer, mesaj,
