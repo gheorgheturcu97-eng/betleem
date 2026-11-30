@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · Planificare în sistemul de design nou + bara de sus pe ecrane mici (2026.11.30.6)
+- Planificare (doar aspectul): viziunea echipei într-o bandă discretă (nu o cutie punctată); serviciile ca o bară laterală,
+  data ca un mic calendar albastru la cel ales; departamentele echipei fără cutii în cutii; iconițe Lucide la PDF, QR,
+  ștergere, WhatsApp, calendar. Pagina folosește același comutator Nou / Vechi ca Proiectez.
+- Bara de sus din Proiectez / MD&TRACK pe laptopuri mici (1100–1300 px): înainte, Setările și ⋯ ieșeau din ecran;
+  acum butoanele se strâng (Ecran gol rămâne cu iconița ⏻, numele din „Toate funcțiile” se scurtează) și totul încape.
+- Reverb online (telefon) folosea deja aceleași culori și colțuri din redesignul din 25 nov; n-a fost nevoie de schimbări.
+
 ## 2026-11-30 · MD&TRACK în sistemul de design nou (2026.11.30.5)
 - Înainte → Acum (doar aspectul, nimic mutat): lista cântărilor din stânga era din carduri cu chenar → acum o bară
   laterală ca în macOS (cântarea de pe ecran are un punct roșu); transportul e o capsulă cu butonul ▶ rotund și iconițe

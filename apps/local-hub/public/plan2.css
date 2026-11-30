@@ -1,0 +1,41 @@
+/* Planificare în interfața nouă (html.ui2). Doar aspectul, cu variabilele din ds.css; nimic din logica paginii. */
+
+html.ui2 .app{padding:10px 12px 12px;gap:10px}
+html.ui2 header.top{min-height:46px;border-radius:var(--r4)!important;padding:5px 8px 5px 12px!important}
+
+/* viziunea echipei: o bandă discretă, nu o cutie punctată */
+html.ui2 .teambar{padding:10px 14px!important;gap:14px!important;background:var(--l1)!important}
+html.ui2 .teambar .tlogo{width:40px;height:40px;border-radius:var(--r3)!important;background:var(--fill)!important}
+html.ui2 .tvision{border:0!important;background:transparent!important;padding:2px 0!important;margin:2px 0 0!important;font-size:14px;line-height:1.45;color:var(--fg);font-style:normal!important;text-align:left!important;min-height:0!important}
+html.ui2 .tvision.empty{color:var(--faint)!important}
+html.ui2 .teambar small{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+html.ui2 #tEdit{display:inline-flex;align-items:center;gap:6px}
+
+/* lista serviciilor: ca o bară laterală, cu data ca un mic calendar */
+html.ui2 #svcList{gap:2px!important}
+html.ui2 #svcList .svc{border:0!important;background:transparent!important;border-radius:var(--r2)!important;padding:8px 8px!important;transition:background-color var(--t1)}
+html.ui2 #svcList .svc:hover{background:var(--fill)!important}
+html.ui2 #svcList .svc.sel{background:var(--acc-soft)!important;box-shadow:none!important}
+html.ui2 #svcList .svc .day{border-radius:var(--r2);background:var(--fill);min-width:44px;padding:4px 0}
+html.ui2 #svcList .svc.sel .day{background:var(--acc);color:#fff}
+html.ui2 #svcList .svc.sel .day small{color:rgba(255,255,255,.85)}
+html.ui2 #svcList .svc .day b{font-size:18px;font-weight:700}
+html.ui2 #svcList .svc .day small{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+
+/* serviciul ales */
+html.ui2 #svcTitle, html.ui2 .svc-title{font-size:var(--fs-h2)!important;font-weight:650!important}
+html.ui2 #bPdf, html.ui2 #bQrOffice{display:inline-flex;align-items:center;gap:6px}
+html.ui2 .ready, html.ui2 .gata{border:0!important;background:var(--fill)!important;border-radius:var(--r3)!important}
+html.ui2 .empty{border:0!important;background:var(--fill)!important;border-radius:var(--r3)!important;color:var(--mute)}
+
+/* echipa: grupuri pe departamente, rânduri fără cutii în cutii */
+html.ui2 .dept{border:0!important;background:var(--l2)!important;border-radius:var(--r3)!important;box-shadow:0 0 0 .5px var(--sep)!important}
+html.ui2 .dept .slot, html.ui2 .slot{border:0!important;border-radius:var(--r2)!important}
+html.ui2 .slot:hover{background:var(--fill)}
+html.ui2 .wa i[data-ic]{width:15px;height:15px}
+
+/* cântările din program */
+html.ui2 .pitem, html.ui2 #items .it, html.ui2 .item{border:0!important;border-radius:var(--r2)!important}
+html.ui2 #svcList .svc.sel .day{background:var(--acc)!important;color:#fff!important}
+html.ui2 #svcList .svc.sel .day b{color:#fff!important}
+html.ui2 #teamBar #tVision{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 0!important}

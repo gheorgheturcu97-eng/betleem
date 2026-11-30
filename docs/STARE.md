@@ -48,6 +48,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   dinainte), stilurile în `public/live2.css`; `public/inspector.js` (`createInspector(ctx)`: slide / moment / fundal / cântare,
   dublu-clic sau ținut apăsat 0,5 s; trimite doar comenzile existente: slideStyle, editSlide, slideSection, updateItem, setKey,
   arrangement, itemLook, itemBackground, linkLight, autoAdvance, itemBilingual, collect…). Neverificat pe tabletă reală.
+- **Sistemul de design** (2026-11-30, 2026.11.30.4–.6): `public/ds.css` (straturi, culori, spații, colțuri, umbre, materialul de sticlă,
+  butoane, câmpuri, slidere, file, scrollbar), `public/icons.css` (Lucide, ISC, offline; `<i data-ic="nume">`), `public/live2.css`
+  (Proiectez + MD&TRACK), `public/plan2.css` (Planificare). Toate sub `html.ui2`; fără `ui2` arată ca înainte.
 - **⚡ Comenzi** (2026-11-30, neverificat duminică): `src/macros.js` (curățare, `toCommands`, trimitere HTTP / OSC / UDP / TCP,
   `runMacro`), legat în server.js (`startMacro` rulează fiecare pas prin `handleMessage` ca operator; `db.macros`, `macroRun` în
   stare; „la pornire” la `server.listen`). UI: ⚡ în bara de sus (`#bMacro`, `#macroPop`), editorul `#macroModal` (doar liderul).

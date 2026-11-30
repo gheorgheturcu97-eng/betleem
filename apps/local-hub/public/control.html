@@ -3015,7 +3015,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('mainGrid').classList.toggle('auto', layout.auto === true && S.live.item >= 0 && !S.live.blank);   // ⇔ on screen: side panels retract
     $('bBlank').classList.toggle('on', S.live.blank); $('bOff').classList.toggle('on', !!S.live.blank);
     $('bPreach').hidden = !S.live.preachers; $('bPreach').classList.toggle('off', !!S.live.preacherOff);
-    $('bPreach').textContent = S.live.preacherOff ? '🎤 Dă-i controlul' : '🎤 Predicatorul · Preia'; { const h = S.live.blank ? '<i data-ic="power"></i> Ecran gol <small>· Esc ca să revină</small>' : '<i data-ic="power"></i> Ecran gol'; if ($('bOff').innerHTML !== h) $('bOff').innerHTML = h; } $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
+    $('bPreach').textContent = S.live.preacherOff ? '🎤 Dă-i controlul' : '🎤 Predicatorul · Preia'; { const h = S.live.blank ? '<i data-ic="power"></i><span class="lbl"> Ecran gol <small>· Esc ca să revină</small></span>' : '<i data-ic="power"></i><span class="lbl"> Ecran gol</span>'; if ($('bOff').innerHTML !== h) $('bOff').innerHTML = h; } $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
     if (document.activeElement !== $('msgTo')) $('msgTo').value = S.live.messageTo || 'both';
     renderMediaBar();
     const slHtml = S.setlist.map((it, i) => `<div class="item ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''}" data-i="${i}" draggable="true" ${it.kind !== 'song' ? `data-k="${esc(it.kind)}"` : ''}>
