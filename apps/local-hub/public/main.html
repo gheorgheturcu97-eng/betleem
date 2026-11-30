@@ -38,6 +38,7 @@
          text-shadow:0 .4vh 2vh rgba(0,0,0,.7);font-family:Inter,"Helvetica Neue",Arial,sans-serif}
   #count small{font-size:4vh;font-weight:500;letter-spacing:.02em;opacity:.9}
   #count b{font-size:20vh;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+  #mask{position:fixed;inset:0;z-index:8;pointer-events:none;display:none}
   /* 🎯 model de test pentru reglat proiectorul */
   #test{position:fixed;inset:0;z-index:9;display:none}
   #test.grid{display:block;background-color:#000;background-image:repeating-linear-gradient(0deg,transparent 0 calc(10vh - 1px),rgba(255,255,255,.7) calc(10vh - 1px) 10vh),repeating-linear-gradient(90deg,transparent 0 calc(10vw - 1px),rgba(255,255,255,.7) calc(10vw - 1px) 10vw);box-shadow:inset 0 0 0 4px #ff3b30}
@@ -65,6 +66,7 @@
 <div id="black"></div>
 <div id="msg"></div>
 <div id="test"></div>
+<div id="mask"></div>
 <script type="module">
   import { connect, esc, paintBackground, stayAwake, outputEvents, fillMessage } from '/client.js';
   import { stripChords } from '/core/song.js';
@@ -116,6 +118,11 @@
     if (b) Object.assign(t, { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' });
     else Object.assign(t, { inset: '6vh 6vw', left: '', top: '', width: '', height: '' });
     $('shade').style.background = `rgba(0,0,0,${(d.dim ?? 35) / 100})`;
+    $('bg').style.filter = [d.bgBlur ? `blur(${d.bgBlur / 10}vh)` : '', d.bgSat != null && d.bgSat !== 100 ? `saturate(${d.bgSat}%)` : ''].join(' ').trim();
+    $('bg').style.transform = d.bgBlur ? 'scale(1.06)' : '';                     // no light edge around a blurred picture
+    const mk = d.mask, ms = $('mask').style;
+    ms.display = mk && (mk.t || mk.r || mk.b || mk.l) ? 'block' : 'none';
+    if (mk) ms.boxShadow = `inset 0 ${mk.t}vh 0 #000, inset -${mk.r}vw 0 0 #000, inset 0 -${mk.b}vh 0 #000, inset ${mk.l}vw 0 0 #000`;
   }
   // a long verse (or two languages) gets smaller letters instead of running off the screen
   let baseSize = 6.2;

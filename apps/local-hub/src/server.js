@@ -232,6 +232,10 @@ function cleanDisplay(screen, patch) {
   if (['cut', 'fade', 'crossfade', 'dissolve'].includes(p.tr)) d.tr = p.tr;                       // how the words change on screen
   if (p.trDur != null && Number.isFinite(+p.trDur)) d.trDur = Math.round(Math.min(3000, Math.max(0, +p.trDur)));     // …in milliseconds
   if (Number.isFinite(+p.dim)) d.dim = Math.min(90, Math.max(0, +p.dim));
+  if (Number.isFinite(+p.bgBlur)) d.bgBlur = Math.min(30, Math.max(0, +p.bgBlur));            // 🌫 the background a bit out of focus
+  if (Number.isFinite(+p.bgSat)) d.bgSat = Math.min(200, Math.max(0, +p.bgSat));              // …and its colours (100 = as it is)
+  if (p.mask === null) d.mask = null;                                                          // ⬛ black edges (a projector wider than the wall)
+  else if (p.mask && ['t', 'r', 'b', 'l'].every(k => Number.isFinite(+p.mask[k]))) d.mask = Object.fromEntries(['t', 'r', 'b', 'l'].map(k => [k, Math.min(45, Math.max(0, +p.mask[k]))]));
   if (Number.isFinite(+p.lineHeight)) d.lineHeight = Math.min(2.2, Math.max(0.8, +p.lineHeight));
   if (Number.isFinite(+p.nextSize)) d.nextSize = Math.min(10, Math.max(1.5, +p.nextSize));
   if (/^#[0-9a-f]{6}$/i.test(p.nextColor || '')) d.nextColor = p.nextColor;

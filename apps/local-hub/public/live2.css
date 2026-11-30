@@ -323,3 +323,4 @@ html.ui2 #macroPop .mac-b small+small{margin-left:6px}
 #msgPop{width:340px}
 #msgList .mac-b small{cursor:pointer;padding:2px 6px;border-radius:6px} #msgList .mac-b small:hover{background:rgba(255,255,255,.12);color:var(--fg)}
 html.ui2 .msgbox #bMsgs{width:28px;height:28px;margin-left:2px}
+.mask-in{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1;min-width:0} .mask-in input{width:100%!important;min-width:0;padding:4px 6px!important;text-align:center}
