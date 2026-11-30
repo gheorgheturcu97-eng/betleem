@@ -12,6 +12,10 @@ import { execFile } from 'node:child_process';
 const PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAFc9Dhzjmu1rhomiT3Z/s8HOM3dPl+GNA8h9IYHbUz8Y=
 -----END PUBLIC KEY-----`;
+// 🔑 The reserve key: if the main key (on the MacBook) is ever lost, updates signed with this one are installed too,
+// so no church has to reinstall. Its private half is kept apart (Mac mini at church / a locked USB stick), never here.
+const RESERVE_KEYS = [];
+export const PUBLIC_KEYS = [PUBLIC_KEY, ...RESERVE_KEYS];
 const PARTS = ['src', 'public', 'bibles', 'backgrounds', 'core-dist', 'package.json', 'node_modules'];   // never starter/: the songs stay in the installer
 
 /** "2026.11.20.2" > "2026.11.20.1" */
@@ -22,17 +26,17 @@ export function newer(a, b) {
 }
 
 /** The manifest says which version and which bytes; the signature proves it was made by us. */
-export function verify(manifest, buf, key = PUBLIC_KEY) {
+export function verify(manifest, buf, key = PUBLIC_KEYS) {
   if (!manifest?.version || !manifest.sha256 || !manifest.sig) return false;
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
   if (sha !== manifest.sha256) return false;
-  try { return crypto.verify(null, Buffer.from(`${manifest.version}\n${manifest.sha256}`), key, Buffer.from(manifest.sig, 'base64')); }
-  catch { return false; }
+  const msg = Buffer.from(`${manifest.version}\n${manifest.sha256}`), sig = Buffer.from(manifest.sig, 'base64');
+  return [key].flat().some(k => { try { return crypto.verify(null, msg, k, sig); } catch { return false; } });   // any of our keys
 }
 
 const run = (cmd, args, opts = {}) => new Promise((ok, no) => execFile(cmd, args, { timeout: 120000, ...opts }, (e, out) => e ? no(e) : ok(out)));
 
-export function createUpdater({ root, dataDir, version, repo, publicKey = PUBLIC_KEY, onState = () => {}, log = () => {} }) {
+export function createUpdater({ root, dataDir, version, repo, publicKey = PUBLIC_KEYS, onState = () => {}, log = () => {} }) {
   const UPDATE_DIR = path.join(dataDir, 'update');
   const state = { version, available: '', ready: '', checking: false, error: '', from: '' };
   let installing = false;

@@ -56,3 +56,15 @@ test('on Windows the running folder cannot be renamed: the new files are copied 
   assert.equal(JSON.parse(fs.readFileSync(path.join(cur, 'package.json'), 'utf8')).version, '2026.12.2.1');
   assert.ok(!fs.existsSync(path.join(data, 'update', 'hub-next')));
 });
+
+test('🔑 the reserve key: a package signed with either of our keys installs, one signed by a stranger never does', () => {
+  const k = () => crypto.generateKeyPairSync('ed25519'), main = k(), reserve = k(), stranger = k();
+  const pub = x => x.publicKey.export({ type: 'spki', format: 'pem' });
+  const buf = Buffer.from('pachet'), sha = crypto.createHash('sha256').update(buf).digest('hex'), version = '2026.12.1.1';
+  const signed = x => ({ version, sha256: sha, sig: crypto.sign(null, Buffer.from(`${version}\n${sha}`), x.privateKey).toString('base64') });
+  const ours = [pub(main), pub(reserve)];
+  assert.ok(verify(signed(main), buf, ours));
+  assert.ok(verify(signed(reserve), buf, ours));
+  assert.ok(!verify(signed(stranger), buf, ours));
+  assert.ok(!verify(signed(reserve), buf, [pub(main)]), 'before the reserve key is added, it is refused');
+});
