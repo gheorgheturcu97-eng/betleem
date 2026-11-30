@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-11-30 · 🎵 Muzica dinainte și de după serviciu (2026.11.30.16)
+- Nou: în bara de jos din Proiectez, lângă Fundaluri / Lumini / Props, fila **🎵 Audio**: piesele (mp3, m4a, wav) din folderul
+  de media, una după alta, în buclă; ▶ / pauză / următoarea / **Stinge încet** (6 secunde, când începe serviciul) și volumul.
+  Se aude doar de pe calculatorul unde bifezi „Muzica se aude de pe acest calculator” (cel legat la mixer), oricine o
+  pornește din rețea. Apare în „Acum pe ecrane” (✕ = stinge încet). Pas nou în ⚡ Comenzi: „🎵 Audio” (pornește / stinge…),
+  de pus de exemplu la ora 9:30 sau pe primul moment al serviciului. „＋ Adaugă” primește acum și fișiere audio.
+
 ## 2026-11-30 · 🌫 Efecte pe fundal și ⬛ margini negre (mască) (2026.11.30.15)
 - Nou în Ecrane → Sală (sub „Întunecă fundalul”): **Fundal încețoșat** (versurile se citesc mai ușor pe o poză aglomerată)
   și **Culorile fundalului** (0 = alb-negru, 100 = cum e, 200 = mai vii). Se pot pune și doar pe o cântare (ca restul

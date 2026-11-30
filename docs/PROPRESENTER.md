@@ -79,7 +79,7 @@ duminică.
 | Messages cu câmpuri, Timers (countdown / la oră / elapsed), Clock | mesaje salvate cu câmpuri, timere cu nume, folosite în scenă și comenzi | 6 |
 | Editor: snapping, guides, pen tool, shapes, gradients, fill with media / text, text scaling, ALL CAPS, liste, linie în spatele textului, builds | ghiduri și aliniere (gata la scenă), forme, gradient, umbră, intrări animate, „încape singur” (avem) | 7 |
 | Themes / templates, Reflow editor | teme de slide pe toată cântarea; editorul de text al cântării (avem) | 7 |
-| Media Inspector (efecte, crop, audio mapping), Media bin, Audio bin, Playlists audio | ✅ fundal încețoșat, culori, întunecare; ⏳ crop, listă audio pentru pre-slujbă | 4 / 7 |
+| Media Inspector (efecte, crop, audio mapping), Media bin, Audio bin, Playlists audio | ✅ fundal încețoșat, culori, întunecare; ✅ listă audio pentru pre-slujbă (🎵 Audio); ⏳ crop | 4 / 7 |
 | Bible (traduceri multiple, pasaje lungi) | ✅ două traduceri; ⏳ pasaje peste capitole | 7 |
 | Planning Center Live, CCLI | ✅ PCO; ✅ raport CCLI (CSV) din istoric | gata |
 | ProContent (bibliotecă de media) | fundaluri incluse (avem); căutare în Pexels / Unsplash gratuite | 8 |

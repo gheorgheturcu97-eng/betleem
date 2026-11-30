@@ -7,7 +7,7 @@ import net from 'node:net';
 import crypto from 'node:crypto';
 
 export const CLEAR_WHAT = ['all', 'text', 'background', 'props', 'message', 'countdown', 'logo', 'blank'];
-export const ACTIONS = ['clear', 'look', 'background', 'prop', 'message', 'smsg', 'timer', 'countdown', 'light', 'go', 'blank', 'logo', 'wait', 'http', 'udp', 'osc', 'tcp', 'artnet', 'macro'];
+export const ACTIONS = ['clear', 'look', 'background', 'prop', 'message', 'smsg', 'timer', 'countdown', 'light', 'go', 'blank', 'logo', 'wait', 'http', 'udp', 'osc', 'tcp', 'artnet', 'audio', 'macro'];
 
 const str = (v, n = 200) => String(v ?? '').slice(0, n);
 const num = (v, lo, hi, d = 0) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
@@ -20,6 +20,7 @@ export function cleanAction(a) {
   switch (a.do) {
     case 'clear': o.what = CLEAR_WHAT.includes(a.what) ? a.what : 'all'; break;
     case 'look': case 'light': case 'macro': case 'smsg': o.id = str(a.id, 60); if (!o.id) return null; break;
+    case 'audio': o.cmd = ['play', 'pause', 'next', 'fade', 'stop'].includes(a.cmd) ? a.cmd : 'play'; break;
     case 'timer': o.id = str(a.id, 60); if (!o.id) return null; o.cmd = ['start', 'stop', 'reset'].includes(a.cmd) ? a.cmd : 'start'; break;
     case 'background': o.value = str(a.value, 200); break;
     case 'prop': o.id = str(a.id, 60); if (!o.id) return null; o.on = a.on === false || a.on === 'off' ? false : a.on === 'toggle' ? 'toggle' : true; break;
@@ -74,6 +75,7 @@ export function toCommands(a, { setlist = [], props = [], live = {} } = {}) {
     }[a.what] || [];
     case 'look': return [{ type: 'applyLook', id: a.id }];
     case 'smsg': return [{ type: 'showMessage', id: a.id }];
+    case 'audio': return [{ type: 'audio', cmd: a.cmd }];
     case 'timer': return [{ type: 'timer', id: a.id, cmd: a.cmd }];
     case 'background': return [{ type: 'background', value: a.value }];
     case 'prop': { const p = props.find(x => x.id === a.id); if (!p) return []; return [{ type: 'toggleProp', id: a.id, ...(a.on === 'toggle' ? {} : { on: a.on }) }]; }

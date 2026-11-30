@@ -282,6 +282,7 @@ const live = { item: -1, slide: 0, blank: false, pre: false, cue: null,   // pre
   logo: false, background: '', message: '', since: 0, bible: null,
   noText: false,             // "Fără text": the words go away, the background stays
   messageTo: 'both',         // the message bar: on the audience screen, the stage, or both
+  audio: { cmd: '', at: 0, list: [], i: 0, vol: 0.8, loop: true },   // 🎵 music before / after the service (one computer plays it)
   test: '',                  // 🎯 a test pattern on the screens (to set up a projector): '' / 'grid' / 'colors'
   timers: {},                // ⏱ the named timers that run now: { id: { start, end, stop } }
   countdown: null,           // { to: ms, label, screens, bg } — "Începem în 4:59" on the screens, on its own background
@@ -845,6 +846,19 @@ function handleMessage(ws, m) {
           if (t.kind === 'until') { const [h, mm] = t.at.split(':').map(Number), d = new Date(); d.setHours(h, mm, 0, 0); if (d < now - 60000) d.setDate(d.getDate() + 1); end = +d; }
           live.timers[t.id] = { start: now, ...(end ? { end } : {}) };
         }
+        break;
+      }
+      case 'audio': {                                // 🎵 play / pause / next / stop / fade / vol: the computer marked „redă aici” does it
+        const A = live.audio, cmd = ['play', 'pause', 'next', 'stop', 'fade', 'vol'].includes(m.cmd) ? m.cmd : '';
+        if (!cmd) break;
+        if (Array.isArray(m.list)) A.list = m.list.map(x => path.basename(String(x))).filter(x => /\.(mp3|m4a|aac|wav|ogg|flac|aiff?)$/i.test(x)).slice(0, 200);
+        if (Number.isInteger(m.i)) A.i = clamp(m.i, 0, Math.max(0, A.list.length - 1));
+        if (Number.isFinite(+m.vol)) A.vol = Math.min(1, Math.max(0, +m.vol));
+        if (typeof m.loop === 'boolean') A.loop = m.loop;
+        if (cmd === 'next') A.i = A.list.length ? (A.i + 1) % A.list.length : 0;
+        if (cmd === 'play' && !A.list.length) { A.list = fs.readdirSync(MEDIA_DIR).filter(x => /\.(mp3|m4a|aac|wav|ogg|flac|aiff?)$/i.test(x)).sort().slice(0, 200); A.i = 0; }
+        if (cmd !== 'vol') { A.cmd = cmd === 'next' ? 'play' : cmd; A.at = Date.now(); A.playing = A.cmd === 'play'; }
+        else A.volAt = Date.now();
         break;
       }
       case 'testPattern': live.test = ['grid', 'colors'].includes(m.value) && live.test !== m.value ? m.value : ''; break;   // 🎯 on / off

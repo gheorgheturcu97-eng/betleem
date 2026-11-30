@@ -324,3 +324,9 @@ html.ui2 #macroPop .mac-b small+small{margin-left:6px}
 #msgList .mac-b small{cursor:pointer;padding:2px 6px;border-radius:6px} #msgList .mac-b small:hover{background:rgba(255,255,255,.12);color:var(--fg)}
 html.ui2 .msgbox #bMsgs{width:28px;height:28px;margin-left:2px}
 .mask-in{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex:1;min-width:0} .mask-in input{width:100%!important;min-width:0;padding:4px 6px!important;text-align:center}
+/* 🎵 muzica dinainte de serviciu */
+.au-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+.au-bar button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px}
+.au-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px;max-height:150px;overflow:auto}
+.au-it{display:flex;align-items:center;gap:8px;justify-content:flex-start;padding:6px 10px;font-size:12.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.au-it.on{background:var(--acc-soft,rgba(77,124,255,.18))!important;color:var(--acc,#4d7cff)}

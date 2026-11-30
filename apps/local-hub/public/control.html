@@ -1175,12 +1175,21 @@
 
       <div class="bg-panel glass" id="bgPanel">
         <div class="bg-head">
-          <div class="seg bgtabs"><button data-bt="bg" class="sel"><i data-ic="image"></i> Fundaluri</button><button data-bt="light" data-mod="lumini" title="💡 Scenele de lumini (MIDI), legate de program și de secțiuni"><i data-ic="lightbulb"></i> Lumini</button><button data-bt="props" title="🏷 Props: logo, bandă, text fix, anunț. Stau pe ecran peste orice slide, până le oprești"><i data-ic="layers"></i> Props</button></div><label class="zoom" title="Mărimea fundalurilor"><i data-ic="zoom-in"></i><input type="range" id="bgZoom" min="90" max="300" step="10"></label><span class="seg mini bg-filter" id="bgFilter" title="Ce fundaluri vezi aici"><button data-f="all" class="sel">Toate</button><button data-f="img">Poze</button><button data-f="video">Video</button></span><span class="grow"></span>
+          <div class="seg bgtabs"><button data-bt="bg" class="sel"><i data-ic="image"></i> Fundaluri</button><button data-bt="light" data-mod="lumini" title="💡 Scenele de lumini (MIDI), legate de program și de secțiuni"><i data-ic="lightbulb"></i> Lumini</button><button data-bt="audio" title="🎵 Muzică înainte și după serviciu: piesele din folderul de media, în buclă, pe calculatorul ales"><i data-ic="music"></i> Audio</button><button data-bt="props" title="🏷 Props: logo, bandă, text fix, anunț. Stau pe ecran peste orice slide, până le oprești"><i data-ic="layers"></i> Props</button></div><label class="zoom" title="Mărimea fundalurilor"><i data-ic="zoom-in"></i><input type="range" id="bgZoom" min="90" max="300" step="10"></label><span class="seg mini bg-filter" id="bgFilter" title="Ce fundaluri vezi aici"><button data-f="all" class="sel">Toate</button><button data-f="img">Poze</button><button data-f="video">Video</button></span><span class="grow"></span>
           <button id="bPin" class="btn" title="Fundalul ales apare automat la această cântare"><i data-ic="pin"></i><span class="lbl"> Fixează</span></button>
-          <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*" multiple hidden></label>
+          <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*,audio/*" multiple hidden></label>
           <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
         </div>
         <div id="gallery"></div>
+        <div id="audioPanel" hidden>
+          <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul legat la mixer"><input type="checkbox" id="auHere"> Muzica se aude de pe acest calculator</label>
+            <span class="grow"></span><span class="hint" id="auNow"></span></div>
+          <div class="au-bar"><button id="auPlay" class="acc" title="Pornește lista (sau piesa aleasă)"><i data-ic="play"></i> Pornește</button><button id="auPause" title="Pauză"><i data-ic="pause"></i></button>
+            <button id="auNext" title="Următoarea"><i data-ic="skip-forward"></i></button><button id="auFade" title="Se stinge încet în 6 secunde (când începe serviciul)"><i data-ic="audio-lines"></i> Stinge încet</button>
+            <label class="check"><input type="checkbox" id="auLoop" checked> în buclă</label><span class="grow"></span><i data-ic="headphones"></i><input type="range" id="auVol" min="0" max="1" step="0.05" style="width:110px" title="Volumul"></div>
+          <div id="auList" class="au-list"></div>
+          <p class="hint" style="margin:6px 0 0">Piesele (mp3, m4a, wav) le pui cu „＋ Adaugă” la Fundaluri sau le tragi aici. Comanda ⚡ „🎵 Audio” le pornește sau le stinge singură.</p>
+        </div>
         <div id="propPanel" hidden>
           <div class="lt-top"><span class="hint">Clic = pornește / oprește pe ecranul din sală. Clic dreapta = editează.</span><span class="grow"></span>
             <button id="prOff" class="btn">Oprește toate</button><button id="prAdd" class="btn">＋ Prop</button></div>
@@ -2248,7 +2257,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // The leader writes them here; anyone at the controls presses them from ⚡ in the top bar. The hub runs them (src/macros.js).
   const MAC_KINDS = [['look', '🎭 Look'], ['background', 'Fundal'], ['prop', '🏷 Prop'], ['message', 'Mesaj'], ['countdown', 'Numărătoare'],
     ['smsg', '💬 Mesaj salvat'], ['timer', '⏱ Timer'], ['light', '💡 Lumini'], ['go', 'Mergi la'], ['clear', 'Golește'], ['blank', 'Ecran negru'], ['logo', 'Logo'], ['wait', 'Așteaptă'],
-    ['http', '↗ Trimite HTTP'], ['osc', '↗ Trimite OSC'], ['udp', '↗ Trimite UDP'], ['tcp', '↗ Trimite TCP'], ['artnet', '💡 Art-Net (DMX)'], ['macro', '⚡ Altă comandă']];
+    ['http', '↗ Trimite HTTP'], ['osc', '↗ Trimite OSC'], ['udp', '↗ Trimite UDP'], ['tcp', '↗ Trimite TCP'], ['artnet', '💡 Art-Net (DMX)'], ['audio', '🎵 Audio'], ['macro', '⚡ Altă comandă']];
   const CLEAR_L = { all: 'tot', text: 'textul', background: 'fundalul', props: 'Props', message: 'mesajul', countdown: 'numărătoarea', logo: 'logo-ul', blank: 'ecranul negru' };
   const macPop = $('macroPop'); let macEdit = null;     // the command open in the editor (a copy, saved on „Salvează”)
   const macDesc = a => ({ look: () => 'Look ' + ((S.looks || []).find(x => x.id === a.id)?.name || '?'), background: () => a.value ? 'fundal ' + a.value : 'fără fundal',
@@ -2257,7 +2266,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     light: () => 'lumini ' + ((S.lights?.scenes || []).find(x => x.id === a.id)?.name || '?'), go: () => ({ next: 'slide-ul următor', prev: 'slide-ul anterior', first: 'primul moment', item: 'un moment din program' })[a.to],
     smsg: () => 'mesajul ' + ((S.messages || []).find(x => x.id === a.id)?.name || '?'), timer: () => ({ start: 'pornește', stop: 'oprește', reset: 'resetează' })[a.cmd] + ' timerul ' + ((S.timers || []).find(x => x.id === a.id)?.name || '?'),
     clear: () => 'golește ' + CLEAR_L[a.what], blank: () => a.on ? 'ecran negru' : 'scoate negrul', logo: () => a.on ? 'logo' : 'scoate logo-ul', wait: () => `așteaptă ${a.sec} s`,
-    http: () => a.method + ' ' + a.url, artnet: () => `DMX univers ${a.universe} → ${a.host}`, osc: () => `OSC ${a.address} → ${a.host}`, udp: () => `UDP → ${a.host}:${a.port}`, tcp: () => `TCP → ${a.host}:${a.port}`,
+    http: () => a.method + ' ' + a.url, artnet: () => `DMX univers ${a.universe} → ${a.host}`, audio: () => ({ play: 'pornește muzica', pause: 'pauză la muzică', next: 'piesa următoare', fade: 'stinge muzica încet', stop: 'oprește muzica' })[a.cmd], osc: () => `OSC ${a.address} → ${a.host}`, udp: () => `UDP → ${a.host}:${a.port}`, tcp: () => `TCP → ${a.host}:${a.port}`,
     macro: () => '⚡ ' + ((S.macros || []).find(x => x.id === a.id)?.name || '?') })[a.do]?.() || a.do;
   function macroRender() {
     if (!S) return;
@@ -2301,6 +2310,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         + (a.method && a.method !== 'GET' ? inp('body', a.body, 'conținut (opțional)', 'w') : '') + '<button class="mini" data-test>Testează</button>';
       case 'osc': return net() + inp('address', a.address, '/ch/01/mix/on', 'w') + inp('args', a.args, 'valori, ex. 0 sau 0.75', '') + '<button class="mini" data-test>Testează</button>';
       case 'udp': case 'tcp': return net() + inp('text', a.text, 'textul trimis', 'w') + '<label class="check"><input type="checkbox" data-k="newline"' + (a.newline ? ' checked' : '') + '> Enter la final</label><button class="mini" data-test>Testează</button>';
+      case 'audio': return sel('cmd', [['play', 'pornește lista'], ['fade', 'stinge încet'], ['pause', 'pauză'], ['next', 'următoarea'], ['stop', 'oprește']], a.cmd);
       case 'artnet': return inp('host', a.host, 'adresa (ex. 2.0.0.10 sau 192.168.1.255)', 'w') + inp('universe', a.universe ?? 0, 'univers', '', 'number')
         + inp('values', a.values, 'canal=valoare, ex. 1=255, 2=128, 5-8=0', 'w') + '<button class="mini" data-test>Testează</button><small class="hint">Canalele nescrise sunt 0.</small>';
       case 'macro': return sel('id', (S.macros || []).filter(x => x.id !== macEdit.id).map(x => [x.id, x.name]), a.id);
@@ -2333,7 +2343,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   const macDefaults = k => ({ look: { id: S.looks?.[0]?.id }, prop: { id: S.props?.[0]?.id, on: true }, light: { id: S.lights?.scenes?.[0]?.id }, smsg: { id: S.messages?.[0]?.id }, timer: { id: S.timers?.[0]?.id, cmd: 'start' }, message: { value: '', to: 'both' },
     countdown: { minutes: 5, label: 'Începem în' }, go: { to: 'next' }, clear: { what: 'all' }, blank: { on: true }, logo: { on: true }, wait: { sec: 2 },
-    http: { method: 'GET', url: '' }, artnet: { host: '2.255.255.255', universe: 0, values: '1=255' }, osc: { host: '', port: 10023, address: '/', args: '' }, udp: { host: '', port: 0, text: '' }, tcp: { host: '', port: 0, text: '' },
+    http: { method: 'GET', url: '' }, artnet: { host: '2.255.255.255', universe: 0, values: '1=255' }, audio: { cmd: 'play' }, osc: { host: '', port: 10023, address: '/', args: '' }, udp: { host: '', port: 0, text: '' }, tcp: { host: '', port: 0, text: '' },
     macro: { id: (S.macros || []).find(x => x.id !== macEdit.id)?.id }, background: { value: S.live?.background || '' } })[k] || {};
   $('macSide').onclick = e => { const b = e.target.closest('.it[data-id]'); if (b) { macEdit = structuredClone((S.macros || []).find(x => x.id === b.dataset.id)); macEditor(); } };
   $('macBody').addEventListener('input', e => {
@@ -2465,12 +2475,44 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     send({ type: 'timer', id: t.id, cmd: b.dataset.tc });
   };
 
+  // ---- 🎵 music before / after the service: a list from the media folder, played by the computer marked „aici”
+  const AU = { here: (() => { try { return localStorage.getItem('betleem.audioHere') === '1'; } catch { return false; } })(), el: new Audio(), at: 0, volAt: 0, fadeT: null };
+  const auFiles = () => (media || []).filter(m => /\.(mp3|m4a|aac|wav|ogg|flac|aiff?)$/i.test(m));
+  const nice = f => f.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+  function auRender() {
+    if (!S) return; const A = S.live.audio || {}, list = auFiles(), cur = A.list?.[A.i];
+    $('auHere').checked = AU.here; if (document.activeElement !== $('auVol')) $('auVol').value = A.vol ?? 0.8; $('auLoop').checked = A.loop !== false;
+    $('auNow').textContent = A.playing && cur ? '▶ ' + nice(cur) : '';
+    $('auList').innerHTML = list.map(f => `<button class="au-it${A.playing && f === cur ? ' on' : ''}" data-au="${esc(f)}"><i data-ic="${A.playing && f === cur ? 'audio-lines' : 'play'}"></i>${esc(nice(f))}</button>`).join('')
+      || '<p class="hint">Nicio piesă încă. Adaug-o cu „＋ Adaugă” (mp3, m4a, wav).</p>';
+  }
+  function auPlayer() {                               // only on the computer marked „aici”
+    const A = S?.live.audio; if (!A || !AU.here) { if (!AU.here && !AU.el.paused) AU.el.pause(); return; }
+    if (A.volAt && A.volAt !== AU.volAt) { AU.volAt = A.volAt; if (!AU.fadeT) AU.el.volume = A.vol ?? 0.8; }
+    if (A.at === AU.at) return; AU.at = A.at; clearInterval(AU.fadeT); AU.fadeT = null;
+    const file = A.list?.[A.i];
+    if (A.cmd === 'play' && file) {
+      const src = '/media/' + encodeURIComponent(file);
+      if (!AU.el.src.endsWith(src)) AU.el.src = src;
+      AU.el.volume = A.vol ?? 0.8; AU.el.play().catch(() => toast('🎵 Apasă o dată în fereastră ca muzica să poată porni'));
+    } else if (A.cmd === 'pause' || A.cmd === 'stop') { AU.el.pause(); if (A.cmd === 'stop') AU.el.currentTime = 0; }
+    else if (A.cmd === 'fade') { const v0 = AU.el.volume; let k = 0; AU.fadeT = setInterval(() => { k++; AU.el.volume = Math.max(0, v0 * (1 - k / 30)); if (k >= 30) { clearInterval(AU.fadeT); AU.fadeT = null; AU.el.pause(); AU.el.volume = v0; } }, 200); }
+  }
+  AU.el.onended = () => { if (!AU.here) return; const A = S.live.audio; if (A.loop !== false || A.i < A.list.length - 1) send({ type: 'audio', cmd: 'next' }); };
+  $('auHere').onchange = () => { AU.here = $('auHere').checked; try { localStorage.setItem('betleem.audioHere', AU.here ? '1' : '0'); } catch {} AU.at = 0; auPlayer(); };
+  $('auPlay').onclick = () => send({ type: 'audio', cmd: 'play', list: auFiles(), i: Math.max(0, auFiles().indexOf(S.live.audio?.list?.[S.live.audio.i])), loop: $('auLoop').checked });
+  $('auPause').onclick = () => send({ type: 'audio', cmd: 'pause' }); $('auNext').onclick = () => send({ type: 'audio', cmd: 'next' }); $('auFade').onclick = () => send({ type: 'audio', cmd: 'fade' });
+  $('auLoop').onchange = () => send({ type: 'audio', cmd: 'vol', loop: $('auLoop').checked });
+  $('auVol').oninput = e => { clearTimeout(AU.vt); AU.vt = setTimeout(() => send({ type: 'audio', cmd: 'vol', vol: +e.target.value }), 120); };
+  $('auList').onclick = e => { const b = e.target.closest('[data-au]'); if (!b) return; const list = auFiles(); send({ type: 'audio', cmd: 'play', list, i: list.indexOf(b.dataset.au), loop: $('auLoop').checked }); };
+
   // ---- „Acum pe ecrane”: everything that is on the screens now, each with its own ✕ (clearing one layer, not all)
   function nowBar() {
     if (!S) return;
     const l = S.live, c = [];
     const it = S.setlist[l.item];
     if (l.test) c.push(['test', '🎯 Model de test']);
+    if (l.audio?.playing && l.audio.list?.[l.audio.i]) c.push(['audio', '🎵 ' + l.audio.list[l.audio.i].replace(/\.[^.]+$/, '')]);
     if (l.blank) c.push(['blank', 'Ecran negru']);
     if (l.logo) c.push(['logo', 'Logo']);
     if ((it || l.item === -2) && !l.noText) c.push(['text', 'Text · ' + (l.item === -2 ? (l.title || 'Biblia') : (it.title || it.kind))]);
@@ -2486,6 +2528,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('nowBar').onclick = e => {
     const k = e.target.closest('[data-now]')?.dataset.now; if (!k) return;
     if (k === 'test') send({ type: 'testPattern', value: S.live.test });
+    if (k === 'audio') send({ type: 'audio', cmd: 'fade' });
     if (k === 'blank') send({ type: 'blank' }); else if (k === 'logo') send({ type: 'logo' });
     else if (k === 'text') send({ type: 'noText', value: true }); else if (k === 'notext') send({ type: 'noText', value: false });
     else if (k === 'background') send({ type: 'background', value: '' }); else if (k === 'message') send({ type: 'message', value: '' });
@@ -3209,7 +3252,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
-    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { msgFill(); } catch {} try { screensFill(); } catch {} try { insp?.refresh(); } catch {}
+    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { auPlayer(); if (!$('audioPanel').hidden) auRender(); } catch {} try { msgFill(); } catch {} try { screensFill(); } catch {} try { insp?.refresh(); } catch {}
     { const pa = S.proApi || {}; $('proApiState').textContent = pa.on ? (pa.ok ? `Pornit: ${(pa.addrs || [])[0] || 'acest calculator'}, portul ${pa.port} (Companion → ProPresenter)` : (pa.error || 'Pornește…')) : 'Companion, Stream Deck: Reverb răspunde ca un ProPresenter (oprit)'; }
     $('noPinState').textContent = S.noPin ? 'Pornit: telefoanele de pe Wi-Fi-ul bisericii intră fără PIN. Apasă ca să ceri iar PIN.' : 'Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&TRACK)';
     if (document.activeElement !== $('svcTitle')) $('svcTitle').value = S.service.title || '';
@@ -3631,7 +3674,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   document.querySelectorAll('.bgtabs button').forEach(b => b.onclick = () => {
     document.querySelectorAll('.bgtabs button').forEach(x => x.classList.toggle('sel', x === b));
     const t = b.dataset.bt, light = t === 'light', other = t !== 'bg';
-    $('gallery').style.display = other ? 'none' : ''; $('lightPanel').hidden = !light; $('propPanel').hidden = t !== 'props';
+    $('gallery').style.display = other ? 'none' : ''; $('lightPanel').hidden = !light; $('propPanel').hidden = t !== 'props'; $('audioPanel').hidden = t !== 'audio'; if (t === 'audio') auRender();
     for (const id of ['bgZoom', 'bPin', 'upload']) { const el = $(id)?.closest('label,button'); if (el) el.style.display = other ? 'none' : ''; }
     $('bgFilter').style.visibility = other ? 'hidden' : '';
     if (light) ltRender(); if (t === 'props') prRender();
