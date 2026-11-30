@@ -29,7 +29,7 @@ duminică.
 | **Mesaje** (șabloane cu câmpuri: text, timer, ceas) | ✅ mesaje salvate cu câmpuri, {ceas}, {timer:…} | gata |
 | **Timere** (numărătoare, până la o oră, cronometru, ceas) | ✅ timere cu nume, în mesaje, comenzi și „Acum pe ecrane” | gata |
 | **Editorul de slide** (text, forme, media, umbră, contur, gradient, build-uri, ticker, elemente legate, ghiduri) | ✅ text, imagine, video, formă, gradient, sticlă, contur, ticker, {ceas}/{timer}/{titlu}, 8 intrări, linii de aliniere | ⏳7 ghiduri și aliniere, ordine și grupare, umbră / contur / gradient, text care curge, ceas / timer / CCLI pe slide, intrări animate, teme de slide |
-| **Teme / template-uri** | 🟡 aspectul ecranului, Looks | ⏳7 teme de slide aplicate pe toată cântarea |
+| **Teme / template-uri** | ✅ aspect pe cântare, „Pe toate cântările” / „Pe tot programul”, Looks | ⏳ tema de plecare din template-urile .pro ale bisericii |
 | **Măști** | ⏳ (rar) | ⏳4 o mască simplă pe ecran |
 | **Biblie, aranjamente, playlist, Planning Center** | ✅ | — |
 | **Import ProPresenter** (prezentări) | ✅ cântări | ⏳8 tot restul: playlist-uri, props, Looks, mesaje, timere, macro-uri, scene, taste |
@@ -80,7 +80,7 @@ duminică.
 | Editor: snapping, guides, pen tool, shapes, gradients, fill with media / text, text scaling, ALL CAPS, liste, linie în spatele textului, builds | ghiduri și aliniere (gata la scenă), forme, gradient, umbră, intrări animate, „încape singur” (avem) | 7 |
 | Themes / templates, Reflow editor | teme de slide pe toată cântarea; editorul de text al cântării (avem) | 7 |
 | Media Inspector (efecte, crop, audio mapping), Media bin, Audio bin, Playlists audio | ✅ fundal încețoșat, culori, întunecare; ✅ listă audio pentru pre-slujbă (🎵 Audio); ⏳ crop | 4 / 7 |
-| Bible (traduceri multiple, pasaje lungi) | ✅ două traduceri; ⏳ pasaje peste capitole | 7 |
+| Bible (traduceri multiple, pasaje lungi) | ✅ două traduceri; ✅ pasaje peste capitole (Ioan 3:16-4:3); ✅ căutare după cuvânt | 7 |
 | Planning Center Live, CCLI | ✅ PCO; ✅ raport CCLI (CSV) din istoric | gata |
 | ProContent (bibliotecă de media) | fundaluri incluse (avem); căutare în Pexels / Unsplash gratuite | 8 |
 | Network Link (mai multe calculatoare sincron) | ✅ „Mai multe calculatoare” | gata |
