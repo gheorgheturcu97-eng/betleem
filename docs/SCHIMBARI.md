@@ -8,6 +8,8 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Sala tăiată pe jumătate.** Înainte: fereastra sălii putea rămâne doar pe o parte din proiector și nu vedeai asta.
   Acum: fereastra spune cât ocupă din monitor; dacă e mai puțin, pe previzualizarea Sălii apare „⚠ Repară” (o pune pe tot
   monitorul). Pe Windows cu scalare diferită (laptop 150 %, proiector 100 %) se verifică singură de două ori și se corectează.
+  Pe Mac, când Sala ajunge pe același monitor cu programul, devine o fereastră mică (ca să nu acopere programul):
+  acum apare și mesajul care spune asta și ce faci (muți Reverb pe celălalt ecran sau alegi monitorul Sălii).
   (`stageRoom`, `stageNotWanted`, `screenHere` cu mărimea, în server.js; `outputEvents` în client.js; control.html)
 
 ## 2026-11-29 · 🎼 PDF pentru o cântare + 🎸 Trimite echipei (Reverb online publicat; hub nepublicat)

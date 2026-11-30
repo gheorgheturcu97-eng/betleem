@@ -3088,6 +3088,9 @@ function placeOut(kind) {
   if (w.isFullScreen()) { w.once('leave-full-screen', () => setTimeout(() => placeOut(kind), 60)); w.setFullScreen(false); return; }
   if (d.id === controlDisplayId()) {                   // the same monitor as the program: a small window, never covering it
     w.setAlwaysOnTop(false); w.setBounds({ x: d.workArea.x + 40, y: d.workArea.y + 40, width: Math.round(d.workArea.width / 2), height: Math.round(d.workArea.width / 2 * 9 / 16) });
+    // say why it is small (this looked like „the hall cut in half” on a Mac at Peștera)
+    const msg = JSON.stringify({ type: 'displays', note: `${kind === 'main' ? 'Sala' : 'Scena'} e pe același monitor cu programul („${d.label || 'monitorul'}”), de aceea e o fereastră mică. Mută fereastra Reverb pe celălalt ecran sau alege monitorul în Ecrane → ${kind === 'main' ? 'SALĂ' : 'SCENĂ'}.` });
+    for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
     return;
   }
   if (process.platform === 'darwin' && !w._isCover && !shellHasBig()) {            // old shell: cover the monitor with our own window
