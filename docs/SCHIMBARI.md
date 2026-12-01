@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-11-30 · ✅ Duminica e gata?, 🛟 siguranță la căderi, 🔎 caută orice, 📖 Biblia pe mai multe capitole, 🎨 un aspect pe tot programul (2026.11.30.17)
+## 2026-11-30 · ✅ Duminica e gata?, 🛟 siguranță la căderi, 🔎 caută orice, 📖 Biblia pe mai multe capitole, 🎨 un aspect pe tot programul (2026.12.1.1)
 - Nou în Proiectez: butonul **✅ Gata?** verifică programul înainte de serviciu (cântări goale, fonturi lipsă, fișiere
   care lipsesc, ecrane neconectate) și spune ce e de reparat.
 - **Înainte:** dacă Reverb se închidea brusc în timpul serviciului, pornea cu ecranele goale.

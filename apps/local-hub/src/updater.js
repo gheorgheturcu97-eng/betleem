@@ -14,7 +14,9 @@ MCowBQYDK2VwAyEAFc9Dhzjmu1rhomiT3Z/s8HOM3dPl+GNA8h9IYHbUz8Y=
 -----END PUBLIC KEY-----`;
 // 🔑 The reserve key: if the main key (on the MacBook) is ever lost, updates signed with this one are installed too,
 // so no church has to reinstall. Its private half is kept apart (Mac mini at church / a locked USB stick), never here.
-const RESERVE_KEYS = [];
+const RESERVE_KEYS = [`-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAXmRlfKNyZg9C9Tb+bPv5M0ESYwk/smule65wXAZZMwk=
+-----END PUBLIC KEY-----`];
 export const PUBLIC_KEYS = [PUBLIC_KEY, ...RESERVE_KEYS];
 const PARTS = ['src', 'public', 'bibles', 'backgrounds', 'core-dist', 'package.json', 'node_modules'];   // never starter/: the songs stay in the installer
 
