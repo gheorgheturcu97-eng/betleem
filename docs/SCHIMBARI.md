@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🔗 Cântările scrise doar ca titlu își găsesc versurile (2026.12.2.7)
+- **Înainte:** un program făcut dintr-un text de concert punea cântările care nu se potriveau exact cu biblioteca ca
+  „altceva”, doar cu titlul, iar Asistentul spunea „Nu am găsit nimic în bibliotecă”.
+  **Acum:** butonul **✓ Gata?** le arată („cântare scrisă doar ca titlu”); un clic pe rând le leagă de bibliotecă (și
+  titluri aproape la fel: „să o” / „s-o”, solistul în paranteză) și le caută pe cele lipsă pe internet (Resurse Creștine
+  întâi), le pune în bibliotecă cu eticheta **„de verificat”** și le leagă de program. Asistentul are aceeași unealtă
+  (`find_program_songs`): „caută piesele din program în bibliotecă și pe net”. Monologurile, poeziile, predica rămân cum sunt.
 ## 2026-12-02 · ⚡ Lumini DMX în Comenzi și din Ableton (F5) (2026.12.2.6)
 - **Înainte:** pasul „💡 Lumini” dintr-o ⚡ Comandă știa doar scenele MIDI. Pentru DMX aveai doar „💡 Art-Net” cu valori brute.
   **Acum:** „💡 Lumini” arată și scenele DMX („DMX · Închinare”) și „DMX · ⟲ înapoi la automat”. Mai sunt doi pași noi:

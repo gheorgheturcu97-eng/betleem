@@ -1521,6 +1521,58 @@ export function songUsage(days = 90, allChurches = false) {
     return { id: x.id, title: x.title, key: x.key || '', tags: x.tags || [], count: u.count || 0, total: u.total || 0, last: u.last || 0, next: u.next || 0, churches: u.churches?.size || 0 }; });
 }
 
+/** 🔗 The moments of the program that are songs written only as a title („altceva”, with bpm / key in the notes, from a
+ *  concert text): each is linked to its song from the library (same title, or almost: „să o” / „s-o”, a soloist in
+ *  brackets); with `web`, the ones still missing are looked up on the internet (Resurse Creștine first), saved in the
+ *  library with the tag „de verificat” and linked. Returns what was linked, found online and still missing. */
+const lev = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= n; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return d[n]; };
+const bare = t => nrm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ').split(/\s[-–\/]\s|\s\/\s/)[0]).replace(/\b(sa|s) (o|l|i|mi|ti|ne|va)\b/g, 's$2').replace(/\s+/g, '');
+export function songLike(t) { return t && (t.kind === 'other' || t.kind === 'announcement') && !t.slides?.length && !t.texts?.length && !!t.title
+  && (/\b\d{2,3}\s*bpm\b|\bton|\btonuri\b/i.test(t.notes || t.planNotes || '') || /^[A-G][#b]?m?(-[A-G][#b]?m?)*$/.test(t.key || '')); }
+export function matchSong(title) {
+  const q = bare(title); if (q.length < 4) return null;
+  let best = null, score = 0;
+  for (const sg of db.songs) { const b = bare(sg.title); if (!b) continue;
+    const r = b === q ? 1 : 1 - lev(q, b) / Math.max(q.length, b.length);
+    if (r > score) { score = r; best = sg; } }
+  return score >= 0.84 ? best : null;
+}
+const linkTo = (it, sg) => Object.assign(it, { kind: 'song', songId: sg.id, key: /^[A-G][#b]?m?/.exec(it.key || '')?.[0] || sg.key || '' });
+/** The library part (instant): links what it can, returns the titles still missing. */
+export const programItems = () => db.setlist;         // for the tests
+export function linkProgramSongsLocal() {
+  const linked = [], missing = [];
+  for (const it of db.setlist) {
+    if (!songLike(it)) continue;
+    const sg = matchSong(it.title);
+    if (sg) { linkTo(it, sg); linked.push(it.title + ' → ' + sg.title); } else missing.push(it.title);
+  }
+  if (linked.length) { syncLiveToPlan(); save(); broadcast(); }
+  return { linked, missing };
+}
+export async function linkProgramSongs({ web = false } = {}) {
+  const { linked, missing: left } = linkProgramSongsLocal(), online = [], missing = [];
+  for (const it of db.setlist.filter(x => songLike(x) && left.includes(x.title))) {
+    if (!web) { missing.push(it.title); continue; }
+    let found = null;
+    try {
+      const q = String(it.title).replace(/\(.*?\)/g, ' ').trim(), list = await searchLyrics(q, { chords: true, normalize: core.normalizeImported, limit: 4 });
+      found = list.find(r => r.body && 1 - lev(bare(q), bare(r.title)) / Math.max(bare(q).length, bare(r.title).length) >= 0.75) || null;
+    } catch {}
+    if (!found) { missing.push(it.title); continue; }
+    const body = stdBody(core.normalizeImported(String(found.body))), order = core.autoArrangement(body);
+    const sg = { id: crypto.randomUUID(), title: String(found.title).slice(0, 120), author: '', key: core.readMeta(body).key || '', body, source: found.url || '',
+      tags: ['de verificat'], ...(order ? { arrangement: order } : {}), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    db.songs.push(sg); linkTo(it, sg); online.push(it.title + ' (' + (found.site || 'internet') + ')');
+  }
+  if (online.length) { syncLiveToPlan(); save(); broadcast(); }
+  return { linked, online, missing };
+}
+const songsReport = r => [r.linked.length ? `Am legat de bibliotecă ${r.linked.length}: ${r.linked.join('; ')}.` : '',
+  r.online?.length ? `De pe internet (în bibliotecă cu eticheta „de verificat”): ${r.online.join('; ')}.` : '',
+  r.missing.length ? `N-am găsit: ${r.missing.join('; ')}.` : ''].filter(Boolean).join(' ') || 'Nu e nicio cântare scrisă doar ca titlu în program.';
+
 function planToLive() {
   if (!db.service.planId) return;
   const s = db.plan.services.find(x => x.id === db.service.planId);
@@ -1662,6 +1714,14 @@ const aiHub = {
     return { ok: `${v.name} la ${mine.p.name} · ${sv.title}, ${new Date(sv.date).toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric', month: 'long' })}${taken ? ` (în locul lui ${taken})` : ''}. Primește cererea de confirmare.` };
   },
   /** ⬇ Planning Center: plans or songs, in the background (only when connected) */
+  linkSongs(web = false) {                         // 🔗 the songs written only as titles: library now, the internet in the background
+    const r = linkProgramSongsLocal();
+    if (web && r.missing.length) {
+      linkProgramSongs({ web: true }).then(x => { const msg = JSON.stringify({ type: 'toast', text: '🔗 ' + songsReport(x) }); for (const c of wss.clients) if (c.readyState === 1) c.send(msg); }).catch(() => {});
+      return { ok: true, ...r, note: `Caut pe internet ${r.missing.length} cântări în fundal (Resurse Creștine întâi); le pun în bibliotecă cu eticheta „de verificat” și le leg de program.` };
+    }
+    return { ok: true, ...r, report: songsReport(r) };
+  },
   pcoSync(what = 'plans') {
     if (!(pcoS().appId && pcoS().secret)) return { error: 'Planning Center nu e conectat. Se conectează la ⚙ Setări → Planning Center.' };
     if (pcoJob.running) return { error: 'Importul din Planning Center rulează deja' };
@@ -2089,6 +2149,7 @@ function projectionCheck() {
       if (!sl.length) out.push({ ok: false, text: `${name}: nu are versuri`, i });
       else if (sl.some(x => !x.lines?.some(l => String(l).trim()) && !x.image)) out.push({ ok: false, text: `${name}: are slide-uri goale`, i });
     }
+    if (songLike(it)) out.push({ ok: false, text: `${name}: e o cântare scrisă doar ca titlu (fără versuri) · apasă ca s-o caut în bibliotecă și pe internet`, i, fix: 'songs' });
     if (['sermon', 'media'].includes(it.kind) && !it.slides?.length && !it.texts?.length) out.push({ ok: null, text: `${name}: fără prezentare (doar titlul pe ecran)`, i });
     if (it.kind === 'announcement' && !it.slides?.length && !it.news && !it.texts?.length) out.push({ ok: null, text: `${name}: anunțurile nu sunt scrise încă`, i });
     if (it.background && !have(it.background)) out.push({ ok: false, text: `${name}: fundalul „${it.background}” lipsește`, i });
@@ -3117,6 +3178,11 @@ async function handle(req, res) {
       const dirs = configFolders(DATA_DIR);
       if (!dirs.length) return json(res, 404, { error: 'Nu găsesc ProPresenter pe acest calculator. Pune o copie a folderului lui în Documente/Betleem/import-propresenter.' });
       return json(res, 200, importProConfig(readConfig(dirs)));
+    }
+    if (p === '/api/program/link-songs' && req.method === 'POST') {          // 🔗 the songs written only as titles → the library / the internet
+      if (!checkLeader(req)) return json(res, 403, { error: 'Doar liderul poate schimba programul' });
+      const r = await linkProgramSongs({ web: url.searchParams.get('web') === '1' });
+      return json(res, 200, { ...r, report: songsReport(r) });
     }
     if (p === '/api/check' && req.method === 'GET') { if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' }); return json(res, 200, projectionCheck()); }
     if (p === '/api/ccli-report' && req.method === 'GET') {  // 📄 CCLI: every song sung in a period, how many times and when (CSV for the licence report)

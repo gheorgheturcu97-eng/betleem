@@ -98,6 +98,7 @@ export const TOOLS = [
   { name: 'clear_program', description: 'Golește tot programul (cere singur confirmarea omului).', params: {} },
   { name: 'schedule_person', description: 'Programează o persoană anume la un loc din echipă (ex. Andrei la Sunet) la serviciul dintr-o zi (AAAA-LL-ZZ; lipsă = următorul serviciu). remove = true o scoate de acolo.',
     params: { person: { type: 'string' }, place: { type: 'string', description: 'postul sau departamentul, ex. Sunet, Proiecție, Voce' }, date: { type: 'string' }, remove: { type: 'boolean' } }, required: ['person', 'place'] },
+  { name: 'find_program_songs', description: 'Cântările din program scrise doar ca titlu („altceva”, fără versuri): le leagă de cântările din bibliotecă (și titluri aproape la fel). Cu web: true le caută pe cele lipsă pe internet (Resurse Creștine), le pune în bibliotecă și le leagă. Folosește-l când cineva cere „caută piesele din program în bibliotecă / pe net”.', params: { web: { type: 'boolean' } } },
   { name: 'pco_sync', description: 'Aduce din Planning Center programele (plans) sau cântările (songs), dacă e conectat.', params: { what: { type: 'string', enum: ['plans', 'songs'] } } },
 ];
 
@@ -197,6 +198,7 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
       return { ok: `am golit programul (${n} momente)` };
     }
     case 'schedule_person': return hub.schedulePerson ? hub.schedulePerson(a) : { error: 'Nu e disponibil aici' };
+    case 'find_program_songs': return hub.linkSongs ? hub.linkSongs(!!a.web) : { error: 'Nu e disponibil aici' };
     case 'pco_sync': return hub.pcoSync ? hub.pcoSync(a.what === 'songs' ? 'songs' : 'plans') : { error: 'Nu e disponibil aici' };
     case 'get_state': return hub.state();
     case 'search_songs': {

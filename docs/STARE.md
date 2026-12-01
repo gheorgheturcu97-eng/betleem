@@ -360,3 +360,4 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   în Planificare (captură) programul nou se deschide singur. Ollama qwen3:8b: întrebări și comenzi simple merg (3–40 s).
 
 - Miniaturi = proiector (font în ghilimele simple în `own()`), aspect nou `oneLine` (cleanDisplay; main.html `fit()` și miniaturile micșorează și pe lățime), butonul `#qOneLine`. Verificat cu Playwright.
+- 🔗 `songLike` / `matchSong` / `linkProgramSongsLocal` / `linkProgramSongs` (server.js), `POST /api/program/link-songs?web=1` (lider), rând în `projectionCheck` (fix: 'songs'), unealta AI `find_program_songs`, mesaj ws `toast`. Test hub. Căutarea pe internet neverificată de aici (rețeaua containerului nu ajunge la site-uri).

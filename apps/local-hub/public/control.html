@@ -1733,6 +1733,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       $('loginBox').style.display = e.role === 'leader' ? 'none' : 'flex';
     }
     if (e.type === 'error') toast(e.error);
+    if (e.type === 'toast') toast(e.text);
     if (e.type === 'dmxFrame' || e.type === 'dmxDone' || e.type === 'online') DMX?.event(e);   // 💡 Lumini DMX (public/lights-dmx.js)
     if (e.type === 'login') toast(e.ok ? 'Conectat ca ' + e.role : 'PIN greșit');
     if (e.type === 'church' && !e.ok) toast(e.error);
@@ -2585,6 +2586,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (b.dataset.i != null) { sel = +b.dataset.i; render(); chkPop.classList.remove('show'); }
     if (b.dataset.fix === 'main' && !S.screensOpen?.main) openScreen('/main.html', 'bnc-main');
     if (b.dataset.fix === 'stage' && !S.screensOpen?.stage) openScreen('/stage.html', 'bnc-stage');
+    if (b.dataset.fix === 'songs') { toast('🔗 Caut versurile în bibliotecă și pe internet…');
+      api('/api/program/link-songs?web=1', { method: 'POST' }).then(r => toast('🔗 ' + r.report)).catch(e => toast(e.message)).finally(() => runCheck(chkPop.classList.contains('show'))); return; }
     setTimeout(() => runCheck(chkPop.classList.contains('show')), 1500); };
   setTimeout(() => runCheck(false), 4000);              // the count on the button, once after opening (no polling)
 

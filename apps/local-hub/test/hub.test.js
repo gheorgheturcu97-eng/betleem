@@ -662,6 +662,21 @@ test('✦ the assistant merges a part of another song after a position, in the s
   assert.equal(st.program[1].arrangement.length, 1); assert.match(st.program[1].arrangement[0], /^Refren/);
 });
 
+test('🔗 songs written only as titles in the program are linked to the library (s-o / să o, soloist in brackets), other moments stay', async () => {
+  const { aiHub, linkProgramSongsLocal, programItems } = await import('../src/server.js');
+  aiHub.run({ type: 'saveSong', song: { title: 'Lumina s-o urmezi TEST', key: 'F#', body: 'Strofa 1:\nLumina s-o urmezi' } });
+  aiHub.run({ type: 'saveSong', song: { title: 'Peste pământ TEST', key: 'E', body: 'Strofa 1:\nPeste pământ' } });
+  const L = () => programItems(), n0 = L().length;
+  for (const [title, key] of [['Lumina să o urmezi TEST (Ethan)', 'F#'], ['Peste pământ TEST (BBSO)', 'E'], ['Monolog bunica TEST', '']])
+    assert.ok(!aiHub.run({ type: 'addItem', kind: 'other', title, key, minutes: 4, at: L().length }));
+  const r = linkProgramSongsLocal();
+  assert.equal(r.linked.length, 2, JSON.stringify(r));
+  const p = L();
+  assert.equal(p[n0].kind, 'song'); assert.equal(p[n0 + 1].kind, 'song'); assert.equal(p[n0 + 1].key, 'E');
+  assert.equal(p[n0 + 2].kind, 'other', 'a monologue (no key, no bpm) is not a song');
+  for (let k = 2; k >= 0; k--) aiHub.run({ type: 'removeItem', item: n0 + k });
+});
+
 test('📄 a songbook PDF in the assistant: the hub finds the songs itself (titles, keys), not a lyric line, and puts them in order', async () => {
   const { planHub, songsInDoc } = await import('../src/server.js');
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
