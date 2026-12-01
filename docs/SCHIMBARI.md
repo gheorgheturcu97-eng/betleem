@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-01 · 🎬 Desfășurător de concert: indicații pe echipe + Regie pe telefon (2026.12.1.3)
+- Nou în Planificare: la fiecare moment, butonul **🎬** → indicații pentru echipe (Copii, Lumini, Sunet, Scenă, Video,
+  Trupă, Cor, Toți), fiecare „cu N min înainte”, și „Aici începe un act”. Actele apar ca titluri în program, cu minutele lor.
+- Nou pe telefon (pagina de telefon → **🎬 Regie**): momentul de acum cu timpul rămas (galben / portocaliu / roșu peste),
+  cât suntem față de program (+4 min), la ce oră terminăm, ce urmează cu orele estimate și indicațiile echipei alese;
+  telefonul vibrează când vine o indicație. Urmează singur Live; cine are PIN de operator are „Momentul următor”.
+- Asistentul are unealta `set_cues` (poate pune indicațiile dintr-un text).
+- Nimic nu se mută: duminica obișnuită arată la fel, câmpurile noi sunt goale până le folosești.
+
 ## 2026-12-01 · 📄 Asistentul pune cântările dintr-un PDF / listă (2026.12.1.2)
 - **Înainte:** atașai la Asistent un songbook PDF și el doar întreba „Ce vrei să adaugi?” (AI-ul local nu încăpea tot PDF-ul).
   **Acum:** Reverb caută singur cântările din fișier (titlu + ton, în ordine; nu confundă un vers cu titlul altei

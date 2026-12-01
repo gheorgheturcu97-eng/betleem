@@ -24,7 +24,7 @@ import { createProApi } from './ppapi.js';
 import { readConfig, configFolders, messageText } from './ppconfig.js';
 import { parseAls } from './ableton.js';
 import { feedbackProposal, runAssistant, askAI } from './ai.js';
-import { defaultPlan, applyPlanOp, serviceWarnings, newToken, focusByMonth } from './plan.js';
+import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import * as pco from './pco.js';
 import { createCanva } from './canva.js';
@@ -1419,6 +1419,10 @@ function handleMessage(ws, m) {
         if (m.type === 'updateItem' && db.setlist[m.item]) {
           const allowed = ['title', 'key', 'minutes', 'leader'];
           for (const k of allowed) if (k in (m.patch || {})) db.setlist[m.item][k] = m.patch[k];
+          if ('cues' in (m.patch || {}) || 'act' in (m.patch || {})) {          // 🎬 the cues of the teams, the act that starts here (cleaned like in Planificare)
+            const [c] = cleanPlanItems([{ ...db.setlist[m.item], ...pick(m.patch, ['cues', 'act']) }]);
+            for (const k of ['cues', 'act']) if (c[k]) db.setlist[m.item][k] = c[k]; else delete db.setlist[m.item][k];
+          }
           const it = db.setlist[m.item];
           if ((Array.isArray(m.patch?.slides) || Array.isArray(m.patch?.texts)) && it.kind !== 'song' && it.kind !== 'bible') {   // a presentation attached to this moment
             for (const k of ['transitions', 'advance', 'texts', 'slideNotes', 'slideStyles', 'slideLayers']) delete it[k];
@@ -1684,7 +1688,7 @@ export function planHub(serviceId) {
         }
         case 'removeItem': if (!at(m.item)) return 'Nu există poziția'; items.splice(m.item, 1); break;
         case 'moveItem': { if (!at(m.item)) return 'Nu există poziția'; const to = Math.max(0, Math.min(items.length - 1, m.to)); const [x] = items.splice(m.item, 1); items.splice(to, 0, x); break; }
-        case 'updateItem': if (!at(m.item)) return 'Nu există poziția'; for (const k of ['title', 'key', 'minutes', 'leader']) if (k in (m.patch || {})) items[m.item][k] = m.patch[k]; break;
+        case 'updateItem': if (!at(m.item)) return 'Nu există poziția'; for (const k of ['title', 'key', 'minutes', 'leader', 'cues', 'act']) if (k in (m.patch || {})) items[m.item][k] = m.patch[k]; break;
         case 'setKey': if (!at(m.item)) return 'Nu există poziția'; items[m.item].key = m.key; break;
         case 'arrangement': if (!at(m.item)) return 'Nu există poziția'; if (Array.isArray(m.value)) items[m.item].arrangement = m.value; else delete items[m.item].arrangement; break;
         case 'setStems': { const it = at(m.item); const song = it && db.songs.find(x => x.id === it.songId); if (!song) return 'Nu e o cântare';

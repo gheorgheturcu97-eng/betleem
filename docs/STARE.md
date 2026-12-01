@@ -287,3 +287,4 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Urmează: teme din template-urile ProPresenter ale bisericii (aștept fișierele .pro în Documents/Betleem/import-propresenter).
 - 🔑 Cheia de rezervă: partea publică în `RESERVE_KEYS` (src/updater.js), publicată în 2026.12.1.1. Partea secretă: `cheie-rezerva.pem` făcută pe MacBook în Documents/Betleem/cheie-actualizari; de mutat pe stick + Mac mini.
 - 📄 `songsInDoc()` (server.js) + ramura pentru fișiere în `/api/ai/chat`: songbook PDF / listă → cântările în program fără AI. Test hub. Neverificat pe PDF-ul real din PCO.
+- 🎬 Regie (2026.12.1.3): `public/regie.js` (acts, schedule, dueCues), item `act` + `cues` (plan.js cleanItems; updateItem Live/plan), dialog 🎬 în planning.html (`cueDialog`, titluri `.acth`), vederea `live.html?v=regie`, unealta AI `set_cues`. Teste `regie.test.js`. Verificat cu Playwright (telefon + Planificare).

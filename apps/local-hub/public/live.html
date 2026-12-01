@@ -76,6 +76,26 @@
   body.nextv nav,body.nextv #tools,body.nextv #lyrics,body.nextv #order,body.nextv #songhead,body.nextv #nextsong,body.nextv #pad,body.nextv #login{display:none!important}
   #nextv{display:none;padding:12px 16px 30px} body.nextv #nextv{display:block}
   #nextv h2{margin:6px 0 2px;font-size:22px} #nextv .when{color:var(--mute);margin-bottom:12px} #nextv .draft{color:var(--acc);font-size:13px}
+  /* 🎬 Regie */
+  #regie{display:none;flex-direction:column;gap:12px;padding:12px 16px 30px} body.regie #regie{display:flex}
+  body.regie #tools,body.regie #lyrics,body.regie #order,body.regie #songhead,body.regie #nextsong,body.regie #pad,body.regie #tapHint{display:none!important}
+  #rgTeams{display:flex;flex-wrap:wrap;gap:6px} #rgTeams button{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:999px;padding:6px 12px;font:600 14px system-ui}
+  #rgTeams button.on{background:var(--acc);color:#000;border-color:var(--acc)} #rgTeams small{color:var(--mute);align-self:center;font-size:12px}
+  #rgNow{background:var(--card);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+  #rgNow .act{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)} #rgNow .tt{font:700 24px/1.2 system-ui}
+  #rgNow .who{color:var(--mute);font-size:14px} #rgNow .tm{font:700 54px/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;margin-top:6px}
+  #rgNow .tm small{font:500 14px system-ui;color:var(--mute);margin-left:8px} #rgNow.l1 .tm{color:#f5d90a} #rgNow.l2 .tm{color:#ff8c1a} #rgNow.l3 .tm{color:#ff5a5a;animation:tblink 1s steps(2,jump-none) infinite}
+  #rgClock{display:flex;gap:10px;flex-wrap:wrap} #rgClock span{flex:1;min-width:130px;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mute)}
+  #rgClock b{display:block;font-size:20px;color:var(--fg)} #rgClock .late b{color:#ff8c1a} #rgClock .vlate b{color:#ff5a5a} #rgClock .ok b{color:#3ddc84}
+  #rgCues{display:flex;flex-direction:column;gap:8px} #rgCues:empty{display:none}
+  .rgc{border-radius:12px;padding:10px 12px;background:var(--card);border-left:5px solid var(--line);font-size:17px;line-height:1.35}
+  .rgc small{display:block;font-size:12.5px;color:var(--mute);margin-bottom:2px} .rgc.due{border-left-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--card))}
+  .rgc.due.fresh{animation:rgflash 1s 3}
+  @keyframes rgflash{50%{background:var(--acc);color:#000}}
+  #rgNext{display:flex;flex-direction:column;gap:2px} #rgNext .r{display:grid;grid-template-columns:52px 1fr auto;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:15px}
+  #rgNext time{font-variant-numeric:tabular-nums;color:var(--mute)} #rgNext .m{color:var(--mute);font-size:13px} #rgNext .ah{margin-top:10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+  #rgNext .cc{display:block;color:var(--acc);font-size:13px}
+  #rgBtns{display:flex;gap:10px;position:sticky;bottom:0;padding:10px 0;background:var(--bg)} #rgBtns button{flex:1;height:64px;border:0;border-radius:16px;font:700 17px system-ui;background:var(--card);color:var(--fg)} #rgBtns .go{flex:2;background:var(--acc);color:#000}
 </style>
 </head>
 <body>
@@ -84,6 +104,7 @@
   <button data-v="plan">Planificare</button>
   <button data-v="chords">Acorduri</button>
   <button data-v="order">Program</button>
+  <button data-v="regie" title="Pentru cine coordonează: ce e acum, cât a rămas, depășiri, ce urmează și indicațiile echipei tale">🎬 Regie</button>
 </nav>
 <div class="songhead" id="songhead" hidden></div>
 <div class="tools" id="tools"><button id="fzDown" title="Litere mai mici">A−</button><button id="fzUp" title="Litere mai mari">A＋</button>
@@ -99,6 +120,14 @@
   <div id="pNotes"></div>
 </div>
 <div id="nextv"></div>
+<div id="regie">
+  <div id="rgTeams"></div>
+  <div id="rgNow"></div>
+  <div id="rgClock"></div>
+  <div id="rgCues"></div>
+  <div id="rgNext"></div>
+  <div id="rgBtns" hidden><button id="rgPrev">◀ Momentul de dinainte</button><button class="go" id="rgGo">Momentul următor ▶</button></div>
+</div>
 <div id="pBtns"><button id="pPrev" title="Slide-ul anterior">◀</button><button class="go" id="pGo">Înainte ▶</button></div>
 <div class="login" id="login">Faci parte din echipa media? <input id="pin" type="password" inputmode="numeric" placeholder="PIN"> <button id="ok">Intră</button></div>
 <div id="pad"><button id="prev">◀ Înapoi</button><button id="blank">Negru</button><button class="go" id="next">Înainte ▶</button></div>
@@ -110,7 +139,8 @@
   try { if (localStorage.getItem('m.who')) $('whoBack').hidden = false; } catch {}
   // musicians open this with ?v=chords (from the QR code in Live): chords, the program, and any song of it
   let view = new URLSearchParams(location.search).get('v') || 'lyrics', S = null, browse = -1, browseSlides = null;
-  if (!['lyrics', 'chords', 'order', 'pred', 'next'].includes(view)) view = 'lyrics';
+  if (!['lyrics', 'chords', 'order', 'pred', 'next', 'regie'].includes(view)) view = 'lyrics';
+  document.body.classList.toggle('regie', view === 'regie');
   if (view === 'next') { document.body.classList.add('nextv'); setTimeout(() => renderNext(), 0); }   // from home (no live connection) it still shows
   if (view === 'pred') {                             // 🎤 the preacher's QR carries its PIN after # (never sent to the network as part of the address)
     document.body.classList.add('pred');
@@ -152,7 +182,7 @@
   function alertBox(t) { $('now').textContent = t; setTimeout(render, 2500); }
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
     if (b.dataset.v === 'plan') { location.href = '/planning.html'; return; }   // the lyrics are in Acorduri too: this place is for the plan
-    view = b.dataset.v; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('sel', x === b)); render();
+    view = b.dataset.v; document.querySelectorAll('nav button').forEach(x => x.classList.toggle('sel', x === b)); document.body.classList.toggle('regie', view === 'regie'); render();
   });
   $('ok').onclick = () => hub.login($('pin').value);
   $('next').onclick = () => hub.send({ type: 'next' });
@@ -200,9 +230,41 @@
       <ul class="order" style="padding:0">${s.items.map(it => { const at = new Date(t); t += it.minutes * 60000;
         return `<li style="cursor:default"><time>${at.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}</time><div>${esc(it.title || it.kind)}<small>${esc([it.key && 'ton ' + it.key, it.leader, it.minutes && it.minutes + ' min'].filter(Boolean).join(' · '))}</small></div></li>`; }).join('')}</ul>`;
   }
+  // 🎬 Regie: the run-sheet for whoever coordinates (children, lights, sound, stage): it follows Live by itself
+  let rgTeams = (() => { try { return JSON.parse(localStorage.getItem('betleem.regie.teams') || '[]'); } catch { return []; } })(), rgSeen = new Set(), rgMod;
+  setInterval(() => { if (view === 'regie' && S) renderRegie(); }, 1000);
+  $('rgGo').onclick = () => S && hub.send({ type: 'go', item: Math.min(S.setlist.length - 1, S.live.item + 1), slide: 0 });
+  $('rgPrev').onclick = () => S && S.live.item > 0 && hub.send({ type: 'go', item: S.live.item - 1, slide: 0 });
+  async function renderRegie() {
+    const R = rgMod ||= await import('/regie.js'), skew = S.now ? S.now - (S._at || Date.now()) : 0, now = Date.now() + skew;
+    const ctl = hub.role === 'operator' || hub.role === 'leader'; $('rgBtns').hidden = !ctl; $('login').hidden = ctl;
+    const teams = [...new Set([...R.TEAMS.filter(t => t !== 'Toți'), ...S.setlist.flatMap(it => (it.cues || []).map(c => c.team)).filter(t => t && t !== 'Toți')])];
+    $('rgTeams').innerHTML = '<small>Echipa mea:</small>' + teams.map(t => `<button class="${rgTeams.includes(t) ? 'on' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('') + `<button class="${rgTeams.length ? '' : 'on'}" data-t="">Toate</button>`;
+    $('rgTeams').querySelectorAll('button').forEach(b => b.onclick = () => { const t = b.dataset.t;
+      rgTeams = !t ? [] : rgTeams.includes(t) ? rgTeams.filter(x => x !== t) : [...rgTeams, t]; try { localStorage.setItem('betleem.regie.teams', JSON.stringify(rgTeams)); } catch {} renderRegie(); });
+    const sch = R.schedule(S.setlist, S.live, S.service.startsAt, now);
+    if (!sch) {
+      const first = S.setlist[0];
+      $('rgNow').className = ''; $('rgNow').innerHTML = `<span class="act">Încă n-a început</span><span class="tt">${esc(first ? (first.title || 'Primul moment') : 'Programul e gol')}</span><span class="who">${S.service.startsAt ? 'Programat la ' + R.hhmm(Date.parse(S.service.startsAt)) : ''}</span>`;
+      $('rgClock').innerHTML = ''; $('rgCues').innerHTML = (first?.cues || []).filter(c => !rgTeams.length || rgTeams.includes(c.team) || c.team === 'Toți').map(c => `<div class="rgc"><small>${esc(c.team)} · la început</small>${esc(c.text)}</div>`).join('');
+      $('rgNext').innerHTML = ''; return;
+    }
+    const it = sch.item;
+    $('rgNow').className = 'l' + sch.level;
+    $('rgNow').innerHTML = `<span class="act">${esc(sch.act?.name || 'Acum')}</span><span class="tt">${esc(it.title || 'Moment')}</span>${it.leader ? `<span class="who">${esc(it.leader)}</span>` : ''}
+      <span class="tm">${sch.plan ? (sch.left < 0 ? '+' : '') + R.mmss(sch.left) : R.mmss(sch.used)}<small>${sch.plan ? (sch.left < 0 ? 'peste timp' : 'rămas din ' + Math.round(sch.plan / 60000) + ' min') : 'de când a început'}</small></span>`;
+    const lm = Math.round(sch.late / 60000);
+    $('rgClock').innerHTML = `<span class="${lm > 5 ? 'vlate' : lm > 1 ? 'late' : 'ok'}">Față de program<b>${lm > 0 ? '+' + lm + ' min' : lm < 0 ? lm + ' min' : 'la timp'}</b></span><span>Terminăm pe la<b>${R.hhmm(sch.endAt)}</b></span>`;
+    const cues = R.dueCues(sch, rgTeams, now), title = i => S.setlist[i]?.title || 'moment';
+    $('rgCues').innerHTML = cues.map(c => { const k = c.i + '|' + c.team + '|' + c.text, fresh = c.due && !rgSeen.has(k);
+      if (fresh) { rgSeen.add(k); try { navigator.vibrate?.([300, 150, 300]); } catch {} }
+      return `<div class="rgc ${c.due ? 'due' : ''} ${fresh ? 'fresh' : ''}"><small>${esc(c.team)} · ${c.now ? 'acum, la „' + esc(title(c.i)) + '”' : (c.due ? 'ACUM' : 'la ' + R.hhmm(c.at - c.before * 60000)) + ' · „' + esc(title(c.i)) + '” începe pe la ' + R.hhmm(c.at)}</small>${esc(c.text)}</div>`; }).join('');
+    $('rgNext').innerHTML = sch.next.slice(0, 8).map(n => (n.item.act ? `<div class="ah">${esc(n.item.act)}</div>` : '') + `<div class="r"><time>${R.hhmm(n.at)}</time><div>${esc(n.item.title || 'Moment')}${n.item.leader ? ` <span class="m">· ${esc(n.item.leader)}</span>` : ''}${(n.item.cues || []).filter(c => !rgTeams.length || rgTeams.includes(c.team) || c.team === 'Toți').map(c => `<span class="cc">${esc(c.team)}: ${esc(c.text)}</span>`).join('')}</div><span class="m">${n.item.minutes || 0} min</span></div>`).join('');
+  }
   function render() {
     if (!S) return;
     if (view === 'pred') return renderPred();
+    if (view === 'regie') return renderRegie();
     if (view === 'next') { clearTimeout(nextT); nextT = setTimeout(renderNext, 400); return; }   // the program changed somewhere: read it again
     const L = S.live, item = S.setlist[L.item];
     $('title').textContent = S.service.title || 'Reverb';

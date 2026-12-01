@@ -66,6 +66,8 @@ export const TOOLS = [
   { name: 'add_agenda', description: 'Pune un punct pe agenda următoarei întâlniri a liderilor (o creează marțea viitoare la 19:00 dacă nu există).', params: { text: { type: 'string' } }, required: ['text'] },
   { name: 'song_usage', description: 'Cât s-a cântat fiecare cântare în ultimele zile (din programele trecute): count, last (data), tags. Folosește-l ca să alegi cântări necântate de mult sau cele mai cântate, opțional dintr-o categorie.',
     params: { days: { type: 'number' }, tag: { type: 'string' } } },
+  { name: 'set_cues', description: 'Desfășurător (concert, eveniment): la un moment din program pune indicațiile pentru echipe (team: Copii, Lumini, Sunet, Scenă, Video, Trupă, Cor sau Toți; text: ce fac; before: cu câte minute înainte să fie anunțați, 0 = când începe) și, opțional, numele actului care începe aici (ex. „ACT II · Dialog și predică”). Înlocuiește indicațiile vechi ale momentului.',
+    params: { position: { type: 'number' }, act: { type: 'string' }, cues: { type: 'array', items: { type: 'object', properties: { team: { type: 'string' }, text: { type: 'string' }, before: { type: 'number' } } } } }, required: ['position'] },
   { name: 'set_item', description: 'Schimbă un element din program: titlu (nu la cântări), minute, cine îl conduce.',
     params: { position: { type: 'number' }, title: { type: 'string' }, minutes: { type: 'number' }, leader: { type: 'string' } }, required: ['position'] },
   { name: 'set_service', description: 'Schimbă titlul serviciului și/sau data și ora (ISO, ex. 2026-11-22T10:00).', params: { title: { type: 'string' }, starts_at: { type: 'string' } } },
@@ -184,6 +186,10 @@ export function runTool(hub, name, a = {}) {
       const list = hub.usage ? hub.usage(a.days, a.tag) : [];
       return list.sort((x, y) => x.count - y.count || x.last - y.last).slice(0, 80)
         .map(u => ({ id: u.id, title: u.title, key: u.key, tags: u.tags, sung: u.count, last: u.last ? new Date(u.last).toISOString().slice(0, 10) : 'niciodată' }));
+    }
+    case 'set_cues': {
+      const patch = {}; if (Array.isArray(a.cues)) patch.cues = a.cues; if (a.act !== undefined) patch.act = String(a.act);
+      return done(hub.run({ type: 'updateItem', item: pos(a.position), patch }), 'am pus indicațiile');
     }
     case 'set_item': {
       const patch = {}; if (a.title) patch.title = String(a.title); if (Number.isFinite(Number(a.minutes))) patch.minutes = Number(a.minutes); if (a.leader !== undefined) patch.leader = String(a.leader);

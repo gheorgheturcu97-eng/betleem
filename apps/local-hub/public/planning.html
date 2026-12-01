@@ -78,6 +78,10 @@
   .ed-head #sTitle:hover,.ed-head #sTitle:focus{border-color:var(--stroke);background:rgba(0,0,0,.2)}
   .ed-head #sDate{width:auto}
   #items{display:flex;flex-direction:column;gap:6px}
+  #items .acth{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 2px 0;padding:0 4px 4px;border-bottom:1px solid var(--line,rgba(127,127,127,.3));font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+  #items .acth span{color:var(--mute,#888);text-transform:none;letter-spacing:0} #items .acth:first-child{margin-top:0}
+  .cuer{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:6px;align-items:center} .cuer .cB{display:flex!important;flex-direction:row!important;gap:4px;align-items:center;font-size:12.5px;white-space:nowrap;margin:0!important} .cuer .cB input{width:52px!important}
+  @media (max-width:640px){.cuer{grid-template-columns:1fr 1fr}.cuer .cX{grid-column:1/-1;order:3}}
   .it{display:grid;grid-template-columns:52px 1fr 78px 64px 120px 30px;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid transparent}
   .it:hover{border-color:var(--stroke)} .it.drag{opacity:.4} .it.over{border-color:var(--acc)}
   .it time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
@@ -752,6 +756,25 @@
     d.textContent = late > 0 ? `+${late} min față de program` : late < 0 ? `${late} min (înainte de program)` : 'exact pe program';
     d.className = late > 5 ? 't3' : late > 2 ? 't2' : late > 0 ? 't1' : 't0';
   }, 1000);
+  // 🎬 the cues of a moment: one row each (team, what to do, told how many minutes before), and the act that starts here
+  const actMin = (items, i) => { let n = 0; for (let k = i; k < items.length && (k === i || !items[k].act); k++) n += +items[k].minutes || 0; return n; };
+  const CUE_TEAMS = ['Copii', 'Lumini', 'Sunet', 'Scenă', 'Video', 'Trupă', 'Cor', 'Toți'];
+  function cueDialog(s, i) {
+    const it = s.items[i], rows = [...(it.cues || []), { team: '', text: '', before: 0 }, { team: '', text: '', before: 0 }];
+    const row = (c, k) => `<div class="cuer" data-k="${k}"><input list="cueTeams" class="cT" value="${esc(c.team)}" placeholder="Echipa"><input class="cX" value="${esc(c.text)}" placeholder="Ce face (ex. copiii coboară)" maxlength="200">
+      <label class="cB">cu <input type="number" min="0" max="30" value="${+c.before || 0}"> min înainte</label></div>`;
+    dialog('🎬 ' + (it.title || KIND[it.kind]), `<p class="hint">Le văd coordonatorii pe telefon, la <b>Regie</b>, fiecare doar echipa lui. „0 min” = când începe momentul.</p>
+      <label class="hint" style="display:block;margin:8px 0 4px">Aici începe un act (opțional)</label><input id="cueAct" value="${esc(it.act || '')}" placeholder="ex. ACT II · Dialog și predică" maxlength="60" style="width:100%">
+      <datalist id="cueTeams">${CUE_TEAMS.map(t => `<option value="${t}">`).join('')}</datalist>
+      <div id="cueRows" style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${rows.map(row).join('')}</div>
+      <button id="cueMore" class="ghost" style="margin-top:6px">＋ încă o indicație</button>`, () => {
+      const cues = [...document.querySelectorAll('#cueRows .cuer')].map(r => ({ team: r.querySelector('.cT').value.trim() || 'Toți', text: r.querySelector('.cX').value.trim(), before: +r.querySelector('.cB input').value || 0 })).filter(c => c.text);
+      if (cues.length) it.cues = cues; else delete it.cues;
+      const a = $('cueAct').value.trim(); if (a) it.act = a; else delete it.act;
+      op({ op: 'setItems', id: s.id, items: s.items });
+    });
+    $('cueMore').onclick = () => $('cueRows').insertAdjacentHTML('beforeend', row({ team: '', text: '', before: 0 }, rows.length++));
+  }
   function renderItems(s) {
     renderReady(s);
     let t = new Date(s.date), total = 0;
@@ -759,9 +782,10 @@
       const at = hhmm(t); t = new Date(t.getTime() + (it.minutes || 0) * 60000); total += it.minutes || 0;
       const kinds = it.kind === 'song' ? ['song'] : it.kind === 'bible' ? ['bible'] : ['sermon', 'prayer', 'reading', 'announcement', 'media', 'other'];
       const n = it.slides?.length || 0, canAttach = it.kind !== 'song' && it.kind !== 'bible';
-      return `<div class="it" draggable="true" data-i="${i}" ${it.kind !== 'song' ? `data-k="${it.kind}"` : ''}><time>${at}</time>
+      const head = it.act ? `<div class="acth" data-act="${i}"><b>${esc(it.act)}</b><span>${actMin(s.items, i)} min</span></div>` : '';
+      return head + `<div class="it" draggable="true" data-i="${i}" ${it.kind !== 'song' ? `data-k="${it.kind}"` : ''}><time>${at}</time>
         <span class="t"><input class="ti" data-f="title" value="${esc(it.title || '')}" placeholder="${esc(KIND[it.kind])}" title="${it.kind === 'song' ? 'Schimbă numele cântării (și în Bibliotecă)' : 'Scrie numele momentului'}">
-          <span class="sub"><select class="kd" data-f="kind" ${kinds.length < 2 ? 'disabled' : ''} title="Ce fel de moment e">${kinds.map(k => `<option value="${k}" ${k === it.kind ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select>${it.incoming ? `<span class="att" title="Trimisă de ${esc(it.incoming.from)} pe linkul lui; e în 📥 Primite, în Proiectez">📎 de la ${esc(it.incoming.from)}</span>` : ''}
+          <span class="sub"><select class="kd" data-f="kind" ${kinds.length < 2 ? 'disabled' : ''} title="Ce fel de moment e">${kinds.map(k => `<option value="${k}" ${k === it.kind ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select><button class="att ${it.cues?.length || it.act ? 'has' : ''}" data-cue="1" title="🎬 Indicații pentru echipe (Copii, Lumini, Sunet, Scenă…), cu câte minute înainte să fie anunțate, și începutul unui act. Le văd coordonatorii pe telefon, la Regie.">🎬${it.cues?.length ? ' ' + it.cues.length : ''}</button>${it.incoming ? `<span class="att" title="Trimisă de ${esc(it.incoming.from)} pe linkul lui; e în 📥 Primite, în Proiectez">📎 de la ${esc(it.incoming.from)}</span>` : ''}
           ${canAttach ? `${it.kind === 'announcement' ? `<button class="att ${it.news ? 'has' : ''}" data-news="1" title="Scrie anunțurile (pe telefon și în PDF apar frumos, pe carduri)">📣 ${it.news ? (it.news.match(/^\s*[•●▪*]|^\S/gm) || []).length + ' anunțuri' : 'anunțurile'}</button>` : ''}<button class="att ${n ? 'has' : ''}" data-att="1" title="${n ? 'Schimbă prezentarea' : 'Adaugă o prezentare (PowerPoint, Keynote, PDF, poze) la acest moment'}">${n ? '🖼 ' + n + ' slide-uri' : '📎 prezentare'}</button>` : ''}</span></span>
         <input data-f="leader" value="${esc(it.leader || '')}" placeholder="Cine">
         ${it.kind === 'song' ? `<input data-f="key" value="${esc(it.key || '')}" placeholder="Ton">` : '<span></span>'}
@@ -784,6 +808,8 @@
       if (kd) kd.onchange = () => { s.items[i].kind = kd.value; op({ op: 'setItems', id: s.id, items: s.items }); };
       const att = el.querySelector('[data-att]');
       if (att) att.onclick = () => attachShow(s, i);
+      const cu = el.querySelector('[data-cue]');
+      if (cu) cu.onclick = () => cueDialog(s, i);
       const nw = el.querySelector('[data-news]');   // 📣 the announcements: one per line, details under them with „-”
       if (nw) nw.onclick = () => dialog('📣 Anunțurile', `<p class="hint">Câte unul pe rând (poți lipi lista din WhatsApp). Detaliile dedesubt, cu „-”. Zilele și orele ies singure în evidență pe telefon și în PDF.</p>
         <textarea id="newsT" rows="14" style="width:100%;min-width:min(560px,80vw)" maxlength="4000" placeholder="• Lanțul de rugăciune (miercuri, joi, vineri)&#10;• Evenimentele din decembrie&#10;  - Crăciunul tinerilor, 11 dec. ora 17:30">${esc(s.items[i].news || '')}</textarea>`,
@@ -840,7 +866,7 @@
   // ---------- ✦ the assistant, for the chosen service: voice, photos, documents
   const paiHist = []; let paiAttach = [];
   const paiMsg = (t, cls, did) => { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = t; if (did) { const x = document.createElement('span'); x.className = 'did'; x.textContent = did; d.append(x); } $('paiLog').append(d); $('paiLog').scrollTop = 1e9; return d; };
-  const PACT = { add_song_to_program: 'am adăugat cântări', add_songs: 'am adăugat cântări', pick_songs: 'am adăugat cântări', add_item_to_program: 'am adăugat momente', remove_from_program: 'am scos din program', move_in_program: 'am mutat',
+  const PACT = { set_cues: 'am pus indicațiile', add_song_to_program: 'am adăugat cântări', add_songs: 'am adăugat cântări', pick_songs: 'am adăugat cântări', add_item_to_program: 'am adăugat momente', remove_from_program: 'am scos din program', move_in_program: 'am mutat',
     set_key: 'am schimbat tonul', set_arrangement: 'am pus structura', set_track: 'am schimbat track-uri', set_item: 'am schimbat detalii', set_service: 'am schimbat serviciul', set_song_tags: 'am pus categorii' };
   function paiOpen() {
     const s = curSvc(); if (!s) { $('pai').hidden = false; $('paiFor').textContent = '· alege un serviciu ca să-ți fac programul'; return; }

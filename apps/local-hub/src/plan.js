@@ -70,7 +70,7 @@ export function nextSundays(from = new Date(), n = 8, time = '10:00') {
 const str = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 
 const SHOWS = it => it.kind !== 'song' && it.kind !== 'bible';
-function cleanItems(items) {
+export function cleanItems(items) {
   return (Array.isArray(items) ? items : []).slice(0, 80).map(it => ({
     id: it.id || id(),
     kind: KINDS.includes(it.kind) ? it.kind : 'other',
@@ -78,6 +78,9 @@ function cleanItems(items) {
     title: str(it.title), key: str(it.key, 8), leader: str(it.leader, 60), notes: str(it.notes, 300),
     ...(it.kind === 'announcement' && it.news ? { news: str(it.news, 4000) } : {}),
     minutes: Math.min(240, Math.max(0, Number(it.minutes) || 0)),
+    ...(it.act ? { act: str(it.act, 60) } : {}),                       // 🎬 a new act starts here (Act I, Act II…)
+    ...(Array.isArray(it.cues) && it.cues.length ? { cues: it.cues.slice(0, 12).map(c => ({ team: str(c?.team, 20) || 'Toți', text: str(c?.text, 200),
+      before: Math.min(30, Math.max(0, Math.round(Number(c?.before) || 0))) })).filter(c => c.text) } : {}),   // 🎬 what each team does, and how early it is told
     ...(Array.isArray(it.arrangement) ? { arrangement: it.arrangement.map(x => str(x, 40)) } : {}),
     ...(Array.isArray(it.stages) ? { stages: it.stages.map(x => str(x, 4)).slice(0, 4) } : {}),
     ...(it.maxLines ? { maxLines: it.maxLines } : {}), ...(it.background ? { background: str(it.background, 200) } : {}),
