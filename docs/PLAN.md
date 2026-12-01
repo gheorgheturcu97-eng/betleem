@@ -148,7 +148,7 @@ apps/local-hub/test/lights-*.test.js
 - [x] **F1 Miezul, fără interfață** (2026-12-02, `src/lights/`, `test/lights-core.test.js`, 13 teste; nelegat încă de hub). `transport.js` (Art-Net, sACN, Simulat), `fixtures.js` cu profile generice,
   `patch.js` cu validare, `engine.js` (straturi, blackout, fade). Teste: pachet ArtDMX și sACN octet cu octet,
   mapare canale (16-bit, RGBW), suprapuneri / adrese, HTP/LTP, fade, blackout, transport căzut și revenit.
-- [ ] **F2 Ieșirea și patch-ul în aplicație.** `lights.json`, comenzi WS (doar operator/lider), „⚙ Instalația de lumini”:
+- [x] **F2 Ieșirea și patch-ul în aplicație** (2026-12-02, verificat în Simulat; neverificat pe aparatura reală). `lights.json`, comenzi WS (doar operator/lider), „⚙ Instalația de lumini”:
   ieșiri (Art-Net IP / sACN / Simulat), adaugă fixture din bibliotecă, univers + adresă, harta universurilor,
   „Identifică” (flash), test de canal, limite. **Prima probă pe aparatura reală.**
 - [ ] **F3 Scene, grupuri, panoul live.** Editor de scenă (grup/fixture → dimmer, culoare, fade in/out, delay),

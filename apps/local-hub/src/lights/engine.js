@@ -25,11 +25,12 @@ function cleanValues(values, rigs) {
   return out;
 }
 
-export function createEngine({ outputs = [], now = () => Date.now(), timers = globalThis, fps = 40, keepAliveMs = 1000 } = {}) {
+export function createEngine({ outputs = [], now = () => Date.now(), timers = globalThis, fps = 40, keepAliveMs = 1000, onFrame = null } = {}) {
   let rigs = new Map();               // fixture id → { f, mode, layout, virtual, attrs:Set, defaults }
   let order = [];                     // fixture ids, in patch order
   const layers = { auto: {}, scene: {}, manual: {} };
   let master = 1, blackout = false, trans = null, timer = null, running = false, outs = outputs, lastFrame = new Map();
+  const raw = new Map();             // „Test de canal”: universe:channel → 0–255, over everything except Blackout
 
   function setPatch(fixtures, profiles) {
     const v = validatePatch(fixtures, profiles);
@@ -93,6 +94,14 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
   function release(id) { if (id) delete layers.manual[id]; else layers.manual = {}; kick(); }
   function setMaster(v) { master = clamp01(v); kick(); }
   function setBlackout(on) { blackout = !!on; kick(); }
+  /** „Test de canal”: one raw DMX value (null = let it go). Universe 1…, channel 1–512, value 0–255. */
+  function setRaw(u, c, v) {
+    u = Math.round(Number(u)); c = Math.round(Number(c));
+    if (!(u >= 1 && u <= 63999 && c >= 1 && c <= 512)) return false;
+    if (v == null) raw.delete(u + ':' + c); else raw.set(u + ':' + c, Math.max(0, Math.min(255, Math.round(Number(v) || 0))));
+    kick(); return true;
+  }
+  function clearRaw() { raw.clear(); kick(); }
 
   /** The bytes: Map(universe → Uint8Array(512)). */
   function frame(t = now()) {
@@ -112,6 +121,7 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
         else buf[at] = Math.round(clamp01(v) * 255);
       });
     }
+    if (!blackout) for (const [k, v] of raw) { const [u, c] = k.split(':').map(Number); (out.get(u) || out.set(u, new Uint8Array(512)).get(u))[c - 1] = v; }
     return out;
   }
 
@@ -119,12 +129,13 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
     timer = null;
     const f = frame(); lastFrame = f;
     for (const o of outs) for (const [u, buf] of f) o.send(u, buf);
+    try { onFrame?.(f); } catch {}
     if (running) timer = timers.setTimeout(tick, trans ? Math.round(1000 / fps) : keepAliveMs), timer?.unref?.();
   }
   function kick() { if (!running) return; if (timer) timers.clearTimeout(timer); tick(); }
 
   return {
-    setPatch, setLayer, setManual, release, setMaster, setBlackout, current, frame,
+    setPatch, setLayer, setManual, release, setMaster, setBlackout, setRaw, clearRaw, current, frame,
     setOutputs(list) { outs = list; kick(); },
     start() { if (running) return; running = true; tick(); },
     /** Stops the loop; with { dark: true } it first sends one frame with every intensity at 0 (the safe state). */
@@ -133,7 +144,7 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
       running = false; if (timer) timers.clearTimeout(timer); timer = null;
     },
     state: () => ({
-      running, blackout, master, fading: !!trans && now() < trans.end, fixtures: order.length,
+      running, blackout, master, fading: !!trans && now() < trans.end, fixtures: order.length, raw: raw.size,
       layers: Object.fromEntries(LAYERS.map(k => [k, Object.keys(layers[k]).length])),
       outputs: outs.map(o => ({ id: o.id, ...o.status() })),
     }),

@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 💡 Lumini DMX: ⚙ Instalația de lumini (F2) (2026.12.2.2)
+- **Înainte:** tabul 💡 Lumini avea doar scenele MIDI; nu puteai spune Reverb-ului ce lumini DMX ai și unde sunt.
+  **Acum:** lângă „＋ Scenă” e butonul **⚙ Instalația DMX**. Acolo liderul pornește „Lumini DMX” (oprite până atunci),
+  alege ieșirea (Art-Net cu IP-ul nodului, sACN sau **Simulat**, fără aparate), adaugă aparatele (Dimmer, RGB, RGBW,
+  moving head…; adresa se pune singură), vede harta universurilor cu valorile de acum, apasă **Identifică** (lumina
+  clipește), face un **test de canal** și are **Blackout** și **Master**. Două aparate pe aceleași canale apar cu roșu,
+  iar luminile primesc ultima variantă corectă. Scenele MIDI de azi rămân exact cum erau.
+
 ## 2026-12-02 · 💡 Lumini DMX: miezul motorului (F1, fără schimbări pe ecran)
 - **Înainte:** Reverb trimitea lumini doar prin MIDI (dimmer-ul Eurolite) sau valori Art-Net brute dintr-o ⚡ Comandă.
   **Acum:** la fel pentru voluntari; nimic nu se mută și nimic nou nu apare încă. În spate există motorul DMX

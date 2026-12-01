@@ -23,7 +23,9 @@ import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } f
 import { createProApi } from './ppapi.js';
 import { readConfig, configFolders, messageText } from './ppconfig.js';
 import { parseAls } from './ableton.js';
-import { feedbackProposal, runAssistant, askAI } from './ai.js';
+import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
+import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
+import { quickRoute, isYes, isNo } from './quick.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
@@ -88,6 +90,7 @@ function newPreacherPin() { let p; do { p = String(crypto.randomInt(1000, 10000)
 db.preacherPin ||= newPreacherPin();
 const activeChurch = () => db.churches.find(c => c.id === db.activeChurch) || db.churches[0];
 const canva = createCanva({ dataDir: DATA_DIR, port: PORT, mediaDir: MEDIA_DIR, log: (w, e) => logError(w, e) });
+const lights = createLights({ dataDir: DATA_DIR, log: (w, e) => logError(w, e) });
 function broadcastCanva() { const msg = JSON.stringify({ type: 'canva', ...canva.status() }); for (const ws of wss?.clients || []) if (ws.readyState === 1) ws.send(msg); }
 
 // --- What comes with the app --------------------------------------------------------
@@ -457,6 +460,7 @@ function snapshot() {
     service: db.service,
     display: db.display,
     lights: db.lights || { scenes: [] },
+    dmx: lights.snapshot(),                          // 💡 Lumini DMX: outputs, lights (patch), errors, Blackout, Master
     noPin: !!db.noPin,                               // 🔓 everyone on the church Wi-Fi is let in without a PIN
     looks: db.looks || [], lookOn: db.lookOn || null,  // 🎭 Looks (whole look in one click) and the one on now
     collectQr: db.collectQr || '',                   // 💝 the QR code under the words of the collection song
@@ -575,7 +579,7 @@ const need = (ws, role) => ROLE_RANK[sessions.get(ws)?.role ?? 'viewer'] >= ROLE
 wss.on('connection', (ws, req) => {
   sessions.set(ws, { role: !PIN || (TRUST_LOCALHOST && localReq(req)) || openLan(req) ? 'leader' : 'viewer', addr: String(req.socket.remoteAddress) });
   ws.send(JSON.stringify({ type: 'hello', role: sessions.get(ws).role, state: snapshot() }));
-  ws.on('close', () => { const was = sessions.get(ws); sessions.delete(ws); if (was?.role === 'preacher' || was?.screen) broadcast(); });
+  ws.on('close', () => { const was = sessions.get(ws); sessions.delete(ws); lights.forget(ws); if (was?.role === 'preacher' || was?.screen) broadcast(); });
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     try { handleMessage(ws, m); }
@@ -622,6 +626,9 @@ function handleMessage(ws, m) {
       if (!need(ws, 'operator')) return;
       for (const [c, s] of sessions) if (s.screen === m.kind && c.readyState === 1) c.send(JSON.stringify({ type: 'closeScreen', kind: m.kind }));
       return;
+    }
+    if (typeof m.type === 'string' && m.type.startsWith('dmx')) {     // 💡 Lumini DMX: checked and kept in src/lights/
+      const r = lights.handle(m, sessions.get(ws)?.role || 'viewer', ws); if (r) reply(r); if (r?.changed) broadcast(); return;
     }
     if (history.church !== db.activeChurch) { history.undo = []; history.redo = []; history.church = db.activeChurch; }
     if ((m.type === 'undo' || m.type === 'redo') && need(ws, 'operator')) {

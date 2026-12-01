@@ -1201,6 +1201,7 @@
         <div id="lightPanel" hidden>
           <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul la care e conectat cablul USB–MIDI"><input type="checkbox" id="ltHere"> Lumini de pe acest calculator</label>
             <select id="ltPort" title="Ieșirea MIDI (cablul spre dimmer)"></select><span class="grow"></span><span class="hint" id="ltNow"></span>
+            <button id="dmxOpen" class="btn" title="💡 Lumini DMX (Art-Net / sACN): ieșirile, aparatele, adresele, harta universurilor, Identifică și test de canal">⚙ Instalația DMX</button>
             <button id="ltAdd" class="btn"><i data-ic="plus"></i> Scenă</button></div>
           <div id="ltScenes"></div>
           <p class="hint" style="margin:6px 0 0">Apasă o scenă ca s-o pornești. Clic dreapta: pune-o pe momentul ales din program sau pe secțiunea de pe ecran (refrenul, de exemplu), și se schimbă singură.</p>
@@ -1724,13 +1725,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         .catch(() => setTimeout(() => toast('Calculatorul principal nu răspunde: lucrezi pe acesta. (🖥 în meniul bisericii)'), 1200));
     }
   }
-  const hub = connect(s => { S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item; render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} }, e => {
+  const hub = connect(s => { S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item; render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {} }, e => {
     if (e.type === 'online' || e.type === 'offline') $('dot').classList.toggle('on', e.type === 'online');
     if (e.role) {
       $('role').textContent = { viewer: 'doar vizualizare', operator: 'operator', leader: 'lider' }[e.role];
       $('loginBox').style.display = e.role === 'leader' ? 'none' : 'flex';
     }
     if (e.type === 'error') toast(e.error);
+    if (e.type === 'dmxFrame' || e.type === 'dmxDone' || e.type === 'online') DMX?.event(e);   // 💡 Lumini DMX (public/lights-dmx.js)
     if (e.type === 'login') toast(e.ok ? 'Conectat ca ' + e.role : 'PIN greșit');
     if (e.type === 'church' && !e.ok) toast(e.error);
     if (e.type === 'chords') chordsProgress(e);
@@ -1751,6 +1753,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'undone') toast(e.ok ? (e.what === 'undo' ? 'Anulat: ' : 'Refăcut: ') + (e.name || 'ultima schimbare') : (e.what === 'undo' ? 'Nu mai am ce anula' : 'Nu mai am ce reface'));
   });
   const send = o => hub.send(o);
+  let DMX = null;                                     // 💡 Lumini DMX: the window „⚙ Instalația DMX” lives in public/lights-dmx.js
+  import('/lights-dmx.js').then(M => { DMX = M.initDmx({ send, toast, esc, state: () => S, role: () => hub.role }); $('dmxOpen').onclick = () => DMX.open(); }).catch(() => {});
   const api = (url, opt = {}) => fetch(url, { ...opt, headers: { 'x-pin': hub.pin(), ...(opt.headers || {}) } })
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   function toast(t, undo) {
