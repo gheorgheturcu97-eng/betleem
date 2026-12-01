@@ -7,6 +7,25 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   (Art-Net, sACN, mod Simulat, profile generice, patch cu verificare, scene cu fade, Master și Blackout), testat,
   dar încă nelegat de aplicație. Îl leg în faza F2, cu fereastra „⚙ Instalația de lumini”.
 
+## 2026-12-02 · ⚡ Asistentul: comenzi scurte pe loc, fără AI, și „ține apăsat ca să vorbești” (2026.12.2.1)
+- **Înainte:** orice cerere către ✦ Asistent mergea la AI. „Negru” sau „pune Ioan 3:16” dura secunde (sau nu mergea deloc
+  cu Ollama oprit), iar Asistentul nu știa să pună negru / logo, Biblia, un mesaj, numărătoarea, muzica din sală, ⚡ Comenzile,
+  luminile, timerele sau Props.
+  **Acum:** frazele scurte le înțelege Reverb singur, pe loc, și fără AI: „negru”, „scoate negrul”, „logo”, „următorul slide”,
+  „următoarea cântare”, „refrenul”, „strofa 2”, „pune Ioan 3:16”, „mesaj: …”, „numărătoare 5 minute”, „stinge muzica”,
+  „rulează <comanda>”, „luminile <scena>”. Sub răspuns scrie „⚡ fără AI”. Cererile lungi merg la AI ca înainte, care are
+  acum și uneltele pentru toate acestea.
+- **Înainte:** butonul 🎙 asculta până tăceai. **Acum:** un click face la fel; **ținut apăsat**, ascultă până dai drumul.
+  Ține apăsat ✦ din bara de sus (Live sau Planificare) și vorbește, de oriunde. Când ai vorbit, răspunsul scurt e spus cu voce
+  („Negru.”, „Ioan 3:16.”). Când scrii, tace.
+- **Înainte:** „scoate cântarea 2” o scotea direct. **Acum:** „golește programul” și „scoate cântarea 2” întreabă
+  „Sigur…? (da / nu)”; răspunzi cu Da / Nu, scris sau spus.
+- Nou: „pune-l pe Andrei la sunet duminică” îl programează pe acel om la acel loc (înainte Asistentul putea doar umple tot).
+- Nou: Asistentul poate aduce programele sau cântările din Planning Center (dacă e conectat).
+- ⚙ din Asistent spune acum când e nevoie de cheia Claude: comenzile scurte nu au nevoie de AI; Ollama e bun pentru o cerere
+  pe rând; pentru un program dintr-o poză sau un PDF, mulți pași într-o frază sau echipa pe o lună, „auto” cu cheie folosește Claude.
+  Fără cheie, la o cerere lungă Asistentul o spune sub răspuns.
+
 ## 2026-12-01 · 📝 Asistentul face un program întreg dintr-un text (concert, eveniment) (2026.12.1.4)
 - **Înainte:** dacă lipeai în Asistent programul unui concert (acte, cântări cu bpm și tonuri, monologuri, predică),
   AI-ul local nu-l putea face: textul era prea lung, iar uneltele lui lucrau doar moment cu moment.

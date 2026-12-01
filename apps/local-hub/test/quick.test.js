@@ -1,0 +1,120 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { quickRoute, toolsFor, isYes, isNo, isComplex, spokenRef } from '../src/quick.js';
+import { runTool, runAssistant } from '../src/ai.js';
+
+const tool = (t, ctx) => { const r = quickRoute(t, ctx); return r ? [r.calls[0].tool, r.calls[0].args] : null; };
+
+test('⚡ short phrases become tools without any AI', () => {
+  assert.deepEqual(tool('Negru'), ['screen', { mode: 'black' }]);
+  assert.deepEqual(tool('pune ecranul negru'), ['screen', { mode: 'black' }]);
+  assert.deepEqual(tool('scoate negrul'), ['screen', { mode: 'normal' }]);
+  assert.deepEqual(tool('logo'), ['screen', { mode: 'logo' }]);
+  assert.deepEqual(tool('fără text'), ['screen', { mode: 'text_off' }]);
+  assert.deepEqual(tool('Următorul slide.'), ['navigate', { to: 'next_slide' }]);
+  assert.deepEqual(tool('înapoi'), ['navigate', { to: 'prev_slide' }]);
+  assert.deepEqual(tool('următoarea cântare'), ['navigate', { to: 'next_song' }]);
+  assert.deepEqual(tool('refrenul'), ['navigate', { section: 'Refren' }]);
+  assert.deepEqual(tool('strofa a doua'), ['navigate', { section: 'Strofa 2' }]);
+  assert.deepEqual(tool('pune cântarea 3'), ['show_slide', { position: 3 }]);
+  assert.deepEqual(tool('stinge muzica'), ['play_media', { what: 'music', cmd: 'fade' }]);
+  assert.deepEqual(tool('pornește muzica'), ['play_media', { what: 'music', cmd: 'play' }]);
+  assert.deepEqual(tool('muzica mai încet'), ['play_media', { what: 'music', cmd: 'quieter' }]);
+  assert.deepEqual(tool('numărătoare 5 minute'), ['countdown', { minutes: 5 }]);
+  assert.deepEqual(tool('numărătoare până la 10:30'), ['countdown', { until: '10:30' }]);
+  assert.deepEqual(tool('mesaj: Părinții lui Andrei, la copii'), ['show_message', { text: 'Părinții lui Andrei, la copii' }]);
+  assert.deepEqual(tool('scoate mesajul'), ['show_message', { text: '' }]);
+  assert.deepEqual(tool('golește programul'), ['clear_program', {}]);
+  assert.deepEqual(tool('scoate cântarea 2'), ['remove_from_program', { position: 2 }]);
+});
+
+test('📖 Bible passages, also as spoken', () => {
+  assert.deepEqual(tool('pune Ioan 3:16'), ['show_bible', { ref: 'Ioan 3:16' }]);
+  assert.deepEqual(tool('Ioan capitolul 3 versetul 16 până la 18'), ['show_bible', { ref: 'Ioan 3:16-18' }]);
+  assert.deepEqual(tool('întâi Corinteni 13'), ['show_bible', { ref: '1 Corinteni 13' }]);
+  assert.deepEqual(tool('Psalmul 23'), ['show_bible', { ref: 'Psalmii 23' }]);
+  assert.deepEqual(tool('adaugă în program Romani 8:28'), ['show_bible', { ref: 'Romani 8:28', add: true }]);
+  assert.equal(spokenRef('Ioan capitolul trei versetul șaisprezece'), 'ioan 3:16');
+  assert.equal(spokenRef('Fapte capitolul douăzeci și trei versetul unu'), 'fapte 23:1');
+  assert.equal(tool('cântarea 3')[0], 'show_slide', '„Cântarea” is not the Song of Songs');
+});
+
+test('names that exist: a moment of the program, a command, a light scene', () => {
+  const ctx = { program: [{ position: 1, title: 'Maranata', kind: 'song' }, { position: 2, title: 'Predica', kind: 'sermon' }],
+    names: { macros: [{ id: 'm1', name: 'Început serviciu' }], scenes: [{ id: 'l1', name: 'Albastru cald' }], props: [{ id: 'p1', name: 'Banner' }], looks: [{ id: 'k1', name: 'Predică' }] } };
+  assert.deepEqual(tool('pune Maranata', ctx), ['show_slide', { position: 1 }]);
+  assert.deepEqual(tool('rulează Început serviciu', ctx), ['run_command', { name: 'Început serviciu' }]);
+  assert.deepEqual(tool('luminile Albastru cald', ctx), ['run_command', { name: 'Albastru cald', kind: 'light' }]);
+  assert.deepEqual(tool('arată banner', ctx), ['toggle_prop', { name: 'banner', on: true }]);
+  assert.deepEqual(tool('look predică', ctx), ['apply_look', { look: 'predică' }]);
+});
+
+test('what is not a short command goes to the AI', () => {
+  for (const t of ['pune 3 cântări de laudă', 'fă textul de pe proiector mai mare și jos', 'pune Maranata în program', 'ce am de făcut săptămâna asta?', 'x'.repeat(100)])
+    assert.equal(quickRoute(t, { program: [{ position: 1, title: 'Maranata' }] }), null, t);
+});
+
+test('yes / no, complex requests, fewer tools for the local model', () => {
+  assert.ok(isYes('Da') && isYes('da, fă-o') && isYes('sigur') && !isYes('da-mi lista'));
+  assert.ok(isNo('nu') && isNo('lasă'));
+  assert.ok(isComplex('fă programul pentru duminică, apoi pune tonurile, apoi programează echipa și după aceea trimite'));
+  assert.ok(!isComplex('negru'));
+  const t = toolsFor('fă textul mai mare pe proiector');
+  assert.ok(t.includes('set_display') && !t.includes('fill_team') && t.length < 25);
+  assert.ok(toolsFor('pune-l pe Andrei la sunet duminică').includes('schedule_person'));
+});
+
+function liveHub() {
+  const log = [], flags = { item: 0, slide: 0, blank: false, logo: true, noText: false, audioVol: 0.5 };
+  const prog = [{ kind: 'song', title: 'Maranata' }, { kind: 'sermon', title: 'Predica' }, { kind: 'song', title: 'Biruitor' }];
+  return { log, flags,
+    state: () => ({ program: prog.map((x, i) => ({ position: i + 1, ...x })) }),
+    run: m => { log.push(m); if (m.type === 'removeItem') prog.splice(m.item, 1); return null; },
+    live: () => flags, liveProgram: () => prog,
+    liveSlides: () => [{ label: 'Strofa 1' }, { label: 'Refren' }, { label: 'Strofa 2' }, { label: 'Refren' }],
+    catalog: () => ({ macros: [{ id: 'm1', name: 'Început' }], scenes: [{ id: 'l1', name: 'Cald' }], timers: [{ id: 't1', name: 'Predică' }], props: [], messages: [{ id: 'x1', name: 'Parcare' }] }),
+    bibleVersions: () => ['vdc'], media: () => ['01 Noapte violet.jpg'] };
+}
+
+test('the new live tools send the same commands as the buttons', () => {
+  const h = liveHub();
+  assert.ok(runTool(h, 'screen', { mode: 'black' }).ok);
+  assert.deepEqual(h.log.splice(0), [{ type: 'blank' }, { type: 'logo' }], 'black = blank on, logo off');
+  runTool(h, 'navigate', { section: 'Strofa 2' });
+  runTool(h, 'navigate', { to: 'next_song' });
+  runTool(h, 'show_bible', { ref: 'Ioan 3:16-18' });
+  runTool(h, 'countdown', { until: '9.45' });
+  runTool(h, 'play_media', { what: 'music', cmd: 'louder' });
+  runTool(h, 'run_command', { name: 'cald', kind: 'light' });
+  runTool(h, 'run_command', { name: 'inceput' });
+  runTool(h, 'timer', { name: 'predica', cmd: 'start' });
+  runTool(h, 'show_message', { saved: 'parcare' });
+  runTool(h, 'set_background', { name: 'noapte violet' });
+  assert.deepEqual(h.log, [
+    { type: 'go', item: 0, slide: 2 }, { type: 'go', item: 2, slide: 0 },
+    { type: 'bible', ref: { book: 42, chapter: 3, from: 16, to: 18 }, versions: ['vdc'], slide: 0 },
+    { type: 'countdown', at: '09:45' }, { type: 'audio', cmd: 'vol', vol: 0.65 },
+    { type: 'lightScene', id: 'l1' }, { type: 'runMacro', id: 'm1' }, { type: 'timer', id: 't1', cmd: 'start' },
+    { type: 'showMessage', id: 'x1', values: {} }, { type: 'background', value: '01 Noapte violet.jpg' }]);
+  assert.match(runTool(h, 'navigate', { section: 'Bridge' }).error, /Strofa 1, Refren, Strofa 2/);
+  assert.match(runTool(h, 'run_command', { name: 'nimic așa' }).error, /Început/);
+});
+
+test('🗑 big changes ask first; the yes runs them', () => {
+  const h = liveHub();
+  assert.match(runTool(h, 'clear_program', {}).needs_confirm, /Sigur golesc tot programul \(3 momente\)/);
+  assert.match(runTool(h, 'remove_from_program', { position: 2 }).needs_confirm, /Predica/);
+  assert.equal(h.log.length, 0, 'nothing changed before the yes');
+  assert.ok(runTool(h, 'clear_program', {}, { confirmed: true }).ok);
+  assert.equal(h.state().program.length, 0);
+});
+
+test('Ollama gets only the tools for the request; a big change from the AI stops for a yes', async () => {
+  const h = liveHub(); let sent;
+  const r = await runAssistant({ provider: 'ollama' }, [{ role: 'user', content: 'golește programul de cântări' }], h, { fetchImpl: async (u, o) => { sent = JSON.parse(o.body);
+    return { ok: true, json: async () => ({ message: { role: 'assistant', content: '', tool_calls: [{ function: { name: 'clear_program', arguments: {} } }] } }) }; } });
+  assert.ok(sent.tools.length < 25 && sent.tools.some(t => t.function.name === 'clear_program'));
+  assert.match(r.reply, /Sigur golesc.*\(da \/ nu\)/);
+  assert.deepEqual(r.confirm, { tool: 'clear_program', args: {} });
+  assert.equal(h.state().program.length, 3);
+});

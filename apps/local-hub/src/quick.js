@@ -1,0 +1,162 @@
+// ⚡ Short commands, without any AI: „negru”, „următorul slide”, „pune Ioan 3:16”, „stinge muzica”…
+// Reverb understands the phrase itself and turns it into the same assistant tools (src/ai.js), so it is instant and
+// works with Ollama stopped and no internet. What it does not understand (null) goes on to the AI.
+import { parseRef, formatRef } from '../public/bibleref.js';
+
+// lower case, no diacritics, same length as the original (so a match can cut the original text with its diacritics)
+const low = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC');
+const fold = s => low(s).replace(/[.,!?;„”"«»]/g, ' ').replace(/\s+/g, ' ').trim();
+const NUM = { unu: 1, una: 1, intai: 1, intaia: 1, prima: 1, primul: 1, doi: 2, doua: 2, doilea: 2, trei: 3, treia: 3, treilea: 3, patru: 4, patra: 4, patrulea: 4,
+  cinci: 5, cincea: 5, cincilea: 5, sase: 6, sasea: 6, saselea: 6, sapte: 7, saptea: 7, saptelea: 7, opt: 8, opta: 8, optulea: 8, noua: 9, noualea: 9, zece: 10, zecea: 10, zecelea: 10,
+  unsprezece: 11, doisprezece: 12, douasprezece: 12, treisprezece: 13, paisprezece: 14, cincisprezece: 15, saisprezece: 16, saptesprezece: 17, optsprezece: 18, nouasprezece: 19 };
+const TENS = { douazeci: 20, treizeci: 30, patruzeci: 40, cincizeci: 50, saizeci: 60, saptezeci: 70, optzeci: 80, nouazeci: 90 };
+const TENS_RE = new RegExp(`\\b(${Object.keys(TENS).join('|')})(?: si (\\w+))?\\b`, 'g');
+const N = '(\\d+|' + Object.keys(NUM).join('|') + ')';
+const num = w => Number.isFinite(+w) ? +w : NUM[w] ?? null;
+/** a name said out loud vs. the names that exist (a Look, a command, a light scene…): exact, then starts with, then contains */
+export function pickName(said, list, key = 'name') {
+  const q = fold(said).replace(/[^a-z0-9 ]/g, ''); if (!q || !list?.length) return null;
+  const n = x => fold(typeof x === 'string' ? x : x[key]).replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+  return list.find(x => n(x) === q) || list.find(x => n(x).startsWith(q) && q.length >= 3) || list.find(x => q.length >= 4 && n(x).includes(q))
+    || list.find(x => n(x).length >= 4 && n(x).length >= q.length * 0.6 && q.includes(n(x))) || null;
+}
+/** „Ioan capitolul 3 versetul 16 până la 18” → „Ioan 3:16-18”; „întâi Corinteni 13” → „1 Corinteni 13” */
+export function spokenRef(t) {
+  return fold(t).replace(TENS_RE, (all, a, b) => NUM[b] < 10 ? String(TENS[a] + NUM[b]) : TENS[a] + (b ? ' si ' + b : ''))
+    .replace(/^(?:intai|prima|1)\s+(?:epistola\s+)?(?:catre\s+)?/, '1 ').replace(/^(?:a\s+)?doua\s+(?:epistola\s+)?(?:catre\s+)?/, '2 ')
+    .replace(/^(?:a\s+)?treia\s+/, '3 ')
+    .replace(/\b(\w+)\b/g, w => NUM[w] && !/^(intai|prima|primul)$/.test(w) ? String(NUM[w]) : w)
+    .replace(/\bcapitolul\s+/g, '').replace(/\b(?:versetele|versetul|versul|versetu)\s+/g, ':')
+    .replace(/(\d)\s+:/g, '$1:').replace(/(\d)\s+(?:pana la|la|si)\s+(\d)/g, '$1-$2').trim();
+}
+/** A Bible passage in what was said, or null. Strict on purpose: a book name or short form + a chapter. */
+export function bibleIn(text) {
+  const t = fold(text).replace(/^(?:pune|arata|citeste|deschide|afiseaza|proiecteaza|da|du-te la|mergi la)\s+/, '').replace(/^(?:in biblie|din biblie|biblia|pasajul|versetul|textul)\s+/, '')
+    .replace(/\s+(?:in|pe) program$|\s+(?:pe ecran|acum)$/, '');
+  const s = spokenRef(t);
+  if (!/\d/.test(s) || /^\d+$/.test(s) || s.split(' ').length > 6) return null;
+  const head = s.replace(/^\d\s*/, '').split(/\s|\d/)[0];
+  if (head.length < 2 || /^(cantarea|cantare|cantari|momentul|pozitia|strofa|refren|tempo|bpm|slide|numaratoare|countdown|timer|minute|mesaj|fundal|look|volum|muzica|lumini|scena|comanda)/.test(head)) return null;
+  const ref = parseRef(s); if (!ref || !ref.chapter) return null;
+  return ref;
+}
+
+/**
+ * The phrase → tool calls, or null when it is not a short known command.
+ * ctx (optional): { program: [{ position, title, kind }], names: { looks, macros, scenes, props, timers, messages, backgrounds } }
+ * Returns { calls: [{ tool, args }], say } — say = the short answer (also read out loud after a spoken command).
+ */
+export function quickRoute(text, ctx = {}) {
+  const raw = String(text || '').trim();
+  if (!raw || raw.length > 90 || raw.includes('\n')) return null;
+  const t = fold(raw), L = low(raw), names = ctx.names || {};
+  const one = (tool, args, say) => ({ calls: [{ tool, args }], say });
+  const rest = re => { const m = L.match(re); return m ? raw.slice(m.index + m[0].length).trim().replace(/^[:\-–„"]+|[”"]+$/g, '').trim() : ''; };
+
+  // 🖥 the screens
+  if (/^(?:(?:pune|fa|da)\s+)?(?:(?:ecran(?:ul|ele)?)\s+)?negrue?$|^ecran(?:ul|ele)? negre?u?$|^blank$|^stinge ecran(?:ul|ele)?$|^(?:pune )?pe negru$/.test(t)) return one('screen', { mode: 'black' }, 'Negru.');
+  if (/^(?:scoate|ia|opreste|gata cu) (?:negrul|ecranul negru|logo-?ul)$|^aprinde ecran(?:ul|ele)?$|^arata (?:iar|din nou)$|^inapoi pe ecran$/.test(t)) return one('screen', { mode: 'normal' }, 'Ecranele arată din nou.');
+  if (/^(?:pune |arata )?(?:sigla|logo-?ul|logo)$/.test(t)) return one('screen', { mode: 'logo' }, 'Logo.');
+  if (/^(?:fara text|ascunde (?:textul|versurile)|scoate (?:textul|versurile))$/.test(t)) return one('screen', { mode: 'text_off' }, 'Fără text.');
+  if (/^(?:arata|pune) (?:textul|versurile)(?: inapoi)?$/.test(t)) return one('screen', { mode: 'text_on' }, 'Textul e înapoi.');
+  if (/^(?:curata|goleste|sterge) (?:tot de pe ecran|ecranele|ecranul|tot)$/.test(t)) return one('screen', { mode: 'clear' }, 'Ecranele sunt curate.');
+
+  // ▶ moving through the program
+  if (/^(?:urmatorul(?: slide)?|slide-?ul urmator|urmatorul vers|inainte|next|mai departe|urmatoarea strofa|da mai departe)$/.test(t)) return one('navigate', { to: 'next_slide' }, 'Următorul.');
+  if (/^(?:inapoi|slide-?ul (?:anterior|dinainte)|precedentul|previous|un slide inapoi|slide inapoi)$/.test(t)) return one('navigate', { to: 'prev_slide' }, 'Înapoi.');
+  if (/^(?:(?:treci la |pune )?urmatoarea (?:cantare|piesa)|cantarea urmatoare)$/.test(t)) return one('navigate', { to: 'next_song' }, 'Următoarea cântare.');
+  if (/^(?:(?:treci la |pune )?(?:urmatorul (?:moment|punct|element))|momentul urmator)$/.test(t)) return one('navigate', { to: 'next_item' }, 'Următorul moment.');
+  if (/^(?:cantarea (?:anterioara|dinainte)|(?:treci la |pune )?(?:momentul|punctul) (?:anterior|dinainte))$/.test(t)) return one('navigate', { to: 'prev_item' }, 'Înapoi un moment.');
+  let m = t.match(new RegExp(`^(?:pune |treci la |du-te la |mergi la |arata )?(?:cantarea|momentul|pozitia|punctul|elementul|piesa) (?:nr |numarul |de pe pozitia )?${N}$`));
+  if (m && num(m[1])) return one('show_slide', { position: num(m[1]) }, `Momentul ${num(m[1])}.`);
+  m = t.match(new RegExp(`^(?:pune |treci la |du-te la |mergi la |la )?(refren(?:ul)?|chorus|bridge-?ul|bridge|puntea|pre-?refren(?:ul)?|intro(?:ul)?|final(?:ul)?|tag-?ul|strofa(?: a)?(?: ${N})?|versul ${N}|verse(?: ${N})?)$`));
+  if (m) {
+    const n = num(m[2] || m[3] || m[4] || '') || null, w = m[1];
+    const label = /refren|chorus/.test(w) && !/pre/.test(w) ? 'Refren' : /pre/.test(w) ? 'Pre-refren' : /bridge|punte/.test(w) ? 'Bridge' : /intro/.test(w) ? 'Intro' : /final/.test(w) ? 'Final' : /tag/.test(w) ? 'Tag' : 'Strofa';
+    return one('navigate', { section: label + (n ? ' ' + n : '') }, label + (n ? ' ' + n : '') + '.');
+  }
+
+  // 💬 message, ⏳ countdown
+  if (/^(?:scoate|sterge|ascunde|ia) mesajul$|^fara mesaj$/.test(t)) return one('show_message', { text: '' }, 'Am scos mesajul.');
+  let v = rest(/^(?:mesaj(?:ul)?|scrie pe ecran|afiseaza mesajul|pune mesajul|arata mesajul)\s*:?\s*/);
+  if (v) { const saved = pickName(v, names.messages);
+    return saved && fold(saved.name || saved) === fold(v) ? one('show_message', { saved: saved.name || saved }, 'Mesajul e pe ecran.') : one('show_message', { text: v }, 'Mesajul e pe ecran.'); }
+  if (/^(?:opreste|scoate|anuleaza|ascunde|ia) (?:numaratoarea|countdown-?ul|numaratoarea inversa)$/.test(t)) return one('countdown', { off: true }, 'Am oprit numărătoarea.');
+  if (/numarato|countdown|numara invers/.test(t)) {
+    const at = t.match(/(?:pana la|la ora|la) (\d{1,2})(?:[:. ](\d{2}))?\b/), mins = t.match(new RegExp(`${N} (?:de )?minut`));
+    if (mins && num(mins[1])) return one('countdown', { minutes: num(mins[1]) }, `Numărătoare ${num(mins[1])} minute.`);
+    if (at) { const until = `${at[1].padStart(2, '0')}:${at[2] || '00'}`; return one('countdown', { until }, 'Numărătoare până la ' + until + '.'); }
+  }
+
+  // 🎵 music in the hall, 🎬 video
+  const music = /\b(?:muzica|muzicuta|playlist-?ul|lista de (?:muzica|melodii)|melodia|melodiile|fundalul muzical)\b/.test(t);
+  if (music && /\b(?:stinge|coboara incet|fade)\b/.test(t)) return one('play_media', { what: 'music', cmd: 'fade' }, 'Sting muzica.');
+  if (music && /\b(?:opreste|stop|gata)\b/.test(t)) return one('play_media', { what: 'music', cmd: 'stop' }, 'Muzica e oprită.');
+  if (music && /\bpauza\b/.test(t)) return one('play_media', { what: 'music', cmd: 'pause' }, 'Pauză la muzică.');
+  if (music && /mai (?:incet|jos|putin)|da-?o mai incet|scade/.test(t)) return one('play_media', { what: 'music', cmd: 'quieter' }, 'Mai încet.');
+  if (music && /mai (?:tare|sus)|creste/.test(t)) return one('play_media', { what: 'music', cmd: 'louder' }, 'Mai tare.');
+  if (/^(?:urmatoarea melodie|alta melodie|melodia urmatoare|urmatoarea piesa (?:de|din) (?:fundal|playlist))$/.test(t)) return one('play_media', { what: 'music', cmd: 'next' }, 'Următoarea melodie.');
+  if (music && /\b(?:porneste|da drumul|pune|canta|play)\b/.test(t)) return one('play_media', { what: 'music', cmd: 'play' }, 'Pornesc muzica.');
+  if (/\bvideo(?:ul|clipul)?\b|\bclipul\b/.test(t)) {
+    if (/pauza|opreste|stop/.test(t)) return one('play_media', { what: 'video', cmd: 'pause' }, 'Pauză la video.');
+    if (/de la (?:inceput|capat)|reia/.test(t)) return one('play_media', { what: 'video', cmd: 'restart' }, 'Video de la început.');
+    if (/porneste|da drumul|play|continua/.test(t)) return one('play_media', { what: 'video', cmd: 'play' }, 'Pornesc video.');
+  }
+
+  // 🖼 background, 🎭 Look, ⏱ timer, ⚡ command / 💡 lights, 🏷 prop
+  if (/^(?:fara fundal|scoate fundalul|sterge fundalul)$/.test(t)) return one('set_background', { name: '' }, 'Fără fundal.');
+  v = rest(/^(?:pune )?fundal(?:ul)?\s+/); if (v) return one('set_background', { name: v }, 'Fundal: ' + v + '.');
+  v = rest(/^(?:pune |aplica |treci pe )?(?:look-?ul|look|aspectul)\s+/); if (v) return one('apply_look', { look: v }, 'Look: ' + v + '.');
+  m = t.match(/^(porneste|start|opreste|stop|reseteaza|reset|reia) (?:timer-?ul|cronometrul|timer) (.+)$/);
+  if (m) return one('timer', { name: m[2], cmd: /opreste|stop/.test(m[1]) ? 'stop' : /reset/.test(m[1]) ? 'reset' : 'start' }, 'Timer ' + m[2] + '.');
+  v = rest(/^(?:lumini(?:le)?|scena(?: de lumini)?|pune luminile(?: pe)?|lumina)\s+(?:pe\s+)?/);
+  if (v && pickName(v, names.scenes)) return one('run_command', { name: v, kind: 'light' }, 'Lumini: ' + (pickName(v, names.scenes).name) + '.');
+  v = rest(/^(?:ruleaza|executa|apasa|porneste comanda|comanda|fa comanda)\s+(?:comanda\s+)?/);
+  if (v && (pickName(v, names.macros) || pickName(v, names.scenes))) return one('run_command', { name: v }, 'Comanda ' + (pickName(v, names.macros) || pickName(v, names.scenes)).name + '.');
+  m = t.match(/^(arata|pune|ascunde|scoate|ia) (.+)$/);
+  if (m && pickName(m[2], names.props) && fold(pickName(m[2], names.props).name) === m[2]) return one('toggle_prop', { name: m[2], on: /arata|pune/.test(m[1]) }, (/arata|pune/.test(m[1]) ? 'Arăt ' : 'Ascund ') + m[2] + '.');
+
+  // 🗑 big changes: Reverb asks first (the tool itself asks; see DANGER in ai.js)
+  if (/^(?:goleste|sterge|curata) (?:tot )?programul$|^sterge tot din program$/.test(t)) return one('clear_program', {}, '');
+  m = t.match(new RegExp(`^(?:scoate|sterge) (?:cantarea|momentul|pozitia|punctul) ${N}(?: din program)?$`));
+  if (m && num(m[1])) return one('remove_from_program', { position: num(m[1]) }, '');
+
+  // 📖 a Bible passage („pune Ioan 3:16”, „Psalmul 23”, „adaugă în program Romani 8:28”)
+  const addBible = /^(?:adauga|pune) (?:in program|in lista)\s+/.test(t) || /\s(?:in|pe) program$/.test(t);
+  const ref = bibleIn(t.replace(/^(?:adauga|pune) (?:in program|in lista)\s+/, ''));
+  if (ref) return one('show_bible', { ref: formatRef(ref), ...(addBible ? { add: true } : {}) }, formatRef(ref) + (addBible ? ', în program.' : '.'));
+
+  // a name that exists: a moment of the program, a Look, a command
+  v = t.replace(/^(?:pune|arata|treci la|du-te la|mergi la|deschide)\s+/, '');
+  const verb = v !== t;
+  if (verb && v.length >= 3 && ctx.program?.length) {
+    const hit = pickName(v, ctx.program.filter(x => x.title), 'title');
+    if (hit) return one('show_slide', { position: hit.position }, hit.title + '.');
+  }
+  if (verb && pickName(v, names.looks) && fold(pickName(v, names.looks).name) === v) return one('apply_look', { look: v }, 'Look: ' + pickName(v, names.looks).name + '.');
+  return null;
+}
+
+/** „da” / „nu” after a question from Reverb (spoken or written) */
+export const isYes = s => /^(?:da|sigur|confirm|confirma|ok|okay|bine|fa-?l|fa asta|da,? fa(?:-?o|-?l)?|da,? sigur|exact|corect)$/.test(fold(s));
+export const isNo = s => /^(?:nu|lasa|anuleaza|stai|nu,? lasa|renunta)$/.test(fold(s));
+
+// ------------------------------------------------------------------ fewer tools for the small local model
+// qwen3:8b gets lost among 40 tools: it gets only the groups the request talks about.
+const GROUPS = {
+  program: { re: /cantar|piese|program|adaug|pune|scoate|muta|lista|laud|inchin|ton|moment|predic|rugaciun|anunt|categori|etichet|cantat/, tools: ['search_songs', 'add_songs', 'pick_songs', 'add_song_to_program', 'add_item_to_program', 'remove_from_program', 'move_in_program', 'set_key', 'set_item', 'song_usage', 'clear_program'] },
+  structure: { re: /strof|refren|bridge|structur|ordine|aranj|track|click|guide|ghid|tobe|bas|parte din|sectiun|acord/, tools: ['get_song_structure', 'set_arrangement', 'set_track', 'add_part_of_song', 'fill_chords', 'auto_sections', 'guide_from_recording'] },
+  look: { re: /text|mare|mic|font|culoare|aspect|look|fundal|scena|proiector|ecran|alinia|umbra|majuscul|monitor/, tools: ['set_display', 'apply_look', 'set_background', 'list_backgrounds', 'screen'] },
+  live: { re: /ecran|negru|logo|slide|urmator|inapoi|biblia|verset|capitol|mesaj|numarat|countdown|muzic|melodi|video|timer|cronometr|lumin|comand|scena|arata|ascunde/, tools: ['screen', 'navigate', 'show_slide', 'show_bible', 'show_message', 'countdown', 'play_media', 'run_command', 'timer', 'toggle_prop'] },
+  team: { re: /echip|volunt|programeaz|slujeasc|sunet|lumini|video|sarcin|agenda|intalnir|lider|cine|duminic|planning center|pco/, tools: ['fill_team', 'schedule_person', 'leaders_tasks', 'add_task', 'add_agenda', 'pco_sync'] },
+  plan: { re: /concert|eveniment|serviciu|data|ora|titlu|act|indicat|desfasur/, tools: ['make_program', 'set_service', 'set_cues', 'set_item'] },
+};
+/** The tool names worth sending for this request (always get_state; at most ~22). */
+export function toolsFor(text) {
+  const t = fold(text), out = new Set(['get_state']);
+  const hit = Object.values(GROUPS).filter(g => g.re.test(t));
+  for (const g of hit.length ? hit : [GROUPS.program, GROUPS.live]) for (const n of g.tools) out.add(n);
+  return [...out].slice(0, 24);
+}
+/** Long, several steps, a whole program: better with Claude (when there is a key). */
+export const isComplex = text => { const t = fold(text); return t.length > 220 || (t.match(/\b(?:si apoi|apoi|dupa aceea|dupa care|iar|plus)\b/g) || []).length >= 2 || /\n.*\n/.test(String(text)); };

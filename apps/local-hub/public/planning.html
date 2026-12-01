@@ -179,7 +179,7 @@
   .pai-in{display:flex;gap:6px;align-items:flex-end} .pai-in textarea{flex:1;resize:none;font-size:14px}
   .pai-att{display:inline-grid;place-items:center;cursor:pointer;font-size:17px;width:36px;height:36px}
   .pai-mic{width:42px;height:42px;border-radius:50%;font-size:18px;flex:none}
-  .pai-mic.on{background:#e5484d;color:#fff;animation:vp 1.2s infinite} .pai-mic.busy{opacity:.6}
+  .pai-mic.on{background:#e5484d;color:#fff;animation:vp 1.2s infinite} .pai-mic.busy{opacity:.6} .pai-mic.held{transform:scale(1.12)} .ai-open.rec{background:#e5484d!important;color:#fff}
   @keyframes vp{0%{box-shadow:0 0 0 0 rgba(229,72,77,.7)}70%{box-shadow:0 0 0 14px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
   /* ---------- "Duminica e gata?": the checklist of a service */
   .ready{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.04);border:.5px solid var(--stroke)}
@@ -409,12 +409,13 @@
     <a href="#" class="ex">fă programul: 4 cântări de laudă necântate de o lună, apoi predica 35 de minute și o rugăciune</a><br>
     <a href="#" class="ex">pune la Mare e Domnul structura strofa 1, refren, strofa 2, refren, refren</a><br>
     <a href="#" class="ex">tonul la a doua cântare în A și Alex o conduce</a><br>
-    Poți să-mi și vorbești 🎙, sau să-mi dai o poză ori un document cu lista 📎.</div></div>
+    <a href="#" class="ex">pune-l pe Andrei la sunet duminică</a><br>
+    Ține apăsat 🎙 (sau ✦ sus) și vorbește, ori dă-mi o poză sau un document cu lista 📎. Comenzile scurte pentru ecrane („negru”, „pune Ioan 3:16”, „stinge muzica”) merg și de aici, pe loc.</div></div>
   <div class="pai-files" id="paiFiles"></div>
   <form class="pai-in" id="paiForm">
     <label class="icon pai-att" title="Poză, PDF, Word sau text cu lista de cântări / structura">📎<input type="file" id="paiFile" accept="image/*,.pdf,.docx,.txt,.md,.csv" multiple hidden></label>
-    <textarea id="paiText" rows="2" placeholder="Scrie sau apasă 🎙 și vorbește…"></textarea>
-    <button type="button" class="pai-mic" id="paiMic" title="🎙 Vorbește">🎙</button>
+    <textarea id="paiText" rows="2" placeholder="Scrie sau ține apăsat 🎙 și vorbește…"></textarea>
+    <button type="button" class="pai-mic" id="paiMic" title="🎙 Ține apăsat și vorbește, apoi dă drumul (sau apasă o dată: ascultă până taci)">🎙</button>
     <button class="acc" id="paiSend">➤</button>
   </form>
 </div>
@@ -866,13 +867,12 @@
   // ---------- ✦ the assistant, for the chosen service: voice, photos, documents
   const paiHist = []; let paiAttach = [];
   const paiMsg = (t, cls, did) => { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = t; if (did) { const x = document.createElement('span'); x.className = 'did'; x.textContent = did; d.append(x); } $('paiLog').append(d); $('paiLog').scrollTop = 1e9; return d; };
-  const PACT = { set_cues: 'am pus indicațiile', add_song_to_program: 'am adăugat cântări', add_songs: 'am adăugat cântări', pick_songs: 'am adăugat cântări', add_item_to_program: 'am adăugat momente', remove_from_program: 'am scos din program', move_in_program: 'am mutat',
+  const PACT = { schedule_person: 'am programat omul', clear_program: 'am golit programul', show_bible: 'am pus pasajul', screen: 'am schimbat ecranele', play_media: 'muzică / video', run_command: 'am rulat comanda', countdown: 'numărătoare', show_message: 'mesaj', set_cues: 'am pus indicațiile', add_song_to_program: 'am adăugat cântări', add_songs: 'am adăugat cântări', pick_songs: 'am adăugat cântări', add_item_to_program: 'am adăugat momente', remove_from_program: 'am scos din program', move_in_program: 'am mutat',
     set_key: 'am schimbat tonul', set_arrangement: 'am pus structura', set_track: 'am schimbat track-uri', set_item: 'am schimbat detalii', set_service: 'am schimbat serviciul', set_song_tags: 'am pus categorii', make_program: 'am făcut programul' };
   function paiOpen() {
     const s = curSvc(); if (!s) { $('pai').hidden = false; $('paiFor').textContent = '· alege un serviciu ca să-ți fac programul'; return; }
     $('pai').hidden = false; $('paiFor').textContent = '· ' + s.title + ' · ' + new Date(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }); $('paiText').focus();
   }
-  $('aiOpen').onclick = () => $('pai').hidden ? paiOpen() : ($('pai').hidden = true);
   $('paiClose').onclick = () => { $('pai').hidden = true; };
   $('paiLog').addEventListener('click', e => { if (e.target.classList.contains('ex')) { e.preventDefault(); $('paiText').value = e.target.textContent; paiSend(); } });
   function paiFilesRender() {
@@ -904,14 +904,18 @@
   $('pai').addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length) { e.preventDefault(); e.stopPropagation(); paiAdd(f); } }, true);
   $('paiText').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); paiSend(); } };
   $('paiForm').onsubmit = e => { e.preventDefault(); paiSend(); };
-  $('paiMic').onclick = async () => {
-    const V = await import('/voice.js'); if (V.listening()) return V.stopListening();
-    try {
-      const text = await V.listen({ onState: st => { $('paiMic').classList.toggle('on', !!st.listening); $('paiMic').classList.toggle('busy', !!(st.loading || st.working));
-        if (st.listening) $('paiText').value = st.text || ''; $('paiText').placeholder = st.note || 'Scrie sau apasă 🎙 și vorbește…'; } });
-      if (text) { $('paiText').value = text; paiSend(); }
-    } catch (e) { toast(e.message); $('paiMic').classList.remove('on', 'busy'); }
-  };
+  // 🎙 click = listens until you are quiet · held = until you let go; held on ✦ (top) it opens the assistant and listens
+  let paiByVoice = false;
+  const paiState = st => { $('paiMic').classList.toggle('on', !!st.listening); $('paiMic').classList.toggle('busy', !!(st.loading || st.working)); $('aiOpen').classList.toggle('rec', !!st.listening);
+    if (st.listening) $('paiText').value = st.text || ''; $('paiText').placeholder = st.note || 'Scrie sau ține apăsat 🎙 și vorbește…'; if (st.error) toast(st.error); };
+  const paiHeard = text => { $('paiText').value = text; paiByVoice = true; paiSend(); };
+  import('/voice.js').then(V => {
+    V.holdToTalk($('paiMic'), { onText: paiHeard, onState: paiState });
+    V.holdToTalk($('aiOpen'), { onText: paiHeard, onState: paiState, onPress: () => { if ($('pai').hidden) paiOpen(); },
+      onClick: () => $('pai').hidden ? paiOpen() : ($('pai').hidden = true) });
+  });
+  let paiConfirm = null;
+  const paiSay = t => import('/voice.js').then(V => V.say(t)).catch(() => {});
   let paiFbOn = false;
   const paiMode = fb => { paiFbOn = fb; $('paiFb').classList.toggle('on', fb); $('paiDo').classList.toggle('on', !fb);
     $('paiText').placeholder = fb ? 'Ce nu-ți place sau ce ți-ar trebui în aplicație?' : 'Scrie sau apasă 🎙 și vorbește…'; $('paiText').focus(); };
@@ -930,12 +934,19 @@
     const docs = files.filter(f => !f.image).map(f => `\n\n[Fișier: ${f.name}]\n${f.text}`).join(''), images = files.filter(f => f.image).map(f => ({ type: f.type, data: f.data }));
     $('paiText').value = ''; paiMsg(text + (files.length ? '\n📎 ' + files.map(f => f.name).join(', ') : ''), 'me'); paiHist.push({ role: 'user', content: text + docs });
     const wait = paiMsg('…', 'bot'); $('paiSend').disabled = true;
+    const spoken = paiByVoice; paiByVoice = false; const confirm = paiConfirm; paiConfirm = null;
     try {
-      const r = await fetch('/api/ai/chat', { method: 'POST', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: JSON.stringify({ history: paiHist, images, serviceId: s.id }) }).then(x => x.json());
+      const r = await fetch('/api/ai/chat', { method: 'POST', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: JSON.stringify({ history: paiHist, images, serviceId: s.id, ...(confirm ? { confirm } : {}) }) }).then(x => x.json());
       wait.remove();
-      if (r.error) { paiMsg(r.error, 'bot err'); paiHist.pop(); return; }
+      if (r.error) { paiMsg(r.error, 'bot err'); paiHist.pop(); if (spoken) paiSay(r.error); return; }
       const did = [...new Set((r.actions || []).map(a => PACT[a]).filter(Boolean))].join(', ');
-      paiMsg(r.reply || 'Gata.', 'bot', did ? '✓ ' + did : ''); paiHist.push({ role: 'assistant', content: r.reply || 'Gata.' });
+      const d = paiMsg((r.reply || 'Gata.') + (r.hint ? '\n' + r.hint : ''), 'bot', [did && '✓ ' + did, r.quick && '⚡ fără AI'].filter(Boolean).join(' · ')); paiHist.push({ role: 'assistant', content: r.reply || 'Gata.' });
+      if (r.confirm) {                                   // 🗑 „Sigur…?”: Da / Nu (or say it)
+        paiConfirm = r.confirm; const st = document.createElement('div'); st.className = 'st';
+        st.innerHTML = '<button data-a="da" class="acc">Da</button><button data-a="nu">Nu</button>';
+        st.querySelectorAll('button').forEach(b => b.onclick = () => { st.remove(); $('paiText').value = b.dataset.a; paiSend(); }); d.append(st);
+      }
+      if (spoken) paiSay(r.say || r.reply);
       P = await api(); if (r.serviceId && P.services.some(x => x.id === r.serviceId)) selId = r.serviceId;   // 📝 the program just made opens
       render();
     } catch (e) { wait.remove(); paiMsg(e.message, 'bot err'); paiHist.pop(); }

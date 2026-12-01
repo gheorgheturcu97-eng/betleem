@@ -749,6 +749,7 @@
   .voice-btn{width:40px;height:40px;border-radius:50%!important;padding:0!important;font-size:17px}
   .voice-btn.on{background:#e5484d!important;color:#fff;box-shadow:0 0 0 0 rgba(229,72,77,.7);animation:vpulse 1.2s infinite}
   .voice-btn.busy{opacity:.6}
+  .voice-btn.held{transform:scale(1.12)} .ai-top.rec{background:#e5484d!important;color:#fff;animation:vpulse 1.2s infinite}
   @keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.7)}70%{box-shadow:0 0 0 14px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
   .voice-say{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:70;padding:12px 20px;border-radius:999px;background:rgba(20,22,28,.9);border:1px solid var(--stroke);font-size:15px;max-width:80vw}
   .voice-say[hidden]{display:none}
@@ -1638,12 +1639,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <button id="aiSet" class="icon" title="Setări">⚙</button><button id="aiClose" class="icon" title="Închide">✕</button></div>
   <div class="ai-log scroll" id="aiLog"><div class="msg bot">Salut! Scrie-mi ce să fac, de exemplu:<br>
     <a href="#" class="ex">pune versurile pe scenă pe mijloc</a><br><a href="#" class="ex">fă textul de pe proiector mai mare și jos</a><br>
-    <a href="#" class="ex">adaugă 3 cântări de laudă în program</a><br><a href="#" class="ex">pune fundalul Noapte violet</a></div></div>
+    <a href="#" class="ex">adaugă 3 cântări de laudă în program</a><br><a href="#" class="ex">pune fundalul Noapte violet</a><br>
+    <span class="hint">⚡ Merg pe loc, fără AI: <a href="#" class="ex">negru</a> · <a href="#" class="ex">pune Ioan 3:16</a> · <a href="#" class="ex">următoarea cântare</a> · <a href="#" class="ex">refrenul</a> · <a href="#" class="ex">numărătoare 5 minute</a> · <a href="#" class="ex">stinge muzica</a>.
+    Ține apăsat 🎙 (sau ✦ de sus) și vorbește.</span></div></div>
   <div class="ai-files" id="aiFiles"></div>
   <form class="ai-in" id="aiForm">
     <label class="icon ai-att" title="Atașează o poză, un PDF, un Word sau un text: lista de cântări, structura…">📎<input type="file" id="aiFile" accept="image/*,.pdf,.docx,.txt,.md,.csv" multiple hidden></label>
-    <textarea id="aiText" rows="2" placeholder="Scrie sau apasă 🎙 și vorbește… (Enter trimite)"></textarea>
-    <button type="button" class="voice-btn" id="aiVoice" title="🎙 Spune ce să facă">🎙</button>
+    <textarea id="aiText" rows="2" placeholder="Scrie sau ține apăsat 🎙 și vorbește… (Enter trimite)"></textarea>
+    <button type="button" class="voice-btn" id="aiVoice" title="🎙 Ține apăsat și vorbește, apoi dă drumul (sau apasă o dată: ascultă până taci). Ex.: „negru”, „pune Ioan 3:16”, „următoarea cântare”, „stinge muzica”">🎙</button>
     <button class="acc" id="aiSend">➤</button></form>
 </div>
 <div id="toast" class="glass"></div>
@@ -2714,7 +2717,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 
   // ---- AI assistant (Claude or local model, chosen in ⚙)
   const aiHistory = [];
-  const ACT = { make_program: 'am făcut programul în Planificare', set_arrangement: 'am pus structura', set_track: 'am schimbat track-ul', add_song_to_program: 'am adăugat în program', add_item_to_program: 'am adăugat în program', remove_from_program: 'am scos din program',
+  const ACT = { schedule_person: 'am programat omul', clear_program: 'am golit programul', show_bible: 'am pus pasajul', screen: 'am schimbat ecranele', play_media: 'muzică / video', run_command: 'am rulat comanda', countdown: 'numărătoare', show_message: 'mesaj', make_program: 'am făcut programul în Planificare', set_arrangement: 'am pus structura', set_track: 'am schimbat track-ul', add_song_to_program: 'am adăugat în program', add_item_to_program: 'am adăugat în program', remove_from_program: 'am scos din program',
     move_in_program: 'am mutat în program', set_key: 'am schimbat tonul', set_display: 'am schimbat aspectul', set_song_tags: 'am pus etichete',
     set_background: 'am schimbat fundalul', show_slide: 'am trimis pe ecran', set_service: 'am schimbat serviciul' };
   const PROV = { auto: 'automat', claude: 'Claude', ollama: 'AI local' };
@@ -2724,7 +2727,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (extra) { const s = document.createElement('span'); s.className = 'did'; s.textContent = extra; d.append(s); }
     $('aiLog').append(d); $('aiLog').scrollTop = 1e9; return d;
   }
-  $('aiTop').onclick = () => $('ai').classList.contains('show') ? $('aiClose').click() : $('aiBtn').click();
   $('aiBtn').onclick = () => { $('ai').classList.add('show'); $('aiBtn').style.display = 'none'; $('aiText').focus(); aiLoadSettings(); };
   $('aiClose').onclick = () => { $('ai').classList.remove('show'); $('aiBtn').style.display = ''; };
   document.querySelectorAll('#aiLog a.ex').forEach(a => a.onclick = e => { e.preventDefault(); $('aiText').value = a.textContent; aiSend(); });
@@ -2768,21 +2770,25 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!$('aiText').value.trim()) $('aiText').value = 'Fă programul după lista atașată: caută cântările în bibliotecă, pune-le în ordine, cu tonul și structura scrise acolo.';
     $('aiText').focus();
   };
-  $('aiVoice').onclick = async () => {
-    const V = await import('/voice.js'); if (V.listening()) return V.stopListening();
-    try {
-      const text = await V.listen({ onState: st => { $('aiVoice').classList.toggle('on', !!st.listening); $('aiVoice').classList.toggle('busy', !!(st.loading || st.working));
-        if (st.listening) $('aiText').value = st.text || ''; if (st.note) $('aiText').placeholder = st.note; } });
-      $('aiText').placeholder = 'Scrie sau apasă 🎙 și vorbește… (Enter trimite)';
-      if (text) { $('aiText').value = text; aiSend(); }
-    } catch (err) { toast(err.message); $('aiVoice').classList.remove('on', 'busy'); }
-  };
+  // 🎙 click = listens until you are quiet · held down = listens until you let go („ține apăsat ca să vorbești”).
+  // Held on ✦ at the top, from anywhere in Live: the assistant opens and listens. The answer is said out loud, short.
+  let aiByVoice = false;
+  const aiVoiceState = st => { $('aiVoice').classList.toggle('on', !!st.listening); $('aiVoice').classList.toggle('busy', !!(st.loading || st.working));
+    $('aiTop').classList.toggle('rec', !!st.listening);
+    if (st.listening) $('aiText').value = st.text || ''; if (st.note) $('aiText').placeholder = st.note;
+    if (st.error) toast(st.error); if (st.listening === false && !st.working) $('aiText').placeholder = 'Scrie sau ține apăsat 🎙 și vorbește… (Enter trimite)'; };
+  const aiHeard = text => { $('aiText').value = text; aiByVoice = true; aiSend(); };
+  import('/voice.js').then(V => {
+    V.holdToTalk($('aiVoice'), { onText: aiHeard, onState: aiVoiceState });
+    V.holdToTalk($('aiTop'), { onText: aiHeard, onState: aiVoiceState, onPress: () => { if (!$('ai').classList.contains('show')) $('aiBtn').click(); },
+      onClick: () => $('ai').classList.contains('show') ? $('aiClose').click() : $('aiBtn').click() });
+  });
   // 💡 feedback mode: what someone thinks of the app → a proposal for how to develop it
   let aiFb = false;
   const whereNow = () => (MODES[[...document.body.classList].find(c => c.startsWith('mode-'))?.slice(5)] || '') + ' · ' + ($('musicView').hidden ? 'Live' : 'MD&TRACK');
   function setAiMode(fb) {
     aiFb = fb; $('aiModeFb').classList.toggle('on', fb); $('aiModeDo').classList.toggle('on', !fb); $('ai').classList.toggle('fb', fb);
-    $('aiText').placeholder = fb ? 'Ce nu-ți place sau ce ți-ar trebui? (scrie sau 🎙)' : 'Scrie sau apasă 🎙 și vorbește… (Enter trimite)';
+    $('aiText').placeholder = fb ? 'Ce nu-ți place sau ce ți-ar trebui? (scrie sau 🎙)' : 'Scrie sau ține apăsat 🎙 și vorbește… (Enter trimite)';
     if (fb && !$('aiLog').querySelector('.fbhint')) { const d = aiMsg('Spune-mi liber ce te încurcă sau ce ți-ar plăcea în aplicație. Fac din asta o propunere de dezvoltare și o păstrez la ⚙ Setări → 💡 Propuneri.', 'bot'); d.classList.add('fbhint'); }
     $('aiText').focus();
   }
@@ -2819,20 +2825,32 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const images = files.filter(f => f.image).map(f => ({ type: f.type, data: f.data }));
     $('aiText').value = ''; aiMsg(text + (files.length ? '\n📎 ' + files.map(f => f.name).join(', ') : ''), 'me'); aiHistory.push({ role: 'user', content: text + docs });
     const wait = aiMsg('…', 'bot'); $('aiSend').disabled = true;
+    const spoken = aiByVoice; aiByVoice = false; const confirm = aiConfirm; aiConfirm = null;
     try {
-      const r = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ history: aiHistory, images }) });
+      const r = await api('/api/ai/chat', { method: 'POST', body: JSON.stringify({ history: aiHistory, images, ...(confirm ? { confirm } : {}) }) });
       wait.remove();
-      if (r.error) { aiMsg(r.error, 'bot err'); aiHistory.pop(); return; }
+      if (r.error) { aiMsg(r.error, 'bot err'); aiHistory.pop(); if (spoken) aiSay(r.error); return; }
       const did = [...new Set((r.actions || []).map(a => ACT[a]).filter(Boolean))].join(', ');
-      aiMsg(r.reply || 'Gata.', 'bot', did ? '✓ ' + did : '');
+      const d = aiMsg((r.reply || 'Gata.') + (r.hint ? '\n' + r.hint : ''), 'bot', [did && '✓ ' + did, r.quick && '⚡ fără AI'].filter(Boolean).join(' · '));
       aiHistory.push({ role: 'assistant', content: r.reply || 'Gata.' });
+      if (r.confirm) { aiConfirm = r.confirm; aiYesNo(d); }
+      if (spoken) aiSay(r.say || r.reply);
     } catch (e) { wait.remove(); aiMsg(e.message, 'bot err'); aiHistory.pop(); }
     finally { $('aiSend').disabled = false; $('aiText').focus(); }
   }
+  // 🗑 „Sigur…?”: the next „da” / „nu” (spoken, written or these buttons) answers it
+  let aiConfirm = null;
+  function aiYesNo(d) {
+    const st = document.createElement('div'); st.className = 'st';
+    st.innerHTML = '<button data-a="da" class="acc">Da</button><button data-a="nu">Nu</button>';
+    st.querySelectorAll('button').forEach(b => b.onclick = () => { st.remove(); $('aiText').value = b.dataset.a; aiSend(); });
+    d.append(st);
+  }
+  const aiSay = t => import('/voice.js').then(V => V.say(t)).catch(() => {});
   $('aiSet').onclick = async () => {
     const st = await aiLoadSettings();
     const v = await ask('Setările asistentului', [
-      { label: 'Ce AI folosesc: auto / claude / ollama  (auto = Claude când are cheie și internet, altfel AI local)', value: st.provider || 'auto' },
+      { label: 'Ce AI folosesc: auto / claude / ollama. Comenzile scurte („negru”, „pune Ioan 3:16”, „următoarea cântare”, „stinge muzica”) merg mereu, fără AI. auto = Claude când are cheie și internet, altfel AI local. Cheia Claude trebuie pentru sarcinile mari: un program întreg dintr-o poză sau dintr-un PDF, mulți pași într-o frază, echipa pe o lună. AI-ul local (Ollama) e bun pentru o cerere pe rând.', value: st.provider || 'auto' },
       { label: 'Cheia Claude (de pe console.anthropic.com)' + (st.hasKey ? ' — salvată ' + st.keyHint + ', lasă gol ca s-o păstrezi' : ''), type: 'password' },
       { label: 'Model Claude: claude-sonnet-5-5 (cel mai bun) sau claude-haiku-5-5 (mai ieftin)', value: st.claudeModel || 'claude-sonnet-5-5' },
       { label: 'Model local (Ollama)', value: st.ollamaModel || 'qwen2.5:7b' },

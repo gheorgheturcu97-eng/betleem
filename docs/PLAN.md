@@ -236,6 +236,52 @@ Decizii:
 - ⏳ **Stage display** reproiectat (discuția următoare): casete pe care le tragi, mari/mici, colțuri, fiecare cu rolul
   ei (timer, slide următor, ce urmează în program), vizibile de pe scenă.
 
+### Pasul 4++. Asistentul: comenzi scurte și vocea, oriunde în aplicație (2026-12-02)
+Ținta: tot ce face omul cu mouse-ul să se poată cere Asistentului, scris sau cu vocea; frazele scurte și dese merg pe loc,
+fără AI (și cu Ollama oprit), iar sarcinile mari merg la Claude când există cheie.
+
+#### Inventarul: ce poate omul și ce putea Asistentul (înainte de 2026.12.2)
+| Ce face omul (unde) | Asistentul înainte | Acum |
+|---|---|---|
+| Negru / logo / fără text / curăță tot (Live, tastele B, L, T, Esc) | nu | ✅ `screen` + ⚡ „negru”, „logo”, „fără text”, „curăță ecranele”, „scoate negrul” |
+| Următorul / anteriorul slide, momentul următor, o secțiune (Live, săgeți) | doar `show_slide` (poziție + număr) | ✅ `navigate` + ⚡ „următorul slide”, „înapoi”, „următoarea cântare”, „refrenul”, „strofa 2”, „cântarea 3”, „pune Maranata” |
+| 📖 Biblia pe ecran sau în program (tabul Biblia) | nu | ✅ `show_bible` + ⚡ „pune Ioan 3:16”, „Ioan capitolul 3 versetul 16 până la 18”, „adaugă în program Romani 8:28” |
+| 💬 Mesaj peste versuri, mesaje salvate cu câmpuri (Live → Mesaje) | nu | ✅ `show_message` + ⚡ „mesaj: …”, „scoate mesajul” (câmpurile `{nume}` se completează încă de mână) |
+| ⏳ Numărătoare inversă (minute sau până la o oră) | nu | ✅ `countdown` + ⚡ „numărătoare 5 minute”, „numărătoare până la 10:30”, „oprește numărătoarea” |
+| ⏱ Timere cu nume | nu | ✅ `timer` + ⚡ „pornește timerul Predică” |
+| 🎵 Audio în sală (play, pauză, stinge, următoarea, volum) | nu | ✅ `play_media` + ⚡ „pornește / stinge / oprește muzica”, „muzica mai încet”, „următoarea melodie” |
+| 🎬 Video pe ecran (play, pauză, de la început) | nu | ✅ `play_media` (what = video) + ⚡ „pauză video” |
+| ⚡ Comenzi (macro) și 💡 scene de lumini MIDI | nu | ✅ `run_command` + ⚡ „rulează <nume>”, „luminile <scenă>” |
+| 🏷 Props (banner, siglă peste tot) | nu | ✅ `toggle_prop` + ⚡ „arată / ascunde <nume>” |
+| 🎭 Look-uri, fundaluri | `apply_look`, `set_background` (numele exact al fișierului) | ✅ fundalul se găsește și după nume spus („fundalul noapte violet”); ⚡ „look predică”, „fără fundal” |
+| 👥 O persoană anume la un loc (Planificare → Echipa) | doar `fill_team` (umple tot) | ✅ `schedule_person`: „pune-l pe Andrei la sunet duminică” (și „scoate-l”) |
+| ⬇ Planning Center: programele și cântările (⚙ → Planning Center) | nu | ✅ `pco_sync` (doar dacă e conectat; rulează în fundal) |
+| 🗑 Golește programul / scoate un moment | `remove_from_program` fără întrebare | ✅ `clear_program` + amândouă întreabă „Sigur…? (da / nu)”, cu butoane Da / Nu și cu vocea |
+| Program, cântări, tonuri, structură, track-uri, aspect, Look pe moment, sarcini, agenda, program din text | da | la fel |
+
+#### Goluri rămase (în ordine)
+1. Mesajele salvate cu câmpuri („Părinții lui {nume}”): Asistentul să completeze câmpul din frază.
+2. Ecranele din 🖥 Ecrane (sala 2, hol, stream) și layout-urile scenei (🧩): pornire / alegere cu vocea.
+3. Slide-uri: editare text, repetare, ștergere de slide (`editSlide`, `duplicateSlide`, `removeSlide`) din Asistent.
+4. MD&TRACK: comenzile vocale ale trupei (`parseMusicCommand` din voice.js) să treacă prin același router, ca să meargă și
+   din ✦ Asistent (azi merg doar din 🎙 MD).
+5. Lumini DMX: uneltele vin cu „Pasul 2+” (sesiunea Lumini DMX), prin `run_command` până atunci.
+6. Recunoașterea vocii în aplicația de desktop: Whisper „base” (~80 MB) înțelege româna mediocru; de încercat „small”
+   (~250 MB, mai bun la română) ca alegere în ⚙, după o probă reală cu microfonul bisericii.
+
+#### Cum e făcut
+- `src/quick.js`: routerul fără AI. Fraza scurtă (≤ 90 de caractere, un rând) → unelte din `src/ai.js`; ce nu înțelege merge la AI.
+  Tot acolo: `toolsFor` (lui Ollama i se trimit doar grupurile de unelte potrivite cererii, nu toate ~40) și `isComplex`.
+- `src/ai.js`: uneltele noi; `DANGER` = uneltele care întreabă întâi; răspunsul vine cu `confirm`, iar „da” o face.
+- `src/server.js` `/api/ai/chat`: întâi răspunsul la „Sigur…?”, apoi routerul, apoi programul din text, apoi AI-ul.
+  Comenzile pentru ecrane merg mereu pe Live (și din Planificare); „pune X” în Planificare rămâne la AI (adaugă în plan).
+- Vocea (`public/voice.js`): în browser (Chrome, Safari) recunoașterea browserului (Chrome o trimite la Google, deci cere
+  internet; Safari folosește dictarea Mac-ului); în aplicația de desktop Whisper local. Click pe 🎙 = ascultă până taci;
+  **ține apăsat** = ascultă până dai drumul (și pe ✦ de sus, din orice loc). Răspunsul scurt e spus cu vocea română a
+  Mac-ului (Ioana); fără voce română, tace.
+- Cheia Claude (✦ → ⚙): comenzile scurte nu au nevoie de ea; Ollama e bun pentru o cerere pe rând; pentru un program dintr-o
+  poză sau un PDF, mulți pași într-o frază sau echipa pe o lună, `auto` cu cheie le trimite la Claude.
+
 ## Pasul 5. Zona Lideri (separată de duminică)
 Decizii:
 - **Întâlnirea de marți**: agendă văzută de toți din timp, sarcini cu responsabil și termen, remindere,

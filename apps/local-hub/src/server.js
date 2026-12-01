@@ -1561,6 +1561,8 @@ try { aiSettings = { ...aiSettings, ...JSON.parse(fs.readFileSync(AI_FILE, 'utf8
 const aiPublic = () => ({ ...aiSettings, claudeKey: undefined, hasKey: !!aiSettings.claudeKey, keyHint: aiSettings.claudeKey ? '…' + aiSettings.claudeKey.slice(-4) : '' });
 const aiSocket = { send(t) { try { const o = JSON.parse(t); if (o.type === 'error' || (o.type === 'church' && !o.ok)) this.last = o.error; } catch {} } };
 sessions.set(aiSocket, { role: 'leader' });
+const catalogNames = () => ({ commands: (db.macros || []).map(x => x.name), light_scenes: (db.lights?.scenes || []).map(x => x.name), props: (db.props || []).map(x => x.name),
+  timers: (db.timers || []).map(x => x.name), saved_messages: (db.messages || []).map(x => x.name) });
 const aiHub = {
   makeProgram(text, startsAt, title) { const d = startsAt ? new Date(startsAt) : null; return makeProgram(text, { date: d && !isNaN(d) ? d : null, title: String(title || '') }); },
   /** 🗓 leaders' meetings and tasks, for the assistant ("pune pe agenda de marți…", "dă-i lui Andrei sarcina…") */
@@ -1601,8 +1603,53 @@ const aiHub = {
       title: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.title : it.title, key: it.key || '', minutes: it.minutes, display: it.display, background: it.background, look: it.look })),
     live: { position: live.item + 1, slide: live.slide + 1, blank: live.blank, background: live.background },
     display: db.display, looks: (db.looks || []).map(l => ({ id: l.id, name: l.name })), look_on: db.lookOn || null,
+    screens: { blank: !!live.blank, logo: !!live.logo, no_text: !!live.noText, message: live.message || '', countdown: !!live.countdown, music_playing: !!live.audio?.playing },
+    ...catalogNames(),
   }),
   run(m) { aiSocket.last = null; handleMessage(aiSocket, m); return aiSocket.last; },
+  /** 🖥 the screens are always the Live ones, also when the assistant works on a planned service */
+  liveRun(m) { aiSocket.last = null; handleMessage(aiSocket, m); return aiSocket.last; },
+  live: () => ({ item: live.item, slide: live.slide, blank: !!live.blank, logo: !!live.logo, noText: !!live.noText, audioVol: live.audio?.vol ?? 1 }),
+  liveProgram: () => db.setlist.map(it => ({ kind: it.kind, title: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.title : it.title })),
+  liveSlides: () => live.item === -1 ? [] : slidesFor(live.item).map(x => ({ label: x.label || '' })),
+  catalog: () => ({ macros: (db.macros || []).map(x => ({ id: x.id, name: x.name })), scenes: (db.lights?.scenes || []).map(x => ({ id: x.id, name: x.name })),
+    props: (db.props || []).map(x => ({ id: x.id, name: x.name })), timers: (db.timers || []).map(x => ({ id: x.id, name: x.name })),
+    messages: (db.messages || []).map(x => ({ id: x.id, name: x.name })), looks: (db.looks || []).map(x => ({ id: x.id, name: x.name })) }),
+  bibleVersions: () => { const v = live.bible?.versions?.length ? live.bible.versions : db.setlist.find(x => x.kind === 'bible')?.versions; return v?.length ? v : bible('vdc') ? ['vdc'] : bibleList().slice(0, 1).map(b => b.id); },
+  /** 👥 one person at one place of the team („pune-l pe Andrei la sunet duminică”) */
+  schedulePerson({ person, place, date, remove } = {}, serviceId = '') {
+    const P = db.plan, f = x => nrm(String(x || ''));
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : '';
+    const svcs = P.services.filter(x => !x.archived).sort((a, b) => new Date(a.date) - new Date(b.date));
+    const sv = day ? svcs.find(x => new Date(x.date).toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' }) === day)
+      : svcs.find(x => x.id === serviceId) || svcs.find(x => new Date(x.date) >= Date.now() - 6 * 3600_000);
+    if (!sv) return { error: day ? 'Nu am un serviciu pe ' + day : 'Nu am un serviciu planificat' };
+    const v = P.volunteers.find(x => f(x.name) === f(person)) || P.volunteers.find(x => f(x.name).split(' ').includes(f(person))) || P.volunteers.find(x => f(x.name).includes(f(person)));
+    if (!v) return { error: `Nu găsesc pe „${person}” printre oameni. Câțiva: ${P.volunteers.slice(0, 15).map(x => x.name).join(', ')}` };
+    const all = P.departments.flatMap(d => d.positions.map(p => ({ d, p })));
+    const q = f(place); let cand = all.filter(x => f(x.p.name) === q || f(x.p.name).includes(q) || (q.length >= 4 && q.includes(f(x.p.name))));
+    if (!cand.length) cand = all.filter(x => f(x.d.name).includes(q) || q.includes(f(x.d.name)));
+    if (!cand.length) return { error: `Nu am locul „${place}”. Locuri: ${all.map(x => x.p.name).join(', ')}` };
+    const mine = cand.find(x => (v.positions || []).includes(x.p.id)) || cand[0];
+    const needed = Math.max(1, mine.p.needed || 1), keys = Array.from({ length: needed }, (_, i) => i);
+    if (remove) {
+      const slot = keys.find(i => sv.assignments[`${mine.p.id}#${i}`]?.volunteer === v.id); if (slot === undefined) return { error: `${v.name} nu e la ${mine.p.name} în ${sv.title}` };
+      const err = this.planOp({ op: 'assign', id: sv.id, position: mine.p.id, slot, volunteer: '' }); return err ? { error: err } : { ok: `l-am scos pe ${v.name} de la ${mine.p.name} (${sv.title})` };
+    }
+    if (keys.some(i => sv.assignments[`${mine.p.id}#${i}`]?.volunteer === v.id)) return { ok: `${v.name} e deja la ${mine.p.name}` };
+    const slot = keys.find(i => !sv.assignments[`${mine.p.id}#${i}`]); 
+    const taken = slot === undefined ? P.volunteers.find(x => x.id === sv.assignments[`${mine.p.id}#0`]?.volunteer)?.name : '';
+    const err = this.planOp({ op: 'assign', id: sv.id, position: mine.p.id, slot: slot ?? 0, volunteer: v.id });
+    if (err) return { error: err };
+    return { ok: `${v.name} la ${mine.p.name} · ${sv.title}, ${new Date(sv.date).toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric', month: 'long' })}${taken ? ` (în locul lui ${taken})` : ''}. Primește cererea de confirmare.` };
+  },
+  /** ⬇ Planning Center: plans or songs, in the background (only when connected) */
+  pcoSync(what = 'plans') {
+    if (!(pcoS().appId && pcoS().secret)) return { error: 'Planning Center nu e conectat. Se conectează la ⚙ Setări → Planning Center.' };
+    if (pcoJob.running) return { error: 'Importul din Planning Center rulează deja' };
+    runPcoImport({ songs: what === 'songs', plans: what !== 'songs' });
+    return { ok: true, started: what === 'songs' ? 'cântările' : 'programele', note: 'Rulează în fundal; apar în Planificare / Bibliotecă.' };
+  },
   searchSongs, media: mediaList, tags: allTags,
   song: id => db.songs.find(s => s.id === id),
   /** The library song best matching a written title (or null). strict = only a clear title match. */
@@ -1746,7 +1793,7 @@ export function planHub(serviceId) {
       return { where: 'Planificare (serviciul ales, nu ecranele)', church: activeChurch().name, service: { title: s.title, date: s.date, status: s.status },
         program: s.items.map((it, i) => ({ position: i + 1, kind: it.kind, title: it.kind === 'song' ? db.songs.find(x => x.id === it.songId)?.title : it.title,
           key: it.key || '', minutes: it.minutes, leader: it.leader || '', arrangement: it.arrangement, slides: it.slides?.length || 0 })),
-        team: serviceWarnings(db.plan, s) };
+        team: serviceWarnings(db.plan, s), ...catalogNames() };
     },
     run(m) {
       const s = svc(); if (!s) return 'Serviciul nu mai există';
@@ -1771,6 +1818,7 @@ export function planHub(serviceId) {
     },
     structure: i => songStructure(svc()?.items[i]),
     fillTeam: (sid, dept) => aiHub.fillTeam(sid || serviceId, dept),
+    schedulePerson: a => aiHub.schedulePerson(a, serviceId),
     chords: t => aiHub.chords(t),
     programSongIds: () => (svc()?.items || []).map(i => i.songId),
   };
@@ -2615,13 +2663,33 @@ async function handle(req, res) {
     }
     if (p === '/api/ai/chat' && req.method === 'POST') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
-      const { history, images, serviceId } = JSON.parse(await body(req, 25_000_000));
+      const { history, images, serviceId, confirm } = JSON.parse(await body(req, 25_000_000));
       const hubFor = serviceId && db.plan.services.some(x => x.id === serviceId) ? planHub(serviceId) : aiHub;
       const pics = (Array.isArray(images) ? images : []).slice(0, 4).filter(im => /^image\/(png|jpeg|webp|gif)$/.test(im?.type) && typeof im.data === 'string' && im.data.length < 7_000_000);
       const clean = (Array.isArray(history) ? history : []).slice(-16)
         .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
         .map((m, k, all) => ({ role: m.role, content: m.content.slice(0, k === all.length - 1 || looksLikeProgram(m.content) ? 30000 : 4000) }));   // the last message (or a program) may carry a whole file
       if (!clean.length || clean.at(-1).role !== 'user') return json(res, 400, { error: 'Scrie un mesaj' });
+      const said = clean.at(-1).content;
+      if (confirm && typeof confirm.tool === 'string' && (isYes(said) || isNo(said))) {   // ✅ the answer to „Sigur…? (da / nu)”
+        if (isNo(said)) return json(res, 200, { reply: 'Bine, n-am schimbat nimic.', say: 'Bine, n-am schimbat nimic.' });
+        const out = runTool(hubFor, confirm.tool, confirm.args && typeof confirm.args === 'object' ? confirm.args : {}, { confirmed: true });
+        return json(res, 200, out.error ? { reply: out.error, say: out.error } : { reply: 'Gata, ' + (typeof out.ok === 'string' ? out.ok : 'am făcut') + '.', actions: [confirm.tool], say: 'Gata.' });
+      }
+      if (!pics.length && !said.includes('\n\n[Fișier: ')) {          // ⚡ short commands: Reverb understands them itself, no AI
+        const q = quickRoute(said, { program: hubFor === aiHub ? aiHub.state().program : [], names: aiHub.catalog() });   // in Planificare „pune X” adds to the plan (AI), it does not show X
+        if (q) {
+          const actions = [], says = [];
+          for (const c of q.calls) {
+            const where = ['clear_program', 'remove_from_program'].includes(c.tool) || (c.tool === 'show_bible' && c.args.add) ? hubFor : aiHub;
+            const out = runTool(where, c.tool, c.args);
+            if (out.needs_confirm) return json(res, 200, { reply: out.needs_confirm + ' (da / nu)', say: out.needs_confirm, confirm: { tool: c.tool, args: c.args }, quick: true });
+            if (out.error) return json(res, 200, { reply: out.error, say: out.error, quick: true });
+            actions.push(c.tool); says.push(q.say || (typeof out.ok === 'string' ? out.ok : 'Gata.'));
+          }
+          return json(res, 200, { reply: says.join(' '), say: says.join(' '), actions, quick: true });
+        }
+      }
       const prog = programReply(clean, serviceId);       // 📝 a concert / event written as notes → Planificare
       if (prog) return json(res, 200, prog);
       const last = clean.at(-1), docs = [...last.content.matchAll(/\n\n\[Fișier: ([^\]\n]+)\]\n([\s\S]*?)(?=\n\n\[Fișier: |$)/g)];

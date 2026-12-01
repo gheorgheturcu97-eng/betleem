@@ -8,15 +8,18 @@ let current = null;                                  // the listening in progres
 export const listening = () => !!current;
 export function stopListening() { current?.stop(); }
 
-/** Listen until the speaker is quiet (or stop is pressed). Resolves with the text. */
-export function listen({ lang = 'ro-RO', onState = () => {} } = {}) {
+/** Listen until the speaker is quiet (or stop is pressed). Resolves with the text.
+ *  hold = true: „ține apăsat ca să vorbești”: it listens until stopListening() (the button is let go), not until a pause. */
+export function listen({ lang = 'ro-RO', onState = () => {}, hold = false } = {}) {
   if (current) { current.stop(); return Promise.resolve(''); }
-  return Native && !isElectron ? nativeListen(lang, onState) : whisperListen(onState);
+  return Native && !isElectron ? nativeListen(lang, onState, hold) : whisperListen(onState, hold);
 }
+/** Which way this computer understands speech (shown in ⚙ and in the hint under the button). */
+export const engine = () => Native && !isElectron ? 'browser' : 'whisper';
 
-function nativeListen(lang, onState) {
+function nativeListen(lang, onState, hold = false) {
   return new Promise((ok, no) => {
-    const r = new Native(); r.lang = lang; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
+    const r = new Native(); r.lang = lang; r.interimResults = true; r.maxAlternatives = 1; r.continuous = !!hold;
     let text = '';
     r.onresult = e => { text = [...e.results].map(x => x[0].transcript).join(' '); onState({ listening: true, text }); };
     r.onerror = e => { current = null; onState({ listening: false }); e.error === 'no-speech' ? ok('') : no(new Error('Microfonul nu a mers: ' + e.error)); };
@@ -76,7 +79,7 @@ export async function speechBursts(url) {
   return { times: out.filter((t, i) => !i || t - out[i - 1] > 4), active };
 }
 
-async function whisperListen(onState) {
+async function whisperListen(onState, hold = false) {
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
   catch { throw new Error('Nu am acces la microfon. Permite microfonul pentru Reverb.'); }
@@ -90,6 +93,7 @@ async function whisperListen(onState) {
   const timer = setInterval(() => {                    // stop by itself after ~1.2 s of quiet, or after 12 s
     an.getFloatTimeDomainData(buf); let e = 0; for (const v of buf) e += v * v; const loud = Math.sqrt(e / buf.length) > 0.02;
     if (loud) { spoke = true; quietSince = 0; } else if (spoke && !quietSince) quietSince = Date.now();
+    if (hold) { if (Date.now() - started > 30000) end(); return; }          // held: only letting go (or 30 s) stops it
     if ((spoke && quietSince && Date.now() - quietSince > 1200) || Date.now() - started > 12000 || (!spoke && Date.now() - started > 6000)) end();
   }, 100);
   const end = () => { if (rec.state !== 'inactive') rec.stop(); };
@@ -106,6 +110,40 @@ async function whisperListen(onState) {
     return String(out?.text || '').trim();
   } finally { ctx.close(); onState({ working: false }); }
 }
+
+// ---- 🎙 one button for the assistant: a click listens until you are quiet; held down, it listens until you let go
+/** btn: the 🎙 button. onText(text) gets what was said. onState as in listen(). onPress() runs first (e.g. open the panel). */
+export function holdToTalk(btn, { onText, onState = () => {}, onPress = () => {}, onClick = null, holdMs = 280 } = {}) {
+  let timer = null, held = false, down = false;
+  const start = hold => listen({ hold, onState }).then(t => { if (t) onText(t); }).catch(e => onState({ listening: false, error: e.message }));
+  btn.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    if (current) { down = false; stopListening(); return; }          // listening already: a press stops it
+    down = true; held = false;
+    timer = setTimeout(() => { held = true; onPress(); btn.classList.add('held'); start(true); }, holdMs);
+  });
+  const up = () => {
+    if (!down) return; down = false; clearTimeout(timer); btn.classList.remove('held');
+    if (held) stopListening(); else if (onClick) onClick(); else { onPress(); start(false); }   // a short click: listens until a pause, as before
+  };
+  btn.addEventListener('pointerup', up); btn.addEventListener('pointerleave', () => { if (held) up(); }); btn.addEventListener('pointercancel', up);
+  btn.addEventListener('contextmenu', e => e.preventDefault());       // a long touch on a phone must not open a menu
+  btn.onclick = e => e.preventDefault();
+}
+
+// ---- 🔊 the short spoken answer („Negru.”, „Ioan 3:16.”, „Sigur golesc programul?”)
+let roVoice;
+const pickVoice = () => roVoice ||= speechSynthesis.getVoices().find(v => /^ro(-|_|$)/i.test(v.lang)) || null;
+/** Says a short text out loud in Romanian (Mac: Ioana). Without a Romanian voice it stays silent rather than read Romanian in English. */
+export function say(text) {
+  if (!('speechSynthesis' in window) || !text) return false;
+  const v = pickVoice(); if (!v) { speechSynthesis.getVoices(); return false; }
+  const t = String(text).replace(/[✓✦⚡🎵📖💡⏱🏷🗑]/gu, '').split(/(?<=[.!?])\s/)[0].slice(0, 140);
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = 1.08; speechSynthesis.speak(u);
+  return true;
+}
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { roVoice = null; pickVoice(); };
 
 // ---- spoken commands for the music view: “refrenul”, “strofa doi”, “următoarea”, “tempo 72”, “tobele mai încet”…
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.,!?]/g, ' ').replace(/\s+/g, ' ').trim();

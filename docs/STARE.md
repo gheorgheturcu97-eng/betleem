@@ -247,6 +247,21 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Instrumente: caută și pune cântări, alege cântări, structura și aranjamentul cântării, track-uri, fundaluri,
   statistici, editează momentele, citește poze.
 - Modelul local de 7B e slab la cereri complicate. Instrumentele simple (add_songs, pick_songs) îl ajută.
+- **⚡ Comenzi scurte fără AI** (`src/quick.js` `quickRoute`, 2026-12-02): „negru”, „logo”, „scoate negrul”, „fără text”,
+  „următorul slide”, „înapoi”, „următoarea cântare”, „refrenul”, „strofa 2”, „cântarea 3”, „pune <titlu din program>”,
+  „pune Ioan 3:16” (și „Ioan capitolul 3 versetul 16 până la 18”), „mesaj: …”, „numărătoare 5 minute / până la 10:30”,
+  „pornește / stinge / oprește muzica”, „muzica mai încet”, „pauză video”, „fundalul …”, „look …”, „rulează <comandă>”,
+  „luminile <scenă>”, „pornește timerul …”, „arată / ascunde <prop>”. Merg instant, cu Ollama oprit și fără internet.
+  Răspunsul are `quick: true` și `say` (textul scurt spus cu vocea). Test: quick.test.js, assistant-commands.test.js. Verificat pe hub de test.
+- Unelte noi: screen, navigate, show_bible, show_message, countdown, play_media, run_command, timer, toggle_prop,
+  clear_program, schedule_person, pco_sync. Cele pentru ecrane merg pe Live și din Planificare (`hub.liveRun`).
+- **🗑 Întreabă înainte** (`DANGER` în ai.js): clear_program și remove_from_program răspund „Sigur…? (da / nu)” cu `confirm`;
+  pagina arată Da / Nu și trimite `confirm` cu următorul mesaj („da” / „nu”, scris sau spus).
+- Ollama primește doar uneltele potrivite cererii (`toolsFor`, grupuri pe cuvinte), nu toate ~40.
+- **🎙 Vocea** (`public/voice.js` `holdToTalk`, `say`): click pe 🎙 = ascultă până taci; ține apăsat = până dai drumul;
+  ține apăsat ✦ din bara de sus (Live și Planificare) = deschide Asistentul și ascultă. Răspunsul scurt e citit cu vocea
+  română a sistemului (Mac: Ioana). Recunoașterea: în browser cea a browserului, în aplicația de desktop Whisper base local.
+  Neverificat cu un microfon real (doar în pagină, fără vorbire).
 
 ## Instalare și actualizări (`apps/desktop/main.cjs`, `src/updater.js`, `scripts/`)
 - Aplicație Electron pentru Mac și Windows, cu fundaluri și biblioteca de pornire incluse (installer 2026.11.20.5).

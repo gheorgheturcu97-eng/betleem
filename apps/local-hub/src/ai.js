@@ -2,6 +2,9 @@
 // operator uses (program, songs, tags, look of the screens, backgrounds, live slides).
 // Works with Claude (API key) or a local model through Ollama.
 
+import { toolsFor, isComplex, pickName } from './quick.js';
+import { parseRef, formatRef } from '../public/bibleref.js';
+
 const SYSTEM = `Ești asistentul aplicației Betleem, folosită de o biserică pentru proiecția versurilor și programul serviciului.
 Vorbești în română, scurt și prietenos. Faci lucrurile cerute folosind uneltele, apoi spui în una-două propoziții ce ai făcut.
 Reguli:
@@ -16,7 +19,9 @@ Reguli:
 - Pentru „cântări necântate de mult”, „ceva din categoria X” sau „să nu repetăm” folosește song_usage.
 - Dacă get_state spune că ești în Planificare, lucrezi pe serviciul ales acolo (programul planificat), nu pe ecrane: fundalul, slide-urile și aspectul nu se schimbă de aici.
 - Un concert sau un eveniment scris ca notițe (acte, cântări cu bpm, monologuri) → make_program, o singură dată, cu tot textul.
-- Dacă cererea e neclară sau ar șterge mult, întreabă înainte.`;
+- Ecranele în timpul serviciului: screen (negru, logo, fără text, curăță), navigate (următorul slide / cântare, refrenul), show_bible (un pasaj, ex. „Ioan 3:16-18”), show_message, countdown, play_media (muzica din sală, video), run_command (⚡ comenzi și scene de lumini, numele din get_state), timer, toggle_prop.
+- „Pune-l pe Andrei la sunet duminică” → schedule_person.
+- Dacă cererea e neclară sau ar șterge mult, întreabă înainte. clear_program și remove_from_program cer singure confirmarea omului.`;
 
 export const TOOLS = [
   { name: 'get_state', description: 'Programul serviciului, ce e pe ecran acum și setările de aspect ale ecranelor.', params: {} },
@@ -74,13 +79,125 @@ export const TOOLS = [
   { name: 'make_program', description: 'Face un program NOU în Planificare dintr-un text scris (concert, eveniment, seară specială): actele, cântările cu bpm / tonuri / cine cântă, monologurile, predica, indicațiile pentru echipe. Trimite textul întreg, așa cum l-a scris omul, plus data și ora. Reverb citește singur textul.',
     params: { text: { type: 'string', description: 'programul, cuvânt cu cuvânt' }, starts_at: { type: 'string', description: 'data și ora, ex. 2026-12-20T18:00' }, title: { type: 'string' } }, required: ['text', 'starts_at'] },
   { name: 'set_service', description: 'Schimbă titlul serviciului și/sau data și ora (ISO, ex. 2026-11-22T10:00).', params: { title: { type: 'string' }, starts_at: { type: 'string' } } },
+  { name: 'screen', description: 'Ecranele din sală, acum: black = negru, logo = sigla, text_off = fără versuri (fundalul rămâne), text_on = versurile înapoi, clear = curăță tot (negru, logo, mesaj, numărătoare, fundal), normal = scoate negrul și logo-ul.',
+    params: { mode: { type: 'string', enum: ['black', 'logo', 'text_off', 'text_on', 'clear', 'normal'] } }, required: ['mode'] },
+  { name: 'navigate', description: 'Mută ce e pe ecran: next_slide, prev_slide, next_item (momentul următor), prev_item, next_song (următoarea cântare). Sau section = o secțiune a cântării de pe ecran (ex. "Refren", "Strofa 2", "Bridge").',
+    params: { to: { type: 'string', enum: ['next_slide', 'prev_slide', 'next_item', 'prev_item', 'next_song'] }, section: { type: 'string' } } },
+  { name: 'show_bible', description: 'Pune pe ecran un pasaj din Biblie (ex. "Ioan 3:16-18", "Psalmul 23"). Cu add = true îl pune în program în loc să-l arate acum.',
+    params: { ref: { type: 'string' }, version: { type: 'string', description: 'traducerea, ex. vdc (opțional)' }, add: { type: 'boolean' } }, required: ['ref'] },
+  { name: 'show_message', description: 'Un mesaj scris peste versuri (ex. „Părinții lui Andrei sunt chemați la copii”). text gol = scoate mesajul. saved = numele unui mesaj salvat. to: both, main (sala), stage (scena).',
+    params: { text: { type: 'string' }, saved: { type: 'string' }, to: { type: 'string', enum: ['both', 'main', 'stage'] } } },
+  { name: 'countdown', description: 'Numărătoarea inversă pe ecrane: minutes (ex. 5) sau until (ora, ex. "10:00"), label (textul de deasupra, implicit „Începem în”). off = true o oprește.',
+    params: { minutes: { type: 'number' }, until: { type: 'string' }, label: { type: 'string' }, off: { type: 'boolean' } } },
+  { name: 'play_media', description: 'Muzica din sală (🎵 lista de melodii) sau video-ul de pe ecran. cmd: play, pause, stop, fade (stinge încet), next (următoarea melodie), louder, quieter, restart (video de la început).',
+    params: { what: { type: 'string', enum: ['music', 'video'] }, cmd: { type: 'string', enum: ['play', 'pause', 'stop', 'fade', 'next', 'louder', 'quieter', 'restart'] }, volume: { type: 'number', description: '0-100, doar muzica' } }, required: ['cmd'] },
+  { name: 'run_command', description: 'Rulează o ⚡ comandă salvată (macro) sau o scenă de lumini, după nume (vezi commands și light_scenes din get_state). kind = "light" caută doar scenele de lumini.',
+    params: { name: { type: 'string' }, kind: { type: 'string', enum: ['command', 'light'] } }, required: ['name'] },
+  { name: 'timer', description: 'Un ⏱ timer salvat, după nume: start, stop, reset.', params: { name: { type: 'string' }, cmd: { type: 'string', enum: ['start', 'stop', 'reset'] } }, required: ['name', 'cmd'] },
+  { name: 'toggle_prop', description: 'Arată (on = true) sau ascunde un 🏷 Prop (banner, siglă, text peste tot), după nume.', params: { name: { type: 'string' }, on: { type: 'boolean' } }, required: ['name'] },
+  { name: 'clear_program', description: 'Golește tot programul (cere singur confirmarea omului).', params: {} },
+  { name: 'schedule_person', description: 'Programează o persoană anume la un loc din echipă (ex. Andrei la Sunet) la serviciul dintr-o zi (AAAA-LL-ZZ; lipsă = următorul serviciu). remove = true o scoate de acolo.',
+    params: { person: { type: 'string' }, place: { type: 'string', description: 'postul sau departamentul, ex. Sunet, Proiecție, Voce' }, date: { type: 'string' }, remove: { type: 'boolean' } }, required: ['person', 'place'] },
+  { name: 'pco_sync', description: 'Aduce din Planning Center programele (plans) sau cântările (songs), dacă e conectat.', params: { what: { type: 'string', enum: ['plans', 'songs'] } } },
 ];
 
-/** Run a tool against the hub. `hub` = { state(), run(msg) -> error|null, searchSongs(q, tag), media(), song(id) } */
-export function runTool(hub, name, a = {}) {
+/** Big changes: Reverb asks the person first (also when the AI wants them). The answer „da” runs the same call with confirmed. */
+export const DANGER = {
+  clear_program: (hub) => `Sigur golesc tot programul (${(hub.state().program || []).length} momente)?`,
+  remove_from_program: (hub, a) => { const it = (hub.state().program || [])[Math.round(+a.position) - 1]; return it ? `Sigur scot din program „${it.title || it.kind}” (poziția ${a.position})?` : null; },
+};
+const READ_ONLY = ['get_state', 'search_songs', 'list_backgrounds', 'song_usage', 'get_song_structure', 'leaders_tasks'];
+const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Run a tool against the hub. `hub` = { state(), run(msg) -> error|null, searchSongs(q, tag), media(), song(id) }.
+ *  Live-only commands go through hub.liveRun (the screens), also when the assistant works on a planned service. */
+export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
   const pos = p => Math.round(Number(p)) - 1;
   const done = (err, ok) => err ? { error: err } : { ok: ok || 'gata' };
+  if (DANGER[name] && !confirmed) { const q = DANGER[name](hub, a || {}); if (q) return { needs_confirm: q }; }
+  const live = m => (hub.liveRun || hub.run)(m), flags = () => hub.live?.() || {};
   switch (name) {
+    case 'screen': {
+      const f = flags(), mode = a.mode;
+      if (mode === 'clear') return done(live({ type: 'clearAll' }), 'ecranele sunt curate');
+      if (mode === 'text_off' || mode === 'text_on') return done(live({ type: 'noText', value: mode === 'text_off' }), mode === 'text_off' ? 'fără text' : 'textul e înapoi');
+      const want = { black: [true, false], logo: [false, true], normal: [false, false] }[mode]; if (!want) return { error: 'mod necunoscut' };
+      let err = null;
+      if (!!f.blank !== want[0]) err = live({ type: 'blank' });
+      if (!err && !!f.logo !== want[1]) err = live({ type: 'logo' });
+      return done(err, { black: 'negru', logo: 'logo', normal: 'ecranele arată din nou' }[mode]);
+    }
+    case 'navigate': {
+      const f = flags(), prog = hub.liveProgram?.() || [];
+      if (a.section) {
+        const slides = hub.liveSlides?.() || []; if (f.item < 0 || !slides.length) return { error: 'Nu e nicio cântare pe ecran' };
+        const want = fold(a.section).replace(/^(chorus|cor)\b/, 'refren').replace(/^(verse|vers)\b/, 'strofa').replace(/^punte/, 'bridge').trim();
+        const [w, n] = [want.replace(/\s*\d+$/, ''), +(want.match(/(\d+)$/)?.[1] || 0)];
+        const lab = l => fold(l);
+        const k = slides.findIndex(s => lab(s.label) === want) >= 0 ? slides.findIndex(s => lab(s.label) === want)
+          : slides.findIndex(s => lab(s.label).startsWith(w) && (!n || +(lab(s.label).match(/(\d+)/)?.[1] || 1) === n));
+        if (k < 0) return { error: `Cântarea de pe ecran nu are ${a.section}. Are: ${[...new Set(slides.map(s => s.label).filter(Boolean))].join(', ')}` };
+        return done(live({ type: 'go', item: f.item, slide: k }), slides[k].label);
+      }
+      if (a.to === 'next_slide' || a.to === 'prev_slide') return done(live({ type: a.to === 'next_slide' ? 'next' : 'prev' }), a.to === 'next_slide' ? 'următorul' : 'înapoi');
+      let i = f.item;
+      if (a.to === 'next_song') { i = prog.findIndex((x, k) => k > f.item && x.kind === 'song'); if (i < 0) return { error: 'Nu mai e nicio cântare după aceasta' }; }
+      else i = f.item + (a.to === 'prev_item' ? -1 : 1);
+      if (!prog[i]) return { error: a.to === 'prev_item' ? 'Suntem la începutul programului' : 'Suntem la sfârșitul programului' };
+      return done(live({ type: 'go', item: i, slide: 0 }), prog[i].title || 'momentul ' + (i + 1));
+    }
+    case 'show_bible': {
+      const s = String(a.ref || '').replace(/\bcapitolul\s+/gi, '').replace(/\s*vers(etul|etele)?\s+/gi, ':');
+      const ref = parseRef(s); if (!ref) return { error: `Nu înțeleg pasajul „${a.ref}”. Scrie-l ca „Ioan 3:16-18”.` };
+      const versions = a.version ? [String(a.version).toLowerCase()] : hub.bibleVersions?.() || ['vdc'];
+      if (a.add) return done(hub.run({ type: 'addItem', kind: 'bible', ref, versions, title: formatRef(ref), minutes: 3 }), 'în program: ' + formatRef(ref));
+      return done(live({ type: 'bible', ref, versions, slide: 0 }), formatRef(ref));
+    }
+    case 'show_message': {
+      if (a.saved) {
+        const m = pickName(a.saved, hub.catalog?.().messages || []); if (!m) return { error: 'Nu am mesajul salvat „' + a.saved + '”. Sunt: ' + (hub.catalog?.().messages || []).map(x => x.name).join(', ') };
+        return done(live({ type: 'showMessage', id: m.id, values: {} }), 'mesajul „' + m.name + '”');
+      }
+      return done(live({ type: 'message', value: String(a.text || ''), ...(a.to ? { to: a.to } : {}) }), a.text ? 'mesajul e pe ecran' : 'mesajul e scos');
+    }
+    case 'countdown': {
+      if (a.off) return done(live({ type: 'countdown', off: true }), 'numărătoarea e oprită');
+      const m = { type: 'countdown', ...(a.label ? { label: String(a.label) } : {}) };
+      if (Number(a.minutes) > 0) m.minutes = Number(a.minutes); else if (/^\d{1,2}[:.]\d{2}$/.test(a.until || '')) m.at = a.until.replace('.', ':').padStart(5, '0'); else return { error: 'Spune câte minute sau până la ce oră' };
+      return done(live(m), m.minutes ? `numărătoare ${m.minutes} minute` : 'numărătoare până la ' + m.at);
+    }
+    case 'play_media': {
+      if (a.what === 'video') return done(live({ type: 'video', cmd: ['pause', 'stop'].includes(a.cmd) ? 'pause' : a.cmd === 'restart' ? 'restart' : 'play' }), 'video: ' + a.cmd);
+      const vol = Number.isFinite(+flags().audioVol) ? +flags().audioVol : 1;
+      if (a.cmd === 'louder' || a.cmd === 'quieter' || Number.isFinite(Number(a.volume))) {
+        const v = Number.isFinite(Number(a.volume)) ? Number(a.volume) / 100 : vol + (a.cmd === 'louder' ? 0.15 : -0.15);
+        return done(live({ type: 'audio', cmd: 'vol', vol: Math.min(1, Math.max(0, v)) }), `muzica la ${Math.round(Math.min(1, Math.max(0, v)) * 100)}%`);
+      }
+      if (!['play', 'pause', 'stop', 'fade', 'next'].includes(a.cmd)) return { error: 'comandă necunoscută' };
+      return done(live({ type: 'audio', cmd: a.cmd }), { play: 'muzica pornește', pause: 'pauză la muzică', stop: 'muzica e oprită', fade: 'sting muzica', next: 'următoarea melodie' }[a.cmd]);
+    }
+    case 'run_command': {
+      const c = hub.catalog?.() || {};
+      const mac = a.kind !== 'light' && pickName(a.name, c.macros || []), sc = !mac && pickName(a.name, c.scenes || []);
+      if (mac) return done(live({ type: 'runMacro', id: mac.id }), '⚡ ' + mac.name);
+      if (sc) return done(live({ type: 'lightScene', id: sc.id }), '💡 ' + sc.name);
+      return { error: `Nu am comanda „${a.name}”. Comenzi: ${(c.macros || []).map(x => x.name).join(', ') || 'niciuna'}. Lumini: ${(c.scenes || []).map(x => x.name).join(', ') || 'niciuna'}.` };
+    }
+    case 'timer': {
+      const t = pickName(a.name, hub.catalog?.().timers || []); if (!t) return { error: 'Nu am timerul „' + a.name + '”. Sunt: ' + (hub.catalog?.().timers || []).map(x => x.name).join(', ') };
+      return done(live({ type: 'timer', id: t.id, cmd: a.cmd === 'stop' || a.cmd === 'reset' ? a.cmd : 'start' }), `⏱ ${t.name}: ${a.cmd}`);
+    }
+    case 'toggle_prop': {
+      const p = pickName(a.name, hub.catalog?.().props || []); if (!p) return { error: 'Nu am Prop-ul „' + a.name + '”. Sunt: ' + (hub.catalog?.().props || []).map(x => x.name).join(', ') };
+      return done(live({ type: 'toggleProp', id: p.id, on: a.on !== false }), (a.on !== false ? 'arăt ' : 'ascund ') + p.name);
+    }
+    case 'clear_program': {
+      const n = (hub.state().program || []).length;
+      for (let k = n - 1; k >= 0; k--) { const err = hub.run({ type: 'removeItem', item: k }); if (err) return { error: err }; }
+      return { ok: `am golit programul (${n} momente)` };
+    }
+    case 'schedule_person': return hub.schedulePerson ? hub.schedulePerson(a) : { error: 'Nu e disponibil aici' };
+    case 'pco_sync': return hub.pcoSync ? hub.pcoSync(a.what === 'songs' ? 'songs' : 'plans') : { error: 'Nu e disponibil aici' };
     case 'get_state': return hub.state();
     case 'search_songs': {
       const r = hub.searchSongs(a.query || '', a.tag || '', true).slice(0, 25);
@@ -139,7 +256,13 @@ export function runTool(hub, name, a = {}) {
       if (!l) return { error: 'Nu există Look-ul „' + a.look + '”. Sunt: ' + st.looks.map(x => x.name).join(', ') };
       return done(hub.run({ type: 'applyLook', id: l.id }));
     }
-    case 'set_background': return done(hub.run({ type: 'background', value: a.name || '' }));
+    case 'set_background': {
+      const list = hub.media?.() || [], nm = String(a.name || '');
+      const f = !nm ? '' : list.includes(nm) ? nm : pickName(nm, list.map(x => ({ name: x.replace(/\.[^.]+$/, '').replace(/^\d+\s*/, ''), file: x })))?.file;
+      if (hub.state().where) return { error: 'Fundalul se schimbă în Live, nu în Planificare.' };
+      if (nm && !f) return { error: `Nu am fundalul „${nm}”. Câteva: ${list.slice(0, 12).join(', ')}` };
+      return done(hub.run({ type: 'background', value: f }), f ? 'fundal: ' + f : 'fără fundal');
+    }
     case 'show_slide': return done(hub.run({ type: 'go', item: pos(a.position), slide: Math.max(0, Math.round(Number(a.slide || 1)) - 1) }));
     case 'make_program': {
       if (!hub.makeProgram) return { error: 'Nu e disponibil aici' };
@@ -233,13 +356,13 @@ export function runTool(hub, name, a = {}) {
 const jsonSchema = t => ({ type: 'object', properties: t.params, ...(t.required ? { required: t.required } : {}) });
 
 // ------------------------------------------------------------------ Claude
-async function claudeTurn(settings, messages, fetchImpl) {
+async function claudeTurn(settings, messages, fetchImpl, tools = TOOLS) {
   const r = await fetchImpl('https://api.anthropic.com/v1/messages', {
     method: 'POST', signal: AbortSignal.timeout(60000),
     headers: { 'x-api-key': settings.claudeKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: settings.claudeModel || 'claude-sonnet-5-5', max_tokens: 1024, system: SYSTEM, messages,
-      tools: TOOLS.map(t => ({ name: t.name, description: t.description, input_schema: jsonSchema(t) })),
+      tools: tools.map(t => ({ name: t.name, description: t.description, input_schema: jsonSchema(t) })),
     }),
   });
   const j = await r.json().catch(() => ({}));
@@ -258,11 +381,15 @@ export async function runClaude(settings, history, hub, { fetchImpl = fetch, max
     messages.push({ role: 'assistant', content: res.content });
     const calls = res.content.filter(b => b.type === 'tool_use');
     if (!calls.length) return { reply: res.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim(), actions };
+    let confirm = null;
     messages.push({ role: 'user', content: calls.map(c => {
+      if (confirm) return { type: 'tool_result', tool_use_id: c.id, content: '{"skipped":"aștept confirmarea"}' };
       const out = runTool(hub, c.name, c.input);
-      if (!['get_state', 'search_songs', 'list_backgrounds', 'song_usage', 'get_song_structure'].includes(c.name)) actions.push(c.name);
+      if (out.needs_confirm) { confirm = { tool: c.name, args: c.input || {}, question: out.needs_confirm }; return { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out) }; }
+      if (!READ_ONLY.includes(c.name) && !out.error) actions.push(c.name);
       return { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out), ...(out.error ? { is_error: true } : {}) };
     }) });
+    if (confirm) return { reply: confirm.question + ' (da / nu)', actions, confirm: { tool: confirm.tool, args: confirm.args } };
   }
   return { reply: 'Am făcut ce am putut; spune-mi dacă mai e ceva.', actions };
 }
@@ -288,7 +415,9 @@ export async function runOllama(settings, history, hub, { fetchImpl = fetch, max
     if (!r.ok) throw new Error(j.error?.includes('not found') ? `Pentru poze, AI-ul local are nevoie de un model care vede. În Terminal: ollama pull ${vm}` : (j.error || 'Eroare AI local'));
     messages.at(-1).content += '\n\n[Textul din poză]\n' + (j.message?.content || '').trim();
   }
-  const tools = TOOLS.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: jsonSchema(t) } }));
+  // the small local model gets only the tools this request talks about (40 tools confuse qwen3:8b)
+  const want = new Set(toolsFor(history.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' ')));
+  const tools = TOOLS.filter(t => want.has(t.name)).map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: jsonSchema(t) } }));
   const actions = [];
   for (let step = 0; step < maxSteps; step++) {
     let r;
@@ -306,7 +435,8 @@ export async function runOllama(settings, history, hub, { fetchImpl = fetch, max
     for (const c of calls) {
       let args = c.function?.arguments; if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = {}; } }
       const out = runTool(hub, c.function?.name, args || {});
-      if (!['get_state', 'search_songs', 'list_backgrounds', 'song_usage', 'get_song_structure'].includes(c.function?.name)) actions.push(c.function?.name);
+      if (out.needs_confirm) return { reply: out.needs_confirm + ' (da / nu)', actions, confirm: { tool: c.function?.name, args: args || {} } };
+      if (!READ_ONLY.includes(c.function?.name) && !out.error) actions.push(c.function?.name);
       messages.push({ role: 'tool', content: JSON.stringify(out), tool_name: c.function?.name });
     }
   }
@@ -321,7 +451,11 @@ export async function runAssistant(settings, history, hub, opts) {
     try { return await runClaude(settings, history, hub, opts); }
     catch (e) { if (!/fetch|network|internet|timeout|ENOTFOUND|aborted/i.test(e.message + (e.cause?.code || ''))) throw e; }
   }
-  try { return await runOllama(settings, history, hub, opts); }
+  try {
+    const r = await runOllama(settings, history, hub, opts);
+    if (!settings.claudeKey && isComplex(history.at(-1)?.content || '')) r.hint = 'Cererile lungi, cu mulți pași, merg mai sigur cu Claude: pune cheia la ✦ Asistent → ⚙.';
+    return r;
+  }
   catch (e) {
     if (!settings.claudeKey && /Nu găsesc/.test(e.message)) throw new Error(settings.ollamaModel
       ? `Ollama nu e pornit pe acest computer. Deschide aplicația Ollama (iconița cu lama din bara de sus a Mac-ului apare când merge) și trimite din nou. Modelul ales: ${settings.ollamaModel}.`
