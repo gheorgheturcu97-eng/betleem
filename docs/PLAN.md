@@ -109,8 +109,9 @@ Decizii:
   Camera 1/2; Social media: Foto, Reels, Postări). 2026.11.28.18 + Reverb online.
 - ✅ **Insistența până la răspuns** în pagină: galben (3 zile), portocaliu (2), roșu care clipește (ziua dinainte),
   notificare de 3 ori pe zi când pagina e deschisă; liderul are „📲 Amintește-i” pe WhatsApp (gratuit, el apasă Trimite).
-- ⏳ **Notificarea de 3 ori pe zi de pe server** (și cu telefonul închis): `reverb-notify` + programare pg_cron.
-  Cere publicarea funcției în Supabase (conectorul Supabase sau proprietarul cu Supabase CLI).
+- 🟡 **Notificarea de 3 ori pe zi de pe server** (și cu telefonul închis): scrisă și testată local (2026-12-01):
+  `reverb-notify` acțiunea `cron` + `nag.ts`, migrarea `20261201090000_reverb_notify_cron.sql` (pg_cron 05/11/17 UTC).
+  **Rămas:** aplicarea migrării + publicarea funcției în Supabase (conectorul Supabase), apoi o probă pe un telefon.
 - ⏳ **WhatsApp automat** (fără apăsare): doar prin WhatsApp Business Cloud API (Meta, cont business verificat,
   șabloane aprobate, ~gratuit pentru puține mesaje). Decizie: întâi „📲 Amintește-i” manual, apoi API-ul dacă e nevoie.
 - ⏳ **Culorile timpului peste tot** (`timeLevel` în src/plan.js: galben 75 %, portocaliu 90 %, roșu peste, cu „+mm:ss”):
@@ -122,8 +123,10 @@ Decizii:
   sau nu știe, și invers când nu e internet. Ollama accesibil online doar prin tunelul din Pasul 3 (nu porturi pe router).
 - ⏳ **Biblioteca rețelei**: Betleem = biblioteca-mamă (doar Betleem o scrie). Fiecare biserică are biblioteca ei,
   pornită dintr-o copie a celei mame; schimbările ei rămân la ea (copie la prima editare, cu „sursa” păstrată), iar
-  cântările noi din biblioteca-mamă apar ca „noi în Betleem” și le ia cu un clic. Supabase are deja `songs` pe biserică
-  și citirea bibliotecii rețelei; lipsește „copiază la mine când editez” și lista „noi în Betleem”.
+  cântările noi din biblioteca-mamă apar ca „noi în Betleem” și le ia cu un clic.
+  🟡 Scris și testat local (2026-12-01, Postgres + PostgREST + pagina): migrarea `20261201100000_reverb_network_library.sql`
+  (`songs.source_id`, `song_skips`, `reverb_song_take`, `reverb_library_new`), apps/web (📚 Ia biblioteca, ✨ Noi în Betleem,
+  corectura unei cântări-mamă = copie a bisericii). **Rămas:** migrarea în Supabase ÎNAINTE de gh-pages (pagina cere `source_id`).
 - ⏳ **Stage display** reproiectat (discuția următoare): casete pe care le tragi, mari/mici, colțuri, fiecare cu rolul
   ei (timer, slide următor, ce urmează în program), vizibile de pe scenă.
 

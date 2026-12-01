@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-01 · ⏰ Amintiri de pe server și 📚 biblioteca fiecărei biserici (Reverb online; nepublicat încă)
+- **Înainte:** amintirea „Nu ai răspuns la programare” venea doar dacă omul avea pagina Reverb online deschisă.
+  **Acum:** vine de pe server, și cu telefonul închis, dimineața, la prânz și seara, în ziua dinainte și în ziua
+  serviciului, până răspunde. Cine e pus nou primește „Ai fost programat” și fără ca liderul să salveze din nou.
+- **Înainte:** celelalte biserici din rețea vedeau biblioteca Betleem, dar nu o puteau corecta.
+  **Acum:** în „Repetă acasă”, liderii și Închinarea unei biserici apasă **📚 Ia biblioteca** (copie a cântărilor din Betleem);
+  ce corectează rămâne la ei, Betleem nu se schimbă. Cântările adăugate apoi în Betleem apar la **✨ Noi în Betleem**
+  (Ia / Nu / Ia toate). Dacă corectează o cântare din Betleem înainte, aplicația le face întâi copia (întreabă).
+
 ## 2026-12-01 · 🎬 Desfășurător de concert: indicații pe echipe + Regie pe telefon (2026.12.1.3)
 - Nou în Planificare: la fiecare moment, butonul **🎬** → indicații pentru echipe (Copii, Lumini, Sunet, Scenă, Video,
   Trupă, Cor, Toți), fiecare „cu N min înainte”, și „Aici începe un act”. Actele apar ca titluri în program, cu minutele lor.

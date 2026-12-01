@@ -164,6 +164,16 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   importer.js `importReport` + nota de tranziții (EXACT / TNAME). Verificat cap-coadă cu LibreOffice aici (Linux).
   **Neverificat pe Mac / Windows** (instalarea fonturilor în sistem, PowerPoint înaintea Keynote).
 
+## 2026-12-01 (nepublicat: așteaptă Supabase + push)
+- ⏰ **Amintiri de pe server de 3 ori pe zi** (`supabase/functions/reverb-notify/nag.ts` + acțiunea `cron` în `index.ts`;
+  migrarea `20261201090000_reverb_notify_cron.sql`: `push_nag`, `cron_secret` în `app_secrets`, job pg_cron „reverb-notify”).
+  Ziua dinainte și ziua serviciului, locurile „pending”, o dată dimineața / la prânz / seara; plus „Ai fost programat” pentru
+  toate bisericile. Test: `apps/local-hub/test/notify-nag.test.js`. **Neaplicat în Supabase, neverificat pe telefon.**
+- 📚 **Biblioteca rețelei** (migrarea `20261201100000_reverb_network_library.sql`; apps/web: `ownLibrary`, `libNew`, `libTake`,
+  `forkTo`, `#sNewLib`). Test RLS: `supabase/tests/biblioteca-retea.sql`. Verificat local cu PostgREST + pagina (captură).
+  **Neaplicat în Supabase.** Hub-ul altei biserici primește copiile prin `songsPull` (aceeași biserică), fără schimbări în hub.
+- Testele SQL se pot rula local: Postgres 17 + PostgREST din Homebrew, peste o imitație mică a Supabase (auth, storage, cron).
+
 ## MD&TRACK (`public/control.html`, `public/music.js`, `public/pitch-worklet.js`, `public/voice.js`)
 - Bara de sus: ton, titlu, play/pauză, secțiunea anterioară și următoare, măsura, BPM, click.
 - Mixer digital: fadere cu numele dedesubt, mute, solo, pan, **rutare pe ieșirile plăcii de sunet**, track nou,

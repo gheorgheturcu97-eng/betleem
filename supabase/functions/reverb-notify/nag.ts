@@ -1,0 +1,45 @@
+// Reverb: 🔔 who still has to answer, for the reminder sent from the server 3 times a day (morning, noon, evening),
+// even with the phone closed. Same rule as the page (`urgency` in apps/local-hub/src/plan.js): the day before the
+// service and the day itself are "red", and an unanswered place (status "pending") is reminded once per part of the day.
+// Pure and dependency-free, so the hub's tests can run it (apps/local-hub/test/notify-nag.test.js).
+
+const TZ = 'Europe/Bucharest';
+const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const hourRo = (d: Date) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hourCycle: 'h23' }).format(d));
+
+/** whole days between today and the service day, both counted in Romania's calendar */
+export function daysLeft(serviceIso: string, now: Date = new Date()): number {
+  const a = Date.parse(ymd(new Date(serviceIso)) + 'T00:00:00Z'), b = Date.parse(ymd(now) + 'T00:00:00Z');
+  return Math.round((a - b) / 864e5);
+}
+/** 0 = morning (before 11), 1 = noon (11–17), 2 = evening, Romanian time */
+export function partOfDay(now: Date = new Date()): number {
+  const h = hourRo(now);
+  return h < 11 ? 0 : h < 17 ? 1 : 2;
+}
+
+export type Nag = { person: string; service: string; place: string; slot: string; title: string; body: string };
+
+/**
+ * The reminders due now for one church's program document.
+ * `slot` (day + part of day) is what makes each one go out at most once per morning / noon / evening.
+ */
+// deno-lint-ignore no-explicit-any
+export function nagsFor(doc: any, now: Date = new Date()): Nag[] {
+  const slot = `${ymd(now)}#${partOfDay(now)}`;
+  const posName: Record<string, string> = {};
+  for (const d of doc?.departments || []) for (const p of d?.positions || []) posName[p.id] = p.name;
+  const out: Nag[] = [];
+  for (const s of doc?.services || []) {
+    if (!s?.id || !s?.date || Date.parse(s.date) < now.getTime()) continue;      // already started or over
+    const left = daysLeft(s.date, now);
+    if (left < 0 || left > 1) continue;                                          // only the red days
+    const when = new Date(s.date).toLocaleString('ro-RO', { timeZone: TZ, weekday: 'long', hour: '2-digit', minute: '2-digit' });
+    for (const [place, a] of Object.entries(s.assignments || {}) as [string, { volunteer?: string; status?: string }][]) {
+      if (!a?.volunteer || a.status !== 'pending') continue;
+      out.push({ person: a.volunteer, service: s.id, place, slot, title: 'Nu ai răspuns la programare',
+        body: `${posName[place.split('#')[0]] || 'Slujești'} · ${s.title || 'Serviciu'}, ${left === 0 ? 'azi' : 'mâine'} (${when}). Apasă Pot sau Nu pot.` });
+    }
+  }
+  return out;
+}

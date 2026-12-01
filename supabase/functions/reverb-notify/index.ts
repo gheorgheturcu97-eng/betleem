@@ -1,10 +1,15 @@
-// Reverb: 🔔 a notification on the phone when someone is placed in a service ("Ai fost programat").
+// Reverb: 🔔 notifications on the phone.
 //   key  : the public Web Push key (made here the first time and kept server-side; the private half never leaves)
-//   scan : looks at a church's program and tells every newly placed person, once per service and place.
+//   scan : looks at a church's program and tells every newly placed person ("Ai fost programat"), once per service and place.
 //          Called by the page after a leader saves, and by reverb-hub after the church computer syncs.
+//   cron : run by pg_cron 3 times a day (migration 20261201090000): `scan` for every church, plus the reminder
+//          "Nu ai răspuns la programare" to whoever has not answered on the day before / the day of the service,
+//          at most once per morning, noon and evening (nag.ts). Works with the phone closed.
+//          Only callable with the `x-reverb-cron` secret, which lives in app_secrets and is read by the database itself.
 // Only people who said "yes" on their phone get anything; nobody else's data is read or sent.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+import { nagsFor } from './nag.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SECRET = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -13,15 +18,91 @@ const admin = createClient(URL_, SECRET, { auth: { persistSession: false, autoRe
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info', 'access-control-allow-methods': 'POST, OPTIONS' };
 const out = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 
+async function secrets(names: string[]) {
+  const { data } = await admin.from('app_secrets').select('name, value').in('name', names);
+  return Object.fromEntries((data || []).map(r => [r.name, r.value])) as Record<string, string>;
+}
 async function keys() {
-  const { data } = await admin.from('app_secrets').select('name, value').in('name', ['vapid_public', 'vapid_private']);
-  const m = Object.fromEntries((data || []).map(r => [r.name, r.value]));
+  const m = await secrets(['vapid_public', 'vapid_private']);
   if (m.vapid_public && m.vapid_private) return m;
   const k = webpush.generateVAPIDKeys();
   await admin.from('app_secrets').upsert([{ name: 'vapid_public', value: k.publicKey }, { name: 'vapid_private', value: k.privateKey }]);
   return { vapid_public: k.publicKey, vapid_private: k.privateKey };
 }
 const ro = (iso: string) => new Date(iso).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const same = (a: string, b: string) => {          // constant-time compare for the cron secret
+  if (!a || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+};
+
+type Msg = { person: string; service: string; place: string; title: string; body: string; slot?: string };
+
+/** sends each message to the phones of that person (in that church); returns how many pushes went out.
+ *  `mark` records it as done (push_sent for "Ai fost programat", push_nag for the reminders). */
+async function deliver(church: string, list: Msg[], mark: (m: Msg) => PromiseLike<unknown>) {
+  if (!list.length) return 0;
+  const persons = [...new Set(list.map(f => f.person))];
+  const { data: mems } = await admin.from('members').select('user_id, person_id').eq('church_id', church).in('person_id', persons);
+  const users = [...new Set((mems || []).map(x => x.user_id))];
+  const { data: subs } = users.length ? await admin.from('push_subs').select('endpoint, user_id, keys').in('user_id', users) : { data: [] };
+  const k = await keys();
+  webpush.setVapidDetails('mailto:contact@reverbw.com', k.vapid_public, k.vapid_private);
+  let sent = 0;
+  for (const f of list) {
+    const uids = (mems || []).filter(x => x.person_id === f.person).map(x => x.user_id);
+    const mine = (subs || []).filter(s => uids.includes(s.user_id));
+    if (!mine.length) continue;                      // no phone said yes yet: he is told when he turns notifications on
+    for (const s of mine) {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
+          JSON.stringify({ title: f.title, body: f.body, url: './?tab=vProg', tag: f.slot ? 'rv-nag' : f.service + f.place }), { TTL: f.slot ? 6 * 3600 : 86400 });
+        sent++;
+      } catch (e) {
+        // deno-lint-ignore no-explicit-any
+        const code = (e as any)?.statusCode;
+        if (code === 404 || code === 410) await admin.from('push_subs').delete().eq('endpoint', s.endpoint);   // phone said no / gone
+        else console.error('push', code, (e as Error).message);
+      }
+    }
+    await mark(f);
+  }
+  return sent;
+}
+
+/** 🔔 "Ai fost programat": everyone newly placed in the next 70 days, once per service and place */
+// deno-lint-ignore no-explicit-any
+async function scan(church: string, doc: any) {
+  const now = new Date().toISOString(), until = new Date(Date.now() + 70 * 864e5).toISOString();
+  const posName: Record<string, string> = {}; for (const d of doc.departments || []) for (const p of d.positions || []) posName[p.id] = p.name;
+  const wanted: Msg[] = [];
+  for (const s of doc.services || []) {
+    if (!(s.date >= now && s.date <= until)) continue;
+    for (const [place, a] of Object.entries(s.assignments || {}) as [string, { volunteer: string; status: string }][]) {
+      if (!a?.volunteer || a.status === 'declined') continue;
+      wanted.push({ person: a.volunteer, service: s.id, place, title: 'Ai fost programat',
+        body: `${posName[place.split('#')[0]] || 'Slujești'} · ${ro(s.date)} · ${s.title}. Apasă ca să confirmi.` });
+    }
+  }
+  if (!wanted.length) return 0;
+  const { data: done } = await admin.from('push_sent').select('person_id, service_id, place').eq('church_id', church);
+  const seen = new Set((done || []).map(d => `${d.person_id}|${d.service_id}|${d.place}`));
+  const fresh = wanted.filter(w => !seen.has(`${w.person}|${w.service}|${w.place}`));
+  return deliver(church, fresh, f => admin.from('push_sent').upsert({ church_id: church, person_id: f.person, service_id: f.service, place: f.place }));
+}
+
+/** ⏰ "Nu ai răspuns la programare": the red days, once per morning / noon / evening */
+// deno-lint-ignore no-explicit-any
+async function nag(church: string, doc: any) {
+  const due = nagsFor(doc);
+  if (!due.length) return 0;
+  const { data: done } = await admin.from('push_nag').select('person_id').eq('church_id', church).eq('slot', due[0].slot);
+  const seen = new Set((done || []).map(d => d.person_id));
+  // one reminder per person per slot (the first open place), even if he has several unanswered places
+  const one = new Map<string, Msg>();
+  for (const f of due) if (!seen.has(f.person) && !one.has(f.person)) one.set(f.person, f);
+  return deliver(church, [...one.values()], f => admin.from('push_nag').upsert({ church_id: church, person_id: f.person, slot: f.slot }));
+}
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -30,6 +111,19 @@ Deno.serve(async req => {
   let m: any; try { m = await req.json(); } catch { return out(400, { error: 'Cerere greșită' }); }
   try {
     if (m.action === 'key') return out(200, { key: (await keys()).vapid_public });
+    if (m.action === 'cron') {
+      const { cron_secret } = await secrets(['cron_secret']);
+      if (!same(req.headers.get('x-reverb-cron') || '', cron_secret || '')) return out(401, { error: 'Nu' });
+      const { data: plans } = await admin.from('plans').select('church_id, doc');
+      let placed = 0, reminded = 0;
+      for (const p of plans || []) {
+        try { placed += await scan(p.church_id, p.doc || {}); reminded += await nag(p.church_id, p.doc || {}); }
+        catch (e) { console.error('cron', p.church_id, (e as Error).message); }      // one church never stops the others
+      }
+      // keep the reminder log small: what is older than 3 days is no longer needed
+      await admin.from('push_nag').delete().lt('at', new Date(Date.now() - 3 * 864e5).toISOString());
+      return out(200, { churches: plans?.length || 0, placed, reminded });
+    }
     if (m.action !== 'scan') return out(400, { error: 'Acțiune necunoscută' });
     const church = String(m.church_id || '');
     // who may ask: the functions themselves, or a member of that church
@@ -41,49 +135,7 @@ Deno.serve(async req => {
       if (!mem) return out(403, { error: 'Nu ești în această biserică' });
     }
     const { data: plan } = await admin.from('plans').select('doc').eq('church_id', church).maybeSingle();
-    // deno-lint-ignore no-explicit-any
-    const doc: any = plan?.doc || {}, now = new Date().toISOString(), until = new Date(Date.now() + 70 * 864e5).toISOString();
-    // deno-lint-ignore no-explicit-any
-    const posName: Record<string, string> = {}; for (const d of doc.departments || []) for (const p of d.positions || []) posName[p.id] = p.name;
-    const wanted: { person: string; service: string; place: string; title: string; body: string }[] = [];
-    for (const s of doc.services || []) {
-      if (!(s.date >= now && s.date <= until)) continue;
-      for (const [place, a] of Object.entries(s.assignments || {}) as [string, { volunteer: string; status: string }][]) {
-        if (!a?.volunteer || a.status === 'declined') continue;
-        wanted.push({ person: a.volunteer, service: s.id, place, title: 'Ai fost programat',
-          body: `${posName[place.split('#')[0]] || 'Slujești'} · ${ro(s.date)} · ${s.title}. Apasă ca să confirmi.` });
-      }
-    }
-    if (!wanted.length) return out(200, { sent: 0 });
-    const { data: done } = await admin.from('push_sent').select('person_id, service_id, place').eq('church_id', church);
-    const seen = new Set((done || []).map(d => `${d.person_id}|${d.service_id}|${d.place}`));
-    const fresh = wanted.filter(w => !seen.has(`${w.person}|${w.service}|${w.place}`));
-    if (!fresh.length) return out(200, { sent: 0 });
-    const persons = [...new Set(fresh.map(f => f.person))];
-    const { data: mems } = await admin.from('members').select('user_id, person_id').eq('church_id', church).in('person_id', persons);
-    const users = [...new Set((mems || []).map(x => x.user_id))];
-    const { data: subs } = users.length ? await admin.from('push_subs').select('endpoint, user_id, keys').in('user_id', users) : { data: [] };
-    const k = await keys();
-    webpush.setVapidDetails('mailto:contact@reverbw.com', k.vapid_public, k.vapid_private);
-    let sent = 0;
-    for (const f of fresh) {
-      const uids = (mems || []).filter(x => x.person_id === f.person).map(x => x.user_id);
-      const mine = (subs || []).filter(s => uids.includes(s.user_id));
-      if (!mine.length) continue;                      // no phone said yes yet: he is told when he turns notifications on
-      for (const s of mine) {
-        try {
-          await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, JSON.stringify({ title: f.title, body: f.body, url: './?tab=vProg', tag: f.service + f.place }), { TTL: 86400 });
-          sent++;
-        } catch (e) {
-          // deno-lint-ignore no-explicit-any
-          const code = (e as any)?.statusCode;
-          if (code === 404 || code === 410) await admin.from('push_subs').delete().eq('endpoint', s.endpoint);   // phone said no / gone
-          else console.error('push', code, (e as Error).message);
-        }
-      }
-      await admin.from('push_sent').upsert({ church_id: church, person_id: f.person, service_id: f.service, place: f.place });
-    }
-    return out(200, { sent });
+    return out(200, { sent: await scan(church, plan?.doc || {}) });
   } catch (e) {
     console.error('reverb-notify', (e as Error).message);
     return out(500, { error: 'N-a mers' });

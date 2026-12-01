@@ -1,8 +1,8 @@
 -- „Cine vede ce”: rulează în SQL Editor. Face oameni și date de probă, verifică regulile și ANULEAZĂ totul
 -- (se termină cu o eroare care conține rezultatul; nimic nu rămâne în baza de date).
--- Rezultatul corect (2026-11-24):
+-- Rezultatul corect (2026-12-01; din 24.11 telefoanele le văd doar coordonatorii, deci D_phones=0):
 --   A_songs=1 A_plans=1 A_phones=0 A_churches=8 A_write=nu | B_songs=2 B_edit_betleem=0 B_plans=0 |
---   C_songs=1 C_churches=1 C_join_betleem=nu | D_phones=1 | anon_songs=interzis
+--   C_songs=1 C_churches=1 C_join_betleem=nu | D_phones=0 | anon_songs=interzis
 -- A = membru Betleem, B = lider Rhema (rețea), C = coordonator al unei biserici din afară, D = lider Betleem.
 do $$
 declare
