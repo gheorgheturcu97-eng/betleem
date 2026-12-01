@@ -662,6 +662,26 @@ test('✦ the assistant merges a part of another song after a position, in the s
   assert.equal(st.program[1].arrangement.length, 1); assert.match(st.program[1].arrangement[0], /^Refren/);
 });
 
+test('📄 a songbook PDF in the assistant: the hub finds the songs itself (titles, keys), not a lyric line, and puts them in order', async () => {
+  const { planHub, songsInDoc } = await import('../src/server.js');
+  const L = { 'x-pin': '2222', 'content-type': 'application/json' };
+  const P = await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Crăciunul tinerilor', date: '2027-12-11T16:00:00.000Z' }) }).then(r => r.json());
+  const id = P.services.find(x => x.title === 'Crăciunul tinerilor').id, h = planHub(id);
+  h.run({ type: 'saveSong', song: { title: 'Lumina lumii PDF', key: 'C', body: 'Strofa 1:\nÎn noaptea sfântă a venit\nLumina lumii s-a născut în iesle\nCerul cântă bucuros' } });
+  h.run({ type: 'saveSong', song: { title: 'Cerul cântă bucuros', key: 'D', body: 'Strofa 1:\nAlt cântec cu alte cuvinte\nNimic comun aici' } });
+  h.run({ type: 'saveSong', song: { title: 'O, ce noapte PDF', key: 'G', body: 'Strofa 1:\nO ce noapte minunată\nStele strălucesc pe cer' } });
+  const pdf = 'Songbook For December 11, 2026\nLumina lumii PDF\nKey: E | Tempo 72\nCCLI Song # 1234\nÎn noaptea sfântă a venit\nLumina lumii s-a născut în iesle\nCerul cântă bucuros\n'
+    + 'Cântec nou necunoscut\nKey: A\nCCLI Song # 999\nversuri noi\nO, ce noapte PDF\nKey: G\nO ce noapte minunată\nStele strălucesc pe cer\n' + 'umplutură\n'.repeat(70);
+  const r = songsInDoc(pdf);
+  assert.deepEqual(r.found.map(f => f.title + ' ' + f.key), ['Lumina lumii PDF E', 'O, ce noapte PDF G'], 'a lyric line that is another title is not taken');
+  assert.deepEqual(r.missing, ['Cântec nou necunoscut']);
+  const res = await fetch('http://localhost:4599/api/ai/chat', { method: 'POST', headers: { 'x-pin': '1111', 'content-type': 'application/json' },
+    body: JSON.stringify({ serviceId: id, history: [{ role: 'user', content: 'acestea\n\n[Fișier: Songbook.pdf]\n' + pdf }] }) }).then(x => x.json());
+  assert.match(res.reply, /Am pus în program 2 cântări/); assert.match(res.reply, /Cântec nou necunoscut/);
+  const svc = (await fetch('http://localhost:4599/api/plan', { headers: L }).then(x => x.json())).services.find(x => x.id === id);
+  assert.deepEqual(svc.items.map(i => i.key), ['E', 'G']);
+});
+
 test('🎨 the church layer (colour, modules switched off) is kept apart and only leaders change it', async () => {
   assert.equal((await fetch('http://localhost:4599/api/brand', { method: 'POST', body: '{"off":["md"]}' })).status, 403);
   const b = await fetch('http://localhost:4599/api/brand', { method: 'POST', headers: { 'x-pin': '2222' }, body: JSON.stringify({ accent: '#2e86ff', off: ['md', 'lumini', 'nope'] }) }).then(r => r.json());

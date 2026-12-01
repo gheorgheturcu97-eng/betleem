@@ -1632,6 +1632,35 @@ function songStructure(it) {                         // sections, order and trac
     return { title: song.title, key: it.key || song.key || '', sections, order, stems: (song.stems || []).map(x => ({ ...x })) };
 }
 /** The assistant working on a planned service (Planificare) instead of the program on the screens. */
+/** 📄 The songs of a document (a songbook PDF, a Word list, a text), in order: the ones in the library, with the key written next
+ *  to them, and the titles that look like songs but are not in the library. A line counts as a title when the document is a
+ *  short list, or when Key/CCLI/© follows it, or when the lines after it are that song's words (so a lyric line is not taken for
+ *  another song's title). Done by the hub itself, so it works the same with a small local AI. */
+export function songsInDoc(text) {
+  const lines = String(text || '').split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const KEY = /\b(?:key|ton(?:ul|alitatea)?|tonalitate)\s*[:\-]?\s*([A-G](?:#|b)?m?)\b/i, MARK = /\b(key|tempo|bpm|ccli|time\s*sig|words and music|autor|ton(ul|alitatea)?)\b|©|\(c\)/i;
+  const clean = l => l.replace(/^\s*\d{1,2}\s*[.)\-]\s*/, '').replace(/\s*[\-–|]?\s*\(?\b(?:key|ton(?:ul)?)\s*[:\-]?\s*[A-G][#b]?m?\)?.*$/i, '').replace(/\s*\([A-G][#b]?m?\)\s*$/, '').trim();
+  const short = lines.length <= 60;
+  const byTitle = new Map(); for (const sg of db.songs) { const t = nrm(sg.title); if (t.length >= 3 && !byTitle.has(t)) byTitle.set(t, sg); }
+  const words = t => new Set(nrm(t).split(' ').filter(w => w.length > 2));
+  const found = [], missing = [], seen = new Set();
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i]; if (raw.length > 90) continue;
+    const c = clean(raw), q = nrm(c); if (q.length < 3 || /^(key|ccli|tempo|bpm|verse|chorus|bridge|strofa|refren|intro|outro|pagina|page)\b/.test(q)) continue;
+    const marked = MARK.test(raw.replace(c, '')) || MARK.test(lines[i + 1] || '')       // Key / CCLI right under the title, or under one authors line
+      || (MARK.test(lines[i + 2] || '') && /[\/&|]|\b(by|de)\b/i.test(lines[i + 1] || ''));
+    const sg = byTitle.get(q) || (marked || short ? aiHub.findSong(c, true) : null);
+    const key = (raw.match(KEY) || (marked ? lines.slice(i + 1, i + 3).join(' ').match(KEY) : null) || raw.match(/\(([A-G][#b]?m?)\)\s*$/) || [])[1] || '';
+    if (sg) {
+      if (seen.has(sg.id)) continue;
+      let ok = short || marked;
+      if (!ok) { const after = words(lines.slice(i + 1, i + 7).join(' ')), body = words(String(sg.body || '').replace(/\[[^\]]*\]/g, ' '));
+        ok = after.size >= 4 && [...after].filter(w => body.has(w)).length / after.size >= 0.5; }
+      if (ok) { seen.add(sg.id); found.push({ id: sg.id, title: sg.title, key: key || sg.key || '' }); }
+    } else if (marked && !KEY.test(raw) && c.length <= 60 && /[a-zăâîșțA-Z]/.test(c) && !MARK.test(c) && !missing.includes(c)) missing.push(c);
+  }
+  return { found, missing: missing.slice(0, 20) };
+}
 export function planHub(serviceId) {
   const svc = () => db.plan.services.find(x => x.id === serviceId);
   const commit = items => { const s = svc(); applyPlanOp(db.plan, { op: 'setItems', id: s.id, items }); planToLive(); save(); broadcast();
@@ -2519,6 +2548,21 @@ async function handle(req, res) {
         .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
         .map((m, k, all) => ({ role: m.role, content: m.content.slice(0, k === all.length - 1 ? 30000 : 4000) }));   // the last message may carry a whole file
       if (!clean.length || clean.at(-1).role !== 'user') return json(res, 400, { error: 'Scrie un mesaj' });
+      const last = clean.at(-1), docs = [...last.content.matchAll(/\n\n\[Fișier: ([^\]\n]+)\]\n([\s\S]*?)(?=\n\n\[Fișier: |$)/g)];
+      if (docs.length) {                                 // 📄 an attached document: the hub finds the songs itself, the AI gets only the short list
+        const asked = last.content.slice(0, last.content.indexOf('\n\n[Fișier: ')).trim();
+        const r = { found: [], missing: [] }; for (const d of docs) { const x = songsInDoc(d[2]); for (const f of x.found) if (!r.found.some(y => y.id === f.id)) r.found.push(f); r.missing.push(...x.missing); }
+        const wantsSongs = !asked || /pun|adaug|program|piese|cant[aă]ri|c[âa]nt[aă]ri|acestea|astea|lista|f[ăa] |din (pdf|fi[sș]ier|document)/i.test(nrm(asked) + ' ' + asked);
+        if (r.found.length && wantsSongs) {
+          const added = [], bad = [];
+          for (const f of r.found) { const err = hubFor.run({ type: 'addItem', kind: 'song', songId: f.id, key: f.key, minutes: 5 }); err ? bad.push(f.title) : added.push(f.title + (f.key ? ' (' + f.key + ')' : '')); }
+          const miss = [...r.missing, ...bad];
+          return json(res, 200, { reply: `Am pus în program ${added.length} ${added.length === 1 ? 'cântare' : 'cântări'} din ${docs.map(d => d[1]).join(', ')}, în ordine:\n` + added.map((t, k) => `${k + 1}. ${t}`).join('\n')
+            + (miss.length ? `\n\nNu le-am găsit în bibliotecă: ${miss.join(', ')}. Le poți adăuga din Bibliotecă → ＋, apoi le pun și pe ele.` : ''), actions: ['add_songs'] });
+        }
+        last.content = (asked || 'Fă programul după ce am atașat.') + docs.map(d => `\n\n[Fișier: ${d[1]}] Cântările găsite în el, în ordine: ${r.found.map(f => f.title + (f.key ? ' (' + f.key + ')' : '')).join('; ') || 'niciuna din bibliotecă'}.`).join('')
+          + (r.missing.length ? ` Titluri care par cântări, dar nu sunt în bibliotecă: ${r.missing.join('; ')}.` : '') + '\n' + docs.map(d => d[2].slice(0, 3000)).join('\n');
+      }
       try { return json(res, 200, await runAssistant(aiSettings, clean, hubFor, { images: pics })); }
       catch (e) { return json(res, 200, { error: e.message }); }
     }

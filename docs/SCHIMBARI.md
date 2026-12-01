@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-01 · 📄 Asistentul pune cântările dintr-un PDF / listă (2026.12.1.2)
+- **Înainte:** atașai la Asistent un songbook PDF și el doar întreba „Ce vrei să adaugi?” (AI-ul local nu încăpea tot PDF-ul).
+  **Acum:** Reverb caută singur cântările din fișier (titlu + ton, în ordine; nu confundă un vers cu titlul altei
+  cântări), le pune în program și spune care nu sunt în bibliotecă. AI-ul primește doar lista scurtă.
+
 ## 2026-11-30 · ✅ Duminica e gata?, 🛟 siguranță la căderi, 🔎 caută orice, 📖 Biblia pe mai multe capitole, 🎨 un aspect pe tot programul (2026.12.1.1)
 - Nou în Proiectez: butonul **✅ Gata?** verifică programul înainte de serviciu (cântări goale, fonturi lipsă, fișiere
   care lipsesc, ecrane neconectate) și spune ce e de reparat.

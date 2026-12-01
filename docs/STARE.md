@@ -286,3 +286,4 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - 🎨 op `copyLook` (undo) + butoanele „Pe toate cântările / Pe tot programul” în inspector.js. Test hub.
 - Urmează: teme din template-urile ProPresenter ale bisericii (aștept fișierele .pro în Documents/Betleem/import-propresenter).
 - 🔑 Cheia de rezervă: partea publică în `RESERVE_KEYS` (src/updater.js), publicată în 2026.12.1.1. Partea secretă: `cheie-rezerva.pem` făcută pe MacBook în Documents/Betleem/cheie-actualizari; de mutat pe stick + Mac mini.
+- 📄 `songsInDoc()` (server.js) + ramura pentru fișiere în `/api/ai/chat`: songbook PDF / listă → cântările în program fără AI. Test hub. Neverificat pe PDF-ul real din PCO.
