@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-01 · ⏰ Amintiri de pe server și 📚 biblioteca fiecărei biserici (Reverb online; nepublicat încă)
+## 2026-12-01 · ⏰ Amintiri de pe server și 📚 biblioteca fiecărei biserici (Reverb online)
 - **Înainte:** amintirea „Nu ai răspuns la programare” venea doar dacă omul avea pagina Reverb online deschisă.
   **Acum:** vine de pe server, și cu telefonul închis, dimineața, la prânz și seara, în ziua dinainte și în ziua
   serviciului, până răspunde. Cine e pus nou primește „Ai fost programat” și fără ca liderul să salveze din nou.
