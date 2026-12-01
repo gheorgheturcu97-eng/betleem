@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 💡 Lumini DMX: miezul motorului (F1, fără schimbări pe ecran)
+- **Înainte:** Reverb trimitea lumini doar prin MIDI (dimmer-ul Eurolite) sau valori Art-Net brute dintr-o ⚡ Comandă.
+  **Acum:** la fel pentru voluntari; nimic nu se mută și nimic nou nu apare încă. În spate există motorul DMX
+  (Art-Net, sACN, mod Simulat, profile generice, patch cu verificare, scene cu fade, Master și Blackout), testat,
+  dar încă nelegat de aplicație. Îl leg în faza F2, cu fereastra „⚙ Instalația de lumini”.
+
 ## 2026-12-01 · 📝 Asistentul face un program întreg dintr-un text (concert, eveniment) (2026.12.1.4)
 - **Înainte:** dacă lipeai în Asistent programul unui concert (acte, cântări cu bpm și tonuri, monologuri, predică),
   AI-ul local nu-l putea face: textul era prea lung, iar uneltele lui lucrau doar moment cu moment.

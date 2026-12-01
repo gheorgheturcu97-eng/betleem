@@ -214,6 +214,13 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   - pornesc de mână sau singure la un moment din program ori la o secțiune a cântării;
   - trimite doar calculatorul bifat „Lumini de pe acest calculator”.
   - Neverificat cu dimmer-ul Eurolite.
+  - **Motorul DMX (F1, 2026-12-02, încă nelegat de hub, nu se vede în aplicație)** în `src/lights/`:
+    `transport.js` (Art-Net ArtDMX, sACN E1.31 unicast/multicast, Simulat; revine singur după o cădere de rețea),
+    `fixtures.js` (profile generice: Dimmer, RGB, RGBW, RGBA, RGBWW, CMY, Moving head; validare),
+    `patch.js` (univers/adresă, suprapuneri, harta universurilor, prima adresă liberă),
+    `engine.js` (straturi automat < scenă < manual, Master, Blackout care păstrează pozițiile, fade in/out/delay,
+    16 bit, dimmer virtual pentru RGB, 40 cadre/s doar în fade, altfel 1/s). Teste: `test/lights-core.test.js`.
+    Neverificat pe aparatură reală.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică

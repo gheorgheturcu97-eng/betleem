@@ -67,6 +67,111 @@ Decizii:
 
 > Prompt: „Pasul 2 din docs/PLAN.md. Dimmer-ul e Eurolite <model>, primește MIDI <ce scrie în manual>.”
 
+### Pasul 2+. Lumini DMX native (aprobat de proprietar pe 2026-12-01)
+Ținta: tabul 💡 Lumini crește într-un motor de lumini DMX al lui Reverb (Art-Net și sACN, mai târziu USB-DMX), care
+merge local, fără internet și fără AI la rulare. Nu e o aplicație nouă și nici a patra zonă: același tab, aceleași
+legături pe momente și secțiuni, aceleași ⚡ Comenzi.
+
+#### Auditul: ce există azi
+| Ce | Unde | Ce înseamnă pentru motor |
+|---|---|---|
+| Scene MIDI (CC cu fade, notă, program), „🎓 Învață” | `public/lights.js`, `control.html` ~3755–3865, `server.js` `saveLightScene`/`lightScene`/`linkLight` | Le păstrăm neatinse și merg mai departe. Devin o ieșire „MIDI” lângă DMX. |
+| Trimite doar calculatorul bifat „Lumini de pe acest calculator” | `control.html` `ltFollow` (Web MIDI în pagină) | DMX-ul se trimite din **hub** (Node), nu din pagină. Merge cu pagina închisă și nu mai depinde de bifă. |
+| Scena pe moment (`it.light`) și pe secțiune (`song.lights[eticheta]`) | `server.js` `linkLight`, `snapshot().setlist[].lights` | Le refolosim pentru scenele DMX: aceeași cheie, deci nu e nevoie de migrare. |
+| Art-Net într-o comandă ⚡ („1=255, 10-12=0”, „Testează”) | `src/macros.js` `artDmx`, `dmxValues`, `sendOut` | Rămâne, pentru valori brute. Adăugăm acțiunea „💡 Scenă DMX” / „Blackout”. Pachetul ArtDMX trece în modulul nou și e testat. |
+| ⚡ Comenzi cu notă MIDI / tastă / oră; comandă pe moment și pe slide | `macros.js` `cleanMacro`, `liveTriggers`; `control.html` `midiOn` | **Ableton → lumini**: Ableton trimite note MIDI (bus IAC) → ⚡ Comandă → scenă. Nu e nevoie de cod MIDI nou în Node. |
+| Indicații 🎬 pe echipe (inclusiv Lumini) și acte | `src/plan.js` `cleanItems` (`cues`, `act`), `public/regie.js` | O indicație „Lumini” poate avea și o scenă: „la 2 min: Scena Act II”. Opțional. |
+| Secțiunile cântării, numele standard (Verse, Pre-Chorus, Chorus…) | `packages/core/src/song.ts` `parseSong`, `arrange`, `standardLabel` | O scenă pe „Chorus” prinde orice refren repetat (regula se pune o dată). |
+| Asistentul (TOOLS + `runTool`, Claude / Ollama) | `src/ai.js` | Unelte noi pentru lumini, care trec prin aceeași validare ca butoanele. |
+| Hub-ul rulează în procesul Electron | `apps/desktop/main.cjs` (import `server.js`) | Bucla DMX (UDP) rulează în hub. Nu are nevoie de permisiuni Electron. USB-DMX vine mai târziu. |
+| Starea live se salvează (`live-now.json`) | `server.js` `liveSave`/`liveRestore` | Scena activă și blackout-ul se salvează la fel, deci după o repornire luminile revin unde erau. |
+
+Decizii vechi care rămân: fără aplicații de lumini cumpărate, fără o zonă nouă, MIDI-ul Eurolite continuă să meargă.
+Se schimbă decizia „DMX mai târziu, prin USB-DMX”: **DMX acum, prin rețea** (Art-Net/sACN); USB-DMX vine după.
+
+#### Arhitectura (fișiere noi, separate de cele pe care lucrează alte sesiuni)
+```
+apps/local-hub/src/lights/
+  transport.js   interfață comună: open/send(universe, 512 octeți)/close/status; Art-Net (ArtDMX + ArtPoll),
+                 sACN E1.31 (unicast + multicast 239.255.x.y), „Simulat” (nimic pe rețea, doar starea), USB-DMX (faza 9)
+  fixtures.js    profile: producător, model, moduri, canale (tip, octet fin, intervale cu funcții); profile generice
+                 (Dimmer, RGB, RGBW, RGBA, RGBWW, CMY, Moving head simplu); import QLC+ .qxf și OFL .json; validare
+  patch.js       fixture + mod + univers + adresă; suprapuneri, depășire 512, limite pe canal (ex. dimmer max 80%)
+  groups.js      grupuri (un fixture poate fi în mai multe), ordine pentru efecte
+  scenes.js      scenă = valori pe fixture/grup (dimmer, culoare, poziție, gobo…), fade in/out, delay; presete;
+                 efecte (chase, puls, curcubeu) cu viteză, direcție, fază; serializare
+  engine.js      mixerul: straturi automat < scenă < override manual < blackout (stratul de sus câștigă pe fiecare
+                 canal: o scenă apăsată arată exact ce are ea; ce nu atinge rămâne din automat);
+                 fade-uri; o buclă 40 Hz doar cât e mișcare, altfel retrimite 1/s (keep-alive); stare sigură
+  index.js       legătura cu hub-ul: comenzi WS (validate), stare în snapshot(), salvare în lights.json
+apps/local-hub/test/lights-*.test.js
+```
+- **Unde stau datele:** `Documents/Betleem/lights.json` (fixture-uri, patch, grupuri, scene, presete, setări de ieșire).
+  Nu intră în library.json, ca să nu crească fișierul cântărilor și să nu urce în sincronizarea online. Legăturile
+  rămân pe moment (`it.light`) și pe cântare (`song.lights`), ca acum.
+- **Modurile, clar separate:** ✎ Editare (nimic pe ieșire), 👁 Previzualizare (doar pe harta din ecran și în
+  Simulat), 🔴 Live (ieșirea reală), 🤖 Automat (urmează programul și secțiunile; un buton îl oprește).
+- **Prioritate:** Blackout > Override manual > scena apăsată > automat. Un fader manual rămâne până la „Eliberează”.
+- **Siguranță:** Blackout mereu vizibil (și tastă / notă MIDI); „Stop efecte”, „Stop automat”; nicio valoare nu iese
+  dacă patch-ul nu trece validarea; o eroare de rețea nu oprește hub-ul (se scrie în erori.log, iar starea arată
+  „ieșire căzută”); după o repornire reia ultima scenă (sau rămâne stins, cum alege liderul).
+- **AI:** unelte structurate (listează fixture/grupuri/scene, creează/editează/duplică/șterge scene, presete, efecte,
+  atribuie pe secțiuni/momente, previzualizează, validează). Lucrează doar cu fixture-urile și canalele din patch
+  (dacă nu există, refuză), creează în Editare / Previzualizare, iar pe Live trimite doar omul sau o legătură aprobată.
+- **Interfața:** în tabul 💡 Lumini, stilul Reverb (glass, butoane mari): rândul de scene, Blackout roșu fix, faderul
+  „Master”, starea ieșirii (● Art-Net 2.0.0.10 · 40 pachete/s), scena activă, „Manual peste automat”. Patch-ul,
+  biblioteca și harta universurilor sunt într-o fereastră „⚙ Instalația de lumini” (pentru lider).
+
+#### Dependențe
+- Fără pachete npm noi. Art-Net și sACN sunt UDP simplu (`node:dgram`); importul .qxf e XML mic, citit ca în ableton.js.
+- USB-DMX (faza 9): Enttec DMX USB Pro și clonele (Eurolite USB-DMX512 PRO) se scriu ca port serial
+  `/dev/cu.usbserial-*`; Open DMX (fără „Pro”) cere temporizare de break și nu promitem că merge. Alternativa e Web Serial din
+  Electron, cu permisiune în `main.cjs`.
+- Ce trebuie de la tine: lista aparatelor (model, câte, ce mod DMX), ce primește DMX la biserică (un nod Art-Net /
+  sACN, o consolă, un dimmer Eurolite cu DMX?) și cum vin comenzile din Ableton (note MIDI pe un track? pe ce canal?).
+
+#### Riscuri
+1. **Timpul:** concertul e pe 20 decembrie (19 zile). Tot ce e în specificație nu încape sigur până atunci. Propun ca
+   fazele 1–6 să fie gata pentru concert, iar restul după.
+2. **Hardware-ul necunoscut:** fără un nod sau o interfață pe rețea, DMX-ul nu ajunge nicăieri. Mod Simulat de la
+   început; prima probă reală cât mai devreme (faza 2).
+3. **Rețeaua:** Art-Net pe broadcast poate încărca Wi-Fi-ul. Folosim unicast spre nod, iar broadcastul doar dacă îl
+   alegi tu. sACN multicast cere switch cu IGMP; dacă nu merge, trecem pe unicast.
+4. **Resursele Mac-ului (sunet + stream):** bucla rulează doar cât e mișcare. Măsor CPU-ul la 4 universuri.
+5. **Duminica:** totul vine oprit („Lumini DMX: oprit”). Scenele MIDI de azi nu se ating.
+6. **Lucrul în paralel:** `server.js`, `control.html` și `ai.js` sunt atinse și de sesiunea „Asistent vocal”. Codul meu
+   stă în `src/lights/` și `public/lights-dmx.js`; în fișierele comune pun doar câteva legături mici, după ce mă
+   coordonez cu ea.
+7. **Importul de profile:** QLC+ și OFL au multe variante. Importăm ce înțelegem și arătăm clar ce nu am înțeles. Nu ghicim.
+
+#### Fazele (mici, fiecare cu `npm test` verde, captură pe hub de test, SCHIMBARI, publicare, commit)
+- [x] **F1 Miezul, fără interfață** (2026-12-02, `src/lights/`, `test/lights-core.test.js`, 13 teste; nelegat încă de hub). `transport.js` (Art-Net, sACN, Simulat), `fixtures.js` cu profile generice,
+  `patch.js` cu validare, `engine.js` (straturi, blackout, fade). Teste: pachet ArtDMX și sACN octet cu octet,
+  mapare canale (16-bit, RGBW), suprapuneri / adrese, HTP/LTP, fade, blackout, transport căzut și revenit.
+- [ ] **F2 Ieșirea și patch-ul în aplicație.** `lights.json`, comenzi WS (doar operator/lider), „⚙ Instalația de lumini”:
+  ieșiri (Art-Net IP / sACN / Simulat), adaugă fixture din bibliotecă, univers + adresă, harta universurilor,
+  „Identifică” (flash), test de canal, limite. **Prima probă pe aparatura reală.**
+- [ ] **F3 Scene, grupuri, panoul live.** Editor de scenă (grup/fixture → dimmer, culoare, fade in/out, delay),
+  presete de culoare, panou live (scene mari, Blackout, Master, override, starea ieșirii). Scenele MIDI apar alături.
+- [ ] **F4 Automat pe program și pe secțiuni.** Aceleași legături ca azi (moment, secțiune; secțiunile repetate
+  refolosesc scena), tranziția per legătură, „Stop automat”, „Manual peste automat”; restaurare după repornire.
+- [ ] **F5 ⚡ Comenzi și Ableton.** Acțiunile „💡 Scenă DMX”, „Blackout”, „Stop efecte”; Ableton → notă MIDI →
+  comandă → scenă (cu „Învață”); indicația 🎬 Lumini cu scenă. Probă cu set-ul de concert.
+- [ ] **F6 Efecte de bază.** Chase, puls, curcubeu pe grup: viteză, direcție, fază; „Stop efecte”. **Ținta pentru 20 dec: F1–F6.**
+- [ ] **F7 Biblioteca de profile.** Import QLC+ .qxf și OFL .json, editor de profil (canale, intervale, roată de
+  culori, gobo, shutter/strobe), validare înainte de Live; pan/tilt cu presete de poziție.
+- [ ] **F8 Unelte AI.** Uneltele de mai sus în `ai.js`, cu teste că AI-ul nu poate folosi canale/fixture-uri
+  inexistente și nu poate trimite pe Live nevalidat.
+- [ ] **F9 USB-DMX.** Enttec USB Pro și compatibile, prin aceeași interfață de transport; listă clară cu ce e verificat.
+- [ ] **F10 Documentație.** `docs/LUMINI.md`: hardware, Art-Net, sACN, patch, fluxul AI, limitări; STARE la zi.
+
+#### Întrebări pentru tine (înainte de F2)
+1. Ce aparate de lumini sunt (model, câte, câte canale / ce mod) și ce primește DMX (nod Art-Net/sACN, consolă, USB)?
+2. Din Ableton: luminile vin ca note MIDI (ce track, ce canal), sau Ableton trimite el însuși DMX și Reverb doar urmează?
+3. Ești de acord cu ordinea: F1–F6 până pe 20 decembrie, F7–F10 după concert?
+
+> Prompt: „Pasul 2+ din docs/PLAN.md, faza F<n>. Aparatele sunt <listă>, nodul DMX e <model/IP>.”
+
 ## Pasul 3. Temelia: securitate și server (OBLIGATORIU înainte de orice acces din afară)
 Decizii:
 - **Nimic deschis în router.** Calculatoarele și NAS-urile bisericilor (Betleem, Peștera…) se leagă printr-o rețea
