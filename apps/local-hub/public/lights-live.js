@@ -29,6 +29,7 @@ const CSS = `
 #dmxSceneModal .ds-row{display:grid;grid-template-columns:minmax(140px,1.1fr) 150px 1.6fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--stroke)}
 #dmxSceneModal label{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:6px;white-space:nowrap} #dmxSceneModal .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0}
 #dmxSceneModal label input[type=number]{width:64px!important;display:inline-block} #dmxSceneModal label input[type=range]{width:80px!important;display:inline-block}
+#dmxSceneModal .ds-fx{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-left:2px} #dmxSceneModal .ds-fx select{width:auto}
 #dmxSceneModal .ds-cols{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 #dmxSceneModal .ds-cols button{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;background:var(--c)!important}
 #dmxSceneModal .ds-cols button.on{box-shadow:0 0 0 2px var(--fg)}
@@ -80,11 +81,12 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
     live.innerHTML = `<div class="dl-top"><b>💡 Lumini DMX</b>${out}<span class="dl-now">· Acum: <b>${act ? esc(act.name) + '</b> (de mână)' : auto ? esc(auto.name) + '</b> (automat)' : '—</b>'}</span><span class="grow"></span>
         <button class="btn ${d.autoOn ? '' : 'off'}" data-a="autoOn" title="${d.autoOn ? 'Luminile se schimbă singure la momentele și secțiunile legate. Apasă ca să oprești automatul.' : 'Automatul e oprit: luminile se schimbă doar de mână. Apasă ca să-l pornești.'}">🤖 Automat: ${d.autoOn ? 'pornit' : 'OPRIT'}</button>
         ${act ? '<button class="btn" data-a="auto" title="Scena apăsată de mână se oprește; rămâne ce a cerut programul">⟲ Înapoi la automat</button>' : ''}
+        ${d.effects || d.fxStop ? `<button class="btn ${d.fxStop ? 'off' : ''}" data-a="fx" title="${d.fxStop ? 'Efectele scenei sunt oprite. Apasă ca să pornească iar.' : 'Oprește efectele (chase, puls, curcubeu); luminile rămân aprinse.'}">${d.fxStop ? '▶ Pornește efectele' : '⏹ Stop efecte'}</button>` : ''}
         ${man ? `<button class="btn" data-a="release" title="Faderele mutate de mână revin la scenă / automat">Eliberează manual (${man})</button>` : ''}
         <label class="hint" title="Master: cât de tare sunt toate luminile">Master <input type="range" min="0" max="100" value="${Math.round(d.master * 100)}" data-a="master" style="width:100px"></label>
         <button class="dmx-bo2 ${d.blackout ? 'on' : ''}" data-a="blackout">${d.blackout ? '■ BLACKOUT' : 'BLACKOUT'}</button></div>
       <div class="dl-scenes">${d.scenes.map(s => { const n = links(s.id);
-        return `<button data-s="${s.id}" class="${s.id === d.active ? 'on' : ''} ${!act && s.id === d.autoScene ? 'auto' : ''}" style="--lc:${s.color}" title="Clic = pornește de mână (trecere ${s.fadeIn} s) · clic dreapta = editează sau leagă de program">${esc(s.name)}<span class="dl-dots">${dots(s)}</span>${n ? `<small class="dl-link">🔗 ${n}</small>` : ''}</button>`; }).join('')}
+        return `<button data-s="${s.id}" class="${s.id === d.active ? 'on' : ''} ${!act && s.id === d.autoScene ? 'auto' : ''}" style="--lc:${s.color}" title="Clic = pornește de mână (trecere ${s.fadeIn} s) · clic dreapta = editează sau leagă de program">${esc(s.name)}${s.items.some(it => it.fx) ? ' 〰' : ''}<span class="dl-dots">${dots(s)}</span>${n ? `<small class="dl-link">🔗 ${n}</small>` : ''}</button>`; }).join('')}
         ${op() ? '<button data-a="new" style="--lc:#8e8e93;min-width:96px">＋ Scenă DMX</button>' : ''}</div>
       ${d.groups.length ? `<div class="dl-groups">${d.groups.map(g => { const v = d.manual?.[g.id];
         return `<span class="dl-g ${v != null ? 'man' : ''}" title="Fader de mână peste automat și peste scenă, până apeși ✕">${esc(g.name)}<input type="range" min="0" max="100" value="${Math.round((v ?? 0) * 100)}" data-g="${g.id}">
@@ -120,6 +122,7 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
       case 'blackout': return send({ type: 'dmxBlackout', on: !d.blackout });
       case 'auto': return send({ type: 'dmxGo', id: '' });
       case 'autoOn': return send({ type: 'dmxAuto', on: !d.autoOn });
+      case 'fx': return send({ type: 'dmxFxStop', on: !d.fxStop });
       case 'release': return send({ type: 'dmxRelease' });
       case 'new': return open(null);
     }
@@ -173,7 +176,11 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
         <span class="ds-cols"><button class="${!it.color ? 'on' : ''}" data-k="nocolor" title="Fără culoare (rămâne cum e)" style="--c:repeating-linear-gradient(45deg,#666 0 3px,#333 3px 6px)"></button>
           ${d.presets.map(c => `<button class="${it.color === c.color ? 'on' : ''}" data-k="preset" data-c="${c.color}" title="${esc(c.name)}" style="--c:${c.color}"></button>`).join('')}
           <input type="color" data-k="color" value="${it.color || '#ffffff'}" title="Altă culoare"></span>
-        <button class="icon ghost" data-k="del" title="Scoate rândul">✕</button></div>`).join('')}</div>
+        <button class="icon ghost" data-k="del" title="Scoate rândul">✕</button>
+        <div class="ds-fx"><select data-k="fx" title="Un efect care mișcă luminile în timp">${[['', 'fără efect'], ['chase', '〰 Chase (pe rând)'], ['pulse', '〰 Puls (respiră)'], ['rainbow', '🌈 Curcubeu']].map(([v, t]) => `<option value="${v}" ${(it.fx?.type || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+          ${it.fx ? `<label class="hint" title="Câte secunde ține o tură">o tură <input type="number" data-k="period" min="0.1" max="60" step="0.1" value="${it.fx.period}"> s</label>
+          <button class="ghost" data-k="dir" title="Direcția">${it.fx.dir === -1 ? '← invers' : '→ înainte'}</button>
+          <select data-k="spread" title="Val = una după alta; împreună = toate deodată"><option value="1" ${it.fx.spread ? 'selected' : ''}>val</option><option value="0" ${!it.fx.spread ? 'selected' : ''}>toate împreună</option></select>` : ''}</div></div>`).join('')}</div>
       ${d.fixtures.length ? '<div class="row"><button class="ghost" data-e="add">＋ rând (grup sau aparat)</button><span class="hint">Rândurile de jos câștigă: „Toate 40%”, apoi „Față 100%”.</span></div>' : ''}
       <div class="ds-prev" title="Previzualizare: cum arată scena (nimic nu pleacă spre lumini)">${prevHtml(d, s)}</div>
       <div class="row">${s.id ? '<button class="ghost" data-e="dup">⧉ Duplică</button><button class="ghost" data-e="delete">🗑 Șterge</button>' : ''}<span class="grow"></span>
@@ -192,6 +199,9 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
     const it = edit.items[+row.dataset.i];
     if (t.dataset.k === 'intensity') { it.intensity = t.value / 100; t.nextElementSibling.textContent = t.value + '%'; }
     if (t.dataset.k === 'color') it.color = t.value;
+    if (t.dataset.k === 'fx') { if (t.value) it.fx = { type: t.value, period: it.fx?.period || 2, dir: it.fx?.dir || 1, spread: t.value === 'pulse' ? 0 : 1 }; else delete it.fx; }
+    if (t.dataset.k === 'period' && it.fx) { it.fx.period = Math.max(0.1, +t.value || 2); readHead(); return; }
+    if (t.dataset.k === 'spread' && it.fx) it.fx.spread = +t.value;
     if (t.dataset.k === 'target') { delete it.group; delete it.fixture; const [k, id] = t.value.split(':'); it[k === 'g' ? 'group' : 'fixture'] = id; }
     readHead(); if (t.type !== 'range') edRender(); else ed.querySelector('.ds-prev').innerHTML = prevHtml(D(), edit);   // while dragging: only the preview
   });
@@ -203,6 +213,7 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
     if (b.dataset.k === 'preset') { it.color = b.dataset.c; return edRender(); }
     if (b.dataset.k === 'nocolor') { it.color = ''; return edRender(); }
     if (b.dataset.k === 'del') { edit.items.splice(+row.dataset.i, 1); return edRender(); }
+    if (b.dataset.k === 'dir' && it.fx) { it.fx.dir = it.fx.dir === -1 ? 1 : -1; return edRender(); }
     const d = D();
     switch (b.dataset.e) {
       case 'close': return close();

@@ -34,6 +34,9 @@ export function cleanScene(s = {}) {
       if (!o) return null;
       o.intensity = num01(it.intensity, 1);
       o.color = hexOk(it.color) ? it.color.toLowerCase() : '';
+      // 〰 an effect on these lights: chase / pulse / rainbow, seconds per round, direction, „val” (1) or „împreună” (0)
+      if (['chase', 'pulse', 'rainbow'].includes(it.fx?.type)) o.fx = { type: it.fx.type, period: Math.min(60, Math.max(0.1, Math.round((Number(it.fx.period) || 2) * 10) / 10)),
+        dir: it.fx.dir === -1 ? -1 : 1, spread: it.fx.spread === 0 ? 0 : 1 };
       return o;
     }).filter(Boolean),
   };
@@ -73,6 +76,9 @@ export function sceneValues(scene, groups, attrsOf) {
   }
   return out;
 }
+
+/** 〰 the effects of a scene, for the engine: [{ fixtures, type, period, dir, spread }] */
+export const sceneEffects = (scene, groups) => (scene?.items || []).filter(it => it.fx).map(it => ({ ...it.fx, fixtures: itemFixtures(it, groups) }));
 
 /** What a scene looks like, per light (for the buttons and the editor): { fixtureId: { color, intensity } }. */
 export function scenePreview(scene, groups) {

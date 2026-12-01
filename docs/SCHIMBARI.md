@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 〰 Lumini DMX: efecte (F6) (2026.12.2.8)
+- **Înainte:** o scenă DMX era o lumină fixă (culoare și intensitate).
+  **Acum:** în editorul de scenă, fiecare rând poate avea un efect: **Chase** (luminile vin pe rând), **Puls** (respiră)
+  sau **🌈 Curcubeu**, cu durata unei ture în secunde, direcția (→ / ←) și „val” sau „toate împreună”. Pe panou apare
+  **⏹ Stop efecte**: oprește mișcarea, iar luminile rămân aprinse. Scena apăsată din nou pornește iar efectele.
+
 ## 2026-12-02 · 🔗 Cântările scrise doar ca titlu își găsesc versurile (2026.12.2.7)
 - **Înainte:** un program făcut dintr-un text de concert punea cântările care nu se potriveau exact cu biblioteca ca
   „altceva”, doar cu titlul, iar Asistentul spunea „Nu am găsit nimic în bibliotecă”.

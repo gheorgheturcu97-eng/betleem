@@ -8,6 +8,12 @@
 // stop after a few seconds without data). Nothing goes out for a patch that does not pass validatePatch.
 import { channelLayout, findMode, findProfile, virtualDimmer, CONTINUOUS, COLOR_ATTRS } from './fixtures.js';
 import { validatePatch } from './patch.js';
+import { colorToAttrs } from './scenes.js';
+
+export const FX = ['chase', 'pulse', 'rainbow'];
+/** 0–1 hue → '#rrggbb' (full saturation) */
+const hueHex = h => { const f = n => { const k = (n + h * 6) % 6; return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return '#' + [f(5), f(3), f(1)].map(x => x.toString(16).padStart(2, '0')).join(''); };
 
 export const LAYERS = ['auto', 'scene', 'manual'];
 const clamp01 = v => { const x = Number(v); return Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0; };
@@ -31,6 +37,7 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
   const layers = { auto: {}, scene: {}, manual: {} };
   let master = 1, blackout = false, trans = null, timer = null, running = false, outs = outputs, lastFrame = new Map();
   const raw = new Map();             // „Test de canal”: universe:channel → 0–255, over everything except Blackout
+  let effects = [], fxStart = 0;     // 〰 [{ fixtures: [ids in order], type, period (s), dir (1/-1), spread (0–1) }]
 
   function setPatch(fixtures, profiles) {
     const v = validatePatch(fixtures, profiles);
@@ -96,6 +103,15 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
   function release(id) { if (id) delete layers.manual[id]; else layers.manual = {}; kick(); }
   function setMaster(v) { master = clamp01(v); kick(); }
   function setBlackout(on) { blackout = !!on; kick(); }
+  /** 〰 the effects now ([] = none). Each: { fixtures, type, period, dir, spread }; unknown types and lights are dropped. */
+  function setEffects(list = []) {
+    const was = effects.length;
+    effects = (list || []).filter(x => FX.includes(x?.type)).map(x => ({ type: x.type, fixtures: (x.fixtures || []).filter(id => rigs.has(id)),
+      period: Math.min(60, Math.max(0.1, Number(x.period) || 1)), dir: x.dir === -1 ? -1 : 1, spread: Math.min(1, Math.max(0, Number(x.spread ?? 1))) }))
+      .filter(x => x.fixtures.length);
+    if (!was && effects.length) fxStart = now();
+    kick();
+  }
   /** „Test de canal”: one raw DMX value (null = let it go). Universe 1…, channel 1–512, value 0–255. */
   function setRaw(u, c, v) {
     u = Math.round(Number(u)); c = Math.round(Number(c));
@@ -106,8 +122,22 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
   function clearRaw() { raw.clear(); kick(); }
 
   /** The bytes: Map(universe → Uint8Array(512)). */
+  /** 〰 effects move the values in time: chase (one after another), pulse (breathing), rainbow (colours go round) */
+  function applyEffects(cur, t) {
+    for (const fx of effects) {
+      const ids = fx.fixtures.filter(id => cur[id]), n = ids.length; if (!n) continue;
+      const pos = ((t - fxStart) / 1000) / fx.period;
+      ids.forEach((id, i) => {
+        const ph = (((pos * fx.dir - (fx.spread * i) / n) % 1) + 1) % 1, a = cur[id] = { ...cur[id] };
+        if (fx.type === 'pulse') a.intensity = (a.intensity ?? 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * ph));
+        else if (fx.type === 'chase') a.intensity = (a.intensity ?? 0) * Math.max(0, 1 - ph * Math.max(2, n));
+        else if (fx.type === 'rainbow') Object.assign(a, colorToAttrs(hueHex(ph), rigs.get(id).attrs));
+      });
+    }
+    return cur;
+  }
   function frame(t = now()) {
-    const cur = current(t), out = new Map();
+    const cur = applyEffects(current(t), t), out = new Map();
     for (const id of order) {
       const r = rigs.get(id), a = cur[id], u = r.f.universe;
       const buf = out.get(u) || out.set(u, new Uint8Array(512)).get(u);
@@ -132,12 +162,12 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
     const f = frame(); lastFrame = f;
     for (const o of outs) for (const [u, buf] of f) o.send(u, buf);
     try { onFrame?.(f); } catch {}
-    if (running) timer = timers.setTimeout(tick, trans ? Math.round(1000 / fps) : keepAliveMs), timer?.unref?.();
+    if (running) timer = timers.setTimeout(tick, trans || effects.length ? Math.round(1000 / fps) : keepAliveMs), timer?.unref?.();
   }
   function kick() { if (!running) return; if (timer) timers.clearTimeout(timer); tick(); }
 
   return {
-    setPatch, setLayer, setLayers, setManual, release, setMaster, setBlackout, setRaw, clearRaw, current, frame,
+    setPatch, setLayer, setLayers, setManual, setEffects, release, setMaster, setBlackout, setRaw, clearRaw, current, frame,
     setOutputs(list) { outs = list; kick(); },
     /** the attrs a patched light has (a Set), or null when it is not in the patch */
     attrsOf: id => rigs.get(id)?.attrs || null,
@@ -148,7 +178,7 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
       running = false; if (timer) timers.clearTimeout(timer); timer = null;
     },
     state: () => ({
-      running, blackout, master, fading: !!trans && now() < trans.end, fixtures: order.length, raw: raw.size,
+      running, blackout, master, fading: !!trans && now() < trans.end, fixtures: order.length, raw: raw.size, effects: effects.length,
       layers: Object.fromEntries(LAYERS.map(k => [k, Object.keys(layers[k]).length])),
       outputs: outs.map(o => ({ id: o.id, ...o.status() })),
     }),

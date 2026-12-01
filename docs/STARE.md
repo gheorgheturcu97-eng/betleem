@@ -244,6 +244,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     `server.js` trimite scenele DMX la motor). Fiecare scenă DMX poate avea o notă MIDI / CC („🎹” în editor, învățată prin
     intrarea MIDI din control.html): Ableton → track MIDI → IAC Driver → Reverb → scena. Teste: `test/lights-macros.test.js`.
     Comanda verificată în Simulat; nota din Ableton neverificată.
+  - **〰 Efecte (F6, 2026-12-02)**: pe un rând de scenă, Chase (pe rând), Puls (respiră), Curcubeu; o tură în secunde,
+    direcția, „val” sau „toate împreună” (`engine.setEffects`, `sceneEffects` în `scenes.js`). Merg peste scena văzută
+    (de mână sau automată); „⏹ Stop efecte” le oprește, iar luminile rămân aprinse. Bucla trimite 40 de cadre pe secundă doar
+    cât merg efectele. Teste: `test/lights-fx.test.js`. Verificat în Simulat.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică
