@@ -151,7 +151,7 @@ apps/local-hub/test/lights-*.test.js
 - [x] **F2 Ieșirea și patch-ul în aplicație** (2026-12-02, verificat în Simulat; neverificat pe aparatura reală). `lights.json`, comenzi WS (doar operator/lider), „⚙ Instalația de lumini”:
   ieșiri (Art-Net IP / sACN / Simulat), adaugă fixture din bibliotecă, univers + adresă, harta universurilor,
   „Identifică” (flash), test de canal, limite. **Prima probă pe aparatura reală.**
-- [ ] **F3 Scene, grupuri, panoul live.** Editor de scenă (grup/fixture → dimmer, culoare, fade in/out, delay),
+- [x] **F3 Scene, grupuri, panoul live** (2026-12-02, verificat în Simulat; neverificat pe aparatura reală). Editor de scenă (grup/fixture → dimmer, culoare, fade in/out, delay),
   presete de culoare, panou live (scene mari, Blackout, Master, override, starea ieșirii). Scenele MIDI apar alături.
 - [ ] **F4 Automat pe program și pe secțiuni.** Aceleași legături ca azi (moment, secțiune; secțiunile repetate
   refolosesc scena), tranziția per legătură, „Stop automat”, „Manual peste automat”; restaurare după repornire.

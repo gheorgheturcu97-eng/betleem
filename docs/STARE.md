@@ -226,6 +226,13 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     ieșiri Art-Net / sACN / Simulat cu starea lor, aparate din profilele generice (adresa se pune singură, limită %),
     greșelile de patch cu roșu, harta universurilor cu valorile de acum (5/s, doar cât e fereastra deschisă),
     Identifică (clipește), test de canal, Master, Blackout. Verificat în Simulat; neverificat cu un nod real.
+  - **Scene DMX, grupuri, panoul live (F3, 2026-12-02)**: grupuri în ⚙ Instalația DMX (un aparat în mai multe grupuri);
+    panoul „💡 Lumini DMX” sus în tabul Lumini (`public/lights-live.js`; apare doar după ce liderul are aparate DMX):
+    butoane mari de scenă cu bulinele culorilor, „Acum: …”, ⟲ Automat, Master, Blackout (și lângă taburi), fader de mână
+    pe fiecare grup peste scenă și automat (✕ / „Eliberează manual”). Editorul de scenă: rânduri grup/aparat cu dimmer și
+    culoare (12 presete + oricare), aprindere / stingere / întârziere, previzualizare, Duplică, Șterge (cu Anulează).
+    Culoarea se face pe canalele aparatului (`src/lights/scenes.js`: RGB, RGBW, RGBWW, RGBA, CMY). Scena activă revine
+    după repornire; faderele de mână nu. Teste: `test/lights-scenes.test.js`. Verificat în Simulat.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică

@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 💡 Lumini DMX: scene, grupuri și panoul live (F3) (2026.12.2.4)
+- **Înainte:** cu Lumini DMX puteai doar pune aparatele și le încerca unul câte unul (Identifică, test de canal).
+  **Acum:** în ⚙ Instalația DMX faci **grupuri** (Față, Spate, Toate…). Sus în tabul 💡 Lumini apare panoul
+  **Lumini DMX**, cu butoane mari de scenă (Închinare, Predică…), „Acum: …”, **⟲ Automat**, **Master** și **Blackout**.
+  Blackout stă și lângă taburile Fundaluri | Lumini, ca să fie la vedere de oriunde. Fiecare grup are un fader de mână
+  care trece peste scenă până apeși ✕. „＋ Scenă DMX” deschide editorul: pentru fiecare grup sau aparat alegi cât de tare
+  și ce culoare, cât durează aprinderea și stingerea, și vezi cum arată înainte să trimiți. Clic dreapta pe o scenă = editează.
+  Panoul apare doar după ce liderul pune aparate DMX. Scenele MIDI de dedesubt rămân cum erau.
+
 ## 2026-12-02 · Slide-urile din Proiectez arată ca pe proiector + „↔ 1 rând” (2026.12.2.3)
 - **Înainte:** miniaturile slide-urilor nu țineau cont de mărimea, culoarea și poziția textului (o greșeală făcea să se
   piardă aspectul), așa că arătau altfel decât pe proiector. **Acum:** miniatura = exact ce vede sala.

@@ -137,6 +137,8 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
   return {
     setPatch, setLayer, setManual, release, setMaster, setBlackout, setRaw, clearRaw, current, frame,
     setOutputs(list) { outs = list; kick(); },
+    /** the attrs a patched light has (a Set), or null when it is not in the patch */
+    attrsOf: id => rigs.get(id)?.attrs || null,
     start() { if (running) return; running = true; tick(); },
     /** Stops the loop; with { dark: true } it first sends one frame with every intensity at 0 (the safe state). */
     stop({ dark = false } = {}) {

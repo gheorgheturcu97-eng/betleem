@@ -9,9 +9,10 @@ import { createTransport, cleanOutput } from './transport.js';
 import { GENERIC, validateProfile } from './fixtures.js';
 import { cleanFixture, validatePatch, footprint, freeAddress } from './patch.js';
 import { createEngine } from './engine.js';
+import { cleanGroup, cleanScene, sceneValues, COLOR_PRESETS } from './scenes.js';
 
 const RANK = { viewer: 0, preacher: 0, operator: 1, leader: 2 };
-const EMPTY = () => ({ on: false, outputs: [], fixtures: [], profiles: [], master: 1, blackout: false });
+const EMPTY = () => ({ on: false, outputs: [], fixtures: [], profiles: [], groups: [], scenes: [], active: '', master: 1, blackout: false });
 
 export function createLights({ dataDir, log = () => {}, timers = globalThis, now = () => Date.now(), dgram } = {}) {
   const file = path.join(dataDir, 'lights.json');
@@ -21,18 +22,30 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
   cfg.outputs = (cfg.outputs || []).map(cleanOutput);
   cfg.fixtures = (cfg.fixtures || []).map(cleanFixture);
   cfg.profiles = (cfg.profiles || []).filter(p => !validateProfile(p).length);
+  cfg.groups = (cfg.groups || []).map(cleanGroup);
+  cfg.scenes = (cfg.scenes || []).map(cleanScene);
+  const manual = new Map();                                            // group id → intensity 0–1 („peste automat”, until released; not kept after a restart)
 
   const watchers = new Set();
   let lastPush = 0, pushT = null;
   const engine = createEngine({ timers, now, onFrame: f => push(f) });
   let transports = [];
   let saveT = null;
-  const save = () => { clearTimeout(saveT); saveT = timers.setTimeout(() => {
+  const save = () => { timers.clearTimeout(saveT); saveT = timers.setTimeout(() => {
     try { fs.writeFileSync(file + '.tmp', JSON.stringify(cfg, null, 2)); fs.renameSync(file + '.tmp', file); } catch (e) { log('lumini: salvare', e); }
   }, 200); saveT?.unref?.(); };
 
   const profiles = () => [...GENERIC, ...cfg.profiles];
-  function applyPatch() { return engine.setPatch(cfg.fixtures, profiles()); }
+  function applyPatch() { const r = engine.setPatch(cfg.fixtures, profiles()); applyScene(); applyManual(); return r; }
+  /** the active scene on the „scene” layer (fade = the scene's own times; none after a patch change or a restart) */
+  function applyScene(fade = null) {
+    const sc = cfg.scenes.find(x => x.id === cfg.active);
+    engine.setLayer('scene', sc ? sceneValues(sc, cfg.groups, engine.attrsOf) : null, fade || {});
+  }
+  function applyManual() {
+    engine.release();
+    for (const [gid, v] of manual) for (const id of cfg.groups.find(g => g.id === gid)?.fixtures || []) engine.setManual(id, { intensity: v });
+  }
   function applyOutputs() {
     for (const t of transports) try { t.close(); } catch {}
     transports = cfg.on ? cfg.outputs.map(o => createTransport(o, { cid: Buffer.from(cfg.cid, 'hex'), now, ...(dgram ? { dgram } : {}) })) : [];
@@ -60,7 +73,7 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
     timers.clearTimeout(flashing.get(id));
     let k = 0;
     const step = () => {
-      if (k++ >= 8) { engine.release(id); flashing.delete(id); push(); return; }
+      if (k++ >= 8) { flashing.delete(id); applyManual(); push(); return; }   // back to what it was (a group fader by hand stays)
       engine.setManual(id, k % 2 ? { intensity: 1, red: 1, green: 1, blue: 1, white: 1, shutter: 1 } : { intensity: 0, red: 0, green: 0, blue: 0, white: 0 });
       push(); const t = timers.setTimeout(step, 350); t?.unref?.(); flashing.set(id, t);
     };
@@ -71,18 +84,47 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
   /** One dmx… command. Returns { error } / { ok } (or null for an unknown type); `changed` = save and tell every page. */
   function handle(m, role = 'viewer', ws = null) {
     const can = r => RANK[role] >= RANK[r];
-    const done = (changed = true) => { if (changed) save(); push(); return { type: 'dmxDone', ok: true, changed }; };
+    // changed = tell every page (broadcast); persist = write lights.json. While a fader moves (m.live) neither: only the values go out.
+    const done = (changed = true, persist = changed) => { if (persist) save(); push(); return { type: 'dmxDone', ok: true, changed }; };
     const no = error => ({ type: 'dmxDone', ok: false, error });
     switch (m.type) {
       case 'dmxWatch': if (!ws) return null; if (m.on) { watchers.add(ws); push(); } else watchers.delete(ws); return null;
       case 'dmxBlackout': if (!can('operator')) return no('Doar operatorul'); cfg.blackout = typeof m.on === 'boolean' ? m.on : !cfg.blackout; engine.setBlackout(cfg.blackout); return done();
-      case 'dmxMaster': if (!can('operator')) return no('Doar operatorul'); cfg.master = Math.max(0, Math.min(1, Number(m.value) || 0)); engine.setMaster(cfg.master); return done();
+      case 'dmxMaster': if (!can('operator')) return no('Doar operatorul'); cfg.master = Math.max(0, Math.min(1, Number(m.value) || 0)); engine.setMaster(cfg.master); return done(!m.live);
       case 'dmxIdentify': { if (!can('operator')) return no('Doar operatorul'); const e = identify(String(m.id || '')); return e ? no(e) : done(false); }
       case 'dmxChannel': if (!can('operator')) return no('Doar operatorul');
         if (!engine.setRaw(m.universe, m.channel, m.value == null || m.value === '' ? null : m.value)) return no('Canal greșit'); return done(false);
       case 'dmxChannelsOff': if (!can('operator')) return no('Doar operatorul'); engine.clearRaw(); return done(false);
     }
-    if (!['dmxEnable', 'dmxOutput', 'dmxOutputDelete', 'dmxFixture', 'dmxFixtureDelete'].includes(m.type)) return null;
+    switch (m.type) {
+      case 'dmxGo': {                              // a scene now ('' = back to automat), with its fade (or the one given)
+        if (!can('operator')) return no('Doar operatorul');
+        const id = String(m.id || ''), sc = cfg.scenes.find(x => x.id === id), was = cfg.scenes.find(x => x.id === cfg.active);
+        if (id && !sc) return no('Scena nu mai există');
+        const f = Number.isFinite(+m.fade) && m.fade !== '' && m.fade != null ? { fade: +m.fade } : sc ? { fadeIn: sc.fadeIn, fadeOut: sc.fadeOut, delay: sc.delay } : { fade: was?.fadeOut ?? 2 };
+        cfg.active = id; applyScene(f); return done();
+      }
+      case 'dmxScene': {
+        if (!can('operator')) return no('Doar operatorul');
+        const sc = cleanScene(m.scene || {}), i = cfg.scenes.findIndex(x => x.id === sc.id);
+        if (i >= 0) cfg.scenes[i] = sc; else if (cfg.scenes.length < 200) cfg.scenes.push(sc); else return no('Prea multe scene');
+        if (sc.id === cfg.active) applyScene({ fade: 0.5 });
+        return { ...done(), id: sc.id };
+      }
+      case 'dmxSceneDelete': if (!can('operator')) return no('Doar operatorul');
+        cfg.scenes = cfg.scenes.filter(x => x.id !== m.id); if (cfg.active === m.id) { cfg.active = ''; applyScene({ fade: 2 }); } return done();
+      case 'dmxSceneMove': { if (!can('operator')) return no('Doar operatorul');
+        const i = cfg.scenes.findIndex(x => x.id === m.id), j = Math.max(0, Math.min(cfg.scenes.length - 1, Math.round(+m.to))); if (i < 0) return no('Nu găsesc scena');
+        const [x] = cfg.scenes.splice(i, 1); cfg.scenes.splice(j, 0, x); return done(); }
+      case 'dmxGroupLevel': {                      // „peste automat”: a group's fader by hand; null = let go
+        if (!can('operator')) return no('Doar operatorul');
+        if (!cfg.groups.some(g => g.id === m.id)) return no('Nu găsesc grupul');
+        if (m.value == null || m.value === '') manual.delete(m.id); else manual.set(m.id, Math.max(0, Math.min(1, Number(m.value) || 0)));
+        applyManual(); return done(!m.live, false);
+      }
+      case 'dmxRelease': if (!can('operator')) return no('Doar operatorul'); manual.clear(); applyManual(); return done(true, false);
+    }
+    if (!['dmxEnable', 'dmxOutput', 'dmxOutputDelete', 'dmxFixture', 'dmxFixtureDelete', 'dmxGroup', 'dmxGroupDelete'].includes(m.type)) return null;
     if (!can('leader')) return no('Instalația de lumini o schimbă doar liderul');
     switch (m.type) {
       case 'dmxEnable': cfg.on = !!m.on; applyOutputs(); break;
@@ -103,7 +145,13 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
         if (i >= 0) cfg.fixtures[i] = f; else if (cfg.fixtures.length < 512) cfg.fixtures.push(f); else return no('Prea multe aparate');
         applyPatch(); break;
       }
-      case 'dmxFixtureDelete': cfg.fixtures = cfg.fixtures.filter(x => x.id !== m.id); engine.release(m.id); applyPatch(); break;
+      case 'dmxFixtureDelete': cfg.fixtures = cfg.fixtures.filter(x => x.id !== m.id); applyPatch(); break;
+      case 'dmxGroup': {
+        const g = cleanGroup(m.group || {}), i = cfg.groups.findIndex(x => x.id === g.id);
+        if (i >= 0) cfg.groups[i] = g; else if (cfg.groups.length < 100) cfg.groups.push(g); else return no('Prea multe grupuri');
+        applyScene(); applyManual(); break;
+      }
+      case 'dmxGroupDelete': cfg.groups = cfg.groups.filter(x => x.id !== m.id); manual.delete(m.id); applyScene(); applyManual(); break;
     }
     return done();
   }
@@ -118,6 +166,7 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
       profiles: profiles().map(p => ({ id: p.id, manufacturer: p.manufacturer, model: p.model, modes: p.modes.map(x => ({ name: x.name, channels: x.channels.map(c => c.attr + (c.fine ? ' fin' : '')) })) })),
       errors: v.errors,                 // the map is drawn by the page from fixtures (address + channels): small state
       running: st.running, raw: st.raw, fading: st.fading,
+      groups: cfg.groups, scenes: cfg.scenes, active: cfg.active, manual: Object.fromEntries(manual), presets: COLOR_PRESETS,
     };
   }
 

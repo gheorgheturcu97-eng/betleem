@@ -23,6 +23,7 @@ const CSS = `
 #dmxModal td input,#dmxModal td select{width:100%;min-width:0} #dmxModal td input[type=number]{width:72px}
 #dmxModal tr.err td{background:rgba(255,69,58,.12)}
 #dmxModal .dmx-sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+#dmxModal .dmx-chip{font-size:12px;padding:3px 10px;margin:2px 0;opacity:.6} #dmxModal .dmx-chip.on{opacity:1;background:hsla(var(--h),70%,50%,.35);border-color:hsl(var(--h),70%,55%)}
 #dmxModal .dmx-errs{color:#ff6961;font-size:13px;margin:6px 0} #dmxModal .dmx-errs div::before{content:'⚠ '}
 #dmxModal .dmx-unis{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 #dmxModal .dmx-unis button.sel{box-shadow:0 0 0 2px var(--acc,#f5a300)}
@@ -35,6 +36,8 @@ const CSS = `
 #dmxModal .dmx-test input[type=range]{flex:1;min-width:160px}
 @media (max-width:700px){#dmxModal .dmx-grid{grid-template-columns:repeat(16,1fr)}}
 `;
+
+import { initLive } from '/lights-live.js';
 
 export function initDmx({ send, toast, esc, state, role }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
@@ -94,6 +97,15 @@ export function initDmx({ send, toast, esc, state, role }) {
         <span class="hint">Adresa se pune singură pe primul loc liber. Profilul îl alegi după lista de canale din manualul aparatului.</span></div>` : ''}`;
   }
 
+  function groupsHtml(d) {
+    const fx = d.fixtures || [], dis = leader() ? '' : 'disabled';
+    const rows = (d.groups || []).map(g => `<tr data-g="${g.id}"><td style="width:180px"><input data-f="gname" value="${esc(g.name)}" ${dis}></td>
+      <td>${fx.map(f => `<button class="dmx-chip ${g.fixtures.includes(f.id) ? 'on' : ''}" data-gf="${f.id}" ${dis} style="--h:${hue(f.id)}">${esc(f.name)}</button>`).join(' ') || '<span class="hint">adaugă întâi aparate</span>'}</td>
+      <td>${leader() ? '<button class="icon ghost" data-a="delGroup" title="Șterge grupul (aparatele rămân)">🗑</button>' : ''}</td></tr>`).join('');
+    return `<h4>Grupuri</h4><p class="hint" style="margin:0 0 6px">Un grup e un nume pentru mai multe aparate (Față, Spate, Scenă, Sală). Un aparat poate fi în mai multe grupuri. Scenele și faderele din tabul Lumini lucrează pe grupuri.</p>
+      ${rows ? `<table>${rows}</table>` : ''}${leader() ? `<div class="row"><button class="btn" data-a="addGroup">＋ Grup</button>${fx.length ? '<button class="btn" data-a="addAll">＋ Grupul „Toate”</button>' : ''}</div>` : ''}`;
+  }
+
   function mapHtml(d) {
     const us = [...new Set([...(d.fixtures || []).map(f => f.universe).filter(u => u >= 1), uni])].sort((a, b) => a - b);
     const owner = Array(513).fill(null);
@@ -121,12 +133,12 @@ export function initDmx({ send, toast, esc, state, role }) {
     const d = D(); if (!d || !isOpen) return;
     const a = document.activeElement, mine = a && el.contains(a) && a !== el;
     // keep what is being typed and where the cursor is: the window is redrawn when anything changes
-    const tr = mine && a.closest('tr'), key = mine && { row: tr?.dataset.fId || tr?.dataset.o || '', f: a.dataset.f || a.dataset.a || a.id, v: a.value, typing: a.tagName === 'INPUT' && !['range', 'checkbox'].includes(a.type) };
+    const tr = mine && a.closest('tr'), key = mine && { row: tr?.dataset.fId || tr?.dataset.o || tr?.dataset.g || '', f: a.dataset.f || a.dataset.a || a.id, v: a.value, typing: a.tagName === 'INPUT' && !['range', 'checkbox'].includes(a.type) };
     const y = el.scrollTop;
-    el.innerHTML = head(d) + outputs(d) + fixtures(d) + mapHtml(d);
+    el.innerHTML = head(d) + outputs(d) + fixtures(d) + groupsHtml(d) + mapHtml(d);
     el.scrollTop = y;
     if (key) {
-      const rowEl = key.row ? el.querySelector(`tr[data-f-id="${key.row}"],tr[data-o="${key.row}"]`) : el;
+      const rowEl = key.row ? el.querySelector(`tr[data-f-id="${key.row}"],tr[data-o="${key.row}"],tr[data-g="${key.row}"]`) : el;
       const b = rowEl?.querySelector(`[data-f="${key.f}"],[data-a="${key.f}"]`) || (key.f && !key.row ? el.querySelector('#' + CSS.escape(key.f)) : null);
       if (b) { if (key.typing) b.value = key.v; b.focus({ preventScroll: true }); }
     }
@@ -149,7 +161,9 @@ export function initDmx({ send, toast, esc, state, role }) {
   el.addEventListener('change', e => {
     const t = e.target;
     if (t.dataset.a === 'enable') return send({ type: 'dmxEnable', on: t.checked });
+    if (t.dataset.a === 'master') return send({ type: 'dmxMaster', value: t.value / 100 });
     if (t.id === 'dmxNewProf') { newProf = t.value; return; }
+    if (t.dataset.f === 'gname') { const g = D().groups.find(x => x.id === t.closest('tr').dataset.g); if (g) send({ type: 'dmxGroup', group: { ...g, name: t.value } }); return; }
     const tr = t.closest('tr');
     if (tr?.dataset.o) { const o = D().outputs.find(x => x.id === tr.dataset.o); if (!o) return;
       const kind = tr.querySelector('[data-f=kind]').value;
@@ -159,12 +173,14 @@ export function initDmx({ send, toast, esc, state, role }) {
   let rawT = 0;
   el.addEventListener('input', e => {
     const t = e.target;
-    if (t.dataset.a === 'master') send({ type: 'dmxMaster', value: t.value / 100 });
+    if (t.dataset.a === 'master') send({ type: 'dmxMaster', value: t.value / 100, live: true });
     if (t.dataset.a === 'raw') { el.querySelector('#dmxRawV').textContent = t.value; rawSet.add(uni + ':' + pick);
       if (!rawT) rawT = requestAnimationFrame(() => { rawT = 0; send({ type: 'dmxChannel', universe: uni, channel: pick, value: +t.value }); }); }
   });
   el.addEventListener('click', e => {
-    const b = e.target.closest('[data-a],[data-u],[data-c]'); if (!b) return;
+    const b = e.target.closest('[data-a],[data-u],[data-c],[data-gf]'); if (!b) return;
+    if (b.dataset.gf) { const g = D().groups.find(x => x.id === b.closest('tr').dataset.g); if (!g) return;
+      const has = g.fixtures.includes(b.dataset.gf); return send({ type: 'dmxGroup', group: { ...g, fixtures: has ? g.fixtures.filter(x => x !== b.dataset.gf) : [...g.fixtures, b.dataset.gf] } }); }
     if (b.dataset.u) { uni = +b.dataset.u; pick = 0; return render(); }
     if (b.dataset.c) { pick = +b.dataset.c === pick ? 0 : +b.dataset.c; return render(); }
     const d = D(), tr = b.closest('tr');
@@ -182,6 +198,9 @@ export function initDmx({ send, toast, esc, state, role }) {
       case 'raw0': return raw(0);
       case 'rawOff': rawSet.delete(uni + ':' + pick); send({ type: 'dmxChannel', universe: uni, channel: pick, value: null }); return render();
       case 'rawAll': rawSet.clear(); send({ type: 'dmxChannelsOff' }); return render();
+      case 'addGroup': return send({ type: 'dmxGroup', group: { name: 'Grup ' + ((d.groups || []).length + 1), fixtures: [] } });
+      case 'addAll': return send({ type: 'dmxGroup', group: { name: 'Toate', fixtures: (d.fixtures || []).map(f => f.id) } });
+      case 'delGroup': { const g = d.groups.find(x => x.id === tr.dataset.g); send({ type: 'dmxGroupDelete', id: g.id }); return toast(`Grupul „${g.name}” șters`, () => send({ type: 'dmxGroup', group: g })); }
       case 'nextUni': { const us = (d.fixtures || []).map(f => f.universe); uni = Math.max(uni, ...us, 0) + 1; pick = 0; return render(); }
     }
   });
@@ -191,9 +210,11 @@ export function initDmx({ send, toast, esc, state, role }) {
   function open() { isOpen = true; box.classList.add('show'); send({ type: 'dmxWatch', on: true }); render(); }
   function close() { isOpen = false; box.classList.remove('show'); send({ type: 'dmxWatch', on: false }); }
 
+  const live = initLive({ send, toast, esc, state, role, hue, openInstall: () => open() });
+  live.render();                                     // the state may have come before this module
   return {
     open, close,
-    state() { if (isOpen) render(); },
+    state() { if (isOpen) render(); setTimeout(live.render, 0); },   // after client.js has read the role from the same message
     event(e) {
       if (e.type === 'online' && isOpen) send({ type: 'dmxWatch', on: true });
       if (e.type === 'dmxDone' && !e.ok && e.error) toast('💡 ' + e.error);
