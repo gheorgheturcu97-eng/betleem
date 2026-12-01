@@ -341,3 +341,4 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Verificat pe o copie a datelor: textul concertului de colinde → 20 de momente, 96 min, 3 acte, 4 cântări din bibliotecă;
   în Planificare (captură) programul nou se deschide singur. Ollama qwen3:8b: întrebări și comenzi simple merg (3–40 s).
 
+- Miniaturi = proiector (font în ghilimele simple în `own()`), aspect nou `oneLine` (cleanDisplay; main.html `fit()` și miniaturile micșorează și pe lățime), butonul `#qOneLine`. Verificat cu Playwright.

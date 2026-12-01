@@ -1167,6 +1167,7 @@
             <select id="qFont" title="Fontul versurilor"></select>
             <button data-q="pos" id="qPos" title="Unde stau versurile: sus / mijloc / jos">⇕</button>
             <button data-q="upper" id="qUpper" title="MAJUSCULE">AA</button>
+            <button data-q="oneLine" id="qOneLine" title="Un rând din cântare = un singur rând pe ecran (literele se micșorează, nu se rupe rândul în două)">↔ 1 rând</button>
             <span class="ql" title="Cum se schimbă versurile pe ecranul din sală (pe un slide anume: dublu-clic pe slide → Tranziție)"><small>Tranziție</small><select id="qTr"><option value="cut">✂ Tăiere</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option></select><select id="qTrDur"><option value="250">0,25 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></span>
             <button data-q="more" title="Toate setările ecranelor (culori, umbră, scenă…)">⚙</button>
           </div>
@@ -2205,7 +2206,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const d = S.display.main, it = S.setlist[sel];
     $('qRows').textContent = it?.kind === 'song' ? (it.maxLines || S.linesDefault || 4) : '–';
     if (!$('qFont').options.length) $('qFont').innerHTML = $('lFont').innerHTML;
-    $('qFont').value = d.font; $('qUpper').classList.toggle('on', !!d.upper);
+    $('qFont').value = d.font; $('qUpper').classList.toggle('on', !!d.upper); $('qOneLine').classList.toggle('on', !!d.oneLine);
     $('qTr').value = d.tr || 'cut'; $('qTrDur').value = String(d.trDur ?? 500); $('qTrDur').disabled = !d.tr || d.tr === 'cut';
     $('qPos').textContent = { top: '⇕ sus', middle: '⇕ mijloc', bottom: '⇕ jos' }[d.valign || 'middle'];
   }
@@ -2220,6 +2221,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (q === 'size-' || q === 'size+') send({ type: 'display', screen: 'main', patch: { size: Math.round(((+d.size || 6) + (q === 'size+' ? 0.4 : -0.4)) * 10) / 10 } });
     if (q === 'pos') send({ type: 'display', screen: 'main', patch: { valign: { top: 'middle', middle: 'bottom', bottom: 'top' }[d.valign || 'middle'] } });
     if (q === 'upper') send({ type: 'display', screen: 'main', patch: { upper: !d.upper } });
+    if (q === 'oneLine') { send({ type: 'display', screen: 'main', patch: { oneLine: !d.oneLine } }); toast(d.oneLine ? 'Rândurile lungi se rup din nou pe două rânduri' : 'Fiecare rând rămâne un singur rând pe ecran'); }
     if (q === 'more') { lookScreen = 'main'; openLook(); }
   });
   $('qFont').onchange = e => send({ type: 'display', screen: 'main', patch: { font: e.target.value } });
@@ -3422,10 +3424,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const bgVid = bgName && /\.(mp4|webm|mov)$/i.test(bgName) ? `<video class="bgv" src="/media/${encodeURIComponent(bgName)}#t=1" muted preload="metadata"></video>` : '';
       const V = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }, H = { left: 'flex-start', center: 'center', right: 'flex-end' };
       const own = i => { const d = { ...look, ...(it.slideStyles?.[i] || {}) }, vh = x => (x * 0.5625).toFixed(3) + 'cqw', b = d.box;
-        return [`font-family:"${String(d.font || 'Helvetica Neue').replace(/"/g, '')}","Segoe UI",Arial,sans-serif`, `font-size:${vh(d.size || 6.2)}`, `color:${d.color || '#fff'}`,
+        return [`font-family:'${String(d.font || 'Helvetica Neue').replace(/["'<>&]/g, '')}','Segoe UI',Arial,sans-serif`, `font-size:${vh(d.size || 6.2)}`, `color:${d.color || '#fff'}`,
           `font-weight:${d.weight || 700}`, `text-align:${d.align || 'center'}`, `align-items:${H[d.align] || 'center'}`, `justify-content:${V[d.valign] || 'center'}`,
           `text-transform:${d.upper ? 'uppercase' : 'none'}`, `text-shadow:${d.shadow ? `0 ${vh(.3)} ${vh(1.2)} rgba(0,0,0,.85)` : 'none'}`,
-          `line-height:${d.lineHeight || 1.3}`, `font-style:${d.italic ? 'italic' : 'normal'}`,
+          `line-height:${d.lineHeight || 1.3}`, `font-style:${d.italic ? 'italic' : 'normal'}`, `white-space:${d.oneLine ? 'nowrap' : 'normal'}`,
           b ? `left:${b.x}cqw;top:${vh(b.y)};width:${b.w}cqw;height:${vh(b.h)}` : `inset:${vh(6)} 6cqw`].join(';'); };
       const words = sl => sl.lines.map(l => esc(stripChords(l))).filter(Boolean).join('<br>');      // the same lines the hall screen shows
       const vn = sl => sl.verse ? `<sup class="vn">${sl.verse}</sup>` : '';      // 📖 a verse as the hall screen shows it
@@ -3443,7 +3445,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // a long verse gets smaller letters, exactly like on the hall screen (down to 2vh)
     document.querySelectorAll('#slides .txt.scr').forEach(t => {
       const base = parseFloat(t.style.fontSize); if (!base) return;
-      for (let v = base; v > 2 * 0.5625 && t.scrollHeight > t.clientHeight + 1; v -= 0.1125) t.style.fontSize = v.toFixed(3) + 'cqw';
+      const one = t.style.whiteSpace === 'nowrap';
+      for (let v = base; v > 2 * 0.5625 && (t.scrollHeight > t.clientHeight + 1 || (one && t.scrollWidth > t.clientWidth + 1)); v -= 0.1125) t.style.fontSize = v.toFixed(3) + 'cqw';
     });
     // ✥ drag a slide onto another one: it moves there (only in this program; ⌘Z undoes)
     if (it.kind === 'song') document.querySelectorAll('#slides .slide:not(.gol)').forEach(el => {
@@ -5305,7 +5308,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     };
     $('pvBox').onpointerup = () => { $('pvBox').onpointermove = null; };
   };
-  const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur'];
+  const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'oneLine', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur'];
   const diff = (a, b) => Object.fromEntries(STYLE_KEYS.filter(k => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)).map(k => [k, a[k] ?? null]));
   /** Send what changed on the open slide. Returns true if something was sent. */
   function saveSlideEdit() {

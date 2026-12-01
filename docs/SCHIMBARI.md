@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · Slide-urile din Proiectez arată ca pe proiector + „↔ 1 rând” (2026.12.2.3)
+- **Înainte:** miniaturile slide-urilor nu țineau cont de mărimea, culoarea și poziția textului (o greșeală făcea să se
+  piardă aspectul), așa că arătau altfel decât pe proiector. **Acum:** miniatura = exact ce vede sala.
+- Nou în bara de aspect de deasupra slide-urilor: **„↔ 1 rând”** (oprit de la început). Pornit, fiecare rând din cântare
+  rămâne un singur rând pe ecran (literele se micșorează) — cu „Rânduri 2” se văd exact 2 rânduri.
+
 ## 2026-12-02 · 💡 Lumini DMX: ⚙ Instalația de lumini (F2) (2026.12.2.2)
 - **Înainte:** tabul 💡 Lumini avea doar scenele MIDI; nu puteai spune Reverb-ului ce lumini DMX ai și unde sunt.
   **Acum:** lângă „＋ Scenă” e butonul **⚙ Instalația DMX**. Acolo liderul pornește „Lumini DMX” (oprite până atunci),

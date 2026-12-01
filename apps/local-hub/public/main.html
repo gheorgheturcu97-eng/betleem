@@ -114,6 +114,7 @@
     t.textTransform = d.upper ? 'uppercase' : 'none';
     t.textShadow = d.shadow ? '0 .3vh 1.2vh rgba(0,0,0,.85)' : 'none';
     t.lineHeight = d.lineHeight || 1.3; t.fontStyle = d.italic ? 'italic' : 'normal';
+    oneLine = !!d.oneLine; t.whiteSpace = oneLine ? 'nowrap' : '';            // ↔ a line of the song stays one line: smaller letters instead of wrapping
     const b = d.box;                                 // text area chosen in the slide editor
     if (b) Object.assign(t, { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' });
     else Object.assign(t, { inset: '6vh 6vw', left: '', top: '', width: '', height: '' });
@@ -125,10 +126,10 @@
     if (mk) ms.boxShadow = `inset 0 ${mk.t}vh 0 #000, inset -${mk.r}vw 0 0 #000, inset 0 -${mk.b}vh 0 #000, inset ${mk.l}vw 0 0 #000`;
   }
   // a long verse (or two languages) gets smaller letters instead of running off the screen
-  let baseSize = 6.2;
+  let baseSize = 6.2, oneLine = false;
   function fit() {
     const t = $('text'); t.style.fontSize = baseSize + 'vh';
-    for (let v = baseSize; v > 2 && t.scrollHeight > t.clientHeight + 2; v -= 0.2) t.style.fontSize = v.toFixed(1) + 'vh';
+    for (let v = baseSize; v > 2 && (t.scrollHeight > t.clientHeight + 2 || (oneLine && t.scrollWidth > t.clientWidth + 2)); v -= 0.2) t.style.fontSize = v.toFixed(1) + 'vh';
   }
   // countdown: "Începem în 4:59", hides itself at zero
   let S = null, skew = 0;
