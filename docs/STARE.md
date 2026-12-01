@@ -164,7 +164,16 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   importer.js `importReport` + nota de tranziții (EXACT / TNAME). Verificat cap-coadă cu LibreOffice aici (Linux).
   **Neverificat pe Mac / Windows** (instalarea fonturilor în sistem, PowerPoint înaintea Keynote).
 
-## 2026-12-01 (nepublicat: așteaptă Supabase + push)
+## 2026-12-01 (Supabase: aplicat; codul și pagina: așteaptă push pe GitHub)
+- **Supabase, aplicat azi:** `reverb_preacher_files` (rămăsese neaplicată din 28.11: bucket `prezentari`, `reverb_plan_attach`,
+  `reverb_plan_propose`, `reverb_plan_offer`, `reverb_plan_answer` nou), `reverb_notify_cron`, `reverb_network_library`,
+  pg_net mutat în `extensions` + index `song_skips` (`20261201110000_reverb_advisors.sql`). Funcția `reverb-notify` v2.
+  Testele RLS (`cine-vede-ce`, `biblioteca-retea`) rulate pe baza reală: corecte. Advisors: doar avertismente așteptate
+  (funcții SECURITY DEFINER care verifică singure apartenența; tabele doar pentru funcții; protecția parolelor scurse e
+  irelevantă, intrarea e prin link).
+- **📥 Fișierele predicatorului:** încă neverificat cap-coadă. Cheia „Calculatorul bisericii” (Betleem, făcută 1.12) n-a fost
+  folosită de niciun calculator (`hub_devices.last_seen` gol). `cloudFiles` reîncearcă un fișier eșuat abia la următoarea
+  schimbare a programului.
 - ⏰ **Amintiri de pe server de 3 ori pe zi** (`supabase/functions/reverb-notify/nag.ts` + acțiunea `cron` în `index.ts`;
   migrarea `20261201090000_reverb_notify_cron.sql`: `push_nag`, `cron_secret` în `app_secrets`, job pg_cron „reverb-notify”).
   Ziua dinainte și ziua serviciului, locurile „pending”, o dată dimineața / la prânz / seara; plus „Ai fost programat” pentru
