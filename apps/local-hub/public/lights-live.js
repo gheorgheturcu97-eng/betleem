@@ -16,6 +16,11 @@ const CSS = `
   border:1px solid color-mix(in srgb,var(--lc) 60%,transparent);background:color-mix(in srgb,var(--lc) 16%,transparent)}
 #dmxLive .dl-scenes button.on{box-shadow:0 0 0 3px var(--lc);background:color-mix(in srgb,var(--lc) 34%,transparent)}
 #dmxLive .dl-dots{display:flex;gap:3px;justify-content:center} #dmxLive .dl-dots i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+#dmxLive .dl-scenes button.auto{box-shadow:0 0 0 2px color-mix(in srgb,var(--lc) 70%,transparent) inset} #dmxLive .dl-link{font-weight:400;font-size:10px;color:var(--mute)}
+#dmxLive .dl-top .btn.off{background:rgba(255,159,10,.25)}
+#dmxMenu{position:fixed;z-index:60;display:flex;flex-direction:column;padding:6px;border-radius:12px;min-width:220px;max-width:420px}
+#dmxMenu button{text-align:left;border:0;background:transparent;border-radius:8px;padding:7px 10px;white-space:normal;width:auto!important;height:auto}
+#dmxMenu button:hover{background:var(--glass-2)}
 #dmxLive .dl-groups{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px}
 #dmxLive .dl-g{display:flex;align-items:center;gap:6px;font-size:13px;padding:3px 8px;border-radius:10px}
 #dmxLive .dl-g.man{background:rgba(255,159,10,.16);outline:1px solid rgba(255,159,10,.5)}
@@ -43,7 +48,7 @@ function preview(scene, groups) {
 }
 const glow = (c, k) => { const n = parseInt(c.slice(1), 16), f = 0.15 + 0.85 * k; return `rgb(${Math.round((n >> 16) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`; };
 
-export function initLive({ send, toast, esc, state, role, hue, openInstall }) {
+export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, openInstall }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const panel = document.getElementById('lightPanel'); if (!panel) return { render() {} };
   const live = document.createElement('div'); live.id = 'dmxLive'; live.hidden = true; panel.prepend(live);
@@ -65,19 +70,21 @@ export function initLive({ send, toast, esc, state, role, hue, openInstall }) {
     bo.classList.toggle('on', !!d.blackout); bo.textContent = d.blackout ? '■ BLACKOUT' : 'BLACKOUT';
     if (!show) return;
     if (dragging) return;                          // a fader is being moved: redraw when it is let go
-    const act = d.scenes.find(s => s.id === d.active), bad = (d.outputs || []).filter(o => o.status && !o.status.ok);
+    const act = d.scenes.find(s => s.id === d.active), auto = d.scenes.find(s => s.id === d.autoScene), bad = (d.outputs || []).filter(o => o.status && !o.status.ok);
     const out = !d.on ? '<span class="hint">⏻ Lumini DMX oprite (pornește din ⚙ Instalația DMX)</span>'
       : bad.length ? `<span class="hint" style="color:#ff9f0a">⚠ ieșirea: ${esc(bad.map(o => o.status.error).join(', '))}</span>`
       : `<span class="hint" style="color:#30d158">● ${esc((d.outputs || []).map(o => ({ artnet: 'Art-Net', sacn: 'sACN', sim: 'Simulat' })[o.kind]).join(' · ') || 'fără ieșire')}</span>`;
     const man = Object.keys(d.manual || {}).length;
     const fx = d.fixtures || [];
     const dots = s => { const p = preview(s, d.groups); return fx.slice(0, 14).map(f => p[f.id] ? `<i style="background:${glow(p[f.id].color, p[f.id].intensity)}"></i>` : '').join(''); };
-    live.innerHTML = `<div class="dl-top"><b>💡 Lumini DMX</b>${out}<span class="dl-now">· Acum: <b>${act ? esc(act.name) : 'automat'}</b></span><span class="grow"></span>
-        ${act ? '<button class="btn" data-a="auto" title="Scena apăsată se oprește; luminile urmează din nou programul">⟲ Automat</button>' : ''}
+    live.innerHTML = `<div class="dl-top"><b>💡 Lumini DMX</b>${out}<span class="dl-now">· Acum: <b>${act ? esc(act.name) + '</b> (de mână)' : auto ? esc(auto.name) + '</b> (automat)' : '—</b>'}</span><span class="grow"></span>
+        <button class="btn ${d.autoOn ? '' : 'off'}" data-a="autoOn" title="${d.autoOn ? 'Luminile se schimbă singure la momentele și secțiunile legate. Apasă ca să oprești automatul.' : 'Automatul e oprit: luminile se schimbă doar de mână. Apasă ca să-l pornești.'}">🤖 Automat: ${d.autoOn ? 'pornit' : 'OPRIT'}</button>
+        ${act ? '<button class="btn" data-a="auto" title="Scena apăsată de mână se oprește; rămâne ce a cerut programul">⟲ Înapoi la automat</button>' : ''}
         ${man ? `<button class="btn" data-a="release" title="Faderele mutate de mână revin la scenă / automat">Eliberează manual (${man})</button>` : ''}
         <label class="hint" title="Master: cât de tare sunt toate luminile">Master <input type="range" min="0" max="100" value="${Math.round(d.master * 100)}" data-a="master" style="width:100px"></label>
         <button class="dmx-bo2 ${d.blackout ? 'on' : ''}" data-a="blackout">${d.blackout ? '■ BLACKOUT' : 'BLACKOUT'}</button></div>
-      <div class="dl-scenes">${d.scenes.map(s => `<button data-s="${s.id}" class="${s.id === d.active ? 'on' : ''}" style="--lc:${s.color}" title="Clic = pornește (trecere ${s.fadeIn} s) · clic dreapta = editează">${esc(s.name)}<span class="dl-dots">${dots(s)}</span></button>`).join('')}
+      <div class="dl-scenes">${d.scenes.map(s => { const n = links(s.id);
+        return `<button data-s="${s.id}" class="${s.id === d.active ? 'on' : ''} ${!act && s.id === d.autoScene ? 'auto' : ''}" style="--lc:${s.color}" title="Clic = pornește de mână (trecere ${s.fadeIn} s) · clic dreapta = editează sau leagă de program">${esc(s.name)}<span class="dl-dots">${dots(s)}</span>${n ? `<small class="dl-link">🔗 ${n}</small>` : ''}</button>`; }).join('')}
         ${op() ? '<button data-a="new" style="--lc:#8e8e93;min-width:96px">＋ Scenă DMX</button>' : ''}</div>
       ${d.groups.length ? `<div class="dl-groups">${d.groups.map(g => { const v = d.manual?.[g.id];
         return `<span class="dl-g ${v != null ? 'man' : ''}" title="Fader de mână peste automat și peste scenă, până apeși ✕">${esc(g.name)}<input type="range" min="0" max="100" value="${Math.round((v ?? 0) * 100)}" data-g="${g.id}">
@@ -85,6 +92,11 @@ export function initLive({ send, toast, esc, state, role, hue, openInstall }) {
         : fx.length ? '<p class="hint" style="margin:8px 0 0">Fă grupuri (Față, Spate…) în ⚙ Instalația DMX ca să ai fadere aici.</p>' : ''}`;
   }
 
+  /** where a scene is linked: moments of the program (it.light) and song sections (it.lights) in today's program */
+  function links(id) {
+    let n = 0; for (const it of state()?.setlist || []) { if (it.light === id) n++; for (const v of Object.values(it.lights || {})) if (v === id) n++; }
+    return n;
+  }
   bo.onclick = () => send({ type: 'dmxBlackout', on: !D()?.blackout });
   live.addEventListener('pointerdown', e => { if (e.target.type === 'range') dragging = true; });
   window.addEventListener('pointerup', () => { if (dragging) { dragging = false; setTimeout(render, 50); } });
@@ -107,14 +119,33 @@ export function initLive({ send, toast, esc, state, role, hue, openInstall }) {
     switch (b.dataset.a) {
       case 'blackout': return send({ type: 'dmxBlackout', on: !d.blackout });
       case 'auto': return send({ type: 'dmxGo', id: '' });
+      case 'autoOn': return send({ type: 'dmxAuto', on: !d.autoOn });
       case 'release': return send({ type: 'dmxRelease' });
       case 'new': return open(null);
     }
   });
   live.addEventListener('contextmenu', e => {
     const b = e.target.closest('[data-s]'); if (!b || !op()) return; e.preventDefault(); e.stopPropagation();
-    open(D().scenes.find(s => s.id === b.dataset.s));
+    const S = state(), z = D().scenes.find(s => s.id === b.dataset.s), i = sel(), it = S.setlist[i], L = S.live;
+    const song = L.item >= 0 && S.setlist[L.item]?.kind === 'song' ? S.setlist[L.item] : null, label = song && !L.pre ? L.slides?.[L.slide]?.label || '' : '';
+    menu(e.clientX, e.clientY, [
+      ['✎ Editează', () => open(z)],
+      it && ['🔗 Pornește singură la „' + (it.title || it.kind) + '” (momentul ales din program)', () => send({ type: 'linkLight', item: i, id: z.id })],
+      label && ['🔗 Pornește singură la fiecare „' + label + '” din „' + song.title + '”', () => send({ type: 'linkLight', item: L.item, section: label, id: z.id })],
+      it?.light === z.id && ['Scoate de la momentul ales', () => send({ type: 'linkLight', item: i, id: '' })],
+      label && song.lights?.[label] === z.id && ['Scoate de la „' + label + '”', () => send({ type: 'linkLight', item: L.item, section: label, id: '' })],
+    ].filter(Boolean));
   });
+  /** a small menu (the one in control.html is not reachable from a module) */
+  function menu(x, y, items) {
+    document.getElementById('dmxMenu')?.remove();
+    const m = document.createElement('div'); m.id = 'dmxMenu'; m.className = 'glass';
+    m.innerHTML = items.map((it, k) => `<button data-k="${k}">${esc(it[0])}</button>`).join('');
+    document.body.append(m);
+    m.style.left = Math.min(x, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = Math.min(y, innerHeight - m.offsetHeight - 8) + 'px';
+    m.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { m.remove(); items[+b.dataset.k][1](); } };
+    setTimeout(() => document.addEventListener('pointerdown', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('pointerdown', off); } }), 0);
+  }
 
   // ---- the scene editor
   function targets(d, sel) {

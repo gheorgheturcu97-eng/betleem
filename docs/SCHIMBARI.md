@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🤖 Lumini DMX care urmează programul (F4) (2026.12.2.5)
+- **Înainte:** scenele DMX porneau doar de mână. (Legăturile pe moment și pe secțiune existau doar pentru scenele MIDI.)
+  **Acum:** clic dreapta pe o scenă DMX → „Pornește singură la «Poezie…»” (momentul ales) sau „la fiecare «Chorus»” (secțiunea
+  de pe ecran). Când momentul sau secțiunea intră pe ecran, luminile trec singure, cu trecerea scenei. Un refren repetat
+  folosește aceeași scenă, iar „Verse 2” o ia pe a lui „Verse 1” dacă nu are una a ei. Pe panou scrie „Acum: X (automat)”
+  sau „(de mână)”. O scenă apăsată de mână ține până la următoarea schimbare din program. **🤖 Automat: OPRIT** oprește
+  schimbările singure (luminile rămân doar de mână). După o repornire, luminile rămân unde erau.
+
 ## 2026-12-02 · 💡 Lumini DMX: scene, grupuri și panoul live (F3) (2026.12.2.4)
 - **Înainte:** cu Lumini DMX puteai doar pune aparatele și le încerca unul câte unul (Identifică, test de canal).
   **Acum:** în ⚙ Instalația DMX faci **grupuri** (Față, Spate, Toate…). Sus în tabul 💡 Lumini apare panoul

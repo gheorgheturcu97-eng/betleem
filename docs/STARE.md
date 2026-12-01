@@ -233,6 +233,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     culoare (12 presete + oricare), aprindere / stingere / întârziere, previzualizare, Duplică, Șterge (cu Anulează).
     Culoarea se face pe canalele aparatului (`src/lights/scenes.js`: RGB, RGBW, RGBWW, RGBA, CMY). Scena activă revine
     după repornire; faderele de mână nu. Teste: `test/lights-scenes.test.js`. Verificat în Simulat.
+  - **🤖 Automat DMX (F4, 2026-12-02)**: aceleași legături ca la MIDI (`it.light` pe moment, `song.lights[secțiune]`),
+    puse cu clic dreapta pe o scenă DMX → „Pornește singură la …”; 🔗 n pe buton arată câte legături are în programul de azi.
+    Hub-ul le urmează singur (`lightsFollow` în `server.js` → `src/lights/follow.js`), cu trecerea scenei. Secțiunile
+    repetate refolosesc scena („Verse 2” o ia pe a lui „Verse 1”). Următoarea schimbare automată preia de la o scenă
+    apăsată de mână; „🤖 Automat: OPRIT” le oprește pe toate. După repornire luminile rămân unde erau.
+    Teste: `test/lights-follow.test.js`. Verificat în Simulat.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică

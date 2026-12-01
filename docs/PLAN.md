@@ -153,7 +153,7 @@ apps/local-hub/test/lights-*.test.js
   „Identifică” (flash), test de canal, limite. **Prima probă pe aparatura reală.**
 - [x] **F3 Scene, grupuri, panoul live** (2026-12-02, verificat în Simulat; neverificat pe aparatura reală). Editor de scenă (grup/fixture → dimmer, culoare, fade in/out, delay),
   presete de culoare, panou live (scene mari, Blackout, Master, override, starea ieșirii). Scenele MIDI apar alături.
-- [ ] **F4 Automat pe program și pe secțiuni.** Aceleași legături ca azi (moment, secțiune; secțiunile repetate
+- [x] **F4 Automat pe program și pe secțiuni** (2026-12-02, verificat în Simulat; trecerea e cea a scenei, nu una per legătură). Aceleași legături ca azi (moment, secțiune; secțiunile repetate
   refolosesc scena), tranziția per legătură, „Stop automat”, „Manual peste automat”; restaurare după repornire.
 - [ ] **F5 ⚡ Comenzi și Ableton.** Acțiunile „💡 Scenă DMX”, „Blackout”, „Stop efecte”; Ableton → notă MIDI →
   comandă → scenă (cu „Învață”); indicația 🎬 Lumini cu scenă. Probă cu set-ul de concert.

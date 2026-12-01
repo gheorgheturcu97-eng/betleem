@@ -80,10 +80,12 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
   }
 
   /** layer: 'auto' | 'scene'; values: { fixtureId: { attr: 0–1 } } (null = empty); fade / fadeIn / fadeOut / delay in seconds. */
-  function setLayer(layer, values, { fade = 0, fadeIn = fade, fadeOut = fade, delay = 0 } = {}) {
-    if (!LAYERS.includes(layer)) return false;
+  function setLayer(layer, values, opts) { return LAYERS.includes(layer) ? setLayers({ [layer]: values }, opts) : false; }
+  /** several layers at once, in one fade (e.g. the hand scene lets go while the automatic one comes) */
+  function setLayers(map, { fade = 0, fadeIn = fade, fadeOut = fade, delay = 0 } = {}) {
+    if (!Object.keys(map).every(k => LAYERS.includes(k))) return false;
     const t = now(), from = current(t);
-    layers[layer] = cleanValues(values, rigs);
+    for (const [k, v] of Object.entries(map)) layers[k] = cleanValues(v, rigs);
     const fi = secs(fadeIn), fo = secs(fadeOut), d = secs(delay);
     trans = fi || fo || d ? { from, start: t + d * 1000, end: t + (d + Math.max(fi, fo)) * 1000, fadeIn: fi, fadeOut: fo } : null;
     kick();
@@ -135,7 +137,7 @@ export function createEngine({ outputs = [], now = () => Date.now(), timers = gl
   function kick() { if (!running) return; if (timer) timers.clearTimeout(timer); tick(); }
 
   return {
-    setPatch, setLayer, setManual, release, setMaster, setBlackout, setRaw, clearRaw, current, frame,
+    setPatch, setLayer, setLayers, setManual, release, setMaster, setBlackout, setRaw, clearRaw, current, frame,
     setOutputs(list) { outs = list; kick(); },
     /** the attrs a patched light has (a Set), or null when it is not in the patch */
     attrsOf: id => rigs.get(id)?.attrs || null,

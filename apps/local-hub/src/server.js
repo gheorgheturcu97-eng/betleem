@@ -559,8 +559,17 @@ function liveRestore() {
     return true;
   } catch { return false; }
 }
+// 🤖 Lumini DMX: the scene linked to the moment / the section on screen (src/lights/follow.js); only when the screens move
+let lightsAt = '';
+function lightsFollow() {
+  const it = db.setlist[live.item], at = (it?.id || '') + ':' + live.slide + ':' + (live.pre ? 1 : 0);
+  if (at === lightsAt) return; lightsAt = at;
+  const song = it?.kind === 'song' ? db.songs.find(s => s.id === it.songId) : null;
+  try { lights.follow({ id: it?.id || '', slide: live.slide, label: it && !live.pre ? slidesFor(live.item)[live.slide]?.label || '' : '', light: it?.light || '', lights: song?.lights || null }); }
+  catch (e) { logError('lumini: automat', e); }
+}
 function broadcast() {
-  trackSince(); scheduleAuto(); liveActions(); liveSave();
+  trackSince(); scheduleAuto(); liveActions(); liveSave(); lightsFollow();
   const msg = JSON.stringify({ type: 'state', state: snapshot() });
   for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
 }

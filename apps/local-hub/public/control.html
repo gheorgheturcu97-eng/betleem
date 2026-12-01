@@ -1755,7 +1755,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   });
   const send = o => hub.send(o);
   let DMX = null;                                     // 💡 Lumini DMX: the window „⚙ Instalația DMX” lives in public/lights-dmx.js
-  import('/lights-dmx.js').then(M => { DMX = M.initDmx({ send, toast, esc, state: () => S, role: () => hub.role }); $('dmxOpen').onclick = () => DMX.open(); }).catch(() => {});
+  import('/lights-dmx.js').then(M => { DMX = M.initDmx({ send, toast, esc, state: () => S, role: () => hub.role, sel: () => sel }); $('dmxOpen').onclick = () => DMX.open(); }).catch(() => {});
   const api = (url, opt = {}) => fetch(url, { ...opt, headers: { 'x-pin': hub.pin(), ...(opt.headers || {}) } })
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   function toast(t, undo) {

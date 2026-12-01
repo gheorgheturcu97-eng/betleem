@@ -39,7 +39,7 @@ const CSS = `
 
 import { initLive } from '/lights-live.js';
 
-export function initDmx({ send, toast, esc, state, role }) {
+export function initDmx({ send, toast, esc, state, role, sel = () => -1 }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const box = document.createElement('div'); box.className = 'modal'; box.id = 'dmxModal';
   box.innerHTML = '<div class="glass dmx"></div>'; document.body.append(box);
@@ -210,7 +210,7 @@ export function initDmx({ send, toast, esc, state, role }) {
   function open() { isOpen = true; box.classList.add('show'); send({ type: 'dmxWatch', on: true }); render(); }
   function close() { isOpen = false; box.classList.remove('show'); send({ type: 'dmxWatch', on: false }); }
 
-  const live = initLive({ send, toast, esc, state, role, hue, openInstall: () => open() });
+  const live = initLive({ send, toast, esc, state, role, sel, hue, openInstall: () => open() });
   live.render();                                     // the state may have come before this module
   return {
     open, close,

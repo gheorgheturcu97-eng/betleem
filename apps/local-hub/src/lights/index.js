@@ -10,9 +10,10 @@ import { GENERIC, validateProfile } from './fixtures.js';
 import { cleanFixture, validatePatch, footprint, freeAddress } from './patch.js';
 import { createEngine } from './engine.js';
 import { cleanGroup, cleanScene, sceneValues, COLOR_PRESETS } from './scenes.js';
+import { followCue } from './follow.js';
 
 const RANK = { viewer: 0, preacher: 0, operator: 1, leader: 2 };
-const EMPTY = () => ({ on: false, outputs: [], fixtures: [], profiles: [], groups: [], scenes: [], active: '', master: 1, blackout: false });
+const EMPTY = () => ({ on: false, outputs: [], fixtures: [], profiles: [], groups: [], scenes: [], active: '', autoOn: true, autoScene: '', master: 1, blackout: false });
 
 export function createLights({ dataDir, log = () => {}, timers = globalThis, now = () => Date.now(), dgram } = {}) {
   const file = path.join(dataDir, 'lights.json');
@@ -36,7 +37,14 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
   }, 200); saveT?.unref?.(); };
 
   const profiles = () => [...GENERIC, ...cfg.profiles];
-  function applyPatch() { const r = engine.setPatch(cfg.fixtures, profiles()); applyScene(); applyManual(); return r; }
+  function applyPatch() { const r = engine.setPatch(cfg.fixtures, profiles()); applyAuto(); applyScene(); applyManual(); return r; }
+  const fadeOf = sc => sc ? { fadeIn: sc.fadeIn, fadeOut: sc.fadeOut, delay: sc.delay } : {};
+  /** 🤖 the scene the program asked for, on the „auto” layer (under a scene pressed by hand) */
+  function applyAuto(fade = null) {
+    const sc = cfg.scenes.find(x => x.id === cfg.autoScene);
+    engine.setLayer('auto', sc ? sceneValues(sc, cfg.groups, engine.attrsOf) : null, fade || {});
+  }
+  const follow = { key: '', item: '' };
   /** the active scene on the „scene” layer (fade = the scene's own times; none after a patch change or a restart) */
   function applyScene(fade = null) {
     const sc = cfg.scenes.find(x => x.id === cfg.active);
@@ -81,6 +89,20 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
     return '';
   }
 
+  /** 🤖 the screens moved (another moment / slide / section): the linked scene comes, with its own fade, and a scene
+   *  pressed by hand lets go (the program leads again). Returns true when something changed (the pages are told). */
+  function followLive(cue) {
+    // the first look after a start only remembers where the program is: after a restart the lights stay as they were
+    if (!follow.started) { follow.started = true; followCue(follow, cue); return false; }
+    const id = followCue(follow, cue);
+    if (!id || !cfg.autoOn) return false;
+    const sc = cfg.scenes.find(x => x.id === id); if (!sc) return false;      // a MIDI scene (or deleted): not ours
+    if (id === cfg.autoScene && !cfg.active) return false;
+    cfg.autoScene = id; cfg.active = '';
+    engine.setLayers({ scene: null, auto: sceneValues(sc, cfg.groups, engine.attrsOf) }, fadeOf(sc));
+    save(); push(); return true;
+  }
+
   /** One dmx… command. Returns { error } / { ok } (or null for an unknown type); `changed` = save and tell every page. */
   function handle(m, role = 'viewer', ws = null) {
     const can = r => RANK[role] >= RANK[r];
@@ -109,10 +131,12 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
         const sc = cleanScene(m.scene || {}), i = cfg.scenes.findIndex(x => x.id === sc.id);
         if (i >= 0) cfg.scenes[i] = sc; else if (cfg.scenes.length < 200) cfg.scenes.push(sc); else return no('Prea multe scene');
         if (sc.id === cfg.active) applyScene({ fade: 0.5 });
+        if (sc.id === cfg.autoScene) applyAuto({ fade: 0.5 });
         return { ...done(), id: sc.id };
       }
       case 'dmxSceneDelete': if (!can('operator')) return no('Doar operatorul');
-        cfg.scenes = cfg.scenes.filter(x => x.id !== m.id); if (cfg.active === m.id) { cfg.active = ''; applyScene({ fade: 2 }); } return done();
+        cfg.scenes = cfg.scenes.filter(x => x.id !== m.id); if (cfg.active === m.id) { cfg.active = ''; applyScene({ fade: 2 }); }
+        if (cfg.autoScene === m.id) { cfg.autoScene = ''; applyAuto({ fade: 2 }); } return done();
       case 'dmxSceneMove': { if (!can('operator')) return no('Doar operatorul');
         const i = cfg.scenes.findIndex(x => x.id === m.id), j = Math.max(0, Math.min(cfg.scenes.length - 1, Math.round(+m.to))); if (i < 0) return no('Nu găsesc scena');
         const [x] = cfg.scenes.splice(i, 1); cfg.scenes.splice(j, 0, x); return done(); }
@@ -122,6 +146,7 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
         if (m.value == null || m.value === '') manual.delete(m.id); else manual.set(m.id, Math.max(0, Math.min(1, Number(m.value) || 0)));
         applyManual(); return done(!m.live, false);
       }
+      case 'dmxAuto': if (!can('operator')) return no('Doar operatorul'); cfg.autoOn = typeof m.on === 'boolean' ? m.on : !cfg.autoOn; return done();
       case 'dmxRelease': if (!can('operator')) return no('Doar operatorul'); manual.clear(); applyManual(); return done(true, false);
     }
     if (!['dmxEnable', 'dmxOutput', 'dmxOutputDelete', 'dmxFixture', 'dmxFixtureDelete', 'dmxGroup', 'dmxGroupDelete'].includes(m.type)) return null;
@@ -149,9 +174,9 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
       case 'dmxGroup': {
         const g = cleanGroup(m.group || {}), i = cfg.groups.findIndex(x => x.id === g.id);
         if (i >= 0) cfg.groups[i] = g; else if (cfg.groups.length < 100) cfg.groups.push(g); else return no('Prea multe grupuri');
-        applyScene(); applyManual(); break;
+        applyAuto(); applyScene(); applyManual(); break;
       }
-      case 'dmxGroupDelete': cfg.groups = cfg.groups.filter(x => x.id !== m.id); manual.delete(m.id); applyScene(); applyManual(); break;
+      case 'dmxGroupDelete': cfg.groups = cfg.groups.filter(x => x.id !== m.id); manual.delete(m.id); applyAuto(); applyScene(); applyManual(); break;
     }
     return done();
   }
@@ -166,12 +191,12 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
       profiles: profiles().map(p => ({ id: p.id, manufacturer: p.manufacturer, model: p.model, modes: p.modes.map(x => ({ name: x.name, channels: x.channels.map(c => c.attr + (c.fine ? ' fin' : '')) })) })),
       errors: v.errors,                 // the map is drawn by the page from fixtures (address + channels): small state
       running: st.running, raw: st.raw, fading: st.fading,
-      groups: cfg.groups, scenes: cfg.scenes, active: cfg.active, manual: Object.fromEntries(manual), presets: COLOR_PRESETS,
+      groups: cfg.groups, scenes: cfg.scenes, active: cfg.active, autoOn: cfg.autoOn, autoScene: cfg.autoScene, manual: Object.fromEntries(manual), presets: COLOR_PRESETS,
     };
   }
 
   return {
-    handle, snapshot, engine,
+    handle, snapshot, engine, follow: followLive,
     forget: ws => watchers.delete(ws),
     /** on quit: sACN receivers are told we stop; the lights keep the last look (Art-Net nodes hold it) */
     close() { for (const t of transports) try { t.close(); } catch {} engine.stop(); },
