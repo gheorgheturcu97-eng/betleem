@@ -307,3 +307,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - 🔑 Cheia de rezervă: partea publică în `RESERVE_KEYS` (src/updater.js), publicată în 2026.12.1.1. Partea secretă: `cheie-rezerva.pem` făcută pe MacBook în Documents/Betleem/cheie-actualizari; de mutat pe stick + Mac mini.
 - 📄 `songsInDoc()` (server.js) + ramura pentru fișiere în `/api/ai/chat`: songbook PDF / listă → cântările în program fără AI. Test hub. Neverificat pe PDF-ul real din PCO.
 - 🎬 Regie (2026.12.1.3): `public/regie.js` (acts, schedule, dueCues), item `act` + `cues` (plan.js cleanItems; updateItem Live/plan), dialog 🎬 în planning.html (`cueDialog`, titluri `.acth`), vederea `live.html?v=regie`, unealta AI `set_cues`. Teste `regie.test.js`. Verificat cu Playwright (telefon + Planificare).
+
+- **📝 Program din text (Asistent):** `src/program-text.js` (`readProgram`, `looksLikeProgram`, `parseRoDate`, `sameTitle`),
+  server.js `makeProgram` + `programReply` (în `/api/ai/chat`, înaintea AI-ului), unealta `make_program` în ai.js,
+  Ollama cu `num_ctx` 16384 (`ollamaContext` în ai.json îl schimbă). Test: `test/program-text.test.js` (nume inventate).
+  Verificat pe o copie a datelor: textul concertului de colinde → 20 de momente, 96 min, 3 acte, 4 cântări din bibliotecă;
+  în Planificare (captură) programul nou se deschide singur. Ollama qwen3:8b: întrebări și comenzi simple merg (3–40 s).
+

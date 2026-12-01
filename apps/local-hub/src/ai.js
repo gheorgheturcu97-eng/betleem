@@ -15,6 +15,7 @@ Reguli:
 - Când primești o listă (scrisă, dintr-un fișier sau dintr-o poză) cu cântări și structuri: pune-le toate cu add_songs (cu tonurile, dacă sunt scrise), apoi pune structura cu set_arrangement. Track-urile vin singure cu cântarea; volumul sau mut-ul lor le schimbi cu set_track. La final spune ce n-ai găsit în bibliotecă.
 - Pentru „cântări necântate de mult”, „ceva din categoria X” sau „să nu repetăm” folosește song_usage.
 - Dacă get_state spune că ești în Planificare, lucrezi pe serviciul ales acolo (programul planificat), nu pe ecrane: fundalul, slide-urile și aspectul nu se schimbă de aici.
+- Un concert sau un eveniment scris ca notițe (acte, cântări cu bpm, monologuri) → make_program, o singură dată, cu tot textul.
 - Dacă cererea e neclară sau ar șterge mult, întreabă înainte.`;
 
 export const TOOLS = [
@@ -70,6 +71,8 @@ export const TOOLS = [
     params: { position: { type: 'number' }, act: { type: 'string' }, cues: { type: 'array', items: { type: 'object', properties: { team: { type: 'string' }, text: { type: 'string' }, before: { type: 'number' } } } } }, required: ['position'] },
   { name: 'set_item', description: 'Schimbă un element din program: titlu (nu la cântări), minute, cine îl conduce.',
     params: { position: { type: 'number' }, title: { type: 'string' }, minutes: { type: 'number' }, leader: { type: 'string' } }, required: ['position'] },
+  { name: 'make_program', description: 'Face un program NOU în Planificare dintr-un text scris (concert, eveniment, seară specială): actele, cântările cu bpm / tonuri / cine cântă, monologurile, predica, indicațiile pentru echipe. Trimite textul întreg, așa cum l-a scris omul, plus data și ora. Reverb citește singur textul.',
+    params: { text: { type: 'string', description: 'programul, cuvânt cu cuvânt' }, starts_at: { type: 'string', description: 'data și ora, ex. 2026-12-20T18:00' }, title: { type: 'string' } }, required: ['text', 'starts_at'] },
   { name: 'set_service', description: 'Schimbă titlul serviciului și/sau data și ora (ISO, ex. 2026-11-22T10:00).', params: { title: { type: 'string' }, starts_at: { type: 'string' } } },
 ];
 
@@ -138,6 +141,11 @@ export function runTool(hub, name, a = {}) {
     }
     case 'set_background': return done(hub.run({ type: 'background', value: a.name || '' }));
     case 'show_slide': return done(hub.run({ type: 'go', item: pos(a.position), slide: Math.max(0, Math.round(Number(a.slide || 1)) - 1) }));
+    case 'make_program': {
+      if (!hub.makeProgram) return { error: 'Nu e disponibil aici' };
+      const r = hub.makeProgram(String(a.text || ''), a.starts_at, a.title);
+      return r.error ? r : { ok: r.reply };
+    }
     case 'set_service': return done(hub.run({ type: 'service', value: { ...(a.title ? { title: a.title } : {}), ...(a.starts_at ? { startsAt: new Date(a.starts_at).toISOString() } : {}) } }));
     case 'add_part_of_song': {
       const song = hub.findSong?.(a.title || ''); if (!song) return { error: `Nu găsesc „${a.title}” în bibliotecă` };
@@ -286,7 +294,8 @@ export async function runOllama(settings, history, hub, { fetchImpl = fetch, max
     let r;
     try {
       r = await fetchImpl(`${base}/api/chat`, { method: 'POST', signal: AbortSignal.timeout(240000), headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ model: settings.ollamaModel || 'qwen2.5:7b', messages, tools, stream: false, think: false, keep_alive: '30m' }) });
+        body: JSON.stringify({ model: settings.ollamaModel || 'qwen2.5:7b', messages, tools, stream: false, think: false, keep_alive: '30m',
+          options: { num_ctx: Number(settings.ollamaContext) || 16384 } }) });   // the default (2–4k) cuts the rules and the tools: the model then writes commands as text
     } catch (e) { throw ollamaDown(e); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error?.includes('not found') ? `Modelul nu e instalat. În Terminal: ollama pull ${settings.ollamaModel || 'qwen2.5:7b'}` : (j.error || 'Eroare AI local'));

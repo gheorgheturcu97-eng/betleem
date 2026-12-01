@@ -26,6 +26,7 @@ import { parseAls } from './ableton.js';
 import { feedbackProposal, runAssistant, askAI } from './ai.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
+import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
 import * as pco from './pco.js';
 import { createCanva } from './canva.js';
 import { createUpdater, newer } from './updater.js';
@@ -1561,6 +1562,7 @@ const aiPublic = () => ({ ...aiSettings, claudeKey: undefined, hasKey: !!aiSetti
 const aiSocket = { send(t) { try { const o = JSON.parse(t); if (o.type === 'error' || (o.type === 'church' && !o.ok)) this.last = o.error; } catch {} } };
 sessions.set(aiSocket, { role: 'leader' });
 const aiHub = {
+  makeProgram(text, startsAt, title) { const d = startsAt ? new Date(startsAt) : null; return makeProgram(text, { date: d && !isNaN(d) ? d : null, title: String(title || '') }); },
   /** 🗓 leaders' meetings and tasks, for the assistant ("pune pe agenda de marți…", "dă-i lui Andrei sarcina…") */
   plan: () => { db.plan.meetings ||= []; db.plan.tasks ||= []; return db.plan; },
   /** 🎛 ✦ Secțiuni automat: the computer with the tracks listens to the guide (Whisper runs there, in the page) */
@@ -1664,6 +1666,74 @@ export function songsInDoc(text) {
     } else if (marked && !KEY.test(raw) && c.length <= 60 && /[a-zăâîșțA-Z]/.test(c) && !MARK.test(c) && !missing.includes(c)) missing.push(c);
   }
   return { found, missing: missing.slice(0, 20) };
+}
+/** 📝 A program written as notes (concert, event) → a service in Planificare, done by Reverb itself (program-text.js).
+ *  `into`: an empty service already chosen in Planificare is filled instead of making a new one. Returns the reply text. */
+export function makeProgram(text, { date = null, title = '', into = '' } = {}) {
+  const loose = t => {                             // the library song: the same title, or most of its words (not one word by chance)
+    const s = aiHub.findSong(t, true); if (s) return s;
+    const q = nrm(t).split(' ').filter(w => w.length > 2); if (q.length < 2) return null;
+    const best = aiHub.findSong(t); if (!best) return null;
+    const bt = nrm(String(best.title).split(/\s[(\/]/)[0]).split(' ');            // the main title only, not the subtitle in ( ) or after /
+    return q.filter(w => bt.includes(w)).length >= Math.ceil(q.length * 2 / 3) ? best : null;
+  };
+  const r = readProgram(text, { findSong: loose });
+  if (!r.items.length) return { error: 'Nu am găsit momente în text (cântări cu bpm, acte, monolog, predică…).' };
+  const items = cleanPlanItems(r.items.map(({ inLibrary, ...x }) => x));
+  const notes = [r.notes, r.todo.length ? 'De făcut: ' + r.todo.join('; ') : ''].filter(Boolean).join('\n').slice(0, 1000);
+  let s = into && db.plan.services.find(x => x.id === into && !x.items.length);
+  if (s) { s.items = items; if (title || r.title) s.title = (title || r.title).slice(0, 120); if (date) s.date = date.toISOString(); s.notes = notes; }
+  else {
+    if (!date) return { error: 'Pe ce dată și la ce oră?' };
+    s = { id: crypto.randomUUID(), date: date.toISOString(), title: (title || r.title || 'Eveniment').slice(0, 120), status: 'draft', notes, items, assignments: {} };
+    db.plan.services.push(s); db.plan.services.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  planToLive(); save(); broadcast();
+  const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
+  const when = new Date(s.date).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const songs = r.items.filter(x => x.inLibrary !== undefined), inLib = songs.filter(x => x.inLibrary), out = songs.filter(x => !x.inLibrary);
+  const acts = r.items.filter(x => x.act).map(x => x.act), cues = r.items.reduce((a, x) => a + (x.cues?.length || 0), 0);
+  const mins = r.items.reduce((a, x) => a + x.minutes, 0);
+  return { id: s.id, reply: `Am pus în Planificare „${s.title}”, ${when}: ${r.items.length} momente, cam ${mins} min.`
+    + (acts.length ? `\nActe: ${acts.join(' · ')}.` : '')
+    + (inLib.length ? `\nCu versuri din bibliotecă: ${inLib.map(x => x.title).join(', ')}.` : '')
+    + (out.length ? `\nNu sunt în bibliotecă (doar titlu, ton, bpm, cine cântă): ${out.map(x => x.title).join(', ')}.` : '')
+    + (cues ? `\n🎬 ${cues} indicații pentru echipe.` : '')
+    + (r.todo.length ? `\nDe făcut (în notițele programului): ${r.todo.join('; ')}.` : '')
+    + '\nVerifică în Planificare; ce nu e bine se schimbă acolo sau îmi spui mie.' };
+}
+/** the Assistant: a long program in the conversation and a request to make it (or the date it asked for) → made by makeProgram */
+function programReply(clean, serviceId) {
+  const INTENT = /program|concert|planific|eveniment|desf[aă][sș]ur|\bf[aă]\b|\bpune|adaug|serviciu|creeaz/i;
+  const split = c => {                             // what was asked, and the program text (a file or the pasted notes)
+    const k = c.indexOf('\n\n[Fișier: ');
+    if (k >= 0) return { ask: c.slice(0, k).trim(), text: c.slice(k).replace(/\n\n\[Fișier: [^\]\n]+\]\n/g, '\n') };
+    if (!looksLikeProgram(c)) return { ask: c.trim(), text: '' };
+    const first = (c.split('\n').find(l => l.trim()) || '').trim();
+    return INTENT.test(first) && first.length < 160 && !/bpm|bmp/i.test(first) ? { ask: first, text: c } : { ask: '', text: c };
+  };
+  const users = clean.map((m, i) => ({ ...split(m.content), i })).filter((x, k) => clean[x.i].role === 'user');
+  const last = users.at(-1), src = users.slice(-3).reverse().find(x => looksLikeProgram(x.text));
+  if (!src) return null;
+  const prevBot = clean.slice(0, last.i).reverse().find(m => m.role === 'assistant')?.content || '';
+  const wants = (src === last && (!src.ask || INTENT.test(src.ask))) || (src !== last && /Pe ce dată/.test(prevBot));
+  if (!wants) return null;
+  const said = users.filter(x => x.i >= src.i).map(x => x.ask).join(' ');
+  const d = parseRoDate(said);
+  const open = serviceId && db.plan.services.find(x => x.id === serviceId && !x.items.length);
+  const into = open && /\b(aici|[iî]n (acesta|[aă]sta|serviciul (acesta|[aă]sta|ales|deschis)))\b/i.test(said) ? serviceId : '';   // only when asked: never over a Sunday by chance
+  if (!d && !into) {
+    const r = readProgram(src.text, { findSong: t => aiHub.findSong(t, true) });
+    if (!r.items.length) return null;
+    const acts = r.items.filter(x => x.act).map(x => x.act);
+    return { reply: `Am citit programul${r.title ? ` „${r.title}”` : ''}: ${r.items.length} momente${acts.length ? ' (' + acts.join(' · ') + ')' : ''}. Pe ce dată și la ce oră îl pun în Planificare? (de ex. „20 decembrie la 18”)`
+      + (open ? ` Sau scrie „aici” și îl pun în serviciul deschis (${open.title}, ${new Date(open.date).toLocaleDateString('ro-RO', { timeZone: 'Europe/Bucharest', day: 'numeric', month: 'long' })}).` : '') };
+  }
+  const title = said.match(/[„"]([^"”]{3,80})[”"]/)?.[1] || '';
+  const res = makeProgram(src.text, { date: d?.date || null, title, into });
+  if (res.error) return { reply: res.error };
+  const hour = d && !d.time ? ` (N-ai spus ora; am pus ${d.date.toLocaleTimeString('ro-RO', { timeZone: 'Europe/Bucharest', hour: '2-digit', minute: '2-digit' })}.)` : '';
+  return { reply: res.reply + hour, actions: ['make_program'], serviceId: res.id };
 }
 export function planHub(serviceId) {
   const svc = () => db.plan.services.find(x => x.id === serviceId);
@@ -2550,8 +2620,10 @@ async function handle(req, res) {
       const pics = (Array.isArray(images) ? images : []).slice(0, 4).filter(im => /^image\/(png|jpeg|webp|gif)$/.test(im?.type) && typeof im.data === 'string' && im.data.length < 7_000_000);
       const clean = (Array.isArray(history) ? history : []).slice(-16)
         .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
-        .map((m, k, all) => ({ role: m.role, content: m.content.slice(0, k === all.length - 1 ? 30000 : 4000) }));   // the last message may carry a whole file
+        .map((m, k, all) => ({ role: m.role, content: m.content.slice(0, k === all.length - 1 || looksLikeProgram(m.content) ? 30000 : 4000) }));   // the last message (or a program) may carry a whole file
       if (!clean.length || clean.at(-1).role !== 'user') return json(res, 400, { error: 'Scrie un mesaj' });
+      const prog = programReply(clean, serviceId);       // 📝 a concert / event written as notes → Planificare
+      if (prog) return json(res, 200, prog);
       const last = clean.at(-1), docs = [...last.content.matchAll(/\n\n\[Fișier: ([^\]\n]+)\]\n([\s\S]*?)(?=\n\n\[Fișier: |$)/g)];
       if (docs.length) {                                 // 📄 an attached document: the hub finds the songs itself, the AI gets only the short list
         const asked = last.content.slice(0, last.content.indexOf('\n\n[Fișier: ')).trim();

@@ -867,7 +867,7 @@
   const paiHist = []; let paiAttach = [];
   const paiMsg = (t, cls, did) => { const d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = t; if (did) { const x = document.createElement('span'); x.className = 'did'; x.textContent = did; d.append(x); } $('paiLog').append(d); $('paiLog').scrollTop = 1e9; return d; };
   const PACT = { set_cues: 'am pus indicațiile', add_song_to_program: 'am adăugat cântări', add_songs: 'am adăugat cântări', pick_songs: 'am adăugat cântări', add_item_to_program: 'am adăugat momente', remove_from_program: 'am scos din program', move_in_program: 'am mutat',
-    set_key: 'am schimbat tonul', set_arrangement: 'am pus structura', set_track: 'am schimbat track-uri', set_item: 'am schimbat detalii', set_service: 'am schimbat serviciul', set_song_tags: 'am pus categorii' };
+    set_key: 'am schimbat tonul', set_arrangement: 'am pus structura', set_track: 'am schimbat track-uri', set_item: 'am schimbat detalii', set_service: 'am schimbat serviciul', set_song_tags: 'am pus categorii', make_program: 'am făcut programul' };
   function paiOpen() {
     const s = curSvc(); if (!s) { $('pai').hidden = false; $('paiFor').textContent = '· alege un serviciu ca să-ți fac programul'; return; }
     $('pai').hidden = false; $('paiFor').textContent = '· ' + s.title + ' · ' + new Date(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }); $('paiText').focus();
@@ -936,7 +936,8 @@
       if (r.error) { paiMsg(r.error, 'bot err'); paiHist.pop(); return; }
       const did = [...new Set((r.actions || []).map(a => PACT[a]).filter(Boolean))].join(', ');
       paiMsg(r.reply || 'Gata.', 'bot', did ? '✓ ' + did : ''); paiHist.push({ role: 'assistant', content: r.reply || 'Gata.' });
-      P = await api(); render();
+      P = await api(); if (r.serviceId && P.services.some(x => x.id === r.serviceId)) selId = r.serviceId;   // 📝 the program just made opens
+      render();
     } catch (e) { wait.remove(); paiMsg(e.message, 'bot err'); paiHist.pop(); }
     finally { $('paiSend').disabled = false; }
   }

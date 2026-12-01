@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-01 · 📝 Asistentul face un program întreg dintr-un text (concert, eveniment) (2026.12.1.4)
+- **Înainte:** dacă lipeai în Asistent programul unui concert (acte, cântări cu bpm și tonuri, monologuri, predică),
+  AI-ul local nu-l putea face: textul era prea lung, iar uneltele lui lucrau doar moment cu moment.
+  **Acum:** lipești textul (sau atașezi fișierul) și Reverb îl citește singur: actele, cântările (cine cântă, bpm, măsura,
+  tonurile „D apoi E”, structura „Refren x1 în D”), monologul, poezia, pantomima, predica și citirea, plus indicațiile
+  pentru echipe (🎬 Copii, Lumini, Sunet, Scenă, Cor) și „de făcut” în notițe. O a doua listă cu aceleași cântări nu le
+  dublează, doar completează. Te întreabă data și ora („20 decembrie la 18”) și face un program nou în Planificare.
+  Cântările din bibliotecă vin cu versuri; celelalte rămân cu titlu, ton și bpm. Scrie „aici” ca să-l pună în serviciul deschis.
+- **Înainte:** AI-ul local (Ollama) uita uneori regulile și scria comenzile ca text, în loc să le facă.
+  **Acum:** primește o memorie de lucru mai mare (16k), deci vede toate uneltele.
+
 ## 2026-12-01 · ⏰ Amintiri de pe server și 📚 biblioteca fiecărei biserici (Reverb online)
 - **Înainte:** amintirea „Nu ai răspuns la programare” venea doar dacă omul avea pagina Reverb online deschisă.
   **Acum:** vine de pe server, și cu telefonul închis, dimineața, la prânz și seara, în ziua dinainte și în ziua
