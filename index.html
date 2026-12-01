@@ -270,6 +270,8 @@
   .sq{display:flex;gap:var(--sp-2);margin:var(--sp-3) 0 var(--sp-2)} .slist{max-height:58vh;overflow:auto;margin:0 calc(-1 * var(--sp-2))}
   .srow{display:flex;align-items:center;gap:var(--sp-3);padding:10px var(--sp-2);border-radius:var(--r-s);cursor:pointer;transition:background .12s} .srow:hover{background:var(--fill)}
   .srow b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .srow small{color:var(--text-3)}
+  .libnew{display:flex;align-items:center;gap:var(--sp-3);padding:12px;margin:8px 0;border-radius:var(--r-m,12px);background:var(--fill)} .libnew>div{flex:1;min-width:0}
+  .libnew b{display:block} .libnew small{color:var(--text-3)} .srow.new button{padding:4px 12px} #sNewLib{margin-bottom:var(--sp-3)}
   #vSong,#vEdit,#vItem{position:fixed;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   .stop{display:flex;align-items:center;gap:var(--sp-2);padding:10px max(12px,env(safe-area-inset-left));background:rgba(18,18,20,.8);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--line)}
   .stop .t{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -445,6 +447,7 @@
         <div class="sect sqh"><h2>Repetă acasă</h2><button id="sNew" hidden>Cântare nouă</button></div>
         <p class="mute" style="margin:0;font-size:14px">Orice cântare din bibliotecă, cu acorduri. Nu o pune pe program.</p>
         <div class="sq"><input id="sFind" type="search" placeholder="Caută titlu sau autor" autocomplete="off"></div>
+        <div class="slist" id="sNewLib" hidden></div>
         <div class="slist" id="sList"></div>
       </div>
     </div>
@@ -542,8 +545,11 @@ Refren:
     me = session.user; $('out').hidden = false;
     const { data: ms } = await sb.from('members').select('church_id, role, display_name, departments, leads').eq('user_id', me.id);
     const ids = (ms || []).map(m => m.church_id);
-    const { data: cs } = ids.length ? await sb.from('churches').select('id, name, city, hub_url, logo_url').in('id', ids) : { data: [] };
-    churches = (ms || []).map(m => ({ ...m, ...(cs || []).find(c => c.id === m.church_id) }));
+    const { data: cs } = ids.length ? await sb.from('churches').select('id, name, city, hub_url, logo_url, network_id').in('id', ids) : { data: [] };
+    const nets = [...new Set((cs || []).map(c => c.network_id).filter(Boolean))];
+    const { data: ns } = nets.length ? await sb.from('networks').select('id, library_church').in('id', nets) : { data: [] };
+    churches = (ms || []).map(m => { const c = (cs || []).find(x => x.id === m.church_id) || {}, lc = (ns || []).find(n => n.id === c.network_id)?.library_church;
+      return { ...m, ...c, mother: lc && lc !== m.church_id ? lc : null }; });
     const name = churches.find(c => c.display_name)?.display_name || me.user_metadata?.name || '';
     G.first = name ? name.split(' ')[0] : '';
     $('hello').textContent = G.first ? `Salut, ${G.first}!` : '';
@@ -1179,9 +1185,14 @@ Refren:
     el.innerHTML = toSlides(arrange(parseSong(body), null), 4).map((sl, i, a) => `<div>${sl.label && sl.label !== a[i - 1]?.label ? `<div class="lbl" style="color:${sectionColor(sl.label)}">${esc(sl.label)}</div>` : ''}${sl.lines.map(l =>
       /\[/.test(l) && !stripChords(l).trim() ? `<div class="only">${esc(l.replace(/[\[\]]/g, ' '))}</div>` : `<div class="ln">${chordLineToHtml(l, esc)}</div>`).join('')}</div>`).join('') || '<p class="mute">Aici vezi cum arată.</p>';
   }
+  // ✎ a song of the mother library that we may not write: the change is saved as our church's own copy
+  const forkTo = song => song?.id && !canEditSongs(song.church_id)
+    ? (churches.find(c => c.church_id === cur()?.church_id && c.mother === song.church_id && canEditSongs(c.church_id))
+      || churches.find(c => c.mother === song.church_id && canEditSongs(c.church_id))) : null;
   async function openEditor(song) {
     edit_ = song || { church_id: editChurch() };
-    $('eHead').textContent = song ? 'Corectează' : 'Cântare nouă';
+    const fork = forkTo(song);
+    $('eHead').textContent = fork ? `Corectează (se salvează pentru ${fork.name})` : song ? 'Corectează' : 'Cântare nouă';
     $('eTitle').value = song?.title || ''; $('eKey').value = song?.key || ''; $('eAuthor').value = song?.author || ''; $('eBody').value = song?.body || '';
     $('eVers').innerHTML = ''; $('vEdit').hidden = false; document.body.style.overflow = 'hidden'; preview();
     if (song?.id) {
@@ -1221,13 +1232,27 @@ Refren:
     const title = $('eTitle').value.trim(), body = $('eBody').value.replace(/\r/g, '').trim();
     if (!title) return $('eTitle').focus(); if (!body) return $('eBody').focus();
     const row = { title, key: $('eKey').value.trim() || null, author: $('eAuthor').value.trim() || null, body, updated_by: me.id, updated_at: new Date().toISOString() };
+    // a mother song: our church takes its copy (the whole library the first time, so it starts from Betleem's), then we
+    // correct our copy; the original never changes
+    const fork = forkTo(edit_), started = fork && lib.some(x => x.church_id === fork.church_id && x.source_id);
+    const momName = churches.find(c => c.church_id === edit_.church_id)?.name || 'Betleem';
+    if (fork && !confirm(started ? `Cântarea e din biblioteca ${momName}. O salvez ca a voastră (${fork.name}); originalul rămâne neschimbat. Bine?`
+      : `Cântarea e din biblioteca ${momName}. Ca s-o corectați, ${fork.name} își ia acum biblioteca ei: o copie a cântărilor din ${momName}. Ce corectați rămâne la voi; ${momName} nu se schimbă. Bine?`)) return;
     $('eSave').disabled = true;
-    const q = edit_.id ? sb.from('songs').update(row).eq('id', edit_.id).select('id, church_id, local_id, title, author, key, body, arrangement').single()
-      : sb.from('songs').insert({ ...row, church_id: edit_.church_id, local_id: 'web-' + crypto.randomUUID() }).select('id, church_id, local_id, title, author, key, body, arrangement').single();
+    let target = edit_.id;
+    if (fork) {
+      const t = await sb.rpc('reverb_song_take', { c: fork.church_id, ids: started ? [edit_.id] : null });
+      const ownBy = (col, v) => sb.from('songs').select('id').eq('church_id', fork.church_id).eq(col, v).limit(1).then(r => r.data?.[0]?.id);
+      target = t.error ? null : (await ownBy('source_id', edit_.id)) || (edit_.local_id && await ownBy('local_id', edit_.local_id));
+      if (!target) { $('eSave').disabled = false; return alert('N-am putut face copia. Verifică internetul.'); }
+    }
+    const q = target ? sb.from('songs').update(row).eq('id', target).select('id, church_id, source_id, local_id, title, author, key, body, arrangement').single()
+      : sb.from('songs').insert({ ...row, church_id: edit_.church_id, local_id: 'web-' + crypto.randomUUID() }).select('id, church_id, source_id, local_id, title, author, key, body, arrangement').single();
     const { data, error } = await q; $('eSave').disabled = false;
     if (error || !data) return alert('N-am putut salva. ' + (error?.message?.includes('row-level') ? 'Doar liderii și echipa de închinare pot scrie cântări.' : 'Verifică internetul.'));
     $('vEdit').hidden = true;
-    const i = lib.findIndex(x => x.id === data.id); const item = { id: data.id, local_id: data.local_id, title: data.title, author: data.author, key: data.key };
+    if (fork) { if (!started) return songs().then(() => openSong(null, null, data.id)); lib = lib.filter(x => x.id !== edit_.id); }
+    const i = lib.findIndex(x => x.id === data.id); const item = { id: data.id, church_id: data.church_id, source_id: data.source_id, local_id: data.local_id, title: data.title, author: data.author, key: data.key };
     if (i >= 0) lib[i] = item; else lib.push(item); lib.sort((a, b) => a.title.localeCompare(b.title, 'ro')); listSongs();
     if (!$('vSong').hidden && cur_?.id === data.id) { cur_ = data; $('sTitle').textContent = data.title; drawSong(); }
     else openSong(null, null, data.id);
@@ -1915,11 +1940,56 @@ Refren:
   async function songs() {
     lib = [];
     for (let from = 0; ; from += 1000) {
-      const { data, error } = await sb.from('songs').select('id, local_id, title, author, key').order('title').range(from, from + 999);
+      const { data, error } = await sb.from('songs').select('id, church_id, source_id, local_id, title, author, key').order('title').range(from, from + 999);
       if (error || !data?.length) break; lib.push(...data); if (data.length < 1000) break;
     }
+    lib = ownLibrary(lib);
     listSongs(); $('sNew').hidden = !churches.some(x => canEditSongs(x.church_id));
+    libNew();
     $('songTitles').innerHTML = lib.map(x => `<option value="${esc(x.title)}">`).join('');
+  }
+  // 📚 the network's library (migration 20261201100000): a church that took its own copy of the mother library (Betleem)
+  // sees its copies; the mother songs it has not taken are in „✨ Noi în Betleem”. A member of the mother church sees it whole.
+  const mine = id => churches.some(c => c.church_id === id);
+  function ownLibrary(all) {
+    const started = new Set(all.filter(x => x.source_id).map(x => x.church_id));
+    const copied = new Set(all.filter(x => x.source_id).map(x => x.source_id));
+    const kids = id => churches.filter(c => c.mother === id);
+    return all.filter(x => {
+      if (copied.has(x.id)) return false;                                    // our own copy is in the list instead
+      if (mine(x.church_id)) return true;
+      const k = kids(x.church_id);                                          // a mother song: show it until our church started
+      return !k.length || !k.every(c => started.has(c.church_id));
+    });
+  }
+  // ✨ for each church whose songs this person may write: start from the mother library, or the songs new there
+  async function libNew() {
+    const box = $('sNewLib'); if (!box) return;
+    const parts = [];
+    for (const c of churches.filter(x => x.mother && canEditSongs(x.church_id))) {
+      const mom = churches.find(x => x.church_id === c.mother)?.name || 'Betleem';
+      if (!lib.some(x => x.church_id === c.church_id && x.source_id)) {
+        const n = lib.filter(x => x.church_id === c.mother).length; if (!n) continue;
+        parts.push(`<div class="libnew"><div><b>📚 Biblioteca ${esc(c.name)}</b><small>Ia o copie a celor ${n} cântări din ${esc(mom)}. Ce corectați voi rămâne la voi; ${esc(mom)} nu se schimbă.</small></div><button class="acc" data-take="${c.church_id}" data-all="1">Ia biblioteca</button></div>`);
+        continue;
+      }
+      const { data } = await sb.rpc('reverb_library_new', { c: c.church_id }); if (!data?.length) continue;
+      parts.push(`<div class="libnew"><div><b>✨ Noi în ${esc(mom)} (${data.length})</b><small>Pentru ${esc(c.name)}. Ia-le pe cele pe care le cântați.</small></div><button data-take="${c.church_id}" data-ids="${data.map(x => x.id).join(',')}">Ia toate</button></div>`
+        + data.slice(0, 30).map(x => `<div class="srow new" data-id="${x.id}"><b>${esc(x.title)}</b><small>${esc(x.key || '')}</small><button data-take="${c.church_id}" data-ids="${x.id}" title="O iau în biblioteca noastră">Ia</button><button data-skip="${c.church_id}" data-ids="${x.id}" title="Nu o vrem (dispare din listă)">Nu</button></div>`).join(''));
+    }
+    box.innerHTML = parts.join(''); box.hidden = !parts.length;
+  }
+  async function libTake(b) {
+    const c = b.dataset.take || b.dataset.skip, ids = b.dataset.all ? null : b.dataset.ids.split(','), name = churches.find(x => x.church_id === c)?.name || '';
+    if (b.dataset.all && !confirm(`Iau toate cântările în biblioteca ${name}? Rămân ale voastre: ce corectați nu schimbă biblioteca-mamă.`)) return;
+    b.disabled = true;
+    const { data, error } = b.dataset.skip
+      ? await sb.from('song_skips').insert(ids.map(id => ({ church_id: c, song_id: id })))
+      : await sb.rpc('reverb_song_take', { c, ids });
+    b.disabled = false;
+    if (error) return alert('N-am putut. ' + (error.message?.includes('Doar') ? 'Doar liderii și echipa de închinare.' : 'Verifică internetul.'));
+    if (!b.dataset.skip) snack(`${data} ${data === 1 ? 'cântare luată' : 'cântări luate'} în ${name}.`);
+    songs();
   }
   function listSongs() {
     const q = fold($('sFind').value.trim()), hit = lib.filter(x => !q || fold(x.title + ' ' + (x.author || '')).includes(q));
@@ -1928,6 +1998,8 @@ Refren:
   }
   $('sFind').oninput = listSongs;
   $('sList').onclick = e => { const r = e.target.closest('.srow'); if (r) openSong(null, null, r.dataset.id); };
+  $('sNewLib').onclick = e => { const b = e.target.closest('[data-take],[data-skip]'); if (b) return libTake(b);
+    const r = e.target.closest('.srow'); if (r) openSong(null, null, r.dataset.id); };
   // a song by its row, or by the program's song id (the id in the desktop library), or by its title
   let ctx_ = null;                                     // the program item the song was opened from (its key and structure)
   const ctxItem = () => ctx_ && (G.doc?.services || []).find(x => x.id === ctx_.svc)?.items?.[ctx_.i];
@@ -1941,7 +2013,7 @@ Refren:
     cur_ = data; want = ctxItem()?.key || originalKey(cur_.key, cur_.body) || '';
     $('sArr').hidden = !(ctx_ && (canPlan() || canMd()));
     $('sKey').innerHTML = want ? KEYS.filter(k => k.endsWith('m') === want.endsWith('m')).map(k => `<option${k === want ? ' selected' : ''}>${k}</option>`).join('') : '<option>—</option>';
-    $('sEdit').hidden = !canEditSongs(cur_.church_id);
+    $('sEdit').hidden = !canEditSongs(cur_.church_id) && !forkTo(cur_);
     $('sKey').disabled = !want; $('sTitle').textContent = cur_.title; $('vSong').hidden = false; document.body.style.overflow = 'hidden';
     history.pushState({ song: 1 }, ''); drawSong();
   }
