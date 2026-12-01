@@ -239,6 +239,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     repetate refolosesc scena („Verse 2” o ia pe a lui „Verse 1”). Următoarea schimbare automată preia de la o scenă
     apăsată de mână; „🤖 Automat: OPRIT” le oprește pe toate. După repornire luminile rămân unde erau.
     Teste: `test/lights-follow.test.js`. Verificat în Simulat.
+  - **⚡ Comenzi și Ableton (F5, 2026-12-02)**: pasul „💡 Lumini” alege și scene DMX (și „DMX · ⟲ înapoi la automat”);
+    pași noi „💡 Blackout DMX” (pornește / oprește / comută) și „🤖 Automat lumini” (`src/macros.js`; `lightScene` din
+    `server.js` trimite scenele DMX la motor). Fiecare scenă DMX poate avea o notă MIDI / CC („🎹” în editor, învățată prin
+    intrarea MIDI din control.html): Ableton → track MIDI → IAC Driver → Reverb → scena. Teste: `test/lights-macros.test.js`.
+    Comanda verificată în Simulat; nota din Ableton neverificată.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică

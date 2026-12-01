@@ -1755,7 +1755,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   });
   const send = o => hub.send(o);
   let DMX = null;                                     // 💡 Lumini DMX: the window „⚙ Instalația DMX” lives in public/lights-dmx.js
-  import('/lights-dmx.js').then(M => { DMX = M.initDmx({ send, toast, esc, state: () => S, role: () => hub.role, sel: () => sel }); $('dmxOpen').onclick = () => DMX.open(); }).catch(() => {});
+  import('/lights-dmx.js').then(M => { DMX = M.initDmx({ send, toast, esc, state: () => S, role: () => hub.role, sel: () => sel, midiOn }); $('dmxOpen').onclick = () => DMX.open(); }).catch(() => {});
   const api = (url, opt = {}) => fetch(url, { ...opt, headers: { 'x-pin': hub.pin(), ...(opt.headers || {}) } })
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   function toast(t, undo) {
@@ -2305,14 +2305,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ---- ⚡ Comenzi (the idea of ProPresenter's macros): one button = several things, one after the other.
   // The leader writes them here; anyone at the controls presses them from ⚡ in the top bar. The hub runs them (src/macros.js).
   const MAC_KINDS = [['look', '🎭 Look'], ['background', 'Fundal'], ['prop', '🏷 Prop'], ['message', 'Mesaj'], ['countdown', 'Numărătoare'],
-    ['smsg', '💬 Mesaj salvat'], ['timer', '⏱ Timer'], ['light', '💡 Lumini'], ['go', 'Mergi la'], ['clear', 'Golește'], ['blank', 'Ecran negru'], ['logo', 'Logo'], ['wait', 'Așteaptă'],
+    ['smsg', '💬 Mesaj salvat'], ['timer', '⏱ Timer'], ['light', '💡 Lumini'], ['dmxbo', '💡 Blackout DMX'], ['dmxauto', '🤖 Automat lumini'], ['go', 'Mergi la'], ['clear', 'Golește'], ['blank', 'Ecran negru'], ['logo', 'Logo'], ['wait', 'Așteaptă'],
     ['http', '↗ Trimite HTTP'], ['osc', '↗ Trimite OSC'], ['udp', '↗ Trimite UDP'], ['tcp', '↗ Trimite TCP'], ['artnet', '💡 Art-Net (DMX)'], ['audio', '🎵 Audio'], ['macro', '⚡ Altă comandă']];
   const CLEAR_L = { all: 'tot', text: 'textul', background: 'fundalul', props: 'Props', message: 'mesajul', countdown: 'numărătoarea', logo: 'logo-ul', blank: 'ecranul negru' };
   const macPop = $('macroPop'); let macEdit = null;     // the command open in the editor (a copy, saved on „Salvează”)
   const macDesc = a => ({ look: () => 'Look ' + ((S.looks || []).find(x => x.id === a.id)?.name || '?'), background: () => a.value ? 'fundal ' + a.value : 'fără fundal',
     prop: () => 'Prop ' + ((S.props || []).find(x => x.id === a.id)?.name || '?') + (a.on === 'toggle' ? ' (comută)' : a.on ? ' pornit' : ' oprit'),
     message: () => a.value ? `mesaj „${a.value}”` : 'șterge mesajul', countdown: () => a.off ? 'oprește numărătoarea' : a.at ? 'numărătoare până la ' + a.at : `numărătoare ${a.minutes} min`,
-    light: () => 'lumini ' + ((S.lights?.scenes || []).find(x => x.id === a.id)?.name || '?'), go: () => ({ next: 'slide-ul următor', prev: 'slide-ul anterior', first: 'primul moment', item: 'un moment din program' })[a.to],
+    light: () => a.id === '@dmx-auto' ? 'lumini DMX: înapoi la automat' : 'lumini ' + ([...(S.lights?.scenes || []), ...(S.dmx?.scenes || [])].find(x => x.id === a.id)?.name || '?'),
+    dmxbo: () => a.on === 'toggle' ? 'Blackout DMX (comută)' : a.on ? 'Blackout DMX' : 'scoate Blackout DMX', dmxauto: () => a.on ? 'lumini DMX pe automat' : 'oprește automatul de lumini', go: () => ({ next: 'slide-ul următor', prev: 'slide-ul anterior', first: 'primul moment', item: 'un moment din program' })[a.to],
     smsg: () => 'mesajul ' + ((S.messages || []).find(x => x.id === a.id)?.name || '?'), timer: () => ({ start: 'pornește', stop: 'oprește', reset: 'resetează' })[a.cmd] + ' timerul ' + ((S.timers || []).find(x => x.id === a.id)?.name || '?'),
     clear: () => 'golește ' + CLEAR_L[a.what], blank: () => a.on ? 'ecran negru' : 'scoate negrul', logo: () => a.on ? 'logo' : 'scoate logo-ul', wait: () => `așteaptă ${a.sec} s`,
     http: () => a.method + ' ' + a.url, artnet: () => `DMX univers ${a.universe} → ${a.host}`, audio: () => ({ play: 'pornește muzica', pause: 'pauză la muzică', next: 'piesa următoare', fade: 'stinge muzica încet', stop: 'oprește muzica' })[a.cmd], osc: () => `OSC ${a.address} → ${a.host}`, udp: () => `UDP → ${a.host}:${a.port}`, tcp: () => `TCP → ${a.host}:${a.port}`,
@@ -2347,7 +2348,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       case 'message': return inp('value', a.value, 'textul (gol = șterge mesajul)', 'w') + sel('to', [['both', 'peste tot'], ['main', 'sală'], ['stage', 'scenă']], a.to);
       case 'countdown': return sel('mode', [['min', 'minute'], ['at', 'până la ora'], ['off', 'oprește']], a.off ? 'off' : a.at ? 'at' : 'min')
         + (a.off ? '' : a.at ? inp('at', a.at, '10:00', '', 'time') : inp('minutes', a.minutes ?? 5, '5', '', 'number')) + (a.off ? '' : inp('label', a.label ?? 'Începem în', 'textul de deasupra', 'w'));
-      case 'light': return sel('id', (S.lights?.scenes || []).map(x => [x.id, x.name]), a.id);
+      case 'light': return sel('id', [...(S.lights?.scenes || []).map(x => [x.id, 'MIDI · ' + x.name]), ...(S.dmx?.scenes || []).map(x => [x.id, 'DMX · ' + x.name]), ...(S.dmx?.scenes?.length ? [['@dmx-auto', 'DMX · ⟲ înapoi la automat']] : [])], a.id);
+      case 'dmxbo': return sel('on', [['true', 'pornește'], ['false', 'oprește'], ['toggle', 'comută']], String(a.on));
+      case 'dmxauto': return sel('on', [['true', 'pornește automatul'], ['false', 'oprește automatul']], String(a.on !== false));
       case 'smsg': return sel('id', (S.messages || []).map(x => [x.id, x.name]), a.id) || '<small class="hint">Salvează întâi un mesaj (💬 lângă caseta de mesaj)</small>';
       case 'timer': return sel('id', (S.timers || []).map(x => [x.id, x.name]), a.id) + sel('cmd', [['start', 'pornește'], ['stop', 'oprește'], ['reset', 'de la început']], a.cmd);
       case 'go': return sel('to', [['next', 'slide-ul următor'], ['prev', 'slide-ul anterior'], ['first', 'primul moment'], ['item', 'momentul…']], a.to)
@@ -2390,7 +2393,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><select id="macAdd"><option value="">＋ Adaugă un pas…</option>${MAC_KINDS.map(([v, t]) => opt(v, t)).join('')}</select>
         <span class="grow"></span>${m.fresh ? '' : '<button class="mini" id="macDel">Șterge comanda</button>'}<button class="mini" id="macTry" title="Salvează și rulează acum">▶ Încearcă</button><button id="macSave">Salvează</button></div>`;
   }
-  const macDefaults = k => ({ look: { id: S.looks?.[0]?.id }, prop: { id: S.props?.[0]?.id, on: true }, light: { id: S.lights?.scenes?.[0]?.id }, smsg: { id: S.messages?.[0]?.id }, timer: { id: S.timers?.[0]?.id, cmd: 'start' }, message: { value: '', to: 'both' },
+  const macDefaults = k => ({ look: { id: S.looks?.[0]?.id }, prop: { id: S.props?.[0]?.id, on: true }, light: { id: S.lights?.scenes?.[0]?.id || S.dmx?.scenes?.[0]?.id }, dmxbo: { on: 'toggle' }, dmxauto: { on: true }, smsg: { id: S.messages?.[0]?.id }, timer: { id: S.timers?.[0]?.id, cmd: 'start' }, message: { value: '', to: 'both' },
     countdown: { minutes: 5, label: 'Începem în' }, go: { to: 'next' }, clear: { what: 'all' }, blank: { on: true }, logo: { on: true }, wait: { sec: 2 },
     http: { method: 'GET', url: '' }, artnet: { host: '2.255.255.255', universe: 0, values: '1=255' }, audio: { cmd: 'play' }, osc: { host: '', port: 10023, address: '/', args: '' }, udp: { host: '', port: 0, text: '' }, tcp: { host: '', port: 0, text: '' },
     macro: { id: (S.macros || []).find(x => x.id !== macEdit.id)?.id }, background: { value: S.live?.background || '' } })[k] || {};
@@ -2462,10 +2465,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const [st, n, v] = ev.data, type = (st & 0xf0) === 0x90 && v > 0 ? 'note' : (st & 0xf0) === 0xb0 && v > 0 ? 'cc' : ''; if (!type) return;
     const ch = (st & 0x0f) + 1;
     if (macLearn === 'midi' && macEdit) { macEdit.midi = { type, ch, n }; macLearn = ''; return macEditor(); }
+    if (DMX?.learn(type, ch, n)) return;              // 🎹 learning the note of a DMX scene
     const mac = (S?.macros || []).find(x => x.midi && x.midi.type === type && x.midi.ch === ch && x.midi.n === n);
     if (mac) { send({ type: 'runMacro', id: mac.id }); toast('⚡ ' + mac.name); }
+    else if (DMX?.midi(type, ch, n)) return;          // 💡 a DMX scene with its own note (e.g. from Ableton)
   }
-  setTimeout(() => { if ((S?.macros || []).some(x => x.midi)) midiOn(); }, 2500);   // MIDI only when a command needs it
+  setTimeout(() => { if ((S?.macros || []).some(x => x.midi) || (S?.dmx?.scenes || []).some(x => x.midi)) midiOn(); }, 2500);   // MIDI only when a command / DMX scene needs it
 
   // ---- 💬 saved messages with fields and ⏱ named timers (ProPresenter's Messages and Timers), from the message box
   const msgPop = $('msgPop'), TM_KIND = { down: 'Numărătoare', until: 'Până la ora', up: 'Cronometru' };

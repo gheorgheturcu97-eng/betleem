@@ -7,7 +7,7 @@ import net from 'node:net';
 import crypto from 'node:crypto';
 
 export const CLEAR_WHAT = ['all', 'text', 'background', 'props', 'message', 'countdown', 'logo', 'blank'];
-export const ACTIONS = ['clear', 'look', 'background', 'prop', 'message', 'smsg', 'timer', 'countdown', 'light', 'go', 'blank', 'logo', 'wait', 'http', 'udp', 'osc', 'tcp', 'artnet', 'audio', 'macro'];
+export const ACTIONS = ['clear', 'look', 'background', 'prop', 'message', 'smsg', 'timer', 'countdown', 'light', 'go', 'blank', 'logo', 'wait', 'http', 'udp', 'osc', 'tcp', 'artnet', 'audio', 'macro', 'dmxbo', 'dmxauto'];
 
 const str = (v, n = 200) => String(v ?? '').slice(0, n);
 const num = (v, lo, hi, d = 0) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
@@ -20,6 +20,8 @@ export function cleanAction(a) {
   switch (a.do) {
     case 'clear': o.what = CLEAR_WHAT.includes(a.what) ? a.what : 'all'; break;
     case 'look': case 'light': case 'macro': case 'smsg': o.id = str(a.id, 60); if (!o.id) return null; break;
+    case 'dmxbo': o.on = a.on === 'toggle' ? 'toggle' : a.on !== false && a.on !== 'false'; break;   // 💡 Blackout of the DMX lights
+    case 'dmxauto': o.on = a.on !== false && a.on !== 'false'; break;                               // 🤖 the DMX lights follow the program or not
     case 'audio': o.cmd = ['play', 'pause', 'next', 'fade', 'stop'].includes(a.cmd) ? a.cmd : 'play'; break;
     case 'timer': o.id = str(a.id, 60); if (!o.id) return null; o.cmd = ['start', 'stop', 'reset'].includes(a.cmd) ? a.cmd : 'start'; break;
     case 'background': o.value = str(a.value, 200); break;
@@ -81,7 +83,9 @@ export function toCommands(a, { setlist = [], props = [], live = {} } = {}) {
     case 'prop': { const p = props.find(x => x.id === a.id); if (!p) return []; return [{ type: 'toggleProp', id: a.id, ...(a.on === 'toggle' ? {} : { on: a.on }) }]; }
     case 'message': return [{ type: 'message', value: a.value, to: a.to }];
     case 'countdown': return [{ type: 'countdown', ...(a.off ? { off: true } : a.at ? { at: a.at } : { minutes: a.minutes }), ...(a.label != null ? { label: a.label } : {}) }];
-    case 'light': return [{ type: 'lightScene', id: a.id }];
+    case 'light': return [{ type: 'lightScene', id: a.id }];          // a MIDI scene, a DMX scene, or „@dmx-auto” (DMX back to automat)
+    case 'dmxbo': return [{ type: 'dmxBlackout', ...(a.on === 'toggle' ? {} : { on: a.on }) }];
+    case 'dmxauto': return [{ type: 'dmxAuto', on: a.on }];
     case 'blank': return !!live.blank !== a.on ? [{ type: 'blank' }] : [];
     case 'logo': return !!live.logo !== a.on ? [{ type: 'logo' }] : [];
     case 'go': {

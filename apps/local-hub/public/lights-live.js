@@ -48,7 +48,7 @@ function preview(scene, groups) {
 }
 const glow = (c, k) => { const n = parseInt(c.slice(1), 16), f = 0.15 + 0.85 * k; return `rgb(${Math.round((n >> 16) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`; };
 
-export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, openInstall }) {
+export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, learnMidi, openInstall }) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const panel = document.getElementById('lightPanel'); if (!panel) return { render() {} };
   const live = document.createElement('div'); live.id = 'dmxLive'; live.hidden = true; panel.prepend(live);
@@ -164,7 +164,8 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, o
       <div class="row"><input data-e="name" class="grow" value="${esc(s.name)}" placeholder="Numele scenei (ex. Închinare, Predică, Colind 1)"><input type="color" data-e="color" value="${s.color}" title="Culoarea butonului" style="width:48px;height:36px;padding:2px"></div>
       <div class="row hint"><label>Aprindere <input type="number" data-e="fadeIn" min="0" max="60" step="0.5" value="${s.fadeIn}" style="width:64px"> s</label>
         <label>Stingere <input type="number" data-e="fadeOut" min="0" max="60" step="0.5" value="${s.fadeOut}" style="width:64px"> s</label>
-        <label title="Cât așteaptă înainte să înceapă trecerea">Întârziere <input type="number" data-e="delay" min="0" max="60" step="0.5" value="${s.delay}" style="width:64px"> s</label></div>
+        <label title="Cât așteaptă înainte să înceapă trecerea">Întârziere <input type="number" data-e="delay" min="0" max="60" step="0.5" value="${s.delay}" style="width:64px"> s</label>
+        <button class="ghost" data-e="midi" title="Scena pornește și când vine această notă MIDI (de ex. din Ableton, pe IAC Driver) sau acest buton de pe un controler">🎹 ${s.midi ? `${s.midi.type === 'note' ? 'nota' : 'CC'} ${s.midi.n} · canal ${s.midi.ch}` : 'notă MIDI'}</button>${s.midi ? '<button class="icon ghost" data-e="nomidi" title="Fără notă MIDI">✕</button>' : ''}</div>
       ${!d.fixtures.length ? '<p class="hint">Nu ai încă aparate. Adaugă-le în ⚙ Instalația DMX.</p>' : ''}
       <div>${s.items.map((it, i) => `<div class="ds-row" data-i="${i}">
         <select data-k="target">${targets(d, it.group ? 'g:' + it.group : 'f:' + it.fixture)}</select>
@@ -195,7 +196,7 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, o
     readHead(); if (t.type !== 'range') edRender(); else ed.querySelector('.ds-prev').innerHTML = prevHtml(D(), edit);   // while dragging: only the preview
   });
   ed.addEventListener('change', e => { if (e.target.dataset.k === 'intensity') edRender(); });
-  ed.addEventListener('click', e => {
+  ed.addEventListener('click', async e => {
     const b = e.target.closest('[data-e],[data-k]'); if (!b) return;
     readHead();
     const row = b.closest('[data-i]'), it = row && edit.items[+row.dataset.i];
@@ -205,6 +206,14 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, o
     const d = D();
     switch (b.dataset.e) {
       case 'close': return close();
+      case 'midi': {
+        b.textContent = '🎹 Trimite nota acum (din Ableton sau de pe controler)…';
+        try { const q = await learnMidi();
+          edit.midi = { type: q.type, ch: q.ch, n: q.n }; toast('Am învățat: ' + (q.type === 'note' ? 'nota ' : 'CC ') + q.n + ', canalul ' + q.ch);
+        } catch (err) { toast(err.message); }
+        return edRender();
+      }
+      case 'nomidi': delete edit.midi; return edRender();
       case 'add': { const last = edit.items.at(-1); edit.items.push(last ? { ...last } : { ...(d.groups[0] ? { group: d.groups[0].id } : { fixture: d.fixtures[0].id }), intensity: 1, color: '' }); return edRender(); }
       case 'save': send({ type: 'dmxScene', scene: { ...edit, name: edit.name || 'Scenă' } }); toast('Scena e salvată'); return close();
       case 'go': { const id = edit.id || 'sc-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); /* crypto.randomUUID needs https */ send({ type: 'dmxScene', scene: { ...edit, id, name: edit.name || 'Scenă' } }); send({ type: 'dmxGo', id }); return close(); }

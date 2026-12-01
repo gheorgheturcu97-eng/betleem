@@ -39,7 +39,14 @@ const CSS = `
 
 import { initLive } from '/lights-live.js';
 
-export function initDmx({ send, toast, esc, state, role, sel = () => -1 }) {
+export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn = () => {} }) {
+  let learnCb = null, midiAsked = false;
+  /** 🎹 the next MIDI note / CC that comes in (through control.html's MIDI input) */
+  const learnMidi = () => new Promise((ok, bad) => {
+    midiOn();
+    const t = setTimeout(() => { learnCb = null; bad(new Error('Nu a venit nicio notă MIDI. E pornit Ableton și trimite pe IAC Driver?')); }, 15000);
+    learnCb = q => { clearTimeout(t); ok(q); };
+  });
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const box = document.createElement('div'); box.className = 'modal'; box.id = 'dmxModal';
   box.innerHTML = '<div class="glass dmx"></div>'; document.body.append(box);
@@ -210,11 +217,18 @@ export function initDmx({ send, toast, esc, state, role, sel = () => -1 }) {
   function open() { isOpen = true; box.classList.add('show'); send({ type: 'dmxWatch', on: true }); render(); }
   function close() { isOpen = false; box.classList.remove('show'); send({ type: 'dmxWatch', on: false }); }
 
-  const live = initLive({ send, toast, esc, state, role, sel, hue, openInstall: () => open() });
+  const live = initLive({ send, toast, esc, state, role, sel, hue, learnMidi, openInstall: () => open() });
   live.render();                                     // the state may have come before this module
   return {
     open, close,
-    state() { if (isOpen) render(); setTimeout(live.render, 0); },   // after client.js has read the role from the same message
+    /** 🎹 a MIDI note / CC came in (control.html's MIDI input): the DMX scene that has it starts. True when one did. */
+    midi(type, ch, n) {
+      const z = (D()?.scenes || []).find(x => x.midi && x.midi.type === type && x.midi.ch === ch && x.midi.n === n);
+      if (!z) return false;
+      send({ type: 'dmxGo', id: z.id }); toast('💡 ' + z.name); return true;
+    },
+    state(s) { if (isOpen) render(); setTimeout(live.render, 0); if (!midiAsked && (s?.dmx?.scenes || []).some(x => x.midi)) { midiAsked = true; midiOn(); } },
+    learn(type, ch, n) { if (!learnCb) return false; const cb = learnCb; learnCb = null; cb({ type, ch, n }); return true; },   // after client.js has read the role from the same message
     event(e) {
       if (e.type === 'online' && isOpen) send({ type: 'dmxWatch', on: true });
       if (e.type === 'dmxDone' && !e.ok && e.error) toast('💡 ' + e.error);

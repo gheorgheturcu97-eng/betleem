@@ -26,6 +26,8 @@ export function cleanScene(s = {}) {
   return {
     id: str(s.id, 40) || crypto.randomUUID(), name: str(s.name, 40).trim() || 'Scenă',
     color: hexOk(s.color) ? s.color : '#f5b301',
+    // 🎹 a MIDI note or CC that starts it (from Ableton through the IAC bus, or a controller)
+    ...(s.midi && ['note', 'cc'].includes(s.midi.type) ? { midi: { type: s.midi.type, ch: Math.max(1, Math.min(16, Math.round(+s.midi.ch) || 1)), n: Math.max(0, Math.min(127, Math.round(+s.midi.n) || 0)) } } : {}),
     fadeIn: secs(s.fadeIn ?? 2), fadeOut: secs(s.fadeOut ?? s.fadeIn ?? 2), delay: secs(s.delay),
     items: (Array.isArray(s.items) ? s.items : []).slice(0, 64).map(it => {
       const o = it?.group ? { group: str(it.group, 40) } : it?.fixture ? { fixture: str(it.fixture, 40) } : null;

@@ -197,6 +197,9 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
 
   return {
     handle, snapshot, engine, follow: followLive,
+    isScene: id => !!id && cfg.scenes.some(x => x.id === id),
+    /** 🎹 a scene by its MIDI note / CC (Ableton, a controller): the id or '' */
+    midiScene: (type, ch, n) => cfg.scenes.find(x => x.midi && x.midi.type === type && x.midi.ch === ch && x.midi.n === n)?.id || '',
     forget: ws => watchers.delete(ws),
     /** on quit: sACN receivers are told we stop; the lights keep the last look (Art-Net nodes hold it) */
     close() { for (const t of transports) try { t.close(); } catch {} engine.stop(); },

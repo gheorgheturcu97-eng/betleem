@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · ⚡ Lumini DMX în Comenzi și din Ableton (F5) (2026.12.2.6)
+- **Înainte:** pasul „💡 Lumini” dintr-o ⚡ Comandă știa doar scenele MIDI. Pentru DMX aveai doar „💡 Art-Net” cu valori brute.
+  **Acum:** „💡 Lumini” arată și scenele DMX („DMX · Închinare”) și „DMX · ⟲ înapoi la automat”. Mai sunt doi pași noi:
+  **💡 Blackout DMX** (pornește / oprește / comută) și **🤖 Automat lumini** (pornește / oprește). Comenzile pornesc deja
+  cu o tastă, cu o notă MIDI, la o oră, la un moment sau la un slide.
+- Nou: în editorul de scenă DMX, butonul **🎹 notă MIDI** învață o notă sau un CC. Din Ableton: un track MIDI cu
+  „MIDI To: IAC Driver” și o notă pe acel track, iar scena pornește când trece cursorul peste notă. (Pe Mac, IAC Driver se pornește o dată
+  din Audio MIDI Setup → Fereastră → Arată studioul MIDI → IAC Driver → „Dispozitivul e online”.)
+
 ## 2026-12-02 · 🤖 Lumini DMX care urmează programul (F4) (2026.12.2.5)
 - **Înainte:** scenele DMX porneau doar de mână. (Legăturile pe moment și pe secțiune existau doar pentru scenele MIDI.)
   **Acum:** clic dreapta pe o scenă DMX → „Pornește singură la «Poezie…»” (momentul ales) sau „la fiecare «Chorus»” (secțiunea

@@ -753,7 +753,9 @@ function handleMessage(ws, m) {
       }
       case 'deleteLightScene': db.lights ||= { scenes: [] }; db.lights.scenes = db.lights.scenes.filter(z => z.id !== m.id); break;
       case 'lightPort': db.lights ||= { scenes: [] }; db.lights.port = String(m.port || '').slice(0, 120); break;
-      case 'lightScene': live.light = { id: String(m.id || ''), at: Date.now() }; break;      // pressed by hand: the computer with the cable sends it
+      case 'lightScene':                             // 💡 a DMX scene goes through the hub's light engine; a MIDI one is sent by the computer with the cable
+        if (m.id === '@dmx-auto' || lights.isScene(m.id)) { const r = lights.handle({ type: 'dmxGo', id: m.id === '@dmx-auto' ? '' : m.id }, sessions.get(ws)?.role || 'viewer'); if (r && !r.ok) return reply({ type: 'error', error: r.error }); break; }
+        live.light = { id: String(m.id || ''), at: Date.now() }; break;      // pressed by hand: the computer with the cable sends it
       case 'linkLight': {                            // a scene for a moment of the program, or for a section of a song (kept on the song)
         const it = db.setlist[m.item]; if (!it) break;
         if (m.section) { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; song.lights ||= {};

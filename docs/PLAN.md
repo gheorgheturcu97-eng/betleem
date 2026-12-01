@@ -155,7 +155,7 @@ apps/local-hub/test/lights-*.test.js
   presete de culoare, panou live (scene mari, Blackout, Master, override, starea ieșirii). Scenele MIDI apar alături.
 - [x] **F4 Automat pe program și pe secțiuni** (2026-12-02, verificat în Simulat; trecerea e cea a scenei, nu una per legătură). Aceleași legături ca azi (moment, secțiune; secțiunile repetate
   refolosesc scena), tranziția per legătură, „Stop automat”, „Manual peste automat”; restaurare după repornire.
-- [ ] **F5 ⚡ Comenzi și Ableton.** Acțiunile „💡 Scenă DMX”, „Blackout”, „Stop efecte”; Ableton → notă MIDI →
+- [x] **F5 ⚡ Comenzi și Ableton** (2026-12-02; verificat în Simulat; nota MIDI din Ableton neverificată; indicația 🎬 Lumini cu scenă amânată, legătura pe moment face același lucru). Acțiunile „💡 Scenă DMX”, „Blackout”, „Stop efecte”; Ableton → notă MIDI →
   comandă → scenă (cu „Învață”); indicația 🎬 Lumini cu scenă. Probă cu set-ul de concert.
 - [ ] **F6 Efecte de bază.** Chase, puls, curcubeu pe grup: viteză, direcție, fază; „Stop efecte”. **Ținta pentru 20 dec: F1–F6.**
 - [ ] **F7 Biblioteca de profile.** Import QLC+ .qxf și OFL .json, editor de profil (canale, intervale, roată de
