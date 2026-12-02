@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🚑 Actualizarea stricată „2026.12.2.12” (de la 11:57) retrasă
+- **Ce s-a întâmplat:** la 11:57 a plecat un pachet „2026.12.2.12” făcut dintr-o copie veche a codului (cu greșeala din
+  2026.12.2.11 în control.html). Calculatoarele care l-au luat au rămas fără Live: programul și biblioteca nu mai apăreau
+  (datele erau întregi: 1321 de cântări, 12 servicii pe Mac mini).
+- **Reparat:** ramura `actualizari` pusă înapoi pe pachetul bun **2026.12.2.15** (semnat, verificat cu biblioteca reală);
+  pe Mac mini instalat direct (vechiul pus deoparte în `update/hub-stricat-2.2.12`).
+- **Ca să nu se mai repete:** `scripts/publish-update.mjs` refuză dacă pe GitHub e cod mai nou decât copia locală și dă
+  mereu o versiune mai mare decât cea deja publicată.
+
 ## 2026-12-02 · ⚙ MD&TRACK: cântările se încarcă de două ori mai repede, fără să înghețe pagina (etapa 5)
 - **Înainte:** la încărcarea unei cântări cu multe track-uri, pagina se oprea pe rând câte 0,2–0,5 secunde: butoanele,
   versurile și cursorul nu răspundeau. Pe proba cu 8 track-uri de câte 5 minute, încărcarea dura 3,2 s.

@@ -15,6 +15,19 @@ const [keyPath, ...flags] = process.argv.slice(2);
 const local = flags.includes('--local');
 if (!keyPath || !fs.existsSync(keyPath)) { console.error('folosire: node scripts/publish-update.mjs <cheie-privata.pem> [--local]'); process.exit(1); }
 
+// 0. never publish from an old copy: on 2 Dec 2026 a stale checkout re-published „2026.12.2.12” over 2026.12.2.15 and the
+//    churches that installed it lost Live (a syntax error fixed hours before). The code must contain everything on GitHub,
+//    and the new version must be newer than the one the churches already have.
+if (!local) {
+  execFileSync('git', ['fetch', '-q', 'origin', 'master', 'actualizari'], { cwd: ROOT });
+  try { execFileSync('git', ['merge-base', '--is-ancestor', 'origin/master', 'HEAD'], { cwd: ROOT }); }
+  catch { console.error('OPRIT: pe GitHub e cod mai nou decât aici. Întâi: git pull --rebase'); process.exit(1); }
+  var published = '';
+  try { published = JSON.parse(execFileSync('git', ['show', 'origin/actualizari:betleem-hub.json'], { cwd: ROOT, encoding: 'utf8' })).version; } catch {}
+}
+const newerV = (a, b) => { const x = String(a).split('.').map(Number), y = String(b || '0').split('.').map(Number);
+  for (let i = 0; i < 4; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+
 // 1. tests first: a broken update must never reach a church on Sunday
 execFileSync('npm', ['test'], { cwd: HUB, stdio: 'inherit' });
 
@@ -23,8 +36,12 @@ const pkgFile = path.join(HUB, 'package.json'), pkg = JSON.parse(fs.readFileSync
 const d = new Date(), today = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 const [y, m, dd, n] = String(pkg.version).split('.');
 pkg.version = `${y}.${m}.${dd}` === today ? `${today}.${Number(n || 0) + 1}` : `${today}.1`;
+if (!local && published && !newerV(pkg.version, published)) {
+  const [py, pm, pd, pn] = published.split('.');
+  pkg.version = `${py}.${pm}.${pd}` === today ? `${today}.${Number(pn) + 1}` : newerV(today + '.1', published) ? `${today}.1` : `${py}.${pm}.${pd}.${Number(pn) + 1}`;
+}
 fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2) + '\n');
-console.log('versiunea', pkg.version);
+console.log('versiunea', pkg.version, published ? `(publicată acum: ${published})` : '');
 
 // 3. the package folder: exactly what an installed Betleem runs (never starter/: the song lyrics stay out of public updates)
 const stage = path.join(ROOT, 'build/hub');
