@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🎙 MD&TRACK: comenzi vocale doar din listă, cu cuvintele voastre (etapa 10)
+- **Înainte:** microfonul MD (mereu deschis) lua orice frază: ce nu era comandă de muzică ajungea la Asistent.
+  **Acum:** la microfonul MD spui întâi **„Reverb”** („Reverb, refrenul”, „Reverb, buclă”, „Reverb, stop”). Ce se
+  vorbește sau se cântă fără el nu face nimic; frazele lungi sunt ignorate; de acolo merg doar pornit/oprit, secțiunile,
+  bucla, click-ul și mut / solo / volumul track-urilor. Tempo, ton și ordinea strofelor: doar cu butonul 🎙.
+  Cuvântul se schimbă sau se oprește în ⚙ Rutare → Cuvântul de pornire.
+- **Nou:** în ⚙ Rutare → **Cuvintele voastre**: „Refren = Cor; Final = Coda; Gloria = Aleluia”. Se pot spune și numele
+  secțiunilor așa cum sunt scrise în cântare („Gloria”). Comenzi noi: „buclă pe refren”, „oprește bucla”.
+  Pe ecran apare ce a înțeles („🎙 «strofa doi» → Strofa 2 (la măsura următoare)”).
+- Butonul 🎙 merge ca înainte: ce nu e comandă de muzică ajunge la Asistent. Neverificat cu microfonul MD real.
+
 ## 2026-12-02 · 🎧 Repetițiile mele: track-urile pe telefon (hub 2026.12.2.26 + Reverb online)
 - Nou în **Reverb online** (pe telefon), tabul **MD & Track**: cardul **🎧 Repetițiile mele** cu cântările serviciilor la
   care ești pus (următoarele 45 de zile); cele cu audio au 🎧. Pe pagina cântării, deasupra acordurilor: **Guide /

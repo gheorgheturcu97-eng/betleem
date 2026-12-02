@@ -1507,7 +1507,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="look-head"><b>🎙 Microfonul MD</b><span class="hint">o intrare a plăcii (de ex. microfonul cu senzor de apropiere)</span></div>
   <div class="rt-row"><span class="rt-l">Intrarea</span><select id="rtIn"></select><span class="hint">canalul</span><input id="rtInCh" type="number" min="1" max="64" value="1" style="width:64px"><span class="rt-meter"><i id="rtLvl"></i></span></div>
   <div class="rt-row"><span class="rt-l">Se aude în căști pe</span><select id="rtTalk"></select><label class="check"><input type="checkbox" id="rtTalkOn"> Pornit</label></div>
-  <div class="rt-row"><span class="rt-l">Comenzi vocale</span><label class="check"><input type="checkbox" id="rtVoiceOn"> Ascultă comenzile din acest microfon (ex. „refrenul”, „strofa doi”, „mut la tobe”)</label></div>
+  <div class="rt-row"><span class="rt-l">Comenzi vocale</span><label class="check"><input type="checkbox" id="rtVoiceOn"> Ascultă comenzile din acest microfon (ex. „Reverb, refrenul”, „Reverb, strofa doi”, „Reverb, buclă”)</label></div>
+  <div class="rt-row"><span class="rt-l">Cuvântul de pornire</span><input id="rtWake" style="width:120px" placeholder="Reverb"><label class="check"><input type="checkbox" id="rtWakeOn" checked> obligatoriu la microfonul MD (ce se vorbește sau se cântă fără el nu face nimic)</label></div>
+  <div class="rt-row"><span class="rt-l">Cuvintele voastre</span><textarea id="rtAlias" rows="2" style="flex:1" placeholder="Refren = Cor, Cântarea mare; Final = Coda; Gloria = Aleluia"></textarea></div>
   <div class="rt-row"><span class="rt-l">Motor audio</span><label class="check"><input type="checkbox" id="rtEngine"> Motor nou: toate track-urile pe același ceas, tempo fără derivă, saltul exact pe măsură, cântarea următoare pregătită din timp. Debifat = motorul vechi (rezervă). Se aplică după repornire.</label></div>
   <div class="rt-row"><span class="rt-l">Sensibilitate</span><input type="range" id="rtSens" min="1" max="10" value="4" style="flex:1"><span class="hint" id="rtVState"></span></div>
   <p class="hint">Ieșirile 1-2 sunt mixul principal. Pune click-ul și guide-ul pe ieșiri separate (de ex. 3 și 4) ca să meargă doar în căștile trupei. Pe Mac, placa trebuie aleasă și în Audio MIDI Setup cu toate canalele.</p>
@@ -4736,14 +4738,29 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       await runVoiceText(text);
     } catch (e) { $('voiceSay').hidden = true; toast(e.message); $('mVoice').classList.remove('on', 'busy'); }
   }
-  async function runVoiceText(text) {
-    const V = await import('/voice.js');
+  // 🎙 etapa 10: only commands from a fixed list run (voice-cmds.js), with the church's own words; the MD's always-on mic
+  // needs the wake word and runs only transport / sections / loop / click / mute; nothing it hears goes to the AI.
+  async function runVoiceText(text, from = 'btn') {
+    const V = await import('/voice.js'), VC = await import('/voice-cmds.js');
     const say = t => { $('voiceSay').hidden = !t; $('voiceSay').textContent = t || ''; };
     try {
-      const c = V.parseMusicCommand(text);
-      say('🎙 „' + text + '”'); setTimeout(() => say(''), 2500);
-      if (!c) { $('aiText').value = text; $('aiBtn').click(); return aiSend(); }       // not a music command: the assistant takes it
-      const i = musicItemIndex();
+      const md = from === 'md', i = musicItemIndex();
+      let labels = []; try { const st = await structOf(i); labels = st.tokens.map(t => st.parsed[+t.slice(1)]?.label || '').filter(Boolean); } catch {}
+      const r = VC.voiceCommand(text, { aliases: VC.parseAliases(prefs.voiceAliases || ''), wake: prefs.wake ?? 'Reverb', needWake: md && prefs.wakeOn !== false, allowAll: !md, labels });
+      if (r.ignored) {
+        if (md) { $('rtVState').textContent = '🎙 „' + text.slice(0, 40) + '” — ' + r.ignored; return; }   // the mic heard talk or singing: nothing happens
+        say('🎙 „' + text + '”'); setTimeout(() => say(''), 2500);
+        $('aiText').value = text; $('aiBtn').click(); return aiSend();                // a person pressed 🎙 and it is not a music command: the assistant
+      }
+      const c = r.cmd;
+      say('🎙 „' + text + '” → ' + r.say); setTimeout(() => say(''), 3000);
+      const secIndex = (labs, k0 = -1) => { const hit = l => c.label ? VC.fold(l) === VC.fold(c.label) : V.sectionMatches(l, c.kind, c.n);
+        let p = labs.findIndex((l, n) => n > k0 && hit(l)); if (p < 0) p = labs.findIndex(hit); return p; };
+      if (c.do === 'loop' || c.do === 'loopOff') {
+        if (c.do === 'loopOff') return setLoopSec(null);
+        const blk = c.label || c.kind ? sectionBlocks().find(b => c.label ? VC.fold(b.label) === VC.fold(c.label) : V.sectionMatches(b.label, c.kind, c.n)) : blockAt(mt.time);
+        return blk ? setLoopSec(blk) : toast('Nu găsesc secțiunea pe track-uri');
+      }
       if (c.do === 'play') { if (!mt.playing) $('tlPlay').click(); }
       else if (c.do === 'pause') { if (mt.playing) $('tlPlay').click(); }
       else if (c.do === 'start') { mt.seek(0); lastCue = -2; }
@@ -4762,13 +4779,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         const labels = tokens.map(t => parsed[+t.slice(1)]?.label || '');
         if (c.do === 'section') {
           const { k } = curSection();
-          let p = labels.findIndex((l, n) => n > k && V.sectionMatches(l, c.kind, c.n)); if (p < 0) p = labels.findIndex(l => V.sectionMatches(l, c.kind, c.n));
-          if (p < 0) return toast('Cântarea nu are ' + c.kind + (c.n ? ' ' + c.n : '')); jumpSection(i, p);
+          const p = secIndex(labels, k);
+          if (p < 0) return toast('Cântarea nu are ' + (c.label || c.kind + (c.n ? ' ' + c.n : ''))); jumpSection(i, p);
         } else if (c.do === 'repeat') {
-          const k = parsed.findIndex(sec => sec.label && V.sectionMatches(sec.label, c.kind, c.n)); if (k < 0) return toast('Nu găsesc secțiunea');
+          const k = parsed.findIndex(sec => sec.label && (c.label ? VC.fold(sec.label) === VC.fold(c.label) : V.sectionMatches(sec.label, c.kind, c.n))); if (k < 0) return toast('Nu găsesc secțiunea');
           send({ type: 'arrangement', item: i, value: [...labels, parsed[k].label] }); toast('Am adăugat ' + parsed[k].label + ' la final');
         } else if (c.do === 'drop') {
-          const keep = labels.filter(l => !V.sectionMatches(l, c.kind, c.n)); send({ type: 'arrangement', item: i, value: keep }); toast('Am scos ' + c.kind);
+          const keep = labels.filter(l => !(c.label ? VC.fold(l) === VC.fold(c.label) : V.sectionMatches(l, c.kind, c.n))); send({ type: 'arrangement', item: i, value: keep }); toast('Am scos ' + (c.label || c.kind), () => send({ type: 'undo' }));
         }
       }
     } catch (e) { say(''); toast(e.message); $('mVoice').classList.remove('on', 'busy'); }
@@ -5065,7 +5082,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const devOpt = (list, cur) => list.map((d, k) => `<option value="${esc(d.deviceId)}" ${d.deviceId === cur ? 'selected' : ''}>${esc(d.label || (d.kind === 'audioinput' ? 'Intrare ' : 'Ieșire ') + (k + 1))}</option>`).join('');
     $('rtDev').innerHTML = devOpt(outs, prefs.trDev || 'default'); $('rtMet').innerHTML = devOpt(outs, prefs.metDev || 'default'); $('rtPad').innerHTML = devOpt(outs, prefs.padDev || 'default');
     $('rtIn').innerHTML = devOpt(ins, prefs.mdIn || 'default'); $('rtInCh').value = prefs.mdCh || 1; $('rtSens').value = prefs.mdSens || 4;
-    $('rtTalkOn').checked = !!mt.mic; $('rtVoiceOn').checked = !!mdVoice; $('rtEngine').checked = prefs.engine !== 'vechi';
+    $('rtTalkOn').checked = !!mt.mic; $('rtVoiceOn').checked = !!mdVoice; $('rtWake').value = prefs.wake ?? 'Reverb'; $('rtWakeOn').checked = prefs.wakeOn !== false; $('rtAlias').value = prefs.voiceAliases || ''; $('rtEngine').checked = prefs.engine !== 'vechi';
     renderRouteGrid();
   }
   function renderRouteGrid() {
@@ -5099,7 +5116,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try {
       const V = await import('/voice.js');
       mdVoice = await V.listenOn({ deviceId: prefs.mdIn, channel: prefs.mdCh, threshold: 0.006 * (11 - prefs.mdSens),
-        onText: text => runVoiceText(text),
+        onText: text => runVoiceText(text, 'md'),
         onState: st => { if ('level' in st) $('rtLvl').style.width = Math.min(100, st.level * 400) + '%';
           if (st.note) $('rtVState').textContent = st.note; if (st.listening) $('rtVState').textContent = '🎙 aud…'; if (st.working === false) $('rtVState').textContent = 'ascult';
           $('mVoice').classList.toggle('on', !!st.listening); } });
@@ -5108,6 +5125,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     } catch (e) { $('rtVoiceOn').checked = false; toast('Nu pot asculta intrarea: ' + e.message); }
   }
   $('rtTalkOn').onchange = talkback; $('rtVoiceOn').onchange = mdListen;
+  $('rtWake').onchange = () => { prefs.wake = $('rtWake').value.trim(); savePrefs(); };
+  $('rtWakeOn').onchange = () => { prefs.wakeOn = $('rtWakeOn').checked; savePrefs(); };
+  $('rtAlias').onchange = () => { prefs.voiceAliases = $('rtAlias').value; savePrefs(); toast('Cuvintele voastre sunt salvate'); };
   for (const id of ['rtIn', 'rtInCh', 'rtTalk']) $(id).onchange = () => { if ($('rtTalkOn').checked) talkback(); else mdPrefs(); if (mdVoice) mdListen(); };
   $('rtSens').onchange = () => { mdPrefs(); if (mdVoice) mdListen(); };
   $('audioOut').onclick = () => { $('mToolsPop').classList.remove('show'); openRouting(); };
