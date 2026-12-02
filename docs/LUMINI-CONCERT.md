@@ -1,73 +1,40 @@
 # Luminile pentru „Concert de colinde: El, Lumina lumii” (20 decembrie 2026)
 
-> **PLANUL ÎN VIGOARE (2026-12-02, seara): „o culoare pe scenă”, 24 de scene în Bank 1–3.** Planul A–O de mai jos
-> (secțiunile vechi) e înlocuit de acesta. Scenele vechi `concert-a`…`concert-o` de pe MacBook nu se mai folosesc.
+> **PLANUL ÎN VIGOARE (2026-12-02, seara, varianta 2): 16 scene în Bank 1–2.** Scena 1 = proiectoarele cu halogen
+> (fără sală), scena 2 = sala, apoi câte o culoare pe scenă. Toate barele LED (centru, tobe, sus) au aceeași adresă
+> **017** (3 canale) și fac aceeași culoare, deci barele se comandă doar din **Scanner 2**. Planurile de mai jos
+> (A–O și cel cu Bank 3) sunt înlocuite.
 
-## Planul nou: o culoare pe scenă
-FADE TIME 3 s pentru toate. Barele din centru (Scanner 2) și cea de la tobe (Scanner 3) au aceeași culoare; bara de sus
-(Scanner 4) se aprinde doar la „Lumina a venit”. Halogenele „stinse” stau la 5% (preîncălzire); doar „Stins” are 0.
-În Reverb: scene MIDI, Notă, canal 1, nota din tabel, valoare 127, trecere 0.
+## Planul în vigoare
+FADE TIME 3 s pentru toate scenele. În Reverb: scene MIDI, Notă, canal 1, nota din tabel, valoare 127, trecere 0.
+Proiectoarele stau la 5% în scenele colorate (preîncălzire); doar „Stins” are 0. Pupitrul ține o singură scenă odată:
+o culoare înseamnă proiectoare la 5%, iar scena 1 stinge barele. Scene combinate (culoare + proiectoare) se pot adăuga
+mai târziu în Bank 3.
 
-### Bank 1–2: culori fără lumină pe oameni (halogene la 5%)
-| Bank / Sc. | Nota | Nume | Bare centru + tobe R/G/B | Bara sus | Halogene |
+| Bank / Sc. | Nota | Nume | Scanner 1: Sala (f. 1) | Scanner 1: Proiectoare (f. 3–8) | Scanner 2: bare R/G/B |
 |---|---|---|---|---|---|
-| 1/1 | 0 | Proiectoarele (albe) | 0 | 0 | toate 100 |
-| 1/2 | 1 | Roșu | 100/0/0 | 0 | 5 |
-| 1/3 | 2 | Portocaliu | 100/25/0 | 0 | 5 |
-| 1/4 | 3 | Auriu | 100/45/0 | 0 | 5 |
-| 1/5 | 4 | Galben | 100/80/0 | 0 | 5 |
-| 1/6 | 5 | Verde | 0/100/0 | 0 | 5 |
-| 1/7 | 6 | Turcoaz | 0/100/100 | 0 | 5 |
-| 1/8 | 7 | Albastru deschis | 0/50/100 | 0 | 5 |
-| 2/1 | 8 | Albastru | 0/0/100 | 0 | 5 |
-| 2/2 | 9 | Violet | 50/0/100 | 0 | 5 |
-| 2/3 | 10 | Magenta | 100/0/100 | 0 | 5 |
-| 2/4 | 11 | Roz | 100/10/40 | 0 | 5 |
-| 2/5 | 12 | Alb cald | 100/55/15 | 0 | 5 |
-| 2/6 | 13 | Alb | 100/100/100 | 0 | 5 |
-| 2/7 | 14 | Lumina a venit | 100/100/100 | 100/100/100 | toate 100 |
-| 2/8 | 15 | Stins | 0 | 0 | 0 |
+| 1/1 | 0 | Proiectoare | 0 | 100 | 0/0/0 |
+| 1/2 | 1 | Sala | 100 | 5 | 0/0/0 |
+| 1/3 | 2 | Roșu | 0 | 5 | 100/0/0 |
+| 1/4 | 3 | Portocaliu | 0 | 5 | 100/25/0 |
+| 1/5 | 4 | Auriu | 0 | 5 | 100/45/0 |
+| 1/6 | 5 | Galben | 0 | 5 | 100/80/0 |
+| 1/7 | 6 | Verde | 0 | 5 | 0/100/0 |
+| 1/8 | 7 | Turcoaz | 0 | 5 | 0/100/100 |
+| 2/1 | 8 | Albastru deschis | 0 | 5 | 0/50/100 |
+| 2/2 | 9 | Albastru | 0 | 5 | 0/0/100 |
+| 2/3 | 10 | Violet | 0 | 5 | 50/0/100 |
+| 2/4 | 11 | Magenta | 0 | 5 | 100/0/100 |
+| 2/5 | 12 | Roz | 0 | 5 | 100/10/40 |
+| 2/6 | 13 | Alb cald | 0 | 5 | 100/55/15 |
+| 2/7 | 14 | Alb | 0 | 5 | 100/100/100 |
+| 2/8 | 15 | Stins | 0 | 0 | 0/0/0 |
 
-### Bank 3: culori cu lumină pe oameni (Sala 30, Fundal 5, Față 5–8 la 80)
-| Bank / Sc. | Nota | Nume | Bare centru + tobe R/G/B |
-|---|---|---|---|
-| 3/1 | 16 | Roșu + oameni | 100/0/0 |
-| 3/2 | 17 | Auriu + oameni | 100/45/0 |
-| 3/3 | 18 | Magenta + oameni | 100/0/100 |
-| 3/4 | 19 | Albastru + oameni | 0/0/100 |
-| 3/5 | 20 | Violet + oameni | 50/0/100 |
-| 3/6 | 21 | Roz + oameni | 100/10/40 |
-| 3/7 | 22 | Alb cald + oameni | 100/55/15 |
-| 3/8 | 23 | Turcoaz + oameni | 0/100/100 |
-
-### Pe momentele concertului
-| # | Moment | Scenă (nota) |
-|---|---|---|
-| — | Intrarea publicului | Proiectoarele (0) |
-| 1 | Veniți să ne-nchinăm Lui (flashmob) | Auriu + oameni (17) |
-| 2 | Ioan 1:1-9 (înregistrat) | Albastru (8) |
-| 3 | Poezie: copilul bolnav | Violet + oameni (20) |
-| 4 | Lumina să o urmezi | Alb cald + oameni (22) |
-| 5 | Monolog: Singurătatea bunicii | Albastru + oameni (19), la final Stins (15) |
-| 6 | Tu-mi ești Lumina | Alb cald + oameni (22) |
-| 7 | Monolog scurt: Alex | Alb cald + oameni (22) |
-| 8 | Why God? | Violet + oameni (20) |
-| 9 | Lumina să o urmezi (copiii) | Auriu + oameni (17) |
-| 10 | Pantomimă: Everything | Roșu + oameni (16) |
-| 11 | Lumina lumii (Emi) | Alb cald + oameni (22) |
-| 12 | Predică-dialog | Proiectoarele (0) |
-| 13 | Lumina lumii (Revers) | Auriu + oameni (17) |
-| 14 | O, cine este acest copil | Albastru + oameni (19) |
-| 15 | Intervenție | Proiectoarele (0) |
-| 16 | Cum o piesă-n premieră | Roz + oameni (21) |
-| 17 | S-a născut Mesia Împărat | Auriu + oameni (17) |
-| 18 | Noel (BBSO) | Albastru + oameni (19); Bridge → Lumina a venit (14) |
-| 19 | Peste pământ (BBSO) | Turcoaz + oameni (23) |
-| 20 | Prințul Păcii a venit | Auriu + oameni (17); aplauze → Proiectoarele (0) |
+Legarea pe momentele concertului se face după ce sunt programate scenele (clic dreapta pe scenă → „Pornește la …”).
 
 ---
 
-# (Vechi) Planul A–O, înlocuit
+# (Vechi) Planurile înlocuite: „o culoare pe scenă” cu Bank 3, apoi A–O
 
 Planul de lumini făcut cu proprietarul pe 2026-12-02. Pe MacBook e deja pus în Reverb. Pe calculatorul de la biserică
 (Mac mini) trebuie pus la fel: scenele de lumini nu se sincronizează între calculatoare, programele da.

@@ -1218,6 +1218,7 @@
           <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul la care e conectat cablul USB–MIDI"><input type="checkbox" id="ltHere"> Lumini de pe acest calculator</label>
             <select id="ltPort" title="Ieșirea MIDI (cablul spre dimmer)"></select><span class="grow"></span><span class="hint" id="ltNow"></span>
             <button id="dmxOpen" class="btn" title="💡 Lumini DMX (Art-Net / sACN): ieșirile, aparatele, adresele, harta universurilor, Identifică și test de canal">⚙ Instalația DMX</button>
+            <button id="ltPreset" class="btn" title="Pune deodată cele 16 butoane colorate pentru pupitrul Eurolite DMX Operator: Scenă, Sala, apoi culorile (Bank 1–2). Apăsat din nou, le reface, nu le dublează.">📥 Pupitru Eurolite</button>
             <button id="ltAdd" class="btn"><i data-ic="plus"></i> Scenă</button></div>
           <div id="ltScenes"></div>
           <p class="hint" style="margin:6px 0 0">Apasă o scenă ca s-o pornești. Clic dreapta: pune-o pe momentul ales din program sau pe secțiunea de pe ecran (refrenul, de exemplu), și se schimbă singură.</p>
@@ -4002,6 +4003,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('ltDel').hidden = !z; $('lightModal').classList.add('show');
   }
   $('ltAdd').onclick = () => ltEdit(null);
+  // 📥 the 16 coloured buttons for the Eurolite DMX Operator (public/lights-presets.js), on the desk's MIDI channel
+  $('ltPreset').onclick = async () => {
+    const v = await ask('📥 Butoanele pentru pupitrul Eurolite DMX Operator', [{ type: 'select', label: 'Canalul MIDI al pupitrului (MIDI/ADD pe pupitru)', value: '1',
+      options: Array.from({ length: 16 }, (_, i) => ({ value: String(i + 1), label: 'Canalul ' + (i + 1) })) }], 'Pune cele 16 butoane');
+    if (!v) return;
+    const { operator192Scenes } = await import('/lights-presets.js');
+    for (const z of operator192Scenes(+v[0])) send({ type: 'saveLightScene', scene: z });
+    toast('💡 Gata: 16 butoane (Scenă, Sala, apoi culorile). Bifează „Lumini de pe acest calculator” și alege cablul MIDI.');
+  };
   $('ltClose').onclick = () => $('lightModal').classList.remove('show');
   $('ltAddMsg').onclick = () => $('ltMsgs').insertAdjacentHTML('beforeend', ltRow());
   $('ltLearn').onclick = async () => { toast('Mișcă acum un fader sau apasă un buton pe pupitru…'); try { const L = await import('/lights.js'); $('ltMsgs').insertAdjacentHTML('beforeend', ltRow(await L.learnOne())); toast('Am învățat mesajul'); } catch (e) { toast(e.message); } };

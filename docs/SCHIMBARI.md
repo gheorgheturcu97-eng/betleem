@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 📥 Butoanele pentru pupitrul Eurolite, dintr-un clic
+- **Înainte:** cele 16 scene MIDI ale pupitrului Eurolite DMX Operator trebuiau făcute de mână în Reverb (nume, culoare, notă).
+  **Acum:** în tabul 💡 Lumini apeși **📥 Pupitru Eurolite**, alegi canalul MIDI al pupitrului și apar 16 butoane colorate:
+  Scenă (proiectoare), Sala, Roșu, Portocaliu, Auriu, Galben, Verde, Turcoaz, Albastru deschis, Albastru, Violet, Magenta,
+  Roz, Alb cald, Alb, Stins (Bank 1–2 din pupitru). Apăsat din nou, butonul le reface, nu le dublează.
+
 ## 2026-12-02 · 🎧 Repetițiile mele, pachetul 2, etapele B–D: mixer, secțiuni colorate, micul MD (Reverb online + hub)
 - **Înainte:** pe telefon, la o cântare se auzea un singur fișier odată (Guide sau Full mix sau un track); versurile nu
   urmăreau muzica; butoanele de jos (V1 C V2…) doar derulau textul.
