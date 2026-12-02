@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🧠 AI-ul local (Ollama) ia mai puțină memorie (cu următoarea versiune publicată)
+- **Înainte:** Ollama ținea deoparte 7,4 GB cu modelul qwen3:8b (memoria de lucru de 16k, 2,3 GB), încărcat 30 de minute
+  după ultima întrebare; ventilatoarele porneau ușor.
+  **Acum:** 6,2 GB (memorie de lucru de 8k, de ajuns: o cerere are 2–3k), iar modelul se eliberează după 15 minute.
+  Viteza e aceeași (măsurat pe MacBook M1 Pro: comenzile 1–8 s). Conversațiile foarte lungi sunt scurtate de la cele mai
+  vechi mesaje; regulile și ultima întrebare rămân mereu. În ai.json: `ollamaContext` (altă mărime), `ollamaKeepAlive`.
+
 ## 2026-12-02 · 🤖 Asistentul face scene de lumini (F8)
 - **Înainte:** asistentul putea doar porni o scenă de lumini MIDI după nume.
   **Acum:** îi poți cere „fă o scenă Refren colind: Față pe albastru la 80% cu chase de 3 secunde, moving head-ul pe roșu”,

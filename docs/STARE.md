@@ -387,3 +387,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
 - Miniaturi = proiector (font în ghilimele simple în `own()`), aspect nou `oneLine` (cleanDisplay; main.html `fit()` și miniaturile micșorează și pe lățime), butonul `#qOneLine`. Verificat cu Playwright.
 - 🔗 `songLike` / `matchSong` / `linkProgramSongsLocal` / `linkProgramSongs` (server.js), `POST /api/program/link-songs?web=1` (lider), rând în `projectionCheck` (fix: 'songs'), unealta AI `find_program_songs`, mesaj ws `toast`. Test hub. Căutarea pe internet neverificată de aici (rețeaua containerului nu ajunge la site-uri).
+
+- **🧠 Ollama mai ușor (2026-12-02):** `fitOllama` în src/ai.js: num_ctx fix 8192 (6,19 GB în loc de 7,43 GB, măsurat cu
+  /api/ps), keep_alive 15m, conversația scurtată ca să încapă. O mărime care se schimbă face Ollama să reîncarce modelul
+  și, cu RAM plin, s-a blocat la probă (4 min fără răspuns): de aceea o singură mărime. Test: test/ollama-fit.test.js.
+  Viteză măsurată direct cu Ollama (2 110–2 780 tokeni de intrare): 1–14 s, ca la 16k.
+

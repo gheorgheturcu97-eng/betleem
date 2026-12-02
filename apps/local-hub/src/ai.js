@@ -408,6 +408,21 @@ function ollamaDown(e) {
   if (/timeout|aborted/i.test((e?.name || '') + (e?.message || ''))) return new Error('AI-ul local răspunde prea greu (prima pornire a modelului poate dura 1–2 minute). Mai încearcă o dată.');
   return new Error('Nu găsesc AI-ul local. Instalează Ollama (ollama.com) și pornește-l.');
 }
+/** 🧠 How much the local model keeps in mind. Ollama reserves it in RAM up front (qwen3:8b: 2.3 GB at 16k, 1.15 GB at 8k).
+ *  One request (the rules + the tools it needs) is 2–3k tokens, so 8k is plenty. Under 4k the rules and the tools get cut
+ *  and the model writes commands as text. Always the same size: a new size makes Ollama load the model again, and with
+ *  little free RAM that load can hang. A long talk is shortened instead (old messages first, the rules and the last
+ *  question always stay). Long program texts never get here: the hub reads them itself (program-text.js).
+ *  `ollamaContext` in ai.json sets another size. Returns the size; `messages` is trimmed in place. */
+export function fitOllama(settings, messages, tools) {
+  const ctx = Number(settings.ollamaContext) >= 2048 ? Number(settings.ollamaContext) : 8192;
+  const budget = (ctx - 1500) * 3 - JSON.stringify(tools).length;      // characters (≈ 3 a token), with room for the answer
+  const size = () => JSON.stringify(messages).length;
+  while (size() > budget && messages.length > 2) messages.splice(1, 1);   // the oldest message after the rules
+  const last = messages.at(-1);
+  if (size() > budget && last?.content) last.content = last.content.slice(0, Math.max(2000, last.content.length - (size() - budget)));
+  return ctx;
+}
 export async function runOllama(settings, history, hub, { fetchImpl = fetch, maxSteps = 12, images = [] } = {}) {
   const base = (settings.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
   const messages = [{ role: 'system', content: SYSTEM }, ...history.map(m => ({ role: m.role, content: m.content }))];
@@ -427,12 +442,13 @@ export async function runOllama(settings, history, hub, { fetchImpl = fetch, max
   const want = new Set(toolsFor(history.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' ')));
   const tools = TOOLS.filter(t => want.has(t.name)).map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: jsonSchema(t) } }));
   const actions = [];
+  const ctx = fitOllama(settings, messages, tools);
   for (let step = 0; step < maxSteps; step++) {
     let r;
     try {
       r = await fetchImpl(`${base}/api/chat`, { method: 'POST', signal: AbortSignal.timeout(240000), headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ model: settings.ollamaModel || 'qwen2.5:7b', messages, tools, stream: false, think: false, keep_alive: '30m',
-          options: { num_ctx: Number(settings.ollamaContext) || 16384 } }) });   // the default (2–4k) cuts the rules and the tools: the model then writes commands as text
+        body: JSON.stringify({ model: settings.ollamaModel || 'qwen2.5:7b', messages, tools, stream: false, think: false,
+          keep_alive: settings.ollamaKeepAlive || '15m', options: { num_ctx: ctx } }) });
     } catch (e) { throw ollamaDown(e); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error?.includes('not found') ? `Modelul nu e instalat. În Terminal: ollama pull ${settings.ollamaModel || 'qwen2.5:7b'}` : (j.error || 'Eroare AI local'));
