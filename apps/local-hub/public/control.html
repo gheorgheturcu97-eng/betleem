@@ -1328,6 +1328,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       </div>
       <!-- ✦ etapa 6: the sections found in the guide, to confirm -->
       <div class="pop glass" id="cuePop" style="left:50%;top:90px;transform:translateX(-50%);width:min(560px,92vw);z-index:70"></div>
+      <!-- 🎹 etapa 11: MIDI Learn for MD&TRACK -->
+      <div class="pop glass mtools" id="mdMidiPop" style="left:50%;top:80px;transform:translateX(-50%);width:min(520px,92vw);z-index:70"></div>
       <!-- ⏱ etapa 3: how the click plays (accent, subdivisions, intro only, count-in) -->
       <div class="pop glass mtools" id="metPop">
         <b class="hint" style="margin:0">⏱ Click-ul</b>
@@ -1340,6 +1342,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="pop glass mtools" id="mToolsPop">
         <b class="hint" style="margin:0">Secțiunile cântării</b>
         <button id="aiCues" class="pill acc" title="AI-ul găsește track-ul cu ghidul vorbit, ascultă „Verse”, „Chorus”, „Bridge” (sau „Strofa”, „Refren”) și pune secțiunile pe track-uri. Rămân salvate la cântare.">✦ Secțiuni automat (AI ascultă ghidul)</button>
+        <button id="mdMidiBtn" class="pill" title="Un pad, o pedală sau Ableton (prin IAC Driver) pornește track-urile, sare la secțiuni, pornește click-ul sau bucla. 🎓 Învață: apeși acțiunea, apoi butonul de pe controller.">🎹 Butoane MIDI (Învață)</button>
         <button id="aiStruct" class="pill" title="Cântarea nu are ghid vorbit? Reverb ascultă muzica (fără click și ghid), găsește părțile care se repetă (strofă, refren, bridge) pe măsuri și îți arată lista ca s-o confirmi.">✦ Structura din muzică (fără ghid)</button>
         <button id="aiBuild" class="pill" title="Ai pus o înregistrare a cântării (ex. de pe YouTube sau de la repetiție)? Aplicația îi află tempo-ul și unde începe fiecare secțiune (ascultă versurile) și face în jurul ei track-urile Click și Guide.">🎚 Click + Guide pe o înregistrare</button>
         <button id="tlLearn" class="pill" title="Pornește track-ul și apasă → (sau Spațiu) când începe fiecare slide; Reverb ține minte momentele">⏺ Le pun eu (apăs la fiecare slide)</button>
@@ -2527,11 +2530,43 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const ch = (st & 0x0f) + 1;
     if (macLearn === 'midi' && macEdit) { macEdit.midi = { type, ch, n }; macLearn = ''; return macEditor(); }
     if (DMX?.learn(type, ch, n)) return;              // 🎹 learning the note of a DMX scene
+    if (MM && mdLearn) return mdMidiLearned({ type, ch, n });   // 🎹 etapa 11: learning a MD&TRACK button
+    const act = MM?.actionFor(prefs.mdMidi, { type, ch, n }); if (act) return mdMidiRun(act);
     const mac = (S?.macros || []).find(x => x.midi && x.midi.type === type && x.midi.ch === ch && x.midi.n === n);
     if (mac) { send({ type: 'runMacro', id: mac.id }); toast('⚡ ' + mac.name); }
     else if (DMX?.midi(type, ch, n)) return;          // 💡 a DMX scene with its own note (e.g. from Ableton)
   }
   setTimeout(() => { if ((S?.macros || []).some(x => x.midi) || (S?.dmx?.scenes || []).some(x => x.midi)) midiOn(); }, 2500);   // MIDI only when a command / DMX scene needs it
+  // 🎹 MD&TRACK etapa 11 (public/md-midi.js): a controller's buttons for the transport, sections, click and loop; kept on this computer
+  let MM = null, mdLearn = '';
+  import('/md-midi.js').then(m => { MM = m; prefs.mdMidi = MM.cleanMap(prefs.mdMidi); if (Object.keys(prefs.mdMidi).length) setTimeout(midiOn, 2600); });
+  function mdMidiRender() {
+    const pop = $('mdMidiPop'); if (!MM || !pop.classList.contains('show')) return;
+    pop.innerHTML = `<b class="hint" style="margin:0">🎹 Butoane MIDI pentru MD&amp;TRACK</b>
+      <small class="hint">Apasă 🎓 la o acțiune, apoi butonul (sau pedala, nota din Ableton) de pe controller. Un buton deja folosit de o ⚡ Comandă sau de o scenă de lumini nu se ia. Se ține minte pe acest calculator.</small>
+      <div class="cp-list" style="display:flex;flex-direction:column;gap:4px;max-height:56vh;overflow:auto">${MM.MD_ACTIONS.map(a => `<div class="row" style="gap:8px;align-items:center">
+        <span style="flex:1">${esc(a.label)}</span><small class="hint" style="min-width:140px">${mdLearn === a.id ? '… apasă butonul pe controller' : esc(MM.midiLabel(prefs.mdMidi[a.id]))}</small>
+        <button class="mini ${mdLearn === a.id ? 'acc' : ''}" data-mdl="${a.id}">🎓 Învață</button>${prefs.mdMidi[a.id] ? `<button class="mini ghost" data-mdx="${a.id}" title="Șterge">✕</button>` : ''}</div>`).join('')}</div>
+      <div class="row"><span class="grow"></span><button class="pill" id="mdMidiClose">Gata</button></div>`;
+    pop.querySelectorAll('[data-mdl]').forEach(b => b.onclick = async () => { mdLearn = mdLearn === b.dataset.mdl ? '' : b.dataset.mdl; await midiOn(); mdMidiRender(); });
+    pop.querySelectorAll('[data-mdx]').forEach(b => b.onclick = () => { delete prefs.mdMidi[b.dataset.mdx]; savePrefs(); mdMidiRender(); });
+    $('mdMidiClose').onclick = () => { mdLearn = ''; pop.classList.remove('show'); };
+  }
+  function mdMidiLearned(press) {
+    const who = MM.usedBy(press, { map: prefs.mdMidi, macros: S?.macros || [], scenes: S?.dmx?.scenes || [], except: mdLearn });
+    if (who.length) { toast(`${MM.midiLabel(press)} e deja la: ${who.join(', ')}. Apasă alt buton (sau șterge-l acolo).`); return; }
+    prefs.mdMidi[mdLearn] = press; savePrefs(); toast(`🎹 ${MM.midiLabel(press)} → ${MM.MD_ACTIONS.find(a => a.id === mdLearn)?.label}`); mdLearn = ''; mdMidiRender();
+  }
+  function mdMidiRun(id) {
+    if (!mt.ch.length && !['click', 'tap'].includes(id)) return toast('🎹 Cântarea de acum nu are track-uri');
+    if (id === 'play') return mdRemote({ cmd: mt.playing || pad.playing ? 'pause' : 'play', to: 'zone' });
+    if (id === 'stop' || id === 'next' || id === 'prev') return mdRemote({ cmd: id, to: 'zone' });
+    if (id === 'loop') return $('tlLoop').click();
+    if (id === 'click') return toggleMet();
+    if (id === 'tap') return $('metTop').click();
+    const k = +id.slice(3) - 1; if (k >= 0) return mdRemote({ cmd: 'section', k, to: 'zone' });
+  }
+  $('mdMidiBtn').onclick = () => { $('mToolsPop').classList.remove('show'); $('mdMidiPop').classList.add('show'); midiOn(); mdMidiRender(); };
 
   // ---- 💬 saved messages with fields and ⏱ named timers (ProPresenter's Messages and Timers), from the message box
   const msgPop = $('msgPop'), TM_KIND = { down: 'Numărătoare', until: 'Până la ora', up: 'Cronometru' };

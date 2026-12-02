@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🎹 MD&TRACK: butoane MIDI cu „Învață” (etapa 11)
+- **Înainte:** MIDI-ul putea porni doar ⚡ Comenzi și scene de lumini; transportul și secțiunile din MD&TRACK nu.
+  **Acum:** MD&TRACK → ⋯ → **🎹 Butoane MIDI (Învață)**: apeși 🎓 la o acțiune, apoi butonul de pe pad, pedala sau nota din
+  Ableton (IAC Driver). Acțiuni: ▶/❚❚, ⏹, secțiunea următoare / anterioară, 🔁 buclă, click, tap tempo și secțiunile
+  1–8 ale cântării (sare la măsura următoare). Un buton deja folosit de o ⚡ Comandă sau de o scenă de lumini nu se ia:
+  Reverb spune unde e. Se ține minte pe calculatorul la care e legat controller-ul. Neverificat cu un controller real.
+
 ## 2026-12-02 · 🎙 MD&TRACK: comenzi vocale doar din listă, cu cuvintele voastre (etapa 10)
 - **Înainte:** microfonul MD (mereu deschis) lua orice frază: ce nu era comandă de muzică ajungea la Asistent.
   **Acum:** la microfonul MD spui întâi **„Reverb”** („Reverb, refrenul”, „Reverb, buclă”, „Reverb, stop”). Ce se
