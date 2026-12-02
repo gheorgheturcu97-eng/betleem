@@ -464,8 +464,47 @@ oamenii sunt puși pe serviciu, nu pe piesă), starea pregătirii (nu există), 
   (Mac: `afconvert`, inclus în macOS; Windows: codorul din Chrome/Electron, WebCodecs, de verificat în etapa 2) și îl
   urcă într-un bucket **privat** `repetitii`. Telefonul primește un link semnat (expiră în 2 ore) doar dacă are dreptul.
   Supabase servește Range, deci seek-ul merge. Merge și când calculatorul bisericii e oprit.
-- Calea B (rezervă, nu acum): hub-ul servește direct prin ușa Tailscale. Fără limită de spațiu, dar numai cât e pornit
-  calculatorul bisericii, și cere Pasul 3 (securitatea) terminat. O păstrăm pentru mai târziu (NAS).
+- Calea B: hub-ul servește direct, prin ușa Tailscale. Nu are limită de spațiu, dar merge numai cât e pornit
+  calculatorul bisericii și cere Pasul 3 (securitatea) terminat.
+
+#### Varianta hibridă cu NAS (propusă pe 2026-12-02, de verificat; hotărârea e a proprietarului)
+Teama: 1 GB în Supabase nu ajunge pentru audio. Ideea e să împărțim:
+- **În Supabase (merge oricând):** doar Guide, Instrumental și Full mix, în AAC de 128 kbps. Asta înseamnă ~13 MB pe
+  piesă, deci ~65 de piese în 850 MB. Se rotesc: rămân în cloud doar piesele din programele următoare.
+- **Pe NAS, servite de hub (Mac mini):** multitrack-ul și WAV-urile originale, plus copiile mici pentru telefon (AAC
+  de 96 kbps), făcute de hub. Hub-ul ia fișierul de pe NAS și îl dă cu HTTP Range (`file()` are deja Range; trebuie
+  doar să verifice valorile). Înainte de **fiecare** fișier, hub-ul verifică dreptul: tokenul personal din
+  `plan.volunteers` sau sesiunea Supabase a omului (hub-ul o verifică la Supabase și ține minte răspunsul câteva minute).
+- **Unealta de comprimare:** pe Mac există `afconvert` (inclus în macOS). `ffmpeg` nu e instalat. Pe Windows ar trebui
+  ffmpeg sau codorul din browser, deci comprimarea o face Mac mini-ul.
+- **Drumul de acasă până la hub (fără porturi deschise în router):**
+  - *Cloudflare Tunnel:* e gratuit, iar telefonul nu are nevoie de nimic instalat. Hub-ul știe deja să pornească un
+    „quick tunnel” (`trycloudflare.com`, în server.js), dar acela își schimbă adresa la fiecare pornire, iar
+    `cloudflared` nu e instalat pe acest Mac. Pentru o adresă fixă trebuie un tunel cu nume, pe un domeniu pus în
+    Cloudflare (dacă biserica are deja unul, nu costă nimic în plus). Pe planul gratuit, Cloudflare nu recomandă
+    traficul mare de fișiere media prin tunel; pentru câțiva oameni care repetă ar trebui să fie în regulă, dar
+    trebuie citite condițiile înainte.
+  - *Tailscale Funnel* (ușa care există deja): **nu** cere aplicație pe telefon, pentru că dă o adresă publică
+    `https://…ts.net`. Aplicația pe fiecare telefon trebuie doar pentru rețeaua privată Tailscale, care nu e potrivită
+    pentru toată echipa. Funnel are o limită de trafic pe care Tailscale nu o publică, deci trebuie probat.
+  - Port forwarding în router: **nu** (regula 4 din CLAUDE.md).
+- **Telefonul încearcă întâi Supabase.** Dacă piesa nu e acolo, încearcă hub-ul. Dacă nici hub-ul nu răspunde, afișează
+  „Track-urile sunt doar la biserică acum”. Guide-ul și versurile merg mai departe, iar Sunday rămâne neatins.
+- **De verificat înainte de hotărâre** (de proprietar, la biserică; nu se poate de pe acest MacBook):
+  1. Viteza de upload a internetului bisericii (speedtest pe Mac mini). Un track AAC de 96 kbps cere ~0,1 Mbps de
+     ascultător; 10 oameni deodată ≈ 1 Mbps, cu încărcare inițială mai rapidă. WAV-urile **nu** se dau pe telefon.
+  2. Mac mini-ul să stea treaz: Setări → Energie: „Nu adormi”, „Pornește după o pană de curent” și pornire automată a
+     Reverb la login (cu `pmset` le face proprietarul, eu doar le explic).
+  3. Modelul NAS-ului și cum e montat (SMB) pe Mac mini, plus ce se întâmplă când NAS-ul doarme sau pică: hub-ul
+     răspunde „indisponibil” și nu blochează nimic din Live.
+  4. Ce se întâmplă când pică internetul sau curentul la biserică: din Supabase merg Guide/Instrumental/Full mix și
+     versurile; multitrack-ul nu.
+  5. Cifrele Supabase: le-am verificat pe 2026-12-02 în documentația lor (1 GB stocare fără depășire plătită pe planul
+     gratuit, 5 GB trafic + 5 GB din cache pe lună, 50 MB pe fișier). Proprietarul să le reconfirme în Dashboard →
+     Usage, unde vede și consumul real.
+- **Ce schimbă în etape:** etapa 2 rămâne doar cu partea Supabase (Guide/Instrumental/Full mix), ca să fie gata de
+  Crăciun. Partea cu NAS + tunel devine **etapa 6, după Crăciun**, după Pasul 3 (securitatea) și după ce NAS-ul e
+  legat, pentru că deschide hub-ul spre internet.
 
 #### Încape în planul gratuit Supabase? (verificat pe 2026-12-02)
 - Limitele: **1 GB stocare** (fără depășire plătită), **5 GB trafic/lună** (+5 GB din cache), **50 MB/fișier**.
@@ -541,9 +580,12 @@ oamenii sunt puși pe serviciu, nu pe piesă), starea pregătirii (nu există), 
 - [ ] **Etapa 4. Repetițiile mele** (până pe 15 dec.): tabul, programele mele, părțile și pregătirea, vizibilitatea pe roluri.
 - [ ] **Etapa 5. Testare** (până pe 18 dec.): lista de verificare pentru proprietar pe un iPhone și un Android reale,
   repararea a ce nu merge, apoi anunțul către echipă.
+- [ ] **Etapa 6. NAS + tunel** (după Crăciun, după Pasul 3): multitrack și WAV de pe NAS, servite de hub cu Range și
+  verificarea dreptului, prin Cloudflare Tunnel sau Tailscale Funnel; în telefon, întâi Supabase, apoi hub-ul.
 
 #### Întrebări pentru proprietar (înainte de etapa 2)
-1. Calea A (copii comprimate în Supabase, merge oricând) e bună? Sau vrei calea B (direct din hub)?
+1. Calea A (copii comprimate în Supabase, merge oricând) pentru Crăciun și varianta hibridă cu NAS (multitrack din hub,
+   prin tunel) după Crăciun: e bine așa? Sau vrei doar calea B (direct din hub)?
 2. Cine are acces la audio-ul unei piese: doar cei puși pe programul cu piesa + liderii (recomandat), sau tot
    departamentul Închinare?
 3. Starea pregătirii: o văd omul, liderul de închinare și coordonatorii. E bine așa?
