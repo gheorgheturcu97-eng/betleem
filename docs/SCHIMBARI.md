@@ -19,7 +19,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Ca să nu se mai repete:** `scripts/publish-update.mjs` refuză dacă pe GitHub e cod mai nou decât copia locală și dă
   mereu o versiune mai mare decât cea deja publicată.
 
-## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z2: pe fiecare calculator pornește doar ce ține de zonele lui
+## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z2: pe fiecare calculator pornește doar ce ține de zonele lui (2026.12.2.17)
 - **Înainte:** la deschiderea Reverb, pe **orice** calculator, chiar și cu ecranul „Ce faci astăzi?” încă deschis, se
   pornea motorul audio și se descărcau și decodau track-urile cântării curente. Măsurat pe „Domnul Miracolelor”
   (9 track-uri): **744 MB citiți și 1 motor audio**, și pe un calculator care doar planifică sau proiectează.
