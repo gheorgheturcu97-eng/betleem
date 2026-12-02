@@ -2,6 +2,7 @@
 // and the scene editor. It shows only once a leader has DMX lights (switched on or patched): the MIDI scenes below stay
 // exactly as they were. Blackout also sits next to the Fundaluri | Lumini tabs, so it is visible from the other tabs too.
 const CSS = `
+#lightPanel{overflow-y:auto;min-height:0;max-height:100%} #lightPanel:not([hidden]){display:block}
 #dmxLive{margin:0 0 12px;padding:10px 12px;border-radius:16px;background:var(--glass-2);border:1px solid var(--stroke)}
 #dmxLive .dl-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 #dmxLive .dl-now{font-size:13px} #dmxLive .dl-now b{font-weight:650}
@@ -81,7 +82,7 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
 
   function render() {
     const d = D(); if (!d) return;
-    const show = d.on || (d.fixtures || []).length > 0;
+    const show = (d.fixtures || []).length > 0;          // only with DMX lights in the patch: otherwise the MIDI scenes below keep the room
     live.hidden = !show; bo.hidden = !d.on;
     bo.classList.toggle('on', !!d.blackout); bo.textContent = d.blackout ? '■ BLACKOUT' : 'BLACKOUT';
     if (!show) return;

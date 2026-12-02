@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 💡 Tabul Lumini: scenele MIDI rămân la vedere
+- **Înainte:** cu „Lumini DMX” pornite, dar fără aparate DMX, panoul DMX ocupa tabul Lumini și împingea scenele MIDI
+  (pupitrul Eurolite) în afara ecranului. **Acum:** panoul DMX apare doar când există aparate DMX, iar tabul Lumini se
+  poate derula dacă nu încape.
+
 ## 2026-12-02 · 📚 MD&TRACK: biblioteca de track-uri pe calculator și pe NAS (etapa 9)
 - **Înainte:** butonul „🔗 Track-uri din folderul comun” lega doar folderele din Documente/Betleem/trackuri al căror nume
   era exact (sau aproape) titlul cântării; NAS-ul nu era folosit pentru track-uri.
