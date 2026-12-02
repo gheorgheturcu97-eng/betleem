@@ -46,3 +46,15 @@ test('matching: same title wins; BPM and key make it surer or warn; unrelated fo
   assert.equal(matchSong({ title: 'Tu esti vrednic (live)' }, songs).song.id, 2);
   assert.equal(matchSong({ title: 'Oceans' }, songs), null);
 });
+
+test('names with underscores and „maj”; a folder that only groups songs gives each song', async () => {
+  const { parseName, scanLibrary } = await import('../src/tracklib.js');
+  assert.deepEqual(parseName('Mii de laude_130 BPM_C maj'), { title: 'Mii de laude', bpm: 130, key: 'C' });
+  assert.equal(parseName('Song_74_Bb minor').key, 'Bbm');
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tl-'));
+  for (const p of ['Piese/Noel - 90 BPM/Guide.wav', 'Piese/Peste pamant - 125 BPM/Bass.wav', 'Why God - 174 BPM/Mix.wav', 'Solo/Stems/Keys.wav'])
+    { fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), 'x'); }
+  const r = scanLibrary([{ id: 'nas', dir }]);
+  assert.deepEqual(r.folders.map(f => f.title).sort(), ['Noel', 'Peste pamant', 'Solo', 'Why God']);
+});

@@ -15,6 +15,8 @@ export const QUOTA = 850 * 1024 * 1024;          // our limit, under the 1 GB of
 /** What a track is, from its name. null = not for rehearsal (click, cue, count-in). */
 export function kindOf(name) {
   const n = String(name || '').toLowerCase();
+  // a mix of several ("Instrumental + Guide + Click"): one stereo file with everything in it, sent as the full mix
+  if (/\+/.test(n) && /instrumental|guide|vocal|vox|mix|playback/.test(n)) return 'full';
   if (/click|metronom|\bcues?\b|count|numărătoare|numaratoare/.test(n)) return null;
   if (/instrumental|playback|karaoke|minus|\bnovox\b|no vox/.test(n)) return 'instrumental';
   if (/full ?mix|\bfull\b|\bmix\b|master|original|referin/.test(n)) return 'full';

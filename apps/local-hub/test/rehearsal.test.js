@@ -101,3 +101,7 @@ test('sync: the next services\' tracks, each sent once (not Click); a changed WA
   const c = await r.sync(['song-1'], sent);
   assert.equal(c.sent.length, 1, 'the WAV changed: sent again');
 });
+
+test('kindOf: one stereo file with instrumental + guide + click is the full mix', () => {
+  assert.equal(kindOf('01 Why God - Instrumental + Guide + Click (174 BPM 3-4)'), 'full');
+});

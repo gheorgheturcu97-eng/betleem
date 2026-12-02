@@ -32,7 +32,8 @@ export function wavSeconds(file) {
 const KEY = /(?:^|[\s(\[_-])(?:[Kk]ey(?: [Oo]f)?\s*|in\s+|[Tt]on(?:ul)?\s*)?([A-G](?:#|b)?m?)(?=$|[\s)\]_-])/;
 /** title, BPM and key from a folder name like "Domnul Miracolelor - 72 BPM - G" or "Way Maker (Bb) 68bpm" */
 export function parseName(name) {
-  let s = String(name || '').replace(/\.[a-z0-9]+$/i, '');
+  let s = String(name || '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ')                 // "Mii de laude_130 BPM_C maj"
+    .replace(/\b([A-G][#b]?)\s*(maj(or)?|dur)\b/i, '$1').replace(/\b([A-G][#b]?)\s*(min(or)?|moll)\b/i, '$1m');
   const bpmM = s.match(/(\d{2,3}(?:[.,]\d+)?)\s*bpm\b/i); const bpm = bpmM ? Math.round(parseFloat(bpmM[1].replace(',', '.')) * 100) / 100 : null;
   if (bpmM) s = s.replace(bpmM[0], ' ');
   const keyM = s.match(KEY); const key = keyM ? keyM[1] : null;
@@ -51,10 +52,16 @@ export function scanLibrary(roots, prev = {}) {
   const dirsIn = dir => { try { return fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name).sort(); } catch { return []; } };
   for (const r of roots) {
     if (!r.dir || !fs.existsSync(r.dir)) { if (r.dir) stats.missing.push(r.id); continue; }
+    // a song folder, or "Song/Stems/", or a folder that only groups songs ("Piese/Song A/", "Piese/Song B/")
+    const songs = [];
     for (const name of dirsIn(r.dir)) {
-      let rel = name, list = audioIn(path.join(r.dir, name));
-      if (!list.length) for (const sub of dirsIn(path.join(r.dir, name))) { const l = audioIn(path.join(r.dir, name, sub)); if (l.length) { rel = name + '/' + sub; list = l; break; } }
-      if (!list.length) continue;
+      const list = audioIn(path.join(r.dir, name));
+      if (list.length) { songs.push({ rel: name, name, list }); continue; }
+      const subs = dirsIn(path.join(r.dir, name)).map(sub => ({ sub, l: audioIn(path.join(r.dir, name, sub)) })).filter(x => x.l.length);
+      if (subs.length === 1) songs.push({ rel: name + '/' + subs[0].sub, name, list: subs[0].l });
+      else for (const x of subs) songs.push({ rel: name + '/' + x.sub, name: x.sub, list: x.l });
+    }
+    for (const { rel, name, list } of songs) {
       const meta = parseName(name), entry = { root: r.id, rel, name, ...meta, files: [], dur: null };
       for (const f of list.slice(0, 40)) {
         const full = path.join(r.dir, rel, f), key = r.id + ':' + rel + '/' + f; let st;
