@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🎧 Repetițiile mele, pachetul 2, etapa A: Click / Guide / Trupa separate (hub + Reverb online)
+- **Înainte:** din MD&TRACK, ☁ trimitea fiecare track ales ca fișier separat (Click și Cue nu plecau deloc), iar pe
+  telefon se auzea doar unul odată: la Noel, click-ul era încet, pe fundal, fără control.
+  **Acum:** fereastra **☁ Pentru repetiții** are la fiecare track o grupă, ghicită după nume și schimbabilă:
+  **Click · Guide · Trupa · Fader separat · Mix întreg · nu se trimite**. Calculatorul bisericii amestecă track-urile
+  Trupei într-un singur fișier (cu volumul și pan-ul din MD&TRACK, fără să clipească), face și un **Mix** fără click
+  (pentru ecranul blocat) și trimite totul cu un singur buton „☁ Trimite cântarea”. Ce nu s-a schimbat nu se mai trimite;
+  copiile vechi care nu mai sunt în plan se șterg; fișierele rămase fără rând (de la eroarea din 2 dec.) se curăță singure.
+- **Nou:** se trimite și **harta secțiunilor** (unde începe fiecare secțiune, în secunde; fără versuri). Dacă versurile
+  sau ordinea s-au schimbat după ce a fost făcută harta în MD&TRACK, fereastra spune asta și harta nu pleacă.
+- Pe telefon, faderele și secțiunile colorate vin în etapele B și C. Verificat pe un hub de probă; netrimis încă de pe Mac mini.
+
 ## 2026-12-02 · 🎹 MD&TRACK: butoane MIDI cu „Învață” (etapa 11)
 - **Înainte:** MIDI-ul putea porni doar ⚡ Comenzi și scene de lumini; transportul și secțiunile din MD&TRACK nu.
   **Acum:** MD&TRACK → ⋯ → **🎹 Butoane MIDI (Învață)**: apeși 🎓 la o acțiune, apoi butonul de pe pad, pedala sau nota din

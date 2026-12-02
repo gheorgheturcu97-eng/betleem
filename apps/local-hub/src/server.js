@@ -23,7 +23,7 @@ import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } f
 import { createProApi } from './ppapi.js';
 import { readConfig, configFolders, messageText } from './ppconfig.js';
 import { parseAls } from './ableton.js';
-import { matchSong as libMatch, fold as libFold } from './tracklib.js';                 // 📚 MD&TRACK etapa 9: the tracks library (computer + NAS)
+import { matchSong as libMatch, fold as libFold, wavSeconds } from './tracklib.js';                 // 📚 MD&TRACK etapa 9: the tracks library (computer + NAS)
 import { Worker } from 'node:worker_threads';
 import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
@@ -31,7 +31,7 @@ import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
-import { createRehearsal } from './rehearsal.js';
+import { createRehearsal, sectionMap } from './rehearsal.js';
 import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
 import * as pco from './pco.js';
 import { createCanva } from './canva.js';
@@ -3590,11 +3590,18 @@ var rehearsal = createRehearsal({
   mediaDir: MEDIA_DIR, tmpDir: path.join(DATA_DIR, 'tmp-repetitii'), fs,
   call: (action, extra) => reverb.call(action, extra),
   songOf: id => db.songs.find(s => s.id === String(id)) || null,
+  mapOf: song => rehearsalMap(song),
+  sentFile: path.join(DATA_DIR, 'repetitii-trimise.json'),
+  save: () => save(),
 });
+/** 🗺 the song's sections for the phone (src/rehearsal.js sectionMap), with this computer's lines per slide and WAV lengths */
+function rehearsalMap(song) {
+  let dur = 0; for (const st of song?.stems || []) dur = Math.max(dur, wavSeconds(path.join(MEDIA_DIR, st.file)) || 0);
+  return sectionMap(song, { arrange: core.arrange, parseSong: core.parseSong, lines: db.linesDefault || 4, dur });
+}
 // 🎧 Repetițiile mele, automatically: the songs of the services from today to 45 days ahead (all churches of this computer),
-// their tracks compressed and sent once. At night (02–05) when it is switched on, or now from 🔒 Securitate. Never while
-// something is on the screens or the tracks play. What was sent is kept in Documents/Betleem/repetitii-trimise.json.
-const REP_SENT = path.join(DATA_DIR, 'repetitii-trimise.json');
+// sent as Click / Guide / Trupa / Mix (src/rehearsal.js). At night (02–05) when it is switched on, or now from 🔒 Securitate.
+// Never while something is on the screens. What was sent is kept in Documents/Betleem/repetitii-trimise.json.
 let repBusy = false, repLast = null;
 function upcomingSongIds() {
   const from = Date.now() - 864e5, to = Date.now() + 45 * 864e5, ids = [];
@@ -3608,11 +3615,9 @@ function upcomingSongIds() {
 export async function rehearsalSync(why = 'acum') {
   if (repBusy) return { busy: true };
   repBusy = true;
-  let sent = {}; try { sent = JSON.parse(fs.readFileSync(REP_SENT, 'utf8')); } catch {}
   try {
-    const r = await rehearsal.sync(upcomingSongIds(), sent, { stop: () => why === 'noaptea' && (db.live?.item >= 0) });
-    fs.writeFileSync(REP_SENT, JSON.stringify(sent));
-    repLast = { at: new Date().toISOString(), why, sent: r.sent.length, skipped: r.skipped, errors: r.errors.slice(0, 5) };
+    const r = await rehearsal.sync(upcomingSongIds(), { stop: () => why === 'noaptea' && (db.live?.item >= 0) });
+    repLast = { at: new Date().toISOString(), why, sent: r.sent.length, skipped: r.skipped, removed: r.removed, errors: r.errors.slice(0, 5) };
     return { ...r, at: repLast.at };
   } finally { repBusy = false; }
 }

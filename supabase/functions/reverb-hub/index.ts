@@ -101,11 +101,36 @@ Deno.serve(async req => {
       if (rows.length) { const { error } = await admin.from('songs').upsert(rows, { onConflict: 'church_id,local_id' }); if (error) throw new Error(error.message); }
       return out(200, { saved: rows.length });
     }
+    // 🗺 the Song Map of songs with rehearsal audio: where each section starts (seconds), for the phone to follow and jump.
+    //   songMaps {maps:[{local_id, map:{v, order:[label], sec:[{i,t,e,c,l}], dur}}]} → only songs.map changes (not updated_at)
+    if (m.action === 'songMaps') {
+      const num = (v: unknown, lo: number, hi: number) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n * 100) / 100)) : null; };
+      // deno-lint-ignore no-explicit-any
+      const list = (Array.isArray(m.maps) ? m.maps : []).slice(0, 100).filter((x: any) => x?.local_id);
+      let saved = 0;
+      for (const x of list) {
+        const mp = x.map;
+        const map = mp && Array.isArray(mp.sec) && mp.sec.length ? {
+          v: 1, dur: num(mp.dur, 0, 7200),
+          order: (Array.isArray(mp.order) ? mp.order : []).slice(0, 60).map((a: unknown) => String(a ?? '').slice(0, 30)),
+          // deno-lint-ignore no-explicit-any
+          sec: mp.sec.slice(0, 80).map((s: any) => ({ i: Math.max(0, Math.min(59, Math.floor(Number(s.i) || 0))), t: num(s.t, 0, 7200), e: num(s.e, 0, 7200),
+            ...(s.c != null ? { c: num(s.c, 0, 1) } : {}), ...(s.l ? { l: true } : {}), n: String(s.n ?? '').slice(0, 30) }))
+            // deno-lint-ignore no-explicit-any
+            .filter((s: any) => s.t != null && s.e != null && s.e > s.t),
+        } : null;
+        const { error } = await admin.from('songs').update({ map }).eq('church_id', church).eq('local_id', String(x.local_id).slice(0, 80));
+        if (!error) saved++;
+      }
+      return out(200, { saved });
+    }
     // 🎧 Repetițiile mele: the rehearsal copies (AAC) of a song's tracks, in the private bucket "repetitii".
     //   audioList {song}            : what is online for the song + how much space is used
     //   audioPut  {song,kind,name,sha256,bytes,seconds} : a signed upload link (or {exists} when the same file is there)
     //   audioDone {same}            : the file is uploaded → the row; a replaced copy (same kind + name) is removed
     //   audioDel  {id}              : remove a copy (row + file)
+    //   audioGc   {}                : remove files no row points to (an upload whose row was refused)
+    // kinds: click · guide · band (Trupa) · track (a fader of its own) · full (the whole mix) · instrumental (older copies)
     if (String(m.action || '').startsWith('audio')) {
       const QUOTA = 850 * 1024 * 1024, BUCKET = 'repetitii';
       const song = String(m.song || '').slice(0, 80);
@@ -126,8 +151,21 @@ Deno.serve(async req => {
         await admin.from('song_audio').delete().eq('id', row.id);
         return out(200, { ok: true, used: await used(), quota: QUOTA });
       }
+      // files in the bucket that no row points to (an upload whose row was refused): removed, so the space stays honest
+      if (m.action === 'audioGc') {
+        const { data: rows } = await admin.from('song_audio').select('path').eq('church_id', church);
+        const keep = new Set((rows || []).map(r => r.path)), gone: string[] = [];
+        const { data: dirs } = await admin.storage.from(BUCKET).list(church, { limit: 1000 });
+        for (const d of dirs || []) {
+          if (d.id) continue;                                         // a file at the top: not ours
+          const { data: files } = await admin.storage.from(BUCKET).list(`${church}/${d.name}`, { limit: 1000 });
+          for (const f of files || []) { const p = `${church}/${d.name}/${f.name}`; if (f.id && !keep.has(p)) gone.push(p); }
+        }
+        for (let i = 0; i < gone.length; i += 100) await admin.storage.from(BUCKET).remove(gone.slice(i, i + 100));
+        return out(200, { removed: gone.length, used: await used(), quota: QUOTA });
+      }
       const kind = String(m.kind || ''), name = String(m.name || '').trim().slice(0, 120), sha = String(m.sha256 || ''), bytes = Number(m.bytes) || 0;
-      if (!song || !['guide', 'instrumental', 'full', 'track'].includes(kind) || !name || !/^[0-9a-f]{64}$/.test(sha) || bytes <= 0 || bytes > 52428800)
+      if (!song || !['guide', 'instrumental', 'full', 'track', 'click', 'band'].includes(kind) || !name || !/^[0-9a-f]{64}$/.test(sha) || bytes <= 0 || bytes > 52428800)
         return out(400, { error: 'Date greșite pentru fișier' });
       const { data: s } = await admin.from('songs').select('id').eq('church_id', church).eq('local_id', song).maybeSingle();
       if (!s) return out(404, { error: 'Cântarea nu e încă în Reverb online. Așteaptă sincronizarea (un minut) și mai încearcă.' });
@@ -148,13 +186,18 @@ Deno.serve(async req => {
         const { data: twin } = await admin.from('song_audio').select('id').eq('path', filePath).maybeSingle();
         const row = { church_id: church, song_local_id: song, kind, name, path: filePath, bytes, sha256: sha, mime: 'audio/mp4',
           seconds: Number(m.seconds) >= 0 ? Number(m.seconds) : null, updated_at: new Date().toISOString() };
-        if (twin && old?.id !== twin.id) {
-          if (old) await admin.from('song_audio').delete().eq('id', old.id);
-          const { error } = await admin.from('song_audio').update(row).eq('id', twin.id); if (error) throw new Error(error.message);
-        } else if (old) {
-          const { error } = await admin.from('song_audio').update(row).eq('id', old.id); if (error) throw new Error(error.message);
-        } else {
-          const { error } = await admin.from('song_audio').insert(row); if (error) throw new Error(error.message);
+        try {
+          if (twin && old?.id !== twin.id) {
+            if (old) await admin.from('song_audio').delete().eq('id', old.id);
+            const { error } = await admin.from('song_audio').update(row).eq('id', twin.id); if (error) throw new Error(error.message);
+          } else if (old) {
+            const { error } = await admin.from('song_audio').update(row).eq('id', old.id); if (error) throw new Error(error.message);
+          } else {
+            const { error } = await admin.from('song_audio').insert(row); if (error) throw new Error(error.message);
+          }
+        } catch (e) {                                                  // the row was refused: the file must not stay behind alone
+          if (!twin) await admin.storage.from(BUCKET).remove([filePath]).catch(() => {});
+          throw e;
         }
         if (old && old.path !== filePath) await admin.storage.from(BUCKET).remove([old.path]);
         return out(200, { ok: true, used: await used(), quota: QUOTA });

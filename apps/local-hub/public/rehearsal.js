@@ -1,23 +1,27 @@
-// 🎧 Repetițiile mele (etapa 2): from MD&TRACK, the song's tracks go to Reverb online, compressed, so the team can
-// rehearse at home. One window: every track of the song with its kind (GUIDE / INSTRUMENTAL / FULL MIX / TRACK,
-// guessed from the name, changeable), what is already online, ☁ Trimite / ↻ Înlocuiește / 🗑, and the space used.
-const LABEL = { guide: 'GUIDE', instrumental: 'INSTRUMENTAL', full: 'FULL MIX', track: 'TRACK' };
+// 🎧 Repetițiile mele (pachetul 2): from MD&TRACK, the song goes to Reverb online, compressed, so the team can rehearse
+// at home. One window: each track of the song with its group (Click / Guide / Trupa / a fader of its own / the whole mix
+// / not sent; guessed from the name, changeable), what the phone will have (one fader per group), whether the song has
+// its section map, and one ☁ Trimite for the whole song. The space used is under it.
+const LABEL = { click: 'Click', guide: 'Guide', band: 'Trupa', track: 'Fader separat', full: 'Mix întreg', '': '— nu se trimite —' };
+const KIND = { click: 'Click', guide: 'Guide', band: 'Trupa', track: 'Fader', full: 'Mix (ecran blocat)', instrumental: 'Instrumental' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
-const clean = s => String(s || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 120);
 
 let box = null;
 function shell() {
   if (box) return box;
   box = document.createElement('div');
   box.className = 'modal'; box.id = 'repModal';
-  box.innerHTML = `<div class="glass" style="width:min(720px,94vw);max-height:86vh;overflow:auto;padding:18px 20px">
+  box.innerHTML = `<div class="glass" style="width:min(760px,94vw);max-height:88vh;overflow:auto;padding:18px 20px">
     <div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;flex:1" id="repTitle">☁ Pentru repetiții</h3>
       <button class="btn" id="repClose" title="Închide">✕</button></div>
-    <p class="hint" style="margin:6px 0 12px">Echipa ascultă acasă, pe telefon, în Reverb online → 🎧 Repetițiile mele. Track-urile pleacă
-      comprimate (AAC), doar cei puși pe programul cu această cântare și liderii le pot asculta. Click și Cue nu se trimit.</p>
+    <p class="hint" style="margin:6px 0 12px">Pe telefon, în Reverb online → 🎧 Repetițiile mele, fiecare grupă e un fader: Click, Guide, Trupa
+      (track-urile ei amestecate aici) și ce lași separat. Mixul întreg cântă cu ecranul blocat. Doar cei puși pe program și liderii le aud.</p>
     <label class="check" style="margin-bottom:10px"><input type="checkbox" id="repRights"> Avem dreptul să dăm aceste track-uri echipei pentru repetiții</label>
     <div id="repList">Se încarcă…</div>
+    <div id="repPlan" style="margin-top:14px"></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap"><button class="btn pill" id="repSend">☁ Trimite cântarea</button>
+      <span class="hint" id="repMsg" style="flex:1;min-width:200px"></span></div>
     <p class="hint" id="repUsed" style="margin:12px 0 0"></p></div>`;
   document.body.append(box);
   box.addEventListener('click', e => { if (e.target === box || e.target.id === 'repClose') box.classList.remove('show'); });
@@ -28,53 +32,56 @@ function shell() {
 export async function openRehearsal({ songId, title, pin, toast = alert }) {
   const el = shell(); el.classList.add('show');
   el.querySelector('#repTitle').textContent = '☁ Pentru repetiții · ' + (title || '');
-  const list = el.querySelector('#repList'), used = el.querySelector('#repUsed'), rights = el.querySelector('#repRights');
+  const $ = s => el.querySelector(s), list = $('#repList'), planBox = $('#repPlan'), used = $('#repUsed'), rights = $('#repRights'), send = $('#repSend'), msg = $('#repMsg');
   const req = (url, body) => fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': pin() }, body: JSON.stringify(body) }
     : { headers: { 'x-pin': pin() } }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j; });
+  msg.textContent = '';
+
+  function drawPlan(d) {
+    const online = d.audio || [];
+    const rows = (d.plan || []).map(o => { const have = online.find(a => a.kind === o.kind && a.name === o.name);
+      return `<div style="display:flex;gap:8px;padding:3px 0"><b style="flex:1">${esc(o.kind === 'track' ? o.name : KIND[o.kind])}</b>
+        <span class="hint">${o.tracks > 1 ? o.tracks + ' track-uri amestecate' : '1 track'}</span>
+        <span class="hint" style="min-width:110px;text-align:right">${have ? '✓ online · ' + mb(have.bytes) : 'nou'}</span></div>`; });
+    const gone = online.filter(a => !(d.plan || []).some(o => o.kind === a.kind && o.name === a.name))
+      .map(a => `<div style="display:flex;gap:8px;padding:3px 0;opacity:.7"><span style="flex:1">${esc(a.name)}</span><span class="hint">${mb(a.bytes)} · se șterge la trimitere</span></div>`);
+    const map = d.map?.stale ? `🗺 Harta secțiunilor nu se mai potrivește cu versurile (${esc(d.map.stale)}): versurile sau ordinea s-au schimbat după ce a fost făcută. Refă-o în MD&TRACK (✦ Secțiuni automat); până atunci telefonul cântă, dar nu urmărește versurile.`
+      : d.map ? `🗺 Harta secțiunilor: ${d.map.sections} ${d.map.sections === 1 ? 'secțiune' : 'secțiuni'}${d.map.sure < d.map.sections ? ` (${d.map.sections - d.map.sure} de verificat în MD&TRACK)` : ', toate sigure'}. Pe telefon, secțiunea curentă e colorată și se poate sări la ea.`
+      : '🗺 Cântarea n-are încă harta secțiunilor (MD&TRACK → ✦ Secțiuni automat). Fără ea, telefonul cântă, dar nu urmărește versurile.';
+    planBox.innerHTML = `<b>Pe telefon</b>${rows.join('') || '<p class="hint">Nimic de trimis: alege o grupă la cel puțin un track.</p>'}${gone.join('')}<p class="hint" style="margin:8px 0 0">${map}</p>`;
+    used.textContent = d.quota ? `Spațiul pentru repetiții: ${mb(d.used || 0)} din ${mb(d.quota)} (toate cântările).` : '';
+  }
 
   async function draw() {
     list.textContent = 'Se încarcă…';
     let d;
     try { d = await req('/api/rehearsal?song=' + encodeURIComponent(songId)); }
-    catch (e) { list.innerHTML = `<p class="hint">⚠ ${esc(e.message)}</p>`; used.textContent = ''; return; }
-    const online = d.audio || [];
-    used.textContent = d.quota ? `Spațiul pentru repetiții: ${mb(d.used || 0)} din ${mb(d.quota)} (toate cântările).` : '';
-    const rows = (d.stems || []).map(s => {
-      const name = clean(s.name || s.file), have = online.find(a => a.name === name);
-      const kind = have?.kind || s.kind;
-      const opts = ['', 'guide', 'instrumental', 'full', 'track'].map(k => `<option value="${k}"${k === (kind || '') ? ' selected' : ''}>${k ? LABEL[k] : '— nu se trimite —'}</option>`).join('');
-      return `<div class="row" style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#8883)" data-file="${esc(s.file)}" data-name="${esc(name)}">
-        <b style="flex:1 1 auto;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.file)}">${esc(name)}</b>
-        <select data-k style="flex:0 0 160px;width:160px">${opts}</select>
-        <span class="hint" style="flex:0 0 auto;min-width:90px;text-align:right">${have ? '✓ online · ' + mb(have.bytes) : '—'}</span>
-        <button class="btn pill" data-up>${have ? '↻ Înlocuiește' : '☁ Trimite'}</button>
-        ${have ? `<button class="btn" data-del="${esc(have.id)}" title="Șterge din Reverb online (rămâne aici)">🗑</button>` : ''}</div>`;
-    });
-    const orphans = online.filter(a => !(d.stems || []).some(s => clean(s.name || s.file) === a.name))
-      .map(a => `<div class="row" style="display:flex;gap:8px;align-items:center;padding:6px 0"><b style="flex:1">${esc(a.name)}</b>
-        <span class="hint">${LABEL[a.kind]} · ${mb(a.bytes)} · nu mai e printre track-uri</span><button class="btn" data-del="${esc(a.id)}">🗑</button></div>`);
-    list.innerHTML = (d.error ? `<p class="hint" style="color:var(--warn,#d97706)">⚠ ${esc(d.error)}</p>` : '') +
-      (rows.length || orphans.length ? rows.join('') + orphans.join('') : '<p class="hint">Cântarea nu are track-uri. Adaugă-le cu ＋ Track-uri.</p>');
+    catch (e) { list.innerHTML = `<p class="hint">⚠ ${esc(e.message)}</p>`; planBox.innerHTML = ''; used.textContent = ''; return; }
+    const opts = g => ['click', 'guide', 'band', 'track', 'full', ''].map(k => `<option value="${k}"${k === g ? ' selected' : ''}>${LABEL[k]}</option>`).join('');
+    list.innerHTML = (d.error ? `<p class="hint" style="color:var(--warn,#d97706)">⚠ ${esc(d.error)}</p>` : '') + ((d.stems || []).map(s =>
+      `<div class="row" style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#8883)" data-file="${esc(s.file)}">
+        <b style="flex:1 1 auto;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(s.file)}">${esc(s.name || s.file)}</b>
+        <select data-g style="flex:0 0 170px;width:170px">${opts(s.group)}</select>
+        <span class="hint" style="flex:0 0 78px">${s.group === s.guess ? 'după nume' : 'ales de tine'}</span></div>`).join('')
+      || '<p class="hint">Cântarea nu are track-uri. Adaugă-le cu ＋ Track-uri.</p>');
+    drawPlan(d);
   }
 
-  list.onclick = async e => {
-    const b = e.target.closest('button'); if (!b) return;
-    const row = b.closest('[data-file]');
+  list.onchange = async e => {
+    const sel = e.target.closest('[data-g]'); if (!sel) return;
+    const file = sel.closest('[data-file]').dataset.file;
+    try { await req('/api/rehearsal/groups', { song: songId, groups: { [file]: sel.value } }); await draw(); }
+    catch (err) { toast('⚠ ' + err.message); draw(); }
+  };
+  send.onclick = async () => {
+    if (!rights.checked) return toast('Bifează întâi că aveți dreptul să le dați echipei.');
+    send.disabled = true; msg.textContent = '⏳ Amestec, comprim și trimit… (câteva secunde pe fiecare grupă)';
     try {
-      if (b.dataset.del) {
-        if (!confirm('Șterg copia din Reverb online? Track-ul rămâne pe acest calculator.')) return;
-        b.disabled = true; await req('/api/rehearsal/delete', { id: b.dataset.del }); toast('🗑 Șters din Reverb online'); return draw();
-      }
-      if (b.dataset.up !== undefined && row) {
-        const kind = row.querySelector('[data-k]').value;
-        if (!kind) return toast('Alege întâi ce fel de track e (GUIDE, INSTRUMENTAL, FULL MIX sau TRACK).');
-        if (!rights.checked) return toast('Bifează întâi că aveți dreptul să le dați echipei.');
-        b.disabled = true; b.textContent = '⏳ Comprim și trimit…';
-        const r = await req('/api/rehearsal/upload', { song: songId, file: row.dataset.file, kind, name: row.dataset.name });
-        toast(`☁ ${row.dataset.name}: e în Reverb online` + (r.used != null ? ` (${mb(r.used)} folosiți)` : ''));
-        return draw();
-      }
-    } catch (err) { toast('⚠ ' + err.message); b.disabled = false; draw(); }
+      const r = await req('/api/rehearsal/send', { song: songId });
+      msg.textContent = (r.sent.length ? `☁ Trimise: ${r.sent.length}` : 'Nimic nou de trimis') + (r.skipped ? ` · ${r.skipped} erau deja` : '')
+        + (r.removed ? ` · ${r.removed} vechi șterse` : '') + (r.errors.length ? ' · ⚠ ' + r.errors.join(' · ') : '');
+    } catch (err) { msg.textContent = '⚠ ' + err.message; }
+    send.disabled = false; draw();
   };
   await draw();
 }
