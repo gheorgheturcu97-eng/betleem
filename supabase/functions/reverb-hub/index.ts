@@ -101,6 +101,65 @@ Deno.serve(async req => {
       if (rows.length) { const { error } = await admin.from('songs').upsert(rows, { onConflict: 'church_id,local_id' }); if (error) throw new Error(error.message); }
       return out(200, { saved: rows.length });
     }
+    // 🎧 Repetițiile mele: the rehearsal copies (AAC) of a song's tracks, in the private bucket "repetitii".
+    //   audioList {song}            : what is online for the song + how much space is used
+    //   audioPut  {song,kind,name,sha256,bytes,seconds} : a signed upload link (or {exists} when the same file is there)
+    //   audioDone {same}            : the file is uploaded → the row; a replaced copy (same kind + name) is removed
+    //   audioDel  {id}              : remove a copy (row + file)
+    if (String(m.action || '').startsWith('audio')) {
+      const QUOTA = 850 * 1024 * 1024, BUCKET = 'repetitii';
+      const song = String(m.song || '').slice(0, 80);
+      const used = async () => {
+        const { data } = await admin.from('song_audio').select('bytes');
+        return (data || []).reduce((s, r) => s + Number(r.bytes || 0), 0);
+      };
+      if (m.action === 'audioList') {
+        if (!song) return out(400, { error: 'Lipsește cântarea' });
+        const { data } = await admin.from('song_audio').select('id, kind, name, bytes, seconds, sha256, updated_at')
+          .eq('church_id', church).eq('song_local_id', song).order('kind').order('name');
+        return out(200, { audio: data || [], used: await used(), quota: QUOTA });
+      }
+      if (m.action === 'audioDel') {
+        const { data: row } = await admin.from('song_audio').select('id, path').eq('church_id', church).eq('id', String(m.id || '')).maybeSingle();
+        if (!row) return out(404, { error: 'Nu mai există' });
+        await admin.storage.from(BUCKET).remove([row.path]);
+        await admin.from('song_audio').delete().eq('id', row.id);
+        return out(200, { ok: true, used: await used(), quota: QUOTA });
+      }
+      const kind = String(m.kind || ''), name = String(m.name || '').trim().slice(0, 120), sha = String(m.sha256 || ''), bytes = Number(m.bytes) || 0;
+      if (!song || !['guide', 'instrumental', 'full', 'track'].includes(kind) || !name || !/^[0-9a-f]{64}$/.test(sha) || bytes <= 0 || bytes > 52428800)
+        return out(400, { error: 'Date greșite pentru fișier' });
+      const { data: s } = await admin.from('songs').select('id').eq('church_id', church).eq('local_id', song).maybeSingle();
+      if (!s) return out(404, { error: 'Cântarea nu e încă în Reverb online. Așteaptă sincronizarea (un minut) și mai încearcă.' });
+      const filePath = `${church}/${song}/${sha}.m4a`;
+      if (m.action === 'audioPut') {
+        const { data: same } = await admin.from('song_audio').select('id').eq('path', filePath).maybeSingle();
+        if (same) return out(200, { exists: true });
+        if (await used() + bytes > QUOTA) return out(413, { error: 'Spațiul pentru repetiții e plin (850 MB). Șterge audio-ul pieselor vechi.' });
+        const { data: up, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(filePath, { upsert: true });
+        if (error || !up) throw new Error(error?.message || 'upload url');
+        return out(200, { url: up.signedUrl, path: filePath });
+      }
+      if (m.action === 'audioDone') {
+        const { data: files } = await admin.storage.from(BUCKET).list(`${church}/${song}`, { search: `${sha}.m4a` });
+        if (!(files || []).some(x => x.name === `${sha}.m4a`)) return out(400, { error: 'Fișierul n-a ajuns în Reverb online.' });
+        const { data: old } = await admin.from('song_audio').select('id, path').eq('church_id', church).eq('song_local_id', song).eq('kind', kind).eq('name', name).maybeSingle();
+        // the same file already kept under another kind / name: that row is moved, so the file is never kept twice
+        const { data: twin } = await admin.from('song_audio').select('id').eq('path', filePath).maybeSingle();
+        const row = { church_id: church, song_local_id: song, kind, name, path: filePath, bytes, sha256: sha, mime: 'audio/mp4',
+          seconds: Number(m.seconds) >= 0 ? Number(m.seconds) : null, updated_at: new Date().toISOString() };
+        if (twin && old?.id !== twin.id) {
+          if (old) await admin.from('song_audio').delete().eq('id', old.id);
+          const { error } = await admin.from('song_audio').update(row).eq('id', twin.id); if (error) throw new Error(error.message);
+        } else if (old) {
+          const { error } = await admin.from('song_audio').update(row).eq('id', old.id); if (error) throw new Error(error.message);
+        } else {
+          const { error } = await admin.from('song_audio').insert(row); if (error) throw new Error(error.message);
+        }
+        if (old && old.path !== filePath) await admin.storage.from(BUCKET).remove([old.path]);
+        return out(200, { ok: true, used: await used(), quota: QUOTA });
+      }
+    }
     return out(400, { error: 'Acțiune necunoscută' });
   } catch (e) {
     console.error('reverb-hub', (e as Error).message);

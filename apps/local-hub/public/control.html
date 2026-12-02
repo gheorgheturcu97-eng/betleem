@@ -1340,6 +1340,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <label class="btn pill" title="Unul sau mai multe fișiere audio (click, guide, tobe, bas, clape…) sau direct arhiva .zip a pachetului de multitrack, fără s-o dezarhivezi">＋ Track-uri<input type="file" id="stemFiles" accept="audio/*,.zip,application/zip" multiple hidden></label>
         <label class="btn pill" title="🎛 Un proiect Ableton Live (.als) al cântării: ia markerele (Verse, Chorus…), tempo-ul și măsura și pune secțiunile pe track-uri">⇪ Ableton<input type="file" id="alsFile" accept=".als" hidden></label>
         <button id="trkLink" class="pill" title="Pune toate track-urile într-un singur loc: Documente/Betleem/trackuri/<titlul cântării>/. Apasă și fiecare cântare își ia track-urile din folderul ei.">🔗 Track-uri din folderul comun</button>
+        <button id="repOpen" class="pill" title="🎧 Repetițiile mele: trimite track-urile cântării (comprimate) în Reverb online, ca echipa să repete acasă, pe telefon">☁ Pentru repetiții (Reverb online)</button>
         <button id="audioOut" class="pill" title="Ce iese pe fiecare ieșire a plăcii de sunet; microfonul MD">🎛 Rutare audio și microfon MD</button>
         <button id="beatHere" class="pill" title="Pune redarea pe primul timp al cântării (prima lovitură) și apasă: click-ul se aliniază cu track-urile">⌖ Primul timp e aici (aliniază click-ul)</button>
         <p class="hint" style="margin:0">Pe rândul cu secțiuni: dublu-clic pune secțiunea următoare acolo, clic dreapta alege ce secțiune începe acolo.</p>
@@ -4541,6 +4542,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('aiBuild').onclick = () => { $('mToolsPop').classList.remove('show'); buildAroundRecording(); };
   $('aiCues').onclick = () => { $('mToolsPop').classList.remove('show'); aiCues(); };
   $('aiCues2').onclick = e => { e.stopPropagation(); aiCues(); };
+  $('repOpen').onclick = async () => { $('mToolsPop').classList.remove('show'); const it = S.setlist[mtItem];
+    if (it?.kind !== 'song') return toast('Alege întâi o cântare în MD&TRACK.');
+    (await import('/rehearsal.js')).openRehearsal({ songId: it.songId, title: it.title || S.songs?.find?.(x => x.id === it.songId)?.title || '', pin: () => hub.pin?.() || '', toast }); };
   $('trkLink').onclick = async () => { $('mToolsPop').classList.remove('show');
     const r = await fetch('/api/tracks/link', { method: 'POST', headers: { 'x-pin': hub.pin?.() || '' } }).then(r => r.json()).catch(() => ({}));
     toast(r.linked?.length ? `🔗 Track-uri legate la: ${r.linked.join(', ')}${r.unknown?.length ? ' · fără cântare: ' + r.unknown.join(', ') : ''}` : 'Pune în Documente/Betleem/trackuri câte un folder cu numele cântării și track-urile ei înăuntru.' + (r.unknown?.length ? ' Foldere fără cântare: ' + r.unknown.join(', ') : '')); };

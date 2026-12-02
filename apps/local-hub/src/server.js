@@ -29,6 +29,7 @@ import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
+import { createRehearsal } from './rehearsal.js';
 import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
 import * as pco from './pco.js';
 import { createCanva } from './canva.js';
@@ -2827,6 +2828,12 @@ async function handle(req, res) {
       if (p.endsWith('trash') && live.background === name) { live.background = ''; broadcast(); }
       return json(res, 200, { ok: true, name });
     }
+    // 🎧 Repetițiile mele: the song's tracks, compressed, to Reverb online (src/rehearsal.js)
+    if (p === '/api/rehearsal' || p.startsWith('/api/rehearsal/')) {
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const done = await rehearsal.handle(req, res, p, { json, readJson: async r => JSON.parse(await body(r, 20_000) || '{}') });
+      if (done !== false) return;
+    }
     if (p === '/api/media' && req.method === 'POST') {      // upload background (raw body, ?name=)
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const name = path.basename(url.searchParams.get('name') || '').replace(/[^\w.\- ]/g, '_');
@@ -3492,6 +3499,11 @@ async function cloudFiles(churchId) {
     finally { cloudBusy.delete(inc.url); }
   }
 }
+var rehearsal = createRehearsal({
+  mediaDir: MEDIA_DIR, tmpDir: path.join(DATA_DIR, 'tmp-repetitii'), fs,
+  call: (action, extra) => reverb.call(action, extra),
+  songOf: id => db.songs.find(s => s.id === String(id)) || null,
+});
 var reverb = createReverbSync({
   file: path.join(DATA_DIR, 'reverb-online.json'), fs,
   getPlan: id => (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan) || null,

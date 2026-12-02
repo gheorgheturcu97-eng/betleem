@@ -183,5 +183,10 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
     unlink() { st = {}; keep(); clearInterval(timer); Object.assign(status, { state: 'off', church: null, lastSync: null, error: '' }); return status; },
     changed() { if (!st.key) return; clearTimeout(soon); soon = setTimeout(syncNow, 3000); soon.unref?.(); },
     syncNow, start,
+    /** one request to reverb-hub with this computer's key (🎧 the rehearsal audio uses it) */
+    async call(action, extra = {}) {
+      if (!st.key) throw Object.assign(new Error('Leagă întâi acest calculator de Reverb online (Planificare → 🔗 Reverb online).'), { status: 403 });
+      return call(action, extra);
+    },
   };
 }
