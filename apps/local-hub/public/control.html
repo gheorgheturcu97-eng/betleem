@@ -843,6 +843,7 @@
   .arrange .blk{cursor:pointer} .arrange .blk:hover{background:color-mix(in srgb,var(--sc) 22%,transparent)!important}
   .arrange .blk.armed{background:color-mix(in srgb,var(--sc) 40%,transparent)!important;animation:armed .5s ease-in-out infinite alternate}
   @keyframes armed{to{background:color-mix(in srgb,var(--sc) 15%,transparent)}}
+  .arrange .blk.loop{outline:2px dashed var(--sc);outline-offset:-3px} #tlLoop.on{color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
   .arrange .blk.now{background:color-mix(in srgb,var(--sc) 28%,transparent)!important;box-shadow:inset 0 -2px 0 var(--sc)}
   .tempo-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--stroke)}
   .tempo-pill .met-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 12px!important}
@@ -1301,6 +1302,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
           <button id="tlPlay" class="bigplay sm" title="Pornește / pauză (Spațiu)"><i data-ic="play"></i></button>
           <button id="tlStop" class="icon" title="Stop, la început"><i data-ic="square"></i></button>
           <button id="secNext" class="icon" title="Secțiunea următoare (↓)"><i data-ic="skip-forward"></i></button>
+          <button id="tlLoop" class="icon" title="🔁 Buclă: secțiunea în care e cursorul se repetă (pentru repetiție). Apasă iar = oprește.">🔁</button>
           <span class="time" id="tlTime">0:00 / 0:00</span>
           <span class="secnow" id="secNow"></span>
         </span>
@@ -4014,6 +4016,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const key = (it?.songId || '') + '|' + stems.map(x => x.file).join(',');
     if (mt.playing || key === mtKey) return;
     mtKey = key; mtItem = i;
+    loopSec = null; $('tlLoop').classList.remove('on');
     try { await mt.load(stems); }
     catch (e) { mtKey = ''; return toast(e.message + ' Debifează „Motor nou” în ⚙ Rutare.'); }
     await applyTempoKey(); mt.onTime(0); renderMixer();
@@ -4334,9 +4337,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const t = laneTime(e), marks = marksNow(), near = marks.find(m => Math.abs(m.t - t) < mt.duration * 0.015);
     ctxOpen(e.clientX, e.clientY, [
       ...sectionNames().map(({ p, label }) => ({ l: `${label} începe aici (${fmt(t)})`, run: () => saveMarks([...marks.filter(m => m.p !== p), { t, p }]) })),
-      '-', near ? { l: 'Mută „' + sectionNames()[near.p]?.label + '” la poziția redării', run: () => saveMarks(marks.map(m => m === near ? { ...m, t: mt.time } : m)) } : null,
-      near ? { l: 'Șterge secțiunea de aici', run: () => saveMarks(marks.filter(m => m !== near)) } : null,
-      { l: 'Șterge toate secțiunile', run: () => send({ type: 'setCues', item: mtItem, cues: [] }), dis: !marks.length },
+      '-', blockAt(t) ? (loopSec && Math.abs(loopSec.a - blockAt(t).start) < 0.01 ? { l: '🔁 Oprește bucla', run: () => setLoopSec(null) } : { l: `🔁 Buclă pe „${blockAt(t).label}” (repetiție)`, run: () => setLoopSec(blockAt(t)) }) : null,
+      near ? { l: 'Mută „' + sectionNames()[near.p]?.label + '” la poziția redării', run: () => saveMarks(marks.map(m => m === near ? { ...m, t: mt.time } : m)) } : null,
+      near ? { l: 'Șterge secțiunea de aici', run: () => { saveMarks(marks.filter(m => m !== near)); toast('Secțiune ștearsă', () => send({ type: 'undo' })); } } : null,
+      { l: 'Șterge toate secțiunile', run: () => { send({ type: 'setCues', item: mtItem, cues: [] }); toast('Secțiunile au fost șterse', () => send({ type: 'undo' })); }, dis: !marks.length },
       { l: '✦ Secțiuni automat (AI ascultă ghidul)', run: () => aiCues() },
       { l: '🎯 Tempo exact și măsura 1 din track-ul de click (sau tobe)', run: () => detectTrackBeat(true) },
       { l: '🎵 Tonul în care sunt înregistrate track-urile…', run: () => askTrackKey() },
@@ -4359,7 +4363,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   });
   $('blocks').addEventListener('pointerup', e => {
     if (!dragMk) return; const d = dragMk; dragMk = null; e.stopPropagation();
-    saveMarks(d.marks.map(m => m === d.mk ? { ...m, t: d.t } : m)); toast(sectionNames()[d.mk.p]?.label + ' începe acum la ' + fmt(d.t));
+    saveMarks(d.marks.map(m => m === d.mk ? { ...m, t: d.t } : m)); toast(sectionNames()[d.mk.p]?.label + ' începe acum la ' + fmt(d.t), () => send({ type: 'undo' }));
   });
   $('blocks').addEventListener('click', e => { if (e.target.closest('.blk') && e.clientX - e.target.closest('.blk').getBoundingClientRect().left <= 10) e.stopImmediatePropagation(); }, true);
   // ✦ the AI listens to the cue / guide track ("Verse 2", "Chorus") and places the sections, then sets the order of the song
@@ -4618,17 +4622,30 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (peaksCache.has(file)) return peaksCache.get(file);
     const job = (async () => {
       try {
-        const own = await mt.peaksOf?.(file); if (own) return own;   // etapa 2: the engine already decoded it (no second decode)
+        // etapa 4: the hub keeps the peaks on disk; else from the engine's decode (etapa 2), else decoded here; then kept on the hub
+        try { const r = await fetch('/api/peaks?f=' + encodeURIComponent(file)); if (r.ok) { const b = await r.arrayBuffer(); if (b.byteLength && !(b.byteLength % 4)) return new Float32Array(b); } } catch {}
+        const keep = pk => { if (pk?.length) api('/api/peaks?f=' + encodeURIComponent(file), { method: 'PUT', body: pk.slice().buffer }).catch(() => {}); return pk; };
+        const own = await mt.peaksOf?.(file); if (own) return keep(own);
         const buf = await fetch('/media/' + encodeURIComponent(file)).then(r => r.arrayBuffer());
         const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf);
         // one point every 20 ms (enough to zoom in on a few bars), at most 40 000; the decoded audio is not kept
         const ch = audio.getChannelData(0), n = Math.min(40000, Math.max(900, Math.ceil(audio.duration * 50))), step = Math.max(1, Math.floor(ch.length / n)), out = new Float32Array(n);
         for (let i = 0; i < n; i++) { let m = 0; for (let j = i * step, e = Math.min(ch.length, j + step); j < e; j += 4) m = Math.max(m, Math.abs(ch[j])); out[i] = m; }
-        return out;
+        return keep(out);
       } catch { return null; }
     })();
     peaksCache.set(file, job); return job;
   }
+  // 🔁 etapa 4: a loop on one section, for rehearsal (exact on the audio clock with the new engine)
+  var loopSec = null;                                 // (var: renderLane may run first) { a, b, label }
+  function setLoopSec(blk) {
+    loopSec = blk ? { a: blk.start, b: blk.end, label: blk.label } : null;
+    mt.setLoop?.(loopSec?.a ?? null, loopSec?.b ?? null);
+    $('tlLoop').classList.toggle('on', !!loopSec);
+    if (loopSec && mt.playing && (mt.time < loopSec.a - 0.05 || mt.time > loopSec.b)) jumpTo(loopSec.a, loopSec.label);
+    renderLane(); toast(loopSec ? `🔁 Buclă pe „${loopSec.label}” (${fmt(loopSec.a)}–${fmt(loopSec.b)})` : 'Bucla e oprită');
+  }
+  const blockAt = t => sectionBlocks().find(b => t >= b.start - 0.02 && t < b.end - 0.02);
   function sectionBlocks() {
     const dur = mt.duration, cues = cuesNow(), blocks = [];
     cues.forEach((c, k) => {
@@ -4676,7 +4693,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('laneEmpty').innerHTML = !has ? vtPanel()
       : 'Dublu-clic aici unde începe fiecare secțiune (sau clic dreapta ca s-o alegi) · ✦ în ⋯ le pune AI-ul din track-ul de cue.';
     const blocks = sectionBlocks(), v = view(), pct = t => dur ? ((t - v.a) / (v.b - v.a) * 100) : 0, inView = (a, b) => b >= v.a && a <= v.b;
-    $('blocks').innerHTML = dur ? blocks.filter(b => inView(b.start, b.end)).map(b => `<div class="blk" data-t="${b.start}" data-l="${esc(b.label)}" title="Clic = cursorul sare aici · Shift+clic în timp ce cântă = la următoarea măsură" style="left:${pct(b.start)}%;width:${Math.max(0.5, pct(b.end) - pct(b.start))}%;--sc:${sectionColor(b.label)}">
+    $('blocks').innerHTML = dur ? blocks.filter(b => inView(b.start, b.end)).map(b => `<div class="blk ${loopSec && Math.abs(loopSec.a - b.start) < 0.01 ? 'loop' : ''}" data-t="${b.start}" data-l="${esc(b.label)}" title="Clic = cursorul sare aici · Shift+clic în timp ce cântă = la următoarea măsură" style="left:${pct(b.start)}%;width:${Math.max(0.5, pct(b.end) - pct(b.start))}%;--sc:${sectionColor(b.label)}">
       ${esc(b.label)}<small>${fmt(b.start)}</small>${b.ticks.map(t => `<i class="tick" style="left:${(t - b.start) / Math.max(0.01, b.end - b.start) * 100}%"></i>`).join('')}</div>`).join('') : '';
     // 🎛 like Ableton's arrangement: with a tempo the ruler counts bars (1, 5, 9…) and a light grid marks every bar
     const g = grid();
@@ -4719,6 +4736,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       }
     }
     $('markLines').innerHTML = bars + (dur ? blocks.filter(b => inView(b.start, b.start)).map(b => `<i style="--x:${(b.start - v.a) / (v.b - v.a)};--sc:${sectionColor(b.label)}"></i>`).join('') : '');
+    if (loopSec) { const lb = blocks.find(b => b.label === loopSec.label && Math.abs(b.start - loopSec.a) < 0.01) || blocks.find(b => b.label === loopSec.label);
+      if (!lb) { loopSec = null; mt.setLoop?.(null, null); $('tlLoop').classList.remove('on'); }
+      else if (lb.start !== loopSec.a || lb.end !== loopSec.b) { loopSec = { a: lb.start, b: lb.end, label: lb.label }; mt.setLoop?.(lb.start, lb.end); } }
     $('tlTime').innerHTML = timeHtml(mt.time, dur);
     setHead(mt.time);
     if ($('vzoom')) $('vzoom').hidden = !(V?.b && V.b - V.a < dur - 0.5);
@@ -4831,6 +4851,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   };
   $('tlStop').onclick = () => { mt.stop(); mt.seek(0); if (pad.playing) { pad.pause(); renderMixer(); } setPlay(false); if (met.synced) met.play(); lastCue = -2; markSection(); if (learning) finishLearning(); };
   $('tlStart').onclick = () => { mt.seek(0); lastCue = -2; };
+  $('tlLoop').onclick = () => { if (loopSec) return setLoopSec(null); const b = blockAt(mt.time); if (!b) return toast('Pune întâi secțiunile pe track-uri'); setLoopSec(b); };
+  mt.onLoop = () => { lastCue = -2; followCues(mt.time, true); markSection(); };
 
   // ---- learn the cues: play the song and press → (or Space) when each slide should come
   let learning = false, learnCues = [];

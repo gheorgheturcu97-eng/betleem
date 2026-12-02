@@ -135,6 +135,9 @@ export class StemCore {
       this.pos = P; this.pre -= m; this.clickSync();
       if (this.pre > 0 || m === n) return;
     }
+    // 🔁 etapa 4: a loop on a section (rehearsal): at its end the song goes back to its start, on the audio clock, crossfaded
+    const L = this.loop;
+    if (L && this.pos <= L.b && this.pos + n * this.speed > L.b) { this.seek(L.a, true); this.events.push({ t: 'looped', to: L.a / this.sr }); }
     // a jump planned on the audio clock: it happens in the block that reaches it (at most one block early, ~3 ms)
     const j = this.jumps.find(x => this.pos + n * this.speed > x.at);
     if (j) { this.jumps = this.jumps.filter(x => x !== j); this.seek(j.to, true); this.events.push({ t: 'jumped', id: j.id, to: j.to / this.sr }); }
@@ -176,6 +179,7 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
         else if (m.t === 'speed') k.speed = Math.min(2, Math.max(0.5, m.v || 1));
         else if (m.t === 'jump') k.jumps.push({ at: m.at * sampleRate, to: m.to * sampleRate, id: m.id });
         else if (m.t === 'click') k.setClick(m.spb ? { on: m.on, off: m.off * sampleRate, spf: m.spb * sampleRate, beats: m.beats, grid: m.grid ? m.grid.map(x => x * sampleRate) : null, a: m.a, b: m.b, sub: m.sub, accent: m.accent, until: m.until } : null);
+        else if (m.t === 'loop') k.loop = m.a != null && m.b > m.a ? { a: m.a * sampleRate, b: m.b * sampleRate } : null;
         else if (m.t === 'cancel') k.jumps = m.id == null ? [] : k.jumps.filter(x => x.id !== m.id);
         this.say();
       };

@@ -355,7 +355,7 @@ export class Multitrack {
   }
   micOff() { if (!this.mic) return; try { this.mic.gain.disconnect(); this.mic.src.disconnect(); } catch {} this.mic.stream.getTracks().forEach(t => t.stop()); this.mic = null; }
   async load(stems) {
-    this.init(); this.stop(true);
+    this.init(); this.stop(true); this.loop = null;
     for (const c of this.ch) { try { c.el.pause(); c.src.disconnect(); } catch {} }
     const pitch = await this.pitchReady;
     this.ch = stems.map(s => {
@@ -393,7 +393,12 @@ export class Multitrack {
     this.playing = true; this.stats = { seeks: 0, worst: 0 };
     clearInterval(this.sync);
     this.sync = setInterval(() => this.keepInStep(), 100);
-    const tick = () => { if (!this.playing) return; this.onTime(this.time); this.raf = requestAnimationFrame(tick); };
+    const tick = () => {
+      if (!this.playing) return;
+      const L = this.loop, t = this.time;
+      if (L && !this._looping && t >= L.b - 0.03 && t < L.b + 1) { this._looping = true; this.seekSmooth(L.a).then(() => { this._looping = false; this.onLoop?.(L.a); }); }   // 🔁 (timer: approximate)
+      this.onTime(t); this.raf = requestAnimationFrame(tick);
+    };
     tick();
   }
   /** Put every stem at `t` and wait until each one has found it (or 1.5 s), so they start on the same sample window. */
@@ -424,6 +429,8 @@ export class Multitrack {
       if (Math.abs(el.playbackRate - want) > 1e-5) el.playbackRate = want;
     }
   }
+  /** 🔁 etapa 4: play a part (a section) over and over; null = off */
+  setLoop(a, b) { this.loop = a != null && b > a + 0.2 ? { a, b } : null; }
   pause() { this.playing = false; clearInterval(this.sync); cancelAnimationFrame(this.raf); this.ch.forEach(c => { c.el.pause(); c.el.playbackRate = this.rate; }); this.onTime(this.time); }
   stop(quiet) { this.pause(); this.seek(0, quiet); }
   seek(t, quiet) { t = Math.max(0, Math.min(t, this.duration || 0)); this.ch.forEach(c => { try { c.el.currentTime = t; } catch {} }); if (!quiet) this.onTime(t); }
@@ -527,10 +534,12 @@ export class StemEngine extends Multitrack {
       if (m.t === 'pos') { if (this.playing && m.playing) { this._pos = m.pos; this._ct = m.ct; } }   // paused: the page's own position stands
       else if (m.t === 'jumped') { this._pos = m.to; this._ct = this.ctx.currentTime; const f = this._jumps.get(m.id); this._jumps.delete(m.id); f?.(m.to); }
       else if (m.t === 'beat') { const f = this._click?.onBeat; if (f) setTimeout(() => f(m.b), Math.max(0, this.latency * 1000)); }
+      else if (m.t === 'looped') { this._pos = m.to; this._ct = this.ctx.currentTime; this.onLoop?.(m.to); }
       else if (m.t === 'ended') { this.playing = false; cancelAnimationFrame(this.raf); this.onTime(this.time); this.onEnd(); }
     };
     node.port.postMessage({ t: 'load', stems: data }, data.flat().map(a => a.buffer));
     node.port.postMessage({ t: 'speed', v: this.rate });
+    this.loop = null;                                 // 🔁 a new song starts without a loop
     if (this._click) this.clickOn(this._click);      // a running click goes on with the new song
     this.apply();
     return this._dur;
@@ -587,6 +596,7 @@ export class StemEngine extends Multitrack {
     }
     this.postClick(!!this._click);
   }
+  setLoop(a, b) { super.setLoop(a, b); this.node?.port.postMessage({ t: 'loop', a: this.loop?.a ?? null, b: this.loop?.b ?? null }); }
   /** a new sound for the running click (same beats, from the next one) */
   clickSound(a, b) { if (this._cfg) { this._cfg.a = a; this._cfg.b = b; } if (this._click) this.clickOn(this._click); else this.postClick(false); }
   clickOff() { this._click = null; this.postClick(false); }

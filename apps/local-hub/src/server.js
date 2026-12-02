@@ -2575,6 +2575,23 @@ async function handle(req, res) {
       try { return json(res, 200, parseAls(await body(req, 60_000_000, true))); }
       catch (e) { return json(res, 400, { error: e.message.startsWith('Nu e') ? e.message : 'Nu am putut citi setul Ableton' }); }
     }
+    // 〰 MD&TRACK etapa 4: the waveform peaks of a media file, kept on disk (Documents/Betleem/cache/peaks), so the lanes
+    // draw at once next time, without decoding the file again. The key is the file's name, size and date: a changed file
+    // gets new peaks. Only Float32 numbers, at most 40 000 (160 KB).
+    if (p === '/api/peaks' && (req.method === 'GET' || req.method === 'PUT')) {
+      const f = path.basename(String(url.searchParams.get('f') || '')); let st;
+      try { st = fs.statSync(path.join(MEDIA_DIR, f)); } catch { return json(res, 404, { error: 'Fișierul nu există' }); }
+      const dir = path.join(DATA_DIR, 'cache', 'peaks'), cp = path.join(dir, crypto.createHash('sha1').update(f + '|' + st.size + '|' + Math.round(st.mtimeMs)).digest('hex') + '.bin');
+      if (req.method === 'GET') {
+        try { const b = fs.readFileSync(cp); res.writeHead(200, { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' }); return res.end(b); }
+        catch { return json(res, 404, { error: 'Fără cache' }); }
+      }
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const b = await body(req, 200_000, true);
+      if (!b.length || b.length % 4 || b.length > 160_000) return json(res, 400, { error: 'Peaks nevalide' });
+      fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(cp, b);
+      return json(res, 200, { ok: true });
+    }
     // ✍ the words of a song, corrected: diacritics, spelling, hyphens. Only the words change; chords stay on them,
     // sections and lines stay as they are. A line the AI changed too much keeps its old form.
     if (p === '/api/songs/fix' && req.method === 'POST') {

@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🔁 MD&TRACK: buclă pe secțiune și waveform din cache (etapa 4)
+- **Înainte:** la repetiție, ca să repeți refrenul, trebuia să dai clic înapoi pe el de fiecare dată.
+  **Acum:** butonul **🔁** din bara MD&TRACK (lângă ⏭) pune în buclă secțiunea în care e cursorul. Mai poți da clic
+  dreapta pe o secțiune → **🔁 Buclă pe „Refren”**. La capătul secțiunii, muzica se întoarce la începutul ei fără pauză,
+  exact pe timp, iar versurile se întorc odată cu ea. Apasă din nou 🔁 ca să oprești bucla.
+- **Înainte:** waveform-ul track-urilor se calcula din nou la fiecare deschidere a aplicației (câteva secunde pe
+  cântări lungi). **Acum:** rămâne salvat în Documents/Betleem/cache și apare imediat. Dacă fișierul se schimbă, se calculează din nou.
+- **Înainte:** după ce mutai sau ștergeai o secțiune, mesajul nu avea „Anulează” (merga doar ⌘Z).
+  **Acum:** mesajul are butonul **Anulează**.
+- Rămân pentru Song Map (etapa 8): împarte / unește / dublează secțiuni. Neverificat pe placa bisericii.
+
 ## 2026-12-02 · ⏱ MD&TRACK: setările click-ului (etapa 3)
 - **Înainte:** click-ul bătea doar pătrimi, cu accent pe 1 mereu, tot timpul cât mergeau track-urile, și pornea odată cu muzica.
   **Acum:** în banda **Metronom** din mixer, **⋯ Setări**:
