@@ -447,10 +447,12 @@ fără AI (și cu Ollama oprit), iar sarcinile mari merg la Claude când există
   poză sau un PDF, mulți pași într-o frază sau echipa pe o lună, `auto` cu cheie le trimite la Claude.
 
 ### Pasul 4+++. REPETIȚIILE MELE: fiecare membru repetă acasă, de pe telefon (APROBAT pe 2026-12-02, varianta prin cloud)
-> **Pentru celelalte sesiuni:** proprietarul a cerut ca această parte să o facă o singură conversație (cea care a scris
-> în SCHIMBARI „🎧 Repetițiile mele: track-urile pe telefon”). Nu lucra pe `src/rehearsal.js`, `apps/web` (player /
-> `#myRep`) și `/api/rehearsal*` fără să te uiți întâi în git log. Făcut: etapele 2 (hub) și 3 (Reverb online, player);
-> trimiterea automată (noaptea / „☁ Trimite acum”). Rămas: etapa 4 (cine ce face + pregătirea), probă cap-coadă.
+> **Pentru celelalte sesiuni (schimbat pe 2026-12-02 seara):** proprietarul a dat această parte sesiunii desktop
+> „Repetițiile mele” (MacBook), care face acum **pachetul 2**: Click / Guide / Trupa pe fadere separate pe telefon,
+> harta secțiunilor trimisă în cloud (secțiunea curentă colorată în versuri) și „micul MD” (butoane de secțiuni: sari,
+> repetă, buclă). Conversația de pe Mac mini nu mai lucrează aici. Nu atinge `src/rehearsal.js`, `src/wavmix.js`,
+> `public/rehearsal.js`, `apps/web` (player / `#myRep` / `#sPlay`), `/api/rehearsal*` și acțiunile `audio*` din
+> `reverb-hub`. Făcut: etapele 2 (hub) și 3 (player cu o singură sursă); trimiterea automată (noaptea / „☁ Trimite acum”).
 > NAS-ul Betleem: `/Volumes/music/Reverb/trackuri` (câte un folder pe cântare) și `/Volumes/music/Reverb/backup`.
 Ținta: până la Crăciun. Membrul echipei deschide Reverb online pe telefon, vede programele la care e pus, alege piesa
 și în 2–3 atingeri ascultă GUIDE / INSTRUMENTAL / FULL MIX / un track, cu versurile și acordurile sub player.
