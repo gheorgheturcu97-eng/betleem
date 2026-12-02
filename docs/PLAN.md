@@ -435,6 +435,120 @@ fără AI (și cu Ollama oprit), iar sarcinile mari merg la Claude când există
 - Cheia Claude (✦ → ⚙): comenzile scurte nu au nevoie de ea; Ollama e bun pentru o cerere pe rând; pentru un program dintr-o
   poză sau un PDF, mulți pași într-o frază sau echipa pe o lună, `auto` cu cheie le trimite la Claude.
 
+### Pasul 4+++. REPETIȚIILE MELE: fiecare membru repetă acasă, de pe telefon (cerut pe 2026-12-02, AȘTEAPTĂ APROBAREA)
+Ținta: până la Crăciun. Membrul echipei deschide Reverb online pe telefon, vede programele la care e pus, alege piesa
+și în 2–3 atingeri ascultă GUIDE / INSTRUMENTAL / FULL MIX / un track, cu versurile și acordurile sub player.
+Etapa 1 (acest audit) s-a făcut fără nicio modificare de cod sau de bază de date.
+
+#### Ce există deja (auditul din 2026-12-02)
+| Ce | Unde | Se refolosește? |
+|---|---|---|
+| Login cu link personal (`#t=`), roluri coordonator > lider > membru, departamente | apps/web/index.html + funcția `reverb-link`, tabelele `members`, `invites` | **Da**, neschimbat |
+| „Repetă acasă” (tabul MD & Track online): toate cântările, ton, BPM, secțiuni cu acorduri, PDF, „Trimite echipei”. **Fără audio.** | index.html: `songs()`, `openSong`, `drawSong` | **Da**: devine ecranul piesei din „Repetițiile mele” |
+| Acord deasupra cuvântului, transpunere, potrivire automată pe ecran | `core/song.js` (`chordLineToHtml`, `transpose`), `core/fit.js` | **Da**. Lipsește A−/A＋ (există în live.html, se copiază ideea) |
+| Programul online: `plans.doc` (servicii, itemi `{songId, key, arrangement}`, posturi pe departamente, `assignments` cu stare confirmat/refuzat) | Supabase `plans`, `reverb_plan_item`, `reverb_plan_answer` | **Da**: „versiunea pentru program” = ton + ordinea strofelor din item, deja există |
+| Cântările online (628, cu versuri; doar biserica și rețeaua le citesc) | `songs` (`local_id` = id-ul din hub) | **Da**: legătura piesă ↔ hub e `local_id`, nu se fac copii |
+| Track-urile în hub: `song.stems = [{file,name,vol,muted,pan}]`, fișiere WAV în `Documents/Betleem/media` (`stem-…`, `trk-…`) | src/server.js, control.html (MD&TRACK) | **Da** ca sursă. Azi: 4 cântări cu track-uri, 89 fișiere audio, ~3,2 GB, ~90 MB/track |
+| `/media/*` cu HTTP Range (206) | src/server.js `file()` | Doar în biserică (LAN). Nu e acces de acasă |
+| Motorul MD&TRACK (`StemEngine`, worklet, ceas comun) | public/music.js | **Nu pe telefon**: decodează tot în RAM (~115 MB / track de 5 min), iar Web Audio se oprește cu ecranul blocat pe iPhone |
+| Linkul personal din hub (`eu.html?t=`) și „ușa” Tailscale Funnel | src/plan.js, server.js | Nu: ușa e oprită, nu dă `/media` și depinde de calculatorul bisericii pornit |
+| Storage Supabase: un singur bucket, `prezentari` (public, 200 MB/fișier, gol) | migrarea `…210000_reverb_preacher_files` | Nu pentru audio (e public). Facem un bucket nou, privat |
+
+**Ce lipsește:** audio în Reverb online, tipul fiecărui track (azi doar din nume: „Click”, „Guide”), mixurile
+Instrumental / Full mix (nicio cântare nu le are), măsura (nu e salvată nicăieri), „cine ce face la piesă” (azi
+oamenii sunt puși pe serviciu, nu pe piesă), starea pregătirii (nu există), A−/A＋ online.
+
+#### Unde stau fișierele și cum ajung la telefonul de acasă
+- Azi: doar pe Mac-ul bisericii (`Documents/Betleem/media`), WAV. NAS-ul nu e încă legat (`trackuri/` e gol).
+- **Calea A (recomandată): copii comprimate în Supabase Storage.** Hub-ul face din WAV un AAC `.m4a`
+  (Mac: `afconvert`, inclus în macOS; Windows: codorul din Chrome/Electron, WebCodecs, de verificat în etapa 2) și îl
+  urcă într-un bucket **privat** `repetitii`. Telefonul primește un link semnat (expiră în 2 ore) doar dacă are dreptul.
+  Supabase servește Range, deci seek-ul merge. Merge și când calculatorul bisericii e oprit.
+- Calea B (rezervă, nu acum): hub-ul servește direct prin ușa Tailscale. Fără limită de spațiu, dar numai cât e pornit
+  calculatorul bisericii, și cere Pasul 3 (securitatea) terminat. O păstrăm pentru mai târziu (NAS).
+
+#### Încape în planul gratuit Supabase? (verificat pe 2026-12-02)
+- Limitele: **1 GB stocare** (fără depășire plătită), **5 GB trafic/lună** (+5 GB din cache), **50 MB/fișier**.
+  Azi: bucket-ul gol, baza ~20 MB.
+- O piesă de 4,5 min: mix AAC 128 kbps ≈ 4,3 MB; track mono 96 kbps ≈ 3 MB. Guide + Instrumental + Full mix ≈ 13 MB;
+  cu 6 track-uri ≈ 31 MB. **Concertul de colinde (~15 piese) ≈ 200–470 MB → încape.** WAV-urile (90 MB) nu încap
+  și nici nu trec de 50 MB/fișier, de aceea comprimăm.
+- Trafic: 20 de oameni × 15 piese × 2 versiuni ≈ 2,6 GB la prima ascultare. Telefonul păstrează fișierul după prima
+  ascultare (cache), deci reascultările nu mai costă. Încape, dar strâns.
+- Protecții: hub-ul refuză încărcarea peste 850 MB și arată „x MB din 1 GB”; audio-ul pieselor care n-au mai fost în
+  program de 60 de zile se șterge din cloud (rămâne în hub, se reîncarcă dintr-un clic). Multitrack-ul se urcă doar
+  pentru piesele alese.
+- Risc: dacă Reverb online trece de limită, Supabase poate restricționa **tot proiectul** (și programul online).
+  De aceea limita noastră e sub a lor.
+
+#### Ce construim
+1. **Hub (MD&TRACK):** la fiecare track, tipul lui (GUIDE / INSTRUMENTAL / FULL MIX / TRACK; Click și Cue nu se
+   urcă), ghicit din nume și schimbabil; butonul „☁ Pentru repetiții” care comprimă și urcă; înlocuire și ștergere;
+   fără duplicate (amprentă SHA-256 a fișierului). Opțional: „Fă Instrumentalul / Full mix-ul din track-uri”
+   (randare offline din stem-uri, fără Guide/Click/Cue). Cod nou în `src/rehearsal.js` + `public/rehearsal.js`;
+   în control.html și server.js doar legături mici, anunțate înainte sesiunilor MD&TRACK și Zone.
+2. **Supabase:** bucket privat, tabelul audio, părțile și starea pregătirii, politicile (vezi mai jos). Urcarea
+   trece prin `reverb-hub` (hub-ul e deja autentificat ca dispozitiv), cu link semnat de încărcare.
+3. **Reverb online, tabul „🎧 Repetițiile mele”** (primul ecran pentru membri): programele mele următoare → piesele →
+   ecranul piesei. Player-ul: un singur `<audio>` (merge cu ecranul blocat, cu butoanele pe ecranul de blocare prin
+   Media Session), play/pauză, bară cu timp și seek, volum (pe iPhone volumul îl dau doar butoanele telefonului;
+   slider-ul se ascunde acolo), viteză 0,5–1,25 fără schimbarea tonului, repetare (piesa sau o bucată A–B),
+   alegerea sursei doar dintre ce există. Track-urile: fiecare se ascultă **separat** (solo), fără mixer, deci fără
+   problemă de sincronizare. Sub player: versurile cu acordurile (`drawSong` existent), transpunere, A−/A＋, tonul și
+   ordinea din program. Aspect: sticlă discretă, mobile first. Pornește doar la atingere.
+4. **Cine ce face + pregătirea:** liderul pune la fiecare piesă „Timo – voce, Andrei – chitară” (din oamenii deja puși
+   pe serviciu); fiecare își marchează partea Nepregătit / În lucru / Pregătit.
+
+#### Schimbările de bază de date (o migrare nouă; cele aplicate nu se ating)
+- **Înainte de migrare, backup:** copie a tabelelor `songs`, `plans`, `members` într-o schemă `backup_<data>` din
+  aceeași bază + export JSON în `Documents/Betleem/backup` (în afara repo-ului, are versuri). Verific întâi
+  `list_migrations`: în Supabase sunt aplicate și `reverb_links_helpers`, `reverb_service_role_grants`,
+  `reverb_pg_net_schema`, `reverb_song_skips_index`, care nu au fișier cu același nume în repo (și invers,
+  `…_reverb_advisors`). Nu repar asta acum; doar nu mă bazez pe numele fișierelor.
+- `songs.meter text` (măsura, ex. „4/4”, opțională) + câmpul `meter` în biblioteca hub-ului și în `songsPush`.
+- Tabel nou `song_audio`: `id, church_id, song_id → songs.id, kind (guide|instrumental|full|track), name, path,
+  bytes, seconds, sha256, updated_at`, unic pe (piesă, tip, nume) și pe (biserică, sha256) → fără duplicate.
+  Citire: doar cine are dreptul (mai jos). Scriere: doar hub-ul, prin funcție.
+- Bucket `repetitii`: privat, max 50 MB, doar `audio/mp4`, `audio/mpeg`, `audio/aac`. Politica de citire pe
+  `storage.objects` cheamă `private.can_hear(church, song)`; fără citire publică, fără `getPublicUrl`.
+- `private.can_hear`: coordonator sau lider al bisericii → da; altfel doar dacă omul e pus (și n-a refuzat) pe un
+  serviciu din ultimele 2 / următoarele 45 de zile care conține piesa.
+- Tabel nou `rehearsal_parts`: `church_id, service_id, song_local_id, person_id, part, status
+  (nepregatit|lucru|pregatit), updated_at`. Se scrie doar prin RPC: liderul pune părțile, omul își schimbă doar starea
+  lui. Se citește prin RPC `reverb_my_rehearsals()`: fiecare vede părțile echipei la piesele lui, dar starea doar
+  pe a lui; liderii și coordonatorii văd tot.
+
+#### Riscuri
+- **Drepturi de autor:** a da track-uri cumpărate (ex. MultiTracks) pe telefoanele echipei poate să nu fie permis de
+  licență. La încărcare, bifa „Avem dreptul să o dăm echipei”; proprietarul confirmă sursele. Nimic audio în repo.
+- **Limitele gratuite** (mai sus) și restricția întregului proiect la depășire.
+- **iPhone:** redarea cu ecranul blocat merge cu `<audio>` în Safari, dar în aplicația pusă pe ecranul principal (PWA)
+  e mai capricioasă. Se scrie „testat pe iPhone” doar după o probă pe un iPhone real (o face proprietarul).
+- **Codarea pe Windows** nu e verificată; dacă nu merge, urcarea se face de pe Mac.
+- **Fișiere comune** cu alte sesiuni: control.html, music.js (MD&TRACK), server.js (Zone, Lumini). Lucrez în fișiere
+  noi și anunț fiecare legătură.
+- Găsite în audit, **în afara acestui pas** (le propun separat): `/media/*`, `GET /api/songs*` și `GET /api/media`
+  n-au PIN în rețeaua bisericii; `file()` nu verifică valorile Range; bucket-ul `prezentari` e public; Reverb online
+  n-are CSP, iar supabase-js vine fără SRI.
+
+#### Etapele (după aprobare; fiecare: `npm test` verde, captură pe un hub de test cu DATA_DIR pe o copie și alt PORT, Înainte/Acum în SCHIMBARI.md, publicare, commit + push)
+- [x] **Etapa 1. Auditul** (2026-12-02): acest plan.
+- [ ] **Etapa 2. Conectarea** (până pe 7 dec.): backup, migrarea, bucket-ul, `reverb-hub` audioPut/audioDel, tipul
+  track-ului și „☁ Pentru repetiții” în hub, cu comprimare și fără duplicate. Test: urc piesele cu track-uri, verific
+  că un membru care nu e pe program primește refuz.
+- [ ] **Etapa 3. Player-ul** (până pe 11 dec.): ecranul piesei în Reverb online, toate controalele, Media Session,
+  cache pe telefon, A−/A＋. Test în Safari și Chrome pe desktop (și simulatorul de iPhone, dacă e disponibil).
+- [ ] **Etapa 4. Repetițiile mele** (până pe 15 dec.): tabul, programele mele, părțile și pregătirea, vizibilitatea pe roluri.
+- [ ] **Etapa 5. Testare** (până pe 18 dec.): lista de verificare pentru proprietar pe un iPhone și un Android reale,
+  repararea a ce nu merge, apoi anunțul către echipă.
+
+#### Întrebări pentru proprietar (înainte de etapa 2)
+1. Calea A (copii comprimate în Supabase, merge oricând) e bună? Sau vrei calea B (direct din hub)?
+2. Cine are acces la audio-ul unei piese: doar cei puși pe programul cu piesa + liderii (recomandat), sau tot
+   departamentul Închinare?
+3. Starea pregătirii: o văd omul, liderul de închinare și coordonatorii. E bine așa?
+4. Sursele track-urilor (MultiTracks, Loop Community, înregistrări proprii…) permit să le dăm echipei?
+
 ## Pasul 5. Zona Lideri (separată de duminică)
 Decizii:
 - **Întâlnirea de marți**: agendă văzută de toți din timp, sarcini cu responsabil și termen, remindere,
