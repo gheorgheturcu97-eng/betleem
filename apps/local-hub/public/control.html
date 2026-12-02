@@ -4595,6 +4595,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         cueTrack = best.c; bursts = best.b;
       }
       const core = await import('/core/song.js'), song = await getSong(it), parsed = core.parseSong(song.body);
+      // without a tempo the places are only guesses: take it from the CLICK track first (as ✦ Structura does)
+      if (!grid() && mt.ch.some(c => /click|metro|clic/i.test(c.name || c.file))) { say('✦ Iau tempo-ul din track-ul de click…'); await detectTrackBeat(false); await new Promise(r => setTimeout(r, 400)); }
       const CM = await import('/cue-map.js'), g = grid(), gr = g ? { bar: g.bar, beat: g.bar / g.beats, off: g.off } : null;
       let props = [], how = '';
       try {
@@ -4657,7 +4659,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     pop.innerHTML = `<b class="hint" style="margin:0">✦ Secțiunile găsite ${esc(how)}</b>
       <small class="hint">Bifează ce e bine. Verde = sigur, galben / roșu = ascultă înainte (ce nu e în versuri sau e sub 50% vine nebifat). După „Pune-le” poți muta orice secțiune trăgând de marginea ei.</small>
       <div class="cp-list">${props.map((p, k) => `<label class="cp-row" title="${esc(p.why.join(' · ') || 'sigur')}"><input type="checkbox" data-cp="${k}" ${p.use ? 'checked' : ''} ${p.label ? '' : 'disabled'}>
-        <b>${esc(p.label || '(' + p.kind + (p.n ? ' ' + p.n : '') + ')')}</b><span>${p.bar > 0 ? 'măsura ' + p.bar + ' · ' : ''}${fmt(p.t)}</span>
+        <b>${esc(p.label || (p.kind === '?' ? '(anunț)' : '(' + p.kind + (p.n ? ' ' + p.n : '') + ')'))}</b><span>${p.bar > 0 ? 'măsura ' + p.bar + ' · ' : ''}${fmt(p.t)}</span>
         <i style="color:${col(p.conf)}">● ${pct(p.conf)}%</i><small>${esc(p.why.join(' · '))}</small></label>`).join('')}</div>
       <div class="row" style="gap:8px"><button class="pill acc" id="cpOk">✓ Pune-le</button><button class="pill" id="cpPlay">▶ Ascult de la prima</button><span class="grow"></span><button class="pill" id="cpNo">Renunț</button></div>`;
     pop.classList.add('show');

@@ -71,3 +71,20 @@ test('the spellings Whisper writes for a guide spoken with an accent: „Versul�
   const h = cuesFromWords([{ text: 'Versul ne.', start: 1 }, { text: 'Coruse', start: 9 }, { text: 'Precorus', start: 20 }, { text: 'Bribge', start: 30 }, { text: 'Versette WO', start: 40 }]);
   assert.deepEqual(h.map(x => x.kind), ['strofa', 'refren', 'pre', 'bridge', 'strofa']);
 });
+
+// 2026-12-02, second report („S-a născut Mesia”): „Pre-chorus” split in two, a chorus put on the Pre-Chorus, only Intro
+test('„Pre-chorus” is one pre-chorus; a chorus is never the Pre-Chorus of the lyrics', async () => {
+  const { sectionMatches } = await import('../public/voice.js');
+  assert.deepEqual(cuesFromWords([{ text: 'Pre-chorus', start: 5 }]).map(x => x.kind), ['pre']);
+  assert.equal(sectionMatches('Pre-Chorus', 'pre', null), true);
+  assert.equal(sectionMatches('Pre-Chorus', 'refren', null), false);
+  assert.equal(sectionMatches('Prerefren', 'pre', null), true);
+  assert.equal(sectionMatches('Chorus 2', 'refren', 2), true);
+});
+
+test('every piece of the guide is a row: an announcement not understood is shown, unticked; a count-in is not', () => {
+  const h = cuesFromWords([{ text: 'Verse one', start: 2, piece: true }, { text: 'Thursday', start: 20, piece: true }, { text: 'One, two, three, four', start: 1, piece: true }]);
+  assert.deepEqual(h.map(x => [x.kind, x.t]), [['strofa', 2], ['?', 20]]);
+  const [p] = proposeSections([h[1]], { grid: G, duration: 60, label: () => '' });
+  assert.equal(p.use, false); assert.match(p.why.join(' '), /„Thursday”: nu știu ce secțiune anunță/);
+});

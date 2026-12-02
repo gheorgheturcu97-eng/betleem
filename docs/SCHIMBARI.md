@@ -1,6 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · ✦ Secțiuni automat: Pre-Chorus, tempo din CLICK, niciun anunț pierdut
+- **Înainte:** la „S-a născut Mesia” a găsit doar Intro, din trei motive:
+  - eticheta „Pre-Chorus” din versuri era citită ca refren, așa că un „Chorus” din ghid ajungea pe Pre-Chorus, iar un „Pre-chorus” rămânea nepotrivit;
+  - „Pre-chorus”, scris cu cratimă, era despărțit în „pre” și „chorus”;
+  - fără tempo pus, toate locurile erau aproximative, deși track-ul CLICK era acolo.
+
+  Un anunț pe care nu-l înțelegea dispărea din listă.
+
+  **Acum:**
+  - Pre-Chorus e recunoscut ca pre-refren, cu sau fără cratimă.
+  - Dacă lipsește tempo-ul, întâi îl ia din track-ul CLICK (ca ✦ Structura), apoi ascultă ghidul.
+  - Fiecare anunț vorbit din ghid apare ca rând. Unul neînțeles apare nebifat, cu „am auzit „…”: nu știu ce secțiune anunță”. Numărătoarea nu apare.
+  - Pe un ghid de probă la 156 BPM: 8 din 8, fiecare pe măsura de după anunț, toate la 90%.
+
+  **Pe ghidurile reale de pe Mac mini e neverificat.**
+
 ## 2026-12-02 · ✦ Secțiuni automat: nu mai blochează MD&TRACK și găsește toate anunțurile ghidului
 - **Înainte:** pe Mac mini, la „Lumina lumii”, ✦ Secțiuni automat a blocat MD&TRACK cât a ascultat ghidul. Pe GUIDE erau
   vreo 12 anunțuri, dar în listă au ieșit doar 6 rânduri, fără nicio strofă. Cauzele:

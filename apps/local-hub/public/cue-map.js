@@ -20,7 +20,8 @@ export function proposeSections(hits, { grid = null, duration = Infinity, label 
   const out = [];
   for (const h of hits) {
     const why = []; let conf = 0.9, t, bar = null;
-    if (h.word && !EXACT.test(String(h.word).toLowerCase())) { conf -= 0.25; why.push(`am auzit „${h.word}”` + (NAME[h.kind] ? ` (cred că e ${NAME[h.kind]})` : '')); }
+    if (h.kind === '?') { conf = 0.2; why.push(`am auzit „${h.word}”: nu știu ce secțiune anunță`); }
+    else if (h.word && !EXACT.test(String(h.word).toLowerCase())) { conf -= 0.25; why.push(`am auzit „${h.word}”` + (NAME[h.kind] ? ` (cred că e ${NAME[h.kind]})` : '')); }
     if (grid?.bar > 0) {
       const beat = grid.beat || grid.bar / 4, k = Math.ceil((h.t - grid.off + beat * 0.25) / grid.bar - 1e-9);
       t = grid.off + k * grid.bar; bar = k + 1;
@@ -31,7 +32,7 @@ export function proposeSections(hits, { grid = null, duration = Infinity, label 
     if (!lab) {
       conf = Math.min(conf, 0.2);
       const what = NAME[h.kind] ? `${NAME[h.kind]}${h.n ? ' ' + h.n : ''}` : 'secțiunea';
-      why.push(NO_WORDS.has(h.kind) ? `${what} nu are versuri în cântare: rămâne nebifat` : `versurile cântării nu au ${what}: adaugă-l în versuri dacă vrei să apară`);
+      if (h.kind !== '?') why.push(NO_WORDS.has(h.kind) ? `${what} nu are versuri în cântare: rămâne nebifat` : `versurile cântării nu au ${what}: adaugă-l în versuri dacă vrei să apară`);
     }
     if (t >= duration - 1) continue;                 // announced at the very end: nothing follows
     const prev = out.at(-1);

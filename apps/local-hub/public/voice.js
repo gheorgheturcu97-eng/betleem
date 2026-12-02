@@ -181,7 +181,8 @@ if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => { roVoi
 const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[.,!?]/g, ' ').replace(/\s+/g, ' ').trim();
 const NUM = { unu: 1, una: 1, intai: 1, prima: 1, primul: 1, doi: 2, doua: 2, al_doilea: 2, trei: 3, treia: 3, patru: 4, patra: 4, cinci: 5, sase: 6, sapte: 7, opt: 8, noua: 9, zece: 10 };
 const num = w => Number.isFinite(+w) ? +w : NUM[w] ?? NUM[w?.replace(/^a(l)?_?/, '')] ?? null;
-const SECTION = [[/refren|chorus/, 'refren'], [/strof|vers(?!uri)|verse/, 'strofa'], [/bridge|punte|pod/, 'bridge'], [/pre ?refren|pre ?chorus/, 'pre'],
+// pre-refren first: „Pre-Chorus” is not a chorus (it was read as one, so a „Chorus” cue landed on the Pre-Chorus)
+const SECTION = [[/pre ?refren|pre ?chorus/, 'pre'], [/refren|chorus/, 'refren'], [/strof|vers(?!uri)|verse/, 'strofa'], [/bridge|punte|pod/, 'bridge'],
   [/intro/, 'intro'], [/outro|final|sfarsit|incheiere/, 'final'], [/tag/, 'tag'], [/instrumental|solo instr/, 'instrumental']];
 
 /** Understand a spoken music command. Returns { do, ... } or null (then it goes to the assistant). */
@@ -220,7 +221,7 @@ export function parseMusicCommand(text) {
 }
 /** Does a section label (Strofa 2, Refren, Bridge…) match what was said? */
 export function sectionMatches(label, kind, n) {
-  const l = fold(label);
+  const l = fold(label).replace(/-/g, ' ');
   const k = SECTION.find(([re]) => re.test(l))?.[1];
   if (k !== kind) return false;
   if (!n) return true;
@@ -286,7 +287,7 @@ export async function transcribeTimed(url, onState = () => {}, { language = '', 
         const { a, b } = pieces[k], part = pcm.subarray(Math.max(0, Math.floor((a - 0.2) * sr)), Math.min(pcm.length, Math.ceil((b + 0.3) * sr)));
         onState({ working: true, note: `Ascult anunțul ${k + 1} din ${pieces.length}…` });
         const text = String((await model(part, { language, task: 'transcribe' }))?.text || '').trim();
-        if (text) out.push({ text, start: a, end: b });
+        if (text) out.push({ text, start: a, end: b, piece: true });
       }
       return out;
     };
@@ -309,7 +310,7 @@ const EN_NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, first: 1, s
 export function cuesFromWords(chunks) {
   const out = [];
   for (const c of chunks) {
-    const t = fold(c.text), hits = [];
+    const t = fold(c.text).replace(/-/g, ' '), hits = [];   // „Pre-chorus” is one cue, not „pre” and a chorus
     for (const [re, kind] of CUE_WORDS) {
       for (const m of t.matchAll(new RegExp(re.source, 'g'))) {
         const a = m.index, b = a + m[0].length;
@@ -318,6 +319,8 @@ export function cuesFromWords(chunks) {
       }
     }
     hits.sort((x, y) => x.a - y.a);
+    // a piece of the guide is one announcement: when its words are not a section name, it is still shown (unticked)
+    if (!hits.length && c.piece && t && !/^(\W|one|two|three|four|unu|doi|trei|patru|\d|\s)*$/.test(t)) { out.push({ t: Math.max(0, c.start), end: c.end ?? null, kind: '?', n: null, word: String(c.text).trim().slice(0, 40) }); continue; }
     hits.forEach((h, k) => {
       const after = t.slice(h.b).trim().split(' ')[0];
       const n = Number.isFinite(+after) && +after ? +after : EN_NUM[after] ?? num(after);
