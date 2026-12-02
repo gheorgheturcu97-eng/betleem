@@ -72,7 +72,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   Viteza e aceeași (măsurat pe MacBook M1 Pro: comenzile 1–8 s). Conversațiile foarte lungi sunt scurtate de la cele mai
   vechi mesaje; regulile și ultima întrebare rămân mereu. În ai.json: `ollamaContext` (altă mărime), `ollamaKeepAlive`.
 
-## 2026-12-02 · 🤖 Asistentul face scene de lumini (F8)
+## 2026-12-02 · 🤖 Asistentul face scene de lumini (F8) (2026.12.2.12)
 - **Înainte:** asistentul putea doar porni o scenă de lumini MIDI după nume.
   **Acum:** îi poți cere „fă o scenă Refren colind: Față pe albastru la 80% cu chase de 3 secunde, moving head-ul pe roșu”,
   „pune scena Plin la fiecare Chorus din cântarea 3”, „copiază scena Predică”, „verifică luminile”. Asistentul lucrează
