@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z3: comenzile merg la calculatorul potrivit
+## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z3: comenzile merg la calculatorul potrivit (2026.12.2.20)
 - **Înainte:** ▶ / ⏸ / secțiunea de pe telefon (MD&TRACK) și „✦ Secțiuni automat” din Asistent plecau la toate
   calculatoarele; răspundea cel care avea track-urile încărcate. Din Z2, dacă niciun calculator cu MD&TRACK nu era deschis,
   comanda nu o mai făcea nimeni.
