@@ -41,6 +41,58 @@ fade-ul îl face pupitrul.
 Culorile butoanelor în Reverb (opțional): A #f5d08a, B #f5a300, C #1b2a6b, D #6a3d8f, E #2f5d8a, F #ffb35c, G #7b2cbf,
 H #444444, I #d62828, J #f2c98a, K #f5a300, L #1d3f8f, M #ffffff, N #ffc300, O #ffb35c.
 
+## Halogenele: aprindere lină și preîncălzire (cerut de proprietar, 2026-12-02)
+- **FADE TIME pe minimum 3 s** toată seara (halogenele nu se aprind brusc de la rece). Excepție: L → M, unde
+  halogenele din față sunt deja calde, poate fi 1–2 s.
+- **Preîncălzire:** în scenele întunecate halogenele stau la **5%**, nu la 0 (filamentul rămâne cald). Doar H · Stins
+  și finalul ajung la 0. Dacă 5% se vede deranjant, se pune 3%. Dacă dimmerele EDX-4RT au în meniu „Preheat”, se poate
+  pune acolo 5%, iar în scene rămân valorile de mai jos.
+
+| Scenă | Sala (1) | Fundal (3–4) | Față (5–8) |
+|---|---|---|---|
+| A · Intrare | 80 | 5 | 5 |
+| B · Flashmob | 100 | 80 | 100 |
+| C · Întuneric | 5 | 5 | 5 |
+| D · Poezie | 10 | 5 | 6–7: 70, 5 și 8: 5 |
+| E · Bunica | 5 | 5 | 6–7: 60, 5 și 8: 5 |
+| F · Cântare caldă | 20 | 60 | 80 |
+| G · Why God? | 5 | 40 | 6–7: 70, 5 și 8: 5 |
+| H · Stins | 0 | 0 | 0 |
+| I · Pantomimă | 5 | 5 | 5 și 8: 60, 6–7: 5 |
+| J · Predică | 40 | 30 | 100 |
+| K · Colinde aurii | 30 | 80 | 90 |
+| L · Noapte de Crăciun | 15 | 40 | 6–7: 80, 5 și 8: 5 |
+| M · Lumina a venit | 50 | 100 | 100 |
+| N · Final | 100 | 100 | 100 |
+| O · Aplauze | 100 | 40 | 40 |
+
+## Barele LED pe grupuri (după poza scenei, 2026-12-02)
+- 3 bare în centru, pe podea, la baza celor doi stâlpi de lemn și sub panoul din mijloc, luminând în sus →
+  **017 / Scanner 2**.
+- 1 bară în camera de tobe, pe jos, în spatele tobelor → **033 / Scanner 3**.
+- 1 bară sus, la proiector, spre oameni (peste capete), pentru „Lumina a venit” → **049 / Scanner 4**.
+- Toate în modul cu 3 canale (fader 1 roșu, 2 verde, 3 albastru). Fără verde (peretele e verde).
+
+| Scenă | Centru (Scanner 2) R/G/B | Tobe (Scanner 3) | Sus (Scanner 4) |
+|---|---|---|---|
+| A | 60/21/0 | 40/14/0 | 0 |
+| B | 100/35/0 | 100/35/0 | 0 |
+| C | 0/10/60 | 0/0/20 | 0 |
+| D | 20/0/40 | 0 | 0 |
+| E | 0/20/50 | 0 | 0 |
+| F | 100/55/15 | 60/30/8 | 0 |
+| G | 50/0/100 | 30/0/60 | 0 |
+| H | 0 | 0 | 0 |
+| I | 100/0/0 | 60/0/0 | 0 |
+| J | 40/22/6 | 0 | 0 |
+| K | 100/35/0 | 100/35/0 | 0 |
+| L | 0/10/60 | 0/5/30 | 0 |
+| M | 100/100/100 | 100/100/100 | 100/100/100 |
+| N | 100/60/0 | 100/60/0 | 50/50/50 |
+| O | 100/55/15 | 60/30/8 | 0 |
+
+Aceste două tabele înlocuiesc coloanele de halogene și de bare din tabelul de mai sus.
+
 ## Legăturile din program (`light` pe moment)
 Pozițiile din serviciul „Concert de colinde: El, Lumina lumii” (2026-12-20 18:00):
 
