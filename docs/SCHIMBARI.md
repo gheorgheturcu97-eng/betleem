@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🏷 Slide-urile cântării pe timp, în MD&TRACK
+- **Înainte:** slide-urile aveau deja un timp fiecare, dar în banda SECȚIUNI apăreau doar ca linii subțiri în blocul secțiunii, fără nume, greu de prins.
+  **Acum:**
+  - Sub SECȚIUNI e un rând nou, **SLIDE-URI**, cu câte o etichetă pentru fiecare slide: numărul și primul vers, în culoarea secțiunii.
+  - Tragi o etichetă pe timp și slide-ul pleacă pe ecrane acolo. Se lipește de timpi; Alt = fără lipire.
+  - Eticheta se mută doar între slide-ul de dinainte și cel de după, ca ordinea să rămână. Un slide mutat de mână rămâne unde l-ai pus.
+  - Primul slide al unei secțiuni mută și începutul secțiunii.
+  - Clic pe etichetă = cursorul sare acolo. Slide-ul de pe ecrane acum e luminat.
+  - Totul se poate anula.
+
+  Verificat pe hub de test, pe „Lumina lumii”. **Pe Mac mini e neverificat.**
+
 ## 2026-12-02 · ✦ Secțiuni automat: Pre-Chorus, tempo din CLICK, niciun anunț pierdut
 - **Înainte:** la „S-a născut Mesia” a găsit doar Intro, din trei motive:
   - eticheta „Pre-Chorus” din versuri era citită ca refren, așa că un „Chorus” din ghid ajungea pe Pre-Chorus, iar un „Pre-chorus” rămânea nepotrivit;

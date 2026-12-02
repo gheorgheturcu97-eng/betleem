@@ -854,6 +854,12 @@
   #cuePop .cp-row small{grid-column:2/5;color:var(--mute);font-size:11.5px} #cuePop .cp-row span{color:var(--mute);font-size:12.5px} #cuePop .cp-row i{font-style:normal;font-size:12.5px}
   .arrange .blk.unsure{border-left-style:dashed!important;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--sc) 12%,transparent) 0 6px,transparent 6px 12px)!important}
   .arrange .blk.locked::after{content:'🔒';position:absolute;right:4px;top:2px;font-size:10px;opacity:.8}
+  /* 🏷 the slides of the song on time, under the sections (2026-12-02): a tag per slide, dragged to where it should come */
+  .arow.slrow{height:30px;border-bottom:1px solid var(--stroke);background:rgba(0,0,0,.22)} .arow.slrow .th{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+  .sltags{position:absolute;inset:0;overflow:hidden}
+  .sltag{position:absolute;top:4px;bottom:4px;max-width:180px;padding:0 6px 0 5px;border-left:2px solid var(--sc);border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--sc) 24%,rgba(0,0,0,.5));
+    color:#fff;font-size:10.5px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;user-select:none;touch-action:none}
+  .sltag b{font-weight:750;margin-right:4px;color:var(--sc)} .sltag.fix{box-shadow:inset 0 -2px 0 var(--sc)} .sltag.drag{cursor:grabbing;z-index:5;outline:1px solid #fff} .sltag.now{background:color-mix(in srgb,var(--sc) 55%,rgba(0,0,0,.4))}
   .arrange .blk .tick{cursor:ew-resize;width:3px;margin-left:-1px;background:linear-gradient(90deg,transparent 1px,rgba(255,255,255,.45) 1px 2px,transparent 2px)}
   .arrange .blk.loop{outline:2px dashed var(--sc);outline-offset:-3px} #tlLoop.on{color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
   .arrange .blk.now{background:color-mix(in srgb,var(--sc) 28%,transparent)!important;box-shadow:inset 0 -2px 0 var(--sc)}
@@ -1365,6 +1371,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="voice-say" id="voiceSay" hidden></div>
       <div class="glass arrange" id="lane">
         <div class="arow head"><div class="th">Secțiuni <button id="aiCues2" class="mini" title="✦ AI-ul ascultă ghidul vorbit și pune secțiunile">✦ auto</button></div><div class="tc"><div class="ruler" id="ruler"></div><div class="blocks" id="blocks"></div></div></div>
+        <div class="arow slrow" id="slRow" hidden><div class="th" title="Fiecare slide al cântării pe timp: trage-l unde trebuie să apară pe ecrane; clic = cursorul sare acolo">Slide-uri</div><div class="tc"><div class="sltags" id="slideTags"></div></div></div>
         <div class="tracks" id="tracks"></div>
         <div class="marklines" id="markLines"></div>
         <div class="playhead" id="playhead"></div>
@@ -4829,6 +4836,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (mt.duration && mtItem === musicItemIndex()) { const { b, k } = curSection(); label = b[k]?.label || ''; }
     else if (S.live.item === musicItemIndex()) label = S.live.slides[S.live.slide]?.label || '';
     $('secNow').textContent = label; $('secNow').style.setProperty('--sc', sectionColor(label || ''));
+    const live = S.live?.item === mtItem ? S.live.slide : -1;      // 🏷 the slide on the screens now, lit on its tag
+    $('slideTags')?.querySelectorAll('.sltag').forEach(t => t.classList.toggle('now', +t.dataset.sl === live));
   }
   $('secPrev').onclick = () => stepSection(-1); $('secNext').onclick = () => stepSection(1);
   $('mSideHide').onclick = () => { $('musicView').classList.add('mcol'); try { localStorage.setItem('betleem.mside', '0'); } catch {} };
@@ -4984,6 +4993,45 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     }
   }
   const clock = t => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 3600)}:${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+  /** 🏷 one tag per slide of the song, at the time it goes on the screens; its section's colour; the first line on it */
+  function renderSlideTags(cues, pct, inView) {
+    const row = $('slRow'), dur = mt.duration, list = cues.filter(c => !c.song && Number.isInteger(c.slide) && mtSlides[c.slide]).slice().sort((a, b) => a.t - b.t);
+    row.hidden = !dur || !list.length;
+    if (row.hidden) { $('slideTags').innerHTML = ''; return; }
+    const first = sl => String(sl.lines?.[0] || '').replace(/\[[^\]]*\]/g, '').trim();
+    $('slideTags').innerHTML = list.map((c, k) => {
+      const end = list[k + 1]?.t ?? dur; if (!inView(c.t, end)) return '';
+      const sl = mtSlides[c.slide], w = Math.max(0.4, pct(end) - pct(c.t));
+      return `<div class="sltag ${c.fix ? 'fix' : ''}" data-sl="${c.slide}" data-tt="${c.t}" style="left:${pct(c.t)}%;max-width:min(180px,${w}%);--sc:${sectionColor(sl.label)}"
+        title="Slide ${c.slide + 1} · ${esc(sl.label || '')} · ${fmt(c.t)}\n${esc((sl.lines || []).join('\n').replace(/\[[^\]]*\]/g, ''))}\nTrage = mută slide-ul pe timp · clic = cursorul sare aici${c.fix ? '\n(pus de mână)' : ''}"><b>${c.slide + 1}</b>${esc(first(sl) || sl.label || '')}</div>`;
+    }).join('');
+  }
+  // drag a slide's tag along the time, between the slide before and the one after (the order of the slides stays)
+  let dragTag = null;
+  $('slideTags').addEventListener('pointerdown', e => {
+    const tg = e.target.closest('.sltag'); if (!tg || !mt.duration || e.button > 0) return;
+    const list = cuesNow().filter(c => !c.song && Number.isInteger(c.slide)).slice().sort((a, b) => a.t - b.t), k = list.findIndex(c => c.slide === +tg.dataset.sl);
+    if (k < 0) return;
+    e.preventDefault(); tg.setPointerCapture(e.pointerId);
+    dragTag = { tg, slide: +tg.dataset.sl, t0: list[k].t, t: list[k].t, x0: e.clientX, lo: (list[k - 1]?.t ?? 0) + 0.1, hi: (list[k + 1]?.t ?? mt.duration) - 0.1, moved: false };
+  });
+  $('slideTags').addEventListener('pointermove', e => {
+    const d = dragTag; if (!d) return;
+    if (!d.moved && Math.abs(e.clientX - d.x0) < 4) return;
+    d.moved = true; d.tg.classList.add('drag');
+    d.t = Math.max(d.lo, Math.min(d.hi, laneTime(e))); const v = view(); d.tg.style.left = ((d.t - v.a) / (v.b - v.a) * 100) + '%';
+  });
+  const dropTag = e => {
+    const d = dragTag; if (!d) return; dragTag = null; d.tg.classList.remove('drag');
+    if (!d.moved) return;                              // a click: the lane's click moves the cursor there
+    e.stopPropagation(); d.tg.dataset.moved = '1';
+    if (learning) return toast('Termină întâi „învăț pe timp”');
+    const cues = (S.setlist[mtItem]?.cues || []).map(c => !c.song && c.slide === d.slide ? (c.mark ? { ...c, t: Math.round(d.t * 100) / 100, src: 'mana', conf: null } : { ...c, t: Math.round(d.t * 100) / 100, fix: true }) : c).sort((a, b) => a.t - b.t);
+    send({ type: 'setCues', item: mtItem, cues }); toast(`Slide-ul ${d.slide + 1} vine acum la ${fmt(d.t)}`, () => send({ type: 'undo' }));
+  };
+  $('slideTags').addEventListener('pointerup', dropTag);
+  $('slideTags').addEventListener('pointercancel', () => { if (dragTag) { dragTag.tg.classList.remove('drag'); dragTag = null; renderLane(); } });
+  $('slideTags').addEventListener('click', e => { const tg = e.target.closest('.sltag'); if (tg?.dataset.moved) { delete tg.dataset.moved; e.stopImmediatePropagation(); } }, true);
   function renderLane() {
     const dur = mt.duration, cues = cuesNow(), has = mt.ch.length > 0;
     $('laneEmpty').style.display = has && (cues.length || learning) ? 'none' : 'grid';
@@ -4996,6 +5044,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const secTip = b => { const m = secOf(b.start); if (!m) return ''; return [m.bar ? `măsura ${m.bar}.${m.beat}` : '', m.bars ? m.bars + ' măsuri' : '', m.src && SM ? 'din ' + (SM.SOURCES[m.src] || m.src) : '', m.conf != null ? Math.round(m.conf * 100) + '% sigur' : '', m.lock ? '🔒 blocată' : ''].filter(Boolean).join(' · ') + '\n'; };
     $('blocks').innerHTML = dur ? blocks.filter(b => inView(b.start, b.end)).map(b => `<div class="blk ${loopSec && Math.abs(loopSec.a - b.start) < 0.01 ? 'loop' : ''} ${secOf(b.start) && SM?.unsure(secOf(b.start)) ? 'unsure' : ''} ${secOf(b.start)?.lock ? 'locked' : ''}" data-t="${b.start}" data-l="${esc(b.label)}" title="${esc(secTip(b))}Clic = cursorul sare aici · Shift+clic în timp ce cântă = la următoarea măsură · trage de o linie subțire = mută acel slide" style="left:${pct(b.start)}%;width:${Math.max(0.5, pct(b.end) - pct(b.start))}%;--sc:${sectionColor(b.label)}">
       ${esc(b.label)}<small>${fmt(b.start)}</small>${b.ticks.map((t, k) => `<i class="tick" data-st="${b.slides[k]}" data-tt="${t}" style="left:${(t - b.start) / Math.max(0.01, b.end - b.start) * 100}%"></i>`).join('')}</div>`).join('') : '';
+    renderSlideTags(cues, pct, inView);
     // 🎛 like Ableton's arrangement: with a tempo the ruler counts bars (1, 5, 9…) and a light grid marks every bar
     const g = grid();
     if (g && dur) {
@@ -5082,11 +5131,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('vzoom').onclick = e => { e.stopPropagation(); setView(0, mt.duration); };
   $('lane').onclick = e => {
     if (!mt.duration || e.target.closest('button')) return;
-    const blk = e.target.closest('.blk'), th = 150, r = $('lane').getBoundingClientRect();
-    if (!blk && e.clientX - r.left < th) return;
+    const blk = e.target.closest('.blk'), tag = e.target.closest('.sltag'), th = 150, r = $('lane').getBoundingClientRect();
+    if (!blk && !tag && e.clientX - r.left < th) return;
     // the cursor goes where you click, right away (like Ableton); on a section it goes to its start.
     // Shift+click on a section while playing = at the next bar, without breaking the time
-    const t = blk ? +blk.dataset.t : snapT(laneTimeRaw(e), e);
+    const t = blk ? +blk.dataset.t : tag ? +tag.dataset.tt : snapT(laneTimeRaw(e), e);
     if (blk && e.shiftKey && mt.playing) return jumpTo(t, blk.dataset.l);
     clearTimeout(pendingJump?.timer);
     if (mt.playing) mt.seekSmooth(t).then(() => { lastCue = -2; followCues(t, true); markSection(); });
