@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-02 · 💡 Lumina pe slide și operatorul vede luminile în program
+## 2026-12-02 · 💡 Lumina pe slide și operatorul vede luminile în program (2026.12.2.23)
 - **Înainte:** o scenă de lumini se lega doar de un moment sau de o secțiune a cântării, iar operatorul nu vedea în
   program ce lumină vine. Dacă cineva edita concertul în Planificare, legăturile se pierdeau.
   **Acum:** clic dreapta pe un slide → **💡 Lumini pe acest slide…** (sau în Inspector → Lumini → „Acest slide”).
