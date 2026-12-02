@@ -4601,6 +4601,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (peaksCache.has(file)) return peaksCache.get(file);
     const job = (async () => {
       try {
+        const own = await mt.peaksOf?.(file); if (own) return own;   // etapa 2: the engine already decoded it (no second decode)
         const buf = await fetch('/media/' + encodeURIComponent(file)).then(r => r.arrayBuffer());
         const audio = await new OfflineAudioContext(1, 1, 44100).decodeAudioData(buf);
         // one point every 20 ms (enough to zoom in on a few bars), at most 40 000; the decoded audio is not kept
@@ -4613,7 +4614,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   function sectionBlocks() {
     const dur = mt.duration, cues = cuesNow(), blocks = [];
-        const own = await mt.peaksOf?.(file); if (own) return own;   // etapa 2: the engine already decoded it (no second decode)
     cues.forEach((c, k) => {
       const end = cues[k + 1]?.t ?? dur, label = c.song ? '↪ ' + (c.label || 'altă cântare') : mtSlides[c.slide]?.label || 'Slide ' + (c.slide + 1);
       const last = blocks[blocks.length - 1];
