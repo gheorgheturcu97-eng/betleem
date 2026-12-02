@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-02 · 💡 Tabul Lumini: scenele MIDI rămân la vedere
+## 2026-12-02 · 💡 Tabul Lumini: scenele MIDI rămân la vedere (2026.12.2.25)
 - **Înainte:** cu „Lumini DMX” pornite, dar fără aparate DMX, panoul DMX ocupa tabul Lumini și împingea scenele MIDI
   (pupitrul Eurolite) în afara ecranului. **Acum:** panoul DMX apare doar când există aparate DMX, iar tabul Lumini se
   poate derula dacă nu încape.
