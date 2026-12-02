@@ -32,15 +32,6 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   zona **Proiecție**. F2 / F3 și butonul de ecran merg oricum, pe orice calculator.
 - Până nu alegi zone în 🖥, un calculator le are pe toate și totul merge exact ca înainte (verificat).
 
-## 2026-12-02 · ✦ MD&TRACK: secțiunile din ghid, pe măsuri și cu confirmare (etapa 6)
-- **Înainte:** „✦ Secțiuni automat” asculta ghidul și punea singur secțiunile, la „o măsură după anunț” calculată din
-  BPM-ul programului (nu din grila track-urilor), fără să spună cât de sigur e. Ce greșea trebuia mutat de mână.
-  **Acum:** fiecare secțiune cade exact pe prima măsură de după anunț, pe grila track-urilor. Înainte să se salveze ceva,
-  apare o listă: secțiunea, măsura, ora și **cât de sigur** e (● verde / galben / roșu), cu motivul (de ex. „am auzit
-  «chess»”, „nu e în versurile cântării”). Bifezi ce e bine, poți asculta de la prima, apoi **✓ Pune-le** (cu Anulează).
-  Ce nu e în versuri vine nebifat. Când cere Asistentul, apare aceeași listă pe calculatorul cu track-urile.
-  Neverificat cu Whisper pe un ghid real.
-
 ## 2026-12-02 · ⚙ MD&TRACK: cântările se încarcă de două ori mai repede, fără să înghețe pagina (etapa 5)
 - **Înainte:** la încărcarea unei cântări cu multe track-uri, pagina se oprea pe rând câte 0,2–0,5 secunde: butoanele,
   versurile și cursorul nu răspundeau. Pe proba cu 8 track-uri de câte 5 minute, încărcarea dura 3,2 s.
