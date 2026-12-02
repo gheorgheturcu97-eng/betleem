@@ -27,7 +27,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   nu pornea. **Acum:** linia e la locul ei, iar un test nou verifică la fiecare publicare că scripturile tuturor paginilor
   se pot citi, ca să nu mai plece o astfel de greșeală.
 
-## 2026-12-02 · 🧠 AI-ul local (Ollama) ia mai puțină memorie (cu următoarea versiune publicată)
+## 2026-12-02 · 🧠 AI-ul local (Ollama) ia mai puțină memorie (2026.12.2.12)
 - **Înainte:** Ollama ținea deoparte 7,4 GB cu modelul qwen3:8b (memoria de lucru de 16k, 2,3 GB), încărcat 30 de minute
   după ultima întrebare; ventilatoarele porneau ușor.
   **Acum:** 6,2 GB (memorie de lucru de 8k, de ajuns: o cerere are 2–3k), iar modelul se eliberează după 15 minute.
