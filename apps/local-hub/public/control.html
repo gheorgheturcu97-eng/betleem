@@ -1315,6 +1315,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <small class="hint" id="mOrig" hidden></small>
         <button id="tlStart" hidden></button>
       </div>
+      <!-- ⏱ etapa 3: how the click plays (accent, subdivisions, intro only, count-in) -->
+      <div class="pop glass mtools" id="metPop">
+        <b class="hint" style="margin:0">⏱ Click-ul</b>
+        <label class="check"><input type="checkbox" id="metAccent"> Accent pe 1 (prima bătaie a măsurii mai tare)</label>
+        <label class="hint" style="margin:0">Subdiviziuni<select id="metSub" style="width:100%"><option value="1">Fără (doar bătăile)</option><option value="2">Optimi (2 pe bătaie)</option><option value="3">Triolete (3 pe bătaie)</option><option value="4">Șaisprezecimi (4 pe bătaie)</option></select></label>
+        <label class="hint" style="margin:0">Cu track-urile, click-ul se aude<select id="metUntil" style="width:100%"><option value="-1">Tot timpul</option><option value="0">Doar la numărătoare</option><option value="4">Primele 4 măsuri (intro)</option><option value="8">Primele 8 măsuri</option></select></label>
+        <label class="hint" style="margin:0">Numărătoare înainte de ▶<select id="metCount" style="width:100%"><option value="0">Fără</option><option value="1">1 măsură</option><option value="2">2 măsuri</option></select></label>
+        <small class="hint" id="metCountHint"></small>
+      </div>
       <div class="pop glass mtools" id="mToolsPop">
         <b class="hint" style="margin:0">Secțiunile cântării</b>
         <button id="aiCues" class="pill acc" title="AI-ul găsește track-ul cu ghidul vorbit, ascultă „Verse”, „Chorus”, „Bridge” (sau „Strofa”, „Refren”) și pune secțiunile pe track-uri. Rămân salvate la cântare.">✦ Secțiuni automat (AI ascultă ghidul)</button>
@@ -3661,6 +3670,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const prefs = (() => { try { return JSON.parse(localStorage.getItem('betleem.music') || '{}'); } catch { return {}; } })();
   const savePrefs = () => { try { localStorage.setItem('betleem.music', JSON.stringify(prefs)); } catch {} };
   pad.vol = prefs.padVol ?? 0.6; met.vol = prefs.metVol ?? 0.7; pad.sound = prefs.padSound || 'cald'; met.beats = prefs.beats || 4; mt.vol = prefs.mtVol ?? 1; met.setSound(prefs.metSound || 'clasic');
+  met.setOpts({ sub: prefs.metSub || 1, accent: prefs.metAccent !== false, until: prefs.metUntil ?? -1, countBars: prefs.countBars || 0 });
   mt.setRoutes(prefs.routes || {}, prefs.masterOut || 'main');
   // the click and the pad play inside the tracks' sound, so they can go to any output of the interface too
   met.graph = () => ({ ctx: mt.bus('click').context, out: mt.bus('click') });
@@ -4540,6 +4550,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const mtp = $('mToolsPop');
   $('mTools').onclick = e => { e.stopPropagation(); const r = $('mTools').getBoundingClientRect(); mtp.style.left = Math.max(10, r.right - 280) + 'px'; mtp.style.top = (r.bottom + 8) + 'px'; mtp.classList.toggle('show'); };
   addEventListener('click', e => { if (mtp.classList.contains('show') && !mtp.contains(e.target) && e.target !== $('mTools')) mtp.classList.remove('show'); });
+  addEventListener('click', e => { const mp = $('metPop'); if (mp.classList.contains('show') && !mp.contains(e.target) && !e.target.closest('#metOpts')) mp.classList.remove('show'); });
+  const metOptsSave = () => {
+    met.setOpts({ accent: $('metAccent').checked, sub: +$('metSub').value, until: +$('metUntil').value, countBars: +$('metCount').value });
+    Object.assign(prefs, { metAccent: met.accent, metSub: met.sub, metUntil: met.until, countBars: met.countBars }); savePrefs();
+    if (!met.playing && !mt.playing) met.preview();
+  };
+  for (const id of ['metAccent', 'metSub', 'metUntil', 'metCount']) $(id).onchange = metOptsSave;
   // 🎙 spoken commands for the band
   async function voiceCommand() {
     const V = await import('/voice.js');
@@ -4806,7 +4823,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const key = padKeyManual || songKeyNow().replace(/m$/, '');
     if (!mt.ch.length) { if (!key) return toast('Cântarea nu are track-uri. Adaugă-le cu ＋ Track-uri.'); await pad.play(key); renderMixer(); return setPlay(true); }
     if (key && prefs.padWithPlay !== false) { try { await pad.play(key); renderMixer(); } catch {} }
-    lastCue = -2; await mt.play(); setPlay(true);
+    // ⏱ etapa 3: the click's grid goes to the engine before ▶, so the count-in counts on the song's own beats
+    let count = 0;
+    if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); count = met.countBars; }
+    lastCue = -2; await mt.play(count); setPlay(true);
     if (met.playing && !met.synced) await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo());   // a running click locks onto the tracks
   };
   $('tlStop').onclick = () => { mt.stop(); mt.seek(0); if (pad.playing) { pad.pause(); renderMixer(); } setPlay(false); if (met.synced) met.play(); lastCue = -2; markSection(); if (learning) finishLearning(); };
@@ -4950,6 +4970,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const stems = mt.ch;
     $('mixer').innerHTML =
       strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${met.playing ? 'on' : ''}" id="metPlay"><i data-ic="${met.playing ? 'pause' : 'play'}"></i></button>
+          <button class="mini" id="metOpts" title="⏱ Accent, subdiviziuni, click doar la intro, numărătoare înainte de ▶">⋯ Setări</button>
           <select id="metSound" title="⏱ Sunetul click-ului (accent pe 1). Alegi și îl auzi o măsură.">${Object.entries(CLICK_SOUNDS).map(([k, v]) => `<option value="${k}" title="${esc(v.hint)}" ${k === met.sound ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`)
       + strip('pad', 'Pad', pad.vol, `<button class="bigplay sm ${pad.playing ? 'on' : ''}" id="padPlay"><i data-ic="${pad.playing ? 'pause' : 'play'}"></i></button>
           <select id="padKey" title="Tonul pad-ului"><option value="">Ton auto</option>${PAD_KEYS.map(k => `<option ${k === padKeyManual ? 'selected' : ''}>${k}</option>`).join('')}</select>
@@ -5005,6 +5026,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       send({ type: 'setStems', item: mtItem, stems: left }); mtKey = '';
     });
     $('metPlay').onclick = toggleMet;
+    $('metOpts').onclick = e => { e.stopPropagation(); const mp = $('metPop'), r = e.currentTarget.getBoundingClientRect();
+      mp.style.left = Math.min(innerWidth - 290, Math.max(10, r.left)) + 'px'; mp.style.top = Math.max(10, r.top - 300) + 'px';
+      $('metAccent').checked = met.accent; $('metSub').value = String(met.sub); $('metUntil').value = String(met.until); $('metCount').value = String(met.countBars);
+      $('metCountHint').textContent = mt.clickCfg ? 'Numărătoarea: track-urile tac și click-ul numără pe grila cântării, apoi intră muzica exact pe bătaie. Trebuie BPM-ul cântării.' : 'Numărătoarea merge doar cu „Motor nou” (⚙ Rutare).';
+      mp.classList.toggle('show'); };
     $('metSound').onchange = e => { met.setSound(e.target.value); prefs.metSound = met.sound; savePrefs(); if (!met.playing) met.preview(); toast('Click: ' + CLICK_SOUNDS[met.sound].name); };
     $('padPlay').onclick = async () => {
       if (pad.playing) pad.pause();

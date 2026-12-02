@@ -170,7 +170,23 @@ export function detectBeat(pcm, rate, beatsPerBar = 4) {
 }
 
 export class Metronome {
-  constructor() { this.ctx = null; this.bpm = 120; this.beats = 4; this._vol = 0.7; this.playing = false; this.onBeat = () => {}; this.sound = 'clasic'; }
+  constructor() { this.ctx = null; this.bpm = 120; this.beats = 4; this._vol = 0.7; this.playing = false; this.onBeat = () => {}; this.sound = 'clasic';
+    this.sub = 1; this.accent = true; this.until = -1; this.countBars = 0; }
+  /** ⏱ etapa 3: sub = ticks per beat (1 pătrimi, 2 optimi, 3 triolete, 4 șaisprezecimi), accent on 1, until = bars of click
+   *  with the tracks (-1 always, 0 only the count-in, 4 / 8 the intro), countBars = count-in bars before the tracks */
+  setOpts(o = {}) {
+    if (o.sub != null) this.sub = Math.max(1, Math.min(4, Math.round(+o.sub) || 1));
+    if (o.accent != null) this.accent = !!o.accent;
+    if (o.until != null) this.until = Number.isFinite(+o.until) ? +o.until : -1;
+    if (o.countBars != null) this.countBars = Math.max(0, Math.min(2, Math.round(+o.countBars) || 0));
+    this.engine?.clickCfg?.(this.opts());
+  }
+  opts() { return { sub: this.sub, accent: this.accent, until: this.until }; }
+  /** the plan of ticks for the timer-made click (free click and the old engine): [{ f: fraction of the beat, accent, sub }] */
+  ticksOf(beatInBar) {
+    const r = []; for (let f = 0; f < this.sub; f++) r.push({ f: f / this.sub, sub: f > 0, accent: !f && beatInBar === 0 && this.accent && this.beats > 1 });
+    return r;
+  }
   get vol() { return this._vol; }
   set vol(v) { this._vol = v; this.engine?.clickVol(v); }
   /** the chosen sound's samples at this context's rate (click-sounds.js), made once per sound */
@@ -199,9 +215,9 @@ export class Metronome {
     this.ctx = g?.ctx || new AudioContext(); this.out = this.ctx.createGain(); this.out.connect(g?.out || this.ctx.destination);
   }
   // one hit, started at `time` on the audio clock (scheduled ahead, so the UI thread's timing does not matter)
-  click(time, accent) {
+  click(time, accent, sub = false) {
     const ctx = this.ctx, smp = this.samples(), src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = accent ? smp.A : smp.B; g.gain.value = this.vol;
+    src.buffer = accent ? smp.A : smp.B; g.gain.value = this.vol * (sub ? 0.45 : 1);
     src.connect(g); g.connect(this.out); src.start(Math.max(time, ctx.currentTime));
     src.onended = () => { try { g.disconnect(); } catch {} };
   }
@@ -212,10 +228,10 @@ export class Metronome {
     this.playing = true; this.beat = 0; this.next = this.ctx.currentTime + 0.08;
     this.timer = setInterval(() => {                 // schedule a little ahead so the click is steady
       while (this.next < this.ctx.currentTime + 0.12) {
-        const b = this.beat, at = this.next;
-        this.click(at, b === 0 && this.beats > 1);
+        const b = this.beat, at = this.next, spb = 60 / this.bpm;
+        for (const tk of this.ticksOf(b)) this.click(at + tk.f * spb, tk.accent, tk.sub);
         setTimeout(() => this.playing && this.onBeat(b), Math.max(0, (at - this.ctx.currentTime) * 1000));
-        this.next += 60 / this.bpm; this.beat = (this.beat + 1) % this.beats;
+        this.next += spb; this.beat = (this.beat + 1) % this.beats;
       }
     }, 25);
   }
@@ -228,7 +244,7 @@ export class Metronome {
     if (track.clickOn) {                             // Motor nou: the click is made by the engine itself, on the stems' clock
       this.engine = track;
       const { a, b } = this.samples();
-      track.clickOn({ offset, bpm: trackBpm || this.bpm / (track.rate || 1), beats: this.beats, grid, out: this.out, vol: this.vol, a, b, onBeat: b => this.playing && this.onBeat(b) });
+      track.clickOn({ offset, bpm: trackBpm || this.bpm / (track.rate || 1), beats: this.beats, grid, out: this.out, vol: this.vol, a, b, ...this.opts(), onBeat: b => this.playing && this.onBeat(b) });
       return;
     }
     let lastBeat = null, anchor = null;
@@ -245,7 +261,8 @@ export class Metronome {
         if (at < now - 0.005 || n === lastBeat || tb < 0) continue;
         lastBeat = n;
         const b = ((n % this.beats) + this.beats) % this.beats;
-        this.click(at, b === 0 && this.beats > 1);
+        if (this.until >= 0 && n >= this.until * this.beats) continue;      // ⏱ only the intro (or only the count-in)
+        for (const tk of this.ticksOf(b)) this.click(at + tk.f * spb / rate, tk.accent, tk.sub);
         setTimeout(() => this.playing && this.onBeat(b), Math.max(0, (at - now) * 1000));
       }
     }, 20);
@@ -527,10 +544,11 @@ export class StemEngine extends Multitrack {
     return Math.max(0, Math.min(t, this._dur || 0));
   }
   setRate(r) { this.rate = Math.min(2, Math.max(0.5, r || 1)); this._pos = this.time; this._ct = (this.ctx?.currentTime || 0) - (this.playing ? this.latency : 0); this.node?.port.postMessage({ t: 'speed', v: this.rate }); }
-  async play() {
+  /** ▶ with an optional count-in (bars, on the click's grid: give it with clickCfg first) */
+  async play(count = 0) {
     if (!this.ch.length || !this.node) return;
     this.init(); await this.ctx.resume();
-    this._ct = this.ctx.currentTime; this.node.port.postMessage({ t: 'play' }); this.playing = true;
+    this._ct = this.ctx.currentTime; this.node.port.postMessage({ t: 'play', count: this._cfg?.bpm ? count : 0 }); this.playing = true;
     const tick = () => { if (!this.playing) return; this.onTime(this.time); this.raf = requestAnimationFrame(tick); };
     tick();
   }
@@ -545,16 +563,33 @@ export class StemEngine extends Multitrack {
   async seekSmooth(t) { this.seek(t, false, true); }
   /** ⏱ the click from the engine: beats from `offset` at `bpm` (the tracks' own tempo), or a beat grid (tempo map) */
   clickOn(c) {
-    this._click = c; if (!this.node) return;
+    this._click = c; this._cfg = c; if (!this.node) return;
     if (!this.clickGain) this.clickGain = this.ctx.createGain();
     this.clickGain.gain.value = c.vol ?? 0.7;
     try { this.clickGain.disconnect(); } catch {} this.clickGain.connect(c.out || this.bus('click'));
     try { this.node.connect(this.clickGain, this.ch.length, 0); } catch {}
-    this.node.port.postMessage({ t: 'click', on: true, off: c.offset || 0, spb: 60 / (c.bpm || 120), beats: c.beats || 4, grid: c.grid || null, a: c.a || null, b: c.b || null });
+    this.postClick(true);
+  }
+  postClick(on) {
+    const c = this._cfg; if (!this.node) return;
+    if (!c?.bpm) return this.node.port.postMessage({ t: 'click', on: false });
+    this.node.port.postMessage({ t: 'click', on, off: c.offset || 0, spb: 60 / c.bpm, beats: c.beats || 4, grid: c.grid || null, a: c.a || null, b: c.b || null,
+      sub: c.sub || 1, accent: c.accent !== false, until: c.until ?? -1 });
+  }
+  /** the click's grid and options without turning it on (the count-in needs them even when the click is off) */
+  clickCfg(c) {
+    this._cfg = { ...(this._cfg || {}), ...c }; if (this._click) Object.assign(this._click, c);
+    if (!this.clickGain && this.ctx) this.clickGain = this.ctx.createGain();
+    if (this.node && this.clickGain && !this._click) {        // the count-in sounds on the click's output even when the click is off
+      try { this.clickGain.disconnect(); } catch {} this.clickGain.connect(c.out || this._cfg.out || this.bus('click'));
+      if (c.vol != null) this.clickGain.gain.value = c.vol;
+      try { this.node.connect(this.clickGain, this.ch.length, 0); } catch {}
+    }
+    this.postClick(!!this._click);
   }
   /** a new sound for the running click (same beats, from the next one) */
-  clickSound(a, b) { if (!this._click) return; this._click.a = a; this._click.b = b; this.clickOn(this._click); }
-  clickOff() { this._click = null; this.node?.port.postMessage({ t: 'click', on: false }); }
+  clickSound(a, b) { if (this._cfg) { this._cfg.a = a; this._cfg.b = b; } if (this._click) this.clickOn(this._click); else this.postClick(false); }
+  clickOff() { this._click = null; this.postClick(false); }
   clickVol(v) { if (this.clickGain) this.clickGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); if (this._click) this._click.vol = v; }
   /** Jump to `to` exactly when the song reaches `at` (seconds, song time), with a short crossfade. Returns a cancel. */
   jumpAt(at, to, done) {

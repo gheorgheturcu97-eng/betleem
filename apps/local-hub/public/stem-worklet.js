@@ -18,36 +18,66 @@ export class StemCore {
   // ---- ⏱ the click, made here on the same clock as the stems (E3). Beat k is at off + k·spf (song frames), or at
   // grid[k] when the song has a tempo map (Ableton ramps). Beat 0 = bar 1. It sounds in output time, so a faster
   // tempo gives faster clicks with the same short tone.
+  // Etapa 3 (2026-12-02): `sub` ticks per beat (2 = optimi, 3 = triolete, 4 = șaisprezecimi; softer), `accent` on 1
+  // (on/off), `until` = the click stops after that many bars (0 = only the count-in), and the count-in: `play` with
+  // `pre` output frames before the song; during them the stems are silent and the click counts on the song's own grid,
+  // so the last count-in beat leads exactly into the music.
   setClick(c) {
     // c.a / c.b: the samples of the chosen sound (click-sounds.js) for the accent and the other beats; none = the square beep
-    this.click = c && c.on ? { on: true, off: c.off || 0, spf: c.spf || this.sr / 2, beats: c.beats || 4, grid: c.grid || null, k: 0, a: c.a || null, b: c.b || null } : { on: false };
+    this.click = c ? { on: !!c.on, off: c.off || 0, spf: c.spf || this.sr / 2, beats: c.beats || 4, grid: c.grid || null, k: 0,
+      a: c.a || null, b: c.b || null, sub: Math.max(1, Math.min(4, Math.round(c.sub || 1))), accent: c.accent !== false,
+      until: c.until == null || c.until < 0 ? Infinity : c.until } : { on: false };
     this.voices = []; this.clickSync();
   }
-  beatAt(k) { const c = this.click; return c.grid ? (k < c.grid.length ? c.grid[k] : Infinity) : c.off + k * c.spf; }
-  clickSync() {
-    const c = this.click; if (!c.on) return;
-    if (c.grid) { let k = 0; while (k < c.grid.length && c.grid[k] < this.pos - 1e-6) k++; c.k = k; }
-    else c.k = Math.max(0, Math.ceil((this.pos - c.off) / c.spf - 1e-9));
+  beatAt(k, c = this.click) {
+    if (!c.grid) return c.off + k * c.spf;
+    const g = c.grid, n = g.length;
+    if (k < 0) return n > 1 ? g[0] + k * (g[1] - g[0]) : g[0] + k * c.spf;     // before bar 1 (count-in): the first beat's spacing
+    return k < n ? g[k] : Infinity;
   }
-  renderClick(o, n) {
+  tickAt(j, c = this.click) {
+    const b = Math.floor(j / c.sub), f = j - b * c.sub, t0 = this.beatAt(b, c); if (!f) return t0;
+    let t1 = this.beatAt(b + 1, c); if (!isFinite(t1)) t1 = t0 + (t0 - this.beatAt(b - 1, c));
+    return t0 + (t1 - t0) * f / c.sub;
+  }
+  clickSync(p = this.pos) {
+    const c = this.click; if (!c.spf) return;
+    let b;
+    if (c.grid) { b = -1; while (b + 1 < c.grid.length && c.grid[b + 1] < p - 1e-6) b++; if (p < (c.grid[0] ?? 0)) b = Math.floor((p - c.grid[0]) / ((c.grid[1] - c.grid[0]) || c.spf)) - 1; }
+    else b = Math.floor((p - c.off) / c.spf) - 1;
+    let j = b * c.sub; while (this.tickAt(j) < p - 1e-6) j++;
+    c.k = j;
+  }
+  // count = true: the count-in (ticks from `from` on, also before bar 1, whatever `on` / `until` say)
+  renderClick(o, n, count = false, from = -Infinity) {
     const c = this.click, sr = this.sr, att = Math.round(sr * 0.002), life = Math.round(sr * 0.06), tau = sr * 0.05 / 9.2;
+    const limit = c.until === Infinity ? Infinity : c.until * c.beats * c.sub;
     for (let i = 0; i < n; i++) {
       const p = this.pos + i * this.speed;
-      while (this.beatAt(c.k) <= p) {
-        const accent = c.k % c.beats === 0 && c.beats > 1;
-        const smp = accent ? c.a : c.b;
-        this.voices.push(smp ? { t: 0, s: smp } : { t: 0, f: accent ? 1760 : 1180, amp: accent ? 0.5 : 0.32 });
-        this.events.push({ t: 'beat', b: c.k % c.beats }); c.k++;
+      for (let t; (t = this.tickAt(c.k)) <= p;) {
+        const j = c.k++, b = Math.floor(j / c.sub), f = j - b * c.sub, bar = ((b % c.beats) + c.beats) % c.beats;
+        const audible = count ? t >= from - 1e-6 : c.on && j >= 0 && j < limit;
+        if (!audible) continue;
+        const accent = !f && bar === 0 && c.accent && c.beats > 1, smp = accent ? c.a : c.b;
+        this.voices.push(smp ? { t: 0, s: smp, g: f ? 0.45 : 1 } : { t: 0, f: accent ? 1760 : 1180, amp: (accent ? 0.5 : 0.32) * (f ? 0.45 : 1) });
+        if (!f) this.events.push({ t: 'beat', b: bar });
       }
       let v = 0;
       for (const vo of this.voices) {
-        if (vo.s) { if (vo.t < vo.s.length) v += vo.s[vo.t]; vo.t++; continue; }
+        if (vo.s) { if (vo.t < vo.s.length) v += vo.s[vo.t] * vo.g; vo.t++; continue; }
         const env = vo.t < att ? vo.t / att : Math.exp(-(vo.t - att) / tau);
         v += vo.amp * env * (Math.sin(2 * Math.PI * vo.f * vo.t / sr) >= 0 ? 1 : -1); vo.t++;
       }
       if (this.voices.length && this.voices[0].t > (this.voices[0].s ? this.voices[0].s.length : life)) this.voices = this.voices.filter(x => x.t <= (x.s ? x.s.length : life));
       if (o[0]) o[0][i] = v; if (o[1]) o[1][i] = v;
     }
+  }
+  /** start with a count-in of `bars` bars (output frames rounded up to whole blocks; the ticks stay on the song grid) */
+  countIn(bars, block = 128) {
+    const c = this.click; this.pre = 0;
+    if (!bars || !c.spf) return;
+    const L = bars * c.beats * (c.grid ? Math.abs(this.beatAt(1) - this.beatAt(0)) || c.spf : c.spf);   // song frames
+    this.pre = Math.ceil(L / this.speed / block) * block; this.preFrom = this.pos - L;
   }
   /** stems: [[L, (R)], …] at this sample rate; Float32Array, or Int16Array (half the memory, etapa 2: 2026-12-02) */
   load(stems) {
@@ -98,6 +128,13 @@ export class StemCore {
   render(outs, n) {
     for (const o of outs) for (const ch of o) ch.fill(0);
     if (!this.playing || !this.stems.length) return;
+    if (this.pre > 0) {                              // ⏱ count-in: silence on the stems, the click counts into the song
+      const co = outs[this.stems.length], P = this.pos, m = Math.min(n, this.pre);
+      this.pos = P - this.pre * this.speed; this.clickSync();
+      if (co) this.renderClick(co, m, true, this.preFrom);
+      this.pos = P; this.pre -= m; this.clickSync();
+      if (this.pre > 0 || m === n) return;
+    }
     // a jump planned on the audio clock: it happens in the block that reaches it (at most one block early, ~3 ms)
     const j = this.jumps.find(x => this.pos + n * this.speed > x.at);
     if (j) { this.jumps = this.jumps.filter(x => x !== j); this.seek(j.to, true); this.events.push({ t: 'jumped', id: j.id, to: j.to / this.sr }); }
@@ -133,12 +170,12 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
       this.port.onmessage = ({ data: m }) => {
         const k = this.core;
         if (m.t === 'load') { k.load(m.stems); k.playing = false; }
-        else if (m.t === 'play') { k.playing = k.len > 0 && k.pos < k.len; if (k.playing) k.at(k.pos); }
-        else if (m.t === 'pause') k.playing = false;
-        else if (m.t === 'seek') k.seek(m.to * sampleRate, m.fade);
+        else if (m.t === 'play') { k.playing = k.len > 0 && k.pos < k.len; if (k.playing) { k.at(k.pos); k.countIn(m.count || 0); } }
+        else if (m.t === 'pause') { k.playing = false; k.pre = 0; }
+        else if (m.t === 'seek') { k.seek(m.to * sampleRate, m.fade); if (k.pre > 0) k.countIn(0); }
         else if (m.t === 'speed') k.speed = Math.min(2, Math.max(0.5, m.v || 1));
         else if (m.t === 'jump') k.jumps.push({ at: m.at * sampleRate, to: m.to * sampleRate, id: m.id });
-        else if (m.t === 'click') k.setClick(m.on ? { on: true, off: m.off * sampleRate, spf: m.spb * sampleRate, beats: m.beats, grid: m.grid ? m.grid.map(x => x * sampleRate) : null, a: m.a, b: m.b } : null);
+        else if (m.t === 'click') k.setClick(m.spb ? { on: m.on, off: m.off * sampleRate, spf: m.spb * sampleRate, beats: m.beats, grid: m.grid ? m.grid.map(x => x * sampleRate) : null, a: m.a, b: m.b, sub: m.sub, accent: m.accent, until: m.until } : null);
         else if (m.t === 'cancel') k.jumps = m.id == null ? [] : k.jumps.filter(x => x.id !== m.id);
         this.say();
       };

@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · ⏱ MD&TRACK: setările click-ului (etapa 3)
+- **Înainte:** click-ul bătea doar pătrimi, cu accent pe 1 mereu, tot timpul cât mergeau track-urile, și pornea odată cu muzica.
+  **Acum:** în banda **Metronom** din mixer, **⋯ Setări**:
+  - **Accent pe 1** pornit sau oprit;
+  - **Subdiviziuni**: optimi, triolete sau șaisprezecimi (bătăile dintre ele mai încet);
+  - **Cu track-urile, click-ul se aude**: tot timpul, doar la numărătoare, sau doar primele 4 / 8 măsuri (intro);
+  - **Numărătoare înainte de ▶**: 1 sau 2 măsuri. La ▶, track-urile tac, click-ul numără pe grila cântării și muzica
+    intră exact pe bătaie (și când pornești de la mijlocul cântării). Merge cu „Motor nou” și cere BPM-ul cântării.
+  Implicit totul rămâne ca înainte (fără numărătoare, fără subdiviziuni). Neverificat pe placa bisericii.
+
+## 2026-12-02 · 🩹 Reparat: pagina Proiectez / MD&TRACK din 2026.12.2.11 (2026.12.2.12)
+- **Înainte (2026.12.2.11):** o linie din etapa 2 a ajuns, la commit, în altă funcție; pagina de control avea o eroare și
+  nu pornea. **Acum:** linia e la locul ei, iar un test nou verifică la fiecare publicare că scripturile tuturor paginilor
+  se pot citi, ca să nu mai plece o astfel de greșeală.
+
 ## 2026-12-02 · 🧠 AI-ul local (Ollama) ia mai puțină memorie (cu următoarea versiune publicată)
 - **Înainte:** Ollama ținea deoparte 7,4 GB cu modelul qwen3:8b (memoria de lucru de 16k, 2,3 GB), încărcat 30 de minute
   după ultima întrebare; ventilatoarele porneau ușor.
