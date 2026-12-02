@@ -1,6 +1,25 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · ✦ Secțiuni automat: nu mai blochează MD&TRACK și găsește toate anunțurile ghidului
+- **Înainte:** pe Mac mini, la „Lumina lumii”, ✦ Secțiuni automat a blocat MD&TRACK cât a ascultat ghidul. Pe GUIDE erau
+  vreo 12 anunțuri, dar în listă au ieșit doar 6 rânduri, fără nicio strofă. Cauzele:
+  - Whisper rula pe firul paginii și asculta tot track-ul de 4 minute, iar uneori de două ori;
+  - din fiecare bucată de text se lua doar primul anunț („Verse one … Chorus” → doar Verse);
+  - scrierile lui Whisper („Corus”, „Versul”, „Precorus”, „Bribge”) nu erau recunoscute sau primeau doar 65%;
+  - rândurile nebifate spuneau doar „nu e în versurile cântării”.
+
+  **Acum:**
+  - Whisper rulează într-un Worker, separat de pagină. Butoanele și transportul merg cât ascultă: în probă, pagina s-a oprit cel mult 2 ms.
+  - Dintr-un ghid liniștit se ascultă doar bucățile cu voce, câte una pentru fiecare anunț, la secunda lui exactă. Pe un ghid de probă de 2 minute cu 8 anunțuri, toate 8 au ieșit corect în 22 s.
+  - Toate anunțurile dintr-o bucată de text contează.
+  - Scrierile de mai sus sunt recunoscute; „Corus” și „Versul” contează ca sigure.
+  - Rândurile nebifate spun ce e de făcut:
+    - „Intro nu are versuri în cântare: rămâne nebifat”;
+    - „versurile cântării nu au Pre-refren: adaugă-l în versuri dacă vrei să apară”.
+
+  **Pe ghidul real de pe Mac mini e neverificat.**
+
 ## 2026-12-02 · 🩺 Verificarea calculatorului și a plăcii + motorul mai ușor (MD&TRACK etapa 13)
 - **Înainte:** nu exista o cale de a afla dacă Mac mini-ul și placa bisericii duc 16 track-uri două ore fără sacadări.
   Pe fiecare track mergea un procesor de ton chiar și în tonul original. Când tempo-ul era schimbat, motorul aloca memorie

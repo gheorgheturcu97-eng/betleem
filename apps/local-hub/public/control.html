@@ -4598,8 +4598,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const CM = await import('/cue-map.js'), g = grid(), gr = g ? { bar: g.bar, beat: g.bar / g.beats, off: g.off } : null;
       let props = [], how = '';
       try {
-        say('✦ Ascult „' + (cueTrack.name || cueTrack.file) + '”… (poate dura un minut)');
-        const words = await V.transcribeTimed(url(cueTrack), st => (st.note || st.error) && say('✦ ' + (st.note || st.error)));
+        say('✦ Ascult „' + (cueTrack.name || cueTrack.file) + '”… (poate dura un minut; poți folosi aplicația între timp)');
+        // only the announcements of a quiet guide are listened to (one piece each, its exact time); a busy track whole
+        bursts ||= await V.speechBursts(url(cueTrack)).catch(() => null);
+        const spans = bursts && bursts.active < 0.25 && bursts.spans?.length >= 2 ? bursts.spans : null;
+        const words = await V.transcribeTimed(url(cueTrack), st => (st.note || st.error) && say('✦ ' + (st.note || st.error)), { spans });
         const counts = {};
         // ✦ etapa 6: each cue → the bar after it, with a confidence; a person confirms before anything is saved
         props = CM.proposeSections(V.cuesFromWords(words), { grid: gr, duration: mt.duration, label: h => {

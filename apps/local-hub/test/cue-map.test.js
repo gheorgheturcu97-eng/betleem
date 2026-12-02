@@ -41,3 +41,33 @@ test('the words of the guide keep what was heard (for the confidence)', () => {
   const h = cuesFromWords([{ text: 'Verse two', start: 3, end: 4 }, { text: 'chess', start: 20, end: 21 }]);
   assert.deepEqual(h.map(x => [x.kind, x.n, x.word, x.end]), [['strofa', 2, 'verse', 4], ['refren', null, 'chess', 21]]);
 });
+
+// 2026-12-02, reported on the Mac mini („Lumina lumii”, 12 announcements, only 6 rows and no verse)
+test('two cues in one piece of text are two cues, each at its place in the text', () => {
+  const h = cuesFromWords([{ text: 'Verse one. Chorus', start: 10, end: 14 }, { text: 'Pre chorus', start: 30, end: 31 }]);
+  assert.deepEqual(h.map(x => [x.kind, x.n, x.word]), [['strofa', 1, 'verse'], ['refren', null, 'chorus'], ['pre', null, 'pre chorus']]);
+  assert.equal(h[0].t, 10); assert.ok(h[1].t > 12 && h[1].t < 14, 'the chorus later in the piece: ' + h[1].t);
+});
+
+test('„corus” is the chorus (sure); a part not in the lyrics says what to do', () => {
+  const [a] = proposeSections([{ t: 5, kind: 'refren', word: 'corus' }], { grid: G, duration: 60, label });
+  assert.ok(a.conf >= 0.85, a.conf);
+  const [b] = proposeSections([{ t: 5, kind: 'pre', word: 'pre' }], { grid: G, duration: 60, label });
+  assert.match(b.why.join(' '), /versurile cântării nu au Pre-refren: adaugă-l/);
+  const [c] = proposeSections([{ t: 5, kind: 'intro', n: 1, word: 'intro' }], { grid: G, duration: 60, label });
+  assert.match(c.why.join(' '), /Intro 1 nu are versuri/);
+});
+
+test('the guide\'s phrases: start and end of each announcement, for Whisper to listen to only those', async () => {
+  const { burstsOf } = await import('../public/voice.js');
+  const sr = 8000, d = new Float32Array(sr * 30);
+  for (const [a, b] of [[2, 3.2], [10, 11], [20, 21.5]]) for (let i = a * sr; i < b * sr; i++) d[i] = 0.3 * Math.sin(i * 0.2);
+  const r = burstsOf(d, sr);
+  assert.deepEqual(r.spans.map(x => [Math.round(x.a * 10) / 10, Math.round(x.b * 10) / 10]), [[2, 3.2], [10, 11], [20, 21.5]]);
+  assert.deepEqual(r.times.map(t => Math.round(t * 10) / 10), [2, 10, 20]);
+});
+
+test('the spellings Whisper writes for a guide spoken with an accent: „Versul”, „Coruse”, „Precorus”, „Bribge”', () => {
+  const h = cuesFromWords([{ text: 'Versul ne.', start: 1 }, { text: 'Coruse', start: 9 }, { text: 'Precorus', start: 20 }, { text: 'Bribge', start: 30 }, { text: 'Versette WO', start: 40 }]);
+  assert.deepEqual(h.map(x => x.kind), ['strofa', 'refren', 'pre', 'bridge', 'strofa']);
+});

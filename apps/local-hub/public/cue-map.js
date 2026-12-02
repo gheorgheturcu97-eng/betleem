@@ -6,7 +6,10 @@
 // Plain module, tested in Node (test/cue-map.test.js).
 
 // the real words; anything else that matched is a common mis-hearing ("chess", "worse", "breach") → less sure
-const EXACT = /^(pre ?chorus|pre ?refren|chorus|refren|verse|vers|strofa|strofă|bridge|punte|intro|outro|ending|final|tag|instrumental|interlude)$/;
+const EXACT = /^(pre ?chorus|pre ?refren|chorus|choruses|chorous|corus|korus|refren|refrenul|verse|verses|vers|versul|strofa|strofă|bridge|bridges|punte|intro|outro|ending|final|tag|instrumental|interlude)$/;
+// what each kind is called, for the reasons shown under a row
+const NAME = { pre: 'Pre-refren', refren: 'Refren', strofa: 'Strofă', bridge: 'Bridge', intro: 'Intro', final: 'Final', tag: 'Tag', instrumental: 'Instrumental' };
+const NO_WORDS = new Set(['intro', 'final', 'tag', 'instrumental']);   // parts usually without lyrics
 
 /**
  * hits: [{ t, end?, kind, n, word? }] (voice.js cuesFromWords) · grid: { bar, beat, off } in seconds or null
@@ -17,7 +20,7 @@ export function proposeSections(hits, { grid = null, duration = Infinity, label 
   const out = [];
   for (const h of hits) {
     const why = []; let conf = 0.9, t, bar = null;
-    if (h.word && !EXACT.test(String(h.word).toLowerCase())) { conf -= 0.25; why.push(`am auzit „${h.word}”`); }
+    if (h.word && !EXACT.test(String(h.word).toLowerCase())) { conf -= 0.25; why.push(`am auzit „${h.word}”` + (NAME[h.kind] ? ` (cred că e ${NAME[h.kind]})` : '')); }
     if (grid?.bar > 0) {
       const beat = grid.beat || grid.bar / 4, k = Math.ceil((h.t - grid.off + beat * 0.25) / grid.bar - 1e-9);
       t = grid.off + k * grid.bar; bar = k + 1;
@@ -25,7 +28,11 @@ export function proposeSections(hits, { grid = null, duration = Infinity, label 
       if (lead > 1.2) { conf -= 0.15; why.push('anunțul vine devreme'); }
     } else { t = h.t + 1.5; conf -= 0.25; why.push('fără tempo: locul e aproximativ'); }
     const lab = label(h);
-    if (!lab) { conf = Math.min(conf, 0.2); why.push('nu e în versurile cântării'); }
+    if (!lab) {
+      conf = Math.min(conf, 0.2);
+      const what = NAME[h.kind] ? `${NAME[h.kind]}${h.n ? ' ' + h.n : ''}` : 'secțiunea';
+      why.push(NO_WORDS.has(h.kind) ? `${what} nu are versuri în cântare: rămâne nebifat` : `versurile cântării nu au ${what}: adaugă-l în versuri dacă vrei să apară`);
+    }
     if (t >= duration - 1) continue;                 // announced at the very end: nothing follows
     const prev = out.at(-1);
     if (prev && prev.kind === h.kind && prev.n === (h.n ?? null) && Math.abs(t - prev.t) < (grid?.bar || 2) * 2.01) continue;   // the same cue twice

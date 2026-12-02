@@ -30,32 +30,58 @@ function nativeListen(lang, onState, hold = false) {
 }
 
 // ---- Whisper on this computer (transformers.js): a small model that understands Romanian
+// It runs in a Worker (whisper.worker.js), so the page does not freeze while it listens; where a Worker can't load it,
+// on the page's thread as before.
 let asr = null, asrP = null;
 /** Whisper is downloaded once (~80 MB, kept in the browser cache). Progress is for all files together, and a
- *  download that stops for 60 s ends with a clear message (instead of staying at 0% forever). */
+ *  download that stops for 60 s ends with a clear message (instead of staying at 0% forever).
+ *  Returns model(pcm, opts) → { text, chunks }. */
 async function whisper(onState) {
   if (asr) return asr;
   if (asrP) return asrP;
   asrP = (async () => {
     onState({ loading: true, note: 'Pregătesc recunoașterea vocii (prima dată se descarcă ~80 MB)…' });
-    let lib;
-    try { lib = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2'); }
-    catch { throw new Error('Nu pot descărca recunoașterea vocii. Ai internet? (prima dată e nevoie, apoi merge și fără)'); }
-    const { pipeline, env } = lib;
-    env.allowLocalModels = false;
-    const files = {}; let last = Date.now(), stalled;
-    const watch = new Promise((_, bad) => { stalled = setInterval(() => { if (Date.now() - last > 60_000) bad(new Error('Descărcarea vocii s-a oprit (internet slab?). Încearcă din nou; continuă de unde a rămas.')); }, 5000); });
-    try {
-      return asr = await Promise.race([watch, pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
-        dtype: 'q8', progress_callback: p => {
-          last = Date.now();
-          if (p.file && p.total) files[p.file] = [p.loaded || 0, p.total];
-          const all = Object.values(files), got = all.reduce((x, f) => x + f[0], 0), tot = all.reduce((x, f) => x + f[1], 0);
-          if (tot) onState({ loading: true, note: `Descarc vocea: ${Math.round(got / tot * 100)}% (${(got / 1e6).toFixed(0)} din ${(tot / 1e6).toFixed(0)} MB)` });
-        } })]);
-    } finally { clearInterval(stalled); }
+    try { return asr = await whisperWorker(onState); }
+    catch (e) { if (/internet|descărcarea/i.test(e.message)) throw e; return asr = await whisperHere(onState); }
   })();
   try { return await asrP; } catch (e) { asrP = null; onState({ loading: false, error: e.message }); throw e; }
+}
+const progressNote = (got, tot) => `Descarc vocea: ${Math.round(got / tot * 100)}% (${(got / 1e6).toFixed(0)} din ${(tot / 1e6).toFixed(0)} MB)`;
+function stallGuard() {
+  let last = Date.now(), timer;
+  const watch = new Promise((_, bad) => { timer = setInterval(() => { if (Date.now() - last > 60_000) bad(new Error('Descărcarea vocii s-a oprit (internet slab?). Încearcă din nou; continuă de unde a rămas.')); }, 5000); });
+  return { watch, tick: () => { last = Date.now(); }, done: () => clearInterval(timer) };
+}
+async function whisperWorker(onState) {
+  const w = new Worker(new URL('/whisper.worker.js', location.href), { type: 'module' });
+  const wait = new Map(); let seq = 0, g = null;
+  w.onmessage = ({ data: m }) => {
+    const p = wait.get(m.id); if (!p) return;
+    if (m.progress) { g?.tick(); if (m.progress.tot) onState({ loading: true, note: progressNote(m.progress.got, m.progress.tot) }); return; }
+    wait.delete(m.id); m.error ? p.no(new Error(m.error)) : p.ok(m.data);
+  };
+  const dead = new Promise((_, no) => { w.onerror = e => { e.preventDefault?.(); no(new Error('worker: ' + (e.message || 'nu pornește'))); }; });
+  const call = (op, pcm, opts) => Promise.race([dead, new Promise((ok, no) => { const id = ++seq; wait.set(id, { ok, no }); w.postMessage({ id, op, pcm, opts }); })]);
+  g = stallGuard();
+  try { await Promise.race([g.watch, call('load')]); } catch (e) { w.terminate(); throw e; } finally { g.done(); g = null; }
+  return (pcm, opts) => call('run', pcm.slice(), opts);        // a copy: the caller keeps its audio
+}
+async function whisperHere(onState) {
+  let lib;
+  try { lib = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2'); }
+  catch { throw new Error('Nu pot descărca recunoașterea vocii. Ai internet? (prima dată e nevoie, apoi merge și fără)'); }
+  const { pipeline, env } = lib;
+  env.allowLocalModels = false;
+  const files = {}, g = stallGuard();
+  try {
+    return await Promise.race([g.watch, pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
+      dtype: 'q8', progress_callback: p => {
+        g.tick();
+        if (p.file && p.total) files[p.file] = [p.loaded || 0, p.total];
+        const all = Object.values(files), got = all.reduce((x, f) => x + f[0], 0), tot = all.reduce((x, f) => x + f[1], 0);
+        if (tot) onState({ loading: true, note: progressNote(got, tot) });
+      } })]);
+  } finally { g.done(); }
 }
 
 /** Without any AI: where someone speaks in a guide track. The guide is quiet except the spoken cues (and maybe a
@@ -63,20 +89,26 @@ async function whisper(onState) {
 export async function speechBursts(url) {
   const buf = await fetch(url).then(r => r.arrayBuffer());
   const audio = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(buf);
-  const d = audio.getChannelData(0), sr = audio.sampleRate, win = Math.round(sr * 0.05), rms = [];
+  return burstsOf(audio.getChannelData(0), audio.sampleRate);
+}
+/** the same on samples (tested in Node): times = phrase starts, spans = [{ a, b }] each phrase, active = how much is loud */
+export function burstsOf(d, sr) {
+  const win = Math.round(sr * 0.05), rms = [];
   for (let i = 0; i + win <= d.length; i += win) { let e = 0; for (let j = i; j < i + win; j++) e += d[j] * d[j]; rms.push(Math.sqrt(e / win)); }
   const sorted = [...rms].sort((a, b) => a - b), floor = sorted[Math.floor(sorted.length * 0.5)] || 0, peak = sorted[Math.floor(sorted.length * 0.995)] || 0;
   const th = Math.max(floor * 4, peak * 0.12, 0.004);
-  const out = []; let start = -1, quiet = 0;
-  for (let k = 0; k < rms.length; k++) {
-    if (rms[k] > th) { if (start < 0) start = k; quiet = 0; }
-    else if (start >= 0 && ++quiet > 30) {                 // 1.5 s of silence ends a phrase (a count-in "1 2 3 4" stays one phrase)
-      const len = (k - quiet - start) * 0.05; if (len >= 0.25 && len <= 6) out.push(start * 0.05);
+  const out = [], spans = []; let start = -1, quiet = 0;
+  for (let k = 0; k <= rms.length; k++) {
+    if (k < rms.length && rms[k] > th) { if (start < 0) start = k; quiet = 0; }
+    else if (start >= 0 && (++quiet > 30 || k === rms.length)) {   // 1.5 s of silence ends a phrase (a count-in "1 2 3 4" stays one phrase)
+      const end = k - quiet + 1, len = (end - start) * 0.05;
+      if (len >= 0.25 && len <= 6) out.push(start * 0.05);
+      if (len >= 0.25 && len <= 12) spans.push({ a: start * 0.05, b: end * 0.05 });   // what Whisper listens to, piece by piece
       start = -1; quiet = 0;
     }
   }
   const active = rms.filter(x => x > th).length / Math.max(1, rms.length);
-  return { times: out.filter((t, i) => !i || t - out[i - 1] > 4), active };
+  return { times: out.filter((t, i) => !i || t - out[i - 1] > 4), spans, active };
 }
 
 async function whisperListen(onState, hold = false) {
@@ -234,38 +266,66 @@ export async function listenOn({ deviceId, channel = 1, onText, onState = () => 
 }
 
 /** Whisper on a whole audio file (a cue / guide track): the words with their times. */
-export async function transcribeTimed(url, onState = () => {}, { language = '' } = {}) {
+/** spans: [{ a, b }] the phrases of a quiet guide (speechBursts): only those are listened to. */
+export async function transcribeTimed(url, onState = () => {}, { language = '', spans = null } = {}) {
   const model = await whisper(onState);
   onState({ working: true, note: 'Ascult track-ul…' });
   const buf = await fetch(url).then(r => r.arrayBuffer());
   const pcm = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(buf)).getChannelData(0);
   // guide tracks speak English ("Verse two", "Chorus"); left to guess, the model sometimes writes "chess" for "chorus".
   // English first; when that finds almost nothing, once more in Romanian ("Strofa doi", "Refren").
-  const run = async language => (await model(pcm, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, language, task: 'transcribe' }))?.chunks || [];
   const map = ch => ch.map(c => ({ text: String(c.text || '').trim(), start: c.timestamp?.[0] ?? 0, end: c.timestamp?.[1] ?? null }));
-  if (language) { const ch = map(await run(language)); onState({ working: false }); return ch; }   // a sung recording: its own language
-  let chunks = map(await run('english'));
-  if (cuesFromWords(chunks).length < 2) { onState({ working: true, note: 'Ascult încă o dată, în română…' }); const ro = map(await run('romanian')); if (cuesFromWords(ro).length > cuesFromWords(chunks).length) chunks = ro; }
+  let run = async language => map((await model(pcm, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, language, task: 'transcribe' }))?.chunks || []);
+  if (!language && spans?.length >= 2) {
+    // a guide is quiet but for its announcements: only those few seconds are listened to, one at a time, so each piece
+    // is one announcement with its own exact time (and 12 pieces of 2 s are much faster than 4 minutes of track)
+    const sr = 16000, pieces = spans.filter(x => x.b > x.a).slice(0, 80);
+    run = async language => {
+      const out = [];
+      for (let k = 0; k < pieces.length; k++) {
+        const { a, b } = pieces[k], part = pcm.subarray(Math.max(0, Math.floor((a - 0.2) * sr)), Math.min(pcm.length, Math.ceil((b + 0.3) * sr)));
+        onState({ working: true, note: `Ascult anunțul ${k + 1} din ${pieces.length}…` });
+        const text = String((await model(part, { language, task: 'transcribe' }))?.text || '').trim();
+        if (text) out.push({ text, start: a, end: b });
+      }
+      return out;
+    };
+  }
+  if (language) { const ch = await run(language); onState({ working: false }); return ch; }   // a sung recording: its own language
+  let chunks = await run('english');
+  if (cuesFromWords(chunks).length < 2) { onState({ working: true, note: 'Ascult încă o dată, în română…' }); const ro = await run('romanian'); if (cuesFromWords(ro).length > cuesFromWords(chunks).length) chunks = ro; }
   onState({ working: false });
   return chunks;
 }
 // with the words a speech model often writes instead ("chess", "course" for chorus; "worse" for verse; "breach" for bridge)
-const CUE_WORDS = [[/\b(pre ?chorus|pre ?refren|pre ?course|pre ?chess|pre)\b/, 'pre'], [/\b(chorus|choruses|chorous|chores|course|chess|cores|corus|korus|refren|cor)\b/, 'refren'],
-  [/\b(verse|verses|vers|worse|birds|strofa|strofă)\b/, 'strofa'], [/\b(bridge|bridges|breach|brig|punte|pod)\b/, 'bridge'],
+const CUE_WORDS = [[/\b(pre ?chorus|pre ?refren|pre ?course|pre ?chess|pre ?corus|pre ?coruse|pre ?korus|precor\w*|prechor\w*|pre)\b/, 'pre'],
+  [/\b(chorus|choruses|chorous|chores|course|coruse|chess|cores|corus|corrus|korus|refren|refrenul|cor)\b/, 'refren'],
+  [/\b(verse|verses|vers\w*|worse|birds|strofa|strofă|strofa\w*)\b/, 'strofa'], [/\b(bridge|bridges|breach|brig|bri\w{0,2}ge|brij|punte|puntea|pod)\b/, 'bridge'],
   [/\b(intro)\b/, 'intro'], [/\b(outro|ending|end|final)\b/, 'final'], [/\b(tag)\b/, 'tag'], [/\b(instrumental|interlude|turnaround|solo)\b/, 'instrumental']];
 const EN_NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, first: 1, second: 2, third: 3 };
-/** "Verse two", "Chorus", "Bridge"… heard in the cue track → [{ t, kind, n }] */
+/** "Verse two", "Chorus", "Bridge"… heard in the cue track → [{ t, kind, n }].
+ *  Every cue in a piece of text counts ("Verse one … Chorus" written by the model as one segment = two cues): the later
+ *  ones get a time inside the segment, by where their word sits in the text. */
 export function cuesFromWords(chunks) {
   const out = [];
   for (const c of chunks) {
-    const t = fold(c.text);
+    const t = fold(c.text), hits = [];
     for (const [re, kind] of CUE_WORDS) {
-      const m = t.match(re); if (!m) continue;
-      const after = t.slice(m.index + m[0].length).trim().split(' ')[0];
-      const n = Number.isFinite(+after) && +after ? +after : EN_NUM[after] ?? num(after);
-      if (out.length && out.at(-1).kind === kind && out.at(-1).n === (n || null) && c.start - out.at(-1).t < 4) break;   // the same cue said twice
-      out.push({ t: Math.max(0, c.start), end: c.end ?? null, kind, n: n || null, word: m[0] }); break;   // word: what was heard (etapa 6: confidence)
+      for (const m of t.matchAll(new RegExp(re.source, 'g'))) {
+        const a = m.index, b = a + m[0].length;
+        if (hits.some(h => a < h.b && b > h.a)) continue;          // "pre chorus" is one cue, not also a chorus
+        hits.push({ a, b, kind, word: m[0] });
+      }
     }
+    hits.sort((x, y) => x.a - y.a);
+    hits.forEach((h, k) => {
+      const after = t.slice(h.b).trim().split(' ')[0];
+      const n = Number.isFinite(+after) && +after ? +after : EN_NUM[after] ?? num(after);
+      const span = c.end != null && c.end > c.start ? c.end - c.start : 0;
+      const at = Math.max(0, k && span ? c.start + span * h.a / Math.max(1, t.length) : c.start);
+      if (out.length && out.at(-1).kind === h.kind && out.at(-1).n === (n || null) && at - out.at(-1).t < 4) return;   // the same cue said twice
+      out.push({ t: Math.round(at * 1000) / 1000, end: c.end ?? null, kind: h.kind, n: n || null, word: h.word });   // word: what was heard (etapa 6: confidence)
+    });
   }
   return out;
 }
