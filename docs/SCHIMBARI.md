@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · ⚙ MD&TRACK: cântările se încarcă de două ori mai repede, fără să înghețe pagina (etapa 5)
+- **Înainte:** la încărcarea unei cântări cu multe track-uri, pagina se oprea pe rând câte 0,2–0,5 secunde: butoanele,
+  versurile și cursorul nu răspundeau. Pe proba cu 8 track-uri de câte 5 minute, încărcarea dura 3,2 s.
+  **Acum:** track-urile WAV se citesc în fundal (un Worker), nu pe firul paginii. Pe aceeași probă încărcarea durează
+  1,5 s, iar pagina se oprește cel mult 0,07 s. Aflarea tempo-ului din track-ul de click (🎯) merge tot în fundal.
+  Fișierele mp3 sau cele la altă frecvență se încarcă la fel ca înainte. Neverificat pe Mac mini.
+
 ## 2026-12-02 · 🔁 MD&TRACK: buclă pe secțiune și waveform din cache (etapa 4)
 - **Înainte:** la repetiție, ca să repeți refrenul, trebuia să dai clic înapoi pe el de fiecare dată.
   **Acum:** butonul **🔁** din bara MD&TRACK (lângă ⏭) pune în buclă secțiunea în care e cursorul. Mai poți da clic

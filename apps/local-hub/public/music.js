@@ -457,18 +457,25 @@ export class Multitrack {
  * worklet's position on the audio clock, not an <audio> element's. Memory: the decoded song (~115 MB per stereo stem
  * of 5 minutes at 48 kHz); the previous song is released when the next one loads.
  */
-/**
- * A decoded stem made ready for the engine (etapa 2): 16-bit samples (half the memory of Float32; -96 dB noise floor,
- * like a CD), one channel when left and right are the same (click, guide and bass are often mono in a stereo file), and
- * the waveform peaks (one point every 20 ms, max 40 000), so the lanes do not decode the file a second time.
- */
-export function stemData(channels, rate) {
-  const src = channels.slice(0, 2);
-  if (src.length === 2) { const [l, r] = src; let same = l.length === r.length; for (let i = 0; same && i < l.length; i++) if (l[i] !== r[i]) same = false; if (same) src.pop(); }
-  const chans = src.map(f => { const q = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = f[i]; q[i] = v >= 1 ? 32767 : v <= -1 ? -32768 : Math.round(v * 32767); } return q; });
-  const ch = src[0] || new Float32Array(0), dur = ch.length / rate, n = Math.min(40000, Math.max(900, Math.ceil(dur * 50))), step = Math.max(1, Math.floor(ch.length / n)), peaks = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let m = 0; for (let j = i * step, e = Math.min(ch.length, j + step); j < e; j += 4) m = Math.max(m, Math.abs(ch[j])); peaks[i] = m; }
-  return { chans, dur, peaks };
+export { stemData } from './stem-data.js';
+import { stemData } from './stem-data.js';
+/** ⚙ etapa 5: one Worker does the heavy loops (16-bit conversion + peaks, BPM detection) off the page's thread */
+let prepW = null, prepId = 0; const prepWait = new Map();
+function prep(op, msg, transfer = []) {
+  if (prepW === null) { try { prepW = new Worker(new URL('./stem-prep.worker.js', import.meta.url), { type: 'module' }); prepW.onmessage = ({ data: d }) => { const f = prepWait.get(d.id); prepWait.delete(d.id); f?.(d); }; prepW.onerror = () => { prepW = false; for (const f of prepWait.values()) f({ error: true }); prepWait.clear(); }; } catch { prepW = false; } }
+  if (!prepW) return Promise.resolve({ error: true });
+  return new Promise(ok => { const id = ++prepId; prepWait.set(id, ok); prepW.postMessage({ id, op, ...msg }, transfer); });
+}
+/** stemData in the Worker (the channels are copied once, then moved there); on the page if there is no Worker */
+export async function stemDataOff(channels, rate) {
+  const copies = channels.slice(0, 2).map(c => c.slice());
+  const r = await prep('stem', { chans: copies, rate }, copies.map(c => c.buffer));
+  return r.error ? stemData(channels, rate) : r.data;
+}
+/** detectBeat in the Worker (the samples are moved there) */
+export async function detectBeatOff(pcm, rate, beatsPerBar = 4) {
+  const own = pcm.slice(), r = await prep('beat', { pcm: own, rate, beats: beatsPerBar }, [own.buffer]);
+  return r.error ? detectBeat(pcm, rate, beatsPerBar) : r.data;
 }
 
 export class StemEngine extends Multitrack {
@@ -482,10 +489,14 @@ export class StemEngine extends Multitrack {
   decodeFile(file) {
     if (!this.decoded.has(file)) this.decoded.set(file, (async () => {
       try {
-        const ab = await this.ctx.decodeAudioData(await (await fetch('/media/' + encodeURIComponent(file))).arrayBuffer());
+        const url = '/media/' + encodeURIComponent(file);
+        if (/\.wav$/i.test(file)) {                  // ⚙ etapa 5: a WAV at the engine's rate is read in the Worker, the page never waits
+          const r = await prep('file', { url: new URL(url, location.href).href, rate: this.ctx.sampleRate });
+          if (!r.error) { this.peaks.set(file, r.data.peaks); return r.data; }
+        }
+        const ab = await this.ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
         const chs = []; for (let k = 0; k < Math.min(2, ab.numberOfChannels); k++) chs.push(ab.getChannelData(k));
-        await new Promise(r => setTimeout(r, 0));    // let the page breathe between the decode and the conversion
-        const d = stemData(chs, ab.sampleRate); this.peaks.set(file, d.peaks); return d;
+        const d = await stemDataOff(chs, ab.sampleRate); this.peaks.set(file, d.peaks); return d;   // ⚙ etapa 5: in the Worker
       } catch { return { chans: [new Float32Array(0)], dur: 0, peaks: null }; }
     })());
     return this.decoded.get(file);
