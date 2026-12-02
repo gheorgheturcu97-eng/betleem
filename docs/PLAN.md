@@ -223,7 +223,7 @@ apps/local-hub/test/lights-*.test.js
 - [x] **F6 Efecte de bază** (2026-12-02, verificat în Simulat). Chase, puls, curcubeu pe grup: viteză, direcție, fază; „Stop efecte”. **Ținta pentru 20 dec: F1–F6.**
 - [x] **F7 Biblioteca de profile** (2026-12-02; importul testat cu exemple mici în formatele QLC+ și OFL, nu cu fișierele reale ale aparatelor). Import QLC+ .qxf și OFL .json, editor de profil (canale, intervale, roată de
   culori, gobo, shutter/strobe), validare înainte de Live; pan/tilt cu presete de poziție.
-- [ ] **F8 Unelte AI.** Uneltele de mai sus în `ai.js`, cu teste că AI-ul nu poate folosi canale/fixture-uri
+- [x] **F8 Unelte AI** (2026-12-02; încercat cu Ollama qwen3:8b pe hub-ul de test). Uneltele de mai sus în `ai.js`, cu teste că AI-ul nu poate folosi canale/fixture-uri
   inexistente și nu poate trimite pe Live nevalidat.
 - [ ] **F9 USB-DMX.** Enttec USB Pro și compatibile, prin aceeași interfață de transport; listă clară cu ce e verificat.
 - [ ] **F10 Documentație.** `docs/LUMINI.md`: hardware, Art-Net, sACN, patch, fluxul AI, limitări; STARE la zi.
@@ -253,6 +253,7 @@ rulează pe un PC care nu le poate duce (dacă poate, e ok).”
 | **Asistentul** (`src/ai.js`, `src/quick.js`) | pe hub; comenzile scurte fără AI (quickRoute), restul la Claude (internet) sau **Ollama** (`ollamaUrl`, implicit `localhost:11434`) | la mesaj | Ollama ține modelul (câțiva GB RAM) 30 min după ultima întrebare (`keep_alive: '30m'`) |
 | **Voce** (`public/voice.js`) | în pagină; în Electron, Whisper (transformers.js) | doar la primul „ține apăsat” | — (deja leneș) |
 | **Găsirea în rețea** | UDP 45454, la 3 s: `{id, name, church, port, version}` → `peers` / `/api/peers` | mereu | — |
+| **Ușile „Ce faci astăzi?”** (Planificare / Proiectez / MD&TRACK / Toate) | pagina de control, ținute minte în `localStorage` (`betleem.mode`) | la pornire | schimbă doar ce se vede, nu ce rulează |
 | **🎨 „Ce folosiți”** (`brand.off`: md, lumini, lideri, voluntari, asistent) | pentru toată biserica: ascunde peste tot | — | ascunde, dar nu oprește motoarele |
 
 Concluzii:
@@ -289,10 +290,12 @@ Concluzii:
   online/offline, capacitatea și „poate duce”. Bucla UDP adaugă `zones` și un rezumat de capacitate la ce trimite deja.
 
 #### Fazele (fiecare: `npm test` verde, două hub-uri de test, captură, SCHIMBARI, publicare, commit)
-- [ ] **Z1 Zonele și starea.** `src/zones.js` + `test/zones.test.js`; `settings.json` → `zones`, `can`; `/api/zones`
-  (citire cu CORS ca `/api/hello`, scriere doar local/lider); UDP + `/api/peers` cu zone; fereastra 🖥 cu tabelul și
-  bifele. Fără schimbări de comportament.
-- [ ] **Z2 Doar ce trebuie pornește.** Motorul audio leneș (doar cu MD&TRACK), ecrane doar cu Proiecție, Planificare
+- [x] **Z1 Zonele și starea.** (2026-12-02) `src/zones.js`, `public/zones.js`, `test/zones.test.js`; zonele în
+  `Documents/Betleem/zone.json` (nu în settings.json: Electron îl rescrie); `/api/zones` (citire cu CORS, scriere doar pe
+  acel calculator); UDP cu zone + RAM/nuclee; în 🖥 bifele și tabelul. Fără schimbări de comportament.
+- [ ] **Z2 Doar ce trebuie pornește.** **Combinat cu ușile „Ce faci astăzi?”** (control.html ~1412, `setMode`,
+  `betleem.mode` în localStorage), care există deja: ușile arată doar zonele calculatorului (+ o ușă 💡 Lumini); cu o
+  singură zonă, deschide direct ușa ei. Ușa = ce vezi acum; zona = ce rulează calculatorul. Motorul audio leneș (doar cu MD&TRACK), ecrane doar cu Proiecție, Planificare
   deschide planning.html, butoanele zonelor lipsă se ascund ca la 🎨. Măsor RAM/CPU înainte/după și scriu cifrele în SCHIMBARI.
 - [ ] **Z3 Rutarea comenzilor.** Pagina spune hub-ului zonele ei; `cineFace(zonă)`; ⚡ `audio`, telefon → MD&TRACK, 🎬,
   Asistentul, vocea; avertismentul la „nimeni nu are zona”; teste cu două hub-uri (unul doar Planificare, unul

@@ -23,6 +23,7 @@ import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } f
 import { createProApi } from './ppapi.js';
 import { readConfig, configFolders, messageText } from './ppconfig.js';
 import { parseAls } from './ableton.js';
+import { createZones, lanOrigin } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
@@ -91,6 +92,7 @@ db.preacherPin ||= newPreacherPin();
 const activeChurch = () => db.churches.find(c => c.id === db.activeChurch) || db.churches[0];
 const canva = createCanva({ dataDir: DATA_DIR, port: PORT, mediaDir: MEDIA_DIR, log: (w, e) => logError(w, e) });
 const lights = createLights({ dataDir: DATA_DIR, log: (w, e) => logError(w, e) });
+const zones = createZones({ dataDir: DATA_DIR, log: (w, e) => logError(w, e) });
 function broadcastCanva() { const msg = JSON.stringify({ type: 'canva', ...canva.status() }); for (const ws of wss?.clients || []) if (ws.readyState === 1) ws.send(msg); }
 
 // --- What comes with the app --------------------------------------------------------
@@ -1631,9 +1633,10 @@ try { aiSettings = { ...aiSettings, ...JSON.parse(fs.readFileSync(AI_FILE, 'utf8
 const aiPublic = () => ({ ...aiSettings, claudeKey: undefined, hasKey: !!aiSettings.claudeKey, keyHint: aiSettings.claudeKey ? '…' + aiSettings.claudeKey.slice(-4) : '' });
 const aiSocket = { send(t) { try { const o = JSON.parse(t); if (o.type === 'error' || (o.type === 'church' && !o.ok)) this.last = o.error; } catch {} } };
 sessions.set(aiSocket, { role: 'leader' });
-const catalogNames = () => ({ commands: (db.macros || []).map(x => x.name), light_scenes: (db.lights?.scenes || []).map(x => x.name), props: (db.props || []).map(x => x.name),
+const catalogNames = () => ({ commands: (db.macros || []).map(x => x.name), light_scenes: [...(db.lights?.scenes || []), ...lights.snapshot().scenes].map(x => x.name), props: (db.props || []).map(x => x.name),
   timers: (db.timers || []).map(x => x.name), saved_messages: (db.messages || []).map(x => x.name) });
 const aiHub = {
+  lights,                                            // 💡 Lumini DMX (the assistant's lights_ tools: src/lights/ai-tools.js)
   makeProgram(text, startsAt, title) { const d = startsAt ? new Date(startsAt) : null; return makeProgram(text, { date: d && !isNaN(d) ? d : null, title: String(title || '') }); },
   /** 🗓 leaders' meetings and tasks, for the assistant ("pune pe agenda de marți…", "dă-i lui Andrei sarcina…") */
   plan: () => { db.plan.meetings ||= []; db.plan.tasks ||= []; return db.plan; },
@@ -1682,7 +1685,7 @@ const aiHub = {
   live: () => ({ item: live.item, slide: live.slide, blank: !!live.blank, logo: !!live.logo, noText: !!live.noText, audioVol: live.audio?.vol ?? 1 }),
   liveProgram: () => db.setlist.map(it => ({ kind: it.kind, title: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.title : it.title })),
   liveSlides: () => live.item === -1 ? [] : slidesFor(live.item).map(x => ({ label: x.label || '' })),
-  catalog: () => ({ macros: (db.macros || []).map(x => ({ id: x.id, name: x.name })), scenes: (db.lights?.scenes || []).map(x => ({ id: x.id, name: x.name })),
+  catalog: () => ({ macros: (db.macros || []).map(x => ({ id: x.id, name: x.name })), scenes: [...(db.lights?.scenes || []), ...lights.snapshot().scenes].map(x => ({ id: x.id, name: x.name })),
     props: (db.props || []).map(x => ({ id: x.id, name: x.name })), timers: (db.timers || []).map(x => ({ id: x.id, name: x.name })),
     messages: (db.messages || []).map(x => ({ id: x.id, name: x.name })), looks: (db.looks || []).map(x => ({ id: x.id, name: x.name })) }),
   bibleVersions: () => { const v = live.bible?.versions?.length ? live.bible.versions : db.setlist.find(x => x.kind === 'bible')?.versions; return v?.length ? v : bible('vdc') ? ['vdc'] : bibleList().slice(0, 1).map(b => b.id); },
@@ -1898,6 +1901,7 @@ export function planHub(serviceId) {
     fillTeam: (sid, dept) => aiHub.fillTeam(sid || serviceId, dept),
     schedulePerson: a => aiHub.schedulePerson(a, serviceId),
     chords: t => aiHub.chords(t),
+    lights,
     programSongIds: () => (svc()?.items || []).map(i => i.songId),
   };
 }
@@ -2870,6 +2874,17 @@ async function handle(req, res) {
       fs.renameSync(src, path.join(MEDIA_DIR, dst)); inboxEvent({});
       return json(res, 200, { ok: true, media: dst });
     }
+    if (p === '/api/zones') {                               // 🖥 zonele: citite de oriunde (ca /api/hello), schimbate doar pe acest calculator
+      const o = req.headers.origin, cors = { 'access-control-allow-origin': o && lanOrigin(o) ? o : '*', 'access-control-allow-private-network': 'true', vary: 'origin' };
+      if (req.method === 'OPTIONS') { res.writeHead(204, { ...cors, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type' }); return res.end(); }
+      const all = zones.list(peers, { name: os.hostname().replace(/\.local$/, ''), church: activeChurch()?.name || '', url: `http://${lanIPs()[0]?.address || 'localhost'}:${PORT}`, version: VERSION });
+      if (req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json', ...cors }); return res.end(JSON.stringify({ this: zones.state(), computers: all, who: zones.who(all) })); }
+      if (req.method === 'POST') {
+        if (!(TRUST_LOCALHOST && localReq(req)) || (o && !lanOrigin(o))) { res.writeHead(403, { 'content-type': 'application/json', ...cors }); return res.end(JSON.stringify({ error: 'Zonele se aleg pe calculatorul respectiv' })); }
+        const r = zones.set(JSON.parse(await body(req, 2000) || '{}'));
+        res.writeHead(r.ok ? 200 : 400, { 'content-type': 'application/json', ...cors }); return res.end(JSON.stringify(r));
+      }
+    }
     if (p === '/api/hello' && req.method === 'GET') {        // "is there a Betleem at this address?" (asked from another computer's page)
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
       return res.end(JSON.stringify({ app: 'betleem', name: os.hostname().replace(/\.local$/, ''), church: activeChurch()?.name || '' }));
@@ -3498,14 +3513,14 @@ if (process.env.DISCOVERY !== '0') (async () => {
       try {
         const m = JSON.parse(buf);
         if (m.app !== 'betleem' || m.id === instanceId) return;
-        peers.set(m.id, { name: String(m.name).slice(0, 60), church: String(m.church || '').slice(0, 60), address: rinfo.address, port: Number(m.port) || 4545, seen: Date.now(), version: String(m.version || '') });
+        peers.set(m.id, { name: String(m.name).slice(0, 60), church: String(m.church || '').slice(0, 60), address: rinfo.address, port: Number(m.port) || 4545, seen: Date.now(), version: String(m.version || ''), ...zones.fromBeat(m) });
         if (UPDATES && newer(m.version, updater.state.ready || VERSION)) updater.fromPeer(`http://${rinfo.address}:${Number(m.port) || 4545}`, String(m.version));
       } catch {}
     });
     sock.bind(DISCOVERY_PORT, () => {
       try { sock.setBroadcast(true); } catch {}
       const beat = () => {
-        const msg = Buffer.from(JSON.stringify({ app: 'betleem', id: instanceId, name: os.hostname().replace(/\.local$/, ''), church: activeChurch()?.name || '', port: PORT, version: updater.state.ready || VERSION }));
+        const msg = Buffer.from(JSON.stringify({ app: 'betleem', id: instanceId, name: os.hostname().replace(/\.local$/, ''), church: activeChurch()?.name || '', port: PORT, version: updater.state.ready || VERSION, ...zones.beat() }));
         // the broadcast address of every network this computer is on (hotspots do not always pass 255.255.255.255)
         const targets = new Set(['255.255.255.255']);
         for (const i of lanIPs()) {

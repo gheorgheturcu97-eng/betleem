@@ -8,6 +8,15 @@ La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?m
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).
 Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
+## 🖥 Zonele calculatoarelor (`src/zones.js`, `public/zones.js`, `test/zones.test.js`; Pasul 2++ în PLAN)
+- Z1 (2026-12-02): în 🖥 (Mai multe calculatoare) fiecare calculator își bifează zonele: Planificare, Proiecție,
+  MD&TRACK, Lumini, plus „poate duce ca rezervă”. Se țin minte în `Documents/Betleem/zone.json` (nu în settings.json, pe
+  care îl rescrie Electron). Implicit: toate zonele (ca înainte). `/api/zones` (citire de oriunde, scriere doar de pe acel
+  calculator, din pagini din rețeaua bisericii); bătaia UDP duce zonele, RAM-ul și nucleele. Tabelul arată toate
+  calculatoarele (online / offline o oră), zonele lor și ce zonă nu are nimeni.
+- Încă **nu** schimbă ce pornește: asta e Z2 (ușile „Ce faci astăzi?” vor arăta doar zonele calculatorului). Verificat cu
+  două hub-uri de test; neverificat pe două calculatoare reale și cu pagina conectată la alt calculator.
+
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
 - Servicii cu momente: cântare, predică, anunțuri, rugăciune etc. Totul e editabil: titlu, tip, minute, ordine
   și mărime (zoom). Fiecare moment are sticlă colorată după tip.
@@ -255,6 +264,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     de scenă: 🎯 poziție pan/tilt pentru moving head (cu poziții păstrate: Pupitru, Cor…) și valorile cu nume pentru
     roata de culori, gobo, shutter, prismă (când toate aparatele rândului au același profil). Teste: `test/lights-profiles.test.js`.
     Neverificat cu fișiere .qxf / .json reale ale aparatelor bisericii.
+  - **🤖 Asistentul pe lumini (F8, 2026-12-02)**: unelte `lights_list`, `lights_save_scene` (face / schimbă după nume, nu
+    pornește), `lights_duplicate_scene`, `lights_delete_scene` (cu confirmare), `lights_link` (moment + secțiuni),
+    `lights_preview`, `lights_validate`, `lights_save_position` (`src/lights/ai-tools.js`; grupul „lights” în `quick.js`).
+    Numele necunoscute (aparat, grup, culoare, poziție, efect) sunt refuzate cu lista celor existente. `run_command` și
+    comenzile scurte „lumini pe X” găsesc și scenele DMX. Teste: `test/lights-ai.test.js`. Încercat cu Ollama qwen3:8b.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică

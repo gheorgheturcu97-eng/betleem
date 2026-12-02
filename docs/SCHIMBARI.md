@@ -1,6 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🤖 Asistentul face scene de lumini (F8)
+- **Înainte:** asistentul putea doar porni o scenă de lumini MIDI după nume.
+  **Acum:** îi poți cere „fă o scenă Refren colind: Față pe albastru la 80% cu chase de 3 secunde, moving head-ul pe roșu”,
+  „pune scena Plin la fiecare Chorus din cântarea 3”, „copiază scena Predică”, „verifică luminile”. Asistentul lucrează
+  doar cu aparatele, grupurile, culorile și pozițiile din instalație: dacă ceri un aparat care nu există, îți spune ce
+  aparate ai, nu inventează. Scenele făcute de el nu pornesc singure: le pornești tu (sau „pune luminile pe …”).
+  Ștergerea unei scene cere confirmare. „Lumini pe X” găsește acum și scenele DMX.
+
+## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z1: alegerea și starea
+- **Înainte:** în 🖥 vedeai doar ce alte calculatoare cu Reverb sunt în rețea, ca să te conectezi la ele.
+  **Acum:** tot în 🖥 bifezi ce face acest calculator: **Planificare, Proiecție, MD&TRACK, Lumini** (una sau mai multe) și
+  ce **poate duce ca rezervă**. Alegerea se ține minte pe acel calculator. Dedesubt, un tabel cu toate calculatoarele:
+  ● are zona, ◐ poate duce, online/offline, RAM și nuclee, plus un ⚠ când o zonă nu e pe niciun calculator online.
+  Până nu bifezi nimic, fiecare calculator are toate zonele, deci nimic nu se schimbă duminica. Zonele încă nu opresc și
+  nu pornesc nimic: asta vine în Z2 (doar ce trebuie pornește) și Z3 (comenzile merg la calculatorul potrivit).
+
 ## 2026-12-02 · 🎚 MD&TRACK: motorul nou devine implicit (etapa 2)
 - **Înainte:** track-urile mergeau implicit pe motorul vechi (câte un player pe track, ținute în pas prin viteză; la tempo
   schimbat se puteau depărta zeci de ms). „Motor nou (probă)” trebuia bifat în ⚙ Rutare.

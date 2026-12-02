@@ -4,6 +4,7 @@
 
 import { toolsFor, isComplex, pickName } from './quick.js';
 import { parseRef, formatRef } from '../public/bibleref.js';
+import { LIGHT_TOOLS, LIGHT_DANGER, runLightTool } from './lights/ai-tools.js';   // 💡 Lumini DMX
 
 const SYSTEM = `Ești asistentul aplicației Betleem, folosită de o biserică pentru proiecția versurilor și programul serviciului.
 Vorbești în română, scurt și prietenos. Faci lucrurile cerute folosind uneltele, apoi spui în una-două propoziții ce ai făcut.
@@ -21,7 +22,8 @@ Reguli:
 - Un concert sau un eveniment scris ca notițe (acte, cântări cu bpm, monologuri) → make_program, o singură dată, cu tot textul.
 - Ecranele în timpul serviciului: screen (negru, logo, fără text, curăță), navigate (următorul slide / cântare, refrenul), show_bible (un pasaj, ex. „Ioan 3:16-18”), show_message, countdown, play_media (muzica din sală, video), run_command (⚡ comenzi și scene de lumini, numele din get_state), timer, toggle_prop.
 - „Pune-l pe Andrei la sunet duminică” → schedule_person.
-- Dacă cererea e neclară sau ar șterge mult, întreabă înainte. clear_program și remove_from_program cer singure confirmarea omului.`;
+- Dacă cererea e neclară sau ar șterge mult, întreabă înainte. clear_program și remove_from_program cer singure confirmarea omului.
+- Lumini DMX: apelează întâi lights_list; folosește DOAR grupurile, aparatele, culorile și pozițiile de acolo (nu inventa aparate, canale sau adrese). Dacă omul cere un aparat sau un grup care nu e acolo, spune-i simplu că nu există în instalație și ce aparate și grupuri sunt; nu-l înlocui cu alt aparat fără să-l întrebi. lights_save_scene doar face scena, n-o pornește; pornești o scenă doar dacă omul cere, cu run_command (kind "light"). Scenele pe momente și pe refren / strofă → lights_link.`;
 
 export const TOOLS = [
   { name: 'get_state', description: 'Programul serviciului, ce e pe ecran acum și setările de aspect ale ecranelor.', params: {} },
@@ -100,11 +102,13 @@ export const TOOLS = [
     params: { person: { type: 'string' }, place: { type: 'string', description: 'postul sau departamentul, ex. Sunet, Proiecție, Voce' }, date: { type: 'string' }, remove: { type: 'boolean' } }, required: ['person', 'place'] },
   { name: 'find_program_songs', description: 'Cântările din program scrise doar ca titlu („altceva”, fără versuri): le leagă de cântările din bibliotecă (și titluri aproape la fel). Cu web: true le caută pe cele lipsă pe internet (Resurse Creștine), le pune în bibliotecă și le leagă. Folosește-l când cineva cere „caută piesele din program în bibliotecă / pe net”.', params: { web: { type: 'boolean' } } },
   { name: 'pco_sync', description: 'Aduce din Planning Center programele (plans) sau cântările (songs), dacă e conectat.', params: { what: { type: 'string', enum: ['plans', 'songs'] } } },
+  ...LIGHT_TOOLS,
 ];
 
 /** Big changes: Reverb asks the person first (also when the AI wants them). The answer „da” runs the same call with confirmed. */
 export const DANGER = {
   clear_program: (hub) => `Sigur golesc tot programul (${(hub.state().program || []).length} momente)?`,
+  ...Object.fromEntries(Object.entries(LIGHT_DANGER).map(([k, f]) => [k, (hub, a) => hub.lights ? f(hub.lights, a) : null])),
   remove_from_program: (hub, a) => { const it = (hub.state().program || [])[Math.round(+a.position) - 1]; return it ? `Sigur scot din program „${it.title || it.kind}” (poziția ${a.position})?` : null; },
 };
 const READ_ONLY = ['get_state', 'search_songs', 'list_backgrounds', 'song_usage', 'get_song_structure', 'leaders_tasks'];
@@ -351,7 +355,9 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
       if (typeof a.muted === 'boolean') t.muted = a.muted;
       return done(hub.run({ type: 'setStems', item: pos(a.position), stems }), `${t.name}: ${Math.round(t.vol * 100)}%${t.muted ? ', mut' : ''}`);
     }
-    default: return { error: 'unealtă necunoscută' };
+    default:
+      if (name.startsWith('lights_')) return runLightTool(hub.lights, name, a, { run: m => hub.run(m), program: () => hub.state().program || [] });
+      return { error: 'unealtă necunoscută' };
   }
 }
 
