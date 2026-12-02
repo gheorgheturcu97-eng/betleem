@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { createZones, cleanZones, lanOrigin, ZONES } from '../src/zones.js';
+import { createZones, cleanZones, lanOrigin, ZONES, pickTargets, cleanIam, mergeConnected } from '../src/zones.js';
+import WebSocket from 'ws';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-zone-'));
 const fakeOs = { cpus: () => new Array(8).fill({}), totalmem: () => 16 * 2 ** 30, loadavg: () => [2, 0, 0] };
@@ -69,5 +70,48 @@ test('🖥 zone: /api/zones pe hub (citire de oriunde, scriere doar pe acest cal
     d = await fetch(base).then(r => r.json());
     assert.deepEqual(d.who.proiectie.has, []); assert.deepEqual(d.who.plan.can.length, 1);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'zone.json'), 'utf8')), { zones: ['md', 'lumini'], can: ['plan'] });
+  } finally { hub.kill(); }
+});
+
+test('🖥 Z3: cine face comanda: zona, apoi „poate duce”, apoi aici cu avertisment; paginile vechi ca înainte', () => {
+  const pc = (name, zones, can = []) => cleanIam({ computer: name.toLowerCase(), name, zones, can });
+  const mb = { ref: 'mb', pc: pc('MacBook', ['md', 'plan']), local: false, ok: true }, mm = { ref: 'mm', pc: pc('Mac mini', ['proiectie', 'lumini'], ['md']), local: true, ok: true };
+  const tel = { ref: 'tel', pc: null, local: false, ok: true }, viz = { ref: 'viz', pc: pc('Vizitator', ['md']), local: false, ok: false };
+  let r = pickTargets([mb, mm, tel, viz], 'md');
+  assert.deepEqual([r.targets, r.how, r.warn], [['mb'], 'zone', ''], 'doar MacBook-ul cu MD&TRACK; nu cine nu are drept de control');
+  r = pickTargets([mm, tel], 'md');
+  assert.deepEqual([r.targets, r.how], [['mm'], 'can']); assert.match(r.warn, /o preia Mac mini/);
+  r = pickTargets([{ ...mm, pc: pc('Mac mini', ['proiectie']) }, { ...tel, local: false }], 'md');
+  assert.deepEqual([r.targets, r.how], [['mm'], 'local']); assert.match(r.warn, /Niciun calculator cu MD&TRACK.*aici \(Mac mini\)/);
+  r = pickTargets([{ ...tel }, { ref: 'vechi', pc: null, local: true, ok: true }], 'md');
+  assert.deepEqual([r.targets, r.how, r.warn], [['tel', 'vechi'], 'all', ''], 'doar pagini vechi: ca înainte, la toate');
+  assert.equal(cleanIam({}), null); assert.deepEqual(cleanIam({ computer: 'a b<c>', name: 'X', zones: ['md', 'zz'] }), { id: 'abc', name: 'X', zones: ['md'], can: [] });
+  const merged = mergeConnected([{ id: 'h', name: 'Mac mini', here: true, online: true, zones: ['proiectie'], can: [] }], [cleanIam({ computer: 'h', name: 'Mac mini', zones: ['md'] }), { id: 'x', name: 'Laptop', zones: ['plan'], can: [] }]);
+  assert.equal(merged.length, 2); assert.deepEqual(merged[0].zones, ['proiectie'], 'zonele de aici vin de la hub, nu de la pagină'); assert.equal(merged[0].joined, true);
+  assert.deepEqual(merged[1], { id: 'x', name: 'Laptop', church: '', url: '', online: true, joined: true, zones: ['plan'], can: [], zonesKnown: true, cap: null });
+});
+
+test('🖥 Z3: pe hub, comanda MD&TRACK de pe telefon ajunge doar la calculatorul cu zona; fără el, aici cu avertisment', async () => {
+  const dir = tmp(), PORT = 4583;
+  const hub = spawn(process.execPath, ['src/server.js'], { env: { ...process.env, DATA_DIR: dir, PORT: String(PORT), PIN: '1', LEADER_PIN: '2', TRUST_LOCALHOST: '1', DISCOVERY: '0', REVERB_SYNC: '0', SEND_SERVER: '0' }, stdio: 'ignore' });
+  const open = () => new Promise((ok, bad) => { const ws = new WebSocket(`ws://localhost:${PORT}/ws`); ws.got = []; ws.on('message', d => { const m = JSON.parse(d); if (!m.state) ws.got.push(m); }); ws.on('open', () => ok(ws)); ws.on('error', bad); });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    let up = false; for (let k = 0; k < 40 && !up; k++) { await wait(150); up = await fetch(`http://localhost:${PORT}/api/zones`).then(r => r.ok, () => false); }
+    assert.ok(up, 'hub-ul a pornit');
+    const md = await open(), plan = await open(), tel = await open();
+    md.send(JSON.stringify({ type: 'iam', computer: 'mb', name: 'MacBook', zones: ['md'] }));
+    plan.send(JSON.stringify({ type: 'iam', computer: 'mm', name: 'Mac mini', zones: ['proiectie'] }));
+    await wait(200);
+    tel.send(JSON.stringify({ type: 'md', cmd: 'play' })); await wait(300);
+    assert.deepEqual(md.got.filter(m => m.type === 'md'), [{ type: 'md', cmd: 'play', now: false, to: 'zone' }]);
+    assert.equal(plan.got.filter(m => m.type === 'md').length, 0, 'calculatorul fără zonă nu primește nimic');
+    const d = await fetch(`http://localhost:${PORT}/api/zones`).then(r => r.json());
+    assert.ok(d.computers.some(c => c.name === 'MacBook' && c.joined && c.online), 'în 🖥 apare și calculatorul conectat, fără UDP');
+    md.close(); await wait(200);
+    tel.send(JSON.stringify({ type: 'md', cmd: 'stop' })); await wait(300);
+    assert.deepEqual(plan.got.filter(m => m.type === 'md'), [{ type: 'md', cmd: 'stop', now: false, wake: true }], 'nimeni nu are MD&TRACK: se face aici');
+    assert.ok(plan.got.some(m => m.type === 'toast' && /Niciun calculator cu MD&TRACK/.test(m.text)), 'cu avertisment');
+    for (const w of [plan, tel]) w.close();
   } finally { hub.kill(); }
 });

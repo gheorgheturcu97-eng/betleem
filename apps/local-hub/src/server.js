@@ -23,7 +23,7 @@ import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } f
 import { createProApi } from './ppapi.js';
 import { readConfig, configFolders, messageText } from './ppconfig.js';
 import { parseAls } from './ableton.js';
-import { createZones, lanOrigin } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
+import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
@@ -590,6 +590,7 @@ const need = (ws, role) => ROLE_RANK[sessions.get(ws)?.role ?? 'viewer'] >= ROLE
 
 wss.on('connection', (ws, req) => {
   sessions.set(ws, { role: !PIN || (TRUST_LOCALHOST && localReq(req)) || openLan(req) ? 'leader' : 'viewer', addr: String(req.socket.remoteAddress) });
+  ws._req = { socket: { remoteAddress: req.socket.remoteAddress }, viaDoor: req.viaDoor };   // 🖥 Z3: „local” = a page on this computer
   ws.send(JSON.stringify({ type: 'hello', role: sessions.get(ws).role, state: snapshot() }));
   ws.on('close', () => { const was = sessions.get(ws); sessions.delete(ws); lights.forget(ws); if (was?.role === 'preacher' || was?.screen) broadcast(); });
   ws.on('message', raw => {
@@ -638,6 +639,9 @@ function handleMessage(ws, m) {
       if (!need(ws, 'operator')) return;
       for (const [c, s] of sessions) if (s.screen === m.kind && c.readyState === 1) c.send(JSON.stringify({ type: 'closeScreen', kind: m.kind }));
       return;
+    }
+    if (m.type === 'iam') {                         // 🖥 Z3: this page runs on computer X, which has zones Y (only kept; nothing else changes)
+      const s = sessions.get(ws); if (s) { s.pc = cleanIam(m); s.local = localReq(ws._req || {}); } return;
     }
     if (typeof m.type === 'string' && m.type.startsWith('dmx')) {     // 💡 Lumini DMX: checked and kept in src/lights/
       const r = lights.handle(m, sessions.get(ws)?.role || 'viewer', ws); if (r) reply(r); if (r?.changed) broadcast(); return;
@@ -693,6 +697,7 @@ function handleMessage(ws, m) {
       const out = m.type === 'md'
         ? JSON.stringify({ type: 'md', cmd: String(m.cmd || '').slice(0, 20), k: Number.isInteger(m.k) ? m.k : undefined, now: !!m.now })
         : JSON.stringify({ type: 'mdState', md: m.md && typeof m.md === 'object' && JSON.stringify(m.md).length < 8000 ? m.md : null });
+      if (m.type === 'md') { zoneSend('md', JSON.parse(out), ws); return; }   // 🖥 Z3: only to the computer with MD&TRACK (or here, with a warning)
       for (const c of wss.clients) if (c !== ws && c.readyState === 1 && ROLE_RANK[sessions.get(c)?.role] >= 1) c.send(out);
       if (m.type === 'mdState') lastMd = out;
       return;
@@ -1643,8 +1648,7 @@ const aiHub = {
   plan: () => { db.plan.meetings ||= []; db.plan.tasks ||= []; return db.plan; },
   /** 🎛 ✦ Secțiuni automat: the computer with the tracks listens to the guide (Whisper runs there, in the page) */
   autoSections(cmd = 'aiCues') {
-    const msg = JSON.stringify({ type: 'md', cmd }); let n = 0;
-    for (const c of wss.clients) if (c.readyState === 1 && ROLE_RANK[sessions.get(c)?.role] >= 1) { c.send(msg); n++; }
+    const n = zoneSend('md', { type: 'md', cmd }).length;   // 🖥 Z3: the computer with the MD&TRACK zone
     return n ? { ok: true, note: cmd === 'aiCues' ? 'Calculatorul cu track-urile ascultă acum ghidul (durează cam un minut). Pe ecranul lui apare lista secțiunilor găsite, cu cât de sigur e fiecare; omul le confirmă cu „Pune-le”.' : 'Calculatorul cu track-urile ascultă acum înregistrarea (durează cam un minut). Click-ul și ghidul apar ca track-uri noi.' }
       : { error: 'Deschide MD&TRACK cu o cântare care are track-uri, apoi cere din nou.' };
   },
@@ -2901,8 +2905,9 @@ async function handle(req, res) {
     if (p === '/api/zones') {                               // 🖥 zonele: citite de oriunde (ca /api/hello), schimbate doar pe acest calculator
       const o = req.headers.origin, cors = { 'access-control-allow-origin': o && lanOrigin(o) ? o : '*', 'access-control-allow-private-network': 'true', vary: 'origin' };
       if (req.method === 'OPTIONS') { res.writeHead(204, { ...cors, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type' }); return res.end(); }
-      const all = zones.list(peers, { name: os.hostname().replace(/\.local$/, ''), church: activeChurch()?.name || '', url: `http://${lanIPs()[0]?.address || 'localhost'}:${PORT}`, version: VERSION });
-      if (req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json', ...cors }); return res.end(JSON.stringify({ this: zones.state(), computers: all, who: zones.who(all) })); }
+      const me = { id: instanceId, name: os.hostname().replace(/\.local$/, '') };
+      const all = mergeConnected(zones.list(peers, { ...me, church: activeChurch()?.name || '', url: `http://${lanIPs()[0]?.address || 'localhost'}:${PORT}`, version: VERSION }), connectedPcs());
+      if (req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json', ...cors }); return res.end(JSON.stringify({ this: { ...zones.state(), ...me }, computers: all, who: zones.who(all) })); }
       if (req.method === 'POST') {
         if (!(TRUST_LOCALHOST && localReq(req)) || (o && !lanOrigin(o))) { res.writeHead(403, { 'content-type': 'application/json', ...cors }); return res.end(JSON.stringify({ error: 'Zonele se aleg pe calculatorul respectiv' })); }
         const r = zones.set(JSON.parse(await body(req, 2000) || '{}'));
@@ -3589,6 +3594,25 @@ async function restartForUpdate() {
 if (UPDATES) setInterval(() => { if (updater.state.ready && quietForUpdate()) restartForUpdate(); }, 60000).unref();
 if (UPDATES) { setTimeout(() => updater.fromGithub(), 30000).unref(); setInterval(() => updater.fromGithub(), 30 * 60 * 1000).unref(); }
 
+// 🖥 Z3: a command that needs a zone goes to the pages of the computer(s) with that zone; else „poate duce”; else the pages
+// on this computer (or everyone), with a warning to the operators at most once a minute. Returns the pages it went to.
+const zoneWarned = {};
+function zonePages(except) {
+  return [...wss.clients].filter(c => c !== except && c.readyState === 1).map(c => { const s = sessions.get(c) || {};
+    return { ref: c, pc: s.pc || null, local: !!s.local, ok: ROLE_RANK[s.role] >= 1 }; });
+}
+function zoneSend(zone, msg, except = null) {
+  const r = pickTargets(zonePages(except), zone);
+  const out = JSON.stringify({ ...msg, ...(r.how === 'zone' ? { to: 'zone' } : r.how === 'all' ? {} : { wake: true }) });
+  for (const c of r.targets) c.send(out);
+  if (r.warn && Date.now() - (zoneWarned[zone] || 0) > 60000) {
+    zoneWarned[zone] = Date.now(); logError('zone', r.warn);
+    const t = JSON.stringify({ type: 'toast', text: r.warn });
+    for (const c of wss.clients) if (c.readyState === 1 && ROLE_RANK[sessions.get(c)?.role] >= 1) c.send(t);
+  }
+  return r.targets;
+}
+const connectedPcs = () => [...wss.clients].map(c => sessions.get(c)?.pc).filter(Boolean);
 function peerList() {
   const now = Date.now();
   return [...peers.values()].filter(p => now - p.seen < 12000).sort((a, b) => a.name.localeCompare(b.name))

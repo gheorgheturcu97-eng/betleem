@@ -1,6 +1,31 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z3: comenzile merg la calculatorul potrivit
+- **Înainte:** ▶ / ⏸ / secțiunea de pe telefon (MD&TRACK) și „✦ Secțiuni automat” din Asistent plecau la toate
+  calculatoarele; răspundea cel care avea track-urile încărcate. Din Z2, dacă niciun calculator cu MD&TRACK nu era deschis,
+  comanda nu o mai făcea nimeni.
+  **Acum:** fiecare calculator îi spune programului ce zone are. Comanda merge **doar la calculatorul cu MD&TRACK** (și o face
+  chiar dacă operatorul lui e pe Live). Dacă el nu e conectat: o preia cel bifat „poate duce”; dacă nici el, **o face
+  calculatorul principal**, care pornește singur track-urile, și toți operatorii văd „⚠ Niciun calculator cu MD&TRACK nu e
+  conectat: comanda se face aici. Alege zona în 🖥.” Duminica nu se oprește.
+- **Înainte:** în 🖥 apăreau doar calculatoarele găsite prin rețea (unele Wi-Fi-uri le ascund). **Acum:** apar și cele
+  conectate la program, cu „lucrează pe acest program”.
+- Muzica dinainte de serviciu și Lumini MIDI rămân pe bifele lor („… de pe acest calculator”): sunt legate de un cablu.
+
+## 2026-12-02 · 🎧 Repetițiile mele, etapa 2: track-urile pleacă în Reverb online (comprimate, private)
+- **Înainte:** track-urile stăteau doar pe calculatorul bisericii (WAV, ~90 MB fiecare); Reverb online nu avea audio.
+  **Acum:** în MD&TRACK, meniul de unelte → **☁ Pentru repetiții (Reverb online)**: fiecare track al cântării are tipul
+  lui (GUIDE / INSTRUMENTAL / FULL MIX / TRACK, ghicit din nume, se poate schimba; Click și Cue nu se trimit), se trimite
+  comprimat (AAC, cu afconvert din macOS: 97 MB → 2,9 MB în 3,5 s), se înlocuiește sau se șterge; același fișier de două
+  ori = o singură copie; se vede spațiul folosit (limita noastră 850 MB din 1 GB gratuit). Cere bifa „Avem dreptul să
+  dăm aceste track-uri echipei”. Merge doar pe Mac și doar cu calculatorul legat de Reverb online.
+- Reverb online: migrarea `20261202150000_reverb_rehearsal_audio` (aplicată; backup în schema `backup_20261202`):
+  `songs.meter`, tabelul `song_audio`, bucket-ul **privat** `repetitii`, regula `private.can_hear` (liderii, plus cei puși
+  și neretrași pe un program de acum 2 zile până peste 45 de zile care are piesa). `reverb-hub` v5: audioList/Put/Done/Del.
+  Verificat în bază: liderul are acces, un membru nepus pe program nu. **Neverificat:** o urcare reală de pe calculatorul
+  bisericii (nu era legat) și ascultarea pe telefon (etapa 3).
+
 ## 2026-12-02 · ✦ MD&TRACK: structura cântării din muzică, fără ghid (etapa 7)
 - **Înainte:** dacă pachetul de track-uri nu avea ghid vorbit, „✦ Secțiuni automat” spunea „Nu găsesc un track cu ghid
   vorbit” și secțiunile se puneau de mână.

@@ -1747,7 +1747,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // an old hub / no answer = all zones, as before. zoneHas() says whether this computer does that part.
   const ZONE = { list: null, chosen: false, ready: null };
   ZONE.ready = import('/zones.js').then(Z => Z.myZones({ remote: REMOTE, localBase: new URL(LOCAL_HOME).origin }))
-    .catch(() => null).then(s => { ZONE.list = s?.zones || ['plan', 'proiectie', 'md', 'lumini']; ZONE.chosen = !!s?.chosen; return ZONE; });
+    .catch(() => null).then(s => { ZONE.list = s?.zones || ['plan', 'proiectie', 'md', 'lumini']; ZONE.chosen = !!s?.chosen; ZONE.me = s; return ZONE; });
+  // 🖥 Z3: the hub learns which computer this page is on and its zones, so a command that needs a zone comes here only if
+  // this computer has it (sent again after every reconnect and when the zones change in 🖥)
+  const sayIam = () => ZONE.ready.then(() => { const s = ZONE.me; if (s?.id || s?.name) send({ type: 'iam', computer: s.id || '', name: s.name || '', zones: ZONE.list, can: s.can || [] }); }).catch(() => {});
   const zoneHas = id => !ZONE.list || ZONE.list.includes(id);
   (() => {                                            // PIN handed over when joining: #pin=1234
     const m = location.hash.match(/pin=(\d+)/);
@@ -1763,6 +1766,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   const hub = connect(s => { S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item; render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {} }, e => {
     if (e.type === 'online' || e.type === 'offline') $('dot').classList.toggle('on', e.type === 'online');
+    if (e.type === 'online') sayIam();
     if (e.role) {
       $('role').textContent = { viewer: 'doar vizualizare', operator: 'operator', leader: 'lider' }[e.role];
       $('loginBox').style.display = e.role === 'leader' ? 'none' : 'flex';
@@ -2159,7 +2163,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     location.href = url + '/control.html#pin=' + encodeURIComponent(v[0].trim());
   }
   let pcTimer = null;
-  const openPcs = () => { $('pcModal').classList.add('show'); menu.classList.remove('show'); zonesUi().then(Z => Z.renderMine($('pcZonesMine'), () => Z.renderTable($('pcZones')))).catch(() => {}); renderPcs(); clearInterval(pcTimer); pcTimer = setInterval(renderPcs, 3000); };
+  const openPcs = () => { $('pcModal').classList.add('show'); menu.classList.remove('show'); zonesUi().then(Z => Z.renderMine($('pcZonesMine'), async () => { Z.renderTable($('pcZones'));
+    const s = await (await import('/zones.js')).myZones({ remote: REMOTE, localBase: new URL(LOCAL_HOME).origin }); ZONE.list = s.zones; ZONE.chosen = !!s.chosen; ZONE.me = s; sayIam(); })).catch(() => {}); renderPcs(); clearInterval(pcTimer); pcTimer = setInterval(renderPcs, 3000); };
   $('bPcs').onclick = openPcs; $('remotePill').onclick = openPcs;
   $('pcClose').onclick = () => { $('pcModal').classList.remove('show'); clearInterval(pcTimer); };
   $('pcGo').onclick = () => $('pcAddr').value.trim() && joinPc($('pcAddr').value);
@@ -4599,8 +4604,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 📱 the phone's MD&TRACK: it sends play / stop / a section, this computer (the one with the tracks) does it
   // and tells the phone the song, its sections and where the music is. Only the computer with tracks loaded answers.
   const mdHere = () => mt.ch.length > 0 && (mt.playing || !$('musicView').hidden);
-  function mdRemote(e) {
-    if (!mdHere()) return;
+  async function mdRemote(e) {
+    if (!mdHere() && e.wake && !e.woke) {              // 🖥 Z3: no computer with MD&TRACK is connected: this one does it (the hub warned)
+      mdWoken = true; syncMusic();
+      for (let k = 0; k < 160 && !mt.ch.length; k++) await new Promise(r => setTimeout(r, 250));
+      if (!mt.ch.length) return toast('🎚 Am primit o comandă MD&TRACK, dar cântarea de acum nu are track-uri.');
+      return mdRemote({ ...e, woke: true });
+    }
+    if (!mdHere() && !(mt.ch.length && (e.woke || e.to === 'zone'))) return;   // sent to this computer's zone: it answers even from Live
     const { b, k } = curSection();
     if (e.cmd === 'play') { if (!mt.playing) $('tlPlay').click(); }
     else if (e.cmd === 'pause') { if (mt.playing || pad.playing) $('tlPlay').click(); }

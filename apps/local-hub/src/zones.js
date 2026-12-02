@@ -65,8 +65,8 @@ export function createZones({ dataDir, os = nodeOs, now = Date.now, log = () => 
     list(peers, self) {
       const t = now(), s = this.state();
       const me = { ...self, here: true, online: true, zones: s.zones, can: s.can, chosen: s.chosen, cap: s.cap };
-      const others = [...peers.values()].filter(p => t - p.seen < KEEP_MS)
-        .map(p => ({ name: p.name, church: p.church, url: `http://${p.address}:${p.port}`, online: t - p.seen < ONLINE_MS,
+      const others = [...peers.entries()].filter(([, p]) => t - p.seen < KEEP_MS)
+        .map(([id, p]) => ({ id, name: p.name, church: p.church, url: `http://${p.address}:${p.port}`, online: t - p.seen < ONLINE_MS,
           zones: p.zones || IDS.slice(), can: p.can || [], zonesKnown: !!p.zonesKnown, cap: p.cap || null, version: p.version || '' }))
         .sort((a, b) => b.online - a.online || a.name.localeCompare(b.name));
       return [me, ...others];
@@ -79,4 +79,40 @@ export function createZones({ dataDir, os = nodeOs, now = Date.now, log = () => 
       }]));
     },
   };
+}
+
+// ---- Z3: who does a command that needs a zone (the pages tell the hub which computer they are on and its zones)
+/** the „iam” a page sends: which computer it runs on and that computer's zones (cleaned) */
+export function cleanIam(m) {
+  const id = String(m?.computer || '').replace(/[^a-z0-9-]/gi, '').slice(0, 64), name = String(m?.name || '').slice(0, 60);
+  if (!id && !name) return null;
+  return { id, name, zones: Array.isArray(m.zones) ? cleanZones(m.zones) : IDS.slice(), can: cleanZones(m.can) };
+}
+
+/** pages: [{ ref, pc: {id,name,zones,can} | null, local: bool, ok: bool (may control) }]
+ *  → { targets: [ref…], how: 'zone' | 'can' | 'local' | 'all', who: name of the computer(s), warn: text or '' }.
+ *  Never empty when some page may control: Sunday never stops because a computer is missing. */
+export function pickTargets(pages, zone) {
+  const ok = pages.filter(p => p.ok), label = ZONES.find(z => z.id === zone)?.label || zone;
+  const names = list => [...new Set(list.map(p => p.pc?.name).filter(Boolean))].join(', ');
+  const has = ok.filter(p => p.pc?.zones.includes(zone));
+  if (has.length) return { targets: has.map(p => p.ref), how: 'zone', who: names(has), warn: '' };
+  if (!ok.some(p => p.pc)) return { targets: ok.map(p => p.ref), how: 'all', who: '', warn: '' };   // old pages only: as before
+  const can = ok.filter(p => p.pc?.can.includes(zone));
+  if (can.length) return { targets: can.map(p => p.ref), how: 'can', who: names(can), warn: `⚠ Niciun calculator cu ${label} nu e conectat: o preia ${names(can)} (poate duce).` };
+  const local = ok.filter(p => p.local);
+  const t = local.length ? local : ok;
+  return { targets: t.map(p => p.ref), how: local.length ? 'local' : 'all', who: names(t),
+    warn: `⚠ Niciun calculator cu ${label} nu e conectat: comanda se face aici${names(t) ? ' (' + names(t) + ')' : ''}. Alege zona în 🖥.` };
+}
+
+/** connected pages shown in 🖥 even when the network hides the UDP beat: merged into list() by computer id / name */
+export function mergeConnected(list, pcs) {
+  const out = list.slice();
+  for (const pc of pcs) {
+    const hit = out.find(c => (pc.id && c.id === pc.id) || (!c.id && c.name === pc.name));
+    if (hit) { hit.online = true; hit.joined = true; if (!hit.here) { hit.zones = pc.zones; hit.can = pc.can; hit.zonesKnown = true; } }
+    else out.push({ id: pc.id, name: pc.name, church: '', url: '', online: true, joined: true, zones: pc.zones, can: pc.can, zonesKnown: true, cap: null });
+  }
+  return out;
 }

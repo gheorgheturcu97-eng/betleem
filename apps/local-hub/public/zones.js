@@ -50,7 +50,7 @@ export function initZones({ esc, toast, remote, localBase }) {
     let d; try { d = await get(''); } catch { return; }
     const cell = (c, z) => c.zones.includes(z.id) ? '<td class="zn-has" title="are zona">●</td>' : c.can.includes(z.id) ? '<td class="zn-can" title="poate duce">◐</td>' : '<td class="zn-no">·</td>';
     const rows = d.computers.map(c => `<tr class="${c.online ? '' : 'zn-off'}"><td><span class="zn-dot ${c.online ? 'on' : ''}"></span><b>${esc(c.name)}</b>${c.here ? ' <small>(programul e aici)</small>' : ''}
-      <small>${c.online ? 'online' : 'offline'}${d.computers.filter(x => x.name === c.name).length > 1 ? ' · ' + esc(c.url.replace('http://', '')) : ''}${c.cap?.ram ? ` · ${c.cap.ram} GB · ${c.cap.cpus} nuclee` : ''}${c.zonesKnown === false ? ' · versiune veche: face tot' : ''}</small></td>${ZONES.map(z => cell(c, z)).join('')}</tr>`).join('');
+      <small>${c.online ? 'online' : 'offline'}${d.computers.filter(x => x.name === c.name).length > 1 ? ' · ' + esc(c.url.replace('http://', '')) : ''}${c.cap?.ram ? ` · ${c.cap.ram} GB · ${c.cap.cpus} nuclee` : ''}${c.zonesKnown === false ? ' · versiune veche: face tot' : ''}${c.joined && !c.here ? ' · lucrează pe acest program' : ''}</small></td>${ZONES.map(z => cell(c, z)).join('')}</tr>`).join('');
     const none = ZONES.filter(z => !d.who[z.id].has.length);
     el.innerHTML = `<table class="zn-tab"><thead><tr><th></th>${ZONES.map(z => `<th>${z.icon}<br>${esc(z.label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
       ${none.length ? `<p class="hint zn-warn">⚠ Niciun calculator online nu are: ${none.map(z => esc(z.label)).join(', ')}.${none.some(z => d.who[z.id].can.length) ? ' O preia cine „poate duce”.' : ''}</p>` : ''}`;

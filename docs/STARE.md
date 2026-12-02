@@ -19,6 +19,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   MD&TRACK de mână, cu avertisment); ecranele se deschid singure doar cu Proiecție. Zonele se citesc de la hub-ul
   calculatorului din fața ta (și când pagina vine de la alt calculator), în cel mult 1,5 s; fără răspuns = toate.
   Verificat pe hub de test, și cu pagina deschisă ca de pe alt calculator (adresă diferită). Neverificat pe două calculatoare reale.
+- Z3 (2026-12-02): paginile spun hub-ului pe ce calculator sunt și ce zone are (`iam`); comenzile MD&TRACK (telefonul,
+  Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
+  cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
+  `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
 - Servicii cu momente: cântare, predică, anunțuri, rugăciune etc. Totul e editabil: titlu, tip, minute, ordine
@@ -208,6 +212,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   descărcarea Whisper rămânea la 0%, iar track-ul trebuie să aibă „Cue” sau „Guide” în nume.
 - Comenzi vocale (sări la refren, oprește tobele) și microfonul MD de pe o intrare a plăcii, pentru talkback
   (neverificat).
+- 🎧 **☁ Pentru repetiții** (meniul de unelte MD&TRACK; `src/rehearsal.js`, `public/rehearsal.js`, `test/rehearsal.test.js`):
+  trimite track-urile cântării comprimate în Reverb online (bucket privat `repetitii`, tabelul `song_audio`, prin
+  `reverb-hub` audio*). Doar Mac (afconvert). Urcarea reală de pe calculatorul bisericii: **neverificată**.
 
 ## Adăugate pe 22 noiembrie (pașii 3–20)
 - **Secțiuni automat** (MD&TRACK, butonul „✦ auto” din rândul Secțiuni sau din ⋯):

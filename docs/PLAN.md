@@ -299,9 +299,15 @@ Concluzii:
   `syncMusic`); deschis de mână pe alt calculator, motorul pornește cu avertisment. Ecranele se deschid singure doar cu
   Proiecție (`screensUp`; F2/F3 merg oricum). Măsurat: vezi SCHIMBARI. Rămas pentru Z3/Z4: Lumini MIDI („Lumini de pe
   acest calculator”) și „Muzica se aude de pe acest calculator” sunt încă bife separate, pe calculator; le leg de zone acolo.
-- [ ] **Z3 Rutarea comenzilor.** Pagina spune hub-ului zonele ei; `cineFace(zonă)`; ⚡ `audio`, telefon → MD&TRACK, 🎬,
-  Asistentul, vocea; avertismentul la „nimeni nu are zona”; teste cu două hub-uri (unul doar Planificare, unul
-  Proiecție + MD&TRACK).
+- [x] **Z3 Rutarea comenzilor.** (2026-12-02) Fiecare pagină de control trimite hub-ului `iam` (calculatorul și zonele lui);
+  `pickTargets(pagini, zonă)` + `zoneSend()` în server.js: comanda MD&TRACK (telefon, Asistentul „✦ Secțiuni automat”) merge
+  doar la paginile calculatorului cu zona; altfel la cel care „poate duce”; altfel aici (paginile de pe acest calculator),
+  care pornesc singure motorul (`wake`), cu avertisment la operatori (cel mult o dată pe minut, scris și în erori.log).
+  Doar pagini vechi (fără `iam`) = ca înainte, la toate. În 🖥 apar și calculatoarele conectate la program (merge și fără UDP).
+  **Ce nu am rutat și de ce:** ⚡ `audio` (muzica dinainte de serviciu) rămâne pe bifa „Muzica se aude de pe acest
+  calculator”, Lumini MIDI pe „Lumini de pe acest calculator” (sunt legate de un cablu, nu de o zonă); ecranele, luminile
+  DMX, ⚡ și uneltele Asistentului lucrează pe programul din hub, deci se văd peste tot fără rutare; 🎬 indicațiile
+  sunt date în program (se văd la toți); vocea rulează pe calculatorul la care vorbești. AI-ul local (Ollama) → Z4.
 - [ ] **Z4 Capacitatea.** Verificarea și propunerea în 🖥; AI local pe calculatorul ales.
 - [ ] **Z5 Documentație.** STARE, ghid scurt pentru voluntari („ce zonă are fiecare calculator duminica”).
 
@@ -574,7 +580,7 @@ Teama: 1 GB în Supabase nu ajunge pentru audio. Ideea e să împărțim:
 
 #### Etapele (după aprobare; fiecare: `npm test` verde, captură pe un hub de test cu DATA_DIR pe o copie și alt PORT, Înainte/Acum în SCHIMBARI.md, publicare, commit + push)
 - [x] **Etapa 1. Auditul** (2026-12-02): acest plan.
-- [ ] **Etapa 2. Conectarea** (până pe 7 dec.): backup, migrarea, bucket-ul, `reverb-hub` audioPut/audioDel, tipul
+- [x] **Etapa 2. Conectarea** (2026-12-02; rămâne de probat o urcare reală după legarea calculatorului bisericii): backup, migrarea, bucket-ul, `reverb-hub` audioPut/audioDel, tipul
   track-ului și „☁ Pentru repetiții” în hub, cu comprimare și fără duplicate. Test: urc piesele cu track-uri, verific
   că un membru care nu e pe program primește refuz.
 - [ ] **Etapa 3. Player-ul** (până pe 11 dec.): ecranul piesei în Reverb online, toate controalele, Media Session,
