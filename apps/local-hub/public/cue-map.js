@@ -1,0 +1,46 @@
+// ✦ MD&TRACK etapa 6 (2026-12-02): from the cues heard in a guide track ("Verse two", "Chorus", "Refren") to a
+// proposal of sections on the song's bars, each with a confidence and the reason, for a person to confirm.
+// A guide announces a section during the bar before it: the section starts on the first bar line after the
+// announcement begins (a quarter of a beat of tolerance, so a voice that starts a hair early still counts for the
+// bar it belongs to). Without a tempo there is no grid: the start is a guess (1.5 s later) and the confidence lower.
+// Plain module, tested in Node (test/cue-map.test.js).
+
+// the real words; anything else that matched is a common mis-hearing ("chess", "worse", "breach") → less sure
+const EXACT = /^(pre ?chorus|pre ?refren|chorus|refren|verse|vers|strofa|strofă|bridge|punte|intro|outro|ending|final|tag|instrumental|interlude)$/;
+
+/**
+ * hits: [{ t, end?, kind, n, word? }] (voice.js cuesFromWords) · grid: { bar, beat, off } in seconds or null
+ * duration: song length · label(hit) → the song's section label it means, or '' (not in the lyrics)
+ * Returns [{ t, bar (1-based, or null), kind, n, label, conf (0–1), why: [...], use }]
+ */
+export function proposeSections(hits, { grid = null, duration = Infinity, label = () => '' } = {}) {
+  const out = [];
+  for (const h of hits) {
+    const why = []; let conf = 0.9, t, bar = null;
+    if (h.word && !EXACT.test(String(h.word).toLowerCase())) { conf -= 0.25; why.push(`am auzit „${h.word}”`); }
+    if (grid?.bar > 0) {
+      const beat = grid.beat || grid.bar / 4, k = Math.ceil((h.t - grid.off + beat * 0.25) / grid.bar - 1e-9);
+      t = grid.off + k * grid.bar; bar = k + 1;
+      const lead = (t - h.t) / grid.bar;            // how far before the section the voice started, in bars
+      if (lead > 1.2) { conf -= 0.15; why.push('anunțul vine devreme'); }
+    } else { t = h.t + 1.5; conf -= 0.25; why.push('fără tempo: locul e aproximativ'); }
+    const lab = label(h);
+    if (!lab) { conf = Math.min(conf, 0.2); why.push('nu e în versurile cântării'); }
+    if (t >= duration - 1) continue;                 // announced at the very end: nothing follows
+    const prev = out.at(-1);
+    if (prev && prev.kind === h.kind && prev.n === (h.n ?? null) && Math.abs(t - prev.t) < (grid?.bar || 2) * 2.01) continue;   // the same cue twice
+    out.push({ t: Math.round(t * 1000) / 1000, bar, kind: h.kind, n: h.n ?? null, label: lab, conf, why });
+  }
+  for (let k = 0; k < out.length; k++) {           // a section of less than two bars is suspicious
+    const next = out[k + 1]?.t ?? duration, len = next - out[k].t;
+    if (grid?.bar > 0 && len < grid.bar * 1.99) { out[k].conf -= 0.2; out[k].why.push('ține mai puțin de 2 măsuri'); }
+  }
+  for (const s of out) { s.conf = Math.max(0, Math.min(1, Math.round(s.conf * 100) / 100)); s.use = !!s.label && s.conf >= 0.5; }
+  return out;
+}
+
+/** Without words (only the pauses of the guide): the places are sure-ish, the names come from the song's order. */
+export function proposeFromPauses(times, names, { grid = null, duration = Infinity } = {}) {
+  return proposeSections(times.slice(0, names.length).map((t, i) => ({ t, kind: 'x', n: i, word: '' })), { grid, duration, label: h => names[h.n] || '' })
+    .map(s => ({ ...s, conf: Math.min(s.conf, 0.45), why: [...s.why, 'numele din ordinea cântării, nu din ghid'], use: !!s.label }));
+}

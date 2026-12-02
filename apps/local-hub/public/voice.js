@@ -264,7 +264,7 @@ export function cuesFromWords(chunks) {
       const after = t.slice(m.index + m[0].length).trim().split(' ')[0];
       const n = Number.isFinite(+after) && +after ? +after : EN_NUM[after] ?? num(after);
       if (out.length && out.at(-1).kind === kind && out.at(-1).n === (n || null) && c.start - out.at(-1).t < 4) break;   // the same cue said twice
-      out.push({ t: Math.max(0, c.start), kind, n: n || null }); break;
+      out.push({ t: Math.max(0, c.start), end: c.end ?? null, kind, n: n || null, word: m[0] }); break;   // word: what was heard (etapa 6: confidence)
     }
   }
   return out;

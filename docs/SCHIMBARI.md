@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · ✦ MD&TRACK: secțiunile din ghid, pe măsuri și cu confirmare (etapa 6)
+- **Înainte:** „✦ Secțiuni automat” asculta ghidul și punea singur secțiunile, la „o măsură după anunț” calculată din
+  BPM-ul programului (nu din grila track-urilor), fără să spună cât de sigur e. Ce greșea trebuia mutat de mână.
+  **Acum:** fiecare secțiune cade exact pe prima măsură de după anunț, pe grila track-urilor. Înainte să se salveze ceva,
+  apare o listă: secțiunea, măsura, ora și **cât de sigur** e (● verde / galben / roșu), cu motivul (de ex. „am auzit
+  «chess»”, „nu e în versurile cântării”). Bifezi ce e bine, poți asculta de la prima, apoi **✓ Pune-le** (cu Anulează).
+  Ce nu e în versuri vine nebifat. Când cere Asistentul, apare aceeași listă pe calculatorul cu track-urile.
+  Neverificat cu Whisper pe un ghid real.
 ## 2026-12-02 · 🚑 Actualizarea stricată „2026.12.2.12” (de la 11:57) retrasă
 - **Ce s-a întâmplat:** la 11:57 a plecat un pachet „2026.12.2.12” făcut dintr-o copie veche a codului (cu greșeala din
   2026.12.2.11 în control.html). Calculatoarele care l-au luat au rămas fără Live: programul și biblioteca nu mai apăreau

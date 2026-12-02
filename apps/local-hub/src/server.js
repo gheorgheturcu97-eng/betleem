@@ -1644,7 +1644,7 @@ const aiHub = {
   autoSections(cmd = 'aiCues') {
     const msg = JSON.stringify({ type: 'md', cmd }); let n = 0;
     for (const c of wss.clients) if (c.readyState === 1 && ROLE_RANK[sessions.get(c)?.role] >= 1) { c.send(msg); n++; }
-    return n ? { ok: true, note: 'Calculatorul cu track-urile ascultă acum ghidul (durează cam un minut). Secțiunile apar pe track-uri și rămân salvate la cântare.' }
+    return n ? { ok: true, note: cmd === 'aiCues' ? 'Calculatorul cu track-urile ascultă acum ghidul (durează cam un minut). Pe ecranul lui apare lista secțiunilor găsite, cu cât de sigur e fiecare; omul le confirmă cu „Pune-le”.' : 'Calculatorul cu track-urile ascultă acum înregistrarea (durează cam un minut). Click-ul și ghidul apar ca track-uri noi.' }
       : { error: 'Deschide MD&TRACK cu o cântare care are track-uri, apoi cere din nou.' };
   },
   /** ♪ chords on every section: one song (by title) or the whole library; runs in the background */
