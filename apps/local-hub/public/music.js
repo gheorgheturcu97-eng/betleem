@@ -2,6 +2,7 @@
 // The pad plays the root and the fifth of the key (no third), so it fits both major and minor songs.
 
 import { clickSamples, clickSoundName } from './click-sounds.js';
+import { routeOf, cleanPreset, fromLegacy, folded } from './audio-routes.js';
 
 const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 export function keyRoot(key) {
@@ -296,7 +297,9 @@ export class Multitrack {
     this.master = this.ctx.createGain(); this.master.gain.value = this.vol;
     this.masterMeter = this.ctx.createAnalyser(); this.masterMeter.fftSize = 512;
     this.master.connect(this.masterMeter);
-    this.routes = this.routes || {}; this.masterOut = this.masterOut || 'main';
+    this.preset = cleanPreset(this.preset || fromLegacy(this.routes || {}, this.masterOut || 'main'));
+    this.inearBus = this.ctx.createGain(); this.inearBus.gain.value = this.preset.inearVol ?? 1;   // 🎧 E12: the band's in-ear mix
+    this.inearMeter = this.ctx.createAnalyser(); this.inearMeter.fftSize = 512;
     this.rate = this.rate || 1; this.semis = this.semis || 0;
     this.pitchReady = this.ctx.audioWorklet ? this.ctx.audioWorklet.addModule('/pitch-worklet.js').then(() => true, () => false) : Promise.resolve(false);
     this.wire();
@@ -309,21 +312,30 @@ export class Multitrack {
   /** how many outputs the chosen device has (2 for normal speakers) */
   get outCount() { return this.ctx ? Math.max(2, this.ctx.destination.maxChannelCount || 2) : 2; }
   wire() {
-    const ctx = this.ctx, n = this.outCount, d = ctx.destination;
+    const ctx = this.ctx, n = this.outCount, d = ctx.destination, p = this.preset;
     try { d.channelCount = n; d.channelCountMode = 'explicit'; d.channelInterpretation = 'discrete'; } catch {}
     try { this.merger?.disconnect(); } catch {}
     this.merger = ctx.createChannelMerger(n); this.merger.connect(d);
     try { this.master.disconnect(); } catch {} this.master.connect(this.masterMeter);
-    this.link(this.master, this.masterOut);
+    this.link(this.master, p.sala);                                     // 🔊 Sală = the Master fader
+    try { this.inearBus.disconnect(); } catch {} this.inearBus.connect(this.inearMeter);
+    if (!folded(p)) this.link(this.inearBus, p.inear);                  // 🎧 In-ear (folded: nothing reaches it)
     for (const c of this.ch) this.routeTrack(c);
-    for (const [name, g] of Object.entries(this.buses || {})) { try { g.disconnect(); } catch {} this.link(g, this.routes['__' + name] || 'main'); }
+    for (const name of Object.keys(this.buses || {})) this.routeBus(name);
     if (this.mic) this.link(this.mic.gain, this.mic.out);
   }
-  /** a routable input for the click and the pad (they play inside this sound, on any output) */
+  /** a routable input for the click, the pad and the spoken guide (they play inside this sound, on any output) */
   bus(name) {
     this.init(); this.buses ||= {};
-    if (!this.buses[name]) { const g = this.ctx.createGain(); this.buses[name] = g; this.link(g, this.routes['__' + name] || 'main'); }
+    if (!this.buses[name]) { this.buses[name] = this.ctx.createGain(); this.routeBus(name); }
     return this.buses[name];
+  }
+  routeBus(name) { const g = this.buses[name]; try { g.disconnect(); } catch {} this.send(g, routeOf(this.preset, '__' + name)); }
+  /** a source to where its route says: an output alone, or the hall and / or the in-ears */
+  send(node, r) {
+    if (r.direct) return this.link(node, r.direct);
+    if (r.sala) node.connect(this.master);
+    if (r.inear) node.connect(this.inearBus);
   }
   /** connect a stereo node to an output: 'main' = 1-2, 'm5' = output 5 alone (mono), 's3' = outputs 3-4 */
   link(node, out) {
@@ -336,11 +348,15 @@ export class Multitrack {
   routeTrack(c) {
     try { c.pan.disconnect(); } catch {}
     c.pan.connect(c.meter);
-    const out = this.routes[String(c.name || c.file).toLowerCase()] || 'main';
-    c.out = out;
-    if (out === 'main') c.pan.connect(this.master); else this.link(c.pan, out);   // a track on its own output skips the master fader
+    c.route = routeOf(this.preset, String(c.name || c.file).toLowerCase());
+    c.out = c.route.direct || 'bus';
+    this.send(c.pan, c.route);
   }
-  setRoutes(routes, masterOut) { this.routes = { ...routes }; if (masterOut) this.masterOut = masterOut; if (this.ctx) this.wire(); }
+  /** 🎛 E12: the routing of this interface (audio-routes.js preset) */
+  setPreset(p) { this.preset = cleanPreset(p, this.outCount); if (this.ctx) { this.inearBus.gain.setTargetAtTime(this.preset.inearVol, this.ctx.currentTime, 0.02); this.wire(); } }
+  setInearVol(v) { this.preset.inearVol = Math.max(0, Math.min(1.5, v)); if (this.ctx) this.inearBus.gain.setTargetAtTime(this.preset.inearVol, this.ctx.currentTime, 0.02); }
+  /** before E12: one output per source; kept for old callers (sounds the same) */
+  setRoutes(routes, masterOut) { this.setPreset(fromLegacy(routes, masterOut)); }
   // ---- an input of the interface (the music director's mic): heard on an output (talkback in the in-ears)
   async micOn({ deviceId, channel = 1, out = 'm3', vol = 1 } = {}) {
     this.init(); await this.ctx.resume(); this.micOff();
@@ -444,7 +460,7 @@ export class Multitrack {
     const n2 = this.ctx.currentTime; g.cancelScheduledValues(n2); g.setValueAtTime(0.0001, n2); g.linearRampToValueAtTime(v, n2 + 0.09);
   }
   level(c) {                                        // 0..1 for the meters
-    const a = c ? c.meter : this.masterMeter; if (!a) return 0;
+    const a = c === 'inear' ? this.inearMeter : c ? c.meter : this.masterMeter; if (!a) return 0;
     const d = new Float32Array(a.fftSize); a.getFloatTimeDomainData(d);
     let p = 0; for (const v of d) p = Math.max(p, Math.abs(v)); return Math.min(1, p);
   }

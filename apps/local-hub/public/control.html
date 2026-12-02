@@ -806,6 +806,9 @@
   .rt-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .rt-row select{width:auto;min-width:200px;flex:1} .rt-l{width:190px;color:var(--mute);font-size:13px}
   .rt-n{font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.08)}
   .rt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px} .rt-grid label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:13px}
+  .rt-grid .rt-bus{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(77,124,255,.12);font-size:13px} .rt-grid .rt-bus .hint{flex:1}
+  .rt-grid .rt-bus input[type=range]{width:90px} .rt-grid .rt-wide{grid-column:1/-1;margin:4px 0 0} .rt-grid h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
+  .rt-grid label b small{display:block;font-weight:400}
   .rt-grid label i{width:10px;height:10px;border-radius:3px;background:var(--tc);flex:none} .rt-grid label b{flex:1;font-weight:600} .rt-grid select{width:auto;min-width:120px;font-size:12.5px}
   .rt-meter{width:120px;height:8px;border-radius:4px;background:#000;overflow:hidden} .rt-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#facc15 70%,#ef4444)}
   #mVoice.md{box-shadow:0 0 0 2px #ff6b9d}
@@ -1506,7 +1509,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="look-head"><b>🎛 Rutare audio</b><span class="hint">ce iese pe fiecare ieșire a plăcii de sunet</span><span class="grow"></span><button id="rtClose" class="icon" title="Închide">✕</button></div>
   <div class="rt-row"><span class="rt-l">Placa de sunet (ieșiri)</span><select id="rtDev"></select><span class="rt-n" id="rtN"></span><button id="rtScan" class="mini" title="Arată numele tuturor plăcilor conectate">↻ Caută</button></div>
   <div class="rt-grid" id="rtGrid"></div>
-  <div hidden><select id="rtMet"></select><select id="rtPad"></select></div>
   <div class="sep" style="height:1px;background:var(--stroke);margin:4px 0"></div>
   <div class="look-head"><b>🎙 Microfonul MD</b><span class="hint">o intrare a plăcii (de ex. microfonul cu senzor de apropiere)</span></div>
   <div class="rt-row"><span class="rt-l">Intrarea</span><select id="rtIn"></select><span class="hint">canalul</span><input id="rtInCh" type="number" min="1" max="64" value="1" style="width:64px"><span class="rt-meter"><i id="rtLvl"></i></span></div>
@@ -1753,6 +1755,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import * as BR from '/bibleref.js';
   import { connect, esc, paintBackground, timerText, fillMessage } from '/client.js';
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
+  import * as AR from '/audio-routes.js';
   import { CLICK_SOUNDS } from '/click-sounds.js';
   import { stripChords, sectionColor, fillChords, sectionKind } from '/core/song.js';
   import { LayerEditor, renderLayers, sameLayers, newLayer } from '/layers.js';
@@ -3746,7 +3749,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const savePrefs = () => { try { localStorage.setItem('betleem.music', JSON.stringify(prefs)); } catch {} };
   pad.vol = prefs.padVol ?? 0.6; met.vol = prefs.metVol ?? 0.7; pad.sound = prefs.padSound || 'cald'; met.beats = prefs.beats || 4; mt.vol = prefs.mtVol ?? 1; met.setSound(prefs.metSound || 'clasic');
   met.setOpts({ sub: prefs.metSub || 1, accent: prefs.metAccent !== false, until: prefs.metUntil ?? -1, countBars: prefs.countBars || 0 });
-  mt.setRoutes(prefs.routes || {}, prefs.masterOut || 'main');
+  // 🎛 E12: the routing is one preset per sound card (audio-routes.js): 🔊 Sală and 🎧 In-ear buses, groups, tracks.
+  // The routing kept before (prefs.routes / masterOut) becomes the preset of the card in use, sounding the same.
+  const devKey = () => prefs.audioDevKey || 'implicit';
+  function presetNow() {
+    prefs.audioPresets ||= {}; let p = prefs.audioPresets[devKey()];
+    if (!p) { p = prefs.routesMigrated ? AR.defaultPreset(mt.outCount) : AR.fromLegacy(prefs.routes || {}, prefs.masterOut || 'main'); prefs.routesMigrated = true; prefs.audioPresets[devKey()] = p; savePrefs(); }
+    return AR.cleanPreset(p, mt.outCount);
+  }
+  function savePreset(change) { const p = presetNow(); change(p); prefs.audioPresets[devKey()] = AR.cleanPreset(p, mt.outCount); savePrefs(); mt.setPreset(prefs.audioPresets[devKey()]); renderMixer(); }
+  mt.setPreset(presetNow());
   // the click and the pad play inside the tracks' sound, so they can go to any output of the interface too
   met.graph = () => ({ ctx: mt.bus('click').context, out: mt.bus('click') });
   pad.graph = () => ({ ctx: mt.bus('pad').context, out: mt.bus('pad') });
@@ -4736,6 +4748,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (e.cmd === 'next') stepSection(1); else if (e.cmd === 'prev') stepSection(-1);
     else if (e.cmd === 'section' && b[e.k]) { if (e.now && mt.playing) { mt.seekSmooth(b[e.k].start); lastCue = -2; followCues(b[e.k].start, true); } else jumpTo(b[e.k].start, b[e.k].label); }
     else if (e.cmd === 'click') toggleMet();
+    else if (e.cmd === 'bpm' && e.value >= 30 && e.value <= 300) { setBpm(e.value); if (e.reset && mt.ch.length && mtItem === musicItemIndex()) { mt.setRate(1); $('bpm').style.color = ''; } toast('♩ Tempo ' + Math.round(e.value) + ' BPM (de pe telefon)' + (e.reset ? ', ca pe track-uri' : '')); }
     else if (e.cmd === 'aiCues') aiCues();
     else if (e.cmd === 'aiBuild') buildAroundRecording();
     else if (e.cmd === 'ask') mdTell(true);
@@ -4745,7 +4758,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function mdTell(force) {
     if (!mt.ch.length || !S) return;
     const it = S.setlist[mtItem], { b, k } = curSection(), g = grid();
-    const md = { title: it?.title || '', key: it?.key || it?.origKey || '', bpm: songBpmNow(), playing: mt.playing, click: !!met.playing, t: Math.round(mt.time * 10) / 10, dur: Math.round(mt.duration),
+    const md = { title: it?.title || '', key: it?.key || it?.origKey || '', bpm: songBpmNow(), orig: it?.trackBpm || it?.origBpm || 0, playing: mt.playing, click: !!met.playing, t: Math.round(mt.time * 10) / 10, dur: Math.round(mt.duration),
       cur: k, sections: b.map(x => ({ label: x.label, t: Math.round(x.start * 10) / 10 })), bar: g ? Math.floor(Math.max(0, mt.time - g.off) / g.bar) + 1 : 0 };
     const sig = JSON.stringify({ ...md, t: 0, bar: 0 });
     if (!force && sig === mdLast && (!mt.playing || Date.now() - mdAt < 1000)) return;
@@ -5125,19 +5138,41 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('routeModal').classList.add('show'); mt.init();
     const outs = await outputs(), ins = await inputs();
     const devOpt = (list, cur) => list.map((d, k) => `<option value="${esc(d.deviceId)}" ${d.deviceId === cur ? 'selected' : ''}>${esc(d.label || (d.kind === 'audioinput' ? 'Intrare ' : 'Ieșire ') + (k + 1))}</option>`).join('');
-    $('rtDev').innerHTML = devOpt(outs, prefs.trDev || 'default'); $('rtMet').innerHTML = devOpt(outs, prefs.metDev || 'default'); $('rtPad').innerHTML = devOpt(outs, prefs.padDev || 'default');
+    $('rtDev').innerHTML = devOpt(outs, prefs.trDev || 'default');
     $('rtIn').innerHTML = devOpt(ins, prefs.mdIn || 'default'); $('rtInCh').value = prefs.mdCh || 1; $('rtSens').value = prefs.mdSens || 4;
     $('rtTalkOn').checked = !!mt.mic; $('rtVoiceOn').checked = !!mdVoice; $('rtWake').value = prefs.wake ?? 'Reverb'; $('rtWakeOn').checked = prefs.wakeOn !== false; $('rtAlias').value = prefs.voiceAliases || ''; $('rtEngine').checked = prefs.engine !== 'vechi';
     renderRouteGrid();
   }
+  const directOptions = (n, cur) => outOptions(n, cur).replace(/<option value="main"[^>]*>[^<]*<\/option>/, '');
+  /** where a source goes: the buses (or as its group), or one output alone */
+  const sendOptions = (n, cur, group) => (group ? `<option value="" ${!cur ? 'selected' : ''}>↳ ca grupul ${esc(AR.GROUPS[group].name)}</option>` : '')
+    + Object.entries(AR.SENDS).map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')
+    + `<optgroup label="Direct, doar pe o ieșire">${directOptions(n, cur)}</optgroup>`;
+  const srcKey = id => id === 'click' || id === 'pad' || id === 'guide' ? '__' + id : String(mt.ch[+id]?.name || mt.ch[+id]?.file || '').toLowerCase();
   function renderRouteGrid() {
-    const n = mt.outCount; $('rtN').textContent = n + ' ieșiri';
-    const rows = [['__master', 'Master (restul)', '#ffbf2f', mt.masterOut || 'main'], ['__click', 'Metronom (click-ul aplicației)', '#9aa3ad', mt.routes.__click || 'main'], ['__pad', 'Pad', '#b38cff', mt.routes.__pad || 'main'], ['__guide', 'Ghid vorbit (track virtual)', '#5ad1c8', mt.routes.__guide || 'main'], ...mt.ch.map((c, k) => [String(c.name || c.file).toLowerCase(), c.name || c.file, trackColor(k, c.name), c.out || 'main'])];
-    $('rtGrid').innerHTML = rows.map(([key, label, color, cur]) => `<label style="--tc:${color}"><i></i><b>${esc(label)}</b><select data-r="${esc(key)}">${outOptions(n, cur)}</select></label>`).join('')
-      + (mt.ch.length ? '' : '<p class="hint">Alege o cântare cu track-uri ca să le rutezi. Rutarea se ține minte după numele track-ului (Click, Guide, Tobe…), pentru toate cântările.</p>');
+    const n = mt.outCount, p = presetNow(); $('rtN').textContent = n + ' ieșiri';
+    const sources = [['__click', 'Metronom (click-ul aplicației)', '#9aa3ad'], ['__guide', 'Ghid vorbit (track virtual)', '#5ad1c8'], ['__pad', 'Pad', '#b38cff'],
+      ...mt.ch.map((c, k) => [String(c.name || c.file).toLowerCase(), c.name || c.file, trackColor(k, c.name)])];
+    const warn = AR.clashes(p, sources.map(x => x[0]));
+    $('rtGrid').innerHTML = `<div class="rt-bus"><b>🔊 Sală</b><span class="hint">ce aude sala (faderul Master)</span><select id="rtSala">${outOptions(n, p.sala)}</select></div>
+      <div class="rt-bus"><b>🎧 In-ear</b><span class="hint">ce aude trupa în căști</span><select id="rtInear"><option value="">— fără ieșire separată (se aude pe sală)</option>${directOptions(n, p.inear || '')}</select>
+        <input type="range" id="rtInearVol" min="0" max="1.5" step="0.01" value="${p.inearVol}" title="Volumul in-ear" ${AR.folded(p) ? 'disabled' : ''}></div>
+      ${n < 4 ? '<p class="hint rt-wide">Placa aleasă are doar 2 ieșiri: in-ear-ul se aude pe sală. Pentru click doar în căști, alege o placă cu 4 ieșiri sau mai multe.</p>' : ''}
+      <h4 class="rt-wide">Grupuri <span class="hint">(un track nou își ia grupul după nume)</span></h4>
+      ${Object.entries(AR.GROUPS).map(([g, G]) => `<label><i style="background:#666"></i><b>${esc(G.name)} <small class="hint">${esc(G.hint)}</small></b><select data-g="${g}">${sendOptions(n, p.groups[g] || G.def)}</select></label>`).join('')}
+      <h4 class="rt-wide">Surse</h4>
+      ${sources.map(([key, label, color]) => { const r = AR.routeOf(p, key);
+        return `<label style="--tc:${color}"><i></i><b>${esc(label)} <small class="hint">${esc(AR.routeLabel(r, outName))}</small></b><select data-r="${esc(key)}">${sendOptions(n, p.tracks[key] || '', r.group)}</select></label>`; }).join('')}
+      ${mt.ch.length ? '' : '<p class="hint rt-wide">Alege o cântare cu track-uri ca să le rutezi. Rutarea se ține minte după numele track-ului (Click, Guide, Tobe…), pentru toate cântările, separat pentru fiecare placă de sunet.</p>'}
+      ${warn.length ? `<p class="hint rt-wide" style="color:#ffb347">⚠ Aceeași ieșire e folosită de două ori: ${warn.map(w => esc(w.a) + ' și ' + esc(w.b)).join('; ')}.</p>` : ''}
+      <p class="hint rt-wide">Presetul plăcii „${esc(devKey())}”. <button class="mini ghost" id="rtReset">↺ Pune rutarea implicită pentru această placă</button></p>`;
+    $('rtSala').onchange = () => { savePreset(x => { x.sala = $('rtSala').value; }); renderRouteGrid(); toast('🔊 Sala pe ' + outName($('rtSala').value)); };
+    $('rtInear').onchange = () => { savePreset(x => { x.inear = $('rtInear').value || null; }); renderRouteGrid(); toast($('rtInear').value ? '🎧 In-ear pe ' + outName($('rtInear').value) : '🎧 In-ear-ul se aude pe sală'); };
+    $('rtInearVol').oninput = () => { const v = +$('rtInearVol').value; mt.setInearVol(v); prefs.audioPresets[devKey()].inearVol = v; savePrefs(); };
+    $('rtReset').onclick = () => { savePreset(x => Object.assign(x, AR.defaultPreset(n))); renderRouteGrid(); toast('🎛 Rutarea implicită: ' + (n >= 4 ? 'sala 1-2, in-ear 3-4' : 'totul pe sală')); };
+    $('rtGrid').querySelectorAll('[data-g]').forEach(sel => sel.onchange = () => { savePreset(x => { x.groups[sel.dataset.g] = sel.value; }); renderRouteGrid(); });
     $('rtGrid').querySelectorAll('[data-r]').forEach(sel => sel.onchange = () => {
-      if (sel.dataset.r === '__master') prefs.masterOut = sel.value; else (prefs.routes ||= {})[sel.dataset.r] = sel.value;   // __click / __pad / track name
-      savePrefs(); mt.setRoutes(prefs.routes || {}, prefs.masterOut || 'main'); renderMixer(); toast(outName(sel.value));
+      savePreset(x => { if (sel.value) x.tracks[sel.dataset.r] = sel.value; else delete x.tracks[sel.dataset.r]; }); renderRouteGrid();
     });
     $('rtTalk').innerHTML = outOptions(n, prefs.mdOut || ('m' + Math.min(3, n)));
   }
@@ -5145,9 +5180,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('rtScan').onclick = async () => { try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); } catch {} openRouting(); };
   $('rtEngine').onchange = () => { prefs.engine = $('rtEngine').checked ? 'nou' : 'vechi'; savePrefs();
     toast(mt.playing ? 'Se aplică la următoarea pornire a aplicației.' : 'Repornesc pagina ca să se aplice…'); if (!mt.playing && !pad.playing) setTimeout(() => location.reload(), 900); };
-  $('rtDev').onchange = async () => { prefs.trDev = $('rtDev').value; savePrefs(); await mt.output(prefs.trDev); renderRouteGrid(); renderMixer(); };
-  $('rtMet').onchange = async () => { prefs.metDev = $('rtMet').value; savePrefs(); await met.output(prefs.metDev); };
-  $('rtPad').onchange = async () => { prefs.padDev = $('rtPad').value; savePrefs(); await pad.output(prefs.padDev); };
+  $('rtDev').onchange = async () => {
+    const o = $('rtDev').selectedOptions[0]; prefs.trDev = $('rtDev').value; prefs.audioDevKey = o && o.value !== 'default' ? AR.presetKey(o.textContent) : 'implicit'; savePrefs();
+    await mt.output(prefs.trDev); const had = !!prefs.audioPresets?.[devKey()]; mt.setPreset(presetNow()); renderRouteGrid(); renderMixer();
+    toast(had ? '🎛 Rutarea acestei plăci: ' + (o?.textContent || '') : '🎛 Placă nouă: ' + (mt.outCount >= 4 ? 'in-ear pe 3-4, sala pe 1-2' : 'are 2 ieșiri, deci totul pe sală'));
+  };
   const mdPrefs = () => { prefs.mdIn = $('rtIn').value; prefs.mdCh = +$('rtInCh').value || 1; prefs.mdOut = $('rtTalk').value; prefs.mdSens = +$('rtSens').value; savePrefs(); };
   async function talkback() {
     mdPrefs();
@@ -5210,10 +5247,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function strip(id, name, vol, extra = '', cls = '', pan = null) {
     const color = /^\d+$/.test(String(id)) ? trackColor(+id, name) : id === 'master' ? '#ffbf2f' : id === 'pad' ? '#b38cff' : '#9aa3ad';
     const ticks = FADER_TICKS.map(([d, t]) => `<span style="bottom:${(dbToPos(d) * 100).toFixed(1)}%">${t}</span>`).join('');
-    const route = /^\d+$/.test(String(id)) ? outName(mt.ch[+id]?.out || 'main') : id === 'master' ? outName(mt.masterOut || 'main') : (id === 'click' || id === 'pad') ? outName(mt.routes['__' + id] || 'main') : '';
+    const pre = mt.preset || {}, route = id === 'master' ? '🔊 ' + outName(pre.sala || 'main') : id === 'inear' ? '🎧 ' + outName(pre.inear || 'main') : (/^\d+$/.test(String(id)) || id === 'click' || id === 'pad') ? AR.routeLabel(AR.routeOf(pre, srcKey(id)), outName) : '';
     return `<div class="strip ${cls}" data-ch="${id}" style="--tc:${color}"><div class="scr" title="${esc(name)}">${esc(name)}<small>${esc(route || '·')}</small></div><div class="ex">${extra}</div>
- ${pan === null ? (id === 'click' || id === 'pad' ? `<select class="rsel big" data-route="${id}" title="${id === 'click' ? (mt.outCount > 2 ? 'Unde se aude click-ul: Principal 1-2 = pe sală, cu track-urile; o ieșire separată (ex. Mono 3) = doar în căștile trupei' : 'Placa aleasă are doar 2 ieșiri: click-ul iese odată cu track-urile. Pentru click doar în căști alege în ⚙ Rutare o placă cu 4 sau mai multe ieșiri.') : 'Unde iese ' + esc(name)}">${outOptions(mt.outCount, mt.routes['__' + id] || 'main')}</select>` : '<div class="knob off"></div><small class="pv">&nbsp;</small>') : `<div class="knob" data-pan="${id}" style="--a:${pan * 135}deg" title="Stânga / dreapta · dublu-clic = centru"><i></i></div><small class="pv">${panTxt(pan)}</small>`}
-      ${/^\d+$/.test(String(id)) || id === 'master' ? `<select class="rsel" data-route="${id}" title="Unde iese (ieșirea plăcii de sunet)">${outOptions(mt.outCount, /^\d+$/.test(String(id)) ? (mt.ch[+id]?.out || 'main') : (mt.masterOut || 'main'))}</select>` : '<span class="rsel-none"></span>'}
+ ${pan === null ? (id === 'click' || id === 'pad' ? `<select class="rsel big" data-route="${id}" title="${id === 'click' ? (AR.folded(mt.preset) ? 'Placa nu are o ieșire in-ear aleasă: click-ul se aude pe sală. Alege în 🎛 Rutare ieșirea 🎧 In-ear (de ex. 3-4).' : 'Unde se aude click-ul: 🎧 doar în căștile trupei, 🔊 și pe sală, sau direct pe o ieșire') : 'Unde iese ' + esc(name)}">${sendOptions(mt.outCount, mt.preset.tracks[srcKey(id)] || '', AR.groupOf(srcKey(id)))}</select>` : '<div class="knob off"></div><small class="pv">&nbsp;</small>') : `<div class="knob" data-pan="${id}" style="--a:${pan * 135}deg" title="Stânga / dreapta · dublu-clic = centru"><i></i></div><small class="pv">${panTxt(pan)}</small>`}
+      ${/^\d+$/.test(String(id)) ? `<select class="rsel" data-route="${id}" title="Unde iese: 🔊 sală, 🎧 in-ear, amândouă, sau direct pe o ieșire">${sendOptions(mt.outCount, mt.preset.tracks[srcKey(id)] || '', AR.groupOf(srcKey(id)))}</select>`
+        : id === 'master' ? `<select class="rsel" data-route="master" title="Pe ce ieșire iese sala">${outOptions(mt.outCount, mt.preset.sala)}</select>`
+        : id === 'inear' ? `<select class="rsel" data-route="inear" title="Pe ce ieșire iese in-ear-ul">${directOptions(mt.outCount, mt.preset.inear || '')}</select>` : '<span class="rsel-none"></span>'}
       <small class="lcd" data-db="${id}">${dB(vol)}</small>
       <div class="fz"><div class="scale">${ticks}</div>
         <div class="fd" data-f="${id}" data-v="${vol}" title="Trage în sus / jos · dublu-clic = 0 dB · Shift = fin"><div class="slot"></div><div class="cap" style="bottom:calc(6px + ${(gainToPos(vol) * 100).toFixed(2)}% - ${(gainToPos(vol) * 12).toFixed(2)}px)"></div></div>
@@ -5232,6 +5271,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       + stems.map((c, i) => strip(i, c.name || c.file, c.vol,
           `<div class="bt"><button class="m ${c.muted ? 'on' : ''}" data-mute="${i}" title="Mut">M</button><button class="s ${c.solo ? 'on' : ''}" data-solo="${i}" title="Solo">S</button><button class="x" data-rm="${i}" title="Scoate track-ul">✕</button></div>`, '', c.panValue || 0)).join('')
       + `<button class="strip addtrk" id="addTrk" title="Adaugă track-uri (audio): click, guide, tobe, bas…">＋<span>Track nou</span></button>`
+      + (AR.folded(mt.preset) ? '' : strip('inear', 'In-ear', mt.preset.inearVol ?? 1, '', 'master inear'))
       + strip('master', 'Master', mt.vol, '', 'master');
     // pan knobs: drag up/down (or sideways), double-click = centre
     $('mixer').querySelectorAll('[data-pan]').forEach(k => {
@@ -5261,17 +5301,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (id === 'click') { met.vol = v; prefs.metVol = v; savePrefs(); }
       else if (id === 'pad') { pad.setVolume(v); prefs.padVol = v; savePrefs(); }
       else if (id === 'master') { mt.vol = v; mt.apply(); prefs.mtVol = v; savePrefs(); }
+      else if (id === 'inear') { mt.setInearVol(v); if (prefs.audioPresets?.[devKey()]) { prefs.audioPresets[devKey()].inearVol = v; savePrefs(); } }
       else { mt.ch[+id].vol = v; mt.apply(); const tv = $('tracks').querySelector(`[data-tv="${id}"]`); if (tv) tv.value = v; saveStemsSoon(); }
     }
     $('mixer').querySelectorAll('[data-mute]').forEach(b => b.onclick = () => { const c = mt.ch[+b.dataset.mute]; c.muted = !c.muted; mt.apply(); renderMixer(); saveStemsSoon(); });
     $('addTrk').onclick = () => $('stemFiles').click();
     $('mixer').querySelectorAll('[data-route]').forEach(sel => sel.onchange = () => {   // routing right on the strip
       const id = sel.dataset.route;
-      if (id === 'master') prefs.masterOut = sel.value;
-      else if (id === 'click' || id === 'pad') (prefs.routes ||= {})['__' + id] = sel.value;
-      else (prefs.routes ||= {})[String(mt.ch[+id].name || mt.ch[+id].file).toLowerCase()] = sel.value;
-      savePrefs(); mt.setRoutes(prefs.routes || {}, prefs.masterOut || 'main'); renderMixer();
-      toast(id === 'click' ? (sel.value === 'main' ? 'Click-ul se aude pe sală (Principal 1-2), cu track-urile' : 'Click-ul doar în căști: ' + outName(sel.value)) : outName(sel.value));
+      savePreset(x => { if (id === 'master') x.sala = sel.value; else if (id === 'inear') x.inear = sel.value || null; else if (sel.value) x.tracks[srcKey(id)] = sel.value; else delete x.tracks[srcKey(id)]; });
+      const r = id === 'master' || id === 'inear' ? null : AR.routeOf(mt.preset, srcKey(id));
+      toast(id === 'master' ? '🔊 Sala pe ' + outName(sel.value) : id === 'inear' ? '🎧 In-ear pe ' + outName(sel.value) : (id === 'click' ? 'Click-ul: ' : '') + AR.routeLabel(r, outName));
     });
     $('mixer').querySelectorAll('[data-solo]').forEach(b => b.onclick = () => { const c = mt.ch[+b.dataset.solo]; c.solo = !c.solo; mt.apply(); renderMixer(); });
     $('mixer').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
@@ -5302,7 +5341,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }, 600); };
   function meters() {
     $('mixer').querySelectorAll('[data-m]').forEach(el => {
-      const id = el.dataset.m, lv = id === 'master' ? mt.level() : /^\d+$/.test(id) ? mt.level(mt.ch[+id]) : 0;
+      const id = el.dataset.m, lv = id === 'master' ? mt.level() : id === 'inear' ? mt.level('inear') : /^\d+$/.test(id) ? mt.level(mt.ch[+id]) : 0;
       el.style.height = Math.round(lv * 100) + '%';
     });
   }
@@ -5353,17 +5392,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('bpm').onchange = e => setBpm(+e.target.value);
   $('bpm').addEventListener('wheel', e => { e.preventDefault(); setBpm((+$('bpm').value || met.bpm) + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
   $('bpm').onkeydown = e => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setBpm((+$('bpm').value || met.bpm) + (e.key === 'ArrowUp' ? 1 : -1)); } };
-  // where each sound goes (e.g. click to in-ear headphones, tracks and pad to the mixer)
-  $('audioOutOld') && ($('audioOutOld').onclick = async () => {
-    const list = await outputs();
-    if (list.length < 2) return toast('Se aude pe ieșirea de sunet a laptopului. Pentru căști separate, conectează o placă de sunet.');
-    const opts = list.map((d, i) => `${i + 1}. ${d.label || 'Ieșire ' + (i + 1)}`).join('\n');
-    const v = await ask('Unde se aude? Scrie numărul ieșirii:\n' + opts, [{ label: 'Click (metronom)', value: prefs.metOut ?? 1 }, { label: 'Pad', value: prefs.padOut ?? 1 }, { label: 'Track-uri', value: prefs.trOut ?? 1 }], 'Alege');
-    if (!v) return;
-    [prefs.metOut, prefs.padOut, prefs.trOut] = v.map(Number); savePrefs();
-    await met.output(list[prefs.metOut - 1]?.deviceId); await pad.output(list[prefs.padOut - 1]?.deviceId); await mt.output(list[prefs.trOut - 1]?.deviceId);
-    toast('Ieșiri schimbate');
-  });
 
   // ---- key: pick any key, or one semitone up/down; slides and stage chords follow
   async function renderKey(it) {

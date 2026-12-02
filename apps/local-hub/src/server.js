@@ -698,7 +698,8 @@ function handleMessage(ws, m) {
     // Only passed along (nothing saved, no full state sent), so it stays light even every second.
     if (m.type === 'md' || m.type === 'mdState') {
       const out = m.type === 'md'
-        ? JSON.stringify({ type: 'md', cmd: String(m.cmd || '').slice(0, 20), k: Number.isInteger(m.k) ? m.k : undefined, now: !!m.now })
+        ? JSON.stringify({ type: 'md', cmd: String(m.cmd || '').slice(0, 20), k: Number.isInteger(m.k) ? m.k : undefined, now: !!m.now,
+            value: Number.isFinite(+m.value) && +m.value >= 30 && +m.value <= 300 ? Math.round(+m.value * 100) / 100 : undefined, reset: m.reset ? true : undefined })
         : JSON.stringify({ type: 'mdState', md: m.md && typeof m.md === 'object' && JSON.stringify(m.md).length < 8000 ? m.md : null });
       if (m.type === 'md') { zoneSend('md', JSON.parse(out), ws); return; }   // 🖥 Z3: only to the computer with MD&TRACK (or here, with a warning)
       for (const c of wss.clients) if (c !== ws && c.readyState === 1 && ROLE_RANK[sessions.get(c)?.role] >= 1) c.send(out);

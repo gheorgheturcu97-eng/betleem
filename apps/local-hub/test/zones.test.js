@@ -106,6 +106,8 @@ test('🖥 Z3: pe hub, comanda MD&TRACK de pe telefon ajunge doar la calculatoru
     tel.send(JSON.stringify({ type: 'md', cmd: 'play' })); await wait(300);
     assert.deepEqual(md.got.filter(m => m.type === 'md'), [{ type: 'md', cmd: 'play', now: false, to: 'zone' }]);
     assert.equal(plan.got.filter(m => m.type === 'md').length, 0, 'calculatorul fără zonă nu primește nimic');
+    tel.send(JSON.stringify({ type: 'md', cmd: 'bpm', value: 71.834, reset: true })); tel.send(JSON.stringify({ type: 'md', cmd: 'bpm', value: 9999 })); await wait(300);
+    assert.deepEqual(md.got.filter(m => m.cmd === 'bpm'), [{ type: 'md', cmd: 'bpm', now: false, value: 71.83, reset: true, to: 'zone' }, { type: 'md', cmd: 'bpm', now: false, to: 'zone' }], '♩ tempo-ul de pe telefon trece, cel greșit nu');
     const d = await fetch(`http://localhost:${PORT}/api/zones`).then(r => r.json());
     assert.ok(d.computers.some(c => c.name === 'MacBook' && c.joined && c.online), 'în 🖥 apare și calculatorul conectat, fără UDP');
     md.close(); await wait(200);

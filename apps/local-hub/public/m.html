@@ -96,6 +96,10 @@
   .secs button small{font-size:12px;font-weight:500;color:var(--mute)}
   .secs button.cur{background:var(--sc);color:#000;box-shadow:0 0 0 3px #fff} .secs button.cur small{color:#222}
   .secs button.armed{animation:pulse .5s infinite alternate} @keyframes pulse{to{opacity:.5}}
+  .mtempo{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#0f141b;border-bottom:1px solid var(--line)}
+  .mtempo button{width:46px;height:40px;border-radius:10px;background:var(--card2);font-weight:700;font-size:15px}
+  .mtempo b{flex:1;text-align:center;font-size:17px;cursor:pointer} .mtempo b small{display:block;font-size:11px;font-weight:500;color:#9aa3ad}
+  .mtempo b.chg{color:#7dffb0}
   .ctl .play.on{background:#2fb85f;color:#05200f}
   /* sheets */
   /* 🚪 who are you? (first open) */
@@ -157,6 +161,7 @@
   <div class="mtime"><b id="mBar">—</b><span id="mTime"></span><div class="mprog"><i id="mProg"></i></div></div>
   <div class="scroll"><div class="secs" id="mSecs"></div><p class="hint" id="mHint"></p></div>
   <div class="cbar"><label class="tog"><input type="checkbox" id="mNow"> Imediat (fără să aștepte măsura)</label></div>
+  <div class="mtempo" id="mTempo" title="Tempo-ul track-urilor: instrumentalul se cântă mai repede sau mai rar, fără să schimbe tonul"><button data-d="-2">−2</button><button data-d="-1">−1</button><b id="mBpm">— BPM</b><button data-d="1">+1</button><button data-d="2">+2</button><button id="mBpmReset" title="Tempo-ul original al track-urilor">↺</button></div>
   <div class="ctl"><button id="mPrev">⏮</button><button id="mPlay" class="play">▶</button><button id="mStop">⏹</button><button id="mClick">♩</button><button id="mNext">⏭</button></div>
 </section>
 
@@ -358,6 +363,8 @@
     $('mTitle').textContent = MD.title || 'MD&TRACK'; $('mKey').textContent = [MD.key, MD.bpm ? MD.bpm + ' BPM' : ''].filter(Boolean).join(' · ');
     $('mBar').textContent = MD.bar ? 'măs. ' + MD.bar : clock(MD.t); $('mTime').textContent = clock(MD.t) + ' / ' + clock(MD.dur);
     $('mProg').style.width = MD.dur ? (MD.t / MD.dur * 100) + '%' : '0';
+    $('mBpm').innerHTML = MD.bpm ? MD.bpm + ' BPM' + (MD.orig && Math.round(MD.orig) !== MD.bpm ? `<small>original ${Math.round(MD.orig * 100) / 100}</small>` : '') : '— BPM';
+    $('mBpm').classList.toggle('chg', !!(MD.orig && Math.round(MD.orig) !== MD.bpm));
     $('mPlay').textContent = MD.playing ? '❚❚' : '▶'; $('mPlay').classList.toggle('on', !!MD.playing); $('mClick').classList.toggle('on', !!MD.click);
     $('mHint').textContent = MD.sections.length ? 'Apasă o secțiune: track-urile merg acolo la măsura următoare (sau imediat, dacă bifezi jos).' : 'Cântarea nu are secțiunile puse pe track-uri. Pune-le pe calculator (dublu-clic sau ✦ auto).';
     const sig = MD.title + MD.sections.map(x => x.label + x.t).join();
@@ -372,6 +379,11 @@
   $('mStop').onclick = () => go({ type: 'md', cmd: 'stop' });
   $('mPrev').onclick = () => go({ type: 'md', cmd: 'prev' }); $('mNext').onclick = () => go({ type: 'md', cmd: 'next' });
   $('mClick').onclick = () => go({ type: 'md', cmd: 'click' });
+  // ♩ the tracks' tempo from the phone: ±1 / ±2 BPM, tap the number to type it, ↺ back to the tracks' own tempo
+  const mdBpm = (v, reset) => { if (v >= 30 && v <= 300) go({ type: 'md', cmd: 'bpm', value: reset ? v : Math.round(v), reset: !!reset }); };
+  $('mTempo').querySelectorAll('[data-d]').forEach(b => b.onclick = () => MD?.bpm && mdBpm(MD.bpm + +b.dataset.d));
+  $('mBpm').onclick = () => { const v = prompt('Tempo (BPM)', MD?.bpm || ''); if (v) mdBpm(+v); };
+  $('mBpmReset').onclick = () => MD?.orig && mdBpm(MD.orig, true);
   $('mNow').checked = store.get('mnow', false); $('mNow').onchange = () => store.set('mnow', $('mNow').checked);
 
   // ---------------- one render

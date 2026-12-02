@@ -1,6 +1,31 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🎛 Rutarea pe bus-uri: Sală și In-ear (MD&TRACK etapa 12)
+- **Înainte:** fiecare sursă (un track, click-ul, pad-ul, ghidul) mergea pe **o singură** ieșire a plăcii. Un track nu
+  putea fi și în sală, și în căștile trupei. Rutarea era aceeași pentru orice placă. Mai exista un selector ascuns, „click
+  pe alt dispozitiv” (`rtMet`), care ar fi mutat click-ul pe alt ceas, deci cu derivă.
+  **Acum:** în 🎛 Rutare sunt două bus-uri:
+  - **🔊 Sală**: faderul Master, pe 1-2;
+  - **🎧 In-ear**: de exemplu pe 3-4, cu volumul lui și o bandă „In-ear” în mixer.
+
+  Fiecare sursă merge pe Sală și In-ear, doar pe unul, nicăieri, sau direct pe o ieșire (ca înainte). Implicit își urmează
+  **grupul**: *Click și ghid* doar în in-ear, *Voci* și *Trupa* pe amândouă. Grupul se ghicește după nume și se poate
+  schimba pe track. Fiecare placă de sunet își ține **presetul ei**.
+  - Pe o placă cu 2 ieșiri (laptopul), in-ear-ul se aude pe sală o singură dată, deci click-ul nu tace.
+  - Când aceeași ieșire e folosită de două ori, apare un avertisment.
+  - Rutarea de până acum devine presetul plăcii de acum și se aude la fel.
+
+  Selectorul ascuns `rtMet` / `rtPad` a fost scos. Click-ul aplicației trece acum prin faderul Master când e pe sală.
+  **Neverificat pe placa bisericii.**
+
+## 2026-12-02 · 📱 Tempo-ul track-urilor de pe telefon
+- **Înainte:** pe telefon, în MD&TRACK, tempo-ul se vedea, dar nu se putea schimba.
+  **Acum:** sub secțiuni e un rând cu **−2 −1 · 72 BPM · +1 +2 · ↺**.
+  - Instrumentalul se cântă mai repede sau mai rar, fără să schimbe tonul, iar click-ul urmează.
+  - Apeși pe număr ca să scrii tempo-ul; ↺ îl pune înapoi pe tempo-ul original al track-urilor.
+  - Când e schimbat, numărul e verde și arată și originalul.
+
 ## 2026-12-02 · 🎹 Asistentul aprinde culorile pupitrului după nume
 - **Înainte:** asistentul pornea scenele pupitrului doar dacă le spuneai „luminile <nume>”, iar „stinge luminile” mergea
   doar pentru luminile DMX (pe care încă nu le aveți). **Acum:** „aprinde galben”, „aprindem roșu”, „pune albastru”,
