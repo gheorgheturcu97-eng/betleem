@@ -64,6 +64,18 @@ export function validateProfile(p) {
   return err;
 }
 
+/** A profile from outside (import, editor), cleaned to the fields we use; validateProfile says if it is good. */
+export function cleanProfile(p = {}) {
+  const str = (v, n) => String(v ?? '').trim().slice(0, n);
+  return {
+    id: str(p.id, 80), manufacturer: str(p.manufacturer, 60) || 'Necunoscut', model: str(p.model, 60), ...(p.source ? { source: str(p.source, 40) } : {}),
+    modes: (Array.isArray(p.modes) ? p.modes : []).slice(0, 24).map(m => ({ name: str(m?.name, 60),
+      channels: (Array.isArray(m?.channels) ? m.channels : []).slice(0, 512).map(c => ({ attr: str(c?.attr, 20), ...(c?.fine ? { fine: true } : {}),
+        ...(c?.name ? { name: str(c.name, 40) } : {}), ...(c?.default != null && c.default !== '' ? { default: Math.round(Number(c.default)) } : {}),
+        ...(Array.isArray(c?.ranges) && c.ranges.length ? { ranges: c.ranges.slice(0, 64).map(r => ({ from: Math.round(Number(r.from)), to: Math.round(Number(r.to)), label: str(r.label, 40) })) } : {}) })) })),
+  };
+}
+
 export const findProfile = (profiles, id) => profiles.find(p => p.id === id) || null;
 export const findMode = (profile, name) => profile?.modes.find(m => m.name === name) || profile?.modes[0] || null;
 

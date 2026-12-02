@@ -1734,7 +1734,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     }
     if (e.type === 'error') toast(e.error);
     if (e.type === 'toast') toast(e.text);
-    if (e.type === 'dmxFrame' || e.type === 'dmxDone' || e.type === 'online') DMX?.event(e);   // 💡 Lumini DMX (public/lights-dmx.js)
+    if (e.type?.startsWith('dmx') || e.type === 'online') DMX?.event(e);   // 💡 Lumini DMX (public/lights-dmx.js)
     if (e.type === 'login') toast(e.ok ? 'Conectat ca ' + e.role : 'PIN greșit');
     if (e.type === 'church' && !e.ok) toast(e.error);
     if (e.type === 'chords') chordsProgress(e);

@@ -6,14 +6,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createTransport, cleanOutput } from './transport.js';
-import { GENERIC, validateProfile } from './fixtures.js';
+import { GENERIC, validateProfile, cleanProfile } from './fixtures.js';
+import { importProfile } from './import.js';
 import { cleanFixture, validatePatch, footprint, freeAddress } from './patch.js';
 import { createEngine } from './engine.js';
-import { cleanGroup, cleanScene, sceneValues, sceneEffects, COLOR_PRESETS } from './scenes.js';
+import { cleanGroup, cleanScene, cleanPosition, sceneValues, sceneEffects, COLOR_PRESETS } from './scenes.js';
 import { followCue } from './follow.js';
 
 const RANK = { viewer: 0, preacher: 0, operator: 1, leader: 2 };
-const EMPTY = () => ({ on: false, outputs: [], fixtures: [], profiles: [], groups: [], scenes: [], active: '', autoOn: true, autoScene: '', fxStop: false, master: 1, blackout: false });
+const EMPTY = () => ({ on: false, outputs: [], fixtures: [], profiles: [], groups: [], scenes: [], positions: [], active: '', autoOn: true, autoScene: '', fxStop: false, master: 1, blackout: false });
 
 export function createLights({ dataDir, log = () => {}, timers = globalThis, now = () => Date.now(), dgram } = {}) {
   const file = path.join(dataDir, 'lights.json');
@@ -24,6 +25,7 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
   cfg.fixtures = (cfg.fixtures || []).map(cleanFixture);
   cfg.profiles = (cfg.profiles || []).filter(p => !validateProfile(p).length);
   cfg.groups = (cfg.groups || []).map(cleanGroup);
+  cfg.positions = (cfg.positions || []).map(cleanPosition);
   cfg.scenes = (cfg.scenes || []).map(cleanScene);
   const manual = new Map();                                            // group id → intensity 0–1 („peste automat”, until released; not kept after a restart)
 
@@ -153,10 +155,14 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
         applyManual(); return done(!m.live, false);
       }
       case 'dmxFxStop': if (!can('operator')) return no('Doar operatorul'); cfg.fxStop = typeof m.on === 'boolean' ? m.on : !cfg.fxStop; applyFx(); return done();
+      case 'dmxPosition': { if (!can('operator')) return no('Doar operatorul');
+        const p = cleanPosition(m.position || {}), i = cfg.positions.findIndex(x => x.id === p.id);
+        if (i >= 0) cfg.positions[i] = p; else if (cfg.positions.length < 50) cfg.positions.push(p); else return no('Prea multe poziții'); return done(); }
+      case 'dmxPositionDelete': if (!can('operator')) return no('Doar operatorul'); cfg.positions = cfg.positions.filter(x => x.id !== m.id); return done();
       case 'dmxAuto': if (!can('operator')) return no('Doar operatorul'); cfg.autoOn = typeof m.on === 'boolean' ? m.on : !cfg.autoOn; return done();
       case 'dmxRelease': if (!can('operator')) return no('Doar operatorul'); manual.clear(); applyManual(); return done(true, false);
     }
-    if (!['dmxEnable', 'dmxOutput', 'dmxOutputDelete', 'dmxFixture', 'dmxFixtureDelete', 'dmxGroup', 'dmxGroupDelete'].includes(m.type)) return null;
+    if (!['dmxEnable', 'dmxOutput', 'dmxOutputDelete', 'dmxFixture', 'dmxFixtureDelete', 'dmxGroup', 'dmxGroupDelete', 'dmxImport', 'dmxProfile', 'dmxProfileCopy', 'dmxProfileDelete'].includes(m.type)) return null;
     if (!can('leader')) return no('Instalația de lumini o schimbă doar liderul');
     switch (m.type) {
       case 'dmxEnable': cfg.on = !!m.on; applyOutputs(); break;
@@ -183,6 +189,30 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
         if (i >= 0) cfg.groups[i] = g; else if (cfg.groups.length < 100) cfg.groups.push(g); else return no('Prea multe grupuri');
         applyAuto(); applyScene(); applyManual(); applyFx(); break;
       }
+      case 'dmxImport': {                          // 📥 read a QLC+ / OFL file: only shown back (with what we did not understand), not saved
+        const text = String(m.text || ''); if (text.length > 2_000_000) return no('Fișierul e prea mare');
+        try { const { profile, warnings } = importProfile(String(m.name || ''), text); const p = cleanProfile(profile);
+          return { type: 'dmxImported', ok: true, changed: false, profile: p, warnings, errors: validateProfile(p) }; }
+        catch (e) { return no('Nu pot citi profilul: ' + e.message); }
+      }
+      case 'dmxProfile': {                         // a profile of the church (imported or edited); the generic ones stay as they are
+        const p = cleanProfile(m.profile || {});
+        if (!p.id) p.id = 'custom-' + crypto.randomUUID().slice(0, 8);
+        if (GENERIC.some(g => g.id === p.id)) return no('Profilele generice nu se schimbă: fă o copie');
+        const errors = validateProfile(p); if (errors.length) return { ...no('Profilul are greșeli: ' + errors[0]), errors };
+        const i = cfg.profiles.findIndex(x => x.id === p.id);
+        if (i >= 0) cfg.profiles[i] = p; else if (cfg.profiles.length < 200) cfg.profiles.push(p); else return no('Prea multe profile');
+        applyPatch(); return { ...done(), id: p.id };
+      }
+      case 'dmxProfileCopy': {
+        const src = profiles().find(x => x.id === m.id); if (!src) return no('Nu găsesc profilul');
+        const p = { ...structuredClone(src), id: 'custom-' + crypto.randomUUID().slice(0, 8), model: src.model + ' (copie)' };
+        delete p.source; cfg.profiles.push(p); return { ...done(), id: p.id };
+      }
+      case 'dmxProfileDelete': {
+        if (cfg.fixtures.some(f => f.profile === m.id)) return no('Profilul e folosit de aparate din patch; schimbă-le întâi profilul');
+        cfg.profiles = cfg.profiles.filter(x => x.id !== m.id); break;
+      }
       case 'dmxGroupDelete': cfg.groups = cfg.groups.filter(x => x.id !== m.id); manual.delete(m.id); applyAuto(); applyScene(); applyManual(); applyFx(); break;
     }
     return done();
@@ -195,9 +225,10 @@ export function createLights({ dataDir, log = () => {}, timers = globalThis, now
       on: cfg.on, blackout: cfg.blackout, master: cfg.master,
       outputs: cfg.outputs.map(o => ({ ...o, status: transports.find(t => t.id === o.id)?.status() || null })),
       fixtures: cfg.fixtures.map(f => ({ ...f, channels: footprint(f, profiles()) })),
-      profiles: profiles().map(p => ({ id: p.id, manufacturer: p.manufacturer, model: p.model, modes: p.modes.map(x => ({ name: x.name, channels: x.channels.map(c => c.attr + (c.fine ? ' fin' : '')) })) })),
+      profiles: profiles().map(p => ({ id: p.id, manufacturer: p.manufacturer, model: p.model, custom: !GENERIC.includes(p), modes: p.modes.map(x => ({ name: x.name, channels: x.channels.map(c => c.attr + (c.fine ? ' fin' : '')), ranges: x.channels.map(c => c.ranges || null) })) })),
       errors: v.errors,                 // the map is drawn by the page from fixtures (address + channels): small state
       running: st.running, raw: st.raw, fading: st.fading,
+      custom: cfg.profiles, positions: cfg.positions,
       groups: cfg.groups, scenes: cfg.scenes, active: cfg.active, autoOn: cfg.autoOn, autoScene: cfg.autoScene, fxStop: cfg.fxStop, effects: st.effects, manual: Object.fromEntries(manual), presets: COLOR_PRESETS,
     };
   }

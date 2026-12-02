@@ -38,6 +38,7 @@ const CSS = `
 `;
 
 import { initLive } from '/lights-live.js';
+import { profilesHtml, createProfileEditor } from '/lights-profiles.js';
 
 export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn = () => {} }) {
   let learnCb = null, midiAsked = false;
@@ -142,7 +143,7 @@ export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn 
     // keep what is being typed and where the cursor is: the window is redrawn when anything changes
     const tr = mine && a.closest('tr'), key = mine && { row: tr?.dataset.fId || tr?.dataset.o || tr?.dataset.g || '', f: a.dataset.f || a.dataset.a || a.id, v: a.value, typing: a.tagName === 'INPUT' && !['range', 'checkbox'].includes(a.type) };
     const y = el.scrollTop;
-    el.innerHTML = head(d) + outputs(d) + fixtures(d) + groupsHtml(d) + mapHtml(d);
+    el.innerHTML = head(d) + outputs(d) + fixtures(d) + profilesHtml(d, esc, leader()) + groupsHtml(d) + mapHtml(d);
     el.scrollTop = y;
     if (key) {
       const rowEl = key.row ? el.querySelector(`tr[data-f-id="${key.row}"],tr[data-o="${key.row}"],tr[data-g="${key.row}"]`) : el;
@@ -170,6 +171,7 @@ export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn 
     if (t.dataset.a === 'enable') return send({ type: 'dmxEnable', on: t.checked });
     if (t.dataset.a === 'master') return send({ type: 'dmxMaster', value: t.value / 100 });
     if (t.id === 'dmxNewProf') { newProf = t.value; return; }
+    if (t.id === 'dmxProfFile' && t.files[0]) { const f = t.files[0]; f.text().then(text => send({ type: 'dmxImport', name: f.name, text })); t.value = ''; return; }
     if (t.dataset.f === 'gname') { const g = D().groups.find(x => x.id === t.closest('tr').dataset.g); if (g) send({ type: 'dmxGroup', group: { ...g, name: t.value } }); return; }
     const tr = t.closest('tr');
     if (tr?.dataset.o) { const o = D().outputs.find(x => x.id === tr.dataset.o); if (!o) return;
@@ -205,6 +207,11 @@ export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn 
       case 'raw0': return raw(0);
       case 'rawOff': rawSet.delete(uni + ':' + pick); send({ type: 'dmxChannel', universe: uni, channel: pick, value: null }); return render();
       case 'rawAll': rawSet.clear(); send({ type: 'dmxChannelsOff' }); return render();
+      case 'impProf': return el.querySelector('#dmxProfFile').click();
+      case 'newProf': return profEd.open(null);
+      case 'copyProf': return send({ type: 'dmxProfileCopy', id: el.querySelector('#dmxCopyProf').value });
+      case 'editProf': return profEd.open(d.custom.find(x => x.id === tr.dataset.p));
+      case 'delProf': { const p = d.custom.find(x => x.id === tr.dataset.p); send({ type: 'dmxProfileDelete', id: p.id }); return toast(`Profilul „${p.model}” șters`, () => send({ type: 'dmxProfile', profile: p })); }
       case 'addGroup': return send({ type: 'dmxGroup', group: { name: 'Grup ' + ((d.groups || []).length + 1), fixtures: [] } });
       case 'addAll': return send({ type: 'dmxGroup', group: { name: 'Toate', fixtures: (d.fixtures || []).map(f => f.id) } });
       case 'delGroup': { const g = d.groups.find(x => x.id === tr.dataset.g); send({ type: 'dmxGroupDelete', id: g.id }); return toast(`Grupul „${g.name}” șters`, () => send({ type: 'dmxGroup', group: g })); }
@@ -217,6 +224,7 @@ export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn 
   function open() { isOpen = true; box.classList.add('show'); send({ type: 'dmxWatch', on: true }); render(); }
   function close() { isOpen = false; box.classList.remove('show'); send({ type: 'dmxWatch', on: false }); }
 
+  const profEd = createProfileEditor({ send, toast, esc });
   const live = initLive({ send, toast, esc, state, role, sel, hue, learnMidi, openInstall: () => open() });
   live.render();                                     // the state may have come before this module
   return {
@@ -231,6 +239,8 @@ export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn 
     learn(type, ch, n) { if (!learnCb) return false; const cb = learnCb; learnCb = null; cb({ type, ch, n }); return true; },   // after client.js has read the role from the same message
     event(e) {
       if (e.type === 'online' && isOpen) send({ type: 'dmxWatch', on: true });
+      if (profEd.event(e)) return;
+      if (e.type === 'dmxImported') return profEd.open(e.profile, e.warnings, e.errors);
       if (e.type === 'dmxDone' && !e.ok && e.error) toast('💡 ' + e.error);
       if (e.type === 'dmxFrame') { frames = e.frames || {}; if (!e.engine?.raw) rawSet.clear(); if (isOpen) paintFrame(); }
     },

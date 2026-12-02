@@ -248,6 +248,13 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     direcția, „val” sau „toate împreună” (`engine.setEffects`, `sceneEffects` în `scenes.js`). Merg peste scena văzută
     (de mână sau automată); „⏹ Stop efecte” le oprește, iar luminile rămân aprinse. Bucla trimite 40 de cadre pe secundă doar
     cât merg efectele. Teste: `test/lights-fx.test.js`. Verificat în Simulat.
+  - **📥 Profile și poziții (F7, 2026-12-02)**: în ⚙ Instalația DMX → „Profile”: import din QLC+ (.qxf) și Open Fixture
+    Library (.json) (`src/lights/import.js`; ce nu înțelege devine „altceva” și e spus înainte de salvare), „⧉ Copiază ca să-l
+    schimbi”, editor de profil (`public/lights-profiles.js`: moduri, canale, funcție, fin, pornire, intervale cu nume). Hub-ul
+    verifică orice profil înainte să-l folosească; profilele generice nu se schimbă, iar unul folosit nu se șterge. În editorul
+    de scenă: 🎯 poziție pan/tilt pentru moving head (cu poziții păstrate: Pupitru, Cor…) și valorile cu nume pentru
+    roata de culori, gobo, shutter, prismă (când toate aparatele rândului au același profil). Teste: `test/lights-profiles.test.js`.
+    Neverificat cu fișiere .qxf / .json reale ale aparatelor bisericii.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică

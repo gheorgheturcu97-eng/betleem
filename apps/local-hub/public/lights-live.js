@@ -47,6 +47,21 @@ function preview(scene, groups) {
     out[id] = { intensity: it.intensity, color: it.color || out[id]?.color || '#ffffff' };
   return out;
 }
+const DISCRETE_RO = { colorwheel: 'Roata de culori', gobo: 'Gobo', goborotation: 'Rotire gobo', prism: 'Prismă', shutter: 'Shutter', strobe: 'Strobe', frost: 'Frost',
+  macro: 'Macro', speed: 'Viteză', zoom: 'Zoom', focus: 'Focus', iris: 'Iris', cto: 'CTO', control: 'Control' };
+/** what the lights of a row can do beyond dimmer and colour: pan/tilt, and the named ranges of wheels / gobo / shutter
+ *  (only when all the lights of the row have the same profile and mode, so a name means the same value for all) */
+function rowCaps(d, it) {
+  const ids = it.fixture ? [it.fixture] : d.groups.find(g => g.id === it.group)?.fixtures || [];
+  const fx = ids.map(id => d.fixtures.find(f => f.id === id)).filter(Boolean);
+  const modes = fx.map(f => d.profiles.find(p => p.id === f.profile)?.modes.find(m => m.name === f.mode)).filter(Boolean);
+  const pos = modes.some(m => m.channels.includes('pan') || m.channels.includes('tilt'));
+  const same = fx.length && fx.every(f => f.profile === fx[0].profile && f.mode === fx[0].mode);
+  const disc = [];
+  if (same && modes[0]) modes[0].channels.forEach((c, i) => { const a = c.split(' ')[0]; if (!c.endsWith(' fin') && modes[0].ranges?.[i]?.length && DISCRETE_RO[a]) disc.push({ attr: a, ranges: modes[0].ranges[i] }); });
+  return { pos, disc };
+}
+const rangeValue = r => r.to - r.from > 15 ? Math.round((r.from + r.to) / 2) : r.from;
 const glow = (c, k) => { const n = parseInt(c.slice(1), 16), f = 0.15 + 0.85 * k; return `rgb(${Math.round((n >> 16) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`; };
 
 export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, learnMidi, openInstall }) {
@@ -177,6 +192,14 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
           ${d.presets.map(c => `<button class="${it.color === c.color ? 'on' : ''}" data-k="preset" data-c="${c.color}" title="${esc(c.name)}" style="--c:${c.color}"></button>`).join('')}
           <input type="color" data-k="color" value="${it.color || '#ffffff'}" title="Altă culoare"></span>
         <button class="icon ghost" data-k="del" title="Scoate rândul">✕</button>
+        ${(() => { const cap = rowCaps(d, it); if (!cap.pos && !cap.disc.length) return '';
+          return `<div class="ds-fx">${cap.pos ? `<label class="hint"><input type="checkbox" data-k="posOn" ${it.pos ? 'checked' : ''}> 🎯 Poziție</label>
+            ${it.pos ? `<select data-k="posPreset"><option value="">alege…</option>${(d.positions || []).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+              <label class="hint">pan <input type="range" min="0" max="1000" value="${Math.round(it.pos.pan * 1000)}" data-k="pan" style="width:90px"></label>
+              <label class="hint">tilt <input type="range" min="0" max="1000" value="${Math.round(it.pos.tilt * 1000)}" data-k="tilt" style="width:90px"></label>
+              <button class="ghost" data-k="posSave" title="Păstrează poziția cu un nume (Pupitru, Cor, Sală…), ca s-o alegi și la alte scene">💾 poziția</button>
+              <button class="ghost" data-k="posTry" title="Mișcă acum aparatele pe poziție (doar această scenă, pe Live)">▶ încearcă</button>` : ''}` : ''}
+            ${cap.disc.map(x => `<label class="hint">${DISCRETE_RO[x.attr]} <select data-k="set" data-attr="${x.attr}"><option value="">cum e</option>${x.ranges.map(r => `<option value="${rangeValue(r)}" ${it.set?.[x.attr] === rangeValue(r) ? 'selected' : ''}>${esc(r.label || r.from + '–' + r.to)}</option>`).join('')}</select></label>`).join('')}</div>`; })()}
         <div class="ds-fx"><select data-k="fx" title="Un efect care mișcă luminile în timp">${[['', 'fără efect'], ['chase', '〰 Chase (pe rând)'], ['pulse', '〰 Puls (respiră)'], ['rainbow', '🌈 Curcubeu']].map(([v, t]) => `<option value="${v}" ${(it.fx?.type || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
           ${it.fx ? `<label class="hint" title="Câte secunde ține o tură">o tură <input type="number" data-k="period" min="0.1" max="60" step="0.1" value="${it.fx.period}"> s</label>
           <button class="ghost" data-k="dir" title="Direcția">${it.fx.dir === -1 ? '← invers' : '→ înainte'}</button>
@@ -202,6 +225,10 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
     if (t.dataset.k === 'fx') { if (t.value) it.fx = { type: t.value, period: it.fx?.period || 2, dir: it.fx?.dir || 1, spread: t.value === 'pulse' ? 0 : 1 }; else delete it.fx; }
     if (t.dataset.k === 'period' && it.fx) { it.fx.period = Math.max(0.1, +t.value || 2); readHead(); return; }
     if (t.dataset.k === 'spread' && it.fx) it.fx.spread = +t.value;
+    if (t.dataset.k === 'posOn') { if (t.checked) it.pos = { pan: 0.5, tilt: 0.5 }; else delete it.pos; }
+    if (t.dataset.k === 'posPreset' && t.value) { const p = D().positions.find(x => x.id === t.value); if (p) it.pos = { pan: p.pan, tilt: p.tilt }; }
+    if ((t.dataset.k === 'pan' || t.dataset.k === 'tilt') && it.pos) { it.pos[t.dataset.k] = t.value / 1000; readHead(); return; }
+    if (t.dataset.k === 'set') { it.set ||= {}; if (t.value === '') delete it.set[t.dataset.attr]; else it.set[t.dataset.attr] = +t.value; if (!Object.keys(it.set).length) delete it.set; }
     if (t.dataset.k === 'target') { delete it.group; delete it.fixture; const [k, id] = t.value.split(':'); it[k === 'g' ? 'group' : 'fixture'] = id; }
     readHead(); if (t.type !== 'range') edRender(); else ed.querySelector('.ds-prev').innerHTML = prevHtml(D(), edit);   // while dragging: only the preview
   });
@@ -214,6 +241,8 @@ export function initLive({ send, toast, esc, state, role, sel = () => -1, hue, l
     if (b.dataset.k === 'nocolor') { it.color = ''; return edRender(); }
     if (b.dataset.k === 'del') { edit.items.splice(+row.dataset.i, 1); return edRender(); }
     if (b.dataset.k === 'dir' && it.fx) { it.fx.dir = it.fx.dir === -1 ? 1 : -1; return edRender(); }
+    if (b.dataset.k === 'posSave' && it.pos) { const name = prompt('Numele poziției (ex. Pupitru, Cor, Sală):'); if (name) { send({ type: 'dmxPosition', position: { name, ...it.pos } }); toast('Poziția „' + name + '” e păstrată'); } return; }
+    if (b.dataset.k === 'posTry') { const id = edit.id || 'sc-' + Date.now().toString(36); edit.id = id; send({ type: 'dmxScene', scene: { ...edit, name: edit.name || 'Scenă' } }); send({ type: 'dmxGo', id, fade: 1 }); toast('Pe Live: ' + (edit.name || 'Scenă')); return; }
     const d = D();
     switch (b.dataset.e) {
       case 'close': return close();

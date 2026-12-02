@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 📥 Lumini DMX: profilele aparatelor și poziții (F7) (2026.12.2.9)
+- **Înainte:** aparatele DMX se alegeau doar din profilele generice (Dimmer, RGB, RGBW, moving head simplu).
+  **Acum:** în ⚙ Instalația DMX → **Profile**:
+  - **📥 Importă profil**: fișierul .qxf din QLC+ sau .json de pe open-fixture-library.org. Înainte să-l salvezi, Reverb îți
+    arată ce n-a înțeles (acele canale rămân „altceva” și nu se mișcă);
+  - **⧉ Copiază ca să-l schimbi** și **＋ Profil nou**: editorul de profil, cu moduri, canale, ce face fiecare, „fin”,
+    valoarea de pornire și intervalele cu nume (de ex. „0-7 Închis; 8-249 Strobe; 250-255 Deschis”).
+- Nou în editorul de scenă: la moving head, **🎯 Poziție** (pan / tilt), pe care o poți păstra cu un nume (Pupitru, Cor)
+  și o poți încerca pe Live. Pentru roata de culori, gobo și shutter alegi după numele din profil, nu după cifre.
+
 ## 2026-12-02 · 〰 Lumini DMX: efecte (F6) (2026.12.2.8)
 - **Înainte:** o scenă DMX era o lumină fixă (culoare și intensitate).
   **Acum:** în editorul de scenă, fiecare rând poate avea un efect: **Chase** (luminile vin pe rând), **Puls** (respiră)
