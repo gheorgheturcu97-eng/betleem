@@ -372,6 +372,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **🔁 Buclă pe secțiune** (etapa 4, 2026-12-02; butonul `#tlLoop` din transportul MD&TRACK + clic dreapta pe secțiune; `setLoopSec`/`blockAt` în control.html, `setLoop` în music.js (Multitrack: cu timer; StemEngine: mesaj `loop` → `StemCore.loop`, evenimentul `looped`)). Bucla urmează secțiunea când o muți și se oprește la altă cântare.
 - **〰 Waveform cu cache pe disc** (etapa 4; `/api/peaks?f=` GET/PUT în server.js, `Documents/Betleem/cache/peaks/<sha1>.bin`; `peaksFor` în control.html: cache → motor → decodare). Teste: `test/md-arrange.test.js` (hub pe 4575).
 - **⚙ Worker pentru track-uri** (etapa 5, 2026-12-02; `public/stem-prep.worker.js`, `public/stem-data.js` `parseWav`/`stemData`; în music.js `prep`, `stemDataOff`, `detectBeatOff`; `StemEngine.decodeFile` citește WAV-ul în Worker când are frecvența motorului). Verificat în browserul aplicației: 8×5 min, încărcare 1,5 s, pagina blocată cel mult 12–75 ms. Teste: `test/stem-prep.test.js`. **Neverificat pe Mac mini.**
+- **✦ Secțiuni automat cu confirmare** (etapa 6, 2026-12-02; `public/cue-map.js`, `aiCues` + `showCueProposal` + `#cuePop` în control.html; `cuesFromWords` din voice.js păstrează `word` și `end`). Secțiunile vin pe măsuri, cu încredere, și se pun doar după „✓ Pune-le”. Teste: `test/cue-map.test.js`. **Whisper pe ghid real neverificat.**
 
 ## 2026-11-30 seara (2026.12.1.1)
 - ✅ `projectionCheck()` + `/api/check` (server.js), `#bCheck` / `#chkPop` / `runCheck()` în control.html. Verificat cu Playwright.

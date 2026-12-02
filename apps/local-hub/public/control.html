@@ -843,6 +843,8 @@
   .arrange .blk{cursor:pointer} .arrange .blk:hover{background:color-mix(in srgb,var(--sc) 22%,transparent)!important}
   .arrange .blk.armed{background:color-mix(in srgb,var(--sc) 40%,transparent)!important;animation:armed .5s ease-in-out infinite alternate}
   @keyframes armed{to{background:color-mix(in srgb,var(--sc) 15%,transparent)}}
+  #cuePop .cp-list{display:flex;flex-direction:column;gap:4px;max-height:52vh;overflow:auto} #cuePop .cp-row{display:grid;grid-template-columns:22px 1fr auto auto;gap:4px 10px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04)}
+  #cuePop .cp-row small{grid-column:2/5;color:var(--mute);font-size:11.5px} #cuePop .cp-row span{color:var(--mute);font-size:12.5px} #cuePop .cp-row i{font-style:normal;font-size:12.5px}
   .arrange .blk.loop{outline:2px dashed var(--sc);outline-offset:-3px} #tlLoop.on{color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
   .arrange .blk.now{background:color-mix(in srgb,var(--sc) 28%,transparent)!important;box-shadow:inset 0 -2px 0 var(--sc)}
   .tempo-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--stroke)}
@@ -1317,6 +1319,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <small class="hint" id="mOrig" hidden></small>
         <button id="tlStart" hidden></button>
       </div>
+      <!-- ✦ etapa 6: the sections found in the guide, to confirm -->
+      <div class="pop glass" id="cuePop" style="left:50%;top:90px;transform:translateX(-50%);width:min(560px,92vw);z-index:70"></div>
       <!-- ⏱ etapa 3: how the click plays (accent, subdivisions, intro only, count-in) -->
       <div class="pop glass mtools" id="metPop">
         <b class="hint" style="margin:0">⏱ Click-ul</b>
@@ -4388,35 +4392,52 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         cueTrack = best.c; bursts = best.b;
       }
       const core = await import('/core/song.js'), song = await getSong(it), parsed = core.parseSong(song.body);
-      const bar = (60 / (it.bpm || it.origBpm || song.bpm || 0)) * (met.beats || 4), lead = Number.isFinite(bar) && bar > 0 && bar < 8 ? bar : 1.5;  // the cue is spoken a bar before
-      let order = [], times = [], how = '';
+      const CM = await import('/cue-map.js'), g = grid(), gr = g ? { bar: g.bar, beat: g.bar / g.beats, off: g.off } : null;
+      let props = [], how = '';
       try {
         say('✦ Ascult „' + (cueTrack.name || cueTrack.file) + '”… (poate dura un minut)');
         const words = await V.transcribeTimed(url(cueTrack), st => (st.note || st.error) && say('✦ ' + (st.note || st.error)));
         const counts = {};
-        for (const h of V.cuesFromWords(words)) {
+        // ✦ etapa 6: each cue → the bar after it, with a confidence; a person confirms before anything is saved
+        props = CM.proposeSections(V.cuesFromWords(words), { grid: gr, duration: mt.duration, label: h => {
           counts[h.kind] = (counts[h.kind] || 0) + 1;
           const n = h.n || (h.kind === 'strofa' ? counts[h.kind] : null);
-          const sec = parsed.find(x => x.label && V.sectionMatches(x.label, h.kind, n)) || parsed.find(x => x.label && V.sectionMatches(x.label, h.kind, null));
-          if (!sec) continue;                         // an intro or an instrumental without words: no slide
-          order.push(sec.label); times.push(h.t + lead);
-        }
-        how = 'am auzit ghidul';
+          return (parsed.find(x => x.label && V.sectionMatches(x.label, h.kind, n)) || parsed.find(x => x.label && V.sectionMatches(x.label, h.kind, null)))?.label || '';
+        } });
+        how = 'din ce spune ghidul';
       } catch (e) { say('✦ ' + e.message + ' Folosesc pauzele din ghid.'); }
-      if (!order.length) {                            // no words: the places from the pauses, the names from the song's order
+      if (!props.some(p => p.label)) {                 // no words: the places from the pauses, the names from the song's order
         bursts ||= await V.speechBursts(url(cueTrack));
         const names = (it.arrangement?.length ? it.arrangement : song.arrangement?.length ? song.arrangement : parsed.filter(x => x.label).map(x => x.label));
-        const t = bursts.times.filter(x => x < mt.duration - 2);
-        if (!t.length || !names.length) { say(''); return toast('Nu am găsit anunțurile în ghid'); }
-        order = names.slice(0, t.length); times = t.slice(0, order.length).map(x => x + lead);
-        how = 'după pauzele din ghid; verifică numele (clic dreapta pe secțiune ca s-o schimbi)';
+        props = CM.proposeFromPauses(bursts.times.filter(x => x < mt.duration - 2), names, { grid: gr, duration: mt.duration });
+        how = 'din pauzele ghidului (numele după ordinea cântării)';
       }
       say('');
-      send({ type: 'arrangement', item: i, value: order });
-      mtSlides = core.toSlides(core.arrange(parsed, order), it.maxLines || S.linesDefault || 4);
-      saveMarks(order.map((_, p) => ({ t: Math.min(times[p], mt.duration), p })));
-      toast(`✦ ${order.length} secțiuni (${how}): ${order.map(l => abbr(l)).join(' ')}`);
+      if (!props.length) return toast('Nu am găsit anunțurile în ghid');
+      showCueProposal(i, props, how, parsed, core);
     } catch (e) { say(''); toast('Nu am putut asculta track-ul: ' + e.message); }
+  }
+  /** ✦ etapa 6: the proposal, one row per section: confidence, bar, why; ticked rows are saved on „Pune-le” */
+  function showCueProposal(i, props, how, parsed, core) {
+    const pop = $('cuePop'), pct = c => Math.round(c * 100), col = c => c >= 0.75 ? '#4fd1a5' : c >= 0.5 ? '#ffbf2f' : '#ff6b6b';
+    pop.innerHTML = `<b class="hint" style="margin:0">✦ Secțiunile găsite ${esc(how)}</b>
+      <small class="hint">Bifează ce e bine. Verde = sigur, galben / roșu = ascultă înainte (ce nu e în versuri sau e sub 50% vine nebifat). După „Pune-le” poți muta orice secțiune trăgând de marginea ei.</small>
+      <div class="cp-list">${props.map((p, k) => `<label class="cp-row" title="${esc(p.why.join(' · ') || 'sigur')}"><input type="checkbox" data-cp="${k}" ${p.use ? 'checked' : ''} ${p.label ? '' : 'disabled'}>
+        <b>${esc(p.label || '(' + p.kind + (p.n ? ' ' + p.n : '') + ')')}</b><span>${p.bar > 0 ? 'măsura ' + p.bar + ' · ' : ''}${fmt(p.t)}</span>
+        <i style="color:${col(p.conf)}">● ${pct(p.conf)}%</i><small>${esc(p.why.join(' · '))}</small></label>`).join('')}</div>
+      <div class="row" style="gap:8px"><button class="pill acc" id="cpOk">✓ Pune-le</button><button class="pill" id="cpPlay">▶ Ascult de la prima</button><span class="grow"></span><button class="pill" id="cpNo">Renunț</button></div>`;
+    pop.classList.add('show');
+    $('cpNo').onclick = () => pop.classList.remove('show');
+    $('cpPlay').onclick = async () => { const f = props.find((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked); if (f) { mt.seek(Math.max(0, f.t - 4)); if (!mt.playing) await mt.play(); setPlay(true); } };
+    $('cpOk').onclick = () => {
+      const pick = props.filter((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked && p.label);
+      pop.classList.remove('show'); if (!pick.length) return toast('N-am pus nimic');
+      const order = pick.map(p => p.label);
+      send({ type: 'arrangement', item: i, value: order });
+      mtSlides = core.toSlides(core.arrange(parsed, order), S.setlist[i]?.maxLines || S.linesDefault || 4);
+      saveMarks(pick.map((p, k) => ({ t: Math.min(p.t, mt.duration), p: k })));
+      toast(`✦ ${pick.length} secțiuni puse: ${order.map(l => abbr(l)).join(' ')}`, () => send({ type: 'undo' }));
+    };
   }
   // 🎚 a recording of the song (any mix): its tempo and bar 1 from the beat, its sections from the sung words (Whisper,
   // matched to our lyrics), then a Click and a Guide made around it. The recording stays a track; nothing else changes.
