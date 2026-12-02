@@ -307,7 +307,17 @@ export class Multitrack {
   /** tempo: every track faster or slower, without changing the key (rate 1 = original) */
   setRate(r) { this.rate = Math.min(2, Math.max(0.5, r || 1)); for (const c of this.ch) { c.el.preservesPitch = true; c.el.playbackRate = this.rate; } }
   /** key: every track up or down in semitones, without changing the tempo */
-  setPitch(semis) { this.semis = Math.max(-12, Math.min(12, Math.round(semis) || 0)); for (const c of this.ch) c.shift?.parameters.get('semitones').setValueAtTime(this.semis, this.ctx.currentTime); }
+  setPitch(semis) { this.semis = Math.max(-12, Math.min(12, Math.round(semis) || 0)); for (const c of this.ch) { c.shift?.parameters.get('semitones').setValueAtTime(this.semis, this.ctx.currentTime); this.pitchRoute(c); } }
+  /**
+   * ⚙ etapa 13: in the original key the pitch shifter of a track is left out of the path (before: 16 stems = 16 more
+   * audio processors running only to copy the sound). c.from = [node, output]: where the track's sound comes from.
+   */
+  pitchRoute(c) {
+    const want = c.shift && this.semis ? c.shift : c.gain; if (c.via === want) return;
+    const [src, o = 0] = c.from;
+    if (c.via) try { src.disconnect(c.via, o, 0); } catch {}
+    src.connect(want, o, 0); c.via = want;
+  }
   // ---- routing to the outputs of an audio interface: every track to the main mix (1-2), one output, or a pair
   /** how many outputs the chosen device has (2 for normal speakers) */
   get outCount() { return this.ctx ? Math.max(2, this.ctx.destination.maxChannelCount || 2) : 2; }
@@ -379,11 +389,10 @@ export class Multitrack {
       el.preservesPitch = true; el.playbackRate = this.rate;
       const src = this.ctx.createMediaElementSource(el), gain = this.ctx.createGain(), pan = this.ctx.createStereoPanner(), meter = this.ctx.createAnalyser();
       let shift = null;
-      if (pitch) { shift = new AudioWorkletNode(this.ctx, 'pitch-shift', { outputChannelCount: [2] }); shift.parameters.get('semitones').value = this.semis; src.connect(shift); shift.connect(gain); }
-      else src.connect(gain);
+      if (pitch) { shift = new AudioWorkletNode(this.ctx, 'pitch-shift', { outputChannelCount: [2] }); shift.parameters.get('semitones').value = this.semis; shift.connect(gain); }
       meter.fftSize = 512; gain.connect(pan);
-      const c = { ...s, panValue: Number(s.pan) || 0, el, src, gain, pan, meter, shift, solo: false };
-      this.routeTrack(c); return c;
+      const c = { ...s, panValue: Number(s.pan) || 0, el, src, gain, pan, meter, shift, solo: false, from: [src, 0] };
+      this.pitchRoute(c); this.routeTrack(c); return c;
     });
     this.apply();
     await Promise.all(this.ch.map(c => new Promise(ok => { if (c.el.readyState >= 1) ok(); else { c.el.onloadedmetadata = ok; c.el.onerror = ok; } })));
@@ -474,6 +483,14 @@ export class Multitrack {
  * of 5 minutes at 48 kHz); the previous song is released when the next one loads.
  */
 export { stemData } from './stem-data.js';
+/** ⚙ etapa 13: bytes of a decoded stem ({ chans }) */
+export const bytesOf = d => (d?.chans || []).reduce((b, c) => b + (c?.byteLength || 0), 0);
+/** the decoded audio kept at most: a fifth of the RAM (Chrome tells at most 8 GB), never more than 1.5 GB; 8 GB when unknown */
+export const memBudget = gb => Math.min(1.5e9, (gb > 0 ? gb : 8) * 1e9 * 0.2);
+/** whether the next song can be kept decoded while this one plays */
+export const fitsAhead = (now, ahead, budget) => now + ahead <= budget;
+/** 🩺 etapa 13: the engine benchmark in the Worker (this computer's CPU, nothing played) */
+export const benchOff = async opts => { const r = await prep('bench', { opts }); if (r.error) throw new Error('Worker-ul nu merge'); return r.data; };
 import { stemData } from './stem-data.js';
 /** ⚙ etapa 5: one Worker does the heavy loops (16-bit conversion + peaks, BPM detection) off the page's thread */
 let prepW = null, prepId = 0; const prepWait = new Map();
@@ -527,9 +544,21 @@ export class StemEngine extends Multitrack {
   preload(stems) {
     this.init(); const want = new Set((stems || []).map(s => s.file));
     for (const f of [...this.decoded.keys()]) if (!want.has(f) && !this._loading?.has(f)) this.decoded.delete(f);
-    let next = 0; const list = [...want];
-    return Promise.all([0, 1].map(async () => { while (next < list.length) await this.decodeFile(list[next++]); }));
+    let next = 0; const list = [...want]; this.preloadSkipped = false;
+    return Promise.all([0, 1].map(async () => {
+      while (next < list.length && !this.preloadSkipped) {
+        await this.decodeFile(list[next++]);
+        // ⚙ etapa 13: the song playing + the next one must fit; if not, the next one is not kept ahead (it loads when chosen)
+        if (!this._loading && !fitsAhead(this._bytes || 0, await this.aheadBytes(), this.memBudget)) {
+          this.preloadSkipped = true; for (const f of list) this.decoded.delete(f);
+        }
+      }
+    }));
   }
+  /** bytes of the songs decoded ahead (not yet in the engine) */
+  async aheadBytes() { let b = 0; for (const p of this.decoded.values()) b += bytesOf(await p); return b; }
+  /** how much decoded audio this computer keeps at most (the song playing + the next one) */
+  get memBudget() { return memBudget(globalThis.navigator?.deviceMemory); }
   /** the waveform of a file, from the engine's own decode (null = not decoded here: the page decodes it itself) */
   async peaksOf(file) { if (this.peaks.has(file)) return this.peaks.get(file); const d = this.decoded.get(file); return d ? (await d).peaks : null; }
   async load(stems) {
@@ -555,12 +584,11 @@ export class StemEngine extends Multitrack {
     this.ch = stems.map((s, i) => {
       const gain = this.ctx.createGain(), pan = this.ctx.createStereoPanner(), meter = this.ctx.createAnalyser();
       let shift = null;
-      if (pitch) { shift = new AudioWorkletNode(this.ctx, 'pitch-shift', { outputChannelCount: [2] }); shift.parameters.get('semitones').value = this.semis; node.connect(shift, i, 0); shift.connect(gain); }
-      else node.connect(gain, i, 0);
+      if (pitch) { shift = new AudioWorkletNode(this.ctx, 'pitch-shift', { outputChannelCount: [2] }); shift.parameters.get('semitones').value = this.semis; shift.connect(gain); }
       meter.fftSize = 512; gain.connect(pan);
       const { _dur, ...rest } = s;
-      const c = { ...rest, panValue: Number(s.pan) || 0, el: { duration: _dur }, gain, pan, meter, shift, solo: false };
-      this.routeTrack(c); return c;
+      const c = { ...rest, panValue: Number(s.pan) || 0, el: { duration: _dur }, gain, pan, meter, shift, solo: false, from: [node, i] };
+      this.pitchRoute(c); this.routeTrack(c); return c;
     });
     this._dur = Math.max(0, ...stems.map(s => s._dur || 0));
     node.port.onmessage = ({ data: m }) => {
@@ -570,6 +598,7 @@ export class StemEngine extends Multitrack {
       else if (m.t === 'looped') { this._pos = m.to; this._ct = this.ctx.currentTime; this.onLoop?.(m.to); }
       else if (m.t === 'ended') { this.playing = false; cancelAnimationFrame(this.raf); this.onTime(this.time); this.onEnd(); }
     };
+    this._bytes = data.reduce((b, chans) => b + bytesOf({ chans }), 0);   // ⚙ etapa 13: the RAM this song takes in the engine
     node.port.postMessage({ t: 'load', stems: data }, data.flat().map(a => a.buffer));
     node.port.postMessage({ t: 'speed', v: this.rate });
     this.loop = null;                                 // 🔁 a new song starts without a loop

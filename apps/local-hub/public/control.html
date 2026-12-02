@@ -1334,6 +1334,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="pop glass" id="cuePop" style="left:50%;top:90px;transform:translateX(-50%);width:min(560px,92vw);z-index:70"></div>
       <!-- 🎹 etapa 11: MIDI Learn for MD&TRACK -->
       <div class="pop glass mtools" id="mdMidiPop" style="left:50%;top:80px;transform:translateX(-50%);width:min(520px,92vw);z-index:70"></div>
+      <div class="pop glass mtools" id="mdCheckPop" style="background:rgba(18,20,25,.97);left:50%;top:80px;transform:translateX(-50%);width:min(560px,92vw);z-index:70"></div>
       <!-- ⏱ etapa 3: how the click plays (accent, subdivisions, intro only, count-in) -->
       <div class="pop glass mtools" id="metPop">
         <b class="hint" style="margin:0">⏱ Click-ul</b>
@@ -1347,6 +1348,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <b class="hint" style="margin:0">Secțiunile cântării</b>
         <button id="aiCues" class="pill acc" title="AI-ul găsește track-ul cu ghidul vorbit, ascultă „Verse”, „Chorus”, „Bridge” (sau „Strofa”, „Refren”) și pune secțiunile pe track-uri. Rămân salvate la cântare.">✦ Secțiuni automat (AI ascultă ghidul)</button>
         <button id="mdMidiBtn" class="pill" title="Un pad, o pedală sau Ableton (prin IAC Driver) pornește track-urile, sare la secțiuni, pornește click-ul sau bucla. 🎓 Învață: apeși acțiunea, apoi butonul de pe controller.">🎹 Butoane MIDI (Învață)</button>
+        <button id="mdCheckBtn" class="pill" title="Măsoară dacă acest calculator și placa de sunet duc track-urile: motorul cu 16 stem-uri, sacadările în timpul redării (lasă 2 ore), memoria. Raportul se salvează în Documents/Betleem/rapoarte.">🩺 Verificare (calculator și placă)</button>
         <button id="aiStruct" class="pill" title="Cântarea nu are ghid vorbit? Reverb ascultă muzica (fără click și ghid), găsește părțile care se repetă (strofă, refren, bridge) pe măsuri și îți arată lista ca s-o confirmi.">✦ Structura din muzică (fără ghid)</button>
         <button id="aiBuild" class="pill" title="Ai pus o înregistrare a cântării (ex. de pe YouTube sau de la repetiție)? Aplicația îi află tempo-ul și unde începe fiecare secțiune (ascultă versurile) și face în jurul ei track-urile Click și Guide.">🎚 Click + Guide pe o înregistrare</button>
         <button id="tlLearn" class="pill" title="Pornește track-ul și apasă → (sau Spațiu) când începe fiecare slide; Reverb ține minte momentele">⏺ Le pun eu (apăs la fiecare slide)</button>
@@ -2571,6 +2573,58 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const k = +id.slice(3) - 1; if (k >= 0) return mdRemote({ cmd: 'section', k, to: 'zone' });
   }
   $('mdMidiBtn').onclick = () => { $('mToolsPop').classList.remove('show'); $('mdMidiPop').classList.add('show'); midiOn(); mdMidiRender(); };
+
+  // 🩺 MD&TRACK etapa 13 (public/md-check.js): is this computer + sound card good for Sunday? The engine measured with
+  // 16 stems, then the tracks played for as long as you leave it (2 hours for the validation) while the audio clock is
+  // watched for glitches; the report is kept in Documents/Betleem/rapoarte and shown in words.
+  const CK = { bench: null, run: null, saved: '' };
+  let MC = null; const mdCheckMod = async () => (MC ||= await import('/md-check.js'));
+  function ckReport() {
+    const r = CK.run, g = r?.tr.stats, heap = performance.memory?.usedJSHeapSize;
+    return { bench: CK.bench, minutes: r ? r.ms / 60000 : null, glitch: g, stems: mt.ch.length, heapStart: r?.heap0 || null, heapBytes: heap || null,
+      audioBytes: mt._bytes != null ? mt._bytes : null, budget: mt.memBudget || null, aheadSkipped: !!mt.preloadSkipped, outputs: mt.outCount,
+      device: prefs.audioDevName || devKey(), latencyMs: mt.latency != null ? Math.round(mt.latency * 1000) : null, engine: prefs.engine === 'vechi' ? 'vechi' : 'nou',
+      ram: navigator.deviceMemory || null, cores: navigator.hardwareConcurrency || null, ua: navigator.userAgent, song: S?.setlist?.[mtItem]?.title || '' };
+  }
+  async function mdCheckRender() {
+    const pop = $('mdCheckPop'); if (!pop.classList.contains('show')) return; const M = await mdCheckMod();
+    const r = CK.run, g = r?.tr.stats, lines = r || !CK.frozen ? M.verdict(ckReport()) : CK.frozen.lines;
+    const ic = { ok: '✔', warn: '⚠', bad: '✖' }, col = { ok: '#7dffb0', warn: '#ffd35c', bad: '#ff6b6b' };
+    pop.innerHTML = `<b class="hint" style="margin:0">🩺 Verificare: calculatorul și placa de sunet</b>
+      <small class="hint">Pentru validare, pe Mac mini cu placa bisericii: alege placa în 🎛 Rutare, apasă 1, apoi 2, pornește track-urile (programul întreg, cu bucle dacă vrei) și lasă pagina deschisă 2 ore. La final, ■ salvează raportul.</small>
+      <div class="row" style="gap:8px;align-items:center"><button class="mini" id="ckBench">1 · ▶ Măsoară motorul (16 stem-uri, 20 s)</button><small class="hint" id="ckBenchS">${CK.benchBusy ? 'măsor…' : ''}</small></div>
+      <div class="row" style="gap:8px;align-items:center">${r ? `<button class="mini acc" id="ckStop">■ Oprește și salvează raportul</button>` : `<button class="mini" id="ckStart">2 · ▶ Urmăresc redarea</button>`}
+        <small class="hint">${r ? `${Math.floor(r.ms / 60000)} min ${Math.round(r.ms / 1000) % 60} s de redare urmărite${mt.playing ? '' : ' (track-urile sunt oprite: pornește-le)'} · sacadări: ${g.glitches}${g.glitches ? ' (cea mai mare ' + g.worstMs + ' ms)' : ''}` : 'urmărește cât timp merg track-urile'}</small></div>
+      <div style="display:flex;flex-direction:column;gap:3px;margin-top:6px">${lines.map(l => `<div style="color:${col[l.ok]}">${ic[l.ok]} <span style="color:var(--fg)">${esc(l.text)}</span></div>`).join('')}</div>
+      ${CK.saved ? `<small class="hint">Raport salvat: Documents/Betleem/${esc(CK.saved)}</small>` : ''}
+      <div class="row"><span class="grow"></span><button class="pill" id="ckClose">Închide</button></div>`;
+    $('ckBench').onclick = async () => {
+      if (mt.playing) return toast('Oprește întâi track-urile: măsurarea folosește tot procesorul 20 de secunde.');
+      CK.benchBusy = true; mdCheckRender();
+      try { const { benchOff } = await import('/music.js'); CK.bench = await benchOff({ stems: 16, secs: 20, speed: 1.1 }); } catch (e) { toast('Nu pot măsura: ' + e.message); }
+      CK.benchBusy = false; mdCheckRender();
+    };
+    if ($('ckStart')) $('ckStart').onclick = () => {
+      mt.init(); CK.saved = ''; CK.frozen = null; CK.run = { tr: M.glitchTracker(), ms: 0, last: null, heap0: performance.memory?.usedJSHeapSize || null, at: new Date().toISOString() };
+      CK.run.timer = setInterval(() => {
+        const R = CK.run; if (!R) return; const run = mt.playing && mt.ctx?.state === 'running', w = performance.now() / 1000;
+        if (run && R.last != null) R.ms += Math.min(5, w - R.last) * 1000;
+        R.last = run ? w : null;
+        const gl = R.tr.sample(mt.ctx.currentTime, w, run);
+        if (gl) console.warn('🩺 sacadare', gl.ms, 'ms');
+      }, 250);
+      CK.view = setInterval(mdCheckRender, 2000); mdCheckRender(); toast('🩺 Urmăresc redarea. Pornește track-urile.');
+    };
+    if ($('ckStop')) $('ckStop').onclick = async () => {
+      clearInterval(CK.run.timer); clearInterval(CK.view);
+      const rep = { ...ckReport(), lines: M.verdict(ckReport()), startedAt: CK.run.at };
+      CK.run = null; CK.last = rep;
+      try { const j = await api('/api/md-report', { method: 'POST', body: JSON.stringify(rep) }); CK.saved = j.file; toast('🩺 Raport salvat'); } catch (e) { toast('Raportul nu s-a salvat: ' + e.message); }
+      CK.frozen = rep; mdCheckRender();
+    };
+    $('ckClose').onclick = () => { pop.classList.remove('show'); clearInterval(CK.view); CK.view = null; };
+  }
+  $('mdCheckBtn').onclick = () => { $('mToolsPop').classList.remove('show'); $('mdCheckPop').classList.add('show'); if (CK.run && !CK.view) CK.view = setInterval(mdCheckRender, 2000); mdCheckRender(); };
 
   // ---- 💬 saved messages with fields and ⏱ named timers (ProPresenter's Messages and Timers), from the message box
   const msgPop = $('msgPop'), TM_KIND = { down: 'Numărătoare', until: 'Până la ora', up: 'Cronometru' };
@@ -5181,7 +5235,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('rtEngine').onchange = () => { prefs.engine = $('rtEngine').checked ? 'nou' : 'vechi'; savePrefs();
     toast(mt.playing ? 'Se aplică la următoarea pornire a aplicației.' : 'Repornesc pagina ca să se aplice…'); if (!mt.playing && !pad.playing) setTimeout(() => location.reload(), 900); };
   $('rtDev').onchange = async () => {
-    const o = $('rtDev').selectedOptions[0]; prefs.trDev = $('rtDev').value; prefs.audioDevKey = o && o.value !== 'default' ? AR.presetKey(o.textContent) : 'implicit'; savePrefs();
+    const o = $('rtDev').selectedOptions[0]; prefs.trDev = $('rtDev').value; prefs.audioDevKey = o && o.value !== 'default' ? AR.presetKey(o.textContent) : 'implicit'; prefs.audioDevName = o?.textContent || ''; savePrefs();
     await mt.output(prefs.trDev); const had = !!prefs.audioPresets?.[devKey()]; mt.setPreset(presetNow()); renderRouteGrid(); renderMixer();
     toast(had ? '🎛 Rutarea acestei plăci: ' + (o?.textContent || '') : '🎛 Placă nouă: ' + (mt.outCount >= 4 ? 'in-ear pe 3-4, sala pe 1-2' : 'are 2 ieșiri, deci totul pe sală'));
   };

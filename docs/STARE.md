@@ -401,6 +401,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **🎹 Butoane MIDI pentru MD&TRACK** (etapa 11, 2026-12-02; `public/md-midi.js`; în control.html `mdMidiRender`, `mdMidiLearned`, `mdMidiRun`, `#mdMidiPop`, butonul `#mdMidiBtn`; legătura în `onMidi`). **Neverificat cu un controller real.**
 - **🎛 Rutarea pe bus-uri Sală / In-ear** (etapa 12, 2026-12-02; `public/audio-routes.js`; în music.js `setPreset`, `send`, `routeBus`, `inearBus`; în control.html `presetNow`, `savePreset`, `renderRouteGrid`, banda `inear` din mixer). Presetul e pe placă, în `prefs.audioPresets`. **Neverificat pe placa bisericii.**
 - **📱 Tempo-ul de pe telefon** (m.html `#mTempo`, comanda MD `bpm` cu `value` / `reset`, filtrată în server.js). Verificat pe hub de test, dus-întors.
+- **🩺 Verificarea calculatorului și a plăcii** (etapa 13, 2026-12-02; `public/md-check.js`; în control.html `#mdCheckBtn`, `#mdCheckPop`, `mdCheckRender`, `ckReport`; Worker op `bench`; `GET/POST /api/md-report` → `rapoarte/md-verificare-*.json`). Plus optimizările motorului (`pitchRoute`, `hop` fără alocări, paza de memorie din `preload`). Verificat pe hub de test pe MacBook: 16 stem-uri = 1,1% din timp; 1 min de redare fără sacadări. **Neverificat pe Mac mini / placa bisericii.**
 
 ## 2026-11-30 seara (2026.12.1.1)
 - ✅ `projectionCheck()` + `/api/check` (server.js), `#bCheck` / `#chkPop` / `runCheck()` în control.html. Verificat cu Playwright.

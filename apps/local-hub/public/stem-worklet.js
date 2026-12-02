@@ -14,6 +14,8 @@ export class StemCore {
     this.w = new Float32Array(WIN); for (let k = 0; k < WIN; k++) this.w[k] = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / WIN);   // periodic Hann
     this.jumps = []; this.events = []; this.xf = 0; this.xfFrom = 0;
     this.click = { on: false }; this.voices = [];
+    // ⚙ etapa 13: the buffers of the tempo search made once (before: two new arrays every hop at another tempo → GC pauses)
+    this.ref = new Float32Array(HS / DEC); this.cand = new Float32Array((2 * TOL + HS) / DEC);
   }
   // ---- ⏱ the click, made here on the same clock as the stems (E3). Beat k is at off + k·spf (song frames), or at
   // grid[k] when the song has a tempo map (Ableton ramps). Beat 0 = bar 1. It sounds in output time, so a faster
@@ -102,9 +104,9 @@ export class StemCore {
     const nominal = this.anom + HS * this.speed, natural = this.a + HS;
     let g = Math.round(nominal);
     if (g !== natural) {                             // the grain that sounds most like the natural continuation (on the mix)
-      const L = HS / DEC, ref = new Float32Array(L);
+      const L = HS / DEC, ref = this.ref;
       for (let k = 0; k < L; k++) ref[k] = this.mix(natural + k * DEC);
-      const lo = g - TOL, n = (2 * TOL + HS) / DEC, cand = new Float32Array(n);
+      const lo = g - TOL, n = (2 * TOL + HS) / DEC, cand = this.cand;
       for (let k = 0; k < n; k++) cand[k] = this.mix(lo + k * DEC);
       let best = -Infinity, bestD = 0;
       for (let d = 0; d + L <= n; d++) {
@@ -116,8 +118,10 @@ export class StemCore {
     this.a = g; this.anom = nominal;
     const start = (this.qr + this.qn) % CAP;
     for (let s = 0; s < this.stems.length; s++) for (let c = 0; c < 2; c++) {
-      const q = this.q[s][c], t = this.tail[s][c], w = this.w;
-      for (let k = 0; k < HS; k++) {
+      const q = this.q[s][c], t = this.tail[s][c], w = this.w, chs = this.stems[s], ch = chs[Math.min(c, chs.length - 1)], sc = this.sc[s], len = ch.length;
+      if (g >= 0 && g + 2 * HS <= len) {             // ⚙ etapa 13: the usual case read straight (no per-sample bounds and lookups)
+        for (let k = 0; k < HS; k++) { q[(start + k) % CAP] = t[k] + ch[g + k] * sc * w[k]; t[k] = ch[g + HS + k] * sc * w[HS + k]; }
+      } else for (let k = 0; k < HS; k++) {
         q[(start + k) % CAP] = t[k] + this.x(s, c, g + k) * w[k];
         t[k] = this.x(s, c, g + HS + k) * w[HS + k];
       }
@@ -126,7 +130,7 @@ export class StemCore {
   }
   /** fill outs[s] = [L, R] with n frames */
   render(outs, n) {
-    for (const o of outs) for (const ch of o) ch.fill(0);
+    for (let s = 0; s < outs.length; s++) { const o = outs[s]; for (let c = 0; c < o.length; c++) o[c].fill(0); }
     if (!this.playing || !this.stems.length) return;
     if (this.pre > 0) {                              // ⏱ count-in: silence on the stems, the click counts into the song
       const co = outs[this.stems.length], P = this.pos, m = Math.min(n, this.pre);
@@ -139,7 +143,7 @@ export class StemCore {
     const L = this.loop;
     if (L && this.pos <= L.b && this.pos + n * this.speed > L.b) { this.seek(L.a, true); this.events.push({ t: 'looped', to: L.a / this.sr }); }
     // a jump planned on the audio clock: it happens in the block that reaches it (at most one block early, ~3 ms)
-    const j = this.jumps.find(x => this.pos + n * this.speed > x.at);
+    let j = null; for (const x of this.jumps) if (this.pos + n * this.speed > x.at) { j = x; break; }
     if (j) { this.jumps = this.jumps.filter(x => x !== j); this.seek(j.to, true); this.events.push({ t: 'jumped', id: j.id, to: j.to / this.sr }); }
     while (this.qn < n) this.hop();
     for (let s = 0; s < outs.length && s < this.stems.length; s++) for (let c = 0; c < 2; c++) {

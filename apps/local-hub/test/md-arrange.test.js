@@ -40,5 +40,13 @@ test('〰 the hub keeps waveform peaks on disk, keyed by the file (a changed fil
     fs.writeFileSync(path.join(dir, 'media', 'bas.wav'), Buffer.alloc(2000));
     assert.equal((await fetch(U)).status, 404, 'a changed file: the old peaks are not used');
     assert.equal((await fetch('http://localhost:4575/api/peaks?f=../library.json')).status, 404, 'only files in media/');
+    // 🩺 etapa 13: the check's report kept in rapoarte/
+    const R = 'http://localhost:4575/api/md-report';
+    assert.equal((await fetch(R, { method: 'POST', body: '{}' })).status, 401, 'saving needs the PIN');
+    assert.equal((await fetch(R, { method: 'POST', body: '[1]', headers: { 'x-pin': '1' } })).status, 400);
+    const sv = await (await fetch(R, { method: 'POST', body: JSON.stringify({ minutes: 121, glitch: { glitches: 0 } }), headers: { 'x-pin': '1' } })).json();
+    assert.match(sv.file, /^rapoarte\/md-verificare-.*\.json$/);
+    assert.ok(fs.existsSync(path.join(dir, sv.file)));
+    const ls = await (await fetch(R)).json(); assert.equal(ls.reports[0].minutes, 121);
   } finally { hub.kill(); }
 });

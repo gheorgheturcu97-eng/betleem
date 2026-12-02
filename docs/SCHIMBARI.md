@@ -1,6 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🩺 Verificarea calculatorului și a plăcii + motorul mai ușor (MD&TRACK etapa 13)
+- **Înainte:** nu exista o cale de a afla dacă Mac mini-ul și placa bisericii duc 16 track-uri două ore fără sacadări.
+  Pe fiecare track mergea un procesor de ton chiar și în tonul original. Când tempo-ul era schimbat, motorul aloca memorie
+  nouă la fiecare pas. Cântarea următoare se pregătea din timp oricât de mare era.
+  **Acum:**
+  - **MD&TRACK → ⋯ → 🩺 Verificare (calculator și placă)** are doi pași:
+    1. măsoară motorul cu 16 stem-uri pe acel calculator;
+    2. urmărește redarea cât timp lași track-urile să meargă (2 ore pentru validare), cu sacadările, memoria, placa și întârzierea.
+  - La final, raportul apare în cuvinte (✔ / ⚠ / ✖) și se salvează în `Documents/Betleem/rapoarte`.
+  - Motorul e mai ușor:
+    - 30–40% mai puțin timp pe bloc;
+    - procesorul de ton e ocolit în tonul original;
+    - nicio alocare la fiecare pas.
+  - Cântarea următoare se pregătește din timp doar dacă încape în memorie lângă cea de acum. Dacă nu încape, se încarcă la alegere, ca înainte de etapa 2.
+  - Testul nou de anduranță trece motorul prin 2 ore de slujbă: cântări, tempo, bucle, salturi, click. Rezultatul: nicio derivă și nimic care crește.
+
+  **Validarea pe Mac mini și pe placa bisericii trebuie făcută de voi, cu butonul 🩺.**
+
 ## 2026-12-02 · 🎛 Rutarea pe bus-uri: Sală și In-ear (MD&TRACK etapa 12)
 - **Înainte:** fiecare sursă (un track, click-ul, pad-ul, ghidul) mergea pe **o singură** ieșire a plăcii. Un track nu
   putea fi și în sală, și în căștile trupei. Rutarea era aceeași pentru orice placă. Mai exista un selector ascuns, „click

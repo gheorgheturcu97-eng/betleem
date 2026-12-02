@@ -2594,6 +2594,20 @@ async function handle(req, res) {
     // 〰 MD&TRACK etapa 4: the waveform peaks of a media file, kept on disk (Documents/Betleem/cache/peaks), so the lanes
     // draw at once next time, without decoding the file again. The key is the file's name, size and date: a changed file
     // gets new peaks. Only Float32 numbers, at most 40 000 (160 KB).
+    // 🩺 MD&TRACK etapa 13: the reports of the computer / sound card check, kept in Documents/Betleem/rapoarte
+    if (p === '/api/md-report' && (req.method === 'GET' || req.method === 'POST')) {
+      const dir = path.join(DATA_DIR, 'rapoarte');
+      if (req.method === 'GET') {
+        let list = []; try { list = fs.readdirSync(dir).filter(f => /^md-verificare-.*\.json$/.test(f)).sort().reverse().slice(0, 10); } catch {}
+        return json(res, 200, { reports: list.map(f => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { return null; } }).filter(Boolean) });
+      }
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      let r; try { r = JSON.parse(await body(req, 200_000)); } catch { return json(res, 400, { error: 'Raport nevalid' }); }
+      if (!r || typeof r !== 'object' || Array.isArray(r)) return json(res, 400, { error: 'Raport nevalid' });
+      const at = new Date(), name = 'md-verificare-' + at.toISOString().replace(/[:.]/g, '-') + '.json';
+      fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name), JSON.stringify({ ...r, savedAt: at.toISOString(), file: name }, null, 2));
+      return json(res, 200, { ok: true, file: 'rapoarte/' + name });
+    }
     if (p === '/api/peaks' && (req.method === 'GET' || req.method === 'PUT')) {
       const f = path.basename(String(url.searchParams.get('f') || '')); let st;
       try { st = fs.statSync(path.join(MEDIA_DIR, f)); } catch { return json(res, 404, { error: 'Fișierul nu există' }); }

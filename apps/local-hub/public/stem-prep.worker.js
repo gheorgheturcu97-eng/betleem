@@ -3,10 +3,13 @@
 //   op 'stem': { chans: [Float32Array…], rate } → stemData (16-bit channels, one when L = R, waveform peaks)
 //   op 'file': { url, rate } → the same, reading a WAV here (error when it is not a WAV or not at `rate`)
 //   op 'structure': { pcm, rate, grid } → structure.js: the song's parts from the music (no guide)
+//   op 'bench': { opts } → md-check.js benchEngine: how much of the real time the engine needs on this computer
 //   op 'beat': { pcm: Float32Array, rate, beats } → detectBeat (exact tempo and bar 1 from a click / drums track)
 import { stemData, parseWav } from './stem-data.js';
 import { detectBeat } from './music.js';
 import { barFeatures, structure } from './structure.js';
+import { StemCore } from './stem-worklet.js';
+import { benchEngine } from './md-check.js';
 
 self.onmessage = ({ data: m }) => {
   try {
@@ -22,6 +25,7 @@ self.onmessage = ({ data: m }) => {
       }).catch(() => self.postMessage({ id: m.id, error: true }));
       return;
     } else if (m.op === 'structure') self.postMessage({ id: m.id, data: structure(barFeatures(m.pcm, m.rate, m.grid)) });   // ✦ etapa 7
+    else if (m.op === 'bench') self.postMessage({ id: m.id, data: benchEngine(StemCore, m.opts || {}) });   // 🩺 etapa 13
     else if (m.op === 'beat') self.postMessage({ id: m.id, data: detectBeat(m.pcm, m.rate, m.beats) });
     else self.postMessage({ id: m.id, error: true });
   } catch { self.postMessage({ id: m.id, error: true }); }
