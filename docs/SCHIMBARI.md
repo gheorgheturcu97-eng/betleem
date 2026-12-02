@@ -13,7 +13,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   conectate la program, cu „lucrează pe acest program”.
 - Muzica dinainte de serviciu și Lumini MIDI rămân pe bifele lor („… de pe acest calculator”): sunt legate de un cablu.
 
-## 2026-12-02 · 🎧 Repetițiile mele, etapa 2: track-urile pleacă în Reverb online (comprimate, private)
+## 2026-12-02 · 2026.12.2.20 · 🎧 Repetițiile mele, etapa 2: track-urile pleacă în Reverb online (comprimate, private)
 - **Înainte:** track-urile stăteau doar pe calculatorul bisericii (WAV, ~90 MB fiecare); Reverb online nu avea audio.
   **Acum:** în MD&TRACK, meniul de unelte → **☁ Pentru repetiții (Reverb online)**: fiecare track al cântării are tipul
   lui (GUIDE / INSTRUMENTAL / FULL MIX / TRACK, ghicit din nume, se poate schimba; Click și Cue nu se trimit), se trimite
