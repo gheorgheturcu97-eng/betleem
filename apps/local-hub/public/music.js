@@ -472,6 +472,12 @@ export async function stemDataOff(channels, rate) {
   const r = await prep('stem', { chans: copies, rate }, copies.map(c => c.buffer));
   return r.error ? stemData(channels, rate) : r.data;
 }
+/** ✦ etapa 7: the song's parts from the music itself, in the Worker (the samples are moved there); null if it failed */
+export async function structureOff(pcm, rate, grid) {
+  const own = pcm.slice(), r = await prep('structure', { pcm: own, rate, grid }, [own.buffer]);
+  if (!r.error) return r.data;
+  const S = await import('./structure.js'); return S.structure(S.barFeatures(pcm, rate, grid));
+}
 /** detectBeat in the Worker (the samples are moved there) */
 export async function detectBeatOff(pcm, rate, beatsPerBar = 4) {
   const own = pcm.slice(), r = await prep('beat', { pcm: own, rate, beats: beatsPerBar }, [own.buffer]);

@@ -2,9 +2,11 @@
 // lyrics stay smooth while a song loads or is analysed. Module Worker; messages { id, op, … } → { id, data }.
 //   op 'stem': { chans: [Float32Array…], rate } → stemData (16-bit channels, one when L = R, waveform peaks)
 //   op 'file': { url, rate } → the same, reading a WAV here (error when it is not a WAV or not at `rate`)
+//   op 'structure': { pcm, rate, grid } → structure.js: the song's parts from the music (no guide)
 //   op 'beat': { pcm: Float32Array, rate, beats } → detectBeat (exact tempo and bar 1 from a click / drums track)
 import { stemData, parseWav } from './stem-data.js';
 import { detectBeat } from './music.js';
+import { barFeatures, structure } from './structure.js';
 
 self.onmessage = ({ data: m }) => {
   try {
@@ -19,7 +21,8 @@ self.onmessage = ({ data: m }) => {
         self.postMessage({ id: m.id, data: d }, [...d.chans.map(c => c.buffer), d.peaks.buffer]);
       }).catch(() => self.postMessage({ id: m.id, error: true }));
       return;
-    } else if (m.op === 'beat') self.postMessage({ id: m.id, data: detectBeat(m.pcm, m.rate, m.beats) });
+    } else if (m.op === 'structure') self.postMessage({ id: m.id, data: structure(barFeatures(m.pcm, m.rate, m.grid)) });   // ✦ etapa 7
+    else if (m.op === 'beat') self.postMessage({ id: m.id, data: detectBeat(m.pcm, m.rate, m.beats) });
     else self.postMessage({ id: m.id, error: true });
   } catch { self.postMessage({ id: m.id, error: true }); }
 };

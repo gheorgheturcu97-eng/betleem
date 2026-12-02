@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · ✦ MD&TRACK: structura cântării din muzică, fără ghid (etapa 7)
+- **Înainte:** dacă pachetul de track-uri nu avea ghid vorbit, „✦ Secțiuni automat” spunea „Nu găsesc un track cu ghid
+  vorbit” și secțiunile se puneau de mână.
+  **Acum:** Reverb ascultă muzica (toate track-urile în afară de click și ghid), găsește pe măsuri unde se schimbă
+  cântarea și ce părți se repetă (aceeași literă), le numește (strofă, refren, bridge, intro, final) și îți arată aceeași
+  listă de confirmare, cu cât de sigur e. Pornește din ⋯ → **✦ Structura din muzică (fără ghid)**, din clic dreapta pe
+  track-uri, sau singur când nu există ghid. Are nevoie de tempo (îl ia din track-ul de click dacă lipsește).
+  Încercat pe o cântare de probă; pe cântări reale numele pot greși: de aceea vin cu procent și le confirmi tu.
+
 ## 2026-12-02 · 🤖 Asistentul stinge, aprinde și reglează luminile (după ideile din Asistent vocal) (2026.12.2.18)
 - **Înainte:** asistentul doar făcea și pornea scene de lumini.
   **Acum:** poți spune sau scrie, fără AI și pe loc: **„blackout”** / „stinge luminile”, **„scoate blackout-ul”**,
