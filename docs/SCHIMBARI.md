@@ -9,6 +9,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   «chess»”, „nu e în versurile cântării”). Bifezi ce e bine, poți asculta de la prima, apoi **✓ Pune-le** (cu Anulează).
   Ce nu e în versuri vine nebifat. Când cere Asistentul, apare aceeași listă pe calculatorul cu track-urile.
   Neverificat cu Whisper pe un ghid real.
+
 ## 2026-12-02 · 🚑 Actualizarea stricată „2026.12.2.12” (de la 11:57) retrasă
 - **Ce s-a întâmplat:** la 11:57 a plecat un pachet „2026.12.2.12” făcut dintr-o copie veche a codului (cu greșeala din
   2026.12.2.11 în control.html). Calculatoarele care l-au luat au rămas fără Live: programul și biblioteca nu mai apăreau
