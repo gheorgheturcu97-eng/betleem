@@ -293,10 +293,12 @@ Concluzii:
 - [x] **Z1 Zonele și starea.** (2026-12-02) `src/zones.js`, `public/zones.js`, `test/zones.test.js`; zonele în
   `Documents/Betleem/zone.json` (nu în settings.json: Electron îl rescrie); `/api/zones` (citire cu CORS, scriere doar pe
   acel calculator); UDP cu zone + RAM/nuclee; în 🖥 bifele și tabelul. Fără schimbări de comportament.
-- [ ] **Z2 Doar ce trebuie pornește.** **Combinat cu ușile „Ce faci astăzi?”** (control.html ~1412, `setMode`,
-  `betleem.mode` în localStorage), care există deja: ușile arată doar zonele calculatorului (+ o ușă 💡 Lumini); cu o
-  singură zonă, deschide direct ușa ei. Ușa = ce vezi acum; zona = ce rulează calculatorul. Motorul audio leneș (doar cu MD&TRACK), ecrane doar cu Proiecție, Planificare
-  deschide planning.html, butoanele zonelor lipsă se ascund ca la 🎨. Măsor RAM/CPU înainte/după și scriu cifrele în SCHIMBARI.
+- [x] **Z2 Doar ce trebuie pornește.** (2026-12-02) Ușile „Ce faci astăzi?” arată doar zonele calculatorului (+ ușa
+  💡 Lumini, care deschide panoul de lumini); cu o singură zonă intră direct; o ușă ținută minte care nu mai e zona
+  calculatorului nu se mai deschide singură. Track-urile se încarcă singure doar cu zona MD&TRACK (`mdOn()` în
+  `syncMusic`); deschis de mână pe alt calculator, motorul pornește cu avertisment. Ecranele se deschid singure doar cu
+  Proiecție (`screensUp`; F2/F3 merg oricum). Măsurat: vezi SCHIMBARI. Rămas pentru Z3/Z4: Lumini MIDI („Lumini de pe
+  acest calculator”) și „Muzica se aude de pe acest calculator” sunt încă bife separate, pe calculator; le leg de zone acolo.
 - [ ] **Z3 Rutarea comenzilor.** Pagina spune hub-ului zonele ei; `cineFace(zonă)`; ⚡ `audio`, telefon → MD&TRACK, 🎬,
   Asistentul, vocea; avertismentul la „nimeni nu are zona”; teste cu două hub-uri (unul doar Planificare, unul
   Proiecție + MD&TRACK).

@@ -14,8 +14,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   care îl rescrie Electron). Implicit: toate zonele (ca înainte). `/api/zones` (citire de oriunde, scriere doar de pe acel
   calculator, din pagini din rețeaua bisericii); bătaia UDP duce zonele, RAM-ul și nucleele. Tabelul arată toate
   calculatoarele (online / offline o oră), zonele lor și ce zonă nu are nimeni.
-- Încă **nu** schimbă ce pornește: asta e Z2 (ușile „Ce faci astăzi?” vor arăta doar zonele calculatorului). Verificat cu
-  două hub-uri de test; neverificat pe două calculatoare reale și cu pagina conectată la alt calculator.
+- Z2 (2026-12-02): ușile „Ce faci astăzi?” arată doar zonele calculatorului (+ 💡 Lumini → panoul de lumini); cu o
+  singură zonă intră direct. Track-urile cântării curente se încarcă doar pe calculatorul cu MD&TRACK (sau după ce deschizi
+  MD&TRACK de mână, cu avertisment); ecranele se deschid singure doar cu Proiecție. Zonele se citesc de la hub-ul
+  calculatorului din fața ta (și când pagina vine de la alt calculator), în cel mult 1,5 s; fără răspuns = toate.
+  Verificat pe hub de test, și cu pagina deschisă ca de pe alt calculator (adresă diferită). Neverificat pe două calculatoare reale.
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
 - Servicii cu momente: cântare, predică, anunțuri, rugăciune etc. Totul e editabil: titlu, tip, minute, ordine

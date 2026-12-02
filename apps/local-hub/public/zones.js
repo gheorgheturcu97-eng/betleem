@@ -9,6 +9,21 @@ export const ZONES = [
   { id: 'lumini', label: 'Lumini', icon: '💡' },
 ];
 
+/** Z2: the zones of the computer in front of you (its own hub, also when the page comes from another computer).
+ *  Not answering in time / an old hub = all zones, as before (Sunday never waits on this). */
+export async function myZones({ remote = false, localBase = '', timeout = 1500 } = {}) {
+  const all = { zones: ZONES.map(z => z.id), can: [], chosen: false };
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout);
+    const r = await fetch((remote ? localBase : '') + '/api/zones', { signal: ctl.signal }); clearTimeout(t);
+    if (!r.ok) return all;
+    const s = (await r.json()).this; return s?.zones?.length ? s : all;
+  } catch { return all; }
+}
+
+/** which door („Ce faci astăzi?”) belongs to which zone; „complet” (Toate funcțiile) belongs to none and is always there */
+export const DOOR_ZONE = { pregatesc: 'plan', proiectez: 'proiectie', cant: 'md', lumini: 'lumini' };
+
 export function initZones({ esc, toast, remote, localBase }) {
   const mine = remote ? localBase : '';             // this computer's hub
   const get = base => fetch(base + '/api/zones').then(r => r.json());

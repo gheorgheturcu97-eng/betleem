@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z2: pe fiecare calculator pornește doar ce ține de zonele lui
+- **Înainte:** la deschiderea Reverb, pe **orice** calculator, chiar și cu ecranul „Ce faci astăzi?” încă deschis, se
+  pornea motorul audio și se descărcau și decodau track-urile cântării curente. Măsurat pe „Domnul Miracolelor”
+  (9 track-uri): **744 MB citiți și 1 motor audio**, și pe un calculator care doar planifică sau proiectează.
+  **Acum:** asta se întâmplă doar pe calculatorul cu zona **MD&TRACK**. Pe unul cu Proiecție sau Lumini: **0 MB, niciun
+  motor audio**. Dacă deschizi totuși MD&TRACK de mână acolo, motorul pornește, cu mesajul „Acest calculator nu are zona
+  MD&TRACK: pornesc motorul audio aici”.
+- **Înainte:** ușile „Ce faci astăzi?” erau mereu aceleași trei. **Acum:** arată doar zonele calculatorului, plus o ușă nouă
+  **💡 Lumini** (deschide panoul de lumini). Un calculator cu o singură zonă intră direct în ea. „Toate funcțiile” rămâne.
+- **Înainte:** ecranele de proiecție se deschideau singure pe orice calculator cu un monitor în plus. **Acum:** doar pe cel cu
+  zona **Proiecție**. F2 / F3 și butonul de ecran merg oricum, pe orice calculator.
+- Până nu alegi zone în 🖥, un calculator le are pe toate și totul merge exact ca înainte (verificat).
+
 ## 2026-12-02 · ✦ MD&TRACK: secțiunile din ghid, pe măsuri și cu confirmare (etapa 6)
 - **Înainte:** „✦ Secțiuni automat” asculta ghidul și punea singur secțiunile, la „o măsură după anunț” calculată din
   BPM-ul programului (nu din grila track-urilor), fără să spună cât de sigur e. Ce greșea trebuia mutat de mână.

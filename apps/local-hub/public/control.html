@@ -738,6 +738,7 @@
   .zn-chip.on{border-color:var(--acc)} .zn-chip input{width:16px;height:16px;margin:0}
   .zn-tab{width:100%;border-collapse:collapse;font-size:13px} .zn-tab th{font-weight:600;font-size:11.5px;color:var(--mute);padding:4px} .zn-tab td{padding:6px 4px;border-top:.5px solid var(--stroke);text-align:center}
   .zn-tab td:first-child{text-align:left} .zn-tab small{display:block;color:var(--mute);font-size:11.5px} .zn-has{color:var(--acc);font-size:16px} .zn-can{color:var(--mute);font-size:16px} .zn-no{color:var(--mute)}
+  #doors .door.zone-off{display:none}
   .zn-off{opacity:.5} .zn-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;margin-right:6px} .zn-dot.on{background:#3ddc84} .zn-warn{color:var(--acc)}
 
   /* ---------- Muzică: one bar like a DAW transport; the song list folds away; structure on each song */
@@ -1431,6 +1432,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <div class="door-row">
       <button class="door" data-m="pregatesc"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></i><b>Planificare</b><span>Programul serviciului, cântările, echipele, categoriile. Pentru lideri, în timpul săptămânii.</span></button>
       <button class="door acc" data-m="proiectez"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M10 7.5v5l4-2.5z"/><path d="M8 21l4-4 4 4"/></svg></i><b>Proiectez</b><span>Duminică, la proiector: versurile, prezentările și fundalurile. Doar butoanele de care ai nevoie.</span></button>
+      <button class="door" data-m="lumini" data-mod="lumini" hidden><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></i><b>Lumini</b><span>Scenele de lumini, Blackout, luminile care urmează programul și ⚙ Instalația DMX.</span></button>
       <button class="door" data-m="cant" data-mod="md"><i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></i><b>MD&amp;TRACK</b><span>Pentru trupă și MD: track-uri, ton, tempo, structura cântărilor, mixer, rutare și comenzi vocale.</span></button>
     </div>
     <button class="door-all" data-m="complet">Toate funcțiile (pentru operatori avansați)</button>
@@ -1739,6 +1741,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ---- several computers: this page may be served by another computer's Reverb
   const REMOTE = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   const LOCAL_HOME = 'http://localhost:' + (location.port || 4545) + '/control.html?aici';
+  // 🖥 Z2: the zones of THIS computer (public/zones.js). Until they are known (≤ 1.5 s), nothing heavy starts by itself;
+  // an old hub / no answer = all zones, as before. zoneHas() says whether this computer does that part.
+  const ZONE = { list: null, chosen: false, ready: null };
+  ZONE.ready = import('/zones.js').then(Z => Z.myZones({ remote: REMOTE, localBase: new URL(LOCAL_HOME).origin }))
+    .catch(() => null).then(s => { ZONE.list = s?.zones || ['plan', 'proiectie', 'md', 'lumini']; ZONE.chosen = !!s?.chosen; return ZONE; });
+  const zoneHas = id => !ZONE.list || ZONE.list.includes(id);
   (() => {                                            // PIN handed over when joining: #pin=1234
     const m = location.hash.match(/pin=(\d+)/);
     if (m) { try { localStorage.setItem('bnc-pin', m[1]); } catch {} history.replaceState(null, '', location.pathname); }
@@ -3008,6 +3016,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // (only when a second monitor is plugged in: on a lone laptop nothing pops up over the control window)
   function screensUp(hall = true) {
     if (!window.bnc?.openScreen || REMOTE || window.screen.isExtended === false) return;
+    if (!zoneHas('proiectie')) return;                // 🖥 Z2: the screens open by themselves only on the computer with Proiecție (F2/F3 still work)
     if (hall && !S.screensOpen?.main) openScreen('/main.html', 'bnc-main');
     if (!S.screensOpen?.stage && S.stageRoom !== false) openScreen('/stage.html', 'bnc-stage');   // only on a monitor of its own
   }
@@ -3684,7 +3693,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('beats').value = String(met.beats);
   const PAD_KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
   let mSel = -1, padKeyManual = '';
+  // 🖥 Z2: the tracks load by themselves only on the computer with the MD&TRACK zone, or here after you open MD&TRACK
+  let mdWoken = false;
+  const mdOn = () => mdWoken || (ZONE.list && zoneHas('md'));
+  ZONE.ready.then(() => { if (mdOn() && S) syncMusic(); });
   function showView(v) {
+    if (v === 'music' && !mdOn()) { mdWoken = true; if (ZONE.chosen) toast('🎚 Acest calculator nu are zona MD&TRACK: pornesc motorul audio aici, cum ai cerut.'); setTimeout(() => S && syncMusic(), 0); }
     $('musicView').hidden = v !== 'music'; document.querySelector('.main').hidden = v === 'music';
     $('toMusic').classList.toggle('sel', v === 'music'); $('toLive').classList.toggle('sel', v !== 'music');
     if (v === 'music') { renderMusic(); renderMixer(); }
@@ -3692,7 +3706,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('toMusic').onclick = () => showView('music'); $('toLive').onclick = () => showView('live');
 
   // ---- the three doors: Pregătesc (planning) / Proiectez (Sunday, simple) / Cânt (the band) / complet (everything)
-  const MODES = { proiectez: '▶ Proiectez', cant: '♫ MD&TRACK', complet: '✦ Toate funcțiile', pregatesc: '🗓 Planificare' };
+  const MODES = { proiectez: '▶ Proiectez', cant: '♫ MD&TRACK', complet: '✦ Toate funcțiile', pregatesc: '🗓 Planificare', lumini: '💡 Lumini' };
+  // 🖥 Z2: a door belongs to a zone; the doors show only this computer's zones (Toate funcțiile is always there)
+  const DOOR_ZONE = { pregatesc: 'plan', proiectez: 'proiectie', cant: 'md', lumini: 'lumini' };
+  const doorHere = m => !DOOR_ZONE[m] || zoneHas(DOOR_ZONE[m]);
   const getMode = () => { try { return localStorage.getItem('betleem.mode') || ''; } catch { return ''; } };
   function setMode(m, keep = true) {
     if (m === 'pregatesc') { if (keep) try { localStorage.setItem('betleem.mode', m); } catch {} location.href = '/planning.html'; return; }
@@ -3707,11 +3724,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (m !== 'cant' && bar.parentElement === head) document.querySelector('#musicView .daw').prepend(bar);
     const v = m === 'cant' ? 'music' : 'live';
     if (S) showView(v); else { const iv = setInterval(() => { if (S) { clearInterval(iv); showView(v); } }, 100); }   // wait for the program
+    if (m === 'lumini') setTimeout(() => document.querySelector('.bgtabs [data-bt=light]')?.click(), 0);   // 💡 the lights panel in sight
     if (m === 'proiectez' && $('tabs').querySelector('.sel')?.dataset.t !== 'lib' && $('tabs').querySelector('.sel')?.dataset.t !== 'bible') $('tabs').querySelector('[data-t=lib]').click();
   }
   function showDoors() {
     const c = S?.church; $('doorsChurch').textContent = c?.name || '';
     if (c?.logo) { $('doorsLogo').src = '/media/' + encodeURIComponent(c.logo); $('doorsLogo').hidden = false; $('doorsStar').hidden = true; }
+    document.querySelectorAll('#doors .door[data-m]').forEach(b => { const z = DOOR_ZONE[b.dataset.m];
+      if (z) b.classList.toggle('zone-off', !zoneHas(z)); if (b.dataset.m === 'lumini') b.hidden = !(ZONE.chosen && zoneHas('lumini')); });
+    const n = [...document.querySelectorAll('#doors .door[data-m]')].filter(b => !b.hidden && !b.classList.contains('zone-off')).length;
+    if (ZONE.chosen && innerWidth > 800) Object.assign(document.querySelector('.door-row').style, { gridTemplateColumns: `repeat(${n}, minmax(0, 280px))`, justifyContent: 'center' });
     $('doors').hidden = false;
   }
 
@@ -3742,12 +3764,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   setTimeout(reverbState, 3000);
   document.querySelectorAll('#doors [data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m, $('doorKeep').checked));
   $('modeChip').onclick = showDoors;
-  setTimeout(() => {                                  // after everything below is ready
-    const q = new URLSearchParams(location.search), want = q.get('mode') || (q.has('doors') ? '' : getMode());
+  ZONE.ready.then(() => setTimeout(() => {           // after everything below is ready (and this computer's zones are known)
+    const q = new URLSearchParams(location.search);
+    let want = q.get('mode') || (q.has('doors') ? '' : getMode());
+    if (want && !q.get('mode') && ZONE.chosen && !doorHere(want)) want = '';          // 🖥 Z2: the remembered door is not this computer's zone any more
+    const mine = Object.keys(DOOR_ZONE).filter(m => zoneHas(DOOR_ZONE[m]));
+    if (!want && ZONE.chosen && ZONE.list.length === 1 && mine.length === 1 && !q.has('doors')) want = mine[0];   // one zone: straight in
     if (want && want !== 'pregatesc') setMode(want, false);
     else if (want === 'pregatesc' && !q.has('doors')) location.href = '/planning.html';
     else { setMode('complet', false); showDoors(); }
-  }, 0);
+  }, 0));
   // a narrow screen (a laptop): the less used buttons of the top bar move into ⋯ Mai mult, one by one, until everything fits
   const FOLD = ['bKeys', 'layoutT', 'bPhones', 'bRedo', 'bUndo', 'bInbox'];
   function fitHeader() {
@@ -4049,6 +4075,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const key = padKeyManual || songKeyNow().replace(/m$/, '');
     if (key) pad.setKey(key);
     const b = songBpmNow(); if (b) met.setBpm(b);
+    if (!mdOn()) return;                              // 🖥 Z2: no tracks decoded on a computer without MD&TRACK
     syncTracks().then(applyTempoKey).then(() => {   // 🎯 once per song with a click track: its exact tempo and bar 1
       const it = S.setlist[mtItem];
       if (it?.kind === 'song' && !it.trackBpm && mt.ch.length && !beatTried.has(it.songId)) { beatTried.add(it.songId); detectTrackBeat(false); }
