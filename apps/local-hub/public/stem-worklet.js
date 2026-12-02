@@ -49,15 +49,16 @@ export class StemCore {
       if (o[0]) o[0][i] = v; if (o[1]) o[1][i] = v;
     }
   }
-  /** stems: [[Float32Array L, (Float32Array R)], …] at this sample rate */
+  /** stems: [[L, (R)], …] at this sample rate; Float32Array, or Int16Array (half the memory, etapa 2: 2026-12-02) */
   load(stems) {
     this.stems = stems.map(chs => (chs && chs.length ? chs : [new Float32Array(0)]));
+    this.sc = this.stems.map(chs => (chs[0] instanceof Int16Array ? 1 / 32768 : 1));
     this.len = Math.max(0, ...this.stems.map(c => c[0].length));
     this.q = this.stems.map(() => [new Float32Array(CAP), new Float32Array(CAP)]);
     this.tail = this.stems.map(() => [new Float32Array(HS), new Float32Array(HS)]);
     this.jumps = []; this.xf = 0; this.at(0);
   }
-  x(s, c, i) { const ch = this.stems[s][Math.min(c, this.stems[s].length - 1)]; return i >= 0 && i < ch.length ? ch[i] : 0; }
+  x(s, c, i) { const ch = this.stems[s][Math.min(c, this.stems[s].length - 1)]; return i >= 0 && i < ch.length ? ch[i] * this.sc[s] : 0; }
   /** start reading at frame p; the previous (virtual) grain ends exactly there, so the sound continues without a dip */
   at(p) {
     this.pos = p; const a = Math.round(p) - HS; this.a = a; this.anom = a; this.qr = 0; this.qn = 0; this.clickSync?.();

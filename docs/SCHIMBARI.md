@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🎚 MD&TRACK: motorul nou devine implicit (etapa 2)
+- **Înainte:** track-urile mergeau implicit pe motorul vechi (câte un player pe track, ținute în pas prin viteză; la tempo
+  schimbat se puteau depărta zeci de ms). „Motor nou (probă)” trebuia bifat în ⚙ Rutare.
+  **Acum:** **Motorul nou e implicit**: toate track-urile pe același ceas, fără derivă, saltul exact pe măsură. Dacă ceva
+  nu merge, debifezi „Motor nou” în ⚙ Rutare → Motor audio și revii la cel vechi (după repornire).
+- **Înainte:** la trecerea la cântarea următoare, track-urile se decodau atunci (o pauză de o secundă sau mai mult) și
+  waveform-ul se decoda încă o dată. **Acum:** cântarea următoare din program cu track-uri se pregătește din timp, așa că
+  trecerea e instantă; waveform-ul vine din aceeași decodare; track-urile ocupă jumătate din memorie.
+- **Înainte:** cursorul și bulinele click-ului mergeau cu câteva zeci de ms înaintea sunetului. **Acum:** țin cont de
+  întârzierea plăcii de sunet. Neverificat pe placa bisericii și pe Mac mini.
+
 ## 2026-12-02 · ⏱ Sunetul click-ului la alegere (MD&TRACK)
 - **Înainte:** click-ul avea un singur sunet (bipul pătrat, mai înalt pe 1).
   **Acum:** în banda **Metronom** din mixer alegi sunetul: **Clasic** (bipul de până acum, rămâne implicit), **Metronom**

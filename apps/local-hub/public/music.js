@@ -433,12 +433,48 @@ export class Multitrack {
  * worklet's position on the audio clock, not an <audio> element's. Memory: the decoded song (~115 MB per stereo stem
  * of 5 minutes at 48 kHz); the previous song is released when the next one loads.
  */
+/**
+ * A decoded stem made ready for the engine (etapa 2): 16-bit samples (half the memory of Float32; -96 dB noise floor,
+ * like a CD), one channel when left and right are the same (click, guide and bass are often mono in a stereo file), and
+ * the waveform peaks (one point every 20 ms, max 40 000), so the lanes do not decode the file a second time.
+ */
+export function stemData(channels, rate) {
+  const src = channels.slice(0, 2);
+  if (src.length === 2) { const [l, r] = src; let same = l.length === r.length; for (let i = 0; same && i < l.length; i++) if (l[i] !== r[i]) same = false; if (same) src.pop(); }
+  const chans = src.map(f => { const q = new Int16Array(f.length); for (let i = 0; i < f.length; i++) { const v = f[i]; q[i] = v >= 1 ? 32767 : v <= -1 ? -32768 : Math.round(v * 32767); } return q; });
+  const ch = src[0] || new Float32Array(0), dur = ch.length / rate, n = Math.min(40000, Math.max(900, Math.ceil(dur * 50))), step = Math.max(1, Math.floor(ch.length / n)), peaks = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let m = 0; for (let j = i * step, e = Math.min(ch.length, j + step); j < e; j += 4) m = Math.max(m, Math.abs(ch[j])); peaks[i] = m; }
+  return { chans, dur, peaks };
+}
+
 export class StemEngine extends Multitrack {
   init() {
     if (this.ctx) return; super.init();
     this.stemReady = this.ctx.audioWorklet ? this.ctx.audioWorklet.addModule('/stem-worklet.js').then(() => true, () => false) : Promise.resolve(false);
     this._pos = 0; this._ct = 0; this._dur = 0; this._jid = 0; this._jumps = new Map();
+    this.decoded = new Map(); this.peaks = new Map();   // file → Promise<stemData> (this song and the next one) · file → waveform peaks
   }
+  /** decode one file once; the result waits here until a load() takes it */
+  decodeFile(file) {
+    if (!this.decoded.has(file)) this.decoded.set(file, (async () => {
+      try {
+        const ab = await this.ctx.decodeAudioData(await (await fetch('/media/' + encodeURIComponent(file))).arrayBuffer());
+        const chs = []; for (let k = 0; k < Math.min(2, ab.numberOfChannels); k++) chs.push(ab.getChannelData(k));
+        await new Promise(r => setTimeout(r, 0));    // let the page breathe between the decode and the conversion
+        const d = stemData(chs, ab.sampleRate); this.peaks.set(file, d.peaks); return d;
+      } catch { return { chans: [new Float32Array(0)], dur: 0, peaks: null }; }
+    })());
+    return this.decoded.get(file);
+  }
+  /** ⏭ the next song of the program decoded ahead, so switching to it is instant (only one song is kept ahead) */
+  preload(stems) {
+    this.init(); const want = new Set((stems || []).map(s => s.file));
+    for (const f of [...this.decoded.keys()]) if (!want.has(f) && !this._loading?.has(f)) this.decoded.delete(f);
+    let next = 0; const list = [...want];
+    return Promise.all([0, 1].map(async () => { while (next < list.length) await this.decodeFile(list[next++]); }));
+  }
+  /** the waveform of a file, from the engine's own decode (null = not decoded here: the page decodes it itself) */
+  async peaksOf(file) { if (this.peaks.has(file)) return this.peaks.get(file); const d = this.decoded.get(file); return d ? (await d).peaks : null; }
   async load(stems) {
     this.init(); this.stop(true);
     for (const c of this.ch) { try { c.gain.disconnect(); c.shift?.disconnect(); } catch {} }
@@ -447,16 +483,15 @@ export class StemEngine extends Multitrack {
     if (!stems.length) return 0;
     if (!(await this.stemReady)) throw new Error('Motorul nou nu merge pe acest calculator (fără AudioWorklet).');
     const pitch = await this.pitchReady, data = new Array(stems.length);
-    const one = async i => {                         // three at a time: fast, without holding every encoded file at once
-      const s = stems[i]; let chans = [], dur = 0;
-      try {
-        const ab = await this.ctx.decodeAudioData(await (await fetch('/media/' + encodeURIComponent(s.file))).arrayBuffer());
-        for (let k = 0; k < Math.min(2, ab.numberOfChannels); k++) chans.push(ab.getChannelData(k).slice());
-        dur = ab.duration;
-      } catch { chans = [new Float32Array(0)]; }
-      data[i] = chans; s._dur = dur;
+    this._loading = new Set(stems.map(s => s.file));
+    const one = async i => {                         // three at a time (or already decoded ahead by preload)
+      const s = stems[i], d = await this.decodeFile(s.file);
+      this.decoded.delete(s.file);                   // its samples move into the worklet (transferred, not copied)
+      data[i] = d.chans; s._dur = d.dur;
     };
     let next = 0; await Promise.all([0, 1, 2].map(async () => { while (next < stems.length) await one(next++); }));
+    this._loading = null;
+    for (const [i, chans] of data.entries()) if (data.findIndex(x => x === chans) !== i) data[i] = chans.map(c => c.slice());   // the same file twice
     const n = stems.length;
     const node = new AudioWorkletNode(this.ctx, 'stems', { numberOfInputs: 0, numberOfOutputs: n + 1, outputChannelCount: Array(n + 1).fill(2) });
     this.node = node;                                // outputs 0..n-1: the stems; output n: the click (E3)
@@ -474,7 +509,7 @@ export class StemEngine extends Multitrack {
     node.port.onmessage = ({ data: m }) => {
       if (m.t === 'pos') { if (this.playing && m.playing) { this._pos = m.pos; this._ct = m.ct; } }   // paused: the page's own position stands
       else if (m.t === 'jumped') { this._pos = m.to; this._ct = this.ctx.currentTime; const f = this._jumps.get(m.id); this._jumps.delete(m.id); f?.(m.to); }
-      else if (m.t === 'beat') { const f = this._click?.onBeat; if (f) setTimeout(() => f(m.b), Math.max(0, (this.ctx.baseLatency || 0) * 1000)); }
+      else if (m.t === 'beat') { const f = this._click?.onBeat; if (f) setTimeout(() => f(m.b), Math.max(0, this.latency * 1000)); }
       else if (m.t === 'ended') { this.playing = false; cancelAnimationFrame(this.raf); this.onTime(this.time); this.onEnd(); }
     };
     node.port.postMessage({ t: 'load', stems: data }, data.flat().map(a => a.buffer));
@@ -484,12 +519,14 @@ export class StemEngine extends Multitrack {
     return this._dur;
   }
   get duration() { return this._dur || 0; }
+  /** seconds between the worklet making a sample and the speakers playing it (the cursor and the beats show what you hear) */
+  get latency() { const c = this.ctx; return c ? Math.min(0.5, Math.max(0, c.outputLatency || c.baseLatency || 0)) : 0; }
   get time() {
     if (!this.ctx) return 0;
-    const t = this.playing ? this._pos + Math.max(0, this.ctx.currentTime - this._ct) * this.rate : this._pos;
+    const t = this.playing ? this._pos + Math.max(0, this.ctx.currentTime - this._ct - this.latency) * this.rate : this._pos;
     return Math.max(0, Math.min(t, this._dur || 0));
   }
-  setRate(r) { this.rate = Math.min(2, Math.max(0.5, r || 1)); this._pos = this.time; this._ct = this.ctx?.currentTime || 0; this.node?.port.postMessage({ t: 'speed', v: this.rate }); }
+  setRate(r) { this.rate = Math.min(2, Math.max(0.5, r || 1)); this._pos = this.time; this._ct = (this.ctx?.currentTime || 0) - (this.playing ? this.latency : 0); this.node?.port.postMessage({ t: 'speed', v: this.rate }); }
   async play() {
     if (!this.ch.length || !this.node) return;
     this.init(); await this.ctx.resume();

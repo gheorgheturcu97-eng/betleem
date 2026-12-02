@@ -46,7 +46,7 @@ Mac mini. Ce schimbă sunetul vine oprit („Motor nou (probă)”) până trece
 - [x] E1 Audit și diagnoză (test de sincronizare: 8 track-uri, Chromium).
 - [x] E2a Pornire simultană + ținere în pas prin viteză (music.js `alignAt`/`keepInStep`, test/music-sync.test.js). Neverificat pe placă.
 - [x] E2b Motor cu un singur ceas (`StemEngine` + `stem-worklet.js`), oprit implicit („Motor nou (probă)”). MacBook M1 Pro 16 GB. Neverificat pe placă.
-- [ ] E2c Încărcarea următoarei cântări în avans; waveform din motor (fără a doua decodare).
+- [x] E2c Încărcarea următoarei cântări în avans; waveform din motor (fără a doua decodare). (etapa 2, 2026-12-02)
 - [x] E3 Click în motorul nou (pe eșantion, grid pentru harta de tempo). Harta din Ableton se leagă în E4.
 - [ ] E4 Song Map (`songmap.js`): bară/beat, încredere, sursă, blocat; cue-urile vechi convertite.
 - [ ] E5 Arrangement Workspace: snap bară/beat, loop pe secțiune, undo/redo, split/merge secțiuni, grupuri de track-uri.
@@ -93,7 +93,7 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
 
 **4. Etapele (fiecare: `npm test` verde, captură pe hub de test, SCHIMBARI, STARE, publicare, commit)**
 - [x] (1) Audit (acesta) + **primul patch: sunetele click-ului** (2026-12-02, mai jos).
-- [ ] (2) **Audio Engine + transport cu ceas central** — motorul nou implicit, încărcare în avans a cântării următoare (E2c), memorie limitată (Int16 sau stream), `outputLatency` compensat. *Aprobare.*
+- [x] (2) **Audio Engine + transport cu ceas central** (aprobat și făcut 2026-12-02): motorul nou implicit (debifat în ⚙ Rutare = motorul vechi, rezervă); stem-urile pe 16 biți în worklet (jumătate din RAM; stereo cu laturi egale ținut o dată); cântarea următoare cu track-uri decodată din timp (schimbarea: ~430 ms → 0 ms pe 3 track-uri de 60 s); waveform din aceeași decodare; cursorul și bătăile compensate cu `outputLatency`. Teste: `test/engine-stage2.test.js`. **Neverificat pe placă / Mac mini.** Rămâne pentru (5): stream din disc pentru cântări foarte lungi.
 - [ ] (3) **Metronom și sincronizare** — count-in, click doar în count-in / doar la intro, subdiviziuni (optimi), accent configurabil; click-ul urmează tempo map-ul Ableton și Song Map-ul.
 - [ ] (4) **Arrangement Workspace** — timeline cu waveform din cache, grilă bar/beat, markere trase cu snap, split/merge/duplicare secțiuni, loop pe secțiune, undo/redo (stivă de comenzi). *Aprobare.*
 - [ ] (5) **Performanță** — Worker pentru decodare/peaks/analiză, cache pe disc, un singur worklet de metru, măsurători pe Mac mini (CPU, RAM, xrun-uri).
