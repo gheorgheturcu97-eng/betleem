@@ -54,7 +54,7 @@ test('sectionMap: the marks of MD&TRACK → seconds per section of the arranged 
     { t: 4, slide: 0, mark: true, conf: 0.9 }, { t: 10, slide: 1 }, { t: 20, slide: 2, mark: true, lock: true },
     { t: 30, slide: 3, mark: true, conf: 0.3 }, { t: 40, slide: 4, mark: true }] };
   const m = sectionMap(song, { arrange, parseSong, lines: 4, dur: 55 });
-  assert.deepEqual(m.order, ['Strofa 1', 'Refren', 'Strofa 2', 'Refren']);
+  assert.deepEqual(m.order, ['#0', '#1', '#2', '#1']);
   assert.deepEqual(m.sec.map(s => [s.i, s.n, s.t, s.e]), [[0, 'Strofa 1', 4, 20], [1, 'Refren', 20, 30], [2, 'Strofa 2', 30, 40], [3, 'Refren', 40, 55]]);
   assert.equal(m.sec[0].c, 0.9); assert.equal(m.sec[1].l, true); assert.equal(m.sec[2].c, 0.3);
 });

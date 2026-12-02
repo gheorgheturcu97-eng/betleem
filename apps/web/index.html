@@ -279,6 +279,18 @@
   .psrc button.on{background:var(--accent);border-color:var(--accent);color:#fff} .psrc button small{font-weight:500;opacity:.75;margin-left:4px}
   .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px} .pctl label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0} .pctl select{padding:4px 6px;width:auto!important} .pctl button{padding:5px 10px;border-radius:10px;font-size:13px}
   .pctl button.on{background:var(--accent);color:#fff} .pctl small{color:var(--text-3)}
+  /* 🎚 the mixer: one row per fader (mute · name · level · solo), the transport above it; big enough for a thumb */
+  #sPlay.mx audio,#sPlay.mx #sSrc{display:none}
+  .ptr{display:flex;align-items:center;gap:10px;font:500 12.5px var(--font);color:var(--text-2);font-variant-numeric:tabular-nums}
+  .ptr input{flex:1;min-width:60px;margin:0;accent-color:var(--accent);height:28px} .ptr span{min-width:34px;text-align:center}
+  .ptr .pp{width:46px;height:46px;border-radius:50%;padding:0;font-size:19px;background:var(--accent);color:#fff;border:0;flex:0 0 auto}
+  .ptr .pp:disabled{opacity:.45} .ptr #pMixT{padding:7px 10px;border-radius:10px} .ptr #pMixT.on{background:var(--accent-soft);color:var(--text)}
+  .pmsg{font-size:12.5px;color:var(--text-3)} .pmix{display:flex;flex-direction:column;gap:4px}
+  .pmix .fd{display:flex;align-items:center;gap:8px;padding:2px 0} .pmix .fd b{flex:0 0 76px;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fc,var(--text))}
+  .pmix .fd input{flex:1;min-width:60px;margin:0;height:30px;accent-color:var(--fc,var(--accent))}
+  .pmix .fd button{flex:0 0 38px;height:32px;padding:0;border-radius:9px;font:700 12.5px var(--font);background:var(--fill-2);color:var(--text-2);border:0}
+  .pmix .fd button.m.on{background:#ff5d5d;color:#fff} .pmix .fd button.s.on{background:#ffd23f;color:#111}
+  .pmix .fd.off b,.pmix .fd.off input{opacity:.35} .pmix.el .fd{opacity:.45;pointer-events:none}
   .rep .rsvc{margin-top:10px} .rep .rsvc>small{display:block;color:var(--text-3);font-size:12.5px;margin-bottom:4px}
   .rep .rsong{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--fill);border:0;margin-top:6px;color:var(--text);font-size:15px}
   .rep .rsong b{flex:1;font-weight:600} .rep .rsong small{color:var(--text-3);font-size:12.5px} .rep .rsong .h{font-size:16px}
@@ -305,6 +317,18 @@
   .smap button{flex:1 0 auto;min-width:40px;padding:7px 8px;font-size:12.5px;font-weight:600;border-radius:7px;background:rgba(255,255,255,.07);color:var(--text-2);box-shadow:inset 0 -2px 0 var(--lc,transparent)}
   #vSong #sTitle{visibility:hidden}
   .smap button.on{background:rgba(77,163,255,.22);color:#fff}
+  /* 🗺 with the song's map: the section playing now is coloured (its own colour, like on the screens) and the strip
+     becomes the small MD: big pads; tap = go there (or again), hold = loop it; ⏱ = now or at the end of the section */
+  #sChart .sec{position:relative;isolation:isolate} #sChart .sec::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--lc);opacity:0;transition:opacity .25s;pointer-events:none}
+  #sChart .sec.now::before{opacity:.22} #sChart .sec.now{box-shadow:inset 4px 0 0 var(--lc)}
+  #sChart .sec.now .sl{color:var(--lc)} #sChart.mapped .sec{padding:.35em .5em .35em .4em;margin-left:-.4em;margin-right:-.5em}
+  .smap.pads{gap:6px;padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom,0px))}
+  .smap.pads button{position:relative;isolation:isolate;min-width:54px;min-height:52px;font-size:15px;border-radius:11px;box-shadow:inset 0 -3px 0 var(--lc,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+  .smap.pads button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lc);opacity:0;pointer-events:none}
+  .smap.pads button.on{color:#fff} .smap.pads button.on::before{opacity:.38}
+  .smap.pads button.q::before{animation:padQ .5s ease-in-out infinite alternate} @keyframes padQ{from{opacity:.1}to{opacity:.5}}
+  .smap.pads button.lp::after{content:" 🔁";font-size:11px} .smap.pads button.nt{opacity:.45}
+  .smap .tm{flex:0 0 auto;min-width:0!important;padding:0 10px!important;font-size:12px!important;color:var(--text-2);box-shadow:none!important;background:rgba(255,255,255,.04)!important}
   .chart .lbl{font:600 .75em var(--font);letter-spacing:.06em;text-transform:uppercase;margin:1.1em 0 .3em} .chart>div:first-child .lbl{margin-top:0}
   .chart .ln{display:flex;flex-wrap:wrap;margin:0 0 .25em} .chart .seg{display:inline-flex;flex-direction:column;white-space:pre}
   .chart .seg b{color:var(--chord);font-weight:600;height:1.2em;line-height:1.2em} .chart .seg i{font-style:normal;line-height:1.2em}
@@ -489,6 +513,11 @@
     <div id="sPlay" hidden>
       <div class="psrc" id="sSrc" role="tablist" aria-label="Ce asculți"></div>
       <audio id="sAudio" controls preload="none" playsinline></audio>
+      <div class="ptr" id="pTr" hidden><button id="pPlay" class="pp" title="Pornește / oprește" disabled>▶</button><span id="pT">0:00</span>
+        <input type="range" id="pSeek" min="0" max="1000" value="0" step="1" aria-label="Unde ești în cântare"><span id="pD">0:00</span>
+        <button id="pMixT" title="Mixer: Click, Guide, Trupa">🎚</button></div>
+      <div id="pMsg" class="pmsg" hidden></div>
+      <div id="sMix" class="pmix" hidden></div>
       <div class="pctl"><label>Viteză <select id="sRate"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="0.9">0,9×</option><option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option></select></label>
         <button id="sLoop" title="Repetă piesa (sau bucata A–B)">🔁 Repetă</button><button id="sA" title="Începutul bucății de repetat">A</button><button id="sB" title="Sfârșitul bucății de repetat">B</button><small id="sAB"></small></div>
     </div>
@@ -1140,7 +1169,7 @@ Refren:
     const tag = r => r.headers.get('etag') || r.headers.get('last-modified') || '';
     const url = location.pathname, look = () => fetch(url, { method: 'HEAD', cache: 'no-store' }).then(tag).catch(() => '');
     let first = ''; look().then(t => { first = t; });
-    const busy = () => ['vEdit', 'vItem'].some(id => !document.getElementById(id)?.hidden) || document.getElementById('songPick') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') || document.querySelector('dialog[open]');
+    const busy = () => ['vEdit', 'vItem', 'vSong'].some(id => !document.getElementById(id)?.hidden) || document.getElementById('songPick') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') || document.querySelector('dialog[open]');
     const check = async () => { if (!first || document.hidden || busy()) return; const t = await look(); if (t && t !== first) location.reload(); };
     document.addEventListener('visibilitychange', check);
     setInterval(check, 15 * 60000);
@@ -1315,17 +1344,18 @@ Refren:
   let heard = new Set();
   async function drawMyRep(church) {
     const now = Date.now() - 864e5, until = Date.now() + 45 * 864e5;
-    const mine = (G.doc?.services || []).filter(s => { const t = Date.parse(s.date); return t >= now && t <= until
-      && Object.values(s.assignments || {}).some(a => G.me && a.volunteer === G.me && !['declined', 'leave'].includes(a.status)); })
-      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    const near = (G.doc?.services || []).filter(s => { const t = Date.parse(s.date); return t >= now && t <= until; }).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    const onIt = s => Object.values(s.assignments || {}).some(a => G.me && a.volunteer === G.me && !['declined', 'leave'].includes(a.status));
+    const lead = canPlan();                           // leaders hear every song (the database lets them): their own services and every one with audio
     const songsOf = s => (s.items || []).map((it, i) => ({ it, i })).filter(x => x.it.kind === 'song' && (x.it.songId || x.it.title));
-    const ids = [...new Set(mine.flatMap(s => songsOf(s).map(x => x.it.songId)).filter(Boolean))];
+    const ids = [...new Set((lead ? near : near.filter(onIt)).flatMap(s => songsOf(s).map(x => x.it.songId)).filter(Boolean))];
     heard = new Set();
     if (ids.length) { const { data } = await sb.from('song_audio').select('song_local_id').eq('church_id', church).in('song_local_id', ids); for (const r of data || []) heard.add(r.song_local_id); }
+    const mine = near.filter(s => onIt(s) || (lead && songsOf(s).some(x => heard.has(x.it.songId))));
     const n = mine.reduce((k, s) => k + songsOf(s).length, 0);
     $('myRep').hidden = !n;
     $('myRepN').textContent = n ? `${n} ${n === 1 ? 'cântare' : 'cântări'}${heard.size ? ` · ${heard.size} cu audio` : ''}` : '';
-    $('myRepList').innerHTML = mine.map(s => `<div class="rsvc"><small>${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${esc(s.title || '')}</small>`
+    $('myRepList').innerHTML = mine.map(s => `<div class="rsvc"><small>${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${esc(s.title || '')}${onIt(s) ? '' : ' · ca lider'}</small>`
       + songsOf(s).map(({ it, i }) => `<button class="rsong" data-svc="${esc(s.id)}" data-i="${i}" data-song="${esc(it.songId || '')}" data-title="${esc(it.title || '')}"><span class="h">${heard.has(it.songId) ? '🎧' : '🎼'}</span><b>${esc(it.title || 'Cântare')}</b><small>${esc(it.key || '')}</small></button>`).join('') + '</div>').join('');
   }
   $('myRepList').onclick = e => { const b = e.target.closest('.rsong'); if (!b) return; withChords = true; $('sChords').classList.add('on');
@@ -2042,7 +2072,7 @@ Refren:
   const ctxItem = () => ctx_ && (G.doc?.services || []).find(x => x.id === ctx_.svc)?.items?.[ctx_.i];
   async function openSong(localId, title, rowId, ctx = null) {
     ctx_ = ctx;
-    let q = sb.from('songs').select('id, church_id, local_id, title, author, key, bpm, body, arrangement');
+    let q = sb.from('songs').select('id, church_id, local_id, title, author, key, bpm, body, arrangement, map');
     const hit = rowId ? { id: rowId } : lib.find(x => localId && x.local_id === localId) || lib.find(x => title && x.title.toLowerCase() === String(title).toLowerCase());
     if (!hit) return alert('Cântarea nu e în biblioteca online.');
     const { data, error } = await q.eq('id', hit.id).single();
@@ -2054,20 +2084,31 @@ Refren:
     $('sKey').disabled = !want; $('sTitle').textContent = cur_.title; $('vSong').hidden = false; document.body.style.overflow = 'hidden';
     history.pushState({ song: 1 }, ''); drawSong(); playerFor(cur_);
   }
-  // 🎧 the rehearsal audio of the song: Guide / Instrumental / Full mix / each track, one at a time (no sync needed).
-  // A short-lived signed link per file; the bucket is private and the database checks the right (private.can_hear).
-  const KLABEL = { guide: 'Guide', instrumental: 'Instrumental', full: 'Full mix', track: '' };
-  const KORDER = { guide: 0, full: 1, instrumental: 2, track: 3 };
+  // 🎧 the rehearsal audio of the song. With faders sent from the church computer (Click / Guide / Trupa / a track of its
+  // own) it is a small mixer: all of them in sync (Web Audio; each file downloaded once and kept on the phone), mute / solo,
+  // the levels remembered per song. The whole Mix (no click) waits, muted, on the <audio> element: it is what you hear at
+  // another speed than 1× (it keeps the pitch) and with the screen locked (iPhone stops Web Audio there).
+  // Older songs (one file per kind) keep the simple player: one file at a time. Links are short-lived and signed; the bucket
+  // is private and the database checks the right (private.can_hear).
+  const KLABEL = { guide: 'Guide', instrumental: 'Instrumental', full: 'Full mix', track: '', click: 'Click', band: 'Trupa' };
+  const KORDER = { click: 0, guide: 1, band: 2, instrumental: 3, track: 4, full: 5 };
+  const FCOLOR = { click: '#a1a1a6', guide: '#ffb13b', band: '#5aa9ff', instrumental: '#5aa9ff', track: '#4fd1a5' };
   let pAud = [], pAB = null;
+  const M = { ctx: null, out: null, st: [], on: false, t0: 0, off: 0, dur: 0, loop: null, rep: false, mode: 'mix', song: null, el: null, gen: 0, solo: -1 };
+  const isMixer = rows => rows.filter(a => ['click', 'guide', 'band', 'track', 'instrumental'].includes(a.kind)).length >= 2 && rows.some(a => a.kind === 'click' || a.kind === 'band');
   async function playerFor(song) {
-    const box = $('sPlay'), au = $('sAudio'); au.pause(); au.removeAttribute('src'); pAB = null; $('sAB').textContent = ''; box.hidden = true;
+    const box = $('sPlay'), au = $('sAudio'); mStop(); au.pause(); au.removeAttribute('src'); au.muted = false; pAB = null; $('sAB').textContent = ''; box.hidden = true;
+    box.classList.remove('mx'); $('pTr').hidden = $('sMix').hidden = $('pMsg').hidden = true; M.loop = null; M.rep = false; $('sLoop').classList.remove('on');
+    mp = null; mpQ = -1; mpAt = -1; $('sMap').classList.remove('pads'); $('sMap').querySelector('.tm')?.remove();
     if (!song?.local_id) return;
     const { data } = await sb.from('song_audio').select('id, kind, name, path, seconds').eq('church_id', song.church_id).eq('song_local_id', song.local_id);
     if (cur_ !== song) return;
     pAud = (data || []).sort((a, b) => KORDER[a.kind] - KORDER[b.kind] || a.name.localeCompare(b.name));
     if (!pAud.length) return;
+    box.hidden = false;
+    if (isMixer(pAud)) return mixerFor(song);
     $('sSrc').innerHTML = pAud.map((a, k) => `<button data-k="${k}">${esc(KLABEL[a.kind] || a.name)}${a.kind !== 'track' && pAud.filter(x => x.kind === a.kind).length > 1 ? `<small>${esc(a.name)}</small>` : ''}</button>`).join('');
-    box.hidden = false; pick(0, false);
+    pick(0, false); mapReady();
   }
   async function pick(k, play = true) {
     const a = pAud[k], au = $('sAudio'); if (!a) return;
@@ -2081,12 +2122,240 @@ Refren:
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: cur_?.title || '', artist: KLABEL[a.kind] || a.name, album: 'Repetiții' });
   }
   $('sSrc').onclick = e => { const b = e.target.closest('[data-k]'); if (b) pick(+b.dataset.k); };
-  $('sRate').onchange = () => { const au = $('sAudio'); au.playbackRate = +$('sRate').value; au.preservesPitch = true; };
-  $('sLoop').onclick = () => { const au = $('sAudio'); au.loop = !au.loop; $('sLoop').classList.toggle('on', au.loop || !!pAB); if (!au.loop) { pAB = null; $('sAB').textContent = ''; } };
+
+  // ── the mixer ──
+  const ACACHE = 'reverb-audio-v1', akey = path => new Request(location.origin + '/__repetitii/' + path);
+  const aIndex = () => { try { return JSON.parse(localStorage.getItem('reverb.audio') || '{}'); } catch { return {}; } };
+  const aTouch = path => { try { const x = aIndex(); x[path] = Date.now(); localStorage.setItem('reverb.audio', JSON.stringify(x)); } catch {} };
+  (async () => {                                     // files not played for 30 days leave the phone (the names change when a file changes)
+    try { const x = aIndex(), c = await caches.open(ACACHE), old = Date.now() - 30 * 864e5;
+      for (const [k, t] of Object.entries(x)) if (t < old) { await c.delete(akey(k)); delete x[k]; }
+      localStorage.setItem('reverb.audio', JSON.stringify(x)); } catch {}
+  })();
+  async function audioBytes(path) {
+    let c = null;
+    try { c = await caches.open(ACACHE); const hit = await c.match(akey(path)); if (hit) { aTouch(path); return await hit.arrayBuffer(); } } catch {}
+    const { data, error } = await sb.storage.from('repetitii').createSignedUrl(path, 7200);
+    if (error || !data?.signedUrl) throw new Error('Nu pot deschide audio-ul. Verifică internetul.');
+    const r = await fetch(data.signedUrl); if (!r.ok) throw new Error('Nu pot descărca audio-ul. Verifică internetul.');
+    const buf = await r.arrayBuffer();
+    try { await c?.put(akey(path), new Response(buf.slice(0), { headers: { 'content-type': 'audio/mp4' } })); aTouch(path); } catch {}
+    return buf;
+  }
+  function actx() {
+    if (M.ctx) return M.ctx;
+    const C = window.AudioContext || window.webkitAudioContext;
+    try { M.ctx = new C({ sampleRate: 32000, latencyHint: 'playback' }); } catch { M.ctx = new C(); }   // 32 kHz: less memory on the phone, enough to rehearse
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}            // iPhone: sound even with the silent switch on
+    M.out = M.ctx.createGain(); M.out.connect(M.ctx.destination);
+    return M.ctx;
+  }
+  const mixKey = () => 'reverb.mix.' + (M.song?.local_id || '');
+  const fKey = a => a.kind === 'track' ? 'track:' + a.name : a.kind;
+  const lvl = v => Math.pow(v / 80, 2);              // the slider: 80 = as sent, 100 = louder (+4 dB), 0 = silent
+  function mSave() { try { const o = {}; M.st.forEach(s => { o[fKey(s.a)] = [s.v, s.m ? 1 : 0]; }); localStorage.setItem(mixKey(), JSON.stringify(o));
+    const c = M.st.find(s => s.a.kind === 'click'); if (c) localStorage.setItem('reverb.mix.click', String(c.v)); } catch {} }
+  function mApply() {
+    const c = M.ctx; if (!c) return;
+    M.st.forEach((s, k) => { const on = M.solo >= 0 ? M.solo === k : !s.m;
+      s.g.gain.setTargetAtTime(on ? lvl(s.v) : 0, c.currentTime, 0.015);
+      const row = $('sMix').querySelector(`[data-f="${k}"]`); if (row) { row.classList.toggle('off', !on); row.querySelector('.m').classList.toggle('on', !!s.m); row.querySelector('.s').classList.toggle('on', M.solo === k); } });
+  }
+  async function mixerFor(song) {
+    M.song = song; const gen = ++M.gen, c = actx();
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem(mixKey()) || '{}'); } catch {}
+    let clickDef = 80; try { clickDef = +localStorage.getItem('reverb.mix.click') || 80; } catch {}
+    const rows = pAud.filter(a => ['click', 'guide', 'band', 'instrumental', 'track'].includes(a.kind));
+    M.st = rows.map(a => { const g = c.createGain(); g.connect(M.out); const sv = saved[fKey(a)];
+      return { a, g, buf: null, src: null, v: sv ? sv[0] : a.kind === 'click' ? clickDef : 80, m: sv ? !!sv[1] : false }; });
+    M.solo = -1; M.off = 0; M.on = false; M.mode = +$('sRate').value === 1 ? 'mix' : 'el';
+    M.el = pAud.find(a => a.kind === 'full') || pAud.find(a => a.kind === 'band') || pAud.find(a => a.kind === 'guide') || rows[0];
+    $('sPlay').classList.add('mx'); $('pTr').hidden = false; $('pPlay').disabled = true; $('pPlay').textContent = '▶';
+    let open = true; try { open = localStorage.getItem('reverb.mixOpen') !== '0'; } catch {}
+    $('sMix').hidden = !open; $('pMixT').classList.toggle('on', open);
+    $('sMix').innerHTML = M.st.map((s, k) => `<div class="fd" data-f="${k}" style="--fc:${FCOLOR[s.a.kind] || 'var(--text)'}"><button class="m" title="Mut">M</button>
+      <b title="${esc(s.a.name)}">${esc(s.a.kind === 'track' ? s.a.name : KLABEL[s.a.kind])}</b><input type="range" min="0" max="100" step="1" value="${s.v}" aria-label="Volumul ${esc(KLABEL[s.a.kind] || s.a.name)}"><button class="s" title="Solo: doar acesta">S</button></div>`).join('');
+    mApply(); mMode();
+    // the Mix for the locked screen / other speeds: ready, muted, on the <audio> element
+    sb.storage.from('repetitii').createSignedUrl(M.el.path, 7200).then(({ data }) => { if (gen === M.gen && data?.signedUrl) { const au = $('sAudio'); au.preload = 'auto'; au.src = data.signedUrl; au.muted = M.mode === 'mix'; au.preservesPitch = true; } });
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: song.title || '', artist: 'Repetiții', album: 'Reverb' });
+    let n = 0; pSay(`⏳ Se încarcă track-urile (0 din ${M.st.length})…`);
+    try {
+      await Promise.all(M.st.map(async s => {
+        const raw = await audioBytes(s.a.path); if (gen !== M.gen) return;
+        s.buf = await c.decodeAudioData(raw); n++; if (gen === M.gen) pSay(`⏳ Se încarcă track-urile (${n} din ${M.st.length})…`);
+      }));
+    } catch (e) {
+      if (gen !== M.gen) return;
+      M.st.forEach(s => s.g.disconnect()); M.st = []; $('sPlay').classList.remove('mx'); $('pTr').hidden = $('sMix').hidden = true;
+      $('sSrc').innerHTML = pAud.map((a, k) => `<button data-k="${k}">${esc(KLABEL[a.kind] || a.name)}</button>`).join('');
+      pSay('⚠ Mixerul nu a putut porni pe acest telefon (' + (e.message || 'memorie') + '). Ascultă câte un track.'); pick(pAud.indexOf(M.el), false); return;
+    }
+    if (gen !== M.gen) return;
+    M.dur = Math.max(...M.st.map(s => s.buf?.duration || 0), 1);
+    $('pD').textContent = fmtS(M.dur); $('pPlay').disabled = false;
+    pSay(M.mode === 'el' ? elNote() : '');
+    mapReady();
+  }
+  const pSay = t => { $('pMsg').textContent = t; $('pMsg').hidden = !t; };
+  const elNote = () => `La ${$('sRate').selectedOptions[0].textContent} se aude ${KLABEL[M.el.kind] === 'Full mix' ? 'Mixul întreg (fără click)' : KLABEL[M.el.kind] || M.el.name}, cu tonul păstrat; faderele merg la 1×.`;
+  function mPos() {
+    if (M.mode === 'el') return $('sAudio').currentTime || M.off;
+    if (!M.on || !M.ctx) return M.off;
+    let p = M.off + (M.ctx.currentTime - M.t0);
+    const L = M.loop; if (L && M.off < L.b && p >= L.b) p = L.a + ((p - L.b) % (L.b - L.a));
+    return Math.max(0, Math.min(p, M.dur));
+  }
+  function mSrcStop() { M.st.forEach(s => { try { s.src?.stop(); } catch {} try { s.src?.disconnect(); } catch {} s.src = null; }); }
+  function mStart(p) {                               // all the faders from p, at the same moment
+    const c = actx(); mSrcStop();
+    if (M.loop && (p < M.loop.a || p >= M.loop.b)) p = M.loop.a;
+    const when = c.currentTime + 0.05;
+    for (const s of M.st) { if (!s.buf) continue; const n = c.createBufferSource(); n.buffer = s.buf;
+      if (M.loop) { n.loop = true; n.loopStart = M.loop.a; n.loopEnd = Math.min(M.loop.b, s.buf.duration); }
+      n.connect(s.g); if (p < s.buf.duration) n.start(when, p); s.src = n; }
+    M.t0 = when; M.off = p; M.on = true;
+  }
+  function mPlay() {
+    if (!M.st.length || !M.dur) return;
+    const au = $('sAudio');
+    if (M.mode === 'el' && +$('sRate').value === 1 && !document.hidden) { M.mode = 'mix'; M.off = au.currentTime || M.off; au.pause(); $('sMix').classList.remove('el'); pSay(''); }   // a tap wakes the faders again
+    if (M.mode === 'el') { au.muted = false; au.playbackRate = +$('sRate').value; au.preservesPitch = true; if (Math.abs(au.currentTime - M.off) > .3) au.currentTime = M.off; au.play().catch(() => {}); M.on = true; }
+    else { actx().resume?.(); if (M.off >= M.dur - .05) M.off = 0; mStart(M.off); au.muted = true; au.playbackRate = 1; try { au.currentTime = M.off; } catch {} au.play().catch(() => {}); }
+    $('pPlay').textContent = '❚❚'; pTick();
+  }
+  function mPause() { if (!M.st.length) return; M.off = mPos(); mSrcStop(); M.on = false; $('sAudio').pause(); $('pPlay').textContent = '▶'; }
+  function mSeek(p) { p = Math.max(0, Math.min(p, M.dur - .05)); const au = $('sAudio');
+    if (M.mode === 'el') { try { au.currentTime = p; } catch {} M.off = p; }
+    else if (M.on) { mStart(p); try { au.currentTime = p; } catch {} } else M.off = p;
+    pShow(p); }
+  function mStop() { M.gen++; mSrcStop(); M.on = false; M.st.forEach(s => { try { s.g.disconnect(); } catch {} }); M.st = []; M.dur = 0; M.song = null; }
+  function mMode() {                                 // 1× and the screen on: the faders; otherwise the Mix on <audio>
+    const want = +$('sRate').value === 1 && !document.hidden ? 'mix' : 'el', au = $('sAudio');
+    const done = () => { $('sMix').classList.toggle('el', M.mode === 'el'); pSay(M.mode === 'el' && !document.hidden && M.dur ? elNote() : ''); };
+    if (!M.st.length || want === M.mode) return done();
+    const p = mPos(), was = M.on;
+    if (want === 'el') {
+      mSrcStop(); M.mode = 'el'; M.off = p; try { au.currentTime = p; } catch {}
+      au.muted = false; au.playbackRate = +$('sRate').value; au.preservesPitch = true; if (was) au.play().catch(() => {});
+      return done();
+    }
+    const back = () => { M.mode = 'mix'; M.off = au.currentTime || p; au.muted = true; au.playbackRate = 1; if (M.on) mStart(M.off); done(); };
+    if (!was) return back();
+    const c = actx();                                // the phone may keep Web Audio asleep until a tap: then the Mix keeps playing
+    Promise.resolve(c.resume?.()).catch(() => {}).then(() => { if (c.state === 'running') back(); else pSay('Atinge ❚❚ apoi ▶ ca să revină faderele.'); });
+  }
+  const pShow = p => { $('pT').textContent = fmtS(p); if (!seeking) $('pSeek').value = String(Math.round(p / M.dur * 1000)); follow(p); };
+  let ticking = false, seeking = false, lastSync = 0;
+  function pTick() {
+    if (ticking) return; ticking = true;
+    const step = () => {
+      if (!M.st.length || !M.on) { ticking = false; return; }
+      const au = $('sAudio'); let p = mPos();
+      if (M.mode === 'el') {
+        if (M.loop && p >= M.loop.b) { au.currentTime = M.loop.a; p = M.loop.a; }
+        if (au.ended || (au.paused && p >= M.dur - .3)) { if (M.rep) { au.currentTime = 0; au.play().catch(() => {}); } else { M.on = false; M.off = 0; $('pPlay').textContent = '▶'; } }
+      } else {
+        if (!M.loop && p >= M.dur - .02) { if (M.rep) { mStart(0); p = 0; } else { mSrcStop(); M.on = false; M.off = 0; au.pause(); $('pPlay').textContent = '▶'; } }
+        if (Date.now() - lastSync > 2000 && !au.paused && Math.abs(au.currentTime - p) > .25) { try { au.currentTime = p; } catch {} lastSync = Date.now(); }   // the waiting Mix follows
+      }
+      pShow(p);
+      if (document.hidden) setTimeout(step, 250); else requestAnimationFrame(step);
+    };
+    step();
+  }
+  $('pPlay').onclick = () => M.on ? mPause() : mPlay();
+  $('pSeek').addEventListener('input', () => { seeking = true; $('pT').textContent = fmtS(+$('pSeek').value / 1000 * M.dur); });
+  $('pSeek').addEventListener('change', () => { seeking = false; mSeek(+$('pSeek').value / 1000 * M.dur); });
+  $('pMixT').onclick = () => { const open = $('sMix').hidden; $('sMix').hidden = !open; $('pMixT').classList.toggle('on', open); try { localStorage.setItem('reverb.mixOpen', open ? '1' : '0'); } catch {} };
+  $('sMix').addEventListener('input', e => { const r = e.target.closest('input'); if (!r) return; const k = +r.closest('[data-f]').dataset.f; M.st[k].v = +r.value; mApply(); mSave(); });
+  $('sMix').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = +b.closest('[data-f]').dataset.f;
+    if (b.classList.contains('m')) { M.st[k].m = !M.st[k].m; mSave(); } else M.solo = M.solo === k ? -1 : k; mApply(); });
+  // the lock screen / headphones buttons act on the <audio> element: the mixer follows them
+  $('sAudio').addEventListener('pause', () => { if (M.st.length && M.mode === 'el' && M.on && !$('sAudio').ended) { M.off = $('sAudio').currentTime; M.on = false; $('pPlay').textContent = '▶'; } });
+  $('sAudio').addEventListener('play', () => { if (M.st.length && M.mode === 'el' && !M.on) { M.on = true; $('pPlay').textContent = '❚❚'; pTick(); } });
+  document.addEventListener('visibilitychange', () => { if (M.st.length) mMode(); });
+
+  $('sRate').onchange = () => { const au = $('sAudio'); au.playbackRate = +$('sRate').value; au.preservesPitch = true; if (M.st.length) mMode(); };
+  $('sLoop').onclick = () => {
+    if (M.st.length) { if (M.loop || M.rep) { const p = mPos(); M.loop = null; M.rep = false; pAB = null; $('sAB').textContent = ''; if (M.on && M.mode === 'mix') mStart(p); } else M.rep = true;
+      $('sLoop').classList.toggle('on', M.rep || !!M.loop); loopShown(); return; }
+    const au = $('sAudio'); au.loop = !au.loop; $('sLoop').classList.toggle('on', au.loop || !!pAB); if (!au.loop) { pAB = null; $('sAB').textContent = ''; } };
   const fmtS = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
-  $('sA').onclick = () => { const t = $('sAudio').currentTime; pAB = { a: t, b: null }; $('sAB').textContent = `A ${fmtS(t)} → apasă B`; };
-  $('sB').onclick = () => { const t = $('sAudio').currentTime; if (!pAB || t <= pAB.a + 1) return; pAB.b = t; $('sLoop').classList.add('on'); $('sAB').textContent = `🔁 ${fmtS(pAB.a)}–${fmtS(t)}`; };
-  $('sAudio').addEventListener('timeupdate', () => { const au = $('sAudio'); if (pAB?.b && au.currentTime >= pAB.b) au.currentTime = pAB.a; });
+  const nowT = () => M.st.length ? mPos() : $('sAudio').currentTime;
+  $('sA').onclick = () => { const t = nowT(); pAB = { a: t, b: null }; $('sAB').textContent = `A ${fmtS(t)} → apasă B`; };
+  $('sB').onclick = () => { const t = nowT(); if (!pAB || t <= pAB.a + 1) return; pAB.b = t; $('sLoop').classList.add('on'); $('sAB').textContent = `🔁 ${fmtS(pAB.a)}–${fmtS(t)}`;
+    if (M.st.length) setLoop(pAB.a, pAB.b); };
+  function setLoop(a, b) {                            // a bucket of the song played again and again (A–B, or a section held down)
+    const p = mPos(); M.loop = { a, b }; M.rep = false; $('sLoop').classList.add('on');
+    if (M.on && M.mode === 'mix') mStart(p >= a && p < b ? p : a); else mSeek(p >= a && p < b ? p : a);
+    loopShown(); }
+  $('sAudio').addEventListener('timeupdate', () => { const au = $('sAudio'); if (!M.st.length && pAB?.b && au.currentTime >= pAB.b) au.currentTime = pAB.a; });
+  // 🗺 the song's map (songs.map, sent by the church computer from the MD&TRACK Song Map): where each section starts on the
+  // tracks. The chart is drawn in that order; the section playing is coloured and scrolled to; the strip at the bottom is
+  // the small MD. Only with audio and only when the map still fits the lyrics (order = written-section numbers "#k").
+  let mp = null, mpAt = -1, mpQ = -1, mpNow = false, touchAt = 0, padsHeld = false;
+  function trackMap(song, parsed) {
+    const m = song?.map; if (!m || !Array.isArray(m.sec) || !m.sec.length || !Array.isArray(m.order) || !m.order.length) return null;
+    if (!m.order.every(k => /^#\d+$/.test(k) && +k.slice(1) < parsed.length)) return null;   // the lyrics changed since: no map
+    return m;
+  }
+  const padsOn = () => {                             // the strip becomes the pads once the audio is there
+    const on = !!(mp && cur_?.map === mp.src);
+    $('sMap').classList.toggle('pads', on); $('sChart').classList.toggle('mapped', on);
+    $('sMap').querySelectorAll('[data-go]').forEach(b => b.classList.toggle('nt', on && !mp.byI.has(+b.dataset.go)));
+    if (on && !$('sMap').querySelector('.tm')) $('sMap').insertAdjacentHTML('afterbegin', `<button class="tm" title="Când sare: imediat sau la sfârșitul secțiunii">${mpNow ? '⏱ Imediat' : '⏱ La final'}</button>`);
+    if (on) { mpAt = -1; follow(nowT()); loopShown(); }
+  };
+  const mapReady = () => {
+    const m = cur_?.map; if (!m?.sec?.length || !$('sMap').querySelector('[data-go]')) { mp = null; return; }
+    const parsed = parseSong(cur_.body || ''); if (!trackMap(cur_, parsed)) { mp = null; return; }
+    let now = true; try { now = localStorage.getItem('reverb.padNow') !== '0'; } catch {}
+    mpNow = now; mp = { src: m, sec: m.sec.slice().sort((a, b) => a.t - b.t), byI: new Map() };
+    for (const x of mp.sec) if (!mp.byI.has(x.i)) mp.byI.set(x.i, x);
+    padsOn();
+  };
+  function padTiming() { mpNow = !mpNow; try { localStorage.setItem('reverb.padNow', mpNow ? '1' : '0'); } catch {} const b = $('sMap').querySelector('.tm'); if (b) b.textContent = mpNow ? '⏱ Imediat' : '⏱ La final'; }
+  const playing = () => M.st.length ? M.on : !$('sAudio').paused;
+  function jump(t) {                                 // the tracks to t, playing
+    if (M.st.length) { mSeek(t); if (!M.on) mPlay(); return; }
+    const au = $('sAudio'); try { au.currentTime = t; } catch {} au.play().catch(() => {});
+  }
+  function padGo(i) {                                // tap: there now (or again), or at the end of the section playing
+    const x = mp?.byI.get(i); if (!x) return false;
+    if (M.loop && !(Math.abs(M.loop.a - x.t) < .01)) { M.loop = null; $('sLoop').classList.toggle('on', M.rep); }
+    if (!mpNow && playing() && mpAt >= 0) { mpQ = mpQ === i ? -1 : i; loopShown(); return true; }
+    mpQ = -1; jump(x.t); mpAt = -1; follow(x.t); return true;
+  }
+  function follow(p) {
+    if (!mp) return;
+    const was = mp.sec.find(x => x.i === mpAt);       // a pad waiting for the end of the section that was playing
+    if (mpQ >= 0 && was && p >= was.e - .03 && p < was.e + 1 && playing() && !M.loop) { const q = mp.byI.get(mpQ); mpQ = -1; loopShown(); if (q) { jump(q.t); p = q.t; } }
+    let k = -1; for (let j = 0; j < mp.sec.length; j++) if (p >= mp.sec[j].t - .04) k = j;
+    const i = k >= 0 ? mp.sec[k].i : -1;
+    if (i === mpAt) return; mpAt = i;
+    const el = $('sChart');
+    el.querySelectorAll('.sec.now').forEach(x => x.classList.remove('now'));
+    const box = i >= 0 ? $('sec' + i) : null; box?.classList.add('now');
+    $('sMap').querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', +b.dataset.go === i));
+    $('sMap').querySelector(`[data-go="${i}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    if (box && !whole && Date.now() - touchAt > 4000) el.scrollTo({ top: Math.max(0, box.offsetTop - 12), behavior: 'smooth' });   // not while you scroll yourself
+  }
+  function loopShown() {
+    $('sMap').querySelectorAll('[data-go]').forEach(b => { const x = mp?.byI.get(+b.dataset.go);
+      b.classList.toggle('lp', !!(x && M.loop && Math.abs(M.loop.a - x.t) < .01)); b.classList.toggle('q', +b.dataset.go === mpQ); });
+  }
+  ['touchstart', 'wheel'].forEach(ev => $('sChart').addEventListener(ev, () => { touchAt = Date.now(); }, { passive: true }));
+  $('sAudio').addEventListener('timeupdate', () => { if (!M.st.length && mp) follow($('sAudio').currentTime); });
+  // hold a pad: that section again and again (tap 🔁 Repetă, or the pad, to stop)
+  let holdT = 0;
+  $('sMap').addEventListener('pointerdown', e => { const b = e.target.closest('[data-go]'); padsHeld = false; if (!b || !mp) return;
+    clearTimeout(holdT); holdT = setTimeout(() => { const x = mp.byI.get(+b.dataset.go); if (!x) return; padsHeld = true;
+      if (M.st.length) { if (M.loop && Math.abs(M.loop.a - x.t) < .01) { M.loop = null; $('sLoop').classList.remove('on'); mStart(mPos()); } else { setLoop(x.t, x.e); if (!M.on) mPlay(); } }
+      else { pAB = { a: x.t, b: x.e }; $('sLoop').classList.add('on'); $('sAB').textContent = `🔁 ${x.n || ''}`; jump(x.t); }
+      navigator.vibrate?.(15); loopShown(); }, 520); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('sMap').addEventListener(ev, () => clearTimeout(holdT)));
+  $('sMap').addEventListener('contextmenu', e => { if (mp) e.preventDefault(); });
   // 🎼 the chart like a musician's app: title and author on top, the key / tempo on the right, the name of each section in a
   // column on the left, the chords above the syllable; a section sung again shows only its first line (↺); the strip at the
   // bottom is the song's map (V1 C V2 C B…): tap one to go there, the one you are at lights up
@@ -2095,7 +2364,8 @@ Refren:
   function drawSong() {
     const orig = originalKey(cur_.key, cur_.body), steps = want && orig ? keyDistance(orig, want) : 0;
     const body = transpose(cur_.body, steps, prefersFlats(want || 'C'));
-    const own = ctxItem()?.arrangement, secs = arrange(parseSong(body), own?.length ? own : cur_.arrangement);
+    const own = ctxItem()?.arrangement, parsed = parseSong(body), tm = trackMap(cur_, parsed);
+    const secs = arrange(parsed, tm ? tm.order : own?.length ? own : cur_.arrangement);   // with the map: the order of the tracks
     const line = l => /\[/.test(l) && !stripChords(l).trim()
       ? (withChords ? `<div class="only">${esc(l.match(/\[([^\]]*)\]/g).map(x => x.slice(1, -1)).join('   '))}</div>` : '')
       : `<div class="ln">${withChords ? chordLineToHtml(l, esc) : esc(stripChords(l))}</div>`;
@@ -2111,16 +2381,19 @@ Refren:
       || '<p class="mute">Cântarea nu are text.</p>';
     $('sMap').innerHTML = secs.map((sc, i) => `<button data-go="${i}" style="--lc:${sectionColor(sc.label || '')}">${esc(ABBR(sc.label) || i + 1)}</button>`).join('');
     $('sMap').hidden = secs.length < 2;
-    el.scrollTop = 0; mapNow();
+    el.scrollTop = 0; mapNow(); padsOn();
     if (whole) requestAnimationFrame(() => fitWhole(el, { own: true, max: 40 }));
   }
   function mapNow() {                                 // the section at the top of the screen lights up in the strip
+    if (mp && (M.on || !$('sAudio').paused)) return;  // while the tracks play, the strip shows where the music is
     const el = $('sChart'), top = el.getBoundingClientRect().top + 40; let now = 0;
     el.querySelectorAll('.sec').forEach((x, i) => { if (x.getBoundingClientRect().top <= top) now = i; });
-    $('sMap').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === now));
+    $('sMap').querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', +b.dataset.go === now));
   }
   $('sChart').addEventListener('scroll', () => requestAnimationFrame(mapNow), { passive: true });
-  $('sMap').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; const t = $('sec' + b.dataset.go); if (!t) return;
+  $('sMap').onclick = e => { if (e.target.closest('.tm')) return padTiming(); if (mp && padsHeld) { padsHeld = false; return; }
+    const b = e.target.closest('[data-go]'); if (!b) return; if (mp && padGo(+b.dataset.go)) return;
+    const t = $('sec' + b.dataset.go); if (!t) return;
     if (whole) { t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); }     // the whole song is on screen: show where
     else $('sChart').scrollTo({ top: t.offsetTop - 8, behavior: 'smooth' }); };
   $('sChart').addEventListener('click', e => { if (e.target.closest('#sPdf')) sPdf(); else if (e.target.closest('#sTeam')) sTeam(); });
@@ -2148,7 +2421,7 @@ Refren:
       withChords = true; $('sChords').classList.add('on'); openSong(sh.songId, sh.title, null, i >= 0 ? { svc: sh.svc, i } : null); drawShout(); };
   }
   $('sArr').onclick = () => { const s = (G.doc?.services || []).find(x => x.id === ctx_?.svc); if (s) openItem(s, ctx_.i); };
-  const closeSong = () => { $('vSong').hidden = true; document.body.style.overflow = ''; cur_ = null; const au = $('sAudio'); au.pause(); au.removeAttribute('src'); $('sPlay').hidden = true; };
+  const closeSong = () => { $('vSong').hidden = true; document.body.style.overflow = ''; cur_ = null; mStop(); const au = $('sAudio'); au.pause(); au.removeAttribute('src'); au.muted = false; $('sPlay').hidden = true; };
   $('sBack').onclick = () => history.back();
   addEventListener('popstate', () => { if (!$('vSong').hidden) closeSong(); });
   $('sKey').onchange = () => { want = $('sKey').value; drawSong(); };

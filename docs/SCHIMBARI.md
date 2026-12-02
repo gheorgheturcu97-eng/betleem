@@ -1,6 +1,26 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🎧 Repetițiile mele, pachetul 2, etapele B–D: mixer, secțiuni colorate, micul MD (Reverb online + hub)
+- **Înainte:** pe telefon, la o cântare se auzea un singur fișier odată (Guide sau Full mix sau un track); versurile nu
+  urmăreau muzica; butoanele de jos (V1 C V2…) doar derulau textul.
+  **Acum (B, mixerul):** la cântările trimise cu grupe, sus e ▶, bara cântării și **🎚**: câte un fader pentru Click,
+  Guide, Trupa și fiecare track lăsat separat, cu **M** (mut) și **S** (solo). Toate cântă exact împreună. Nivelurile se
+  țin minte la fiecare cântare (și nivelul click-ului devine cel de pornire la cântările noi). Fișierele se descarcă o
+  dată și rămân pe telefon (se șterg singure după 30 de zile nefolosite). La altă viteză decât 1× și cu ecranul blocat
+  se aude **Mixul întreg** (fără click), cu tonul păstrat; faderele revin când te întorci la 1× / în aplicație.
+  **Acum (C, secțiunile):** când cântarea are harta secțiunilor, versurile apar în ordinea din track-uri, iar secțiunea
+  care se cântă e **colorată cu culoarea ei** (aceeași ca pe ecrane: refrenul galben, strofa albastră, bridge-ul mov) și
+  ecranul o urmărește singur (nu când derulezi tu). Jos, butoanele devin **micul MD**, mari pentru deget: atingi
+  „V1” → acolo; atingi iar → încă o dată de la început; **ții apăsat** → secțiunea se repetă în buclă (🔁 Repetă o
+  oprește). **⏱ Imediat / La final**: saltul se face pe loc sau la sfârșitul secțiunii care cântă (butonul ales clipește).
+  **Acum (D):** liderii văd în 🎧 Repetițiile mele și programele la care nu sunt puși, dacă au cântări cu audio
+  („ca lider”). Pagina nu se mai reîncarcă singură (la o versiune nouă) cât timp e deschisă o cântare.
+- Pe calculator (hub): harta trimisă ține ordinea pe numerele secțiunilor scrise, ca telefonul să nu le încurce când
+  două secțiuni au același nume. Cântările trimise înainte (un fișier pe fel) merg ca înainte, câte unul.
+- Verificat în Chrome pe calculator (pagină de probă cu fișiere de test). **Neverificat încă pe iPhone/Android reale**
+  (mai ales ecranul blocat și memoria la cântări lungi).
+
 ## 2026-12-02 · 🎧 Repetițiile mele, pachetul 2, etapa A: Click / Guide / Trupa separate (hub + Reverb online)
 - **Înainte:** din MD&TRACK, ☁ trimitea fiecare track ales ca fișier separat (Click și Cue nu plecau deloc), iar pe
   telefon se auzea doar unul odată: la Noel, click-ul era încet, pe fundal, fără control.

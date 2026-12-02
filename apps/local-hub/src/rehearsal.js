@@ -65,7 +65,7 @@ export function plan(song) {
 /**
  * 🗺 The song's sections for the phone: from the MD&TRACK Song Map (song.cues: the moment each slide starts; `mark` on
  * the first slide of a section) to seconds per section of the arranged song: { v, dur, order: [label], sec: [{ i, n, t, e, c?, l? }] }.
- * i = which section of `order` (the order the cues were made with). The slides depend on the lines per slide, so the
+ * i = which section of `order` (the order the cues were made with, as written-section numbers "#k"; n = its name). The slides depend on the lines per slide, so the
  * number that puts the most marks on the first slide of a section is used; every cue then counts (the section its slide
  * falls in), so a section whose start was not marked is still found (c 0.4: "guessed").
  * When the lyrics or the order changed after the map was made (a section of the order is gone, or the cues point past
@@ -104,7 +104,8 @@ export function sectionMap(song, { arrange, parseSong, lines = 4, dur = 0 }) {
   }
   if (!sec.length) return null;
   sec.forEach((x, k) => { x.e = sec[k + 1]?.t ?? (dur > x.t ? dur : x.t + 30); x.n = sections[x.i].label || ''; delete x.from; });
-  return { v: 1, dur: dur || null, order: sections.map(x => x.label || ''), sec: sec.filter(x => x.e > x.t) };
+  // order: the sections as written (#k), so the phone shows exactly these, even when two have the same name
+  return { v: 1, dur: dur || null, order: sections.map(x => '#' + written.indexOf(x)), sec: sec.filter(x => x.e > x.t) };
 }
 
 export function createRehearsal({ mediaDir, tmpDir, fs, call, songOf, mapOf = () => null, sentFile = null, save = () => {},
