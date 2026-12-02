@@ -1169,6 +1169,9 @@ function handleMessage(ws, m) {
         } else {
           song.cues = (Array.isArray(m.cues) ? m.cues : []).slice(0, 300)
             .map(c => ({ t: Math.max(0, Math.round(Number(c.t) * 100) / 100), slide: Math.max(0, Math.floor(Number(c.slide) || 0)), ...(c.mark ? { mark: true } : {}),
+              // 🗺 etapa 8 (Song Map): how sure, where from, locked by a person; a slide moved by hand
+              ...(c.mark && Number.isFinite(Number(c.conf)) && c.conf !== null ? { conf: Math.max(0, Math.min(1, Math.round(Number(c.conf) * 100) / 100)) } : {}),
+              ...(c.mark && /^(ghid|muzica|pauze|ableton|mana|invatat)$/.test(c.src || '') ? { src: c.src } : {}), ...(c.mark && c.lock ? { lock: true } : {}), ...(!c.mark && c.fix ? { fix: true } : {}),
               ...(c.song ? { song: String(c.song).slice(0, 60), label: String(c.label || '').slice(0, 40) } : {}) }))   // a part of another song sung on these tracks
             .filter(c => Number.isFinite(c.t)).sort((a, b) => a.t - b.t);
           song.cueOrder = it.arrangement || song.arrangement || null;   // the order the cues were made with

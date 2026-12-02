@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🗺 MD&TRACK: harta cântării (Song Map) și versurile pe măsuri (etapa 8)
+- **Înainte:** în interiorul unei secțiuni, slide-urile versurilor se împărțeau egal în secunde, așa că un slide se putea
+  schimba la mijlocul unei măsuri. Nu se vedea de unde vine o secțiune și cât de sigură e, iar o analiză automată nouă
+  putea muta o secțiune pusă cu grijă.
+  **Acum:**
+  - slide-urile fiecărei secțiuni se schimbă pe început de măsură (când cântarea are tempo);
+  - un slide anume îl poți muta trăgând de linia lui subțire din secțiune, iar rămâne acolo;
+  - clic dreapta pe o secțiune → **🔒 Blochează**: nu se mai trage din greșeală și analiza automată n-o mai mută;
+  - ținând mouse-ul pe o secțiune vezi măsura, câte măsuri ține, de unde vine (ghid, muzică, Ableton, pusă de mână) și
+    cât de sigură e; cele sub 50 % sunt hașurate, „de verificat”.
+  Secțiunile salvate înainte rămân cum erau până le muți sau le pui din nou. Neverificat pe placa bisericii.
+
 ## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z3: comenzile merg la calculatorul potrivit (2026.12.2.20)
 - **Înainte:** ▶ / ⏸ / secțiunea de pe telefon (MD&TRACK) și „✦ Secțiuni automat” din Asistent plecau la toate
   calculatoarele; răspundea cel care avea track-urile încărcate. Din Z2, dacă niciun calculator cu MD&TRACK nu era deschis,
