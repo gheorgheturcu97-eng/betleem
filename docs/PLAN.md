@@ -235,6 +235,93 @@ apps/local-hub/test/lights-*.test.js
 
 > Prompt: „Pasul 2+ din docs/PLAN.md, faza F<n>. Aparatele sunt <listă>, nodul DMX e <model/IP>.”
 
+## Pasul 2++. Zone pe calculatoare: Planificare · Proiecție · MD&TRACK · Lumini (cerut pe 2026-12-02, AȘTEAPTĂ APROBAREA)
+Cerința: „Reverb are patru zone. Când alegi una pe un calculator, resursele lui se concentrează doar pe ea; comenzile nu
+rulează pe un PC care nu le poate duce (dacă poate, e ok).”
+
+#### Auditul: cum pornesc lucrurile azi (2026.12.2.9)
+| Ce | Unde rulează | Când pornește | Ce consumă degeaba azi |
+|---|---|---|---|
+| **Hub-ul** (`src/server.js`) | pe fiecare calculator cu Reverb (Electron îl pornește mereu, port 4545) | la pornire | puțin: biblioteca în memorie, UDP la 3 s, actualizări |
+| **Programul** (ce e pe ecran, setlist) | pe hub-ul pe care lucrezi. Un al doilea calculator se „conectează” la primul (🖥 → Conectează, `joinPc`, `betleem.join`): pagina de control vine atunci de la primul, deci un singur program | — | — |
+| **Ecranele** (`main.html`, `stage.html`) | ferestre Electron (`openOutput` în `apps/desktop/main.cjs`), pe calculatorul care le deschide | singure, când apare ceva pe ecran și e un monitor în plus (`screensUp` în control.html), sau F2/F3 | două ferestre pe tot ecranul cu fundaluri video, pe orice calculator cu monitor în plus |
+| **Audio MD&TRACK** (`public/music.js`) | în pagina de control (Web Audio), pe calculatorul pe care e deschisă | **imediat la deschiderea paginii**: `new Pad()`, `new Metronome()`, `new Multitrack()` (control.html ~3646), cu 2 `AudioContext`, worklet-uri, pad-urile decodate după 2 s, `mdTell` la 500 ms | firul audio pornit și pad-urile în RAM și pe un calculator de planificare |
+| **Telefonul → MD&TRACK** | hub-ul trimite comanda `md` la toate paginile; răspunde doar pagina cu track-uri încărcate (`mdHere`) | — | deja e o „rutare” simplă: o refolosim |
+| **Lumini DMX** (`src/lights/*`) | pe hub (Node), Art-Net/sACN prin rețea | doar dacă liderul a pornit ieșirea (`cfg.on`); cadre dese doar în tranziții/efecte, altfel un cadru de menținere | foarte puțin; e ușor |
+| **Lumini MIDI** (vechi, `public/lights.js`) | în pagina de control (Web MIDI) | la prima scenă | — |
+| **⚡ Comenzile** (`src/macros.js`, `runMacro`) | pe hub: ecrane, mesaje http/udp/osc/tcp/Art-Net, scene DMX; acțiunea `audio` merge la pagina cu muzica | la apăsare / la oră / la slide | — |
+| **Asistentul** (`src/ai.js`, `src/quick.js`) | pe hub; comenzile scurte fără AI (quickRoute), restul la Claude (internet) sau **Ollama** (`ollamaUrl`, implicit `localhost:11434`) | la mesaj | Ollama ține modelul (câțiva GB RAM) 30 min după ultima întrebare (`keep_alive: '30m'`) |
+| **Voce** (`public/voice.js`) | în pagină; în Electron, Whisper (transformers.js) | doar la primul „ține apăsat” | — (deja leneș) |
+| **Găsirea în rețea** | UDP 45454, la 3 s: `{id, name, church, port, version}` → `peers` / `/api/peers` | mereu | — |
+| **🎨 „Ce folosiți”** (`brand.off`: md, lumini, lideri, voluntari, asistent) | pentru toată biserica: ascunde peste tot | — | ascunde, dar nu oprește motoarele |
+
+Concluzii:
+1. Cel mai greu sunt: **motorul audio** (pornit pe orice calculator cu pagina Live deschisă), **ecranele** (video pe tot
+   ecranul) și **AI-ul local** (Ollama). Luminile DMX sunt ușoare.
+2. Avem deja „un singur program, mai multe calculatoare” (conectarea 🖥), găsirea prin UDP și o rutare pentru MD&TRACK.
+   Zonele cresc din acestea (regula de aur: extindem, nu facem un al doilea sistem).
+3. `apps/desktop/main.cjs` și `preload-control.cjs` **nu** vin prin actualizări (doar hub-ul vine). Deci totul se face în
+   hub și în pagini; Electron rămâne cum e (folosim `bnc.openScreen`, care există).
+
+#### Cum va fi (propunerea)
+- **Un creier, mai multe mâini.** Programul stă pe calculatorul principal (cel cu ecranele, de obicei Mac mini). Celelalte se
+  conectează la el ca azi. Fiecare calculator își alege **zonele** (una sau mai multe); alegerea stă în
+  `Documents/Betleem/settings.json` → `zones`, pe acel calculator (nu pe biserică; 🎨 „Ce folosiți” rămâne pentru biserică).
+- **Implicit: toate zonele** = exact ca azi. Nimic nu se schimbă până nu alegi tu. Duminica nu se strică.
+- **Doar ce trebuie pornește** (în pagina de pe acel calculator):
+  - *Planificare*: deschide Planificarea; fără ecrane, fără motor audio, fără DMX.
+  - *Proiecție*: ecranele pornesc doar aici (`screensUp`/F2/F3).
+  - *MD&TRACK*: motorul audio (`Pad`, `Metronome`, `Multitrack`/`StemEngine`) se creează doar aici, abia când e nevoie
+    (leneș), iar `mdTell` merge doar cu track-uri încărcate. Restul calculatoarelor nu au `AudioContext` deloc.
+  - *Lumini*: ⚙ Instalația DMX, panoul live, Lumini MIDI. Ieșirea DMX rulează pe hub-ul principal (e ușoară și programul e
+    acolo); se mută pe calculatorul de lumini doar când vine USB-DMX (F9). Vezi întrebarea 3.
+- **Comenzile merg la calculatorul potrivit.** Fiecare pagină își spune hub-ului la conectare: „sunt calculatorul X, am zonele
+  Y”. Hub-ul are o singură funcție `cineFace(zonă)` (fișier nou `src/zones.js`): ⚡ acțiunea `audio`, telefonul → MD&TRACK,
+  indicațiile 🎬 și uneltele Asistentului care cer o zonă merg la pagina care are zona. **Dacă nimeni nu o are** (sau e
+  offline): se face local, cu avertisment vizibil („⚠ Niciun calculator nu are MD&TRACK: am pornit aici”). Duminica nu se
+  oprește. Un calculator marcat „poate duce” pentru o zonă o preia ca rezervă.
+- **Asistentul (Ollama)** rulează pe calculatorul ales ca „poate duce AI”; celelalte trimit întrebarea la el
+  (`ollamaUrl` = adresa lui din rețea, aleasă dintr-o listă, nu scrisă de mână).
+- **Capacitate** (o verificare, nu ghicit): RAM, nuclee, încărcare (Node `os`), monitoare (`/api/displays`), ieșiri audio
+  (`enumerateDevices` în pagină). Propune, de ex.: Proiecție doar cu monitor în plus; MD&TRACK cu ≥ 8 GB și ieșire audio
+  (interfață); AI local cu ≥ 16 GB. Tu decizi; propunerea doar se bifează.
+- **Starea într-un singur loc:** fereastra 🖥 existentă devine „🖥 Calculatoarele”: un rând pe calculator, cu zonele lui,
+  online/offline, capacitatea și „poate duce”. Bucla UDP adaugă `zones` și un rezumat de capacitate la ce trimite deja.
+
+#### Fazele (fiecare: `npm test` verde, două hub-uri de test, captură, SCHIMBARI, publicare, commit)
+- [ ] **Z1 Zonele și starea.** `src/zones.js` + `test/zones.test.js`; `settings.json` → `zones`, `can`; `/api/zones`
+  (citire cu CORS ca `/api/hello`, scriere doar local/lider); UDP + `/api/peers` cu zone; fereastra 🖥 cu tabelul și
+  bifele. Fără schimbări de comportament.
+- [ ] **Z2 Doar ce trebuie pornește.** Motorul audio leneș (doar cu MD&TRACK), ecrane doar cu Proiecție, Planificare
+  deschide planning.html, butoanele zonelor lipsă se ascund ca la 🎨. Măsor RAM/CPU înainte/după și scriu cifrele în SCHIMBARI.
+- [ ] **Z3 Rutarea comenzilor.** Pagina spune hub-ului zonele ei; `cineFace(zonă)`; ⚡ `audio`, telefon → MD&TRACK, 🎬,
+  Asistentul, vocea; avertismentul la „nimeni nu are zona”; teste cu două hub-uri (unul doar Planificare, unul
+  Proiecție + MD&TRACK).
+- [ ] **Z4 Capacitatea.** Verificarea și propunerea în 🖥; AI local pe calculatorul ales.
+- [ ] **Z5 Documentație.** STARE, ghid scurt pentru voluntari („ce zonă are fiecare calculator duminica”).
+
+#### Fișiere și coordonare
+- Noi: `src/zones.js`, `public/zones.js`, `test/zones.test.js`.
+- Legături mici în fișiere comune, anunțate înainte în notele comune: `src/server.js` (UDP, `/api/zones`, sesiuni),
+  `public/control.html` (🖥, `screensUp`, locul unde se creează motorul audio, ~3646), `src/macros.js` (acțiunea `audio`),
+  `src/ai.js` (zona fiecărei unelte; după ce sesiunea Lumini termină F8). `public/music.js` nu îl ating: crearea leneșă e
+  în control.html, cu acordul sesiunii MD&TRACK.
+
+#### Riscuri
+- Calculatorul cu zona cade în timpul slujbei → comanda se face local cu avertisment (nu se pierde nimic).
+- Rețeaua blochează UDP (unele Wi-Fi-uri) → zonele se văd tot prin conectarea 🖥 (pagina spune hub-ului zonele ei).
+- Electron vechi pe un calculator: totul e în hub și pagini, deci merge și fără aplicație nouă.
+
+#### Întrebări pentru tine (înainte de Z1)
+1. Duminica: care calculator ce zonă are? Propunerea mea: **Mac mini = Proiecție + Lumini** (și programul),
+   **MacBook = MD&TRACK** (+ Planificare). E bine?
+2. Ești de acord ca implicit să fie „toate zonele” (ca azi), până alegi tu pe fiecare calculator?
+3. Ieșirea DMX: rămâne pe calculatorul principal (ușoară, programul e acolo) sau o vrei chiar pe calculatorul cu zona
+   Lumini? A doua e mai multă muncă și contează doar cu USB-DMX.
+4. Asistentul (Ollama): pe ce calculator să ruleze AI-ul local?
+
+> Prompt: „Pasul 2++ din docs/PLAN.md, faza Z<n>. Răspunsurile mele: …”
+
 ## Pasul 3. Temelia: securitate și server (OBLIGATORIU înainte de orice acces din afară)
 Decizii:
 - **Nimic deschis în router.** Calculatoarele și NAS-urile bisericilor (Betleem, Peștera…) se leagă printr-o rețea
