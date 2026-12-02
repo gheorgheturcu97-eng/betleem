@@ -1575,6 +1575,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <h4 style="margin:16px 0 6px">📚 Track-urile de pe NAS</h4>
   <p class="hint">Un folder pe NAS cu câte un folder pe cântare (ex. „Domnul Miracolelor - 72 BPM - G”). MD&amp;TRACK → ⋯ → 🔗 le găsește și copiază pe acest calculator track-urile cântărilor din program, ca duminica să nu depindă de NAS.</p>
   <div class="row"><input id="secTrk" class="grow" placeholder="ex. /Volumes/Betleem-NAS/Trackuri (Mac) sau \\NAS\Trackuri (Windows)"><button id="secTrkSave">Salvează</button><button id="secTrkAll" class="ghost" title="Copiază pe acest calculator toate track-urile potrivite de pe NAS, nu doar cele din program">⬇ Copiază tot</button></div>
+  <h4 style="margin:16px 0 6px">🎧 Repetițiile mele (pe telefon)</h4>
+  <p class="hint">Track-urile cântărilor din programele următoare (45 de zile) ajung comprimate în Reverb online, ca echipa să repete acasă (Guide, Instrumental, Full mix, fiecare track; fără Click și Cue). Fiecare aude doar piesele serviciilor la care e pus. <b>Pornește doar dacă aveți dreptul să le dați echipei</b> (licența track-urilor).</p>
+  <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="secRep"> Trimite singur, noaptea (02–05)</label><span class="grow"></span><button id="secRepNow">☁ Trimite acum</button></div>
+  <p class="hint" id="secRepState"></p>
   <details style="margin-top:12px"><summary class="hint">Ultimele intrări din internet</summary><pre id="secLog" class="hint" style="white-space:pre-wrap;font-size:11px"></pre></details>
 </div></div>
 <div class="modal" id="canvaModal"><div class="glass canva">
@@ -4007,7 +4011,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j;
   }
   function secShow(j) {
-    $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || ''; $('secTrk').value = j.tracksDir || '';
+    $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || ''; $('secTrk').value = j.tracksDir || ''; repState();
     $('secCmd').textContent = 'tailscale funnel --bg ' + j.doorPort;
     $('secDoorState').textContent = j.door ? (j.doorOpen ? (j.publicUrl ? '· deschisă, la ' + j.publicUrl : '· deschisă; lipsește adresa de mai jos') : '· nu a pornit (vezi portul)') : '· închisă';
     $('secBk').textContent = (j.lastBackup ? 'Ultima copie: ' + new Date(j.lastBackup).toLocaleString('ro-RO') : 'Nicio copie încă.') + (j.backupError ? ' ⚠ ' + j.backupError : '');
@@ -4048,6 +4052,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('secDoor').onchange = () => secSet({ door: $('secDoor').checked });
   $('secUrlSave').onclick = () => secSet({ publicUrl: $('secUrl').value });
   $('secNasSave').onclick = () => secSet({ backupDir: $('secNas').value });
+  const repState = () => api('/api/rehearsal/sync').then(r => { $('secRep').checked = r.auto;
+    $('secRepState').textContent = (r.busy ? '☁ Se trimit acum… ' : '') + `${r.songs} ${r.songs === 1 ? 'cântare' : 'cântări'} cu track-uri în programele următoare.`
+      + (r.last ? ` Ultima dată (${new Date(r.last.at).toLocaleString('ro-RO')}): ${r.last.sent} trimise, ${r.last.skipped} erau deja${r.last.errors.length ? ' · ' + r.last.errors.join(' · ') : ''}.` : ''); }).catch(() => {});
+  $('secRep').onchange = () => secSet({ repAuto: $('secRep').checked }).then(repState);
+  $('secRepNow').onclick = () => api('/api/rehearsal/sync', { method: 'POST', body: '{}' }).then(r => { toast(r.songs ? `☁ Trimit track-urile a ${r.songs} cântări (durează câteva minute)` : 'Nicio cântare cu track-uri în programele următoare'); setTimeout(repState, 1500); }).catch(e => toast(e.message));
   $('secNow').onclick = () => secSet({ backupNow: true });
   $('secPhSave').onclick = () => secSet({ photoDir: $('secPh').value });
   $('secTrkSave').onclick = () => secSet({ tracksDir: $('secTrk').value });

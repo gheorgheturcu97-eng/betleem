@@ -2842,6 +2842,12 @@ async function handle(req, res) {
       if (p.endsWith('trash') && live.background === name) { live.background = ''; broadcast(); }
       return json(res, 200, { ok: true, name });
     }
+    if (p === '/api/rehearsal/sync') {                                       // 🎧 the next services' tracks, now (leader)
+      if (!checkLeader(req)) return json(res, 403, { error: 'Doar liderul' });
+      if (req.method === 'GET') return json(res, 200, { auto: !!db.security?.repAuto, busy: repBusy, last: repLast, songs: upcomingSongIds().filter(id => db.songs.find(s => s.id === id)?.stems?.length).length });
+      rehearsalSync('acum').catch(e => logError('repetitii', e));
+      return json(res, 200, { started: true, songs: upcomingSongIds().filter(id => db.songs.find(s => s.id === id)?.stems?.length).length });
+    }
     // 🎧 Repetițiile mele: the song's tracks, compressed, to Reverb online (src/rehearsal.js)
     if (p === '/api/rehearsal' || p.startsWith('/api/rehearsal/')) {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
@@ -3091,6 +3097,7 @@ async function handle(req, res) {
         if (typeof m.backupDir === 'string') db.security.backupDir = m.backupDir.trim().slice(0, 300);
         if (typeof m.photoDir === 'string') db.security.photoDir = m.photoDir.trim().slice(0, 300);
         if (typeof m.tracksDir === 'string') db.security.tracksDir = m.tracksDir.trim().slice(0, 300);   // 📚 the tracks folder on the NAS
+        if (typeof m.repAuto === 'boolean') db.security.repAuto = m.repAuto;    // 🎧 send the next services' tracks for rehearsal, at night
         if (m.backupNow) backup();
         save();
       }
@@ -3584,6 +3591,37 @@ var rehearsal = createRehearsal({
   call: (action, extra) => reverb.call(action, extra),
   songOf: id => db.songs.find(s => s.id === String(id)) || null,
 });
+// 🎧 Repetițiile mele, automatically: the songs of the services from today to 45 days ahead (all churches of this computer),
+// their tracks compressed and sent once. At night (02–05) when it is switched on, or now from 🔒 Securitate. Never while
+// something is on the screens or the tracks play. What was sent is kept in Documents/Betleem/repetitii-trimise.json.
+const REP_SENT = path.join(DATA_DIR, 'repetitii-trimise.json');
+let repBusy = false, repLast = null;
+function upcomingSongIds() {
+  const from = Date.now() - 864e5, to = Date.now() + 45 * 864e5, ids = [];
+  const plans = [db.plan, ...Object.values(db.churchData || {}).map(c => c?.plan)].filter(Boolean);
+  for (const pl of plans) for (const sv of pl.services || []) {
+    const t = Date.parse(sv.date); if (!(t >= from && t <= to)) continue;
+    for (const it of sv.items || []) if (it.kind === 'song' && it.songId && !ids.includes(it.songId)) ids.push(it.songId);
+  }
+  return ids;
+}
+export async function rehearsalSync(why = 'acum') {
+  if (repBusy) return { busy: true };
+  repBusy = true;
+  let sent = {}; try { sent = JSON.parse(fs.readFileSync(REP_SENT, 'utf8')); } catch {}
+  try {
+    const r = await rehearsal.sync(upcomingSongIds(), sent, { stop: () => why === 'noaptea' && (db.live?.item >= 0) });
+    fs.writeFileSync(REP_SENT, JSON.stringify(sent));
+    repLast = { at: new Date().toISOString(), why, sent: r.sent.length, skipped: r.skipped, errors: r.errors.slice(0, 5) };
+    return { ...r, at: repLast.at };
+  } finally { repBusy = false; }
+}
+setInterval(() => {                                     // once a night, quietly
+  const h = new Date().getHours(), today = new Date().toDateString();
+  if (!db.security?.repAuto || h < 2 || h > 4 || repBusy || db.live?.item >= 0 || repLast?.night === today) return;
+  rehearsalSync('noaptea').then(() => { repLast = { ...repLast, night: today }; }).catch(e => logError('repetitii', e));
+}, 20 * 60000).unref?.();
+
 var reverb = createReverbSync({
   file: path.join(DATA_DIR, 'reverb-online.json'), fs,
   getPlan: id => (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan) || null,

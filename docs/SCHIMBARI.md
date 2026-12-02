@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🎧 Repetițiile mele: track-urile pe telefon (hub 2026.12.2.26 + Reverb online)
+- Nou în **Reverb online** (pe telefon), tabul **MD & Track**: cardul **🎧 Repetițiile mele** cu cântările serviciilor la
+  care ești pus (următoarele 45 de zile); cele cu audio au 🎧. Pe pagina cântării, deasupra acordurilor: **Guide /
+  Full mix / Instrumental / fiecare track**, player cu ecranul blocat, viteză 0,5–1,25× fără schimbarea tonului,
+  🔁 repetă piesa sau bucata A–B. Fiecare aude doar piesele serviciilor lui (baza de date verifică, nu pagina).
+- Nou în Reverb pe calculator, ⚙ → 🔒 Securitate → **🎧 Repetițiile mele**: „Trimite singur, noaptea (02–05)” (oprit de
+  la început) și „☁ Trimite acum”. Ia track-urile cântărilor din programele următoare (și pe cele venite de pe NAS),
+  le comprimă o singură dată și le urcă privat; un WAV schimbat se trimite din nou. Click și Cue nu pleacă.
+- Pe NAS: `music/Reverb/backup` și `music/Reverb/trackuri` pregătite pentru Betleem.
+
 ## 2026-12-02 · 💡 Tabul Lumini: scenele MIDI rămân la vedere (2026.12.2.25)
 - **Înainte:** cu „Lumini DMX” pornite, dar fără aparate DMX, panoul DMX ocupa tabul Lumini și împingea scenele MIDI
   (pupitrul Eurolite) în afara ecranului. **Acum:** panoul DMX apare doar când există aparate DMX, iar tabul Lumini se

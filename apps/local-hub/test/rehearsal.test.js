@@ -89,3 +89,15 @@ test('handle: not linked to Reverb online → the tracks are still listed, with 
   await rep.handle({ method: 'GET', url: '/api/rehearsal?song=s' }, {}, '/api/rehearsal', { json: (r, code, o) => { out = { code, o }; }, readJson: async () => ({}) });
   assert.equal(out.code, 200); assert.match(out.o.error, /Leagă/); assert.equal(out.o.stems[0].kind, 'track');
 });
+
+test('sync: the next services\' tracks, each sent once (not Click); a changed WAV is sent again', async () => {
+  const { rep: r, dir } = setup(), media = path.join(dir, 'media');
+  const sent = {};
+  const a = await r.sync(['song-1', 'nu-exista'], sent);
+  assert.deepEqual(a.sent, ['Test · Guide']); assert.equal(a.errors.length, 0);
+  const b = await r.sync(['song-1'], sent);
+  assert.equal(b.sent.length, 0); assert.equal(b.skipped, 1, 'already sent: not compressed again');
+  fs.writeFileSync(path.join(media, 'stem-ab-Guide.wav'), 'WAVDATA-NOU');
+  const c = await r.sync(['song-1'], sent);
+  assert.equal(c.sent.length, 1, 'the WAV changed: sent again');
+});

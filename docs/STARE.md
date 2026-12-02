@@ -422,4 +422,4 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   /api/ps), keep_alive 15m, conversația scurtată ca să încapă. O mărime care se schimbă face Ollama să reîncarce modelul
   și, cu RAM plin, s-a blocat la probă (4 min fără răspuns): de aceea o singură mărime. Test: test/ollama-fit.test.js.
   Viteză măsurată direct cu Ollama (2 110–2 780 tokeni de intrare): 1–14 s, ca la 16k.
-
+- 🎧 Repetițiile mele (2 dec): web `drawMyRep`, `playerFor`/`pick` (apps/web/index.html: `#myRep`, `#sPlay`), hub `rehearsal.sync` + `rehearsalSync` / `upcomingSongIds` / `/api/rehearsal/sync` + setarea `security.repAuto` (noaptea 02–05), `repetitii-trimise.json`. Migrarea `reverb_rehearsal_audio` și `reverb-hub` (audio*) erau deja aplicate. Neverificat cap-coadă (urcare reală de pe Mac mini + ascultare pe iPhone).

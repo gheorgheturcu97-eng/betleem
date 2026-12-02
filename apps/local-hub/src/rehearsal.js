@@ -78,6 +78,29 @@ export function createRehearsal({ mediaDir, tmpDir, fs, call, songOf, exec = run
 
   async function remove(id) { return call('audioDel', { id: String(id) }); }
 
+  /**
+   * 🎧 Automatically: the songs of the next services (ids from the hub), each of their tracks that is for rehearsal
+   * (not Click / Cue), sent once. `sent` = { "<song>|<file>|<bytes>|<mtime>": true }: a track already sent is not
+   * compressed again (afconvert takes a while); a changed WAV (other size or date) is sent again and replaces the old copy.
+   * Returns { sent: [...], skipped, errors: [...] }. Stops at the first offline error.
+   */
+  async function sync(songIds, sent = {}, { stop = () => false } = {}) {
+    const out = { sent: [], skipped: 0, errors: [] };
+    for (const id of songIds) {
+      const song = songOf(id); if (!song?.stems?.length) continue;
+      for (const st of song.stems) {
+        if (stop()) return out;
+        const kind = kindOf(st.name || st.file); if (!kind) continue;
+        let stat; try { stat = fs.statSync(path.join(mediaDir, st.file)); } catch { continue; }
+        const key = `${song.id}|${st.file}|${stat.size}|${Math.round(stat.mtimeMs)}`;
+        if (sent[key]) { out.skipped++; continue; }
+        try { await upload({ songId: song.id, file: st.file, kind, name: st.name || st.file }); sent[key] = true; out.sent.push(`${song.title} · ${st.name || st.file}`); }
+        catch (e) { out.errors.push(`${song.title} · ${st.name || st.file}: ${e.message}`); if (e.offline || /internet|offline|ENOTFOUND|fetch failed/i.test(e.message)) return out; }
+      }
+    }
+    return out;
+  }
+
   /** HTTP: GET /api/rehearsal?song=  ·  POST /api/rehearsal/upload {song,file,kind,name}  ·  POST /api/rehearsal/delete {id} */
   async function handle(req, res, p, { json, readJson }) {
     try {
@@ -102,5 +125,5 @@ export function createRehearsal({ mediaDir, tmpDir, fs, call, songOf, exec = run
     return false;
   }
 
-  return { kindOf, encode, list, upload, remove, handle };
+  return { kindOf, encode, list, upload, remove, sync, handle };
 }
