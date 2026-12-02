@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🤖 Asistentul stinge, aprinde și reglează luminile (după ideile din Asistent vocal)
+- **Înainte:** asistentul doar făcea și pornea scene de lumini.
+  **Acum:** poți spune sau scrie, fără AI și pe loc: **„blackout”** / „stinge luminile”, **„scoate blackout-ul”**,
+  **„stop efecte”**, **„luminile la 50%”**, **„luminile mai încet / mai tare”**. Cu AI merg și „aprinde efectele”,
+  „oprește automatul”. O scenă cu strobe sau cu un efect foarte rapid întreabă întâi „O pornesc? (da / nu)”, pentru că
+  o comandă vorbită poate fi auzită greșit. „Fă o scenă albastră pe toate luminile” merge și în forma scurtă.
+
 ## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z2: pe fiecare calculator pornește doar ce ține de zonele lui (2026.12.2.17)
 - **Înainte:** la deschiderea Reverb, pe **orice** calculator, chiar și cu ecranul „Ce faci astăzi?” încă deschis, se
   pornea motorul audio și se descărcau și decodau track-urile cântării curente. Măsurat pe „Domnul Miracolelor”

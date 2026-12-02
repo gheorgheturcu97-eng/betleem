@@ -111,7 +111,7 @@ export const DANGER = {
   ...Object.fromEntries(Object.entries(LIGHT_DANGER).map(([k, f]) => [k, (hub, a) => hub.lights ? f(hub.lights, a) : null])),
   remove_from_program: (hub, a) => { const it = (hub.state().program || [])[Math.round(+a.position) - 1]; return it ? `Sigur scot din program „${it.title || it.kind}” (poziția ${a.position})?` : null; },
 };
-const READ_ONLY = ['get_state', 'search_songs', 'list_backgrounds', 'song_usage', 'get_song_structure', 'leaders_tasks'];
+const READ_ONLY = ['get_state', 'search_songs', 'list_backgrounds', 'song_usage', 'get_song_structure', 'leaders_tasks', 'lights_list', 'lights_preview', 'lights_validate'];
 const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /** Run a tool against the hub. `hub` = { state(), run(msg) -> error|null, searchSongs(q, tag), media(), song(id) }.

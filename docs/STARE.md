@@ -272,6 +272,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     `lights_preview`, `lights_validate`, `lights_save_position` (`src/lights/ai-tools.js`; grupul „lights” în `quick.js`).
     Numele necunoscute (aparat, grup, culoare, poziție, efect) sunt refuzate cu lista celor existente. `run_command` și
     comenzile scurte „lumini pe X” găsesc și scenele DMX. Teste: `test/lights-ai.test.js`. Încercat cu Ollama qwen3:8b.
+    `lights_control` (Blackout, Master, mai tare / mai încet, efecte, automat) și comenzi scurte fără AI în `quickRoute`
+    („blackout”, „scoate blackout-ul”, „stop efecte”, „luminile la 50%”, „luminile mai încet / mai tare”); o scenă cu
+    strobe sau efect sub o secundă cere „da / nu” înainte de `run_command`; forma simplă a scenei (o culoare + o intensitate);
+    cererile de scenă merg la Claude pe „auto” (`isComplex`); uneltele de lumini primele în `toolsFor`.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică

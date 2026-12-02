@@ -17,7 +17,8 @@ function setup() {
   leader({ type: 'dmxGroup', group: { id: 'fata', name: 'Față', fixtures: ['p1', 'p2'] } });
   leader({ type: 'dmxPosition', position: { name: 'Pupitru', pan: 0.3, tilt: 0.6 } });
   const links = [], program = [{ position: 1, title: 'Lumina lumii', kind: 'song' }, { position: 2, title: 'Predică', kind: 'sermon' }];
-  const hub = { lights, state: () => ({ program }), run: m => { if (m.type === 'linkLight') links.push(m); return ''; } };
+  const hub = { lights, state: () => ({ program }), run: m => { if (m.type === 'linkLight') links.push(m); return ''; },
+    catalog: () => ({ macros: [], scenes: lights.snapshot().scenes.map(x => ({ id: x.id, name: x.name })) }) };
   return { lights, hub, links };
 }
 
@@ -74,5 +75,55 @@ test('🤖 link to the program and to song sections, preview, duplicate, delete 
   assert.ok(runTool(hub, 'lights_validate').problems.some(p => p.includes('„Față” nu are aparate')));
   assert.match(runTool(hub, 'lights_save_position', { name: 'Cor', pan: 70, tilt: 40 }).ok, /Cor/);
   assert.equal(runTool({ state: () => ({}) }, 'lights_list').error, 'Luminile DMX nu sunt pe acest calculator');
+  lights.close();
+});
+
+test('💡 short commands without AI: blackout, back, stop effects, level, softer / louder; „luminile X” still starts a scene', async () => {
+  const { quickRoute, isComplex } = await import('../src/quick.js');
+  const q = (s, names = {}) => quickRoute(s, { names })?.calls[0];
+  assert.deepEqual(q('blackout'), { tool: 'lights_control', args: { action: 'blackout' } });
+  assert.deepEqual(q('Stinge luminile'), { tool: 'lights_control', args: { action: 'blackout' } });
+  assert.deepEqual(q('scoate blackout-ul'), { tool: 'lights_control', args: { action: 'blackout_off' } });
+  assert.deepEqual(q('stop efecte'), { tool: 'lights_control', args: { action: 'stop_effects' } });
+  assert.deepEqual(q('luminile la 50%'), { tool: 'lights_control', args: { action: 'level', level: 50 } });
+  assert.deepEqual(q('luminile la 30 la sută'), { tool: 'lights_control', args: { action: 'level', level: 30 } });
+  assert.deepEqual(q('luminile mai încet'), { tool: 'lights_control', args: { action: 'dimmer_down' } });
+  assert.deepEqual(q('luminile mai tare'), { tool: 'lights_control', args: { action: 'dimmer_up' } });
+  assert.equal(quickRoute('blackout').say, 'Luminile sunt stinse.');
+  assert.deepEqual(q('luminile Închinare', { scenes: [{ id: 'x', name: 'Închinare' }] }), { tool: 'run_command', args: { name: 'Închinare', kind: 'light' } });
+  assert.equal(isComplex('fă o scenă de lumini albastră pe față'), true, 'a scene goes to Claude on „auto”');
+  assert.equal(isComplex('blackout'), false);
+});
+
+test('💡 the tools Ollama gets: lights first for lights, the screen still there, the team wins for „la lumini”', async () => {
+  const { toolsFor } = await import('../src/quick.js');
+  const a = toolsFor('fă o scenă de lumini albastră pe față');
+  assert.ok(['lights_list', 'lights_save_scene', 'lights_control', 'run_command'].every(n => a.includes(n)));
+  const b = toolsFor('pune negru pe ecran și stinge luminile');
+  assert.ok(b.includes('screen') && b.includes('lights_control'));
+  const c = toolsFor('programează-l pe Andrei la lumini duminică');
+  assert.ok(c.includes('schedule_person') && !c.includes('lights_save_scene'));
+});
+
+test('💡 lights_control: Blackout, effects, level, softer / louder, automat; the simple scene form; strobe asks first', () => {
+  const { lights, hub } = setup();
+  lights.handle({ type: 'dmxEnable', on: true }, 'leader');
+  assert.match(runTool(hub, 'lights_control', { action: 'blackout' }).ok, /stinse/); assert.equal(lights.snapshot().blackout, true);
+  assert.match(runTool(hub, 'lights_control', { action: 'level', level: 40 }).ok, /Blackout e pornit/);
+  runTool(hub, 'lights_control', { action: 'blackout_off' }); assert.equal(lights.snapshot().blackout, false);
+  runTool(hub, 'lights_control', { action: 'dimmer_up' }); assert.equal(lights.snapshot().master, 0.6);
+  runTool(hub, 'lights_control', { action: 'dimmer_down' }); runTool(hub, 'lights_control', { action: 'dimmer_down' }); assert.equal(lights.snapshot().master, 0.2);
+  runTool(hub, 'lights_control', { action: 'stop_effects' }); assert.equal(lights.snapshot().fxStop, true);
+  runTool(hub, 'lights_control', { action: 'automat_off' }); assert.equal(lights.snapshot().autoOn, false);
+  assert.ok(runTool(hub, 'lights_control', { action: 'disco' }).error);
+  // simple form: one colour and one brightness, on all lights or on a group
+  assert.ok(runTool(hub, 'lights_save_scene', { name: 'Albastru tot', color: 'Albastru', intensity: 60 }).ok);
+  assert.equal(lights.snapshot().scenes.at(-1).items.length, 3, 'one row per light');
+  assert.ok(runTool(hub, 'lights_save_scene', { name: 'Față cald', target: 'Față', color: 'Alb cald' }).ok);
+  assert.deepEqual(lights.snapshot().scenes.at(-1).items.map(i => i.group), ['fata']);
+  // ⚡ a fast effect or strobe: asked first, also through run_command (a spoken command may be heard wrong)
+  runTool(hub, 'lights_save_scene', { name: 'Strobe', rows: [{ target: 'Față', effect: 'puls', effect_seconds: 0.3 }] });
+  assert.match(runTool(hub, 'run_command', { name: 'Strobe', kind: 'light' }).needs_confirm, /efect rapid/);
+  assert.equal(runTool(hub, 'run_command', { name: 'Față cald', kind: 'light' }).needs_confirm, undefined, 'a calm scene starts at once');
   lights.close();
 });

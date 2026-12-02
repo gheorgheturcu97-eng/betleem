@@ -13,10 +13,13 @@ const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 
 export const LIGHT_TOOLS = [
   { name: 'lights_list', description: 'Lumini DMX: ce există în instalație (aparatele cu ce pot face, grupurile, scenele, culorile și pozițiile salvate, starea: pornit, Blackout, scena de acum). Apelează-l înainte să faci sau să schimbi scene. Ca să pornești o scenă acum, folosește run_command cu kind "light".', params: {} },
-  { name: 'lights_save_scene', description: 'Lumini DMX: face o scenă nouă sau o schimbă pe cea cu același nume (nu o pornește). Fiecare rând: target = numele unui grup sau aparat din lights_list; intensity 0-100; color = numele unei culori din lights_list (ex. "Alb cald", "Albastru") sau #rrggbb; opțional effect ("chase", "puls", "curcubeu"), effect_seconds (o tură), direction ("înainte"/"invers"), together (true = toate deodată), position (numele unei poziții salvate, doar pentru moving head). Rândurile de jos câștigă. Timpi în secunde.',
+  { name: 'lights_control', description: 'Lumini DMX acum: action = "blackout" (stinge tot), "blackout_off" (aprinde la loc), "stop_effects", "start_effects", "level" (toate luminile la level 0-100), "dimmer_up" / "dimmer_down" (mai tare / mai încet), "automat_on" / "automat_off".',
+    params: { action: { type: 'string', enum: ['blackout', 'blackout_off', 'stop_effects', 'start_effects', 'level', 'dimmer_up', 'dimmer_down', 'automat_on', 'automat_off'] }, level: { type: 'number' } }, required: ['action'] },
+  { name: 'lights_save_scene', description: 'Lumini DMX: face o scenă nouă sau o schimbă pe cea cu același nume (nu o pornește). Simplu: name + color + intensity (+ target = un grup sau un aparat; fără target = toate luminile). Detaliat: rows, fiecare rând: target = numele unui grup sau aparat din lights_list; intensity 0-100; color = numele unei culori din lights_list (ex. "Alb cald", "Albastru") sau #rrggbb; opțional effect ("chase", "puls", "curcubeu"), effect_seconds (o tură), direction ("înainte"/"invers"), together (true = toate deodată), position (numele unei poziții salvate, doar pentru moving head). Rândurile de jos câștigă. Timpi în secunde.',
     params: { name: { type: 'string' }, fade_in: { type: 'number' }, fade_out: { type: 'number' }, delay: { type: 'number' },
+      color: { type: 'string' }, intensity: { type: 'number' }, target: { type: 'string' },
       rows: { type: 'array', items: { type: 'object', properties: { target: { type: 'string' }, intensity: { type: 'number' }, color: { type: 'string' }, effect: { type: 'string' },
-        effect_seconds: { type: 'number' }, direction: { type: 'string' }, together: { type: 'boolean' }, position: { type: 'string' } }, required: ['target'] } } }, required: ['name', 'rows'] },
+        effect_seconds: { type: 'number' }, direction: { type: 'string' }, together: { type: 'boolean' }, position: { type: 'string' } }, required: ['target'] } } }, required: ['name'] },
   { name: 'lights_duplicate_scene', description: 'Lumini DMX: copiază o scenă cu alt nume (ca s-o schimbi apoi).', params: { scene: { type: 'string' }, new_name: { type: 'string' } }, required: ['scene', 'new_name'] },
   { name: 'lights_delete_scene', description: 'Lumini DMX: șterge o scenă (cere confirmare).', params: { scene: { type: 'string' } }, required: ['scene'] },
   { name: 'lights_link', description: 'Lumini DMX: scenele pornesc singure cu programul. position = momentul din program (1 = primul); scene = scena momentului; sections = scenele pe secțiunile cântării, ex. {"Verse": "Cald", "Chorus": "Plin", "Bridge": "Albastru"} (o secțiune repetată folosește aceeași scenă). Scenă goală "" = scoate legătura.',
@@ -26,8 +29,28 @@ export const LIGHT_TOOLS = [
   { name: 'lights_save_position', description: 'Lumini DMX: păstrează o poziție pentru moving head (pan și tilt 0-100), cu un nume (ex. "Pupitru", "Cor").', params: { name: { type: 'string' }, pan: { type: 'number' }, tilt: { type: 'number' } }, required: ['name', 'pan', 'tilt'] },
 ];
 export const LIGHT_DANGER = {
+  // ⚡ strobe or a fast effect: asked first (a spoken command may have been heard wrong)
+  run_command: (lights, a) => { const d = lights.snapshot(), sc = a.kind !== 'command' && pickName(a.name, d.scenes); const why = sc && intense(d, sc);
+    return why ? `Scena „${sc.name}” are ${why}. O pornesc?` : null; },
   lights_delete_scene: (lights, a) => { const sc = pickName(a.scene, lights.snapshot().scenes); return sc ? `Sigur șterg scena de lumini „${sc.name}”?` : null; },
 };
+
+/** strobe (a shutter / strobe value in a range named „strobe”) or an effect faster than a second: what, or '' */
+export function intense(d, sc) {
+  for (const it of sc.items || []) {
+    if (it.fx && it.fx.period < 1) return 'un efect rapid (' + it.fx.period + ' s)';
+    if (it.set?.strobe) return 'strobe';
+    if (it.set?.shutter != null) {
+      const ids = it.fixture ? [it.fixture] : d.groups.find(g => g.id === it.group)?.fixtures || [];
+      for (const id of ids) {
+        const f = d.fixtures.find(x => x.id === id), m = d.profiles.find(p => p.id === f?.profile)?.modes.find(x => x.name === f?.mode); if (!m) continue;
+        const i = m.channels.indexOf('shutter'), r = m.ranges?.[i]?.find(x => it.set.shutter >= x.from && it.set.shutter <= x.to);
+        if (r && /strob/i.test(r.label)) return 'strobe';
+      }
+    }
+  }
+  return '';
+}
 
 const names = list => list.map(x => x.name).join(', ') || 'niciuna';
 const pct = v => Math.round(Math.max(0, Math.min(100, Number(v))));
@@ -51,8 +74,35 @@ export function runLightTool(lights, name, a = {}, { run, program = () => [] } =
         colors: d.presets.map(c => c.name), positions: d.positions.map(p => p.name), problems: d.errors.map(e => e.msg),
       };
     }
+    case 'lights_control': {
+      const op = m => { const r = lights.handle(m, 'operator'); return r && !r.ok ? r.error : ''; };
+      const say = { blackout: 'Luminile sunt stinse (Blackout).', blackout_off: 'Luminile au revenit.', stop_effects: 'Efectele sunt oprite; luminile rămân aprinse.',
+        start_effects: 'Efectele merg din nou.', automat_on: 'Luminile urmează din nou programul.', automat_off: 'Automatul e oprit: luminile se schimbă doar de mână.' };
+      let err;
+      switch (a.action) {
+        case 'blackout': err = op({ type: 'dmxBlackout', on: true }); break;
+        case 'blackout_off': err = op({ type: 'dmxBlackout', on: false }); break;
+        case 'stop_effects': err = op({ type: 'dmxFxStop', on: true }); break;
+        case 'start_effects': err = op({ type: 'dmxFxStop', on: false }); break;
+        case 'automat_on': err = op({ type: 'dmxAuto', on: true }); break;
+        case 'automat_off': err = op({ type: 'dmxAuto', on: false }); break;
+        case 'level': case 'dimmer_up': case 'dimmer_down': {
+          const now = d.master, to = a.action === 'level' ? pct(a.level ?? 100) / 100 : Math.max(0, Math.min(1, Math.round((now + (a.action === 'dimmer_up' ? 0.2 : -0.2)) * 10) / 10));
+          err = op({ type: 'dmxMaster', value: to });
+          if (!err && d.blackout && to > 0) return { ok: `Master la ${Math.round(to * 100)}%, dar Blackout e pornit: luminile rămân stinse până scoți Blackout-ul.` };
+          return err ? { error: err } : { ok: `Luminile la ${Math.round(to * 100)}%.` };
+        }
+        default: return { error: 'Acțiune necunoscută. Sunt: blackout, blackout_off, stop_effects, start_effects, level, dimmer_up, dimmer_down, automat_on, automat_off.' };
+      }
+      if (!d.on && !err) return { ok: say[a.action] + ' (Atenție: Lumini DMX sunt oprite în ⚙ Instalația DMX.)' };
+      return err ? { error: err } : { ok: say[a.action] };
+    }
     case 'lights_save_scene': {
-      const errors = [], rows = Array.isArray(a.rows) ? a.rows : [];
+      const errors = [];
+      // the simple form: one colour and one brightness, on a group / light or on all of them
+      const rows = Array.isArray(a.rows) && a.rows.length ? a.rows
+        : a.target ? [{ target: a.target, intensity: a.intensity, color: a.color }]
+        : d.fixtures.map(f => ({ target: f.name, intensity: a.intensity, color: a.color }));
       if (!String(a.name || '').trim()) return { error: 'Scena are nevoie de un nume' };
       if (!rows.length) return { error: 'Scena nu are niciun rând (grup sau aparat)' };
       const items = rows.slice(0, 32).map((r, k) => {

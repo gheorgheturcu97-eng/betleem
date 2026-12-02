@@ -109,6 +109,14 @@ export function quickRoute(text, ctx = {}) {
   v = rest(/^(?:pune |aplica |treci pe )?(?:look-?ul|look|aspectul)\s+/); if (v) return one('apply_look', { look: v }, 'Look: ' + v + '.');
   m = t.match(/^(porneste|start|opreste|stop|reseteaza|reset|reia) (?:timer-?ul|cronometrul|timer) (.+)$/);
   if (m) return one('timer', { name: m[2], cmd: /opreste|stop/.test(m[1]) ? 'stop' : /reset/.test(m[1]) ? 'reset' : 'start' }, 'Timer ' + m[2] + '.');
+  // 💡 Lumini DMX without AI: Blackout, effects, how bright (before „luminile X”, so „luminile la 50%” is not a scene name)
+  if (/^(?:blackout|pune blackout|stinge (?:toate )?luminile|lumini(?:le)? (?:stinse|off))$/.test(t)) return one('lights_control', { action: 'blackout' }, 'Luminile sunt stinse.');
+  if (/^(?:scoate|opreste|ia|gata cu) blackout-?ul$|^aprinde (?:la loc )?luminile$|^lumini(?:le)? (?:aprinse|on)$/.test(t)) return one('lights_control', { action: 'blackout_off' }, 'Luminile revin.');
+  if (/^(?:stop|opreste|fara) efect(?:e|ele)?(?: de lumini| la lumini)?$/.test(t)) return one('lights_control', { action: 'stop_effects' }, 'Efectele sunt oprite.');
+  m = t.match(/^(?:pune )?lumini(?:le)? (?:la|pe) (\d{1,3}) ?(?:%|la suta|procente)?$/);
+  if (m && +m[1] <= 100) return one('lights_control', { action: 'level', level: +m[1] }, 'Luminile la ' + m[1] + '%.');
+  if (/^(?:lumini(?:le)? mai (?:incet|slab|jos|putin)|scade luminile|da luminile mai incet)$/.test(t)) return one('lights_control', { action: 'dimmer_down' }, 'Luminile mai încet.');
+  if (/^(?:lumini(?:le)? mai (?:tare|puternic|sus)|creste luminile|da luminile mai tare)$/.test(t)) return one('lights_control', { action: 'dimmer_up' }, 'Luminile mai tare.');
   v = rest(/^(?:lumini(?:le)?|scena(?: de lumini)?|pune luminile(?: pe)?|lumina)\s+(?:pe\s+)?/);
   if (v && pickName(v, names.scenes)) return one('run_command', { name: v, kind: 'light' }, 'Lumini: ' + (pickName(v, names.scenes).name) + '.');
   v = rest(/^(?:ruleaza|executa|apasa|porneste comanda|comanda|fa comanda)\s+(?:comanda\s+)?/);
@@ -144,20 +152,24 @@ export const isNo = s => /^(?:nu|lasa|anuleaza|stai|nu,? lasa|renunta)$/.test(fo
 // ------------------------------------------------------------------ fewer tools for the small local model
 // qwen3:8b gets lost among 40 tools: it gets only the groups the request talks about.
 const GROUPS = {
-  lights: { re: /lumin|dmx|reflector|moving|chase|strob|blackout/, tools: ['lights_list', 'lights_save_scene', 'lights_duplicate_scene', 'lights_delete_scene', 'lights_link', 'lights_preview', 'lights_validate', 'lights_save_position', 'run_command'] },
   program: { re: /cantar|piese|program|adaug|pune|scoate|muta|lista|laud|inchin|ton|moment|predic|rugaciun|anunt|categori|etichet|cantat/, tools: ['search_songs', 'add_songs', 'pick_songs', 'add_song_to_program', 'add_item_to_program', 'remove_from_program', 'move_in_program', 'set_key', 'set_item', 'song_usage', 'clear_program'] },
   structure: { re: /strof|refren|bridge|structur|ordine|aranj|track|click|guide|ghid|tobe|bas|parte din|sectiun|acord/, tools: ['get_song_structure', 'set_arrangement', 'set_track', 'add_part_of_song', 'fill_chords', 'auto_sections', 'guide_from_recording'] },
   look: { re: /text|mare|mic|font|culoare|aspect|look|fundal|scena|proiector|ecran|alinia|umbra|majuscul|monitor/, tools: ['set_display', 'apply_look', 'set_background', 'list_backgrounds', 'screen'] },
   live: { re: /ecran|negru|logo|slide|urmator|inapoi|biblia|verset|capitol|mesaj|numarat|countdown|muzic|melodi|video|timer|cronometr|lumin|comand|scena|arata|ascunde/, tools: ['screen', 'navigate', 'show_slide', 'show_bible', 'show_message', 'countdown', 'play_media', 'run_command', 'timer', 'toggle_prop'] },
-  team: { re: /echip|volunt|programeaz|slujeasc|sunet|lumini|video|sarcin|agenda|intalnir|lider|cine|duminic|planning center|pco/, tools: ['fill_team', 'schedule_person', 'leaders_tasks', 'add_task', 'add_agenda', 'pco_sync'] },
+  lights: { re: /lumin|dmx|reflector|moving|chase|strob|blackout/, tools: ['lights_list', 'lights_control', 'lights_save_scene', 'lights_link', 'run_command', 'lights_preview', 'lights_validate', 'lights_duplicate_scene', 'lights_delete_scene', 'lights_save_position'] },
+  team: { re: /echip|volunt|programeaz|slujeasc|sunet|la lumini|video|sarcin|agenda|intalnir|lider|cine|duminic|planning center|pco/, tools: ['fill_team', 'schedule_person', 'leaders_tasks', 'add_task', 'add_agenda', 'pco_sync'] },
   plan: { re: /concert|eveniment|serviciu|data|ora|titlu|act|indicat|desfasur/, tools: ['make_program', 'set_service', 'set_cues', 'set_item'] },
 };
 /** The tool names worth sending for this request (always get_state; at most ~22). */
 export function toolsFor(text) {
   const t = fold(text), out = new Set(['get_state']);
-  const hit = Object.values(GROUPS).filter(g => g.re.test(t));
-  for (const g of hit.length ? hit : [GROUPS.program, GROUPS.live]) for (const n of g.tools) out.add(n);
+  // „programează-l pe Andrei la lumini” is about the team, not the lights
+  const hit = Object.values(GROUPS).filter(g => g.re.test(t) && !(g === GROUPS.lights && /programeaz|slujeasc|volunt|echip|\bla lumini\b/.test(t)));
+  // 💡 about lights: their 6 main tools come first (a word like „albastră” also wakes other groups), the rest keep their order
+  if (hit.includes(GROUPS.lights)) for (const n of GROUPS.lights.tools.slice(0, hit.length > 1 ? 6 : 99)) out.add(n);
+  for (const g of hit.length ? hit : [GROUPS.program, GROUPS.live]) if (g !== GROUPS.lights) for (const n of g.tools) out.add(n);
   return [...out].slice(0, 24);
 }
 /** Long, several steps, a whole program: better with Claude (when there is a key). */
-export const isComplex = text => { const t = fold(text); return t.length > 220 || (t.match(/\b(?:si apoi|apoi|dupa aceea|dupa care|iar|plus)\b/g) || []).length >= 2 || /\n.*\n/.test(String(text)); };
+export const isComplex = text => { const t = fold(text); return t.length > 220 || /\bscen\w*\b.*\blumin|\blumin\w*\b.*\bscen|\b(?:fa|creeaza|construieste|schimba)\b.*\blumin/.test(t) ||   // 💡 a light scene has many parts: better with Claude (auto)
+    (t.match(/\b(?:si apoi|apoi|dupa aceea|dupa care|iar|plus)\b/g) || []).length >= 2 || /\n.*\n/.test(String(text)); };
