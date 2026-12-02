@@ -15,7 +15,7 @@ test('🖥 zone: implicit toate (ca înainte), alegerea se ține minte în zone.
   let Z = createZones({ dataDir: dir, os: fakeOs });
   assert.deepEqual(Z.state().zones, ZONES.map(z => z.id));
   assert.equal(Z.state().chosen, false);
-  assert.deepEqual(Z.state().cap, { ram: 16, cpus: 8, load: 0.25 });
+  assert.deepEqual(Z.state().cap, { ram: 16, cpus: 8, load: 0.25, displays: 0 });
   assert.equal(Z.set({ zones: [] }).ok, false, 'cel puțin o zonă');
   assert.equal(Z.set({ zones: ['md', 'nu-exista', 'plan', 'md'], can: ['lumini', 'md'] }).ok, true);
   assert.deepEqual(Z.state().zones, ['plan', 'md'], 'ordinea fixă, fără necunoscute și dubluri');
@@ -38,13 +38,13 @@ test('🖥 zone: lista calculatoarelor, online/offline, versiunile vechi fac tot
   const list = Z.list(peers, { name: 'MacBook', url: 'http://192.168.1.4:4545' });
   assert.deepEqual(list.map(c => [c.name, c.online]), [['MacBook', true], ['Mac mini', true], ['PC vechi', false]], 'cel uitat de o oră dispare');
   assert.equal(list[0].here, true);
-  assert.deepEqual(list[1].cap, { ram: 32, cpus: 12 });
+  assert.deepEqual(list[1].cap, { ram: 32, cpus: 12, displays: 0 });
   assert.equal(list[2].zonesKnown, false); assert.equal(list[2].zones.length, 4, 'o versiune veche face tot');
   const who = Z.who(list);
   assert.deepEqual(who.plan.has, ['MacBook']); assert.deepEqual(who.proiectie.has, ['Mac mini']);
   assert.deepEqual(who.md, { has: [], can: ['Mac mini'] }, 'nimeni online nu are MD&TRACK; Mac mini poate duce');
   assert.deepEqual(Z.fromBeat({ zones: ['x', 'md'], cap: { ram: 'mult' } }).zones, ['md']);
-  assert.deepEqual(Z.beat(), { zones: ['plan'], can: [], cap: { ram: 16, cpus: 8 } });
+  assert.deepEqual(Z.beat(), { zones: ['plan'], can: [], cap: { ram: 16, cpus: 8, displays: 0 } });
 });
 
 test('🖥 zone: doar paginile din rețeaua bisericii pot schimba zonele', () => {
@@ -114,4 +114,32 @@ test('🖥 Z3: pe hub, comanda MD&TRACK de pe telefon ajunge doar la calculatoru
     assert.ok(plan.got.some(m => m.type === 'toast' && /Niciun calculator cu MD&TRACK/.test(m.text)), 'cu avertisment');
     for (const w of [plan, tel]) w.close();
   } finally { hub.kill(); }
+});
+
+test('🖥 Z4: propunerea din capacitate (tu decizi): monitoare, RAM, ieșiri audio, AI local', async () => {
+  const { suggestZones } = await import('../public/zones.js');
+  let g = suggestZones({ ram: 32, cpus: 12, displays: 3, load: 0.1 }, 4);
+  assert.deepEqual(g.zones, ['plan', 'proiectie', 'md', 'lumini']); assert.equal(g.ai.ok, true); assert.match(g.say.md.why, /4 ieșiri audio/);
+  g = suggestZones({ ram: 8, cpus: 4, displays: 1, load: 0.95 }, 1);
+  assert.deepEqual(g.zones, ['plan', 'md', 'lumini'], 'un singur monitor: fără Proiecție'); assert.equal(g.ai.ok, false); assert.equal(g.busy, true);
+  g = suggestZones({ ram: 4, displays: 0 }, -1);
+  assert.deepEqual(g.zones, ['plan', 'proiectie', 'lumini'], '4 GB: fără MD&TRACK; monitoare necunoscute: Proiecție cu „?”'); assert.equal(g.say.proiectie.unsure, true);
+  assert.equal(createZones({ dataDir: tmp(), os: fakeOs, displays: () => 2 }).state().cap.displays, 2);
+  assert.deepEqual(createZones({ dataDir: tmp(), os: fakeOs, displays: () => { throw new Error('x'); } }).beat().cap, { ram: 16, cpus: 8, displays: 0 });
+});
+
+test('🖥 Z4: „Verifică” AI-ul local la adresa aleasă (răspunde / nu răspunde)', async () => {
+  const http = await import('node:http');
+  const fake = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ models: [{ name: 'qwen2.5:7b' }] })); });
+  await new Promise(r => fake.listen(4586, '127.0.0.1', r));
+  const dir = tmp(), PORT = 4583;
+  const hub = spawn(process.execPath, ['src/server.js'], { env: { ...process.env, DATA_DIR: dir, PORT: String(PORT), PIN: '1', LEADER_PIN: '2', TRUST_LOCALHOST: '1', DISCOVERY: '0', REVERB_SYNC: '0', SEND_SERVER: '0' }, stdio: 'ignore' });
+  const base = `http://localhost:${PORT}`;
+  try {
+    let up = false; for (let k = 0; k < 40 && !up; k++) { await new Promise(r => setTimeout(r, 150)); up = await fetch(base + '/api/zones').then(r => r.ok, () => false); }
+    await fetch(base + '/api/ai/settings', { method: 'POST', body: JSON.stringify({ ollamaUrl: 'http://127.0.0.1:4586' }) });
+    assert.deepEqual(await fetch(base + '/api/zones/ollama').then(r => r.json()), { ok: true, url: 'http://127.0.0.1:4586', models: ['qwen2.5:7b'] });
+    await fetch(base + '/api/ai/settings', { method: 'POST', body: JSON.stringify({ ollamaUrl: 'http://127.0.0.1:4587/' }) });
+    assert.deepEqual(await fetch(base + '/api/zones/ollama').then(r => r.json()), { ok: false, url: 'http://127.0.0.1:4587' });
+  } finally { hub.kill(); fake.close(); }
 });

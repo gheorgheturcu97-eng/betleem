@@ -93,7 +93,7 @@ db.preacherPin ||= newPreacherPin();
 const activeChurch = () => db.churches.find(c => c.id === db.activeChurch) || db.churches[0];
 const canva = createCanva({ dataDir: DATA_DIR, port: PORT, mediaDir: MEDIA_DIR, log: (w, e) => logError(w, e) });
 const lights = createLights({ dataDir: DATA_DIR, log: (w, e) => logError(w, e) });
-const zones = createZones({ dataDir: DATA_DIR, log: (w, e) => logError(w, e) });
+const zones = createZones({ dataDir: DATA_DIR, log: (w, e) => logError(w, e), displays: () => EL?.screen?.getAllDisplays().length || 0 });
 function broadcastCanva() { const msg = JSON.stringify({ type: 'canva', ...canva.status() }); for (const ws of wss?.clients || []) if (ws.readyState === 1) ws.send(msg); }
 
 // --- What comes with the app --------------------------------------------------------
@@ -2904,6 +2904,15 @@ async function handle(req, res) {
       const dst = freeName(MEDIA_DIR, name.replace(/ /g, '-'));
       fs.renameSync(src, path.join(MEDIA_DIR, dst)); inboxEvent({});
       return json(res, 200, { ok: true, media: dst });
+    }
+    if (p === '/api/zones/ollama' && req.method === 'GET') {  // 🖥 Z4: does the local AI (Ollama) of the Assistant answer at its address?
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const base = String(aiSettings.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
+      try {
+        const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
+        const r = await fetch(base + '/api/tags', { signal: ctl.signal }); clearTimeout(t);
+        const j = await r.json(); return json(res, 200, { ok: true, url: base, models: (j.models || []).map(x => String(x.name)).slice(0, 30) });
+      } catch { return json(res, 200, { ok: false, url: base }); }
     }
     if (p === '/api/zones') {                               // 🖥 zonele: citite de oriunde (ca /api/hello), schimbate doar pe acest calculator
       const o = req.headers.origin, cors = { 'access-control-allow-origin': o && lanOrigin(o) ? o : '*', 'access-control-allow-private-network': 'true', vary: 'origin' };

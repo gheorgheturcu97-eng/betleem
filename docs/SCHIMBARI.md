@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z4: ce poate duce fiecare calculator, și unde rulează AI-ul local
+- **Înainte:** alegeai zonele fără niciun ajutor. **Acum:** în 🖥, sub bife, Reverb arată ce poate duce acest calculator:
+  🗓 Planificare (oricare), 🖥 Proiecție (doar cu un monitor în plus), 🎚 MD&TRACK (cu cel puțin 8 GB RAM; spune și câte
+  ieșiri audio are), 💡 Lumini (oricare), ✦ AI local (cu cel puțin 16 GB). Butonul „Bifează propunerea” le bifează; tu decizi.
+- **Înainte:** adresa AI-ului local (Ollama) se scria de mână în ⚙ Asistent. **Acum:** tot în 🖥 alegi din listă pe ce
+  calculator rulează (cu RAM-ul fiecăruia), iar „Verifică” spune dacă răspunde și ce modele are, sau ce trebuie făcut pe
+  acel calculator. Asistentul rămâne pe calculatorul principal; doar „gândirea” AI-ului local se face pe cel ales.
+
 ## 2026-12-02 · 🗺 MD&TRACK: harta cântării (Song Map) și versurile pe măsuri (etapa 8)
 - **Înainte:** în interiorul unei secțiuni, slide-urile versurilor se împărțeau egal în secunde, așa că un slide se putea
   schimba la mijlocul unei măsuri. Nu se vedea de unde vine o secțiune și cât de sigură e, iar o analiză automată nouă

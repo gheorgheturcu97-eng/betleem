@@ -20,10 +20,11 @@ const KEEP_MS = 60 * 60000;                           // an offline computer sta
 /** only known zone ids, each once, in the fixed order */
 export const cleanZones = v => Array.isArray(v) ? IDS.filter(id => v.includes(id)) : [];
 
-/** what this computer has: RAM (GB), cores, load (0–1, per core; 0 on Windows) */
-export function capacity(os = nodeOs) {
+/** what this computer has: RAM (GB), cores, load (0–1, per core; 0 on Windows), monitors (0 = unknown: not in the app) */
+export function capacity(os = nodeOs, displays = () => 0) {
   const cpus = os.cpus()?.length || 1;
-  return { ram: Math.round(os.totalmem() / 2 ** 30), cpus, load: Math.round(Math.min(1, (os.loadavg()[0] || 0) / cpus) * 100) / 100 };
+  let d = 0; try { d = Math.max(0, Number(displays()) || 0); } catch {}
+  return { ram: Math.round(os.totalmem() / 2 ** 30), cpus, load: Math.round(Math.min(1, (os.loadavg()[0] || 0) / cpus) * 100) / 100, displays: d };
 }
 
 /** an Origin that may change the zones from a page: this computer or the church network (private addresses) */
@@ -34,7 +35,7 @@ export function lanOrigin(o) {
   } catch { return false; }
 }
 
-export function createZones({ dataDir, os = nodeOs, now = Date.now, log = () => {} }) {
+export function createZones({ dataDir, os = nodeOs, now = Date.now, log = () => {}, displays = () => 0 }) {
   const file = path.join(dataDir, 'zone.json');
   let cfg = { zones: IDS.slice(), can: [], chosen: false };
   try {
@@ -45,7 +46,7 @@ export function createZones({ dataDir, os = nodeOs, now = Date.now, log = () => 
 
   return {
     /** this computer: its zones, what it can carry, whether somebody chose (false = all, as before) */
-    state: () => ({ zones: cfg.zones.slice(), can: cfg.can.slice(), chosen: cfg.chosen, cap: capacity(os) }),
+    state: () => ({ zones: cfg.zones.slice(), can: cfg.can.slice(), chosen: cfg.chosen, cap: capacity(os, displays) }),
     has: id => cfg.zones.includes(id),
     /** a choice from 🖥: at least one zone; „poate duce” never repeats a zone it already has */
     set({ zones, can } = {}) {
@@ -55,11 +56,11 @@ export function createZones({ dataDir, os = nodeOs, now = Date.now, log = () => 
       save(); return { ok: true, ...this.state() };
     },
     /** added to the UDP beat every 3 s (small: a few bytes) */
-    beat: () => { const c = capacity(os); return { zones: cfg.zones, can: cfg.can, cap: { ram: c.ram, cpus: c.cpus } }; },
+    beat: () => { const c = capacity(os, displays); return { zones: cfg.zones, can: cfg.can, cap: { ram: c.ram, cpus: c.cpus, displays: c.displays } }; },
     /** read from another computer's beat (anything odd is dropped; old versions send nothing = all zones) */
     fromBeat: m => ({
       zones: Array.isArray(m.zones) ? cleanZones(m.zones) : IDS.slice(), can: cleanZones(m.can), zonesKnown: Array.isArray(m.zones),
-      cap: { ram: Math.max(0, Math.min(4096, Number(m.cap?.ram) || 0)), cpus: Math.max(0, Math.min(512, Number(m.cap?.cpus) || 0)) },
+      cap: { ram: Math.max(0, Math.min(4096, Number(m.cap?.ram) || 0)), cpus: Math.max(0, Math.min(512, Number(m.cap?.cpus) || 0)), displays: Math.max(0, Math.min(16, Number(m.cap?.displays) || 0)) },
     }),
     /** every computer: this one first, then the ones seen in the last hour (online = seen in the last 12 s) */
     list(peers, self) {

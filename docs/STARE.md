@@ -23,6 +23,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
+- Z4 (2026-12-02): în 🖥 „Ce poate duce acest calculator” (monitoare, RAM, ieșiri audio, AI local), cu „Bifează
+  propunerea”; „AI-ul local al Asistentului rulează pe …” + „Verifică”. Monitoarele se văd doar în aplicația Reverb
+  (în browser apare „?”). Verificat pe hub de test: Ollama de pe acest Mac răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
 - Servicii cu momente: cântare, predică, anunțuri, rugăciune etc. Totul e editabil: titlu, tip, minute, ordine

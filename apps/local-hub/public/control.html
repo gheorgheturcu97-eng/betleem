@@ -739,6 +739,7 @@
   .zn-tab{width:100%;border-collapse:collapse;font-size:13px} .zn-tab th{font-weight:600;font-size:11.5px;color:var(--mute);padding:4px} .zn-tab td{padding:6px 4px;border-top:.5px solid var(--stroke);text-align:center}
   .zn-tab td:first-child{text-align:left} .zn-tab small{display:block;color:var(--mute);font-size:11.5px} .zn-has{color:var(--acc);font-size:16px} .zn-can{color:var(--mute);font-size:16px} .zn-no{color:var(--mute)}
   #doors .door.zone-off{display:none}
+  .zn-why{list-style:none;margin:0 0 6px;padding:0;font-size:12.5px;display:grid;gap:2px} .zn-why .ok{color:var(--fg,inherit)} .zn-why .no{color:var(--mute)} #pcAi select{width:100%;margin-top:4px}
   .zn-off{opacity:.5} .zn-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;margin-right:6px} .zn-dot.on{background:#3ddc84} .zn-warn{color:var(--acc)}
 
   /* ---------- Muzică: one bar like a DAW transport; the song list folds away; structure on each song */
@@ -1603,6 +1604,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div id="pcZonesMine"></div>
   <div class="look-sec">Toate calculatoarele și zonele lor</div>
   <div id="pcZones"></div>
+  <div id="pcAi"></div>
   <div class="look-sec">Alte calculatoare cu Reverb în rețea</div>
   <div id="pcList" class="pc-list"></div>
   <div class="row"><input id="pcAddr" placeholder="sau scrie adresa, ex. 192.168.1.20" class="grow"><button id="pcGo">Conectează</button></div>
@@ -2138,7 +2140,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 
   // ---- 🖥 several computers
   let ZN = null;                                      // 🖥 the zones of each computer (public/zones.js)
-  const zonesUi = async () => ZN ||= (await import('/zones.js')).initZones({ esc, toast, remote: REMOTE, localBase: new URL(LOCAL_HOME).origin });
+  const zonesUi = async () => ZN ||= (await import('/zones.js')).initZones({ esc, toast, remote: REMOTE, localBase: new URL(LOCAL_HOME).origin, api });
   async function renderPcs() {
     zonesUi().then(Z => Z.renderTable($('pcZones'))).catch(() => {});
     $('pcThisHead').textContent = REMOTE ? 'Lucrezi acum pe programul de la' : 'Acest calculator';
@@ -2166,7 +2168,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     location.href = url + '/control.html#pin=' + encodeURIComponent(v[0].trim());
   }
   let pcTimer = null;
-  const openPcs = () => { $('pcModal').classList.add('show'); menu.classList.remove('show'); zonesUi().then(Z => Z.renderMine($('pcZonesMine'), async () => { Z.renderTable($('pcZones'));
+  const openPcs = () => { $('pcModal').classList.add('show'); menu.classList.remove('show'); zonesUi().then(Z => Z.renderAi($('pcAi'))).catch(() => {}); zonesUi().then(Z => Z.renderMine($('pcZonesMine'), async () => { Z.renderTable($('pcZones'));
     const s = await (await import('/zones.js')).myZones({ remote: REMOTE, localBase: new URL(LOCAL_HOME).origin }); ZONE.list = s.zones; ZONE.chosen = !!s.chosen; ZONE.me = s; sayIam(); })).catch(() => {}); renderPcs(); clearInterval(pcTimer); pcTimer = setInterval(renderPcs, 3000); };
   $('bPcs').onclick = openPcs; $('remotePill').onclick = openPcs;
   $('pcClose').onclick = () => { $('pcModal').classList.remove('show'); clearInterval(pcTimer); };

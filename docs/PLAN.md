@@ -308,7 +308,10 @@ Concluzii:
   calculator”, Lumini MIDI pe „Lumini de pe acest calculator” (sunt legate de un cablu, nu de o zonă); ecranele, luminile
   DMX, ⚡ și uneltele Asistentului lucrează pe programul din hub, deci se văd peste tot fără rutare; 🎬 indicațiile
   sunt date în program (se văd la toți); vocea rulează pe calculatorul la care vorbești. AI-ul local (Ollama) → Z4.
-- [ ] **Z4 Capacitatea.** Verificarea și propunerea în 🖥; AI local pe calculatorul ales.
+- [x] **Z4 Capacitatea.** (2026-12-02) În 🖥, sub bife: „Ce poate duce acest calculator” (`suggestZones` în
+  public/zones.js: monitoare din aplicație, RAM, ieșiri audio din pagină, încărcare) cu ✓ / ✕ / ? și motivul, plus
+  „Bifează propunerea” (tu decizi). „AI-ul local al Asistentului rulează pe …”: o listă cu calculatoarele (și RAM-ul lor)
+  care scrie `ollamaUrl`, și „Verifică” (`/api/zones/ollama`), care spune ce modele are sau ce trebuie făcut acolo.
 - [ ] **Z5 Documentație.** STARE, ghid scurt pentru voluntari („ce zonă are fiecare calculator duminica”).
 
 #### Fișiere și coordonare
