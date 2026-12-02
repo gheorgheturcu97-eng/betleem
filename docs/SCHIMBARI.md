@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 📚 MD&TRACK: biblioteca de track-uri pe calculator și pe NAS (etapa 9)
+- **Înainte:** butonul „🔗 Track-uri din folderul comun” lega doar folderele din Documente/Betleem/trackuri al căror nume
+  era exact (sau aproape) titlul cântării; NAS-ul nu era folosit pentru track-uri.
+  **Acum:** butonul se numește **🔗 Track-uri din bibliotecă (calculator + NAS)**:
+  - caută și în folderul de pe NAS (îl alegi în 🔒 Securitate → 📚 Track-urile de pe NAS);
+  - recunoaște nume ca „Domnul Miracolelor - 72 BPM - G” sau „Cântare/Stems/…” și potrivește după titlu, BPM și ton;
+    ce nu e sigur apare „de verificat”, nu se leagă singur;
+  - track-urile de pe NAS ale cântărilor din program se copiază pe acest calculator în fundal (aplicația merge mai
+    departe); duminica nu mai depinde de NAS. **⬇ Copiază tot** le aduce pe toate;
+  - a doua oară e rapid: fișierele neschimbate nu se mai deschid.
+  Neverificat pe NAS-ul bisericii.
+
 ## 2026-12-02 · 💡 Lumina pe slide și operatorul vede luminile în program (2026.12.2.23)
 - **Înainte:** o scenă de lumini se lega doar de un moment sau de o secțiune a cântării, iar operatorul nu vedea în
   program ce lumină vine. Dacă cineva edita concertul în Planificare, legăturile se pierdeau.

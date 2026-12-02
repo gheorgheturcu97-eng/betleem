@@ -396,6 +396,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **✦ Secțiuni automat cu confirmare** (etapa 6, 2026-12-02; `public/cue-map.js`, `aiCues` + `showCueProposal` + `#cuePop` în control.html; `cuesFromWords` din voice.js păstrează `word` și `end`). Secțiunile vin pe măsuri, cu încredere, și se pun doar după „✓ Pune-le”. Teste: `test/cue-map.test.js`. **Whisper pe ghid real neverificat.**
 - **✦ Structura din muzică, fără ghid** (etapa 7, 2026-12-02; `public/structure.js` `barFeatures`/`structure`/`proposalsFromStructure`, op `structure` în `stem-prep.worker.js`, `structureOff` în music.js, `aiStructure` + butonul `#aiStruct` în control.html). Cere grila de tempo (o ia din 🎯 dacă lipsește). Teste: `test/structure.test.js`. **Neverificat pe cântări reale.**
 - **🗺 Song Map** (etapa 8, 2026-12-02; `public/songmap.js`; în control.html `saveMarks` → `SM.buildCues`, `mapNow`, `dragTick`, clase `.blk.unsure` / `.blk.locked`; server.js `setCues` păstrează `conf`/`src`/`lock`/`fix`). Teste: `test/songmap.test.js`.
+- **📚 Biblioteca de track-uri** (etapa 9, 2026-12-02; `src/tracklib.js`, `src/tracklib-scan.js`; în server.js `libScan`, `libCopy`, `linkTrackFolder`, `/api/tracks/link` cu `{ all }`, setarea `db.security.tracksDir`; în control.html `trkLibrary`, câmpul `#secTrk`). **Neverificat pe NAS-ul real.**
 
 ## 2026-11-30 seara (2026.12.1.1)
 - ✅ `projectionCheck()` + `/api/check` (server.js), `#bCheck` / `#chkPop` / `runCheck()` în control.html. Verificat cu Playwright.

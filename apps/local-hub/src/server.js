@@ -23,6 +23,8 @@ import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } f
 import { createProApi } from './ppapi.js';
 import { readConfig, configFolders, messageText } from './ppconfig.js';
 import { parseAls } from './ableton.js';
+import { matchSong as libMatch, fold as libFold } from './tracklib.js';                 // 📚 MD&TRACK etapa 9: the tracks library (computer + NAS)
+import { Worker } from 'node:worker_threads';
 import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
@@ -3088,6 +3090,7 @@ async function handle(req, res) {
         if (typeof m.publicUrl === 'string') { const u = m.publicUrl.trim().replace(/\/+$/, ''); if (u && !/^https:\/\/[\w.-]+$/.test(u)) return json(res, 400, { error: 'Adresa trebuie să fie de forma https://nume.ts.net' }); db.security.publicUrl = u; }
         if (typeof m.backupDir === 'string') db.security.backupDir = m.backupDir.trim().slice(0, 300);
         if (typeof m.photoDir === 'string') db.security.photoDir = m.photoDir.trim().slice(0, 300);
+        if (typeof m.tracksDir === 'string') db.security.tracksDir = m.tracksDir.trim().slice(0, 300);   // 📚 the tracks folder on the NAS
         if (m.backupNow) backup();
         save();
       }
@@ -3224,7 +3227,8 @@ async function handle(req, res) {
     if (p.startsWith('/pads/')) return file(res, PAD_DIR, path.basename(decodeURIComponent(p.slice(6))), req);
     if (p === '/api/tracks/link' && req.method === 'POST') {                                       // 🔗 the one tracks folder → the songs
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
-      const r = linkTrackFolder(); save(); broadcast(); return json(res, 200, r);
+      try { const q = JSON.parse((await body(req, 2000)) || '{}'); const r = await linkTrackFolder({ all: !!q.all }); save(); broadcast(); return json(res, 200, r); }
+      catch (e) { return json(res, 500, { error: 'Nu am putut citi folderele de track-uri: ' + e.message }); }
     }
     if (p.startsWith('/ghid/')) return file(res, GHID_DIR, path.basename(decodeURIComponent(p.slice(6))), req);
     if (p.startsWith('/userfonts/')) return file(res, FONTS_DIR, path.basename(decodeURIComponent(p.slice(11))), req);
@@ -3293,24 +3297,78 @@ function guideVoices() {
 const PAD_DIR = path.join(DATA_DIR, 'pad'), TRACKS_DIR = path.join(DATA_DIR, 'trackuri');
 fs.mkdirSync(PAD_DIR, { recursive: true }); fs.mkdirSync(TRACKS_DIR, { recursive: true });
 const audioIn = dir => { try { return fs.readdirSync(dir).filter(f => /\.(wav|mp3|m4a|aif|aiff|ogg|flac)$/i.test(f) && !f.startsWith('.')).sort(); } catch { return []; } };
-/** every folder in trackuri/ named like a song becomes that song's stems (files are linked, not copied, when possible) */
-function linkTrackFolder() {
-  const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const linked = [], unknown = [];
-  for (const dir of fs.readdirSync(TRACKS_DIR, { withFileTypes: true }).filter(d => d.isDirectory())) {
-    const song = db.songs.find(s => fold(s.title) === fold(dir.name)) || db.songs.find(s => fold(dir.name).startsWith(fold(s.title)) && fold(s.title).length > 5);
-    if (!song) { unknown.push(dir.name); continue; }
-    const files = audioIn(path.join(TRACKS_DIR, dir.name)); if (!files.length) continue;
-    const stems = [];
-    for (const f of files.slice(0, 24)) {
-      const name = ('trk-' + fold(song.title).replace(/ /g, '-').slice(0, 30) + '-' + f).replace(/[^\w.\-]/g, '_'), to = path.join(MEDIA_DIR, name);
-      if (!fs.existsSync(to)) { try { fs.linkSync(path.join(TRACKS_DIR, dir.name, f), to); } catch { fs.copyFileSync(path.join(TRACKS_DIR, dir.name, f), to); } }
-      const old = song.stems?.find(x => x.file === name);
-      stems.push(old || { file: name, name: f.replace(/\.[a-z0-9]+$/i, '').slice(0, 30), vol: 1, muted: false, pan: 0 });
-    }
-    song.stems = stems; linked.push(song.title);
+/**
+ * 📚 MD&TRACK etapa 9: the tracks library. Folders in Documents/Betleem/trackuri and, if set (🔒 Securitate), in the
+ * tracks folder on the NAS are indexed in trackuri.json (incremental: unchanged files are not opened again), matched to
+ * the songs (title, then BPM / key), and become the song's stems. Local folders are linked at once; NAS folders are
+ * copied to this computer (in the background, never blocking) for the songs of the program, so Sunday does not depend on
+ * the NAS. Folders that match only half-surely are listed, not linked.
+ */
+const LIB_FILE = path.join(DATA_DIR, 'trackuri.json');
+const libJob = { running: false, done: 0, total: 0, errors: [] };
+const libSay = text => { const msg = JSON.stringify({ type: 'toast', text }); for (const c of wss.clients) if (c.readyState === 1) c.send(msg); };
+function libScan() {
+  let prev = {}; try { prev = JSON.parse(fs.readFileSync(LIB_FILE, 'utf8')); } catch {}
+  const roots = [{ id: 'local', dir: TRACKS_DIR }, ...(db.security?.tracksDir ? [{ id: 'nas', dir: db.security.tracksDir }] : [])];
+  return new Promise((ok, bad) => {
+    const w = new Worker(new URL('./tracklib-scan.js', import.meta.url), { workerData: { roots, prev } });
+    const to = setTimeout(() => { w.terminate(); bad(new Error('NAS-ul nu răspunde (60 s)')); }, 60_000);
+    w.once('message', r => { clearTimeout(to); ok(r); w.terminate(); }); w.once('error', e => { clearTimeout(to); bad(e); });
+  });
+}
+const libRootDir = id => id === 'nas' ? db.security?.tracksDir : TRACKS_DIR;
+const stemName = (song, f) => ('trk-' + libFold(song.title).replace(/ /g, '-').slice(0, 30) + '-' + f).replace(/[^\w.\-]/g, '_');
+function stemsFor(song, folder) {
+  return folder.files.slice(0, 24).map(f => { const name = stemName(song, f.name), old = song.stems?.find(x => x.file === name);
+    return old || { file: name, name: f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 30), vol: 1, muted: false, pan: 0 }; });
+}
+/** copy the NAS files of these songs to this computer (missing or changed only), one by one, in the background */
+async function libCopy(list) {
+  if (libJob.running) return; libJob.running = true; libJob.done = 0; libJob.errors = [];
+  const work = [];
+  for (const { song, folder } of list) for (const f of folder.files.slice(0, 24)) {
+    const from = path.join(libRootDir(folder.root), folder.rel, f.name), to = path.join(MEDIA_DIR, stemName(song, f.name));
+    let st = null; try { st = fs.statSync(to); } catch {}
+    if (!st || st.size !== f.size) work.push({ from, to });
   }
-  return { linked, unknown };
+  libJob.total = work.length;
+  try {
+    for (const w of work) {
+      try { await fs.promises.copyFile(w.from, w.to + '.part'); await fs.promises.rename(w.to + '.part', w.to); }
+      catch (e) { libJob.errors.push(path.basename(w.from) + ': ' + e.message); try { fs.unlinkSync(w.to + '.part'); } catch {} }
+      libJob.done++;
+      if (libJob.done % 8 === 0 && libJob.done < libJob.total) libSay(`📚 Copiez track-urile de pe NAS: ${libJob.done} din ${libJob.total}`);
+    }
+    let n = 0;
+    for (const { song, folder } of list) { const stems = stemsFor(song, folder).filter(x => fs.existsSync(path.join(MEDIA_DIR, x.file))); if (stems.length) { song.stems = stems; n++; } }
+    if (n) { save(); broadcast(); }
+    libSay(libJob.errors.length ? `📚 Track-uri copiate, dar ${libJob.errors.length} n-au mers (${libJob.errors[0]})` : `📚 Gata: track-urile pentru ${n} ${n === 1 ? 'cântare sunt' : 'cântări sunt'} pe acest calculator`);
+  } finally { libJob.running = false; }
+}
+/** scan + match + link local folders; NAS folders: copy those of the program (all = every matched one) */
+async function linkTrackFolder({ all = false } = {}) {
+  const idx = await libScan(), linked = [], unsure = [], unknown = [], fromNas = [];
+  const inProgram = new Set(db.setlist.filter(x => x.kind === 'song').map(x => x.songId));
+  for (const folder of idx.folders) {
+    const m = libMatch(folder, db.songs);
+    folder.match = m ? { id: m.song.id, title: m.song.title, score: m.score, why: m.why } : null;
+    if (!m) { unknown.push(folder.name); continue; }
+    if (m.score < 0.7) { unsure.push(`${folder.name} → ${m.song.title}? (${Math.round(m.score * 100)}%)`); continue; }
+    if (folder.root === 'local') {
+      for (const f of folder.files.slice(0, 24)) {
+        const to = path.join(MEDIA_DIR, stemName(m.song, f.name)), from = path.join(TRACKS_DIR, folder.rel, f.name);
+        if (!fs.existsSync(to)) { try { fs.linkSync(from, to); } catch { try { fs.copyFileSync(from, to); } catch {} } }
+      }
+      m.song.stems = stemsFor(m.song, folder); linked.push(m.song.title);
+    } else if (all || inProgram.has(m.song.id)) {
+      const here = folder.files.slice(0, 24).every(f => { try { return fs.statSync(path.join(MEDIA_DIR, stemName(m.song, f.name))).size === f.size; } catch { return false; } });
+      if (here) { m.song.stems = stemsFor(m.song, folder); linked.push(m.song.title); } else fromNas.push({ song: m.song, folder });   // already copied: nothing to wait for
+    }
+  }
+  try { fs.writeFileSync(LIB_FILE, JSON.stringify(idx)); } catch {}
+  if (fromNas.length) libCopy(fromNas);                     // in the background; a toast says when it is done
+  const nas = idx.folders.filter(f => f.root === 'nas').length;
+  return { linked, unsure, unknown, copying: fromNas.map(x => x.song.title), stats: idx.stats, nas, nasMissing: idx.stats.missing.includes('nas') };
 }
 const guesses = new Map();                     // address → { n, until }: slows down anyone trying PINs one after another
 const who = req => String((req.viaDoor && req.headers['x-forwarded-for']?.split(',')[0].trim()) || req.socket?.remoteAddress || '?');

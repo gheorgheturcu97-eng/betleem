@@ -1346,7 +1346,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <label class="check"><input type="checkbox" id="tlAuto" checked> Versurile merg singure după track</label>
         <label class="btn pill" title="Unul sau mai multe fișiere audio (click, guide, tobe, bas, clape…) sau direct arhiva .zip a pachetului de multitrack, fără s-o dezarhivezi">＋ Track-uri<input type="file" id="stemFiles" accept="audio/*,.zip,application/zip" multiple hidden></label>
         <label class="btn pill" title="🎛 Un proiect Ableton Live (.als) al cântării: ia markerele (Verse, Chorus…), tempo-ul și măsura și pune secțiunile pe track-uri">⇪ Ableton<input type="file" id="alsFile" accept=".als" hidden></label>
-        <button id="trkLink" class="pill" title="Pune toate track-urile într-un singur loc: Documente/Betleem/trackuri/<titlul cântării>/. Apasă și fiecare cântare își ia track-urile din folderul ei.">🔗 Track-uri din folderul comun</button>
+        <button id="trkAll" class="pill" hidden></button>
+        <button id="trkLink" class="pill" title="📚 Biblioteca de track-uri: Documente/Betleem/trackuri/<titlul cântării>/ și folderul de pe NAS (🔒 Securitate). Reverb le caută (doar ce s-a schimbat), le potrivește cu cântările după titlu, BPM și ton, iar pe cele de pe NAS pentru cântările din program le copiază pe acest calculator, în fundal.">🔗 Track-uri din bibliotecă (calculator + NAS)</button>
         <button id="repOpen" class="pill" title="🎧 Repetițiile mele: trimite track-urile cântării (comprimate) în Reverb online, ca echipa să repete acasă, pe telefon">☁ Pentru repetiții (Reverb online)</button>
         <button id="audioOut" class="pill" title="Ce iese pe fiecare ieșire a plăcii de sunet; microfonul MD">🎛 Rutare audio și microfon MD</button>
         <button id="beatHere" class="pill" title="Pune redarea pe primul timp al cântării (prima lovitură) și apasă: click-ul se aliniază cu track-urile">⌖ Primul timp e aici (aliniază click-ul)</button>
@@ -1571,6 +1572,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <p class="hint">Fotografii (bifați „📷 Fotograf” în fișa lor) încarcă de pe telefon sau tabletă, la calitatea originală, aici: un folder pe eveniment, cu numele fotografului.
     Pentru căutare cu AI („copii pe scenă la Crăciun”) se poate instala gratuit Immich pe server, cu acest folder ca bibliotecă.</p>
   <div class="row"><input id="secPh" class="grow" placeholder="ex. /Volumes/Betleem-NAS/Poze (gol = Documente/Betleem/poze)"><button id="secPhSave">Salvează</button></div>
+  <h4 style="margin:16px 0 6px">📚 Track-urile de pe NAS</h4>
+  <p class="hint">Un folder pe NAS cu câte un folder pe cântare (ex. „Domnul Miracolelor - 72 BPM - G”). MD&amp;TRACK → ⋯ → 🔗 le găsește și copiază pe acest calculator track-urile cântărilor din program, ca duminica să nu depindă de NAS.</p>
+  <div class="row"><input id="secTrk" class="grow" placeholder="ex. /Volumes/Betleem-NAS/Trackuri (Mac) sau \\NAS\Trackuri (Windows)"><button id="secTrkSave">Salvează</button><button id="secTrkAll" class="ghost" title="Copiază pe acest calculator toate track-urile potrivite de pe NAS, nu doar cele din program">⬇ Copiază tot</button></div>
   <details style="margin-top:12px"><summary class="hint">Ultimele intrări din internet</summary><pre id="secLog" class="hint" style="white-space:pre-wrap;font-size:11px"></pre></details>
 </div></div>
 <div class="modal" id="canvaModal"><div class="glass canva">
@@ -4003,7 +4007,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j;
   }
   function secShow(j) {
-    $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || '';
+    $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || ''; $('secTrk').value = j.tracksDir || '';
     $('secCmd').textContent = 'tailscale funnel --bg ' + j.doorPort;
     $('secDoorState').textContent = j.door ? (j.doorOpen ? (j.publicUrl ? '· deschisă, la ' + j.publicUrl : '· deschisă; lipsește adresa de mai jos') : '· nu a pornit (vezi portul)') : '· închisă';
     $('secBk').textContent = (j.lastBackup ? 'Ultima copie: ' + new Date(j.lastBackup).toLocaleString('ro-RO') : 'Nicio copie încă.') + (j.backupError ? ' ⚠ ' + j.backupError : '');
@@ -4046,6 +4050,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('secNasSave').onclick = () => secSet({ backupDir: $('secNas').value });
   $('secNow').onclick = () => secSet({ backupNow: true });
   $('secPhSave').onclick = () => secSet({ photoDir: $('secPh').value });
+  $('secTrkSave').onclick = () => secSet({ tracksDir: $('secTrk').value });
+  $('secTrkAll').onclick = () => trkLibrary(true);
   if (location.hash === '#muzica') { history.replaceState(null, '', '/control.html'); setTimeout(() => showView('music'), 400); }
   const liveSong = () => S.live.item >= 0 && S.setlist[S.live.item]?.kind === 'song' ? S.live.item : -1;
   const musicItemIndex = () => {
@@ -4623,9 +4629,22 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('repOpen').onclick = async () => { $('mToolsPop').classList.remove('show'); const it = S.setlist[mtItem];
     if (it?.kind !== 'song') return toast('Alege întâi o cântare în MD&TRACK.');
     (await import('/rehearsal.js')).openRehearsal({ songId: it.songId, title: it.title || S.songs?.find?.(x => x.id === it.songId)?.title || '', pin: () => hub.pin?.() || '', toast }); };
-  $('trkLink').onclick = async () => { $('mToolsPop').classList.remove('show');
-    const r = await fetch('/api/tracks/link', { method: 'POST', headers: { 'x-pin': hub.pin?.() || '' } }).then(r => r.json()).catch(() => ({}));
-    toast(r.linked?.length ? `🔗 Track-uri legate la: ${r.linked.join(', ')}${r.unknown?.length ? ' · fără cântare: ' + r.unknown.join(', ') : ''}` : 'Pune în Documente/Betleem/trackuri câte un folder cu numele cântării și track-urile ei înăuntru.' + (r.unknown?.length ? ' Foldere fără cântare: ' + r.unknown.join(', ') : '')); };
+  // 📚 etapa 9: the tracks library (this computer + the NAS): scan (incremental), match, link; NAS → copied for the program
+  async function trkLibrary(all = false) {
+    $('mToolsPop').classList.remove('show'); toast('📚 Caut track-urile…');
+    const r = await fetch('/api/tracks/link', { method: 'POST', headers: { 'x-pin': hub.pin?.() || '' }, body: JSON.stringify({ all }) }).then(r => r.json()).catch(e => ({ error: e.message }));
+    if (r.error) return toast(r.error);
+    const parts = [];
+    if (r.linked?.length) parts.push(`🔗 legate: ${r.linked.join(', ')}`);
+    if (r.copying?.length) parts.push(`⬇ copiez de pe NAS: ${r.copying.join(', ')}`);
+    if (r.unsure?.length) parts.push(`❓ de verificat (redenumește folderul ca titlul cântării): ${r.unsure.join('; ')}`);
+    if (r.unknown?.length) parts.push(`fără cântare: ${r.unknown.slice(0, 8).join(', ')}${r.unknown.length > 8 ? '…' : ''}`);
+    if (r.nasMissing) parts.push('⚠ folderul de pe NAS nu se vede acum (e pornit NAS-ul? e montat?)');
+    const st = r.stats ? ` · ${r.stats.folders} foldere, ${r.stats.read} fișiere citite, ${r.stats.reused} neschimbate` : '';
+    toast(parts.length ? parts.join(' · ') + st : 'Pune în Documente/Betleem/trackuri (sau în folderul de pe NAS) câte un folder cu numele cântării și track-urile ei înăuntru.' + st);
+  }
+  $('trkLink').onclick = () => trkLibrary(false);
+  $('trkAll').onclick = () => trkLibrary(true);
   $('beatHere').onclick = () => { $('mToolsPop').classList.remove('show'); const i = mtItem; if (!S.setlist[i]) return;
     send({ type: 'setBpm', item: i, offset: mt.time }); toast('Click-ul pornește de la ' + fmt(mt.time)); if (met.synced) met.playWith(mt, mt.time, trackTempo()); };
   // ⏮ ⏭ sections, and the section playing now
