@@ -127,3 +127,26 @@ test('💡 lights_control: Blackout, effects, level, softer / louder, automat; t
   assert.equal(runTool(hub, 'run_command', { name: 'Față cald', kind: 'light' }).needs_confirm, undefined, 'a calm scene starts at once');
   lights.close();
 });
+
+test('🎹 the MIDI desk by name: „aprinde galben”, „aprinde sala”, „pune albastru”, „stinge luminile” → its buttons', async () => {
+  const { quickRoute } = await import('../src/quick.js');
+  const scenes = ['Scenă (proiectoare)', 'Sala', 'Roșu', 'Galben', 'Albastru deschis', 'Albastru', 'Alb cald', 'Alb', 'Stins'].map((name, i) => ({ id: 'op192-' + i, name }));
+  const q = s => quickRoute(s, { names: { scenes } })?.calls[0];
+  assert.deepEqual(q('aprinde galben'), { tool: 'run_command', args: { name: 'Galben', kind: 'light' } });
+  assert.deepEqual(q('Aprindem roșu'), { tool: 'run_command', args: { name: 'Roșu', kind: 'light' } });
+  assert.deepEqual(q('pune albastru'), { tool: 'run_command', args: { name: 'Albastru', kind: 'light' } }, 'exact name before „Albastru deschis”');
+  assert.deepEqual(q('aprinde alb'), { tool: 'run_command', args: { name: 'Alb', kind: 'light' } });
+  assert.deepEqual(q('aprinde sala'), { tool: 'run_command', args: { name: 'Sala', kind: 'light' } });
+  assert.deepEqual(q('aprinde scena'), { tool: 'run_command', args: { name: 'Scenă (proiectoare)', kind: 'light' } });
+  assert.deepEqual(q('culoarea alb cald'), { tool: 'run_command', args: { name: 'Alb cald', kind: 'light' } });
+  assert.equal(q('aprinde mov'), undefined, 'no scene with that name: not a light command');
+  // „stinge luminile” with no DMX lights: the desk's „Stins” button
+  const { createLights } = await import('../src/lights/index.js');
+  const lights = createLights({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-midi-')) });
+  const ran = [];
+  const hub = { lights, state: () => ({ program: [] }), run: m => { ran.push(m); return ''; }, catalog: () => ({ macros: [], scenes }) };
+  assert.match(runTool(hub, 'lights_control', { action: 'blackout' }).ok, /Stins/);
+  assert.match(runTool(hub, 'lights_control', { action: 'blackout_off' }).ok, /Scenă/);
+  assert.deepEqual(ran, [{ type: 'lightScene', id: 'op192-8' }, { type: 'lightScene', id: 'op192-0' }]);
+  lights.close();
+});

@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 🎹 Asistentul aprinde culorile pupitrului după nume
+- **Înainte:** asistentul pornea scenele pupitrului doar dacă le spuneai „luminile <nume>”, iar „stinge luminile” mergea
+  doar pentru luminile DMX (pe care încă nu le aveți). **Acum:** „aprinde galben”, „aprindem roșu”, „pune albastru”,
+  „aprinde sala”, „aprinde scena”, „culoarea alb cald” pornesc pe loc, fără AI, butonul cu acel nume. „Stinge luminile”
+  pornește butonul **Stins**, iar „aprinde luminile” butonul **Scenă**, cât timp nu sunt aparate DMX.
+
 ## 2026-12-02 · 📥 Butoanele pentru pupitrul Eurolite, dintr-un clic
 - **Înainte:** cele 16 scene MIDI ale pupitrului Eurolite DMX Operator trebuiau făcute de mână în Reverb (nume, culoare, notă).
   **Acum:** în tabul 💡 Lumini apeși **📥 Pupitru Eurolite**, alegi canalul MIDI al pupitrului și apar 16 butoane colorate:

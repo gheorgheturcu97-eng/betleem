@@ -56,7 +56,7 @@ const names = list => list.map(x => x.name).join(', ') || 'niciuna';
 const pct = v => Math.round(Math.max(0, Math.min(100, Number(v))));
 
 /** run one lights_ tool. `lights` = the hub's createLights(); `run` = the hub's command runner (for linkLight). */
-export function runLightTool(lights, name, a = {}, { run, program = () => [] } = {}) {
+export function runLightTool(lights, name, a = {}, { run, program = () => [], catalog = () => ({}) } = {}) {
   if (!lights) return { error: 'Luminile DMX nu sunt pe acest calculator' };
   const d = lights.snapshot(), act = m => lights.handle(m, 'leader');
   const findScene = n => pickName(n, d.scenes);
@@ -79,6 +79,10 @@ export function runLightTool(lights, name, a = {}, { run, program = () => [] } =
       const say = { blackout: 'Luminile sunt stinse (Blackout).', blackout_off: 'Luminile au revenit.', stop_effects: 'Efectele sunt oprite; luminile rămân aprinse.',
         start_effects: 'Efectele merg din nou.', automat_on: 'Luminile urmează din nou programul.', automat_off: 'Automatul e oprit: luminile se schimbă doar de mână.' };
       let err;
+      // no DMX lights yet (the lights go through a MIDI desk): „stinge” / „aprinde” use the desk's „Stins” / „Scenă” buttons
+      const midi = re => !d.fixtures.length && run && (catalog().scenes || []).find(x => re.test(fold(x.name)) && !d.scenes.some(s => s.id === x.id));
+      if (a.action === 'blackout' && midi(/^stins/)) { const z = midi(/^stins/), e = run({ type: 'lightScene', id: z.id }); return e ? { error: e } : { ok: 'Luminile sunt stinse (' + z.name + ').' }; }
+      if (a.action === 'blackout_off' && midi(/^scen/)) { const z = midi(/^scen/), e = run({ type: 'lightScene', id: z.id }); return e ? { error: e } : { ok: 'Luminile s-au aprins (' + z.name + ').' }; }
       switch (a.action) {
         case 'blackout': err = op({ type: 'dmxBlackout', on: true }); break;
         case 'blackout_off': err = op({ type: 'dmxBlackout', on: false }); break;

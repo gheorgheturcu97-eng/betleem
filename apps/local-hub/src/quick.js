@@ -119,6 +119,13 @@ export function quickRoute(text, ctx = {}) {
   if (/^(?:lumini(?:le)? mai (?:tare|puternic|sus)|creste luminile|da luminile mai tare)$/.test(t)) return one('lights_control', { action: 'dimmer_up' }, 'Luminile mai tare.');
   v = rest(/^(?:lumini(?:le)?|scena(?: de lumini)?|pune luminile(?: pe)?|lumina)\s+(?:pe\s+)?/);
   if (v && pickName(v, names.scenes)) return one('run_command', { name: v, kind: 'light' }, 'Lumini: ' + (pickName(v, names.scenes).name) + '.');
+  // 💡 „aprinde galben”, „fă albastru”, „aprinde sala”, „culoarea roșu”: the light scene with exactly that name (or its first word)
+  m = t.match(/^(?:aprinde|aprindem|porneste|da|fa|pune)(?: (?:lumina|luminile|culoarea))?(?: (?:pe|in))? (.+)$|^culoarea (.+)$/);
+  if (m) {
+    const want = (m[1] || m[2]).replace(/[^a-z0-9 ]/g, '').trim(), nm = x => fold(x.name).replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+    const sc = (names.scenes || []).find(x => nm(x) === want) || (names.scenes || []).find(x => nm(x).split(' ')[0] === want);
+    if (sc) return one('run_command', { name: sc.name, kind: 'light' }, 'Lumini: ' + sc.name + '.');
+  }
   v = rest(/^(?:ruleaza|executa|apasa|porneste comanda|comanda|fa comanda)\s+(?:comanda\s+)?/);
   if (v && (pickName(v, names.macros) || pickName(v, names.scenes))) return one('run_command', { name: v }, 'Comanda ' + (pickName(v, names.macros) || pickName(v, names.scenes)).name + '.');
   m = t.match(/^(arata|pune|ascunde|scoate|ia) (.+)$/);

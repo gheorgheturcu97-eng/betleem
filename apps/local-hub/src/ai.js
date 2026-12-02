@@ -23,7 +23,7 @@ Reguli:
 - Ecranele în timpul serviciului: screen (negru, logo, fără text, curăță), navigate (următorul slide / cântare, refrenul), show_bible (un pasaj, ex. „Ioan 3:16-18”), show_message, countdown, play_media (muzica din sală, video), run_command (⚡ comenzi și scene de lumini, numele din get_state), timer, toggle_prop.
 - „Pune-l pe Andrei la sunet duminică” → schedule_person.
 - Dacă cererea e neclară sau ar șterge mult, întreabă înainte. clear_program și remove_from_program cer singure confirmarea omului.
-- Lumini DMX: apelează întâi lights_list; folosește DOAR grupurile, aparatele, culorile și pozițiile de acolo (nu inventa aparate, canale sau adrese). Dacă omul cere un aparat sau un grup care nu e acolo, spune-i simplu că nu există în instalație și ce aparate și grupuri sunt; nu-l înlocui cu alt aparat fără să-l întrebi. lights_save_scene doar face scena, n-o pornește; pornești o scenă doar dacă omul cere, cu run_command (kind "light"). Scenele pe momente și pe refren / strofă → lights_link.`;
+- Lumini DMX: apelează întâi lights_list; folosește DOAR grupurile, aparatele, culorile și pozițiile de acolo (nu inventa aparate, canale sau adrese). Cu pupitrul MIDI (scenele cu nume de culori: Roșu, Galben, Albastru, Sala, Stins…), „aprinde galben” = run_command kind "light" cu numele scenei. Dacă omul cere un aparat sau un grup care nu e acolo, spune-i simplu că nu există în instalație și ce aparate și grupuri sunt; nu-l înlocui cu alt aparat fără să-l întrebi. lights_save_scene doar face scena, n-o pornește; pornești o scenă doar dacă omul cere, cu run_command (kind "light"). Scenele pe momente și pe refren / strofă → lights_link.`;
 
 export const TOOLS = [
   { name: 'get_state', description: 'Programul serviciului, ce e pe ecran acum și setările de aspect ale ecranelor.', params: {} },
@@ -356,7 +356,7 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
       return done(hub.run({ type: 'setStems', item: pos(a.position), stems }), `${t.name}: ${Math.round(t.vol * 100)}%${t.muted ? ', mut' : ''}`);
     }
     default:
-      if (name.startsWith('lights_')) return runLightTool(hub.lights, name, a, { run: m => hub.run(m), program: () => hub.state().program || [] });
+      if (name.startsWith('lights_')) return runLightTool(hub.lights, name, a, { run: m => hub.run(m), program: () => hub.state().program || [], catalog: () => hub.catalog?.() || {} });
       return { error: 'unealtă necunoscută' };
   }
 }
