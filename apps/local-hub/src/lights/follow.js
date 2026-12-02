@@ -15,11 +15,15 @@ export function sectionScene(map, label) {
   return '';
 }
 
-/** What changes now. `mem` remembers where we were ({ key, item }); `cue` is
- *  { id (moment id), slide, label (section on screen), light (moment's scene), lights (song's section map) }.
+/** What changes now. `mem` remembers where we were ({ key, item, skey }); `cue` is
+ *  { id (moment id), slide, label (section on screen), light (moment's scene), lights (song's section map),
+ *    slideLight (the scene put on this very slide) }. A scene on a slide comes first, when that slide comes.
  *  Returns the scene id to go to, or '' when nothing changes. */
 export function followCue(mem, cue) {
   const key = cue.id + ':' + (cue.label || '');
+  const skey = cue.slideLight ? cue.id + ':s' + cue.slide : '';
+  if (skey && skey !== mem.skey) { mem.skey = skey; mem.key = key; mem.item = cue.id; return cue.slideLight; }
+  mem.skey = skey;
   if (key === mem.key) return '';
   const newItem = cue.id !== mem.item;
   mem.key = key; mem.item = cue.id;

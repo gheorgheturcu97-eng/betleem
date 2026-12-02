@@ -70,3 +70,23 @@ test('🤖 hub: the program leads the lights; a hand scene lets go at the next c
   L.handle({ type: 'dmxSceneDelete', id: 'plin' }, 'operator'); assert.equal(L.snapshot().autoScene, '');
   L.close();
 });
+
+test('💡 a scene on a slide: it comes when that slide comes, before the section and the moment; back on that slide again', () => {
+  const mem = { key: '', item: '' };
+  const it = { id: 'm', light: 'mom', lights: { Chorus: 'ch' }, slideLights: { 3: 'sl3' } };
+  const cue = (slide, label) => ({ id: it.id, slide, label, light: it.light, lights: it.lights, slideLight: it.slideLights[slide] || '' });
+  assert.equal(followCue(mem, cue(0, 'Verse 1')), 'mom');
+  assert.equal(followCue(mem, cue(2, 'Chorus')), 'ch');
+  assert.equal(followCue(mem, cue(3, 'Chorus')), 'sl3', 'the slide wins inside the chorus');
+  assert.equal(followCue(mem, cue(3, 'Chorus')), '', 'same slide again: nothing');
+  assert.equal(followCue(mem, cue(4, 'Chorus')), '', 'next slide of the same chorus: the look stays');
+  assert.equal(followCue(mem, cue(3, 'Chorus')), 'sl3', 'back on the slide: its scene again');
+});
+
+test('💡 Planificare keeps the light of a moment and of its slides (editing the program does not lose them)', async () => {
+  const { cleanItems } = await import('../src/plan.js');
+  const [a] = cleanItems([{ id: 'x', kind: 'other', title: 'Monolog', light: 'sc-E', slideLights: { 0: 'sc-E', 4: 'sc-H', bad: 'z', 5: '' } }]);
+  assert.equal(a.light, 'sc-E');
+  assert.deepEqual(a.slideLights, { 0: 'sc-E', 4: 'sc-H' });
+  assert.equal(cleanItems([{ kind: 'other', title: 'x' }])[0].slideLights, undefined);
+});

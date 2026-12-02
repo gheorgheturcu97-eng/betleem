@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · 💡 Lumina pe slide și operatorul vede luminile în program
+- **Înainte:** o scenă de lumini se lega doar de un moment sau de o secțiune a cântării, iar operatorul nu vedea în
+  program ce lumină vine. Dacă cineva edita concertul în Planificare, legăturile se pierdeau.
+  **Acum:** clic dreapta pe un slide → **💡 Lumini pe acest slide…** (sau în Inspector → Lumini → „Acest slide”).
+  Când slide-ul intră pe ecran, scena pornește singură. Pe slide apare **💡 numele scenei**, iar în program, sub fiecare
+  moment, scena lui. Totul se vede doar la operator, nu pe proiector. Legăturile rămân și după editarea în Planificare.
+  Merge pentru scenele MIDI (pupitrul Eurolite) și pentru cele DMX.
+
 ## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z4: ce poate duce fiecare calculator, și unde rulează AI-ul local
 - **Înainte:** alegeai zonele fără niciun ajutor. **Acum:** în 🖥, sub bife, Reverb arată ce poate duce acest calculator:
   🗓 Planificare (oricare), 🖥 Proiecție (doar cu un monitor în plus), 🎚 MD&TRACK (cu cel puțin 8 GB RAM; spune și câte

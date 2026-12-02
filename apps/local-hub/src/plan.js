@@ -78,7 +78,11 @@ export function cleanItems(items) {
     title: str(it.title), key: str(it.key, 8), leader: str(it.leader, 60), notes: str(it.notes, 300),
     ...(it.kind === 'announcement' && it.news ? { news: str(it.news, 4000) } : {}),
     minutes: Math.min(240, Math.max(0, Number(it.minutes) || 0)),
-    ...(it.act ? { act: str(it.act, 60) } : {}),                       // 🎬 a new act starts here (Act I, Act II…)
+    ...(it.act ? { act: str(it.act, 60) } : {}),
+    // 💡 the light scene of the moment and of single slides (set in Proiectez): kept when the program is edited here
+    ...(it.light ? { light: str(it.light, 60) } : {}),
+    ...(it.slideLights && typeof it.slideLights === 'object' ? (o => Object.keys(o).length ? { slideLights: o } : {})(Object.fromEntries(Object.entries(it.slideLights)
+      .filter(([k, v]) => /^\d{1,3}$/.test(k) && v).slice(0, 200).map(([k, v]) => [k, str(v, 60)]))) : {}),                       // 🎬 a new act starts here (Act I, Act II…)
     ...(Array.isArray(it.cues) && it.cues.length ? { cues: it.cues.slice(0, 12).map(c => ({ team: str(c?.team, 20) || 'Toți', text: str(c?.text, 200),
       before: Math.min(30, Math.max(0, Math.round(Number(c?.before) || 0))) })).filter(c => c.text) } : {}),   // 🎬 what each team does, and how early it is told
     ...(Array.isArray(it.arrangement) ? { arrangement: it.arrangement.map(x => str(x, 40)) } : {}),

@@ -568,7 +568,8 @@ function lightsFollow() {
   const it = db.setlist[live.item], at = (it?.id || '') + ':' + live.slide + ':' + (live.pre ? 1 : 0);
   if (at === lightsAt) return; lightsAt = at;
   const song = it?.kind === 'song' ? db.songs.find(s => s.id === it.songId) : null;
-  try { lights.follow({ id: it?.id || '', slide: live.slide, label: it && !live.pre ? slidesFor(live.item)[live.slide]?.label || '' : '', light: it?.light || '', lights: song?.lights || null }); }
+  try { lights.follow({ id: it?.id || '', slide: live.slide, label: it && !live.pre ? slidesFor(live.item)[live.slide]?.label || '' : '', light: it?.light || '', lights: song?.lights || null,
+    slideLight: it && !live.pre ? it.slideLights?.[live.slide] || '' : '' }); }
   catch (e) { logError('lumini: automat', e); }
 }
 function broadcast() {
@@ -768,6 +769,10 @@ function handleMessage(ws, m) {
         const it = db.setlist[m.item]; if (!it) break;
         if (m.section) { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; song.lights ||= {};
           if (m.id) song.lights[String(m.section).slice(0, 40)] = String(m.id); else delete song.lights[String(m.section)]; }
+        else if (Number.isInteger(m.slide) && m.slide >= 0) {             // 💡 a scene on one slide of this moment (the operator sees 💡 on it)
+          it.slideLights ||= {}; if (m.id) it.slideLights[m.slide] = String(m.id).slice(0, 60); else delete it.slideLights[m.slide];
+          if (!Object.keys(it.slideLights).length) delete it.slideLights;
+        }
         else if (m.id) it.light = String(m.id); else delete it.light;
         break;
       }

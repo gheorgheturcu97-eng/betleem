@@ -8,6 +8,9 @@ import { KEYS } from '/core/song.js';
 const SECTIONS = ['Verse 1', 'Verse 2', 'Verse 3', 'Verse 4', 'Pre-Chorus', 'Chorus', 'Chorus 2', 'Bridge', 'Tag', 'Intro', 'Interlude', 'Ending'];
 const TR = [['cut', 'Tăiere'], ['fade', 'Stingere'], ['crossfade', 'Trecere lină'], ['dissolve', 'Dizolvare']];
 
+/** 💡 every light scene: the MIDI ones (sent by the computer with the cable) and the DMX ones (sent by the hub) */
+const allLights = S => [...(S.lights?.scenes || []), ...(S.dmx?.scenes || []).map(x => ({ id: x.id, name: 'DMX · ' + x.name }))];
+
 export function createInspector(ctx) {
   const { esc, send, toast, ask } = ctx;
   const el = document.createElement('aside');
@@ -67,7 +70,7 @@ export function createInspector(ctx) {
       ${song ? `<button data-do="dup" title="Repetă slide-ul după el (doar în acest program)"><i data-ic="copy"></i>Repetă</button><button data-do="full" title="Editorul mare: straturi, poziția textului, imagini"><i data-ic="square-pen"></i>Editor mare</button><button data-do="del" class="dng" title="Scoate slide-ul din acest program"><i data-ic="trash-2"></i></button>` : ''}
       <span style="flex:1"></span><button data-do="prev" title="Slide-ul anterior"><i data-ic="chevron-left"></i></button><button data-do="next" title="Slide-ul următor"><i data-ic="chevron-right"></i></button>`;
     const text = sl.lines.map(l => ctx.stripChords(l)).join('\n');
-    const lights = S.lights?.scenes || [];
+    const lights = allLights(S);
     const words = song || !!it.texts?.length;
     $('inB').innerHTML = (words ? sec('Text', `<textarea id="inText" rows="${Math.max(3, sl.lines.length + 1)}" spellcheck="false">${esc(text)}</textarea>
         <div class="bar"><small>${song ? 'Acordurile rămân pe cuvintele lor.' : ''}</small><span class="grow"></span><button data-do="saveText" class="acc-b">Salvează textul</button></div>`)
@@ -88,8 +91,9 @@ export function createInspector(ctx) {
         <div class="bar">${scope === 'song' ? '<button data-do="copyLook" title="Același text, Look și fundal pe toate cântările din program"><i data-ic="copy"></i> Pe toate cântările</button>' : ''}<span class="grow"></span><button data-do="resetLook" title="Înapoi la aspectul general"><i data-ic="refresh-cw"></i> Aspectul general</button></div>`)
       + sec('Fundal', bgGrid(it.background || '') + `<small class="hint">Fundalul ${song ? 'întregii cântări' : 'acestui moment'}: apare singur când intră pe ecran.</small>`)
       + sec('Lumini', lights.length ? (song ? row(esc(sl.label || 'Secțiunea'), `<select data-do="light">${opt('', '— fără —', '')}${lights.map(x => opt(x.id, x.name, ctx.songLight?.(it, sl.label))).join('')}</select>`) : '')
+          + row('Acest slide', `<select data-do="slideLight">${opt('', '— fără —', it.slideLights?.[cur.slide] || '')}${lights.map(l => opt(l.id, l.name, it.slideLights?.[cur.slide] || '')).join('')}</select>`)
           + row('Tot momentul', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
-          + `<small class="hint">Scena pornește singură când intră pe ecran ${song ? esc(sl.label || 'secțiunea') + ' sau momentul' : 'momentul'}.</small>`
+          + `<small class="hint">Scena pornește singură când intră pe ecran ${song ? esc(sl.label || 'secțiunea') + ', acest slide sau momentul' : 'acest slide sau momentul'}. Pe slide-ul cu lumină vezi 💡 (doar aici, nu pe proiector).</small>`
         : '<p class="hint">Nicio scenă de lumini încă. Le faci din Fundaluri → Lumini.</p>')
       + sec('Props', propsList(S))
       + sec('Comandă', macroPick('slideMacro', it.slideMacros?.[cur.slide], 'Comanda ⚡ pornește singură când acest slide intră pe ecran (lumini, mesaj, Look, semnal la mixer…).'));
@@ -105,7 +109,7 @@ export function createInspector(ctx) {
   // ---- a moment of the program
   function drawItem(S) {
     const it = S.setlist[cur.i]; if (!it) return false;
-    const song = it.kind === 'song', media = ctx.media() || [], looks = S.looks || [], lights = S.lights?.scenes || [];
+    const song = it.kind === 'song', media = ctx.media() || [], looks = S.looks || [], lights = allLights(S);
     $('inK').textContent = song ? 'Cântare' : (ctx.KIND[it.kind] || 'Moment'); $('inK').style.setProperty('--c', song ? '#4d7cff' : '#d9a441');
     $('inT').textContent = `${cur.i + 1} · ${it.title || ctx.KIND[it.kind] || ''}`;
     const live = S.live.item === cur.i;
@@ -216,6 +220,7 @@ export function createInspector(ctx) {
     if (d === 'key') send({ type: 'setKey', item: cur.i, key: t.value });
     else if (d === 'look') send({ type: 'itemLook', item: cur.i, id: t.value });
     else if (d === 'itemLight') send({ type: 'linkLight', item: cur.i, id: t.value });
+    else if (d === 'slideLight') send({ type: 'linkLight', item: cur.i, slide: cur.slide, id: t.value });
     else if (d === 'light') { const sl = ctx.slides()[cur.slide]; send({ type: 'linkLight', item: cur.i, section: sl?.label || '', id: t.value }); }
     else if (d === 'slideMacro') send({ type: 'slideMacro', item: cur.i, slide: cur.slide, id: t.value });
     else if (d === 'itemMacro') send({ type: 'itemMacro', item: cur.i, id: t.value });
