@@ -352,6 +352,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **Reverb.dmg** (`buildPackage` în `src/server.js`, `public/descarca.html`): ditto → plutil (nume Reverb) → codesign ad hoc --deep → hdiutil UDZO, cu scurtătură „Aplicații”. Se face doar pe Mac. **Neverificat pe Mac** (scris aici, pe Linux).
 - **Sincronizarea stem-urilor** (`public/music.js` `alignAt`, `keepInStep`): pornire aliniată, corecție prin viteză (±2 %), salt doar peste 150 ms. Test: `test/music-sync.test.js`; măsurat în Chromium fără placă. **Neverificat pe Mac mini.**
 - **Motor nou (probă)** (`public/stem-worklet.js` StemCore/StemProcessor, `public/music.js` StemEngine; comutator ⚙ Rutare → Motor audio, preferința `betleem.music.engine = "nou"`): un ceas, WSOLA comun, salturi pe ceas (`mt.jumpAt`). Teste: `test/stem-engine.test.js`. **Neverificat pe Mac/placă.**
+- **⏱ Sunetul click-ului** (2026-12-02, `public/click-sounds.js`; folosit de `Metronome`, `StemCore.renderClick`, `guide.js` `renderGuide`): Clasic, Metronom, Lemn, Shaker, Clopoței de Crăciun, Clopoțel, Tamburină, generate în cod (fără fișiere), accent pe 1. Alegerea în banda Metronom din mixer (`prefs.metSound`); ieșirea click-ului din aceeași bandă (sală sau doar căști, pe aceeași placă). Test: `test/click-sounds.test.js`. **Neverificat pe placă/căști.**
 
 ## 2026-11-30 seara (2026.12.1.1)
 - ✅ `projectionCheck()` + `/api/check` (server.js), `#bCheck` / `#chkPop` / `runCheck()` în control.html. Verificat cu Playwright.

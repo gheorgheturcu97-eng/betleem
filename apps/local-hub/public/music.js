@@ -1,6 +1,8 @@
 // Ambient pad (drone) and metronome, made in the browser with Web Audio — no sound files needed.
 // The pad plays the root and the fifth of the key (no third), so it fits both major and minor songs.
 
+import { clickSamples, clickSoundName } from './click-sounds.js';
+
 const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 export function keyRoot(key) {
   const m = String(key || '').match(/^([A-G][b#]?)/);
@@ -168,20 +170,40 @@ export function detectBeat(pcm, rate, beatsPerBar = 4) {
 }
 
 export class Metronome {
-  constructor() { this.ctx = null; this.bpm = 120; this.beats = 4; this._vol = 0.7; this.playing = false; this.onBeat = () => {}; }
+  constructor() { this.ctx = null; this.bpm = 120; this.beats = 4; this._vol = 0.7; this.playing = false; this.onBeat = () => {}; this.sound = 'clasic'; }
   get vol() { return this._vol; }
   set vol(v) { this._vol = v; this.engine?.clickVol(v); }
+  /** the chosen sound's samples at this context's rate (click-sounds.js), made once per sound */
+  samples() {
+    this.init(); const key = clickSoundName(this.sound) + '@' + this.ctx.sampleRate;
+    if (this._smpKey !== key) {
+      const { a, b } = clickSamples(this.sound, this.ctx.sampleRate), buf = x => { const d = this.ctx.createBuffer(1, x.length, this.ctx.sampleRate); d.copyToChannel(x, 0); return d; };
+      this._smp = { a, b, A: buf(a), B: buf(b) }; this._smpKey = key;
+    }
+    return this._smp;
+  }
+  /** ⏱ the click's sound (Clasic, Metronom, Lemn, Shaker, Clopoței…); a running click changes on the next beat */
+  setSound(id) {
+    this.sound = clickSoundName(id);
+    if (this.engine && this.ctx) { const { a, b } = this.samples(); this.engine.clickSound?.(a, b); }
+  }
+  /** hear the sound once: one bar (1 accented), now, even when the click is off */
+  async preview(bars = 1) {
+    this.init(); await this.ctx.resume();
+    const t0 = this.ctx.currentTime + 0.05, spb = Math.min(0.6, 60 / (this.bpm || 120));
+    for (let k = 0; k < this.beats * bars; k++) this.click(t0 + k * spb, k % this.beats === 0 && this.beats > 1);
+  }
   init() {
     if (this.ctx) return;
     const g = typeof this.graph === 'function' ? this.graph() : this.graph;
     this.ctx = g?.ctx || new AudioContext(); this.out = this.ctx.createGain(); this.out.connect(g?.out || this.ctx.destination);
   }
+  // one hit, started at `time` on the audio clock (scheduled ahead, so the UI thread's timing does not matter)
   click(time, accent) {
-    const ctx = this.ctx, osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = 'square'; osc.frequency.value = accent ? 1760 : 1180;
-    g.gain.setValueAtTime(0, time); g.gain.linearRampToValueAtTime(this.vol * (accent ? 0.5 : 0.32), time + 0.002);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.05);
-    osc.connect(g); g.connect(this.out); osc.start(time); osc.stop(time + 0.06);
+    const ctx = this.ctx, smp = this.samples(), src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = accent ? smp.A : smp.B; g.gain.value = this.vol;
+    src.connect(g); g.connect(this.out); src.start(Math.max(time, ctx.currentTime));
+    src.onended = () => { try { g.disconnect(); } catch {} };
   }
   async play() {
     this.init(); await this.ctx.resume();
@@ -205,7 +227,8 @@ export class Metronome {
     this.pause(); this.playing = true; this.synced = true;
     if (track.clickOn) {                             // Motor nou: the click is made by the engine itself, on the stems' clock
       this.engine = track;
-      track.clickOn({ offset, bpm: trackBpm || this.bpm / (track.rate || 1), beats: this.beats, grid, out: this.out, vol: this.vol, onBeat: b => this.playing && this.onBeat(b) });
+      const { a, b } = this.samples();
+      track.clickOn({ offset, bpm: trackBpm || this.bpm / (track.rate || 1), beats: this.beats, grid, out: this.out, vol: this.vol, a, b, onBeat: b => this.playing && this.onBeat(b) });
       return;
     }
     let lastBeat = null, anchor = null;
@@ -490,8 +513,10 @@ export class StemEngine extends Multitrack {
     this.clickGain.gain.value = c.vol ?? 0.7;
     try { this.clickGain.disconnect(); } catch {} this.clickGain.connect(c.out || this.bus('click'));
     try { this.node.connect(this.clickGain, this.ch.length, 0); } catch {}
-    this.node.port.postMessage({ t: 'click', on: true, off: c.offset || 0, spb: 60 / (c.bpm || 120), beats: c.beats || 4, grid: c.grid || null });
+    this.node.port.postMessage({ t: 'click', on: true, off: c.offset || 0, spb: 60 / (c.bpm || 120), beats: c.beats || 4, grid: c.grid || null, a: c.a || null, b: c.b || null });
   }
+  /** a new sound for the running click (same beats, from the next one) */
+  clickSound(a, b) { if (!this._click) return; this._click.a = a; this._click.b = b; this.clickOn(this._click); }
   clickOff() { this._click = null; this.node?.port.postMessage({ t: 'click', on: false }); }
   clickVol(v) { if (this.clickGain) this.clickGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02); if (this._click) this._click.vol = v; }
   /** Jump to `to` exactly when the song reaches `at` (seconds, song time), with a short crossfade. Returns a cancel. */

@@ -57,6 +57,69 @@ Mac mini. Ce schimbă sunetul vine oprit („Motor nou (probă)”) până trece
 - [ ] E10 MIDI: intrări, MIDI Learn pentru transport/secțiuni/click/loop.
 - [ ] E11 Rutare cu bus-uri și grupuri; validare pe aparatura reală.
 
+#### Auditul din 2026-12-02: MD&TRACK spre un spațiu de arrangement de worship (nu o clonă de Ableton)
+Construiește peste auditul din noiembrie (`docs/MD-AUDIT-DAW.md`), care rămâne valabil. Aici: ce s-a schimbat de atunci,
+ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului înainte de etapele 2 și 4** (schimbă structura).
+
+**1. Arhitectura de azi**
+| Strat | Unde | Starea |
+|---|---|---|
+| Transport + ceas | `music.js` `Multitrack` (implicit): un `<audio>` pe track, ceasul = primul track, `keepInStep` prin viteză ±2 %; `StemEngine` + `stem-worklet.js` („Motor nou (probă)”, oprit): un AudioWorklet, un ceas, WSOLA comun, salturi `jumpAt` pe eșantion | două motoare în paralel; cel bun e oprit |
+| Click | `Metronome` (look-ahead 120 ms pe ceasul AudioContext, timer 20 ms) sau, cu motorul nou, generat în worklet pe același cadru ca stem-urile; `guide.js` îl randează offline pentru track-ul Click | ✔ sunete la alegere din 2026-12-02 |
+| Rutare | `Multitrack.link/routeTrack`: track-uri, Click, Pad, Ghid pe Principal 1-2 / stereo / mono, pe aceeași placă (un singur AudioContext) | neverificat pe placă |
+| Secțiuni / hartă | `cues` în secunde pe cântarea din program + `song.guide` în măsuri (track virtual); `beatOffset`, BPM, tempo map din Ableton (`grid`) | două hărți, fără încredere/sursă/blocat |
+| Import | `stemFiles` (audio, .zip), `src/ableton.js` `parseAls` (markere, tempo cu rampe, măsura), `trackuri/<cântare>/` | merge; .als real neverificat |
+| Analiză | `detectBeat` (music.js), Whisper în `voice.js`, `aiCues` / `aiBuild` în control.html; unelte AI `auto_sections`, `guide_from_recording`, `set_track`, `set_arrangement` (`src/ai.js`) | decodare completă pe firul principal |
+| Waveform | `peaksFor` în control.html: `decodeAudioData` pe tot fișierul, peaks în RAM | fără cache, a doua decodare |
+| Versuri | `packages/core/src/song.ts` (secțiuni, aranjament, slide-uri); versurile urmează `cues` | nu știu de măsuri |
+| Voce | `voice.js` `parseMusicCommand` (listă fixă), microfonul MD din ⚙ Rutare | fără aliasuri configurabile |
+| MIDI | `control.html` `onMidi` (intrare, pentru ⚡ Comenzi și DMX „Învață”), `src/macros.js` (notă/CC pe comandă) | fără MIDI Learn pentru transport/secțiuni |
+| Telefon | `m.html` prin WebSocket (secțiuni, ▶ ❚❚ ⏹, click cu PIN) | neverificat la biserică |
+| Bibliotecă / NAS | `trackuri/` local, backup pe NAS (`server.js`) | fără index, fără scanare incrementală |
+
+**2. Probleme critice (în ordinea riscului pentru duminică)**
+1. **Drift și pornire** pe motorul implicit: `<audio>` pe track, fiecare cu stretch-ul lui; corectat prin viteză (15–92 ms la tempo 1,15). Motorul nou rezolvă din construcție, dar e oprit și neverificat pe placă.
+2. **Memorie**: motorul nou ține cântarea decodată (~115 MB pe stem stereo de 5 min la 48 kHz; 10 stem-uri ≈ 1,1 GB). Cu cântarea următoare încărcată în avans (E2c) se dublează. Pe Mac mini cu RAM puțin trebuie stream din disc (bucăți) sau Float32 → Int16 (jumătate).
+3. **Decodare pe firul principal**: `peaksFor`, `detectBeat`, Whisper decodează tot fișierul în pagină; UI-ul se blochează secunde întregi la import. Trebuie Worker + cache pe disc (peaks pe 256 eșantioane, BPM, analiză), cheie = hash(fișier, mărime, mtime).
+4. **Două hărți ale cântării** (`cues` în secunde și `song.guide` în măsuri) + tempo map separat: sursă de desincronizare între versuri, click și track-uri. Song Map unic (E4).
+5. **Main thread / CPU**: `control.html` are 6.000 de rânduri; UI-ul face `requestAnimationFrame` cât timp merge track-ul (bine), dar meterele citesc 1 analyser pe track la fiecare cadru; la 16+ track-uri merită un singur worklet de metru.
+6. **Latență**: `latencyHint: 'interactive'`; fără compensare a `outputLatency` la desenarea cursorului și la `onBeat` (doar `baseLatency`). La saltul pe măsură, motorul vechi folosește `setTimeout` (până la ±20 ms); motorul nou e exact.
+7. **Click pe alt dispozitiv**: imposibil fără derivă (alt ceas). Click-ul separat merge doar pe altă ieșire **a aceleiași plăci** (Mono 3, Stereo 3-4). `rtMet`/`metDev` (ascuns) ar muta tot contextul: de scos în etapa 12.
+
+**3. Ce păstrăm / ce refactorizăm**
+- **Păstrăm**: `StemCore` (testat, un ceas), `detectBeat`, `parseAls`, rutarea pe ieșiri, Whisper local, comenzile vocale cu listă fixă, telefonul, ⚡ Comenzi + `onMidi`, `guide.js`, pad-urile.
+- **Refactorizăm**: motorul nou devine implicit după duminica de probă; motorul `<audio>` rămâne ca rezervă un timp. MD&TRACK iese din `control.html` în module (`public/md/transport.js`, `songmap.js`, `arrange.js`, `analysis-worker.js`), fără framework. Song Map unic cu migrare automată a `cues`.
+- **Nu facem**: clip launching, editare MIDI, efecte/plugin-uri, automatizări: nu sunt cerute pentru worship.
+
+**4. Etapele (fiecare: `npm test` verde, captură pe hub de test, SCHIMBARI, STARE, publicare, commit)**
+- [x] (1) Audit (acesta) + **primul patch: sunetele click-ului** (2026-12-02, mai jos).
+- [ ] (2) **Audio Engine + transport cu ceas central** — motorul nou implicit, încărcare în avans a cântării următoare (E2c), memorie limitată (Int16 sau stream), `outputLatency` compensat. *Aprobare.*
+- [ ] (3) **Metronom și sincronizare** — count-in, click doar în count-in / doar la intro, subdiviziuni (optimi), accent configurabil; click-ul urmează tempo map-ul Ableton și Song Map-ul.
+- [ ] (4) **Arrangement Workspace** — timeline cu waveform din cache, grilă bar/beat, markere trase cu snap, split/merge/duplicare secțiuni, loop pe secțiune, undo/redo (stivă de comenzi). *Aprobare.*
+- [ ] (5) **Performanță** — Worker pentru decodare/peaks/analiză, cache pe disc, un singur worklet de metru, măsurători pe Mac mini (CPU, RAM, xrun-uri).
+- [ ] (6) **Analiza Guide și a cue-urilor** — Whisper pe ghid → cuvinte („Verse”, „Chorus”, „Strofa”, „Refren”) → secțiune la măsura următoare anunțului; corelare cu grila; propunere cu încredere, confirmată de om.
+- [ ] (7) **Structura fără Guide** — din energie/repetiție (self-similarity pe croma/MFCC, cod propriu) + `.als`; fiecare secțiune cu `confidence`; sub prag = „de verificat”.
+- [ ] (8) **Song Map + versurile** — `songmap.js`: `{ bpm, beats, tempo[], sections: [{ name, alias, bar, beat, sec, confidence, source, locked }] }`; versurile, telefonul, vocea și luminile citesc aceeași hartă.
+- [ ] (9) **Biblioteca NAS** — index (`trackuri.json`), scanare incrementală după mtime/mărime, potrivire titlu/BPM/ton/durată, copie locală înainte de duminică.
+- [ ] (10) **Comenzi vocale** — motor de comenzi permise (listă albă: transport, secțiuni, click, mut/volum), aliasuri (Refren = Chorus, Strofa = Verse, Punte = Bridge), cuvânt-declanșator, confirmare vizuală; **fără AI generativ ca executor** (AI-ul doar propune aliasuri).
+- [ ] (11) **MIDI cu MIDI Learn** — transport, secțiuni, click, loop, salt; pe lângă `onMidi` existent, fără conflict cu ⚡ Comenzi și DMX „Învață”.
+- [ ] (12) **Routing audio** — bus-uri (In-ear, Sală), grupuri de track-uri, preset per placă; scoaterea `rtMet`.
+- [ ] (13)–(15) **Optimizare, teste, validare pe hardware** — test de 2 ore, 16 stem-uri, Mac mini + placa bisericii; lista „neverificat” golită.
+
+**Primul patch (2026-12-02): sunetul click-ului la alegere.** `public/click-sounds.js` generează sunetele (fără fișiere,
+fără nimic din Ableton): Clasic (bipul de până acum, implicit), Metronom, Lemn, Shaker, Clopoței de Crăciun, Clopoțel,
+Tamburină; accent pe 1. Aceleași eșantioane în `Metronome.click` (pornit pe ceasul audio), în `StemCore.renderClick`
+(pe cadrul exact al bătăii) și în track-ul Click din `guide.js`. Alegerea: banda **Metronom** din mixer (se aude o
+măsură). Unde se aude: selectorul de ieșire din aceeași bandă (Principal 1-2 = sală; Mono/Stereo 3+ = doar căști).
+Test: `test/click-sounds.test.js`. **Neverificat pe placa de sunet.**
+
+**Surse (doar inspirație; nimic copiat)**: dawtool (BSD-3, deja citat în `ableton.js`), cwilso/metronome și articolul
+„A Tale of Two Clocks” (MIT; look-ahead pe ceasul audio, deja folosit), GoogleChromeLabs/web-audio-samples (Apache-2.0;
+AudioWorklet), AbletonOSC (MIT; modelul transport/clip), Cycling '74 Live Object Model (documentație), BBC peaks.js /
+waveform-data.js (LGPL-3: doar idei pentru cache-ul de waveform), Rubber Band (GPL), aubio (GPL), essentia.js (AGPL): doar
+idei. `ableton-ai-stemcell-skill` (MIT): idei pentru pipeline pe etape cu marcaj „gata”, câmpuri de încredere, planul de
+aranjament în JSON; prea greu pentru hub (PyTorch, ~700 MB modele). Detalii: nota de cercetare a sesiunii.
+
 ## Pasul 2. Lumini (concertul de colinde)
 Decizii:
 - Fără o a patra zonă. Un tab **„Fundaluri | Lumini”** cu scene (Închinare, Predică, Aprins), cu trecere lină între

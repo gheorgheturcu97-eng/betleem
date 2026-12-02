@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-02 · ⏱ Sunetul click-ului la alegere (MD&TRACK)
+- **Înainte:** click-ul avea un singur sunet (bipul pătrat, mai înalt pe 1).
+  **Acum:** în banda **Metronom** din mixer alegi sunetul: **Clasic** (bipul de până acum, rămâne implicit), **Metronom**
+  (ca în studio, accent înalt pe 1), **Lemn**, **Shaker** (pentru închinare liniștită), **Clopoței de Crăciun**,
+  **Clopoțel**, **Tamburină**. Când alegi, îl auzi o măsură. Toate sunt făcute de aplicație (fără fișiere, fără sunete
+  din Ableton) și merg la fel cu track-urile (motorul vechi și „Motor nou”) și în track-ul Click făcut de 🎚 Click + Guide.
+- **Înainte:** selectorul de ieșire al click-ului spunea doar „Unde iese”.
+  **Acum:** explică: Principal 1-2 = pe sală, cu track-urile; o ieșire separată (Mono 3, Stereo 3-4) = doar în căști.
+  Pe o placă cu 2 ieșiri spune că click-ul nu poate fi separat. Neverificat pe placa bisericii.
+
 ## 2026-12-02 · 📥 Lumini DMX: profilele aparatelor și poziții (F7) (2026.12.2.9)
 - **Înainte:** aparatele DMX se alegeau doar din profilele generice (Dimmer, RGB, RGBW, moving head simplu).
   **Acum:** în ⚙ Instalația DMX → **Profile**:

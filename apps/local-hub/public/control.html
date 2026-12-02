@@ -1704,6 +1704,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import * as BR from '/bibleref.js';
   import { connect, esc, paintBackground, timerText, fillMessage } from '/client.js';
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
+  import { CLICK_SOUNDS } from '/click-sounds.js';
   import { stripChords, sectionColor, fillChords, sectionKind } from '/core/song.js';
   import { LayerEditor, renderLayers, sameLayers, newLayer } from '/layers.js';
   import { createInspector } from '/inspector.js';
@@ -3646,7 +3647,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   let padFiles = 0; setTimeout(() => pad.loadFiles().then(n => { padFiles = n; if (n) renderMixer?.(); }), 2000);   // 🎹 Documents/Betleem/pad
   const prefs = (() => { try { return JSON.parse(localStorage.getItem('betleem.music') || '{}'); } catch { return {}; } })();
   const savePrefs = () => { try { localStorage.setItem('betleem.music', JSON.stringify(prefs)); } catch {} };
-  pad.vol = prefs.padVol ?? 0.6; met.vol = prefs.metVol ?? 0.7; pad.sound = prefs.padSound || 'cald'; met.beats = prefs.beats || 4; mt.vol = prefs.mtVol ?? 1;
+  pad.vol = prefs.padVol ?? 0.6; met.vol = prefs.metVol ?? 0.7; pad.sound = prefs.padSound || 'cald'; met.beats = prefs.beats || 4; mt.vol = prefs.mtVol ?? 1; met.setSound(prefs.metSound || 'clasic');
   mt.setRoutes(prefs.routes || {}, prefs.masterOut || 'main');
   // the click and the pad play inside the tracks' sound, so they can go to any output of the interface too
   met.graph = () => ({ ctx: mt.bus('click').context, out: mt.bus('click') });
@@ -4181,7 +4182,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     toast('🎚 Fac track-urile Click și Guide…');
     try {
       const v = await vtGet(), { renderGuide } = await import('/guide.js');
-      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm, beats, voices: v.voices, bars });
+      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm, beats, voices: v.voices, bars, sound: met.sound });
       const base = (it.title || 'cantare').normalize('NFD').replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'cantare';
       const up = async (blob, name) => { const res = await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob }); return res.name || name; };
       const fc = await up(r.click, base + ' - Click.wav'), fg = await up(r.guide, base + ' - Guide.wav');
@@ -4446,7 +4447,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       }
       say('🎚 3/3 Fac track-urile Click și Guide…');
       const v = await vtGet(), { renderGuide } = await import('/guide.js');
-      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm: det.bpm, beats, voices: v.voices, offset: det.offset, duration: audio.duration });
+      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm: det.bpm, beats, voices: v.voices, offset: det.offset, duration: audio.duration, sound: met.sound });
       const base = (it.title || 'cantare').normalize('NFD').replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'cantare';
       const up = async (blob, name) => (await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob })).name || name;
       const fc = await up(r.click, base + ' - Click.wav'), fg = await up(r.guide, base + ' - Guide.wav');
@@ -4919,7 +4920,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const ticks = FADER_TICKS.map(([d, t]) => `<span style="bottom:${(dbToPos(d) * 100).toFixed(1)}%">${t}</span>`).join('');
     const route = /^\d+$/.test(String(id)) ? outName(mt.ch[+id]?.out || 'main') : id === 'master' ? outName(mt.masterOut || 'main') : (id === 'click' || id === 'pad') ? outName(mt.routes['__' + id] || 'main') : '';
     return `<div class="strip ${cls}" data-ch="${id}" style="--tc:${color}"><div class="scr" title="${esc(name)}">${esc(name)}<small>${esc(route || '·')}</small></div><div class="ex">${extra}</div>
- ${pan === null ? (id === 'click' || id === 'pad' ? `<select class="rsel big" data-route="${id}" title="Unde iese ${esc(name)}">${outOptions(mt.outCount, mt.routes['__' + id] || 'main')}</select>` : '<div class="knob off"></div><small class="pv">&nbsp;</small>') : `<div class="knob" data-pan="${id}" style="--a:${pan * 135}deg" title="Stânga / dreapta · dublu-clic = centru"><i></i></div><small class="pv">${panTxt(pan)}</small>`}
+ ${pan === null ? (id === 'click' || id === 'pad' ? `<select class="rsel big" data-route="${id}" title="${id === 'click' ? (mt.outCount > 2 ? 'Unde se aude click-ul: Principal 1-2 = pe sală, cu track-urile; o ieșire separată (ex. Mono 3) = doar în căștile trupei' : 'Placa aleasă are doar 2 ieșiri: click-ul iese odată cu track-urile. Pentru click doar în căști alege în ⚙ Rutare o placă cu 4 sau mai multe ieșiri.') : 'Unde iese ' + esc(name)}">${outOptions(mt.outCount, mt.routes['__' + id] || 'main')}</select>` : '<div class="knob off"></div><small class="pv">&nbsp;</small>') : `<div class="knob" data-pan="${id}" style="--a:${pan * 135}deg" title="Stânga / dreapta · dublu-clic = centru"><i></i></div><small class="pv">${panTxt(pan)}</small>`}
       ${/^\d+$/.test(String(id)) || id === 'master' ? `<select class="rsel" data-route="${id}" title="Unde iese (ieșirea plăcii de sunet)">${outOptions(mt.outCount, /^\d+$/.test(String(id)) ? (mt.ch[+id]?.out || 'main') : (mt.masterOut || 'main'))}</select>` : '<span class="rsel-none"></span>'}
       <small class="lcd" data-db="${id}">${dB(vol)}</small>
       <div class="fz"><div class="scale">${ticks}</div>
@@ -4930,7 +4931,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function renderMixer() {
     const stems = mt.ch;
     $('mixer').innerHTML =
-      strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${met.playing ? 'on' : ''}" id="metPlay"><i data-ic="${met.playing ? 'pause' : 'play'}"></i></button>`)
+      strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${met.playing ? 'on' : ''}" id="metPlay"><i data-ic="${met.playing ? 'pause' : 'play'}"></i></button>
+          <select id="metSound" title="⏱ Sunetul click-ului (accent pe 1). Alegi și îl auzi o măsură.">${Object.entries(CLICK_SOUNDS).map(([k, v]) => `<option value="${k}" title="${esc(v.hint)}" ${k === met.sound ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`)
       + strip('pad', 'Pad', pad.vol, `<button class="bigplay sm ${pad.playing ? 'on' : ''}" id="padPlay"><i data-ic="${pad.playing ? 'pause' : 'play'}"></i></button>
           <select id="padKey" title="Tonul pad-ului"><option value="">Ton auto</option>${PAD_KEYS.map(k => `<option ${k === padKeyManual ? 'selected' : ''}>${k}</option>`).join('')}</select>
           <select id="padSound">${Object.entries(PAD_SOUNDS).map(([k, v]) => `<option value="${k}" ${k === pad.sound ? 'selected' : ''}>${v.name}</option>`).join('')}${padFiles ? `<option value="fisiere" ${pad.sound === 'fisiere' ? 'selected' : ''}>Pad-urile voastre (${padFiles})</option>` : ''}</select>`)
@@ -4975,7 +4977,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (id === 'master') prefs.masterOut = sel.value;
       else if (id === 'click' || id === 'pad') (prefs.routes ||= {})['__' + id] = sel.value;
       else (prefs.routes ||= {})[String(mt.ch[+id].name || mt.ch[+id].file).toLowerCase()] = sel.value;
-      savePrefs(); mt.setRoutes(prefs.routes || {}, prefs.masterOut || 'main'); renderMixer(); toast(outName(sel.value));
+      savePrefs(); mt.setRoutes(prefs.routes || {}, prefs.masterOut || 'main'); renderMixer();
+      toast(id === 'click' ? (sel.value === 'main' ? 'Click-ul se aude pe sală (Principal 1-2), cu track-urile' : 'Click-ul doar în căști: ' + outName(sel.value)) : outName(sel.value));
     });
     $('mixer').querySelectorAll('[data-solo]').forEach(b => b.onclick = () => { const c = mt.ch[+b.dataset.solo]; c.solo = !c.solo; mt.apply(); renderMixer(); });
     $('mixer').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
@@ -4984,6 +4987,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       send({ type: 'setStems', item: mtItem, stems: left }); mtKey = '';
     });
     $('metPlay').onclick = toggleMet;
+    $('metSound').onchange = e => { met.setSound(e.target.value); prefs.metSound = met.sound; savePrefs(); if (!met.playing) met.preview(); toast('Click: ' + CLICK_SOUNDS[met.sound].name); };
     $('padPlay').onclick = async () => {
       if (pad.playing) pad.pause();
       else { const key = padKeyManual || songKeyNow().replace(/m$/, ''); if (!key) return toast('Alege tonul pad-ului'); await pad.play(key); }

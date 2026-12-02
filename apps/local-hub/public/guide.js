@@ -33,17 +33,17 @@ export function voiceParts(key, voices) {
  * as WAV files, so a song without bought tracks gets them in a minute and everything in MD&TRACK works for it
  * (sections on the tracks, the phone, the jumps). Bar 1 starts after one count-in bar.
  */
-export async function renderGuide({ marks, names, bpm, beats = 4, voices, bars, offset, duration, rate = 44100 }) {
+export async function renderGuide({ marks, names, bpm, beats = 4, voices, bars, offset, duration, rate = 44100, sound = 'clasic' }) {
   // offset = where bar 1 starts (a recording: its first downbeat; without one: after a count-in bar)
   const beat = 60 / bpm, bar = beat * beats; offset ??= bar;
   const total = duration || offset + bars * bar + 1.5, len = Math.ceil(total * rate);
   const click = new OfflineAudioContext(1, len, rate), guide = new OfflineAudioContext(1, len, rate);
+  const { clickSamples } = await import('./click-sounds.js'), smp = clickSamples(sound, rate);
+  const toBuf = x => { const d = click.createBuffer(1, x.length, rate); d.copyToChannel(x, 0); return d; }, hit = { A: toBuf(smp.a), B: toBuf(smp.b) };
   for (let k = -Math.floor(offset / beat + 1e-6); offset + k * beat < total - 0.05; k++) {   // the click, from the first beat that fits
     const t = offset + k * beat; if (t < 0) continue;
-    const acc = ((k % beats) + beats) % beats === 0 && beats > 1, o = click.createOscillator(), g = click.createGain();
-    o.type = 'square'; o.frequency.value = acc ? 1760 : 1180;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(acc ? 0.5 : 0.32, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    o.connect(g); g.connect(click.destination); o.start(t); o.stop(t + 0.06);
+    const acc = ((k % beats) + beats) % beats === 0 && beats > 1, s = click.createBufferSource();
+    s.buffer = acc ? hit.A : hit.B; s.connect(click.destination); s.start(t);   // ⏱ the sound chosen for the click (click-sounds.js)
   }
   const buf = {};
   for (const [k, u] of Object.entries(voices)) { try { buf[k] = await guide.decodeAudioData(await (await fetch(u)).arrayBuffer()); } catch {} }

@@ -19,7 +19,8 @@ export class StemCore {
   // grid[k] when the song has a tempo map (Ableton ramps). Beat 0 = bar 1. It sounds in output time, so a faster
   // tempo gives faster clicks with the same short tone.
   setClick(c) {
-    this.click = c && c.on ? { on: true, off: c.off || 0, spf: c.spf || this.sr / 2, beats: c.beats || 4, grid: c.grid || null, k: 0 } : { on: false };
+    // c.a / c.b: the samples of the chosen sound (click-sounds.js) for the accent and the other beats; none = the square beep
+    this.click = c && c.on ? { on: true, off: c.off || 0, spf: c.spf || this.sr / 2, beats: c.beats || 4, grid: c.grid || null, k: 0, a: c.a || null, b: c.b || null } : { on: false };
     this.voices = []; this.clickSync();
   }
   beatAt(k) { const c = this.click; return c.grid ? (k < c.grid.length ? c.grid[k] : Infinity) : c.off + k * c.spf; }
@@ -34,15 +35,17 @@ export class StemCore {
       const p = this.pos + i * this.speed;
       while (this.beatAt(c.k) <= p) {
         const accent = c.k % c.beats === 0 && c.beats > 1;
-        this.voices.push({ t: 0, f: accent ? 1760 : 1180, amp: accent ? 0.5 : 0.32 });
+        const smp = accent ? c.a : c.b;
+        this.voices.push(smp ? { t: 0, s: smp } : { t: 0, f: accent ? 1760 : 1180, amp: accent ? 0.5 : 0.32 });
         this.events.push({ t: 'beat', b: c.k % c.beats }); c.k++;
       }
       let v = 0;
       for (const vo of this.voices) {
+        if (vo.s) { if (vo.t < vo.s.length) v += vo.s[vo.t]; vo.t++; continue; }
         const env = vo.t < att ? vo.t / att : Math.exp(-(vo.t - att) / tau);
         v += vo.amp * env * (Math.sin(2 * Math.PI * vo.f * vo.t / sr) >= 0 ? 1 : -1); vo.t++;
       }
-      if (this.voices.length && this.voices[0].t > life) this.voices = this.voices.filter(x => x.t <= life);
+      if (this.voices.length && this.voices[0].t > (this.voices[0].s ? this.voices[0].s.length : life)) this.voices = this.voices.filter(x => x.t <= (x.s ? x.s.length : life));
       if (o[0]) o[0][i] = v; if (o[1]) o[1][i] = v;
     }
   }
@@ -134,7 +137,7 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
         else if (m.t === 'seek') k.seek(m.to * sampleRate, m.fade);
         else if (m.t === 'speed') k.speed = Math.min(2, Math.max(0.5, m.v || 1));
         else if (m.t === 'jump') k.jumps.push({ at: m.at * sampleRate, to: m.to * sampleRate, id: m.id });
-        else if (m.t === 'click') k.setClick(m.on ? { on: true, off: m.off * sampleRate, spf: m.spb * sampleRate, beats: m.beats, grid: m.grid ? m.grid.map(x => x * sampleRate) : null } : null);
+        else if (m.t === 'click') k.setClick(m.on ? { on: true, off: m.off * sampleRate, spf: m.spb * sampleRate, beats: m.beats, grid: m.grid ? m.grid.map(x => x * sampleRate) : null, a: m.a, b: m.b } : null);
         else if (m.t === 'cancel') k.jumps = m.id == null ? [] : k.jumps.filter(x => x.id !== m.id);
         this.say();
       };
