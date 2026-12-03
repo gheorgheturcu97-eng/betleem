@@ -4401,7 +4401,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       + `<button class="sa" data-a="add" title="Adaugă o secțiune">＋</button><button class="sa" data-a="copy" title="Copiază structura">⧉</button>`
       + (structClip ? `<button class="sa" data-a="paste" title="Lipește structura copiată: ${esc(structClip.join(' → '))}">📋</button>` : '')
       + `<button class="sa" data-a="text" title="Scrie structura (ex. S1 R S2 R B R R)"><i data-ic="pencil"></i></button>`;
-    const set = t => send({ type: 'arrangement', item: j, value: t.map(x => parsed[+x.slice(1)]?.label || x) });
+    const set = t => send({ type: 'arrangement', item: j, value: t });   // by number: a name would bring all the blocks with that name
     let from = -1;
     el.querySelectorAll('.sc').forEach(ch => {
       const p = +ch.dataset.p;

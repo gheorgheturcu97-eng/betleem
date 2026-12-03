@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseSong, stripChords, transpose, transposeChord, keyDistance, toSlides, arrange,
   isChordLine, chordsOverToChordPro, normalizeImported, readMeta, standardizeLabels, standardLabel, spokenKey, spokenSongs, spokenStructure, listedSongs, capLines,
-  sectionSpans, joinSections, collapseArrangement, labelBlankSplits, isBandLine, hallLine, toggleBandLines, chordLineToHtml, similarSongs, alignEnglish } from '../src/song.ts';
+  sectionSpans, joinSections, collapseArrangement, labelBlankSplits, isBandLine, hallLine, toggleBandLines, chordLineToHtml, similarSongs, alignEnglish, arrangementIndexes, remapArrangement, healArrangement } from '../src/song.ts';
 
 const SONG = `{title: Mare e Domnul}
 {key: G}
@@ -408,4 +408,18 @@ test('🌐 English next to each block: by name, by turn when a name repeats, sha
   assert.deepEqual(alignEnglish(ro, 'Verse 1:\n[G]One\nTwo\n\nVerse 1:\nThree\nFour\n\nChorus:\nFive'), [['One', 'Two'], ['Three', 'Four'], ['Five'], []]);
   assert.deepEqual(alignEnglish(ro, 'Verse 1:\nOne\nTwo\nThree\nFour\n\nChorus:\nFive'), [['One', 'Two'], ['Three', 'Four'], ['Five'], []], 'written once: shared');
   assert.deepEqual(alignEnglish(ro, 'Verse 1:\n-\n\nVerse 1:\nThree'), [[], ['Three'], [], []], 'an empty place kept with "-"');
+});
+
+test('🧩 no slide gets lost: a name in the order means all its blocks; orders by number follow the edits', () => {
+  const v1 = 'Verse 1:\nUnu\nDoi\nTrei\nPatru\n\nChorus:\nCinci\nȘase\n\nVerse 2:\nȘapte\nOpt';
+  const v2 = 'Verse 1:\nUnu\nDoi\n\nVerse 1:\nTrei\nPatru\n\nChorus:\nCinci\nȘase\n\nVerse 2:\nȘapte\n\nVerse 2:\nOpt';
+  const a = parseSong(v1), b = parseSong(v2);
+  assert.deepEqual(arrangementIndexes(b, ['Verse 1', 'Chorus', 'Verse 2', 'Chorus']), ['#0', '#1', '#2', '#3', '#4', '#2'], 'as arrange plays it');
+  assert.deepEqual(arrange(b, arrangementIndexes(b, ['Verse 1', 'Chorus'])), arrange(b, ['Verse 1', 'Chorus']));
+  assert.deepEqual(remapArrangement(['#0', '#1', '#2', '#1'], a, b), ['#0', '#1', '#2', '#3', '#4', '#2'], 'blocks cut in two');
+  assert.deepEqual(remapArrangement(['#0', '#1', '#2', '#3', '#4', '#2'], b, a), ['#0', '#1', '#2', '#1'], 'and joined back');
+  assert.deepEqual(remapArrangement(['Verse 1', '#1'], a, b), ['Verse 1', '#2'], 'names stay names');
+  assert.deepEqual(remapArrangement(['#0', '#0'], a, a), ['#0', '#0'], 'a block sung twice stays twice');
+  assert.deepEqual(healArrangement(['#0', '#2', '#3', '#2'], b), ['#0', '#1', '#2', '#3', '#4', '#2'], 'the lost halves come back');
+  assert.deepEqual(healArrangement(['#0', '#1', '#2', '#3', '#4', '#2'], b), ['#0', '#1', '#2', '#3', '#4', '#2'], 'a whole order is left alone');
 });

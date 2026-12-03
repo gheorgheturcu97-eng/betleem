@@ -180,11 +180,16 @@ export function arrange(sections           , order           )            {
 /** An arrangement written with section numbers ("#0", "#2"…), so every chip points at exactly one section. */
 export function arrangementIndexes(sections           , order                  )           {
   if (!order || !order.length) return sections.map((_, i) => '#' + i);
-  return order.map(l => {
-    if (/^#\d+$/.test(l)) return +l.slice(1) < sections.length ? l : '';
+  // a name stands for that section AND the ones right after it with the same name (a verse cut in two slides by a blank
+  // line), exactly as `arrange` plays it; giving back only the first one made the rest vanish from the screen
+  return order.flatMap(l => {
+    if (/^#\d+$/.test(l)) return +l.slice(1) < sections.length ? [l] : [];
     const i = sections.findIndex(s => s.label && s.label.toLowerCase() === l.toLowerCase());
-    return i >= 0 ? '#' + i : '';
-  }).filter(Boolean);
+    if (i < 0) return [];
+    const out = ['#' + i];
+    for (let j = i + 1; j < sections.length && sections[j].label.toLowerCase() === l.toLowerCase(); j++) out.push('#' + j);
+    return out;
+  });
 }
 
 /** After section k was split into n parts, renumber an index arrangement (the split section plays all its parts). */
@@ -1119,4 +1124,43 @@ export function alignEnglish(sections           , enBody        )             {
     idx.forEach((i, o) => { done += sections[i].lines.length; const to = o === idx.length - 1 ? lines.length : Math.round(done / total * lines.length); out[i] = lines.slice(at, to); at = to; });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Orders written by number ("#3" = the 4th block) when the song is edited, so no slide gets lost.
+// ---------------------------------------------------------------------------
+/**
+ * The song was edited (blocks cut in two by a blank line, joined, added, removed): the same order, pointing at the new
+ * blocks. Each old block becomes the new blocks that hold its lines; names stay names.
+ */
+export function remapArrangement(order          , before           , after           )           {
+  const flat = (secs           ) => secs.flatMap((c, i) => c.lines.map(l => ({ i, t: stripChords(l).toLowerCase() })));
+  const a = flat(before), b = flat(after), to = before.map(() => []            );
+  for (const [x, y] of lcsPairs(a.map(v => v.t), b.map(v => v.t))) if (!to[a[x].i].includes(b[y].i)) to[a[x].i].push(b[y].i);
+  to.forEach((list, i) => {
+    if (!list.length) { if (before.length === after.length) list.push(i); return; }   // every line rewritten: the block in the same place
+    for (let j = list[0] + 1; j < list[list.length - 1]; j++) if (!list.includes(j)) list.push(j);   // a rewritten part in the middle
+    list.sort((p, q) => p - q);
+  });
+  const out           = []; let last = -1;
+  for (const t of order) {
+    if (!/^#\d+$/.test(t)) { out.push(t); last = -1; continue; }
+    const i = +t.slice(1);
+    for (const j of to[i] || []) { if (out[out.length - 1] === '#' + j && last !== i && last !== -1) continue; out.push('#' + j); }   // two blocks joined: once
+    last = i;
+  }
+  return out;
+}
+/**
+ * An order by number that lost the second half of a section (it was cut in two after the order was made): the blocks
+ * right after "#n" with the same name, that the order does not hold anywhere, come back after it.
+ */
+export function healArrangement(order          , sections           )           {
+  const have = new Set(order);
+  return order.flatMap(t => {
+    if (!/^#\d+$/.test(t)) return [t];
+    const i = +t.slice(1), out = [t], name = sections[i]?.label.toLowerCase();
+    if (name) for (let j = i + 1; j < sections.length && sections[j].label.toLowerCase() === name && !have.has('#' + j); j++) out.push('#' + j);
+    return out;
+  });
 }

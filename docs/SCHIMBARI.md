@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Reparat: slide-uri care dispăreau (a doua jumătate a unei strofe / a refrenului) · 2026.12.4.10
+- **Înainte:** dacă o strofă sau un refren era în mai multe blocuri cu același nume (tăiat cu o linie goală), la prima
+  atingere a ordinii cântării în program (mutat, scos, adăugat o secțiune) rămânea pe ecran doar primul bloc; restul
+  dispăreau, deși în Editor erau scrise. La fel, tăierea unui bloc în Editor nu ajungea în programele cu ordine proprie.
+  **Acum:** un nume din ordine înseamnă toate blocurile lui (`arrangementIndexes`); la Salvează în Editor, ordinile pe
+  numere din cântare și din toate programele urmează blocurile noi (`remapArrangement`). O singură dată, pe fiecare
+  calculator, ordinile deja stricate își primesc înapoi blocurile lipsă (`healArrangement`; nu atinge ce e pe ecran).
+
 ## 2026-12-04 · Engleza lângă română în Editor, butonul Bilingv mereu la vedere, două coduri QR · 2026.12.4.9
 - **Înainte:** engleza unei cântări se lipea într-o fereastră separată (globul din bibliotecă), fără să vezi româna lângă.
   **Acum:** Editor → fila „Engleză”: fiecare bloc al cântării (ce desparte un nume sau o linie goală) are româna în stânga

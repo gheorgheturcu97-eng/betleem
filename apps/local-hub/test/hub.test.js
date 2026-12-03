@@ -154,6 +154,23 @@ test('👯 the same song under two titles becomes one: the one in the program st
   a.ws.close();
 });
 
+test('🧩 a verse cut in two with a blank line in the Editor keeps both halves on screen, also in a program with its own order', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Jumatati test', body: 'Verse 1:\nUnu unu\nDoi doi\nTrei trei\nPatru patru\n\nChorus:\nCinci cinci' } }); await a.next(m => m.type === 'state');
+  const id = (await fetch('http://localhost:4599/api/songs?q=jumatati test').then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
+  const item = st.state.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'arrangement', item, value: ['#0', '#1', '#0'], maxLines: 4 }); await a.next(m => m.type === 'state');
+  const words = async () => (await fetch('http://localhost:4599/api/slides/' + item).then(r => r.json())).map(x => x.lines.join('/'));
+  assert.deepEqual(await words(), ['Unu unu/Doi doi/Trei trei/Patru patru', 'Cinci cinci', 'Unu unu/Doi doi/Trei trei/Patru patru']);
+  const song = await fetch('http://localhost:4599/api/songs/' + id).then(r => r.json());
+  a.send({ type: 'saveSong', song: { ...song, body: 'Verse 1:\nUnu unu\nDoi doi\n\nVerse 1:\nTrei trei\nPatru patru\n\nChorus:\nCinci cinci' } }); await a.next(m => m.type === 'state');
+  assert.deepEqual(await words(), ['Unu unu/Doi doi', 'Trei trei/Patru patru', 'Cinci cinci', 'Unu unu/Doi doi', 'Trei trei/Patru patru']);
+  a.ws.close();
+});
+
 test('breakSlide: only the chosen slide is cut in two; the slides around it stay as they were', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

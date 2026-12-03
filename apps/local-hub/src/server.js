@@ -525,10 +525,28 @@ function mergeDuplicates({ auto = false } = {}) {
   console.log(`👯 biblioteca: ${out.length} dubluri unite în ${n} cântări`);
   return { groups: n, removed: out.length };
 }
+// Every order of a song: its own, its named ones and the ones of the programs it is in (all churches). `fn` gives the new order.
+function eachOrder(song, fn, skip = null) {
+  const num = o => Array.isArray(o) && o.some(t => /^#\d+$/.test(t));
+  if (num(song.arrangement)) song.arrangement = fn(song.arrangement);
+  for (const k of Object.keys(song.arrangements || {})) if (num(song.arrangements[k])) song.arrangements[k] = fn(song.arrangements[k]);
+  const lists = [db.setlist, ...(db.plan?.services || []).map(v => v.items)];
+  for (const c of Object.values(db.churchData || {})) { lists.push(c.setlist); for (const v of c.plan?.services || []) lists.push(v.items); }
+  for (const l of lists) for (const it of l || []) if (it !== skip && it.songId === song.id && num(it.arrangement)) it.arrangement = fn(it.arrangement);
+}
+// 🧩 once: orders that lost the second half of a verse or chorus (cut in two by a blank line after the order was made)
+function healOrders() {
+  const onScreen = db.setlist?.[live.item]; let n = 0;
+  for (const song of db.songs || []) { let secs; try { secs = core.parseSong(song.body); } catch { continue; }
+    eachOrder(song, o => { const h = core.healArrangement(o, secs); if (h.length !== o.length) n++; return h; }, onScreen); }
+  if (n) console.log(`🧩 ${n} ordini de cântări și-au primit înapoi slide-urile lipsă`);
+  return n;
+}
 function prepLibrary() {
   if (!autoPrepOn()) return 0;
   const busy = new Set((db.setlist || []).filter(i => i.kind === 'song').map(i => i.songId));   // what is in today's program is never touched
   binNotSongs();
+  if (db.arrFixV !== 1) { try { healOrders(); db.arrFixV = 1; save(); broadcast(); } catch (e) { console.log('🧩 ordini: ' + (e.message || e)); } }
   if (db.dupMergeV !== 1) { try { mergeDuplicates({ auto: true }); db.dupMergeV = 1; save(); broadcast(); } catch (e) { console.log('👯 dubluri: ' + (e.message || e)); } }
   const todo = (db.songs || []).filter(x => x.prepV !== PREP_V && !busy.has(x.id));
   const names = x => x.map(c => c.label).join('\n'), sizes = x => x.map(c => c.lines.length).join(',');
@@ -1446,7 +1464,8 @@ function handleMessage(ws, m) {
         if (!list.length) break;
         let parsed = core.parseSong(song.body);
         const order = core.arrangementIndexes(parsed, it.arrangement || song.arrangement);
-        if (!song.arrangement?.length) song.arrangement = core.arrangementIndexes(parsed, null).map(t => parsed[+t.slice(1)]?.label || t);   // the library order stays as it was
+        if (!song.arrangement?.length) { const names = parsed.map(c => c.label.toLowerCase());   // the library order stays as it was (by number when a name comes twice or is missing: a name plays all its blocks)
+          song.arrangement = names.every((n, i) => n && names.indexOf(n) === i) ? parsed.map(c => c.label) : core.arrangementIndexes(parsed, null); }
         const tokens = [];
         for (const x of list) {
           const same = parsed.findIndex(sec => sec.lines.join('\n') === x.lines.join('\n'));                      // already in this song: play it again
@@ -1496,7 +1515,13 @@ function handleMessage(ws, m) {
         const data = { title: String(s.title).trim(), author: s.author || '', key: s.key || meta.key || '', body, source: s.source || '',
           ...(bpm >= 30 && bpm <= 300 ? { bpm } : 'bpm' in s ? { bpm: undefined } : {}),
           ...(tags ? { tags } : {}), prepV: PREP_V, updatedAt: new Date().toISOString() };
-        if (existing) Object.assign(existing, data);
+        if (existing) {
+          if (existing.body !== data.body) {         // blocks cut, joined or added in the Editor: the orders by number follow them, so no slide is lost
+            const a = core.parseSong(existing.body), b = core.parseSong(data.body);
+            eachOrder(existing, o => core.remapArrangement(o, a, b));
+          }
+          Object.assign(existing, data);
+        }
         else {
           const order = core.autoArrangement(data.body);                 // chorus written once: sing it after every verse
           const created = { id: crypto.randomUUID(), ...data, ...(order ? { arrangement: order } : {}), createdAt: new Date().toISOString() };
