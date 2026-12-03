@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · ⇪ Importul din ProPresenter nu mai face programe din folderele de fundaluri · 2026.12.3.4
+- **Înainte:** „⇪ Din ProPresenter” citea și fișierul Playlists/Media (CMG Backgrounds, Motion, Countdowns, Anunțuri…) și
+  făcea din fiecare listă de fundaluri un „program” cu dată de azi; chiar și programele adevărate apăreau azi, cu
+  „21 locuri libere”. **Acum:** se citește doar Playlists/Library; o listă fără nicio prezentare nu devine program;
+  programele vechi importate intră direct în **Arhivă** (nu în calendar, nu la „Locuri libere”).
+- La Betleem: cele 15 liste de fundaluri importate greșit au fost scoase (copie în `Documents/Betleem/cos/
+  programe-propresenter-scoase-2026-12-03.json`), cele 17 programe adevărate din ProPresenter sunt în Arhivă.
+- Reverb online, telefon: pagina nu se mai vede pe sub ceas, deasupra tab-urilor (fâșie plină până la mijlocul lor).
 ## 2026-12-03 · 🎤 Structura duminicii spusă și pe telefon (Reverb online → Planific) · 2026.12.3.3
 - **Înainte:** în Planific pe telefon, 🎤 înțelegea doar titluri de cântări („Mii de laude în G, apoi…”). O structură
   spusă („rugăciune, trei cântări de laudă, predica”) nu intra deloc. Pe iPhone, cu Reverb pus pe ecranul principal,

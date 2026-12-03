@@ -40,6 +40,10 @@ test('⇪ ProPresenter: the files are found in a copy of its folder, even in sub
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pp-')); fs.mkdirSync(path.join(d, 'Workspaces/ProPresenter-1'), { recursive: true });
   fs.writeFileSync(path.join(d, 'Workspaces/ProPresenter-1/Macros'), macros); fs.writeFileSync(path.join(d, 'Workspaces/ProPresenter-1/Messages'), messages);
   fs.writeFileSync(path.join(d, 'Workspaces/ProPresenter-1/Timers'), timers); fs.mkdirSync(path.join(d, 'Playlists')); fs.writeFileSync(path.join(d, 'Playlists/Library'), playlists);
+  // the bins of backgrounds and music next to it (CMG Backgrounds, Motion…) are not programs: never read
+  const bin = L(3, M(L(2, 'root'), L(12, L(1, M(L(2, 'CMG Backgrounds'), L(13, M(L(1, M(L(2, 'CMG - Remix 01'), L(5, Buffer.alloc(0)))))))))));
+  fs.writeFileSync(path.join(d, 'Playlists/Media'), bin); fs.writeFileSync(path.join(d, 'Playlists/Audio'), bin);
+  assert.deepEqual(readPlaylists(bin)[0].items.map(i => i.kind), ['other'], 'a background is not a presentation');
   const c = readConfig([d]);
   assert.deepEqual([c.macros.length, c.messages.length, c.timers.length, c.playlists.length, c.bad], [1, 1, 3, 1, 0]);
 });

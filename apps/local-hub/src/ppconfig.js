@@ -116,7 +116,9 @@ export function findConfig(dirs) {
       if (/^Macros/i.test(e.name)) found.macros.push(f);
       else if (/^Messages/i.test(e.name)) found.messages.push(f);
       else if (/^Timers/i.test(e.name)) found.timers.push(f);
-      else if (/Playlist|^Library$/i.test(e.name) || /Playlists$/i.test(d)) found.playlists.push(f);
+      // Playlists/Library = the programs. Playlists/Media and Playlists/Audio are the bins of backgrounds, videos and music
+      // (CMG Backgrounds, Motion, Countdowns…): never programs.
+      else if (/Playlists$/i.test(d) ? !/^(Media|Audio|PlaylistTemplates)$/i.test(e.name) : /Playlist|^Library$/i.test(e.name)) found.playlists.push(f);
     }
   };
   for (const d of dirs) look(d, 0);

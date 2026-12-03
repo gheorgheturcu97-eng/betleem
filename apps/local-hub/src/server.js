@@ -2245,11 +2245,12 @@ function importProConfig(c) {
     Object.assign(x, cleanMacro({ id: x.id, name: x.name, color: x.color, actions: acts })); delete x.src;
   }
   for (const pl of c.playlists.slice(0, 40)) {
-    if (!pl.items.length || db.plan.services.some(s => s.title === 'ProPresenter · ' + pl.name)) continue;
+    // a program has presentations (songs, sermons); a list of only media is a folder of backgrounds, not a program
+    if (!pl.items.some(it => it.kind === 'presentation') || db.plan.services.some(s => s.title === 'ProPresenter · ' + pl.name)) continue;
     const items = pl.items.slice(0, 80).map(it => { const song = it.kind === 'presentation' && db.songs.find(x => x.title.trim().toLowerCase() === it.name.trim().toLowerCase());
       return song ? { id: crypto.randomUUID(), kind: 'song', songId: song.id, title: song.title, key: song.key || '', minutes: 5, notes: [] }
         : { id: crypto.randomUUID(), kind: it.kind === 'header' ? 'other' : 'media', title: it.name.slice(0, 120), minutes: it.kind === 'header' ? 0 : 3, notes: [], slides: [] }; });
-    db.plan.services.push({ id: crypto.randomUUID(), date: new Date().toISOString(), title: 'ProPresenter · ' + pl.name.slice(0, 80), status: 'draft', items, assignments: {} });
+    db.plan.services.push({ id: crypto.randomUUID(), date: new Date().toISOString(), title: 'ProPresenter · ' + pl.name.slice(0, 80), status: 'draft', archived: true, items, assignments: {} });   // 🗄 old programs: kept in the archive, out of the schedule and of „locuri libere”
     rep.playlists++;
   }
   save(); broadcast();
