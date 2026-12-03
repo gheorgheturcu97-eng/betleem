@@ -1937,7 +1937,7 @@ export function planHub(serviceId) {
       const items = s.items.map(x => ({ ...x })), at = n => Number.isInteger(n) && items[n] ? items[n] : null;
       switch (m.type) {
         case 'addItem': {
-          const it = m.kind === 'song' ? { kind: 'song', songId: m.songId, key: m.key || '', minutes: m.minutes || 5 } : { kind: m.kind, title: m.title || '', minutes: m.minutes || 5 };
+          const it = m.kind === 'song' ? { kind: 'song', songId: m.songId, ...(m.songId ? {} : { title: m.title || '' }), key: m.key || '', minutes: m.minutes || 5 } : { kind: m.kind, title: m.title || '', minutes: m.minutes || 5 };   // a song only as a place („Cântare de laudă”) keeps its title
           items.splice(Number.isInteger(m.at) ? m.at : items.length, 0, it); break;
         }
         case 'removeItem': if (!at(m.item)) return 'Nu există poziția'; items.splice(m.item, 1); break;
@@ -2851,7 +2851,7 @@ async function handle(req, res) {
         if (q) {
           const actions = [], says = [];
           for (const c of q.calls) {
-            const where = ['clear_program', 'remove_from_program'].includes(c.tool) || (c.tool === 'show_bible' && c.args.add) ? hubFor : aiHub;
+            const where = ['clear_program', 'remove_from_program', 'set_outline'].includes(c.tool) || (c.tool === 'show_bible' && c.args.add) ? hubFor : aiHub;
             const out = runTool(where, c.tool, c.args);
             if (out.needs_confirm) return json(res, 200, { reply: out.needs_confirm + ' (da / nu)', say: out.needs_confirm, confirm: { tool: c.tool, args: c.args }, quick: true });
             if (out.error) return json(res, 200, { reply: out.error, say: out.error, quick: true });

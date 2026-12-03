@@ -58,3 +58,21 @@ test('👥 one person at one place: „pune-l pe Andrei la sunet”', async () =
   assert.match(runTool(aiHub, 'schedule_person', { person: 'Nimeni Altcineva', place: 'sunet' }).error, /Nu găsesc/);
   assert.ok(runTool(aiHub, 'schedule_person', { person: 'andrei', place: 'sunet', date: '2027-04-04', remove: true }).ok);
 });
+
+test('📝 Planificare: a Sunday said out loud goes into the open service, without AI (it froze waiting on Ollama)', async () => {
+  const L = (op) => fetch('http://localhost:4593/api/plan', { method: 'POST', headers: H, body: JSON.stringify(op) }).then(r => r.json());
+  let P = await L({ op: 'addService', title: 'Duminică vocea', date: '2027-05-02T07:00:00.000Z' });
+  const sid = P.services.find(x => x.title === 'Duminică vocea').id;
+  const said = 'Fă structura duminicii: întâi rugăciune, apoi două cântări de laudă, anunțuri, predica și o cântare la final';
+  let r = await chat(said, { serviceId: sid });
+  assert.equal(r.quick, true, r.error || r.reply); assert.deepEqual(r.actions, ['set_outline']);
+  P = await fetch('http://localhost:4593/api/plan', { headers: H }).then(x => x.json());
+  let s = P.services.find(x => x.id === sid);
+  assert.deepEqual(s.items.map(x => x.title), ['Rugăciune', 'Cântare de laudă', 'Cântare de laudă', 'Anunțuri', 'Predica', 'Cântare de încheiere']);
+  assert.equal(s.items[1].kind, 'song');
+  r = await chat('Fă structura duminicii: rugăciune, predica', { serviceId: sid });            // not empty now: it asks
+  assert.match(r.reply, /are deja 6 momente/); assert.equal(r.confirm.tool, 'set_outline');
+  r = await chat('da', { serviceId: sid, confirm: r.confirm });
+  P = await fetch('http://localhost:4593/api/plan', { headers: H }).then(x => x.json());
+  assert.deepEqual(P.services.find(x => x.id === sid).items.map(x => x.title), ['Rugăciune', 'Predica']);
+});

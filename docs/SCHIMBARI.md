@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🎙 Structura duminicii spusă cu vocea, în Planificare
+- **Înainte:** „Fă structura duminicii: rugăciune, trei cântări de laudă, anunțuri, predica…” mergea la AI-ul local, care
+  primea uneltele pentru structura unei *cântări* (strofe, refren) și pe cele de echipă, nu pe cele de program. Stătea
+  minute întregi la „…” și apoi nu făcea nimic. Iar ascultarea cu Whisper (aplicația de pe Mac) se oprea după 12 secunde
+  sau la o pauză de o secundă, deci o listă spusă cu voce era tăiată la jumătate.
+  **Acum:** Reverb înțelege singur, fără AI, o structură spusă într-o frază și o pune imediat în serviciul deschis, în
+  ordine. Cântările fără titlu intră ca loc („Cântare de laudă”, „Cântare de încheiere”), iar „predica de 40 de minute” își
+  ține minutele. Dacă serviciul are deja momente, Reverb întreabă întâi „Le înlocuiesc? (da / nu)”. Pentru cererile despre
+  structura serviciului, AI-ul primește întâi uneltele de program (unealta nouă `set_outline`). Ascultarea durează acum
+  până la 45 de secunde și se oprește la o pauză de 2 secunde. Ținut apăsat, ascultă până la 90 de secunde.
+
 ## 2026-12-03 · 🔑 O cheie de actualizări și pe Mac mini
 - **Înainte:** actualizările se puteau semna doar pe MacBook (cheia principală și cea de rezervă erau acolo).
   **Acum:** Mac mini are cheia lui (`cheie-mac-mini.pem`). Aplicațiile o acceptă după prima actualizare semnată de pe

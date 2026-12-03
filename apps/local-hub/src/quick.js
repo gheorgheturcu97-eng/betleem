@@ -48,7 +48,10 @@ export function bibleIn(text) {
  */
 export function quickRoute(text, ctx = {}) {
   const raw = String(text || '').trim();
-  if (!raw || raw.length > 90 || raw.includes('\n')) return null;
+  if (!raw || raw.includes('\n')) return null;
+  const outline = spokenOutline(raw);                 // 📝 a whole Sunday said in one breath (long, so before the length check)
+  if (outline) return { calls: [{ tool: 'set_outline', args: { items: outline } }], say: `Am pus ${outline.length} momente.` };
+  if (raw.length > 90) return null;
   const t = fold(raw), L = low(raw), names = ctx.names || {};
   const one = (tool, args, say) => ({ calls: [{ tool, args }], say });
   const rest = re => { const m = L.match(re); return m ? raw.slice(m.index + m[0].length).trim().replace(/^[:\-–„"]+|[”"]+$/g, '').trim() : ''; };
@@ -156,6 +159,44 @@ export function quickRoute(text, ctx = {}) {
 export const isYes = s => /^(?:da|sigur|confirm|confirma|ok|okay|bine|fa-?l|fa asta|da,? fa(?:-?o|-?l)?|da,? sigur|exact|corect)$/.test(fold(s));
 export const isNo = s => /^(?:nu|lasa|anuleaza|stai|nu,? lasa|renunta)$/.test(fold(s));
 
+// ------------------------------------------------------------------ 📝 the order of a service, said out loud
+// „Fă structura duminicii: întâi rugăciune, apoi trei cântări de laudă, anunțuri, predica și o cântare la final”
+// → the moments in that order (songs only as places, „Cântare de laudă”, until someone picks them). Without any AI:
+// a spoken list is one long line, which the small local model got lost in (2026-12-03).
+const OUTLINE_HEAD = /^(?:te rog\s+)?(?:(?:fa|faceti|pune|construieste|creeaza|scrie|vreau|da|pregateste)(?:-?mi|-?ne| mi| ne)?\s+)?(?:o |un )?(?:structura|programul|ordinea|schema|planul)(?: programului| serviciului| slujbei)?\s+(?:(?:pentru|unei|de|la|a|al|al unei|pe)\s+)*(?:duminic\w*|servici\w*|slujb\w*|program\w*|seara|dimineata)(?:\s+(?:viitoare|asta|aceasta|urmatoare|de dimineata|de seara|dimineata|seara))*\s*(?::|-|–|cu|asa|astfel|este|e|sa fie|sa aiba)?\s*/;
+const MOMENTS = [
+  [/predic|cuvant(?:ul)? (?:din|de)|mesajul/, 'sermon', 30, 'Predica'],
+  [/rugaciun/, 'prayer', 3, 'Rugăciune'],
+  [/anunt/, 'announcement', 5, 'Anunțuri'],
+  [/citir|biblie|textul|verset|lectur/, 'reading', 3, 'Citire din Biblie'],
+  [/cantar|cantec|cant(?:a|am)|lauda|laude|inchinar|imn|psalm|corul|grupul|solo|duet/, 'song', 5, null],
+  [/video|clip|film/, 'media', 3, null],
+];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+export function spokenOutline(text) {
+  const raw = String(text || '').trim(), L = low(raw), m = L.match(OUTLINE_HEAD);
+  if (!m || m[0].length >= raw.length) return null;
+  const pieces = raw.slice(m[0].length).split(/[,;.]|\s(?:și apoi|si apoi|apoi|după aceea|dupa aceea|după care|dupa care|iar|urmat de|urmată de|urmeaza|urmează|și|si)\s/i)
+    .map(x => x.trim()).filter(Boolean);
+  const out = [];
+  for (let p of pieces) {
+    p = p.replace(/^(?:(?:mai |la |în |in )?(?:întâi|intai|început|inceput|final|sfârșit|sfarsit|urmă|urma|încheiere|incheiere)|apoi|după|dupa|pe urmă|pe urma)\s+/i, '').trim();
+    const f = fold(p); if (!f) continue;
+    const c = f.match(new RegExp('^' + N + '\\b')), n = c ? Math.min(10, num(c[1]) || 1) : 1;
+    const body = c ? p.slice(c[0].length).trim() : p.replace(/^(?:o|un|una|niște|niste)\s+/i, '');
+    const fb = fold(body), mins = +(fb.match(/(\d+) (?:de )?min/)?.[1]) || 0;
+    const k = MOMENTS.find(([re]) => re.test(fb));
+    const kind = k ? k[1] : 'other';
+    let title = k?.[3] || '';
+    if (kind === 'song') title = /lauda|laude/.test(fb) ? 'Cântare de laudă' : /inchinar/.test(fb) ? 'Cântare de închinare' : /final|incheier|sfarsit/.test(fb) ? 'Cântare de încheiere'
+      : /corul/.test(fb) ? 'Corul' : /grupul/.test(fb) ? 'Grupul' : 'Cântare';
+    if (!title) title = cap(body.replace(/\s+(?:de )?\d+ (?:de )?min\w*.*$/i, '').trim()).slice(0, 80);
+    if (!title) continue;
+    for (let i = 0; i < n; i++) out.push({ kind, title, minutes: mins || (k ? k[2] : 5) });
+  }
+  return out.length >= 2 ? out.slice(0, 40) : null;
+}
+
 // ------------------------------------------------------------------ fewer tools for the small local model
 // qwen3:8b gets lost among 40 tools: it gets only the groups the request talks about.
 const GROUPS = {
@@ -165,13 +206,17 @@ const GROUPS = {
   live: { re: /ecran|negru|logo|slide|urmator|inapoi|biblia|verset|capitol|mesaj|numarat|countdown|muzic|melodi|video|timer|cronometr|lumin|comand|scena|arata|ascunde/, tools: ['screen', 'navigate', 'show_slide', 'show_bible', 'show_message', 'countdown', 'play_media', 'run_command', 'timer', 'toggle_prop'] },
   lights: { re: /lumin|dmx|reflector|moving|chase|strob|blackout/, tools: ['lights_list', 'lights_control', 'lights_save_scene', 'lights_link', 'run_command', 'lights_preview', 'lights_validate', 'lights_duplicate_scene', 'lights_delete_scene', 'lights_save_position'] },
   team: { re: /echip|volunt|programeaz|slujeasc|sunet|la lumini|video|sarcin|agenda|intalnir|lider|cine|duminic|planning center|pco/, tools: ['fill_team', 'schedule_person', 'leaders_tasks', 'add_task', 'add_agenda', 'pco_sync'] },
-  plan: { re: /concert|eveniment|serviciu|data|ora|titlu|act|indicat|desfasur/, tools: ['make_program', 'set_service', 'set_cues', 'set_item'] },
+  plan: { re: /concert|eveniment|serviciu|data|ora|titlu|act|indicat|desfasur|structur|slujb|schema/, tools: ['set_outline', 'make_program', 'set_service', 'set_cues', 'set_item'] },
 };
 /** The tool names worth sending for this request (always get_state; at most ~22). */
 export function toolsFor(text) {
   const t = fold(text), out = new Set(['get_state']);
   // „programează-l pe Andrei la lumini” is about the team, not the lights
-  const hit = Object.values(GROUPS).filter(g => g.re.test(t) && !(g === GROUPS.lights && /programeaz|slujeasc|volunt|echip|\bla lumini\b/.test(t)));
+  // „structura duminicii” is the order of the service, not the parts of a song: the program tools first, not the song's
+  const service = /duminic|serviciu|slujb|program|eveniment/.test(t) && /structur|ordine|schema|\bprogram(?:ul|ului)?\b|momente/.test(t);   // not „programează-l pe Andrei”
+  let hit = Object.values(GROUPS).filter(g => g.re.test(t) && !(g === GROUPS.lights && /programeaz|slujeasc|volunt|echip|\bla lumini\b/.test(t))
+    && !(g === GROUPS.structure && service && !/strof|refren|bridge|track|acord|sectiun/.test(t)));
+  if (service) hit = [GROUPS.plan, GROUPS.program, ...hit.filter(g => g !== GROUPS.plan && g !== GROUPS.program)];
   // 💡 about lights: their 6 main tools come first (a word like „albastră” also wakes other groups), the rest keep their order
   if (hit.includes(GROUPS.lights)) for (const n of GROUPS.lights.tools.slice(0, hit.length > 1 ? 6 : 99)) out.add(n);
   for (const g of hit.length ? hit : [GROUPS.program, GROUPS.live]) if (g !== GROUPS.lights) for (const n of g.tools) out.add(n);

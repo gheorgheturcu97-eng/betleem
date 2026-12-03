@@ -118,3 +118,29 @@ test('Ollama gets only the tools for the request; a big change from the AI stops
   assert.deepEqual(r.confirm, { tool: 'clear_program', args: {} });
   assert.equal(h.state().program.length, 3);
 });
+
+test('📝 a whole Sunday said in one breath becomes the program, without AI; „structura duminicii” is not a song\'s structure', () => {
+  const r = quickRoute('Fă structura unei duminici: întâi rugăciune, apoi trei cântări de laudă, anunțuri, predica și o cântare la final', {});
+  assert.equal(r.calls[0].tool, 'set_outline');
+  assert.deepEqual(r.calls[0].args.items.map(x => x.title), ['Rugăciune', 'Cântare de laudă', 'Cântare de laudă', 'Cântare de laudă', 'Anunțuri', 'Predica', 'Cântare de încheiere']);
+  assert.deepEqual(r.calls[0].args.items.map(x => x.kind), ['prayer', 'song', 'song', 'song', 'announcement', 'sermon', 'song']);
+  assert.equal(quickRoute('Structura duminicii: rugăciune, două cântări, predica de 40 de minute').calls[0].args.items.at(-1).minutes, 40);
+  assert.equal(quickRoute('fă-mi structura pentru duminică', {}), null, 'no moments said: the AI asks');
+  assert.equal(quickRoute('fă structura cântării 3', {}), null);
+  for (const t of ['fă-mi structura pentru duminică', 'fă structura duminicii viitoare']) {
+    const tools = toolsFor(t);
+    assert.ok(tools.indexOf('set_outline') > 0 && tools.indexOf('set_outline') < 4, t);
+    assert.ok(!tools.includes('set_arrangement') && !tools.includes('auto_sections'), 'not the song\'s structure: ' + t);
+  }
+  assert.ok(toolsFor('schimbă structura cântării 2: strofa, refren').includes('set_arrangement'));
+});
+
+test('set_outline replaces the program, after a yes when it is not empty', () => {
+  const h = liveHub(); h.run = m => { h.log.push(m); return null; };
+  const items = [{ kind: 'prayer', title: 'Rugăciune', minutes: 3 }, { kind: 'song', title: 'Cântare de laudă', minutes: 5 }];
+  assert.match(runTool(h, 'set_outline', { items }).needs_confirm, /are deja 3 momente/);
+  assert.equal(h.log.length, 0);
+  assert.ok(runTool(h, 'set_outline', { items }, { confirmed: true }).ok);
+  assert.deepEqual(h.log, [{ type: 'removeItem', item: 2 }, { type: 'removeItem', item: 1 }, { type: 'removeItem', item: 0 },
+    { type: 'addItem', kind: 'prayer', title: 'Rugăciune', minutes: 3 }, { type: 'addItem', kind: 'song', title: 'Cântare de laudă', minutes: 5 }]);
+});

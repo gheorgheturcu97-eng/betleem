@@ -20,6 +20,7 @@ Reguli:
 - Pentru „cântări necântate de mult”, „ceva din categoria X” sau „să nu repetăm” folosește song_usage.
 - Dacă get_state spune că ești în Planificare, lucrezi pe serviciul ales acolo (programul planificat), nu pe ecrane: fundalul, slide-urile și aspectul nu se schimbă de aici.
 - Un concert sau un eveniment scris ca notițe (acte, cântări cu bpm, monologuri) → make_program, o singură dată, cu tot textul.
+- Structura unei duminici / a unui serviciu (o listă de momente: rugăciune, cântări de laudă, anunțuri, predica…) → set_outline, o singură dată, cu toate momentele în ordine. O cântare fără titlu spus = „Cântare de laudă” (kind song).
 - Ecranele în timpul serviciului: screen (negru, logo, fără text, curăță), navigate (următorul slide / cântare, refrenul), show_bible (un pasaj, ex. „Ioan 3:16-18”), show_message, countdown, play_media (muzica din sală, video), run_command (⚡ comenzi și scene de lumini, numele din get_state), timer, toggle_prop.
 - „Pune-l pe Andrei la sunet duminică” → schedule_person.
 - Dacă cererea e neclară sau ar șterge mult, întreabă înainte. clear_program și remove_from_program cer singure confirmarea omului.
@@ -78,6 +79,8 @@ export const TOOLS = [
     params: { position: { type: 'number' }, act: { type: 'string' }, cues: { type: 'array', items: { type: 'object', properties: { team: { type: 'string' }, text: { type: 'string' }, before: { type: 'number' } } } } }, required: ['position'] },
   { name: 'set_item', description: 'Schimbă un element din program: titlu (nu la cântări), minute, cine îl conduce.',
     params: { position: { type: 'number' }, title: { type: 'string' }, minutes: { type: 'number' }, leader: { type: 'string' } }, required: ['position'] },
+  { name: 'set_outline', description: 'Pune structura serviciului în program, momentele în ordine (rugăciune, cântări, anunțuri, citire, predica…). Programul de până acum e înlocuit (Reverb întreabă întâi dacă nu e gol). O cântare fără titlu e doar un loc: title „Cântare de laudă”.',
+    params: { items: { type: 'array', items: { type: 'object', properties: { kind: { type: 'string', enum: ['song', 'prayer', 'announcement', 'reading', 'sermon', 'media', 'other'] }, title: { type: 'string' }, minutes: { type: 'number' } }, required: ['kind', 'title'] } } }, required: ['items'] },
   { name: 'make_program', description: 'Face un program NOU în Planificare dintr-un text scris (concert, eveniment, seară specială): actele, cântările cu bpm / tonuri / cine cântă, monologurile, predica, indicațiile pentru echipe. Trimite textul întreg, așa cum l-a scris omul, plus data și ora. Reverb citește singur textul.',
     params: { text: { type: 'string', description: 'programul, cuvânt cu cuvânt' }, starts_at: { type: 'string', description: 'data și ora, ex. 2026-12-20T18:00' }, title: { type: 'string' } }, required: ['text', 'starts_at'] },
   { name: 'set_service', description: 'Schimbă titlul serviciului și/sau data și ora (ISO, ex. 2026-11-22T10:00).', params: { title: { type: 'string' }, starts_at: { type: 'string' } } },
@@ -109,6 +112,7 @@ export const TOOLS = [
 export const DANGER = {
   clear_program: (hub) => `Sigur golesc tot programul (${(hub.state().program || []).length} momente)?`,
   ...Object.fromEntries(Object.entries(LIGHT_DANGER).map(([k, f]) => [k, (hub, a) => hub.lights ? f(hub.lights, a) : null])),
+  set_outline: (hub) => { const n = (hub.state().program || []).length; return n ? `Programul are deja ${n} ${n === 1 ? 'moment' : 'momente'}. Le înlocuiesc cu structura nouă?` : null; },
   remove_from_program: (hub, a) => { const it = (hub.state().program || [])[Math.round(+a.position) - 1]; return it ? `Sigur scot din program „${it.title || it.kind}” (poziția ${a.position})?` : null; },
 };
 const READ_ONLY = ['get_state', 'search_songs', 'list_backgrounds', 'song_usage', 'get_song_structure', 'leaders_tasks', 'lights_list', 'lights_preview', 'lights_validate'];
@@ -270,6 +274,20 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
       return done(hub.run({ type: 'background', value: f }), f ? 'fundal: ' + f : 'fără fundal');
     }
     case 'show_slide': return done(hub.run({ type: 'go', item: pos(a.position), slide: Math.max(0, Math.round(Number(a.slide || 1)) - 1) }));
+    case 'set_outline': {                               // 📝 the order of the service: the program is replaced (DANGER asks first when it is not empty)
+      const KINDS = ['song', 'prayer', 'announcement', 'reading', 'sermon', 'media', 'other'];
+      const list = (Array.isArray(a.items) ? a.items : []).filter(x => x && String(x.title || '').trim()).slice(0, 40);
+      if (!list.length) return { error: 'Spune momentele, de exemplu: „rugăciune, trei cântări de laudă, anunțuri, predica”.' };
+      for (let i = (hub.state().program || []).length - 1; i >= 0; i--) { const e = hub.run({ type: 'removeItem', item: i }); if (e) return { error: e }; }
+      for (const x of list) {
+        const kind = KINDS.includes(x.kind) ? x.kind : 'other', title = String(x.title).trim().slice(0, 80);
+        const song = kind === 'song' ? hub.findSong?.(title, true) : null;           // a real title said → the song from the library
+        const e = song ? hub.run({ type: 'addItem', kind: 'song', songId: song.id, key: song.key, minutes: 5 })
+          : hub.run({ type: 'addItem', kind, title, minutes: Math.min(240, Math.max(1, Math.round(+x.minutes) || 5)) });
+        if (e) return { error: e };
+      }
+      return { ok: `${list.length} momente: ${list.map(x => x.title).join(', ')}` };
+    }
     case 'make_program': {
       if (!hub.makeProgram) return { error: 'Nu e disponibil aici' };
       const r = hub.makeProgram(String(a.text || ''), a.starts_at, a.title);

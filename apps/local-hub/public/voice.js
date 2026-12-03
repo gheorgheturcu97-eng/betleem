@@ -122,11 +122,13 @@ async function whisperListen(onState, hold = false) {
   const stopped = new Promise(r => { rec.onstop = r; });
   let spoke = false, quietSince = 0;
   const buf = new Float32Array(an.fftSize), started = Date.now();
-  const timer = setInterval(() => {                    // stop by itself after ~1.2 s of quiet, or after 12 s
+  // stop by itself after ~2 s of quiet, or after 45 s. A whole Sunday said out loud („rugăciune, … apoi predica…”) takes
+  // longer than the 12 s of before, with short pauses to think: it was cut in the middle (2026-12-03).
+  const timer = setInterval(() => {
     an.getFloatTimeDomainData(buf); let e = 0; for (const v of buf) e += v * v; const loud = Math.sqrt(e / buf.length) > 0.02;
     if (loud) { spoke = true; quietSince = 0; } else if (spoke && !quietSince) quietSince = Date.now();
-    if (hold) { if (Date.now() - started > 30000) end(); return; }          // held: only letting go (or 30 s) stops it
-    if ((spoke && quietSince && Date.now() - quietSince > 1200) || Date.now() - started > 12000 || (!spoke && Date.now() - started > 6000)) end();
+    if (hold) { if (Date.now() - started > 90000) end(); return; }          // held: only letting go (or 90 s) stops it
+    if ((spoke && quietSince && Date.now() - quietSince > 2000) || Date.now() - started > 45000 || (!spoke && Date.now() - started > 6000)) end();
   }, 100);
   const end = () => { if (rec.state !== 'inactive') rec.stop(); };
   current = { stop: end };
@@ -138,7 +140,7 @@ async function whisperListen(onState, hold = false) {
     if (!spoke) return '';
     const audio = await new Blob(parts).arrayBuffer();
     const pcm = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(audio)).getChannelData(0);
-    const out = await (await model)(pcm, { language: 'romanian', task: 'transcribe', chunk_length_s: 30 });
+    const out = await (await model)(pcm, { language: 'romanian', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
     return String(out?.text || '').trim();
   } finally { ctx.close(); onState({ working: false }); }
 }
