@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Redesign, etapa 1 încheiată · 2026.12.4.1 (calculator) + Reverb online (telefon)
+- **Iconițe.** **Înainte:** emoji în etichete, meniuri, indicații și mesaje. **Acum:** un singur set (Lucide, `icons.css`,
+  și în `apps/web`); unde nu încape o iconiță (mesaje, meniuri, indicații) emoji-ul a fost scos. Rămân intenționat: ⚠ la
+  avertismente, iconițele anunțurilor (vin din textul scris), cele din PDF.
+- **Culori.** **Înainte:** zeci de nuanțe pentru aceeași stare. **Acum:** verde = activ / confirmat (#32d074), portocaliu
+  = avertizare (#ffb340; galbenul a devenit portocaliu), roșu = eroare / ștergere (#ff453a), albastru = acțiunea principală.
+- **Colțuri** pe o singură scară (6 / 8 / 12 / 16 / 20). Marginile și padding-ul NU au fost atinse (urmează pe module).
+- **Modul zi.** **Înainte:** alb / gri simplu. **Acum:** fundal cu lumină colorată slabă (albastru, roz, mentă, violet),
+  panouri albe translucide cu margine de lumină; ferestrele plutitoare mai pline. Butonul activ (Acorduri) se citește ziua.
+- **MD & Track.** **Înainte:** track-urile și mixerul pe negru mat. **Acum:** sticlă neagră (luciu, margine de lumină,
+  blur), zi și noapte; faderele ca plăcuțe de sticlă.
+- **„REVERB” imprimat** în colțul fiecărui meniu, popover și ferestre (`::after` în ds.css).
+- Telefon: bara de taburi opacă; „Oameni” ca titlu scurt.
+- Nicio comandă nu și-a schimbat locul; date și API neschimbate.
+
 ## 2026-12-04 · Telefonul reorganizat (Reverb online), publicat
 - **Înainte:** taburile sus: Planific / Proiectez / MD & Track / Oameni; fiecare tab o pagină lungă.
   **Acum:** taburile jos: Planificare / Proiecție / Muzică / Oameni (Oameni doar la lideri).

@@ -76,7 +76,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
 - **🧩 Aranjarea scenei** (2026-11-30): `public/stagelayout.js` (TYPES, templates, renderStage, StageEditor), db.stageLayouts /
   db.stageLayoutOn, editorul #slModal din Ecrane → Scenă. Verificat cu Playwright (editor, tragere, scena).
-- **Redesign etapa 1 (2026-12-04, în lucru; verificat cu Playwright, nepublicat):** `icons.css` = singurul set (Lucide, 143);
+- **Redesign etapa 1, încheiată (2026-12-04, 2026.12.4.1 + web; verificat cu Playwright zi / noapte și telefon ca membru /
+  coordonator, NU pe aparate reale):** paleta de stări și scara de colțuri în toate `<style>`; ziua ca sticlă
+  (`html.ui2.light` în ds.css); sticla neagră a MD & Track la sfârșitul live2.css; „REVERB” gravat pe ce plutește (ds.css).
+  Urmează: spațierea pe module, bara de navigare din stânga (macheta aprobată ca direcție), apoi Pasul 3 securitate.
+- (istoric) Redesign etapa 1, prima parte: `icons.css` = singurul set (Lucide, 143);
   etichetele statice din control.html / planning.html trecute pe `<i data-ic>`; Setări pe grupe (`.set-groups`, 5 secțiuni);
   Propuneri în meniul Ajutor. Planul și deciziile: sidebar cu 4 module + Asistent + Setări (macheta aprobată ca direcție),
   apoi telefonul (ramura `telefon-nou`). Pasul 3 securitate: decis = nume `<biserica>.reverbw.com` (DNS la Hostinger,
