@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · ♩ Tempo în BPM pe telefon + tonul corect în listă
+- **Înainte:** „Viteză 0,5× … 1,25×” într-o listă. **Acum:** **Tempo − 166 BPM +** (BPM-ul cântării sau cel din numele
+  track-ului; fără BPM, în %), un pas la fiecare atingere, ținut apăsat merge singur, **↺** înapoi la tempo-ul piesei.
+  Tonul rămâne același. La alt tempo decât cel original se aude mixul întreg (faderele revin la tempo-ul piesei).
+- **Înainte:** la tonuri ca G#, D#, A# lista de tonuri arăta „C”. **Acum:** arată tonul cântării.
+
 ## 2026-12-03 · 🎧 Pagina cântării pe telefon (Reverb online), refăcută pentru repetiții
 - **Înainte:** pe telefon cântarea apărea pe 2 coloane înghesuite (versuri rupte, acorduri pe rânduri separate), titlul,
   PDF și „Trimite echipei” ocupau o coloană, iar player-ul + mixerul jumătate din ecran, sus.
