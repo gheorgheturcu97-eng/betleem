@@ -339,3 +339,16 @@ html.ui2 .msgbox #bMsgs{width:28px;height:28px;margin-left:2px}
 .chk-it:hover{background:rgba(255,255,255,.06)!important} .chk-it i{flex:none;margin-top:1px}
 .chk-it.n i{color:#ff9f0a} .chk-it.i i{color:var(--mute)} .chk-it.y{color:var(--mute)} .chk-it.y i{color:#32d074}
 .chk-ok{margin:2px 0 6px;color:#32d074;font-weight:600}
+
+/* ---------- MD & Track: track-urile și faderele pe sticlă neagră (fumurie), nu negru mat. Ziua lasă să se vadă puțin
+   culoarea fundalului prin ea; noaptea e aceeași sticlă peste grafit. Blur doar pe cele două panouri mari ale ei. */
+html.ui2 .mixer, html.ui2 .arrange{
+  background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,0) 34%),linear-gradient(180deg,rgba(34,37,48,.90),rgba(14,15,20,.94))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(170%)!important;backdrop-filter:blur(22px) saturate(170%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 0 0 0 .5px rgba(255,255,255,.09),0 0 0 .5px rgba(0,0,0,.5),0 18px 44px -14px rgba(10,16,40,.55)!important;color:#ececf0}
+html.ui2.light .mixer, html.ui2.light .arrange{
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0) 36%),linear-gradient(180deg,rgba(36,40,56,.80),rgba(16,18,26,.86))!important}
+html.ui2 .mixer .strip{background:linear-gradient(180deg,rgba(255,255,255,.105),rgba(255,255,255,.035))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.35)!important}
+html.ui2 .mixer .strip.master{background:linear-gradient(180deg,rgba(120,150,255,.20),rgba(255,255,255,.04))!important}
+html.ui2 .mixer .strip .bt button, html.ui2 .mixer .strip .bigplay{background:rgba(255,255,255,.09)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}

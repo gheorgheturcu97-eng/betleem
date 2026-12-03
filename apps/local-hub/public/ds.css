@@ -57,13 +57,14 @@ html.ui2.light .modal{background:rgba(30,35,50,.18)!important}
    alb translucid cu margine de lumină și umbră moale. Panourile mari NU au blur (în spatele lor e doar fundalul neted,
    deci arată la fel și nu costă placa video); blur au doar bara de sus și ce plutește, ca noaptea. */
 html.ui2.light body{background:
-  radial-gradient(1000px 640px at 6% -10%,rgba(112,160,255,.62),transparent 62%),
-  radial-gradient(900px 660px at 104% 0%,rgba(232,150,214,.46),transparent 58%),
-  radial-gradient(1100px 760px at 58% 116%,rgba(120,214,190,.50),transparent 60%),
-  radial-gradient(700px 500px at 40% 45%,rgba(255,255,255,.55),transparent 70%),
-  #dde3ee!important;background-attachment:fixed!important}
+  radial-gradient(1000px 660px at 4% -8%,rgba(96,148,255,.78),transparent 62%),
+  radial-gradient(880px 660px at 104% -2%,rgba(226,132,214,.58),transparent 58%),
+  radial-gradient(1100px 780px at 62% 118%,rgba(96,208,186,.60),transparent 60%),
+  radial-gradient(760px 620px at -6% 104%,rgba(150,126,244,.42),transparent 60%),
+  radial-gradient(700px 480px at 46% 42%,rgba(255,255,255,.50),transparent 70%),
+  #d5ddee!important;background-attachment:fixed!important}
 html.ui2.light body::before{display:none}
-html.ui2.light .glass{background:linear-gradient(180deg,rgba(255,255,255,.56),rgba(255,255,255,.36))!important;
+html.ui2.light .glass{background:linear-gradient(180deg,rgba(255,255,255,.52),rgba(255,255,255,.32))!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(255,255,255,.7),0 0 0 .5px rgba(40,55,90,.12),0 16px 40px -10px rgba(40,60,120,.22),0 2px 6px rgba(40,60,120,.07)!important}
 html.ui2.light{--mat:rgba(255,255,255,.5); --mat-blur:blur(26px) saturate(180%);
   --mat-edge:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(40,55,90,.12);
@@ -143,3 +144,13 @@ html.ui2 ::-webkit-scrollbar-track{background:transparent}
 /* ziua: ferestrele și meniurile care plutesc peste conținut sunt mai pline, ca textul lor să se citească peste orice */
 html.ui2.light .modal>.glass{background:rgba(248,250,254,.9)!important}
 html.ui2.light .pop.glass,html.ui2.light .pop,html.ui2.light .ctx,html.ui2.light #ctxMenu{background:rgba(250,251,255,.86)!important}
+/* ---------- „REVERB” imprimat în sticlă: pe fiecare meniu, popover și fereastră care se deschide (în colțul de jos,
+   în spatele conținutului, foarte slab: se vede ca o gravură, nu ca un text) */
+html.ui2 .pop, html.ui2 .ctx, html.ui2 #ctxMenu, html.ui2 .menu-drop, html.ui2 .modal>.glass{isolation:isolate}
+html.ui2 .pop::after, html.ui2 .ctx::after, html.ui2 #ctxMenu::after, html.ui2 .menu-drop::after, html.ui2 .modal>.glass::after{
+  content:"";position:absolute;z-index:-1;right:16px;bottom:11px;width:min(40%,168px);aspect-ratio:1683/325;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05));
+  -webkit-mask:url(/wordmark.svg) center/contain no-repeat;mask:url(/wordmark.svg) center/contain no-repeat;
+  filter:drop-shadow(0 -1px 0 rgba(0,0,0,.35))}
+html.ui2.light .pop::after, html.ui2.light .ctx::after, html.ui2.light #ctxMenu::after, html.ui2.light .menu-drop::after, html.ui2.light .modal>.glass::after{
+  background:linear-gradient(180deg,rgba(40,56,104,.16),rgba(40,56,104,.06));filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
