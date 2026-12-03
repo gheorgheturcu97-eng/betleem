@@ -154,3 +154,18 @@ html.ui2 .pop::after, html.ui2 .ctx::after, html.ui2 #ctxMenu::after, html.ui2 .
   filter:drop-shadow(0 -1px 0 rgba(0,0,0,.35))}
 html.ui2.light .pop::after, html.ui2.light .ctx::after, html.ui2.light #ctxMenu::after, html.ui2.light .menu-drop::after, html.ui2.light .modal>.glass::after{
   background:linear-gradient(180deg,rgba(40,56,104,.16),rgba(40,56,104,.06));filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
+/* ---------- bara de navigare din stânga (html.rail; oprită la început). Sticlă, ca bara de sus; taburile de module
+   din bara de sus se ascund cât e pornită, ca să nu fie două navigații. */
+#rail{position:fixed;z-index:40;left:10px;top:10px;bottom:10px;width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0 10px;border-radius:var(--r5,20px);
+  background:var(--mat,rgba(29,30,35,.74));-webkit-backdrop-filter:var(--mat-blur,blur(22px));backdrop-filter:var(--mat-blur,blur(22px));box-shadow:var(--mat-edge,none),0 0 0 .5px var(--sep,rgba(255,255,255,.07)),var(--sh-2,0 6px 18px rgba(0,0,0,.26))}
+#rail .rail-logo{width:34px;height:34px;border-radius:10px;margin-bottom:10px;background:linear-gradient(135deg,#6f97ff,#3d5bff);position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+#rail .rail-logo::after{content:"";position:absolute;inset:9px 5px;background:#fff;-webkit-mask:url(/wordmark.svg) center/contain no-repeat;mask:url(/wordmark.svg) center/contain no-repeat}
+#rail button{all:unset;box-sizing:border-box;cursor:pointer;width:58px;padding:9px 0 7px;border-radius:var(--r3,12px);display:flex;flex-direction:column;align-items:center;gap:5px;font:600 10px/1.1 var(--font,system-ui);color:var(--faint,rgba(235,235,245,.4));text-align:center;transition:background .15s,color .15s}
+#rail button i[data-ic]{width:20px;height:20px}
+#rail button:hover{background:var(--fill,rgba(255,255,255,.055));color:var(--fg,#ececf0)}
+#rail button.on{background:var(--fill-2,rgba(255,255,255,.085));color:var(--fg,#ececf0);box-shadow:inset 0 0 0 .5px var(--sep-2,rgba(255,255,255,.12))}
+#rail button.on i[data-ic]{background:var(--acc,#4d7cff)}
+#rail button[hidden]{display:none} #rail .rail-sp{flex:1}
+html.rail .app, html.rail body>.wrap, html.rail body>main{margin-left:78px}
+html.rail .navtabs, html.rail header.top .seg.nav{display:none!important}
+@media (max-width:900px){#rail{display:none} html.rail .app, html.rail body>.wrap, html.rail body>main{margin-left:0} html.rail .navtabs, html.rail header.top .seg.nav{display:flex!important}}

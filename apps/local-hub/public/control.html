@@ -1009,6 +1009,7 @@
 <link rel="stylesheet" href="/icons.css">
 <link rel="stylesheet" href="/ds.css">
 <link rel="stylesheet" href="/live2.css">
+<script type="module" src="/rail.js"></script>
 
 <style id="pp-slides">
   /* 🖼 Slide-urile ca în ProPresenter: fiecare slide e un ecran mic 16:9 cu textul centrat (cum iese pe proiector),
@@ -2092,6 +2093,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { l: 'Previzualizare: doar scena', chk: () => $('screens').dataset.vis === 'stage', run: () => setVis('stage') },
     ]],
     ['Vizualizare', [
+      { l: 'Bara de navigare în stânga (aspect nou)', run: async () => { const R = await import('/rail.js'); R.setRail(!R.railOn()); toast(R.railOn() ? 'Modulele sunt acum în stânga. Din același meniu revii la cum era.' : 'Navigarea e din nou sus, ca înainte.'); } },
+      '-',
       { l: 'Interfața nouă (dublu-clic = toate detaliile)', chk: () => document.documentElement.classList.contains('ui2'), run: () => setUi(!document.documentElement.classList.contains('ui2')) },
       '-',
       { l: 'Live', chk: () => !$('toLive').classList.contains('x') && $('toLive').classList.contains('sel'), run: () => $('toLive').click() },
