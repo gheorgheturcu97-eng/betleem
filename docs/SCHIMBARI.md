@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Telefonul reorganizat (Reverb online), publicat
+- **Înainte:** taburile sus: Planific / Proiectez / MD & Track / Oameni; fiecare tab o pagină lungă.
+  **Acum:** taburile jos: Planificare / Proiecție / Muzică / Oameni (Oameni doar la lideri).
+- **Muzică** = Repetiții | Bibliotecă | Studio (un spațiu pe ecran, ținut minte). „Repetă acasă” = Bibliotecă.
+  Studio = „Deschide MD & Track” + „Pregătește trupa” (tonul și ordinea strofelor rămân aici).
+- **Proiecție** = doar „Mută slide-urile”. **Înainte** „Pregătește de acasă” era aici; **acum** orice moment se
+  pregătește din Planificare (atingi momentul în program). Alegerea fundalului nu mai e pe telefon (o face omul de
+  la proiecție; fundalul pus la biserică rămâne).
+- Salutul și rândul „Locuri libere / Când pot sluji / Propune” apar doar în Planificare.
+
 ## 2026-12-04 · Redesign, etapa 1 (început): un singur set de iconițe pe calculator, Setările pe 5 grupe · nepublicat încă
 - **Înainte:** butoanele aveau emoji amestecate cu iconițe (💝 Colectă, 🎸 Acorduri, 🔢 1·4·5, ⚙, 📥, 🎛…).
   **Acum:** în Live și Planificare, etichetele fixe folosesc doar setul Lucide din `icons.css` (34 de iconițe adăugate).
