@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Redesign, etapa 1 (început): un singur set de iconițe pe calculator, Setările pe 5 grupe · nepublicat încă
+- **Înainte:** butoanele aveau emoji amestecate cu iconițe (💝 Colectă, 🎸 Acorduri, 🔢 1·4·5, ⚙, 📥, 🎛…).
+  **Acum:** în Live și Planificare, etichetele fixe folosesc doar setul Lucide din `icons.css` (34 de iconițe adăugate).
+  Rămân de trecut: etichetele scrise din cod (liste, meniuri, mesaje) și aplicația de pe telefon.
+- **Înainte:** ⚙ Setări avea 18 căsuțe la rând. **Acum:** 5 grupe: Biserica și aspectul · Ecrane · Sunet · Conectări ·
+  Calculatoare și acces. Aceleași căsuțe, aceleași ferestre în spate.
+- **Înainte:** „Propuneri” era o căsuță în Setări. **Acum:** Ajutor → „Propuneri și păreri pentru aplicație”.
+- Pe telefon (ramura `telefon-nou`, nepublicată): bara de taburi jos, Planificare / Proiecție / Muzică / Oameni; Muzică =
+  Repetiții | Bibliotecă | Studio; Proiecția doar mută slide-urile; orice moment se pregătește din Planificare.
+
 ## 2026-12-03 · 🖼 Fundalurile din ProPresenter, pe foldere · 💝 Colectă la îndemână · 2026.12.3.5
 - **Înainte:** Fundaluri era o singură listă; listele de media din ProPresenter (Motion, Anunțuri, Countdowns…) nu se
   puteau aduce. **Acum:** ⇪ Din ProPresenter are a treia bifă, „Fundalurile și fișierele media”: fiecare listă din

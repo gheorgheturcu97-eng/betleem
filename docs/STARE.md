@@ -76,6 +76,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
 - **🧩 Aranjarea scenei** (2026-11-30): `public/stagelayout.js` (TYPES, templates, renderStage, StageEditor), db.stageLayouts /
   db.stageLayoutOn, editorul #slModal din Ecrane → Scenă. Verificat cu Playwright (editor, tragere, scena).
+- **Redesign etapa 1 (2026-12-04, în lucru; verificat cu Playwright, nepublicat):** `icons.css` = singurul set (Lucide, 143);
+  etichetele statice din control.html / planning.html trecute pe `<i data-ic>`; Setări pe grupe (`.set-groups`, 5 secțiuni);
+  Propuneri în meniul Ajutor. Planul și deciziile: sidebar cu 4 module + Asistent + Setări (macheta aprobată ca direcție),
+  apoi telefonul (ramura `telefon-nou`). Pasul 3 securitate: decis = nume `<biserica>.reverbw.com` (DNS la Hostinger,
+  API `PUT/DELETE /api/dns/v1/zones/{domain}`) + certificat propriu pe hub, telefonul vorbește direct pe Wi-Fi; încă nescris.
 - **📁 Foldere la Fundaluri + ⇪ media din ProPresenter (2026-12-03, 2026.12.3.5; verificat cu Playwright pe un ProPresenter
   de probă, nu încă pe cel real de 27 GB):** `db.mediaFolders` (fișier → folder, foldere virtuale: fișierele rămân în
   media/), `/api/media/folders`, `/api/media/folder`, `/api/import/propresenter-media` + `importProMedia` (server.js),

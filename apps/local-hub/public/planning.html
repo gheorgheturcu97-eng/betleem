@@ -282,7 +282,7 @@
 <div class="aurora"><i></i><i></i><i></i></div>
 <div class="app">
   <header class="top glass">
-    <div class="brand"><span class="star">✦</span><span id="church">Reverb<small></small></span></div>
+    <div class="brand"><span class="star"><i data-ic="sparkles"></i></span><span id="church">Reverb<small></small></span></div>
  <button class="ai-open" id="aiOpen" data-mod="asistent" title="Asistentul: spune-i sau scrie-i ce program vrei"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>Asistent</button>
     <button class="mode-chip" id="modeChip" title="Schimbă ce faci: Planificare / Proiectez / MD&amp;TRACK">Planificare</button>
     <div class="seg nav"><button id="toLive">Live</button><button id="toMusicP" data-mod="md">MD&amp;TRACK</button><button class="sel">Planificare</button></div>
@@ -295,7 +295,7 @@
 
   <!-- the team: logo and vision -->
   <section class="teambar glass" id="teamBar">
-    <button class="tlogo" id="tLogo" title="Logo-ul echipei (apasă ca să-l schimbi)"><span>✦</span></button>
+    <button class="tlogo" id="tLogo" title="Logo-ul echipei (apasă ca să-l schimbi)"><span><i data-ic="sparkles"></i></span></button>
     <div class="tinfo">
       <small><b id="tChurch"></b> · powered by <i class="rv" aria-label="Reverb"></i></small>
       <p id="tVision" class="tvision"></p>
@@ -375,12 +375,12 @@
   <section class="view" id="v-leaders">
     <aside class="panel glass">
       <div id="yearCard"></div>
-      <button id="bMsg" class="acc" title="📣 Un cuvânt de la păstor pentru echipă: verset, încurajare, mulțumiri. Apare pe pagina fiecăruia și se trimite pe WhatsApp.">📣 Mesaj pentru echipă</button>
+      <button id="bMsg" class="acc" title="📣 Un cuvânt de la păstor pentru echipă: verset, încurajare, mulțumiri. Apare pe pagina fiecăruia și se trimite pe WhatsApp."><i data-ic="megaphone"></i> Mesaj pentru echipă</button>
       <div class="row"><h2 class="grow">Întâlniri</h2><button id="bAddMeet" title="O întâlnire nouă (de obicei marțea)">＋</button></div>
       <div id="meetList" class="scroll" style="display:flex;flex-direction:column;gap:6px;flex:1"></div>
-      <div class="row"><h2 class="grow">🎯 Obiective</h2><button id="bAddGoal" title="Un obiectiv al anului, cu un număr de atins">＋</button></div>
+      <div class="row"><h2 class="grow"><i data-ic="target"></i> Obiective</h2><button id="bAddGoal" title="Un obiectiv al anului, cu un număr de atins">＋</button></div>
       <div id="goals" style="display:flex;flex-direction:column;gap:6px"></div>
-      <h2 style="margin:8px 0 0" title="Sarcinile făcute, pe luni: cât merge spre oameni și cât spre programe (alegi la fiecare sarcină 👥 sau 📋)">📊 Oameni sau programe?</h2>
+      <h2 style="margin:8px 0 0" title="Sarcinile făcute, pe luni: cât merge spre oameni și cât spre programe (alegi la fiecare sarcină 👥 sau 📋)"><i data-ic="gauge"></i> Oameni sau programe?</h2>
       <div class="fchart" id="fchart"></div><div class="fleg"><span><i style="background:#3ec98a"></i>oameni</span><span><i style="background:#5aa0ff"></i>programe</span><span><i style="background:#8c929a"></i>altele</span></div>
     </aside>
     <section class="panel glass" id="meetEd"></section>
@@ -404,7 +404,7 @@
   </section>
 </div>
 <div class="pai glass" id="pai" hidden>
-  <div class="pai-head"><b>✦ Asistent</b><span class="pai-mode"><button id="paiDo" class="on">Fă</button><button id="paiFb" title="Părerea ta despre aplicație → o propunere de dezvoltare">💡 Părere</button></span><span class="hint" id="paiFor"></span><span class="grow"></span><button id="paiClose" class="icon" title="Închide">✕</button></div>
+  <div class="pai-head"><b><i data-ic="sparkles"></i> Asistent</b><span class="pai-mode"><button id="paiDo" class="on">Fă</button><button id="paiFb" title="Părerea ta despre aplicație → o propunere de dezvoltare"><i data-ic="lightbulb"></i> Părere</button></span><span class="hint" id="paiFor"></span><span class="grow"></span><button id="paiClose" class="icon" title="Închide">✕</button></div>
   <div class="pai-log" id="paiLog"><div class="msg bot">Spune-mi ce program vrei pentru serviciul ales. De exemplu:<br>
     <a href="#" class="ex">fă programul: 4 cântări de laudă necântate de o lună, apoi predica 35 de minute și o rugăciune</a><br>
     <a href="#" class="ex">pune la Mare e Domnul structura strofa 1, refren, strofa 2, refren, refren</a><br>
@@ -413,14 +413,14 @@
     Ține apăsat 🎙 (sau ✦ sus) și vorbește, ori dă-mi o poză sau un document cu lista 📎. Comenzile scurte pentru ecrane („negru”, „pune Ioan 3:16”, „stinge muzica”) merg și de aici, pe loc.</div></div>
   <div class="pai-files" id="paiFiles"></div>
   <form class="pai-in" id="paiForm">
-    <label class="icon pai-att" title="Poză, PDF, Word sau text cu lista de cântări / structura">📎<input type="file" id="paiFile" accept="image/*,.pdf,.docx,.txt,.md,.csv" multiple hidden></label>
+    <label class="icon pai-att" title="Poză, PDF, Word sau text cu lista de cântări / structura"><i data-ic="paperclip"></i><input type="file" id="paiFile" accept="image/*,.pdf,.docx,.txt,.md,.csv" multiple hidden></label>
     <textarea id="paiText" rows="2" placeholder="Scrie sau ține apăsat 🎙 și vorbește…"></textarea>
-    <button type="button" class="pai-mic" id="paiMic" title="🎙 Ține apăsat și vorbește, apoi dă drumul (sau apasă o dată: ascultă până taci)">🎙</button>
-    <button class="acc" id="paiSend">➤</button>
+    <button type="button" class="pai-mic" id="paiMic" title="🎙 Ține apăsat și vorbește, apoi dă drumul (sau apasă o dată: ascultă până taci)"><i data-ic="mic"></i></button>
+    <button class="acc" id="paiSend"><i data-ic="send"></i></button>
   </form>
 </div>
 <div class="signin" id="signin"><div class="glass">
-  <div class="brand" style="justify-content:center;margin-bottom:6px"><span class="star">✦</span>Reverb</div>
+  <div class="brand" style="justify-content:center;margin-bottom:6px"><span class="star"><i data-ic="sparkles"></i></span>Reverb</div>
   <h3>Intră în Planificare</h3>
   <p class="hint">Scrie PIN-ul de lider. Îl vezi pe calculatorul bisericii: Live → 📱 Pe telefon, la „Lider”.</p>
   <input id="pinIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN">
