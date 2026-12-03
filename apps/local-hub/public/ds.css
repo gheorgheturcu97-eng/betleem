@@ -53,6 +53,24 @@ html.ui2 .pop.glass, html.ui2 .pop, html.ui2 .ctx, html.ui2 #ctxMenu, html.ui2 .
 html.ui2 header.top{box-shadow:var(--mat-edge),0 0 0 .5px var(--sep),var(--sh-2)!important}
 html.ui2 .modal{background:rgba(0,0,0,.32)!important;backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important}
 html.ui2.light .modal{background:rgba(30,35,50,.18)!important}
+/* ---------- ziua: sticlă, nu alb simplu (2026-12-04). Fundalul are o lumină colorată, foarte slabă; panourile sunt
+   alb translucid cu margine de lumină și umbră moale. Panourile mari NU au blur (în spatele lor e doar fundalul neted,
+   deci arată la fel și nu costă placa video); blur au doar bara de sus și ce plutește, ca noaptea. */
+html.ui2.light body{background:
+  radial-gradient(1000px 640px at 6% -10%,rgba(112,160,255,.62),transparent 62%),
+  radial-gradient(900px 660px at 104% 0%,rgba(232,150,214,.46),transparent 58%),
+  radial-gradient(1100px 760px at 58% 116%,rgba(120,214,190,.50),transparent 60%),
+  radial-gradient(700px 500px at 40% 45%,rgba(255,255,255,.55),transparent 70%),
+  #dde3ee!important;background-attachment:fixed!important}
+html.ui2.light body::before{display:none}
+html.ui2.light .glass{background:linear-gradient(180deg,rgba(255,255,255,.56),rgba(255,255,255,.36))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(255,255,255,.7),0 0 0 .5px rgba(40,55,90,.12),0 16px 40px -10px rgba(40,60,120,.22),0 2px 6px rgba(40,60,120,.07)!important}
+html.ui2.light{--mat:rgba(255,255,255,.5); --mat-blur:blur(26px) saturate(180%);
+  --mat-edge:inset 0 1px 0 rgba(255,255,255,.95),0 0 0 .5px rgba(40,55,90,.12);
+  --fg:#14161b; --mute:rgba(20,22,30,.66); --faint:rgba(20,22,30,.44);
+  --fill:rgba(30,40,80,.055); --fill-2:rgba(30,40,80,.085); --fill-3:rgba(30,40,80,.12)}
+html.ui2.light .seg button.sel,html.ui2.light .qlook .ql,html.ui2.light .qlook>button{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(40,60,120,.10)}
+
 html.ui2 .modal>.glass{border-radius:var(--r5)!important}
 html.ui2 .pop{border-radius:var(--r4)!important;animation:dsIn var(--t2) var(--ease)}
 @keyframes dsIn{from{opacity:0;transform:translateY(-4px) scale(.985)}}
@@ -122,3 +140,6 @@ html.ui2 ::-webkit-scrollbar-thumb:hover{background-color:var(--sep-2)}
 html.ui2 ::-webkit-scrollbar-track{background:transparent}
 
 @media (prefers-reduced-motion:reduce){html.ui2 *{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+/* ziua: ferestrele și meniurile care plutesc peste conținut sunt mai pline, ca textul lor să se citească peste orice */
+html.ui2.light .modal>.glass{background:rgba(248,250,254,.9)!important}
+html.ui2.light .pop.glass,html.ui2.light .pop,html.ui2.light .ctx,html.ui2.light #ctxMenu{background:rgba(250,251,255,.86)!important}
