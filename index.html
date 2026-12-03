@@ -554,7 +554,7 @@
       <p class="mute hubhint" style="margin:0 0 4px"></p>
       <div id="hubRow" hidden style="margin-top:24px"><p class="mute" style="margin:0 0 8px;font-size:13px">Adresa calculatorului bisericii (o trimite singur când e legat; aici doar dacă vrei s-o schimbi)</p>
         <div class="row" style="max-width:520px"><input id="hubUrl" placeholder="http://192.168.0.199:4545" inputmode="url"><button id="hubSave" style="flex:0 0 auto">Salvează</button></div></div>
-      <p class="mute" style="margin:18px 0 0;font-size:13.5px">Programul îl pregătești din <a href="#" id="pjToPlan2">Planificare</a>: atingi un moment și îi pui versetele sau fundalul.</p>
+      <p class="mute" style="margin:18px 0 0;font-size:13.5px">Programul îl pregătești din <a href="#" id="pjToPlan2">Planificare</a>: atingi un moment și îi pui versetele sau anunțurile. Fundalurile le alege omul de la proiecție, pe calculator.</p>
       </div>
       <div hidden><small id="pjWhen"></small>
       <p class="mute prepnote" id="pjNote">Ce pui aici ajunge singur în aplicația de la biserică, în cel mult un minut: ordinea, versetele, tonurile, fundalurile.</p>
@@ -1206,7 +1206,7 @@ Refren:
     if (lead) f.push(`<div class="fl2"><label class="fl"><span>Cine conduce</span><input id="iLead" maxlength="60" value="${esc(it.leader || '')}"></label>
       <label class="fl"><span>Minute</span><input id="iMin" type="number" min="0" max="240" value="${it.minutes || ''}"></label></div>
       <label class="fl"><span>Notă pentru echipă</span><textarea id="iNotes" rows="2" maxlength="300">${esc(it.notes || '')}</textarea></label>
-      <div class="fl"><span>Fundal pe ecran</span><div class="bgs" id="iBg"><button class="none${it.background ? '' : ' on'}" data-bg=""><span>Cel obișnuit</span></button>${BG.map(n =>
+      <div class="fl" style="display:none"><span>Fundal pe ecran</span><div class="bgs" id="iBg"><button class="none${it.background ? '' : ' on'}" data-bg=""><span>Cel obișnuit</span></button>${BG.map(n =>
         `<button data-bg="${bgFile(n)}" class="${it.background === bgFile(n) ? 'on' : ''}" style="background-image:url(bg/${n}.jpg)" title="${esc(bgName(bgFile(n)))}"><span>${esc(bgName(bgFile(n)))}</span></button>`).join('')}</div>
         ${it.background && !BG.some(n => bgFile(n) === it.background) ? '<p class="mute" style="font-size:12.5px;margin:6px 0 0">Acum: un fundal ales la biserică. Alege altul doar dacă vrei să-l schimbi.</p>' : ''}</div>`);
     $('iForm').innerHTML = f.join('');
@@ -1755,7 +1755,7 @@ Refren:
         <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}${it.kind === 'announcement' && pe && !it.news ? ' · <a href="#" data-news="' + i + '" data-s="' + s.id + '">✎ scrie anunțurile</a>' : ''}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
       ${pe ? `<span class="ed" data-s="${s.id}"><span class="m">${it.minutes ? it.minutes + ' min' : ''}</span><button data-rm="${i}" data-s="${s.id}" title="Scoate">✕</button></span>` : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       || '<p class="mute" style="margin:6px 0;font-size:14px">Programul nu e scris încă.</p>';
-    const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge un moment ca să-l pregătești (versete, fundal, anunțuri)</p>
+    const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge un moment ca să-l pregătești (versete, anunțuri, cine conduce)</p>
       <button class="acc bigadd" data-songs="${s.id}">＋ Cântări în program</button><div class="addit"><select id="k_${s.id}" aria-label="Ce fel">${Object.entries(KNAME).filter(([k]) => k !== 'song').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
       <input id="t_${s.id}" placeholder="Alt moment: Predica, Anunțuri, Ioan 3:16…"><button data-additem="${s.id}">Adaugă</button></div>` : '';
     const team = doc.departments.map(dep => {
