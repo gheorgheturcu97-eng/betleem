@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🎼 Schimbarea tonului cu cel mai bun algoritm deschis (Signalsmith Stretch)
+- **Înainte:** tonul se schimba cu un algoritm simplu (două capete de citire), care poate suna metalic la ±3 semitonuri.
+  **Acum:** Signalsmith Stretch 1.3.2 (MIT, WASM): curat pe toată trupa și pe voci, același folosit în aplicații
+  profesionale. Se încarcă doar când schimbi tempo-ul sau tonul (~110 KB). Dacă un telefon nu-l poate porni, rămâne
+  cel simplu. Măsurat: −1 semiton → 414 Hz (aștept 415), +3 → 523 Hz.
+
 ## 2026-12-03 · 🎼 Tonul piesei pe telefon: − / + câte un semiton, acordurile la fel
 - Nou în foaia 🎚 (Reverb online, pagina cântării): **Ton − A → Ab · −1 +** (până la ±6 semitonuri, **↺** înapoi). Sunetul
   se mută în tonul ales, tempo-ul rămâne; **„Acordurile în același ton cu sunetul”** (pornit): acordurile se schimbă și

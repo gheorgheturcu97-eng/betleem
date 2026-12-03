@@ -2136,15 +2136,26 @@ Refren:
   // sources' speed, and the shifter takes back the pitch that the speed changed, so tempo and key move separately
   const rate = () => +$('sRate').value || 1;
   const semisFor = () => M.semi - (M.st.length && M.mode === 'mix' ? 12 * Math.log2(rate()) : 0);
-  function shiftApply() { if (M.shift) M.shift.parameters.get('semitones').setTargetAtTime(semisFor(), M.ctx.currentTime, 0.02); }
+  function shiftApply() {
+    if (!M.shift) return;
+    if (M.shiftKind === 'ss') M.shift.schedule({ active: true, semitones: semisFor() });   // „active” with every change (measured: alone, the semitones were ignored)
+    else M.shift.parameters.get('semitones').setTargetAtTime(semisFor(), M.ctx.currentTime, 0.02);
+  }
+  // the best open pitch shifter for the web (Signalsmith Stretch 1.3.2, WASM, MIT): clean on a whole band, voices included;
+  // if it cannot start on this phone, the simple one (core/pitch-worklet.js)
   async function shiftReady() {
     if (M.shiftOk !== null) return M.shiftOk;
     const c = actx();
-    try { await c.audioWorklet.addModule('./core/pitch-worklet.js');
-      M.shift = new AudioWorkletNode(c, 'pitch-shift', { outputChannelCount: [2] });
-      M.out.disconnect(); M.out.connect(M.shift); M.shift.connect(c.destination); M.shiftOk = true; shiftApply();
-    } catch { M.shiftOk = false; }
-    return M.shiftOk;
+    try {
+      const { default: Stretch } = await import('./core/signalsmith-stretch.mjs');
+      M.shift = await Stretch(c, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+      M.shiftKind = 'ss';
+    } catch {
+      try { await c.audioWorklet.addModule('./core/pitch-worklet.js'); M.shift = new AudioWorkletNode(c, 'pitch-shift', { outputChannelCount: [2] }); M.shiftKind = 'simple'; }
+      catch { M.shiftOk = false; return false; }
+    }
+    M.out.disconnect(); M.out.connect(M.shift); M.shift.connect(c.destination); M.shiftOk = true; shiftApply();
+    return true;
   }
   const isMixer = rows => rows.filter(a => ['click', 'guide', 'band', 'track', 'instrumental'].includes(a.kind)).length >= 2 && rows.some(a => a.kind === 'click' || a.kind === 'band');
   async function playerFor(song) {
