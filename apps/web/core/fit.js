@@ -15,7 +15,7 @@ export function fitWhole(el, { min = 7, max = 34, pad = 8, own = false, below = 
   Object.assign(el.style, { height: h + 'px', maxHeight: h + 'px', overflow: 'hidden', columnFill: 'auto', columnGap: '22px' });
   el.querySelectorAll(KEEP).forEach(b => { b.style.breakInside = 'avoid'; });
   const w = el.clientWidth;
-  const tries = w < 520 ? [1, 2] : w < 900 ? [2, 1, 3] : [3, 2, 4];
+  const tries = w < 520 ? [1] : w < 900 ? [2, 1, 3] : [3, 2, 4];   // a phone held upright: one column, never two squeezed
   let best = { px: min, cols: tries[0] };
   for (const cols of tries) {
     el.style.columnCount = String(cols);

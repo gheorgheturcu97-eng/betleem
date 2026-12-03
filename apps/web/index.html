@@ -273,18 +273,37 @@
   .libnew{display:flex;align-items:center;gap:var(--sp-3);padding:12px;margin:8px 0;border-radius:var(--r-m,12px);background:var(--fill)} .libnew>div{flex:1;min-width:0}
   .libnew b{display:block} .libnew small{color:var(--text-3)} .srow.new button{padding:4px 12px} #sNewLib{margin-bottom:var(--sp-3)}
   /* 🎧 the rehearsal player, on top of the chart; one <audio> (plays with the screen locked) */
-  #sPlay{padding:8px 14px 10px;border-bottom:1px solid var(--line,rgba(127,127,127,.25));display:flex;flex-direction:column;gap:8px;background:var(--bg)}
-  #sPlay audio{width:100%;height:40px} .psrc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none} .psrc::-webkit-scrollbar{display:none}
-  .psrc button{flex:0 0 auto;padding:7px 12px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.3));background:var(--fill);color:var(--text);font:600 13px system-ui;white-space:nowrap}
+  /* 🎧 rehearsal view, phone first: the chart fills the screen; at the bottom the section strip and one glass player bar;
+     the mixer, speed and A–B open in a sheet above the bar (never on top of the song all the time) */
+  #vSong .chart{order:1} #vSong .smap{order:2} #vSong #sPlay{order:3}
+  #sPlay{position:relative;padding:8px max(12px,env(safe-area-inset-left)) 8px;display:flex;flex-direction:column;gap:6px;
+    background:rgba(28,28,30,.78);-webkit-backdrop-filter:saturate(1.6) blur(22px);backdrop-filter:saturate(1.6) blur(22px);border-top:1px solid rgba(255,255,255,.08)}
+  #sPlay audio{width:100%;height:36px} .p1{display:flex;gap:6px;align-items:center} .psrc{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none} .psrc::-webkit-scrollbar{display:none}
+  .psrc:empty{display:none} #sPlay.mx .p1,#sPlay.mx audio{display:none}
+  .psrc button{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:var(--text);font:600 13px var(--font);white-space:nowrap}
   .psrc button.on{background:var(--accent);border-color:var(--accent);color:#fff} .psrc button small{font-weight:500;opacity:.75;margin-left:4px}
-  .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px} .pctl label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0} .pctl select{padding:4px 6px;width:auto!important} .pctl button{padding:5px 10px;border-radius:10px;font-size:13px}
+  #pMore,#pMixT{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:12px;background:rgba(255,255,255,.07);border:0;color:var(--text);font-size:17px}
+  #pMore.on,#pMixT.on{background:var(--accent-soft);color:var(--text)}
+  .psheet{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:9;max-height:62dvh;overflow:auto;padding:10px 14px 14px;border-radius:20px;
+    background:rgba(32,32,36,.95);-webkit-backdrop-filter:saturate(1.6) blur(26px);backdrop-filter:saturate(1.6) blur(26px);border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 18px 50px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:10px;animation:sheetUp .22s cubic-bezier(.2,.8,.2,1)}
+  .psheet[hidden]{display:none} @keyframes sheetUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+  .shh{display:flex;align-items:center;justify-content:space-between} .shh b{font-size:15px} .shh button{width:34px;height:34px;padding:0;border-radius:50%;background:rgba(255,255,255,.08);border:0;color:var(--text)}
+  #sPlay:not(.mx) .shh b{visibility:hidden}
+  .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding-top:4px;border-top:1px solid rgba(255,255,255,.07)} .pctl label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0} .pctl select{padding:6px 8px;width:auto!important} .pctl button{padding:8px 12px;border-radius:10px;font-size:13px}
   .pctl button.on{background:var(--accent);color:#fff} .pctl small{color:var(--text-3)}
-  /* 🎚 the mixer: one row per fader (mute · name · level · solo), the transport above it; big enough for a thumb */
-  #sPlay.mx audio,#sPlay.mx #sSrc{display:none}
   .ptr{display:flex;align-items:center;gap:10px;font:500 12.5px var(--font);color:var(--text-2);font-variant-numeric:tabular-nums}
   .ptr input{flex:1;min-width:60px;margin:0;accent-color:var(--accent);height:28px} .ptr span{min-width:34px;text-align:center}
-  .ptr .pp{width:46px;height:46px;border-radius:50%;padding:0;font-size:19px;background:var(--accent);color:#fff;border:0;flex:0 0 auto}
-  .ptr .pp:disabled{opacity:.45} .ptr #pMixT{padding:7px 10px;border-radius:10px} .ptr #pMixT.on{background:var(--accent-soft);color:var(--text)}
+  .ptr .pp{width:48px;height:48px;border-radius:50%;padding:0;font-size:19px;background:#fff;color:#111;border:0;flex:0 0 auto;transition:transform .12s}
+  .ptr .pp:active{transform:scale(.92)} .ptr .pp:disabled{opacity:.45}
+  /* the top bar: back · title · key · ♯ · Aa · ⋯ ; the rest in a small menu */
+  #vSong .stop{gap:6px} #vSong .stop .t{font-size:16px} #vSong .stop button{min-width:40px;height:38px;padding:0 10px;border-radius:11px}
+  #vSong .stop select{height:38px;border-radius:11px;padding:0 8px;max-width:76px}
+  .smenu{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:9;display:flex;flex-direction:column;min-width:240px;padding:6px;border-radius:16px;
+    background:rgba(36,36,40,.9);-webkit-backdrop-filter:saturate(1.6) blur(26px);backdrop-filter:saturate(1.6) blur(26px);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .smenu[hidden]{display:none} .smenu button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:10px;background:transparent;border:0;color:var(--text);font-size:15px}
+  .smenu button:active,.smenu button.on{background:rgba(255,255,255,.09)} .smenu button[hidden]{display:none}
+  #sChart .smeta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 1em;color:var(--chord);font-size:.78em} #sChart .smeta small{color:var(--text-3)}
   .pmsg{font-size:12.5px;color:var(--text-3)} .pmix{display:flex;flex-direction:column;gap:4px}
   .pmix .fd{display:flex;align-items:center;gap:8px;padding:2px 0} .pmix .fd b{flex:0 0 76px;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fc,var(--text))}
   .pmix .fd input{flex:1;min-width:60px;margin:0;height:30px;accent-color:var(--fc,var(--accent))}
@@ -315,7 +334,6 @@
   @media (max-width:560px){#sChart .sec{grid-template-columns:2.4em 1fr;gap:0 .5em} #sChart .sl .full{display:none} #sChart .sl .ab{display:inline;font-weight:600;color:var(--lc,var(--text-3))}}
   .smap{display:flex;gap:4px;overflow-x:auto;padding:8px max(10px,env(safe-area-inset-left));background:rgba(18,18,20,.88);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--line);scrollbar-width:none}
   .smap button{flex:1 0 auto;min-width:40px;padding:7px 8px;font-size:12.5px;font-weight:600;border-radius:7px;background:rgba(255,255,255,.07);color:var(--text-2);box-shadow:inset 0 -2px 0 var(--lc,transparent)}
-  #vSong #sTitle{visibility:hidden}
   .smap button.on{background:rgba(77,163,255,.22);color:#fff}
   /* 🗺 with the song's map: the section playing now is coloured (its own colour, like on the screens) and the strip
      becomes the small MD: big pads; tap = go there (or again), hold = loop it; ⏱ = now or at the end of the section */
@@ -323,7 +341,7 @@
   #sChart .sec.now::before{opacity:.22} #sChart .sec.now{box-shadow:inset 4px 0 0 var(--lc)}
   #sChart .sec.now .sl{color:var(--lc)} #sChart.mapped .sec{padding:.35em .5em .35em .4em;margin-left:-.4em;margin-right:-.5em}
   .smap.pads{gap:6px;padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom,0px))}
-  .smap.pads button{position:relative;isolation:isolate;min-width:54px;min-height:52px;font-size:15px;border-radius:11px;box-shadow:inset 0 -3px 0 var(--lc,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+  .smap.pads button{position:relative;isolation:isolate;min-width:50px;min-height:44px;font-size:15px;border-radius:11px;box-shadow:inset 0 -3px 0 var(--lc,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
   .smap.pads button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lc);opacity:0;pointer-events:none}
   .smap.pads button.on{color:#fff} .smap.pads button.on::before{opacity:.38}
   .smap.pads button.q::before{animation:padQ .5s ease-in-out infinite alternate} @keyframes padQ{from{opacity:.1}to{opacity:.5}}
@@ -508,21 +526,31 @@
    </div>
   </section>
   <section id="vSong" hidden>
-    <div class="stop"><button id="sBack">←</button><span class="t" id="sTitle"></span>
-      <select id="sKey" title="Tonul"></select><button id="sChords" class="on" title="Acorduri da/nu">Acorduri</button><button id="sFit" class="on" title="Toată piesa pe ecran / derulez">⤢</button><button id="sArr" title="Structura cântării la acest program (ordinea grupurilor)" hidden>Structură</button><button id="sEdit" title="Corectează textul și acordurile" hidden>✎</button></div>
-    <div id="sPlay" hidden>
-      <div class="psrc" id="sSrc" role="tablist" aria-label="Ce asculți"></div>
-      <audio id="sAudio" controls preload="none" playsinline></audio>
-      <div class="ptr" id="pTr" hidden><button id="pPlay" class="pp" title="Pornește / oprește" disabled>▶</button><span id="pT">0:00</span>
-        <input type="range" id="pSeek" min="0" max="1000" value="0" step="1" aria-label="Unde ești în cântare"><span id="pD">0:00</span>
-        <button id="pMixT" title="Mixer: Click, Guide, Trupa">🎚</button></div>
-      <div id="pMsg" class="pmsg" hidden></div>
-      <div id="sMix" class="pmix" hidden></div>
-      <div class="pctl"><label>Viteză <select id="sRate"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="0.9">0,9×</option><option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option></select></label>
-        <button id="sLoop" title="Repetă piesa (sau bucata A–B)">🔁 Repetă</button><button id="sA" title="Începutul bucății de repetat">A</button><button id="sB" title="Sfârșitul bucății de repetat">B</button><small id="sAB"></small></div>
+    <div class="stop"><button id="sBack" aria-label="Înapoi">←</button><span class="t" id="sTitle"></span>
+      <select id="sKey" title="Tonul"></select><button id="sChords" class="on" title="Acorduri da / nu" aria-label="Acorduri">♯</button><button id="sSize" title="Mărimea textului" aria-label="Mărimea textului">Aa</button><button id="sMore" title="Mai mult: toată piesa pe ecran, structura, corectează, PDF, trimite echipei" aria-label="Mai mult">⋯</button></div>
+    <div class="smenu" id="sMenu" hidden>
+      <button id="sFit" title="Toată piesa pe ecran / derulez">⤢ Toată piesa pe ecran</button>
+      <button id="sArr" title="Structura cântării la acest program (ordinea grupurilor)" hidden>☰ Structura la acest program</button>
+      <button id="sEdit" title="Corectează textul și acordurile" hidden>✎ Corectează textul și acordurile</button>
+      <button id="sPdfM">📄 PDF cu acordurile</button>
+      <button id="sTeamM" hidden>🎸 Trimite echipei</button>
     </div>
     <div class="chart" id="sChart"></div>
     <nav class="smap" id="sMap" aria-label="Secțiunile cântării"></nav>
+    <div id="sPlay" hidden>
+      <div class="psheet" id="sSheet" hidden>
+        <div class="shh"><b>Mixer</b><button id="sSheetX" aria-label="Închide">✕</button></div>
+        <div id="sMix" class="pmix" hidden></div>
+        <div class="pctl"><label>Viteză <select id="sRate"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="0.9">0,9×</option><option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option></select></label>
+          <button id="sLoop" title="Repetă piesa (sau bucata A–B)">🔁 Repetă</button><button id="sA" title="Începutul bucății de repetat">A</button><button id="sB" title="Sfârșitul bucății de repetat">B</button><small id="sAB"></small></div>
+      </div>
+      <div class="p1"><div class="psrc" id="sSrc" role="tablist" aria-label="Ce asculți"></div><button id="pMore" title="Viteză, repetă, A–B" aria-label="Viteză și repetare">⋯</button></div>
+      <audio id="sAudio" controls preload="none" playsinline></audio>
+      <div class="ptr" id="pTr" hidden><button id="pPlay" class="pp" title="Pornește / oprește" disabled>▶</button><span id="pT">0:00</span>
+        <input type="range" id="pSeek" min="0" max="1000" value="0" step="1" aria-label="Unde ești în cântare"><span id="pD">0:00</span>
+        <button id="pMixT" title="Mixer: Click, Guide, Trupa · viteză · A–B" aria-label="Mixer">🎚</button></div>
+      <div id="pMsg" class="pmsg" hidden></div>
+    </div>
   </section>
   <section id="vEdit" hidden>
     <div class="stop"><button id="eBack" title="Renunță">✕</button><span class="t" id="eHead">Cântare nouă</span><button id="eSave" class="on">Salvează</button></div>
@@ -2002,7 +2030,7 @@ Refren:
 
   // 4) 🎵 the library: every song this person may read (his church + the library of his network; the rule is in the
   // database). The list is small (titles); the words come only when a song is opened.
-  let lib = [], cur_ = null, want = '', withChords = true, whole = true;
+  let lib = [], cur_ = null, want = '', withChords = true, whole = innerWidth >= 700;
   const fold = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   async function songs() {
     lib = [];
@@ -2171,8 +2199,7 @@ Refren:
     M.solo = -1; M.off = 0; M.on = false; M.mode = +$('sRate').value === 1 ? 'mix' : 'el';
     M.el = pAud.find(a => a.kind === 'full') || pAud.find(a => a.kind === 'band') || pAud.find(a => a.kind === 'guide') || rows[0];
     $('sPlay').classList.add('mx'); $('pTr').hidden = false; $('pPlay').disabled = true; $('pPlay').textContent = '▶';
-    let open = true; try { open = localStorage.getItem('reverb.mixOpen') !== '0'; } catch {}
-    $('sMix').hidden = !open; $('pMixT').classList.toggle('on', open);
+    $('sMix').hidden = false;                     // in the sheet above the bar, opened with 🎚
     $('sMix').innerHTML = M.st.map((s, k) => `<div class="fd" data-f="${k}" style="--fc:${FCOLOR[s.a.kind] || 'var(--text)'}"><button class="m" title="Mut">M</button>
       <b title="${esc(s.a.name)}">${esc(s.a.kind === 'track' ? s.a.name : KLABEL[s.a.kind])}</b><input type="range" min="0" max="100" step="1" value="${s.v}" aria-label="Volumul ${esc(KLABEL[s.a.kind] || s.a.name)}"><button class="s" title="Solo: doar acesta">S</button></div>`).join('');
     mApply(); mMode();
@@ -2267,7 +2294,7 @@ Refren:
   $('pPlay').onclick = () => M.on ? mPause() : mPlay();
   $('pSeek').addEventListener('input', () => { seeking = true; $('pT').textContent = fmtS(+$('pSeek').value / 1000 * M.dur); });
   $('pSeek').addEventListener('change', () => { seeking = false; mSeek(+$('pSeek').value / 1000 * M.dur); });
-  $('pMixT').onclick = () => { const open = $('sMix').hidden; $('sMix').hidden = !open; $('pMixT').classList.toggle('on', open); try { localStorage.setItem('reverb.mixOpen', open ? '1' : '0'); } catch {} };
+  $('pMixT').onclick = () => sheet($('sSheet').hidden);
   $('sMix').addEventListener('input', e => { const r = e.target.closest('input'); if (!r) return; const k = +r.closest('[data-f]').dataset.f; M.st[k].v = +r.value; mApply(); mSave(); });
   $('sMix').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const k = +b.closest('[data-f]').dataset.f;
     if (b.classList.contains('m')) { M.st[k].m = !M.st[k].m; mSave(); } else M.solo = M.solo === k ? -1 : k; mApply(); });
@@ -2372,8 +2399,9 @@ Refren:
     const el = $('sChart'); unfit(el); el.classList.toggle('lyr', !withChords);
     const seen = new Set();
     const meta = [want ? `Ton ${esc(want)}` : '', cur_.bpm ? `${Math.round(cur_.bpm)} bpm` : ''].filter(Boolean);
-    el.innerHTML = `<header class="shead" data-fit-keep><div><h2>${esc(cur_.title)}</h2>${cur_.author ? `<small>${esc(cur_.author)}</small>` : ''}</div>${meta.length ? `<div class="meta">${meta.map(x => `<span>${x}</span>`).join('')}</div>` : ''}
-      <div class="sacts"><button id="sPdf" title="Cântarea ca PDF (cu acordurile, în tonul ales)">📄 PDF</button>${ctx_ && canProgram() ? '<button id="sTeam" title="O deschid toți în MD &amp; Track, cu acorduri">🎸 Trimite echipei</button>' : ''}</div></header>`
+    el.style.setProperty('font-size', whole ? '' : fsNow() + 'px');
+    $('sTeamM').hidden = !(ctx_ && canProgram());
+    el.innerHTML = `<div class="smeta" data-fit-keep>${meta.map(x => `<span>${x}</span>`).join('')}${cur_.author ? `<small>${esc(cur_.author)}</small>` : ''}</div>`
       + secs.map((sc, i) => { const k = (sc.label || '#' + i).toLowerCase(), again = sc.label && seen.has(k); seen.add(k);
         const first = sc.lines.find(l => stripChords(l).trim()) || '';
         return `<div class="sec${again ? ' again' : ''}" id="sec${i}" data-fit-keep style="--lc:${sectionColor(sc.label || '')}"><div class="sl"><span class="full">${esc(sc.label || '')}</span><span class="ab">${esc(ABBR(sc.label))}</span></div>
@@ -2396,8 +2424,20 @@ Refren:
     const t = $('sec' + b.dataset.go); if (!t) return;
     if (whole) { t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); }     // the whole song is on screen: show where
     else $('sChart').scrollTo({ top: t.offsetTop - 8, behavior: 'smooth' }); };
-  $('sChart').addEventListener('click', e => { if (e.target.closest('#sPdf')) sPdf(); else if (e.target.closest('#sTeam')) sTeam(); });
-  const sPdf = async () => { if (!cur_) return; const b = $('sPdf'); b.disabled = true;
+  // ⋯ the menu (fit, structure, edit, PDF, send to the team) · Aa the text size (kept on this phone)
+  const FS = [16, 19, 22, 26, 30];
+  const fsNow = () => { let v = 0; try { v = +localStorage.getItem('reverb.songFs'); } catch {} return FS.includes(v) ? v : (innerWidth < 600 ? 19 : 22); };
+  $('sSize').onclick = () => { const i = FS.indexOf(fsNow()), v = FS[(i + 1) % FS.length]; try { localStorage.setItem('reverb.songFs', String(v)); } catch {}
+    if (whole) { whole = false; $('sFit').classList.remove('on'); } drawSong(); snack('Text ' + v); };
+  const menu = open => { $('sMenu').hidden = !open; $('sMore').classList.toggle('on', open); };
+  $('sMore').onclick = e => { e.stopPropagation(); menu($('sMenu').hidden); };
+  $('sMenu').addEventListener('click', () => setTimeout(() => menu(false), 0));
+  document.addEventListener('click', e => { if (!$('sMenu').hidden && !e.target.closest('#sMenu,#sMore')) menu(false); });
+  $('sPdfM').onclick = () => sPdf(); $('sTeamM').onclick = () => sTeam();
+  // the sheet above the player bar: the mixer (when the song has tracks), speed, repeat, A–B
+  const sheet = open => { $('sSheet').hidden = !open; $('pMixT').classList.toggle('on', open); $('pMore').classList.toggle('on', open); };
+  $('pMore').onclick = () => sheet($('sSheet').hidden); $('sSheetX').onclick = () => sheet(false);
+  const sPdf = async () => { if (!cur_) return; const b = $('sPdfM'); b.disabled = true;
     try { await shareBlob(await songPdf(cur_, want, ctxItem()?.arrangement), `${cur_.title}${want ? ' ' + want : ''}.pdf`, cur_.title); } catch (e) { alert('Nu am putut face PDF-ul: ' + (e.message || e)); } b.disabled = false; };
   const sTeam = () => { const s = (G.doc?.services || []).find(x => x.id === ctx_?.svc), it = ctxItem(); if (s && it) sendTeam(s, it); };
   // 🎸 „open this song”: the newest one sent waits at the top of MD & Track for everyone (with a dot on the tab until it is seen)
@@ -2421,12 +2461,13 @@ Refren:
       withChords = true; $('sChords').classList.add('on'); openSong(sh.songId, sh.title, null, i >= 0 ? { svc: sh.svc, i } : null); drawShout(); };
   }
   $('sArr').onclick = () => { const s = (G.doc?.services || []).find(x => x.id === ctx_?.svc); if (s) openItem(s, ctx_.i); };
-  const closeSong = () => { $('vSong').hidden = true; document.body.style.overflow = ''; cur_ = null; mStop(); const au = $('sAudio'); au.pause(); au.removeAttribute('src'); au.muted = false; $('sPlay').hidden = true; };
+  const closeSong = () => { $('vSong').hidden = true; document.body.style.overflow = ''; cur_ = null; mStop(); sheet(false); menu(false); const au = $('sAudio'); au.pause(); au.removeAttribute('src'); au.muted = false; $('sPlay').hidden = true; };
   $('sBack').onclick = () => history.back();
   addEventListener('popstate', () => { if (!$('vSong').hidden) closeSong(); });
   $('sKey').onchange = () => { want = $('sKey').value; drawSong(); };
   $('sChords').onclick = () => { withChords = !withChords; $('sChords').classList.toggle('on', withChords); drawSong(); };
   $('sFit').onclick = () => { whole = !whole; $('sFit').classList.toggle('on', whole); drawSong(); };
+  $('sFit').classList.toggle('on', whole);
   addEventListener('resize', () => { if (cur_ && whole) drawSong(); });
   $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') show('vDoor'); });

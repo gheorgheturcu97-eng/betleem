@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🎧 Pagina cântării pe telefon (Reverb online), refăcută pentru repetiții
+- **Înainte:** pe telefon cântarea apărea pe 2 coloane înghesuite (versuri rupte, acorduri pe rânduri separate), titlul,
+  PDF și „Trimite echipei” ocupau o coloană, iar player-ul + mixerul jumătate din ecran, sus.
+  **Acum:** o singură coloană, text mare (**Aa** schimbă mărimea, ținută pe telefon), titlul în bara de sus, iar
+  ⤢ Toată piesa pe ecran / Structura / ✎ / PDF / Trimite echipei sunt în **⋯**. Jos: secțiunile și **o bară de player**
+  (▶, timp, bara, 🎚). Mixerul (Click / Guide / Trupa / Vocals, M / S), viteza, Repetă și A–B se deschid deasupra barei
+  cu 🎚 și se închid cu ✕. Pe tabletă / calculator, „toată piesa pe ecran” rămâne implicit.
+
 ## 2026-12-03 · 🎸 Ecranul de scenă: numere lângă acorduri, acorduri scoase dintr-un clic, fontul din sală · 🖼 fundal tras pe slide
 - **Numere lângă acorduri.**
   - **Înainte:** pe scenă erau doar acordurile.
