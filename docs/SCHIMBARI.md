@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🎼 Tonul piesei pe telefon: − / + câte un semiton, acordurile la fel
+- Nou în foaia 🎚 (Reverb online, pagina cântării): **Ton − A → Ab · −1 +** (până la ±6 semitonuri, **↺** înapoi). Sunetul
+  se mută în tonul ales, tempo-ul rămâne; **„Acordurile în același ton cu sunetul”** (pornit): acordurile se schimbă și
+  ele (A → Ab). Oprit: acordurile rămân în tonul ales sus (ca un capodastru) și se mută doar sunetul. Tonul ales sus
+  mută și sunetul când sunt legate.
+- **Înainte:** la alt tempo decât 1× faderele se opreau (se auzea doar mixul). **Acum:** tempo-ul și tonul merg cu
+  faderele (Click / Guide / Trupa / Vocals) pe ecran; cu ecranul blocat se aude mixul, la tempo-ul ales, în tonul original.
+
 ## 2026-12-03 · ♩ Tempo în BPM pe telefon + tonul corect în listă
 - **Înainte:** „Viteză 0,5× … 1,25×” într-o listă. **Acum:** **Tempo − 166 BPM +** (BPM-ul cântării sau cel din numele
   track-ului; fără BPM, în %), un pas la fiecare atingere, ținut apăsat merge singur, **↺** înapoi la tempo-ul piesei.
