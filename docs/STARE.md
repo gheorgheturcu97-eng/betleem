@@ -76,6 +76,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
 - **🧩 Aranjarea scenei** (2026-11-30): `public/stagelayout.js` (TYPES, templates, renderStage, StageEditor), db.stageLayouts /
   db.stageLayoutOn, editorul #slModal din Ecrane → Scenă. Verificat cu Playwright (editor, tragere, scena).
+- **Bara din stânga (2026-12-04, 2026.12.4.2; verificată cu Playwright, oprită implicit):** `public/rail.js` (`railOn`, `setRail`,
+  `go`, `mark`), stilul `#rail` / `html.rail` în ds.css, comutatorul în meniul Vizualizare (control.html); inclusă și în
+  planning.html. `#lumini` / `#setari` în adresa Live deschid acel loc.
 - **Redesign etapa 1, încheiată (2026-12-04, 2026.12.4.1 + web; verificat cu Playwright zi / noapte și telefon ca membru /
   coordonator, NU pe aparate reale):** paleta de stări și scara de colțuri în toate `<style>`; ziua ca sticlă
   (`html.ui2.light` în ds.css); sticla neagră a MD & Track la sfârșitul live2.css; „REVERB” gravat pe ce plutește (ds.css).

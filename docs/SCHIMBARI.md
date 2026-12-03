@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Bara de navigare din stânga (aspect nou, oprită la început) · 2026.12.4.2
+- **Înainte:** modulele se schimbau doar din taburile de sus (Live / MD&TRACK / Planificare / Ecrane).
+  **Acum:** la fel, dacă nu schimbi nimic. Nou, opțional: Vizualizare → „Bara de navigare în stânga (aspect nou)” pune
+  Planificare, Proiecție, MD & Track, Lumini (+ Asistent, Setări) într-o bară de sticlă în stânga, în Live și în
+  Planificare; cât e pornită, taburile de sus se ascund. Se ține minte pe fiecare calculator (`reverb.rail`).
+- Butoanele barei apasă butoanele existente (`public/rail.js`), fără logică proprie.
+- De făcut: un loc la îndemână pentru „Ecrane” când bara e pornită; bara de sus după machetă.
+
 ## 2026-12-04 · Redesign, etapa 1 încheiată · 2026.12.4.1 (calculator) + Reverb online (telefon)
 - **Iconițe.** **Înainte:** emoji în etichete, meniuri, indicații și mesaje. **Acum:** un singur set (Lucide, `icons.css`,
   și în `apps/web`); unde nu încape o iconiță (mesaje, meniuri, indicații) emoji-ul a fost scos. Rămân intenționat: ⚠ la
