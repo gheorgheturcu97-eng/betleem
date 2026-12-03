@@ -54,7 +54,7 @@ export function createInspector(ctx) {
     : '<p class="hint">Niciun Prop încă (logo, bandă, anunț). Le faci din Fundaluri → Props.</p>';
   const macroPick = (doKey, curId, when) => (ctx.S.macros || []).length
     ? row('Rulează', `<select data-do="${doKey}">${opt('', '— nimic —', curId || '')}${ctx.S.macros.map(m => opt(m.id, m.name, curId || '')).join('')}</select>`) + `<small class="hint">${when}</small>`
-    : '<p class="hint">Nicio comandă încă. Le scrii din ⚡ (bara de sus) → ✎ Editează.</p>';
+    : '<p class="hint">Nicio comandă încă. Le scrii din (bara de sus) → Editează.</p>';
   // ---- a slide
   function styleOf(S, it, i) {
     const base = { ...S.display.main, ...(it.display || {}) };
@@ -93,10 +93,10 @@ export function createInspector(ctx) {
       + sec('Lumini', lights.length ? (song ? row(esc(sl.label || 'Secțiunea'), `<select data-do="light">${opt('', '— fără —', '')}${lights.map(x => opt(x.id, x.name, ctx.songLight?.(it, sl.label))).join('')}</select>`) : '')
           + row('Acest slide', `<select data-do="slideLight">${opt('', '— fără —', it.slideLights?.[cur.slide] || '')}${lights.map(l => opt(l.id, l.name, it.slideLights?.[cur.slide] || '')).join('')}</select>`)
           + row('Tot momentul', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
-          + `<small class="hint">Scena pornește singură când intră pe ecran ${song ? esc(sl.label || 'secțiunea') + ', acest slide sau momentul' : 'acest slide sau momentul'}. Pe slide-ul cu lumină vezi 💡 (doar aici, nu pe proiector).</small>`
+          + `<small class="hint">Scena pornește singură când intră pe ecran ${song ? esc(sl.label || 'secțiunea') + ', acest slide sau momentul' : 'acest slide sau momentul'}. Pe slide-ul cu lumină vezi (doar aici, nu pe proiector).</small>`
         : '<p class="hint">Nicio scenă de lumini încă. Le faci din Fundaluri → Lumini.</p>')
       + sec('Props', propsList(S))
-      + sec('Comandă', macroPick('slideMacro', it.slideMacros?.[cur.slide], 'Comanda ⚡ pornește singură când acest slide intră pe ecran (lumini, mesaj, Look, semnal la mixer…).'));
+      + sec('Comandă', macroPick('slideMacro', it.slideMacros?.[cur.slide], 'Comanda pornește singură când acest slide intră pe ecran (lumini, mesaj, Look, semnal la mixer…).'));
     const f = $('inB').querySelector('[data-k="font"]'); if (f) f.value = st.font || '';
   }
   function setStyle(patch) {
@@ -133,7 +133,7 @@ export function createInspector(ctx) {
       + sec('Lumini', lights.length ? row('Scena', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
         : '<p class="hint">Nicio scenă de lumini încă. Le faci din Fundaluri → Lumini.</p>')
       + sec('Props', propsList(S))
-      + sec('Comandă', macroPick('itemMacro', it.macro, 'Comanda ⚡ pornește singură când acest moment începe (de ex. „Rugăciune”: lumină caldă + fundal + numărătoare).'));
+      + sec('Comandă', macroPick('itemMacro', it.macro, 'Comanda pornește singură când acest moment începe (de ex. „Rugăciune”: lumină caldă + fundal + numărătoare).'));
   }
 
   // ---- a background, a song from the library

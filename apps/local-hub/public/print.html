@@ -50,7 +50,7 @@
   <button id="back">↩ Înapoi</button>
   <span class="grow"></span>
   <span id="opts"><label><input type="checkbox" id="oTeam" checked> Cu echipa</label> <label><input type="checkbox" id="oChords"> Cu acordurile cântărilor</label></span>
-  <button class="go" id="print">📄 Salvează PDF / Tipărește</button>
+  <button class="go" id="print">Salvează PDF / Tipărește</button>
 </div>
 <div class="page" id="page"><p>Se pregătește…</p></div>
 <script type="module">
@@ -82,7 +82,7 @@
         <div class="map">${secs.map(sc => `<span style="--c:${sectionColor(sc.label || '')}">${esc(ab(sc.label))}</span>`).join('')}</div>
         <div class="secs">${secs.map(sc => { const k = (sc.label || '').toLowerCase(), again = sc.label && seen.has(k); seen.add(k);
           const first = stripChords(sc.lines.find(l => stripChords(l).trim()) || '');
-          return `<section style="--c:${sectionColor(sc.label || '')}"><b class="ab">${esc(ab(sc.label))}</b><div>${again ? `<div class="rep">↺ ${esc(first)}…</div>` : sc.lines.filter(l => l.trim()).map(l => `<div class="line">${chordLineToHtml(l, esc)}</div>`).join('')}</div></section>`; }).join('')}</div>
+          return `<section style="--c:${sectionColor(sc.label || '')}"><b class="ab">${esc(ab(sc.label))}</b><div>${again ? `<div class="rep">${esc(first)}…</div>` : sc.lines.filter(l => l.trim()).map(l => `<div class="line">${chordLineToHtml(l, esc)}</div>`).join('')}</div></section>`; }).join('')}</div>
         <div class="foot">${esc(song.title)}${key ? ' · ' + esc(key) : ''} · Reverb</div></div>`;
     }
   } else if (q.get('qr')) {                               // ▦ the poster with a QR for the pastor's office: always the next program

@@ -12,7 +12,7 @@
 <title>Slujirea mea</title>
 <style>
   /* 🙋 a volunteer's own page: opened from the personal link the leader sends on WhatsApp. No password, no app to install. */
-  :root{--bg:#121316;--card:#1d1f24;--line:#2b2e35;--fg:#f2f3f5;--mute:#9aa0aa;--acc:#f5b301;--ok:#2ecc71;--no:#ff5a5a}
+  :root{--bg:#121316;--card:#1d1f24;--line:#2b2e35;--fg:#f2f3f5;--mute:#9aa0aa;--acc:#ffb340;--ok:#32d074;--no:#ff453a}
   *{box-sizing:border-box} html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 Inter,-apple-system,system-ui,sans-serif}
   main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}
   h1{font-size:26px;margin:4px 0 0} .sub{color:var(--mute);margin-bottom:18px}
@@ -21,17 +21,17 @@
   .when{font-weight:700;font-size:17px} .what{color:var(--mute);font-size:14px;margin-top:2px} .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
   .btns{display:flex;gap:8px;margin-top:12px} .btns button{flex:1;height:46px;border-radius:12px;border:1px solid var(--line);background:#26292f;color:var(--fg);font:600 15px system-ui}
   .btns .yes.on{background:var(--ok);border-color:var(--ok);color:#06210f} .btns .nope.on{background:var(--no);border-color:var(--no);color:#2a0505}
-  .st{float:right;font-size:12px;padding:3px 9px;border-radius:999px;background:#2a2d33;color:var(--mute)} .st.confirmed{background:rgba(46,204,113,.18);color:var(--ok)} .st.declined{background:rgba(255,90,90,.15);color:var(--no)}
+  .st{float:right;font-size:12px;padding:3px 9px;border-radius:999px;background:#2a2d33;color:var(--mute)} .st.confirmed{background:rgba(50,208,116,.18);color:var(--ok)} .st.declined{background:rgba(255,69,58,.15);color:var(--no)}
   .task{display:flex;gap:12px;align-items:flex-start} .task input{width:24px;height:24px;margin-top:2px;accent-color:var(--ok)} .task .t{flex:1} .task.done .t{text-decoration:line-through;color:var(--mute)}
   .due{font-size:13px;color:var(--mute)} .due.late{color:var(--no);font-weight:600}
   .cal{background:none;border:0;color:var(--acc);font:600 13px system-ui;padding:4px 0;cursor:pointer}
   .days{display:flex;flex-wrap:wrap;gap:8px} .days button{border:1px solid var(--line);background:#23262c;color:var(--fg);border-radius:12px;padding:9px 12px;font:600 14px system-ui}
-  .days button.off{background:rgba(255,90,90,.16);border-color:var(--no);color:#ffb3b3;text-decoration:line-through}
-  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px} select,input[type=date]{background:#23262c;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:15px system-ui}
+  .days button.off{background:rgba(255,69,58,.16);border-color:var(--no);color:#ffb3b3;text-decoration:line-through}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px} select,input[type=date]{background:#23262c;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:15px system-ui}
   .agenda li{margin:4px 0} .agenda .d{color:var(--mute);text-decoration:line-through}
   .empty{color:var(--mute);font-size:15px} .err{padding:30px 0;text-align:center;color:var(--mute)}
   .up{margin-top:10px;display:flex;flex-direction:column;gap:6px} .upb{display:inline-flex;justify-content:center;padding:12px;border-radius:12px;background:var(--acc);color:#000;font-weight:700;cursor:pointer}
-  .msg{border-color:rgba(245,179,1,.45);background:rgba(245,179,1,.08)}
+  .msg{border-color:rgba(255,179,64,.45);background:rgba(255,179,64,.08)}
   .tip{margin-top:26px;color:var(--mute);font-size:13px;text-align:center}
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:#2b2e35;padding:10px 16px;border-radius:12px;transition:.25s;opacity:0}
   #toast.show{transform:translateX(-50%);opacity:1}
@@ -75,29 +75,29 @@
       <div class="when">${esc(day(x.date))} · ${hm(x.date)}</div>
       <div class="what"><span class="dot" style="background:${esc(x.color || '#888')}"></span>${esc(x.dept)} · <b>${esc(x.pos)}</b> · ${esc(x.title)}</div>
       <div class="btns"><button class="yes ${x.status === 'confirmed' ? 'on' : ''}" data-a="${i}" data-s="confirmed">✓ Vin</button><button class="nope ${x.status === 'declined' ? 'on' : ''}" data-a="${i}" data-s="declined">✕ Nu pot</button></div>
-      <button class="cal" data-c="${i}">📅 Pune în calendar</button>
-      ${x.preach ? `<div class="up"><label class="upb">📎 ${x.incoming ? 'Schimbă prezentarea' : 'Pune prezentarea pentru predică'}<input type="file" data-up="${i}" accept=".pptx,.ppt,.key,.pdf,.odp,image/*,video/*" hidden></label>
+      <button class="cal" data-c="${i}"><i data-ic="calendar"></i> Pune în calendar</button>
+      ${x.preach ? `<div class="up"><label class="upb"><i data-ic="paperclip"></i>${x.incoming ? 'Schimbă prezentarea' : 'Pune prezentarea pentru predică'}<input type="file" data-up="${i}" accept=".pptx,.ppt,.key,.pdf,.odp,image/*,video/*" hidden></label>
         <span class="what">${x.incoming ? '✓ primită: ' + esc(x.incoming) : 'PowerPoint, Keynote, PDF sau poze. O poți schimba până în ultimul minut.'}</span></div>` : ''}</div>`).join('') || '<p class="empty">Nu ești programat în perioada următoare.</p>';
     const tasks = D.tasks.length ? `<h2>Sarcinile mele</h2>` + D.tasks.map((k, i) => `<div class="card task ${k.done ? 'done' : ''}"><input type="checkbox" data-k="${i}" ${k.done ? 'checked' : ''}>
-      <div class="t">${esc(k.text)}${k.due ? `<div class="due ${!k.done && k.due < today() ? 'late' : ''}">până ${esc(new Date(k.due + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }))}${!k.done && k.due < today() ? ' · a trecut termenul' : ''}</div><button class="cal" data-kc="${i}">📅 Amintește-mi</button>` : ''}</div></div>`).join('') : '';
+      <div class="t">${esc(k.text)}${k.due ? `<div class="due ${!k.done && k.due < today() ? 'late' : ''}">până ${esc(new Date(k.due + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }))}${!k.done && k.due < today() ? ' · a trecut termenul' : ''}</div><button class="cal" data-kc="${i}"><i data-ic="calendar"></i> Amintește-mi</button>` : ''}</div></div>`).join('') : '';
     const meets = D.meetings.map((m, i) => `<div class="card"><div class="when">${esc(m.title)}</div><div class="what">${esc(day(m.date))} · ${hm(m.date)}</div>
       ${m.agenda.length ? `<ol class="agenda">${m.agenda.map(a => `<li class="${a.done ? 'd' : ''}">${esc(a.text)}</li>`).join('')}</ol>` : '<p class="empty">Agenda nu e scrisă încă.</p>'}
       ${m.tasks.length ? `<div class="what" style="margin-top:8px"><b>Sarcini:</b><br>${m.tasks.map(k => `${k.done ? '☑' : '☐'} ${esc(k.text)} <span class="due">· ${esc(k.who || 'nimeni')}${k.due ? ' · ' + esc(k.due.slice(8) + '.' + k.due.slice(5, 7)) : ''}</span>`).join('<br>')}</div>` : ''}
-      <button class="cal" data-mc="${i}">📅 Pune în calendar</button></div>`).join('');
+      <button class="cal" data-mc="${i}"><i data-ic="calendar"></i> Pune în calendar</button></div>`).join('');
     // the next Sundays to block quickly, plus any other day already blocked
     const sundays = []; const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7)); for (let i = 0; i < 12; i++) { sundays.push(d.toISOString().slice(0, 10)); d.setDate(d.getDate() + 7); }
     const daysAll = [...new Set([...sundays, ...D.away.filter(x => x >= today())])].sort();
-    const msgs = (D.messages || []).map(m => `<div class="card msg"><div class="what">📣 ${esc(m.from || 'Păstorul')} · ${esc(new Date(m.at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}</div><div style="white-space:pre-wrap;margin-top:6px">${esc(m.text)}</div></div>`).join('');
+    const msgs = (D.messages || []).map(m => `<div class="card msg"><div class="what"><i data-ic="megaphone"></i>${esc(m.from || 'Păstorul')} · ${esc(new Date(m.at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}</div><div style="white-space:pre-wrap;margin-top:6px">${esc(m.text)}</div></div>`).join('');
     $('app').innerHTML = `<h1>Salut, ${esc(D.name.split(' ')[0])}!</h1><div class="sub">${esc(D.church)} · slujirea ta</div>${msgs}
       <h2>Când slujești</h2>${serve}${tasks}${meets ? '<h2>Întâlnirea liderilor</h2>' + meets : ''}
       ${D.leader ? `${D.goals.length ? '<h2>Obiectivele noastre</h2>' + D.goals.map(g => `<div class="card"><b>${esc(g.text)}</b><div class="what">${g.done} din ${g.target} ${esc(g.unit || '')} · ${Math.round(g.done / g.target * 100)}%</div><div style="height:6px;border-radius:4px;background:#2b2e35;margin-top:8px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100, g.done / g.target * 100)}%;background:var(--acc)"></i></div></div>`).join('') : ''}
-        <h2>📓 Jurnalul meu (doar pentru tine)</h2><div class="card"><div class="what" style="margin-bottom:8px">Cum ți-ai petrecut ziua: pe ore, ce ai făcut, cu cine ai vorbit.</div>
+        <h2><i data-ic="book-open"></i> Jurnalul meu (doar pentru tine)</h2><div class="card"><div class="what" style="margin-bottom:8px">Cum ți-ai petrecut ziua: pe ore, ce ai făcut, cu cine ai vorbit.</div>
           <textarea id="jT" rows="5" style="width:100%;background:#23262c;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font:15px system-ui">${esc((D.journal.find(x => x.day === today()) || {}).text || '')}</textarea>
-          <div class="btns"><button id="jSave">Salvează ziua</button><button id="jSum">✦ Cum a fost săptămâna?</button></div><div id="jOut" class="what" style="white-space:pre-wrap;margin-top:10px"></div>
+          <div class="btns"><button id="jSave">Salvează ziua</button><button id="jSum"><i data-ic="sparkles"></i> Cum a fost săptămâna?</button></div><div id="jOut" class="what" style="white-space:pre-wrap;margin-top:10px"></div>
           ${D.journal.filter(x => x.day !== today()).slice(0, 6).map(x => `<details style="margin-top:8px"><summary class="what">${esc(new Date(x.day + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'short' }))}</summary><div style="white-space:pre-wrap">${esc(x.text)}</div></details>`).join('')}</div>` : ''}
-      ${D.photographer ? `<h2>📷 Pozele de la eveniment</h2><div class="card"><div class="what" style="margin-bottom:8px">Se trimit la calitatea originală, direct în folderul bisericii. Dacă se întrerupe, alege-le din nou: le sare pe cele trimise deja.</div>
+      ${D.photographer ? `<h2><i data-ic="camera"></i> Pozele de la eveniment</h2><div class="card"><div class="what" style="margin-bottom:8px">Se trimit la calitatea originală, direct în folderul bisericii. Dacă se întrerupe, alege-le din nou: le sare pe cele trimise deja.</div>
         <div class="row" style="margin-top:0"><input id="phEv" style="flex:1;background:#23262c;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:15px system-ui" value="${esc(today() + ' ' + (D.serve.find(x => x.date.slice(0, 10) === today())?.title || 'Eveniment'))}"></div>
-        <label class="upb" style="margin-top:10px">📷 Alege pozele<input type="file" id="phFiles" multiple accept="image/*,video/*,.dng,.cr2,.cr3,.nef,.arw,.raf" hidden></label><div id="phSt" class="what" style="margin-top:8px"></div></div>` : ''}
+        <label class="upb" style="margin-top:10px"><i data-ic="camera"></i> Alege pozele<input type="file" id="phFiles" multiple accept="image/*,video/*,.dng,.cr2,.cr3,.nef,.arw,.raf" hidden></label><div id="phSt" class="what" style="margin-top:8px"></div></div>` : ''}
       <h2>Când nu pot</h2><div class="card"><div class="what" style="margin-bottom:10px">Apasă pe duminicile când lipsești. Liderul nu te va putea pune în acele zile.</div>
         <div class="days">${daysAll.map(x => `<button class="${D.away.includes(x) ? 'off' : ''}" data-d="${x}">${esc(new Date(x + 'T12:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', ...(new Date(x + 'T12:00').getDay() ? { weekday: 'short' } : {}) }))}</button>`).join('')}</div>
         <div class="row"><span class="what">Altă zi:</span><input type="date" id="other" min="${today()}"></div>
@@ -109,16 +109,16 @@
     document.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { const m = D.meetings[+b.dataset.mc]; ics(m.title, m.date, 90); });
     document.querySelectorAll('[data-up]').forEach(inp => inp.onchange = async () => {
       const f = inp.files[0], x = D.serve[+inp.dataset.up]; if (!f) return;
-      const lab = inp.parentElement; lab.firstChild.textContent = '⏳ Se trimite… ';
+      const lab = inp.parentElement; lab.firstChild.textContent = 'Se trimite… ';
       try {
         const r = await fetch(`/api/eu?t=${encodeURIComponent(t)}&service=${encodeURIComponent(x.service)}&upload=${encodeURIComponent(f.name)}`, { method: 'POST', body: f });
         const j = await r.json(); if (!r.ok) throw new Error(j.error); toast('Am primit prezentarea. Mulțumim!'); load();
-      } catch (e) { toast(e.message || 'Nu s-a trimis'); lab.firstChild.textContent = '📎 Încearcă din nou '; }
+      } catch (e) { toast(e.message || 'Nu s-a trimis'); lab.firstChild.textContent = 'Încearcă din nou '; }
     });
     document.querySelectorAll('[data-k]').forEach(c => c.onchange = () => load({ action: 'task', task: D.tasks[+c.dataset.k].id, done: c.checked }));
     if ($('jSave')) {
       $('jSave').onclick = async () => { await load({ action: 'journal', day: today(), text: $('jT').value }); toast('Ziua e salvată'); };
-      $('jSum').onclick = async () => { $('jOut').textContent = '✦ Mă uit peste săptămâna ta…';
+      $('jSum').onclick = async () => { $('jOut').textContent = 'Mă uit peste săptămâna ta…';
         try { const r = await fetch('/api/eu?t=' + encodeURIComponent(t), { method: 'POST', body: JSON.stringify({ action: 'journalSummary' }) }).then(r => r.json()); $('jOut').textContent = r.summary || r.error || ''; } catch { $('jOut').textContent = 'Nu merge acum.'; } };
     }
     if ($('phFiles')) $('phFiles').onchange = async () => {

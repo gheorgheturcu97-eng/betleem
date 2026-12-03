@@ -137,7 +137,7 @@ export class LayerEditor {
     panel.innerHTML = `<div class="lye"><div class="lye-tools">
         <button data-add="text" title="Un text oriunde pe ecran">＋ Text</button><button data-add="image" title="O imagine din Fundaluri">＋ Imagine</button>
         <button data-add="video" title="Un video din Fundaluri (fără sunet, în buclă)">＋ Video</button><button data-add="shape" title="Bandă, chenar, cerc">＋ Formă</button>
-        <span style="flex:1"></span><button data-u="undo" title="Anulează (Ctrl+Z)">↶</button><button data-u="redo" title="Refă (Ctrl+Shift+Z)">↷</button></div>
+        <span style="flex:1"></span><button data-u="undo" title="Anulează (Ctrl+Z)"><i data-ic="undo-2"></i></button><button data-u="redo" title="Refă (Ctrl+Shift+Z)"><i data-ic="redo-2"></i></button></div>
       <div class="lye-list"></div><div class="lye-props"></div></div>`;
     this.list = panel.querySelector('.lye-list'); this.props = panel.querySelector('.lye-props');
     panel.querySelector('.lye-tools').onclick = e => {
@@ -194,7 +194,7 @@ export class LayerEditor {
     renderLayers(this.over, this.layers.filter(l => !l.under), { editing: true });
     for (const el of [...this.under.children, ...this.over.children]) el.classList.toggle('sel', el.dataset.id === this.selId);
     this.list.innerHTML = this.layers.length ? this.layers.slice().reverse().map(l => `<div class="lye-row ${l.id === this.selId ? 'sel' : ''}" data-id="${l.id}">
-        <button data-b="eye" class="${l.hidden ? 'off' : ''}" title="Arată / ascunde">👁</button><button data-b="lock" class="${l.locked ? '' : 'off'}" title="Blochează (nu se mai mută din greșeală)">🔒</button>
+        <button data-b="eye" class="${l.hidden ? 'off' : ''}" title="Arată / ascunde"><i data-ic="eye"></i></button><button data-b="lock" class="${l.locked ? '' : 'off'}" title="Blochează (nu se mai mută din greșeală)"><i data-ic="lock"></i></button>
         <span class="nm">${esc(l.name)}${l.under ? ' <small style="opacity:.6">· sub versuri</small>' : ''}</span>
         <button data-b="up" title="Mai în față">↑</button><button data-b="down" title="Mai în spate">↓</button></div>`).join('')
       : '<p class="lye-empty">Niciun strat. Adaugă text, imagine, video sau o formă (de ex. o bandă sub versuri).</p>';

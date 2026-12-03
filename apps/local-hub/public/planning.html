@@ -19,7 +19,7 @@
     --bg:#07080c; --fg:#f4f5f7; --mute:rgba(235,238,245,.6); --faint:rgba(235,238,245,.38);
     --glass:rgba(255,255,255,.065); --glass-2:rgba(255,255,255,.10); --glass-3:rgba(255,255,255,.17);
     --stroke:rgba(255,255,255,.14); --stroke-hi:rgba(255,255,255,.32);
-    --acc:#ffbf2f; --acc-2:#ff9d1e; --acc-ink:#1d1300; --red:#ff5a5f; --green:#3ddc84;
+    --acc:#ffb340; --acc-2:#ffb340; --acc-ink:#1d1300; --red:#ff453a; --green:#32d074;
     --r:22px; --r-sm:14px; --r-xs:10px; --blur:saturate(180%) blur(28px);
     --shadow:0 18px 50px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.04);
     font-family:"Inter",-apple-system,"SF Pro Display","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-feature-settings:"cv11","ss01";letter-spacing:-.011em;
@@ -30,18 +30,18 @@
   .aurora i{position:absolute;border-radius:50%;animation:none   /* still: a drifting blur behind glass kept the graphics chip busy all the time (60% GPU) */}
   .aurora i:nth-child(1){width:46vw;height:46vw;left:2%;top:4%;background:#5b3cff}
   .aurora i:nth-child(2){width:40vw;height:40vw;right:4%;top:0;background:#00b3a4;animation-delay:-9s}
-  .aurora i:nth-child(3){width:42vw;height:42vw;left:32%;bottom:-6%;background:#ff8a1e;opacity:.7;animation-delay:-17s}
+  .aurora i:nth-child(3){width:42vw;height:42vw;left:32%;bottom:-6%;background:#ffb340;opacity:.7;animation-delay:-17s}
   @keyframes float{to{transform:translate(6vw,4vh) scale(1.12)}}
   .glass{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--stroke);border-radius:var(--r);box-shadow:var(--shadow);position:relative}
   .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 38%,rgba(255,255,255,0) 70%,rgba(255,255,255,.05))}
   button,.btn{font:inherit;color:var(--fg);background:var(--glass-2);border:1px solid var(--stroke);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap;
     transition:background .15s,border-color .15s;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
   button:hover{background:var(--glass-3);border-color:var(--stroke-hi)}
-  button.acc{background:linear-gradient(180deg,#ffd35c,var(--acc) 45%,var(--acc-2));color:var(--acc-ink);border-color:rgba(255,220,120,.8);font-weight:650;box-shadow:0 6px 22px rgba(77,124,255,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+  button.acc{background:linear-gradient(180deg,#ffb340,var(--acc) 45%,var(--acc-2));color:var(--acc-ink);border-color:rgba(255,179,64,.8);font-weight:650;box-shadow:0 6px 22px rgba(77,124,255,.35),inset 0 1px 0 rgba(255,255,255,.6)}
   button.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--mute)} button.ghost:hover{color:var(--fg);background:rgba(255,255,255,.07)}
   button.icon{width:30px;height:30px;padding:0;display:inline-grid;place-items:center}
   input,select,textarea{font:inherit;color:var(--fg);background:rgba(0,0,0,.24);border:1px solid var(--stroke);border-radius:var(--r-xs);padding:8px 11px;outline:none;width:100%}
-  input:focus,select:focus,textarea:focus{border-color:rgba(255,200,80,.7)}
+  input:focus,select:focus,textarea:focus{border-color:rgba(255,179,64,.7)}
   select option,select optgroup{background:#1b1d22} input[type=datetime-local],input[type=date]{color-scheme:dark}
   h2{font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:rgba(235,238,245,.72);margin:0}
   .hint{color:var(--mute);font-size:12.5px;margin:0} .grow{flex:1;min-width:0} .row{display:flex;gap:8px;align-items:center}
@@ -50,7 +50,7 @@
   .app{height:100vh;display:grid;grid-template-rows:auto auto 1fr;gap:14px;padding:14px}
   .top{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 14px;border-radius:999px}
   .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
-  .brand .star{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:linear-gradient(180deg,#ffd35c,#ff9d1e);color:#fff;font-size:17px}
+  .brand .star{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:linear-gradient(180deg,#ffb340,#ffb340);color:#fff;font-size:17px}
   .brand small{display:block;font-size:11.5px;font-weight:500;color:var(--mute)}
   .seg{display:flex;padding:4px;gap:4px;border-radius:999px;background:rgba(0,0,0,.25);border:1px solid var(--stroke)}
   .seg button{border:0;background:transparent;box-shadow:none;padding:7px 16px;font-weight:600;color:var(--mute)}
@@ -69,8 +69,8 @@
   .svc .t{flex:1;min-width:0} .svc .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .svc small{color:var(--mute);font-size:12px}
   .pill{font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:600}
-  .pill.live{background:rgba(61,220,132,.18);color:var(--green)} .pill.pub{background:rgba(63,167,255,.18);color:#7cc4ff} .pill.draft{background:rgba(255,255,255,.08);color:var(--mute)}
-  .warn{color:#ffb35c}
+  .pill.live{background:rgba(50,208,116,.18);color:var(--green)} .pill.pub{background:rgba(63,167,255,.18);color:#7cc4ff} .pill.draft{background:rgba(255,255,255,.08);color:var(--mute)}
+  .warn{color:#ffb340}
 
   /* service editor */
   .ed-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -97,14 +97,14 @@
   .it{padding:calc(8px * var(--itz,1)) 10px}
   /* the moments of the service each get their own tint of glass */
   .it[data-k]{border-left:3px solid var(--kc);background:linear-gradient(90deg,color-mix(in srgb,var(--kc) 22%,transparent),rgba(255,255,255,.04) 70%)}
-  .it[data-k=sermon]{--kc:#f5b301} .it[data-k=prayer]{--kc:#5aa0ff} .it[data-k=announcement]{--kc:#3ec98a} .it[data-k=reading]{--kc:#41c7c7}
-  .it[data-k=bible]{--kc:#41c7c7} .it[data-k=media]{--kc:#a77bff} .it[data-k=other]{--kc:#ff7a59}
+  .it[data-k=sermon]{--kc:#ffb340} .it[data-k=prayer]{--kc:#5aa0ff} .it[data-k=announcement]{--kc:#32d074} .it[data-k=reading]{--kc:#41c7c7}
+  .it[data-k=bible]{--kc:#41c7c7} .it[data-k=media]{--kc:#a77bff} .it[data-k=other]{--kc:#ff453a}
   .zoomit{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px} .zoomit input{width:90px;padding:0}
   .add{display:flex;gap:8px;align-items:center}
   .found{display:flex;flex-direction:column;gap:2px;max-height:380px}
   .found .prev{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .found a{color:var(--acc)}
-  .found div{padding:7px 10px;border-radius:10px;cursor:pointer} .found div:hover{background:rgba(255,255,255,.08)}
+  .found div{padding:7px 10px;border-radius:8px;cursor:pointer} .found div:hover{background:rgba(255,255,255,.08)}
   .found div small{color:var(--acc);margin-left:6px;font-size:11px}
   .empty{display:grid;place-items:center;text-align:center;color:var(--mute);padding:30px 12px;border:1px dashed var(--stroke);border-radius:var(--r-sm);line-height:1.6}
 
@@ -112,9 +112,9 @@
   .dept{border-radius:var(--r-sm);padding:10px 12px;background:rgba(0,0,0,.2);border:1px solid var(--stroke)}
   .dept h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px} .dept h3 i{width:10px;height:10px;border-radius:50%}
   #items .it.done{opacity:.45} #items .it.now{box-shadow:inset 3px 0 0 #4d7cff}
-  #items .it time.t0,#items .it time.t1,#items .it time.t2,#items .it time.t3,#drift{font-variant-numeric:tabular-nums;border-radius:7px;padding:1px 6px;font-weight:600}
-  #items .it time.t0{background:rgba(77,124,255,.2)} .t1{background:#f5d90a!important;color:#111!important} .t2{background:#ff8c1a!important;color:#111!important}
-  .t3{background:#e5243b!important;color:#fff!important;animation:tBlink 1s steps(2,jump-none) infinite} @keyframes tBlink{50%{opacity:.55}}
+  #items .it time.t0,#items .it time.t1,#items .it time.t2,#items .it time.t3,#drift{font-variant-numeric:tabular-nums;border-radius:6px;padding:1px 6px;font-weight:600}
+  #items .it time.t0{background:rgba(77,124,255,.2)} .t1{background:#ffb340!important;color:#111!important} .t2{background:#ffb340!important;color:#111!important}
+  .t3{background:#ff453a!important;color:#fff!important;animation:tBlink 1s steps(2,jump-none) infinite} @keyframes tBlink{50%{opacity:.55}}
   #drift{margin-left:8px;font-size:12.5px} #drift.t0{background:rgba(50,208,116,.18);color:#7ee3a6}
   .slot{display:grid;grid-template-columns:110px 1fr 44px;gap:6px;align-items:center;margin-bottom:6px}
   .slot span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -135,71 +135,71 @@
   #v-leaders{grid-template-columns:260px minmax(0,1.3fr) minmax(0,1fr);gap:14px}
   .mt{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.045);cursor:pointer;border:1px solid transparent} .mt.sel{border-color:var(--acc);background:rgba(77,124,255,.08)}
   .mt b{display:block} .mt small{color:var(--mute)}
-  .ag{display:grid;grid-template-columns:22px 1fr auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px}
+  .ag{display:grid;grid-template-columns:22px 1fr auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}
   .ag.done span{text-decoration:line-through;color:var(--mute)} .ag input[type=checkbox]{width:18px;height:18px}
-  .tk{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 30px 30px;gap:6px 8px;align-items:center;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px}
+  .tk{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 30px 30px;gap:6px 8px;align-items:center;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}
   .tk .tx{grid-column:2/4;font-weight:600} .tk .who{grid-column:2} .tk .fc{grid-column:4/6;font-size:11px;padding:4px 6px;border-radius:8px}
-  .ycard{border-radius:14px;padding:10px 12px;background:linear-gradient(135deg,rgba(46,134,222,.18),rgba(201,162,39,.14));border:1px solid rgba(255,255,255,.1);cursor:pointer}
-  .ycard small{color:var(--mute);display:block} .ycard b{font-size:15px} .ytrack{display:flex;gap:3px;margin-top:8px} .ytrack i{flex:1;height:7px;border-radius:4px;opacity:.45} .ytrack i.now{opacity:1;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+  .ycard{border-radius:12px;padding:10px 12px;background:linear-gradient(135deg,rgba(46,134,222,.18),rgba(255,179,64,.14));border:1px solid rgba(255,255,255,.1);cursor:pointer}
+  .ycard small{color:var(--mute);display:block} .ycard b{font-size:15px} .ytrack{display:flex;gap:3px;margin-top:8px} .ytrack i{flex:1;height:7px;border-radius:6px;opacity:.45} .ytrack i.now{opacity:1;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
   .st-badge{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:middle;background:rgba(255,255,255,.1)}
-  .st-realizat{background:rgba(46,204,113,.2);color:#6be3a0} .st-in_curs{background:rgba(46,134,222,.25);color:#8fc4ff} .st-planificat{background:rgba(255,255,255,.12)} .st-propunere{background:rgba(201,162,39,.22);color:#f0d27a} .st-de_confirmat{background:rgba(255,90,90,.18);color:#ff9a9a}
+  .st-realizat{background:rgba(50,208,116,.2);color:#7ee3a6} .st-in_curs{background:rgba(46,134,222,.25);color:#8fc4ff} .st-planificat{background:rgba(255,255,255,.12)} .st-propunere{background:rgba(255,179,64,.22);color:#ffb340} .st-de_confirmat{background:rgba(255,69,58,.18);color:#ff9a9a}
   .stg{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:middle}
   .ytab{width:100%;border-collapse:collapse;font-size:13px} .ytab td{padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
   .goal{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.045);cursor:pointer} .goal b{display:block;font-size:13px} .goal small{color:var(--mute)}
-  .goal .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden} .goal .bar i{display:block;height:100%;background:var(--acc)}
+  .goal .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden} .goal .bar i{display:block;height:100%;background:var(--acc)}
   .fchart{display:flex;gap:6px;align-items:flex-end;height:110px;padding:6px 0} .fchart div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;height:100%}
   .fchart i{display:block;width:100%;border-radius:4px 4px 0 0} .fchart small{font-size:10px;color:var(--mute)} .fleg{display:flex;gap:10px;font-size:11px;color:var(--mute)} .fleg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px}
-  .tk.done .tx{text-decoration:line-through;color:var(--mute)} .tk.late .due{border-color:#ff5a5a;color:#ff9a9a} .tk input,.tk select{min-width:0}
+  .tk.done .tx{text-decoration:line-through;color:var(--mute)} .tk.late .due{border-color:#ff453a;color:#ff9a9a} .tk input,.tk select{min-width:0}
   .tk .tx{border:0;background:transparent;padding:4px 2px}
-  .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:999px;background:#ff5a5a;color:#fff;font-size:11px;line-height:18px;text-align:center}
+  .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:999px;background:#ff453a;color:#fff;font-size:11px;line-height:18px;text-align:center}
   .vlink{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding:10px;border-radius:12px;background:rgba(255,255,255,.05)} .vlink code{font-size:11px;word-break:break-all;flex:1 1 100%;color:var(--mute)}
-  .slot .wa{width:30px;height:30px;padding:0;border-radius:9px} .slot{grid-template-columns:110px 1fr 44px 30px 28px}
+  .slot .wa{width:30px;height:30px;padding:0;border-radius:8px} .slot{grid-template-columns:110px 1fr 44px 30px 28px}
   #team .addpos{width:100%;margin:2px 0 4px;font-size:13px;opacity:.85} #team .dept.zero{opacity:.6} #team h3 .off{margin-left:auto;font-size:12px;width:auto;padding:2px 8px}
   #team h3{display:flex;align-items:center;gap:6px}
-  .st.u1{box-shadow:0 0 0 2px #f5c518} .st.u2{box-shadow:0 0 0 2px #ff8c28} .st.u3{box-shadow:0 0 0 2px #ff3b30;animation:blinkU .9s steps(2,jump-none) infinite}
+  .st.u1{box-shadow:0 0 0 2px #ffb340} .st.u2{box-shadow:0 0 0 2px #ffb340} .st.u3{box-shadow:0 0 0 2px #ff453a;animation:blinkU .9s steps(2,jump-none) infinite}
   @keyframes blinkU{50%{box-shadow:0 0 0 2px transparent}}
   @media (max-width:1100px){#v-leaders{grid-template-columns:minmax(0,1fr)}}
   .ctx{position:fixed;z-index:200;display:none;flex-direction:column;min-width:230px;padding:5px;background:rgba(30,32,40,.92);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
-  .ctx button{display:flex;align-items:center;gap:18px;justify-content:space-between;text-align:left;background:transparent;border:0;box-shadow:none;padding:6px 10px;border-radius:7px;font-size:13px;color:var(--fg);white-space:nowrap}
+  .ctx button{display:flex;align-items:center;gap:18px;justify-content:space-between;text-align:left;background:transparent;border:0;box-shadow:none;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--fg);white-space:nowrap}
   .ctx button:hover:not(:disabled){background:var(--acc);color:#1a1200} .ctx button:disabled{opacity:.35} .ctx kbd{font:500 11.5px ui-monospace,Menlo,monospace;color:var(--mute)} .ctx hr{border:0;border-top:1px solid var(--stroke);margin:4px 6px}
   .picked-any{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)} .drop-on{outline:2px dashed var(--acc);outline-offset:3px}
   /* ---------- the assistant in Planificare: speak or write, it makes the program of the chosen service */
   .pai-mode{display:inline-flex;padding:2px;border-radius:999px;background:rgba(0,0,0,.3)} .pai-mode button{padding:3px 10px;border-radius:999px;font-size:11.5px;background:transparent;border:0;color:var(--fg);cursor:pointer}
   .pai-mode button.on{background:var(--acc);color:#1a1200} .pai-log .prop{border-left:3px solid #7fd6ff}
-  .ai-open{padding:7px 14px!important;border-radius:999px!important;font-weight:700;background:linear-gradient(135deg,#ffd76a,#f5a300)!important;color:#1a1200!important;border:0!important;cursor:pointer;opacity:1!important}
+  .ai-open{padding:7px 14px!important;border-radius:999px!important;font-weight:700;background:linear-gradient(135deg,#ffb340,#ffb340)!important;color:#1a1200!important;border:0!important;cursor:pointer;opacity:1!important}
   .pai{position:fixed;right:18px;bottom:18px;width:min(440px,94vw);height:min(620px,80vh);z-index:60;display:flex;flex-direction:column;gap:8px;padding:12px;background:rgba(28,30,38,.88);border-radius:20px}
   .pai[hidden]{display:none} .pai-head{display:flex;align-items:center;gap:8px} .pai-head .hint{font-size:12px}
   .pai-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
-  .pai-log .msg{padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.45;max-width:92%;white-space:pre-wrap}
-  .pai-log .bot{background:rgba(255,255,255,.07);align-self:flex-start} .pai-log .me{background:rgba(77,124,255,.22);align-self:flex-end} .pai-log .err{background:rgba(229,72,77,.2)}
-  .pai-log .did{display:block;margin-top:4px;font-size:11.5px;color:#7fe0a8} .pai-log a{color:var(--acc)}
+  .pai-log .msg{padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;max-width:92%;white-space:pre-wrap}
+  .pai-log .bot{background:rgba(255,255,255,.07);align-self:flex-start} .pai-log .me{background:rgba(77,124,255,.22);align-self:flex-end} .pai-log .err{background:rgba(255,69,58,.2)}
+  .pai-log .did{display:block;margin-top:4px;font-size:11.5px;color:#7ee3a6} .pai-log a{color:var(--acc)}
   .pai-files{display:flex;flex-wrap:wrap;gap:6px} .pai-files:empty{display:none}
   .pai-files span{display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:12px}
   .pai-files img{width:24px;height:24px;border-radius:6px;object-fit:cover} .pai-files button{all:unset;cursor:pointer;opacity:.6}
   .pai-in{display:flex;gap:6px;align-items:flex-end} .pai-in textarea{flex:1;resize:none;font-size:14px}
   .pai-att{display:inline-grid;place-items:center;cursor:pointer;font-size:17px;width:36px;height:36px}
   .pai-mic{width:42px;height:42px;border-radius:50%;font-size:18px;flex:none}
-  .pai-mic.on{background:#e5484d;color:#fff;animation:vp 1.2s infinite} .pai-mic.busy{opacity:.6} .pai-mic.held{transform:scale(1.12)} .ai-open.rec{background:#e5484d!important;color:#fff}
-  @keyframes vp{0%{box-shadow:0 0 0 0 rgba(229,72,77,.7)}70%{box-shadow:0 0 0 14px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
+  .pai-mic.on{background:#ff453a;color:#fff;animation:vp 1.2s infinite} .pai-mic.busy{opacity:.6} .pai-mic.held{transform:scale(1.12)} .ai-open.rec{background:#ff453a!important;color:#fff}
+  @keyframes vp{0%{box-shadow:0 0 0 0 rgba(255,69,58,.7)}70%{box-shadow:0 0 0 14px rgba(255,69,58,0)}100%{box-shadow:0 0 0 0 rgba(255,69,58,0)}}
   /* ---------- "Duminica e gata?": the checklist of a service */
-  .ready{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.04);border:.5px solid var(--stroke)}
-  .ready>b{font-size:13px;margin-right:4px} .ready.ok{background:rgba(61,220,132,.1);border-color:rgba(61,220,132,.45)}
+  .ready{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:.5px solid var(--stroke)}
+  .ready>b{font-size:13px;margin-right:4px} .ready.ok{background:rgba(50,208,116,.1);border-color:rgba(50,208,116,.45)}
   .ready span{display:inline-flex;gap:5px;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.06)}
-  .ready span.y{color:#bff5d6} .ready span.n{color:#ffd9a3;background:rgba(255,170,40,.12);cursor:pointer}
+  .ready span.y{color:#7ee3a6} .ready span.n{color:#ffd9a3;background:rgba(255,179,64,.12);cursor:pointer}
   .ready:empty{display:none}
   .mode-chip{padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:650;background:rgba(255,255,255,.08);border:.5px solid var(--stroke);color:var(--fg);cursor:pointer}
   /* ---------- Cântări: how often each song was sung, and its categories */
   #v-songs{grid-template-columns:240px minmax(0,1fr);gap:14px}
   #v-songs .panel{display:flex;flex-direction:column;gap:10px;min-height:0}
   .cats{display:flex;flex-direction:column;gap:3px;overflow:auto}
-  .cat{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;cursor:pointer;font-size:13.5px;border:1px solid transparent}
+  .cat{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;border:1px solid transparent}
   .cat:hover{background:rgba(255,255,255,.06)} .cat.sel{background:rgba(255,255,255,.1);border-color:var(--stroke)}
   .cat i{width:9px;height:9px;border-radius:50%;background:var(--tg);flex:none} .cat b{flex:1;font-weight:550} .cat small{color:var(--mute)}
   .sg-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .sg-tools select{width:auto} .sg-tools #sgQ{flex:1;min-width:160px}
   .sg-head,.sg{display:grid;grid-template-columns:28px minmax(160px,1.4fr) 44px minmax(160px,1.6fr) 150px 110px;gap:10px;align-items:center}
   .sg-head{font-size:11.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;padding:0 10px}
   .sg-list{display:flex;flex-direction:column;gap:3px;overflow:auto;min-height:0}
-  .sg{padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.035);font-size:13.5px}
+  .sg{padding:7px 10px;border-radius:8px;background:rgba(255,255,255,.035);font-size:13.5px}
   .sg:hover{background:rgba(255,255,255,.07)} .sg input[type=checkbox]{width:16px;height:16px;margin:0}
   .sg .ti{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sg .k{color:var(--mute);font-size:12px}
   .tg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
@@ -207,7 +207,7 @@
   .tg span button{all:unset;cursor:pointer;opacity:.6;font-size:11px} .tg span button:hover{opacity:1}
   .tg .add{all:unset;cursor:pointer;color:var(--mute);font-size:12px;padding:2px 7px;border-radius:999px;border:1px dashed var(--stroke)} .tg .add:hover{color:var(--fg)}
   .uses{display:flex;align-items:center;gap:8px} .uses .bar{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
-  .uses .bar i{display:block;height:100%;background:linear-gradient(90deg,#3ec98a,#f5b301,#ff6b4a);border-radius:3px} .uses b{min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
+  .uses .bar i{display:block;height:100%;background:linear-gradient(90deg,#32d074,#ffb340,#ff453a);border-radius:3px} .uses b{min-width:22px;text-align:right;font-variant-numeric:tabular-nums}
   .sg .when{font-size:12px;color:var(--mute)} .sg .when.soon{color:#7fd6ff}
   .sg-bulk{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(77,124,255,.12);border:1px solid rgba(77,124,255,.4)} .sg-bulk[hidden]{display:none}
   @media (max-width: 900px){ #v-songs{grid-template-columns:minmax(0,1fr)} .sg-head{display:none} .sg{grid-template-columns:24px 1fr 60px;grid-template-areas:"c t u" ". g g"} .sg .tg{grid-area:g} .sg .k,.sg .when{display:none} }
@@ -224,7 +224,7 @@
   /* ---------- phone */
   @media (max-width: 900px){
     body{overflow:auto} .app{height:auto;min-height:100vh;padding:10px;gap:10px}
-    .top{flex-wrap:wrap;border-radius:22px;gap:8px} .nav{margin-left:auto} .views{order:3;width:100%;margin:0;overflow-x:auto;max-width:100%} .views button{flex:1 0 auto}
+    .top{flex-wrap:wrap;border-radius:20px;gap:8px} .nav{margin-left:auto} .views{order:3;width:100%;margin:0;overflow-x:auto;max-width:100%} .views button{flex:1 0 auto}
     #v-services,#v-teams{grid-template-columns:minmax(0,1fr)} .panel{min-height:auto;min-width:0} .app{grid-template-columns:minmax(0,1fr)}
     .view.sel{display:grid;min-width:0} .top{min-width:0} body{overflow-x:hidden}
     #svcList{flex-direction:row !important;overflow-x:auto;max-height:none} .svc{flex:none;min-width:220px}
@@ -238,8 +238,8 @@
   }
   #toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 20px;border-radius:999px;transition:opacity .2s,transform .2s;z-index:40;background:rgba(30,32,40,.75)}
   #toast.show{opacity:1;transform:translate(-50%,0)}
-  .teambar{display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:18px}
-  .tlogo{width:58px;height:58px;padding:0!important;border-radius:14px!important;flex:none;overflow:hidden;display:grid;place-items:center;background:linear-gradient(180deg,#ffd35c,#ff9d1e)!important;border:0!important}
+  .teambar{display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:16px}
+  .tlogo{width:58px;height:58px;padding:0!important;border-radius:12px!important;flex:none;overflow:hidden;display:grid;place-items:center;background:linear-gradient(180deg,#ffb340,#ffb340)!important;border:0!important}
   .tlogo span{font-size:26px;color:#fff} .tlogo img{width:100%;height:100%;object-fit:contain;background:#fff}
   .tlogo.has{background:#fff!important}
   .tinfo{flex:1;min-width:0}
@@ -247,7 +247,7 @@
   .tvision{margin:4px 0 0;font-size:15px;line-height:1.45;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
   .tvision.open{-webkit-line-clamp:unset}
   .tvision.empty{color:var(--faint);font-style:italic}
-  .brand img.blogo{width:30px;height:30px;border-radius:9px;object-fit:contain;background:#fff}
+  .brand img.blogo{width:30px;height:30px;border-radius:8px;object-fit:contain;background:#fff}
   .lp{display:flex;gap:14px;align-items:center;margin-bottom:12px} .lp .tlogo{cursor:default}
   .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);z-index:30}
   .modal.show{display:grid}
@@ -316,8 +316,8 @@
         <input id="sTitle" placeholder="Titlul serviciului">
         <input id="sDate" type="datetime-local">
         <select id="sStatus" style="width:auto"><option value="draft">Ciornă</option><option value="published">Publicat</option></select>
-        <button id="bPdf" title="📄 Programul ca PDF: îl trimiți pe WhatsApp sau îl tipărești (opțional cu echipa și acordurile)"><i data-ic="file-text"></i> PDF</button>
-        <button id="bQrOffice" title="▦ Un cod QR de pus la birou: arată mereu programul următor"><i data-ic="qr-code"></i> QR</button>
+        <button id="bPdf" title="Programul ca PDF: îl trimiți pe WhatsApp sau îl tipărești (opțional cu echipa și acordurile)"><i data-ic="file-text"></i> PDF</button>
+        <button id="bQrOffice" title="Un cod QR de pus la birou: arată mereu programul următor"><i data-ic="qr-code"></i> QR</button>
         <button id="bLive" class="acc" title="Programul acesta apare pe ecrane, în Live">▶ Pune pe Live</button>
       </div>
       <div class="row">
@@ -375,12 +375,12 @@
   <section class="view" id="v-leaders">
     <aside class="panel glass">
       <div id="yearCard"></div>
-      <button id="bMsg" class="acc" title="📣 Un cuvânt de la păstor pentru echipă: verset, încurajare, mulțumiri. Apare pe pagina fiecăruia și se trimite pe WhatsApp."><i data-ic="megaphone"></i> Mesaj pentru echipă</button>
+      <button id="bMsg" class="acc" title="Un cuvânt de la păstor pentru echipă: verset, încurajare, mulțumiri. Apare pe pagina fiecăruia și se trimite pe WhatsApp."><i data-ic="megaphone"></i> Mesaj pentru echipă</button>
       <div class="row"><h2 class="grow">Întâlniri</h2><button id="bAddMeet" title="O întâlnire nouă (de obicei marțea)">＋</button></div>
       <div id="meetList" class="scroll" style="display:flex;flex-direction:column;gap:6px;flex:1"></div>
       <div class="row"><h2 class="grow"><i data-ic="target"></i> Obiective</h2><button id="bAddGoal" title="Un obiectiv al anului, cu un număr de atins">＋</button></div>
       <div id="goals" style="display:flex;flex-direction:column;gap:6px"></div>
-      <h2 style="margin:8px 0 0" title="Sarcinile făcute, pe luni: cât merge spre oameni și cât spre programe (alegi la fiecare sarcină 👥 sau 📋)"><i data-ic="gauge"></i> Oameni sau programe?</h2>
+      <h2 style="margin:8px 0 0" title="Sarcinile făcute, pe luni: cât merge spre oameni și cât spre programe (alegi la fiecare sarcină sau 📋)"><i data-ic="gauge"></i> Oameni sau programe?</h2>
       <div class="fchart" id="fchart"></div><div class="fleg"><span><i style="background:#3ec98a"></i>oameni</span><span><i style="background:#5aa0ff"></i>programe</span><span><i style="background:#8c929a"></i>altele</span></div>
     </aside>
     <section class="panel glass" id="meetEd"></section>
@@ -410,19 +410,19 @@
     <a href="#" class="ex">pune la Mare e Domnul structura strofa 1, refren, strofa 2, refren, refren</a><br>
     <a href="#" class="ex">tonul la a doua cântare în A și Alex o conduce</a><br>
     <a href="#" class="ex">pune-l pe Andrei la sunet duminică</a><br>
-    Ține apăsat 🎙 (sau ✦ sus) și vorbește, ori dă-mi o poză sau un document cu lista 📎. Comenzile scurte pentru ecrane („negru”, „pune Ioan 3:16”, „stinge muzica”) merg și de aici, pe loc.</div></div>
+    Ține apăsat (sau sus) și vorbește, ori dă-mi o poză sau un document cu lista 📎. Comenzile scurte pentru ecrane („negru”, „pune Ioan 3:16”, „stinge muzica”) merg și de aici, pe loc.</div></div>
   <div class="pai-files" id="paiFiles"></div>
   <form class="pai-in" id="paiForm">
     <label class="icon pai-att" title="Poză, PDF, Word sau text cu lista de cântări / structura"><i data-ic="paperclip"></i><input type="file" id="paiFile" accept="image/*,.pdf,.docx,.txt,.md,.csv" multiple hidden></label>
-    <textarea id="paiText" rows="2" placeholder="Scrie sau ține apăsat 🎙 și vorbește…"></textarea>
-    <button type="button" class="pai-mic" id="paiMic" title="🎙 Ține apăsat și vorbește, apoi dă drumul (sau apasă o dată: ascultă până taci)"><i data-ic="mic"></i></button>
+    <textarea id="paiText" rows="2" placeholder="Scrie sau ține apăsat și vorbește…"></textarea>
+    <button type="button" class="pai-mic" id="paiMic" title="Ține apăsat și vorbește, apoi dă drumul (sau apasă o dată: ascultă până taci)"><i data-ic="mic"></i></button>
     <button class="acc" id="paiSend"><i data-ic="send"></i></button>
   </form>
 </div>
 <div class="signin" id="signin"><div class="glass">
   <div class="brand" style="justify-content:center;margin-bottom:6px"><span class="star"><i data-ic="sparkles"></i></span>Reverb</div>
   <h3>Intră în Planificare</h3>
-  <p class="hint">Scrie PIN-ul de lider. Îl vezi pe calculatorul bisericii: Live → 📱 Pe telefon, la „Lider”.</p>
+  <p class="hint">Scrie PIN-ul de lider. Îl vezi pe calculatorul bisericii: Live → Pe telefon, la „Lider”.</p>
   <input id="pinIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN">
   <button id="pinGo" class="acc">Intră</button>
 </div></div>
@@ -438,14 +438,14 @@
   const MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
   let P = null, selId = null, month = new Date(); month.setDate(1);
   let church = null;
-  const logoHtml = c => c?.logo ? `<img src="/media/${encodeURIComponent(c.logo)}" alt="">` : '<span>✦</span>';
+  const logoHtml = c => c?.logo ? `<img src="/media/${encodeURIComponent(c.logo)}" alt="">` : '<span><i data-ic="sparkles"></i></span>';
   function renderTeam(c) {
     church = c; $('tChurch').textContent = c.name;
     $('tLogo').innerHTML = logoHtml(c); $('tLogo').classList.toggle('has', !!c.logo);
     $('tVision').textContent = c.vision || 'Scrie aici viziunea echipei: de ce slujim, cum slujim, ce ne dorim pentru biserică.';
     $('tVision').classList.toggle('empty', !c.vision);
     const star = document.querySelector('header .brand .star, header .brand .blogo');
-    if (star) star.outerHTML = c.logo ? `<img class="blogo" src="/media/${encodeURIComponent(c.logo)}" alt="">` : '<span class="star">✦</span>';
+    if (star) star.outerHTML = c.logo ? `<img class="blogo" src="/media/${encodeURIComponent(c.logo)}" alt="">` : '<span class="star"><i data-ic="sparkles"></i></span>';
   }
   $('tVision').onclick = () => $('tVision').classList.toggle('open');
   // ✎ the vision and the logo: each church its own
@@ -474,7 +474,7 @@
       if (!r.ok) return toast('Nu am putut încărca logo-ul');
       logo = name; $('lpPrev').innerHTML = `<img src="/media/${encodeURIComponent(name)}" alt="">`; $('lpPrev').classList.add('has'); $('lpDel').hidden = false;
     };
-    $('lpDel').onclick = () => { logo = ''; $('lpPrev').innerHTML = '<span>✦</span>'; $('lpPrev').classList.remove('has'); $('lpDel').hidden = true; };
+    $('lpDel').onclick = () => { logo = ''; $('lpPrev').innerHTML = '<span><i data-ic="sparkles"></i></span>'; $('lpPrev').classList.remove('has'); $('lpDel').hidden = true; };
     $('lpNo').onclick = () => $('modal').classList.remove('show');
     $('lpOk').onclick = () => { hub.send({ type: 'churchProfile', vision: $('lpVision').value, logo }); $('modal').classList.remove('show'); toast('Salvat'); };
   }
@@ -683,7 +683,7 @@
       const d = new Date(s.date);
       const pill = s.id === P.currentPlanId ? '<span class="pill live">pe Live</span>' : s.status === 'published' ? '<span class="pill pub">publicat</span>' : '<span class="pill draft">ciornă</span>';
       return `<div class="svc ${s.id === selId ? 'sel' : ''}" data-id="${s.id}"><div class="day"><small>${DAYS[d.getDay()]}</small><b>${d.getDate()}</b><small>${MONTHS[d.getMonth()].slice(0, 3)}</small></div>
-        <div class="t"><b>${esc(s.title)}</b><small>${hhmm(d)} · ${s.items.length} în program ${s.warnings.length ? '· <span class="warn">⚠ ' + s.warnings.length + '</span>' : ''}</small></div>${pill}</div>`;
+        <div class="t"><b>${esc(s.title)}</b><small>${hhmm(d)} · ${s.items.length} în program ${s.warnings.length ? '· <span class="warn"><i data-ic="triangle-alert"></i>' + s.warnings.length + '</span>' : ''}</small></div>${pill}</div>`;
     }).join('') || '<div class="empty">Niciun serviciu planificat.<br>Apasă „＋ 8 duminici”.</div>';
     document.querySelectorAll('#svcList .svc').forEach(el => el.onclick = () => { selId = el.dataset.id; render(); });
     const s = P.services.find(x => x.id === selId);
@@ -764,7 +764,7 @@
     const it = s.items[i], rows = [...(it.cues || []), { team: '', text: '', before: 0 }, { team: '', text: '', before: 0 }];
     const row = (c, k) => `<div class="cuer" data-k="${k}"><input list="cueTeams" class="cT" value="${esc(c.team)}" placeholder="Echipa"><input class="cX" value="${esc(c.text)}" placeholder="Ce face (ex. copiii coboară)" maxlength="200">
       <label class="cB">cu <input type="number" min="0" max="30" value="${+c.before || 0}"> min înainte</label></div>`;
-    dialog('🎬 ' + (it.title || KIND[it.kind]), `<p class="hint">Le văd coordonatorii pe telefon, la <b>Regie</b>, fiecare doar echipa lui. „0 min” = când începe momentul.</p>
+    dialog('' + (it.title || KIND[it.kind]), `<p class="hint">Le văd coordonatorii pe telefon, la <b>Regie</b>, fiecare doar echipa lui. „0 min” = când începe momentul.</p>
       <label class="hint" style="display:block;margin:8px 0 4px">Aici începe un act (opțional)</label><input id="cueAct" value="${esc(it.act || '')}" placeholder="ex. ACT II · Dialog și predică" maxlength="60" style="width:100%">
       <datalist id="cueTeams">${CUE_TEAMS.map(t => `<option value="${t}">`).join('')}</datalist>
       <div id="cueRows" style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${rows.map(row).join('')}</div>
@@ -786,8 +786,8 @@
       const head = it.act ? `<div class="acth" data-act="${i}"><b>${esc(it.act)}</b><span>${actMin(s.items, i)} min</span></div>` : '';
       return head + `<div class="it" draggable="true" data-i="${i}" ${it.kind !== 'song' ? `data-k="${it.kind}"` : ''}><time>${at}</time>
         <span class="t"><input class="ti" data-f="title" value="${esc(it.title || '')}" placeholder="${esc(KIND[it.kind])}" title="${it.kind === 'song' ? 'Schimbă numele cântării (și în Bibliotecă)' : 'Scrie numele momentului'}">
-          <span class="sub"><select class="kd" data-f="kind" ${kinds.length < 2 ? 'disabled' : ''} title="Ce fel de moment e">${kinds.map(k => `<option value="${k}" ${k === it.kind ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select><button class="att ${it.cues?.length || it.act ? 'has' : ''}" data-cue="1" title="🎬 Indicații pentru echipe (Copii, Lumini, Sunet, Scenă…), cu câte minute înainte să fie anunțate, și începutul unui act. Le văd coordonatorii pe telefon, la Regie.">🎬${it.cues?.length ? ' ' + it.cues.length : ''}</button>${it.incoming ? `<span class="att" title="Trimisă de ${esc(it.incoming.from)} pe linkul lui; e în 📥 Primite, în Proiectez">📎 de la ${esc(it.incoming.from)}</span>` : ''}
-          ${canAttach ? `${it.kind === 'announcement' ? `<button class="att ${it.news ? 'has' : ''}" data-news="1" title="Scrie anunțurile (pe telefon și în PDF apar frumos, pe carduri)">📣 ${it.news ? (it.news.match(/^\s*[•●▪*]|^\S/gm) || []).length + ' anunțuri' : 'anunțurile'}</button>` : ''}<button class="att ${n ? 'has' : ''}" data-att="1" title="${n ? 'Schimbă prezentarea' : 'Adaugă o prezentare (PowerPoint, Keynote, PDF, poze) la acest moment'}">${n ? '🖼 ' + n + ' slide-uri' : '📎 prezentare'}</button>` : ''}</span></span>
+          <span class="sub"><select class="kd" data-f="kind" ${kinds.length < 2 ? 'disabled' : ''} title="Ce fel de moment e">${kinds.map(k => `<option value="${k}" ${k === it.kind ? 'selected' : ''}>${KIND[k]}</option>`).join('')}</select><button class="att ${it.cues?.length || it.act ? 'has' : ''}" data-cue="1" title="Indicații pentru echipe (Copii, Lumini, Sunet, Scenă…), cu câte minute înainte să fie anunțate, și începutul unui act. Le văd coordonatorii pe telefon, la Regie."><i data-ic="film"></i>${it.cues?.length ? ' ' + it.cues.length : ''}</button>${it.incoming ? `<span class="att" title="Trimisă de ${esc(it.incoming.from)} pe linkul lui; e în Primite, în Proiectez"><i data-ic="paperclip"></i> de la ${esc(it.incoming.from)}</span>` : ''}
+          ${canAttach ? `${it.kind === 'announcement' ? `<button class="att ${it.news ? 'has' : ''}" data-news="1" title="Scrie anunțurile (pe telefon și în PDF apar frumos, pe carduri)"><i data-ic="megaphone"></i>${it.news ? (it.news.match(/^\s*[•●▪*]|^\S/gm) || []).length + ' anunțuri' : 'anunțurile'}</button>` : ''}<button class="att ${n ? 'has' : ''}" data-att="1" title="${n ? 'Schimbă prezentarea' : 'Adaugă o prezentare (PowerPoint, Keynote, PDF, poze) la acest moment'}">${n ? '' + n + ' slide-uri' : 'prezentare'}</button>` : ''}</span></span>
         <input data-f="leader" value="${esc(it.leader || '')}" placeholder="Cine">
         ${it.kind === 'song' ? `<input data-f="key" value="${esc(it.key || '')}" placeholder="Ton">` : '<span></span>'}
         <div class="row"><input data-f="minutes" type="number" min="0" value="${it.minutes || 0}" style="width:64px"><span class="hint">min</span></div>
@@ -812,7 +812,7 @@
       const cu = el.querySelector('[data-cue]');
       if (cu) cu.onclick = () => cueDialog(s, i);
       const nw = el.querySelector('[data-news]');   // 📣 the announcements: one per line, details under them with „-”
-      if (nw) nw.onclick = () => dialog('📣 Anunțurile', `<p class="hint">Câte unul pe rând (poți lipi lista din WhatsApp). Detaliile dedesubt, cu „-”. Zilele și orele ies singure în evidență pe telefon și în PDF.</p>
+      if (nw) nw.onclick = () => dialog('Anunțurile', `<p class="hint">Câte unul pe rând (poți lipi lista din WhatsApp). Detaliile dedesubt, cu „-”. Zilele și orele ies singure în evidență pe telefon și în PDF.</p>
         <textarea id="newsT" rows="14" style="width:100%;min-width:min(560px,80vw)" maxlength="4000" placeholder="• Lanțul de rugăciune (miercuri, joi, vineri)&#10;• Evenimentele din decembrie&#10;  - Crăciunul tinerilor, 11 dec. ora 17:30">${esc(s.items[i].news || '')}</textarea>`,
         () => { const v = $('newsT').value.trim(); if (v) s.items[i].news = v; else delete s.items[i].news; op({ op: 'setItems', id: s.id, items: s.items }); });
       el.querySelector('[data-del]').onclick = () => { s.items.splice(i, 1); op({ op: 'setItems', id: s.id, items: s.items }); };
@@ -860,7 +860,7 @@
         toast(`${slides.length} slide-uri la „${it.title || KIND[it.kind]}”`);
         // 🔎 the check: what was found, installed, and anything to look at before Sunday
         const rep = done.map(d => [d.file, importReport((reports.find(([n]) => n === d.file) || [])[1], d.note)]).filter(([n, r]) => n && r);
-        if (rep.length) alert('🔎 Verificarea importului\n\n' + rep.map(([n, r]) => `„${n}”\n${r.text}`).join('\n\n'));
+        if (rep.length) alert('Verificarea importului\n\n' + rep.map(([n, r]) => `„${n}”\n${r.text}`).join('\n\n'));
       } catch (e) { toast(e.message || String(e)); }
   }
 
@@ -907,7 +907,7 @@
   // 🎙 click = listens until you are quiet · held = until you let go; held on ✦ (top) it opens the assistant and listens
   let paiByVoice = false;
   const paiState = st => { $('paiMic').classList.toggle('on', !!st.listening); $('paiMic').classList.toggle('busy', !!(st.loading || st.working)); $('aiOpen').classList.toggle('rec', !!st.listening);
-    if (st.listening) $('paiText').value = st.text || ''; $('paiText').placeholder = st.note || 'Scrie sau ține apăsat 🎙 și vorbește…'; if (st.error) toast(st.error); };
+    if (st.listening) $('paiText').value = st.text || ''; $('paiText').placeholder = st.note || 'Scrie sau ține apăsat și vorbește…'; if (st.error) toast(st.error); };
   const paiHeard = text => { $('paiText').value = text; paiByVoice = true; paiSend(); };
   import('/voice.js').then(V => {
     V.holdToTalk($('paiMic'), { onText: paiHeard, onState: paiState });
@@ -918,13 +918,13 @@
   const paiSay = t => import('/voice.js').then(V => V.say(t)).catch(() => {});
   let paiFbOn = false;
   const paiMode = fb => { paiFbOn = fb; $('paiFb').classList.toggle('on', fb); $('paiDo').classList.toggle('on', !fb);
-    $('paiText').placeholder = fb ? 'Ce nu-ți place sau ce ți-ar trebui în aplicație?' : 'Scrie sau apasă 🎙 și vorbește…'; $('paiText').focus(); };
+    $('paiText').placeholder = fb ? 'Ce nu-ți place sau ce ți-ar trebui în aplicație?' : 'Scrie sau apasă și vorbește…'; $('paiText').focus(); };
   $('paiDo').onclick = () => paiMode(false); $('paiFb').onclick = () => { $('pai').hidden = false; paiMode(true); };
   async function paiSend() {
     if (paiFbOn) {                                     // 💡 feedback → a development proposal
       const t = $('paiText').value.trim(); if (!t) return; $('paiText').value = ''; paiMsg(t, 'me'); const w = paiMsg('Mă gândesc la o propunere…', 'bot');
       try { const f = await fetch('/api/feedback', { method: 'POST', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: JSON.stringify({ text: t, where: 'Planificare · ' + (view || '') }) }).then(r => r.json());
-        w.remove(); const d = paiMsg(f.proposal || 'Am păstrat părerea.' + (f.error ? ' (AI-ul nu a răspuns: ' + f.error + ')' : ''), 'bot prop', '✓ păstrată la Live → ⚙ Setări → 💡 Propuneri'); }
+        w.remove(); const d = paiMsg(f.proposal || 'Am păstrat părerea.' + (f.error ? ' (AI-ul nu a răspuns: ' + f.error + ')' : ''), 'bot prop', '✓ păstrată la Live → Setări → Propuneri'); }
       catch (e) { w.remove(); paiMsg(e.message, 'bot err'); }
       return;
     }
@@ -932,7 +932,7 @@
     let text = $('paiText').value.trim(); if (!text && !paiAttach.length) return; if (!text) text = 'Fă programul după ce am atașat.';
     const files = paiAttach; paiAttach = []; paiFilesRender();
     const docs = files.filter(f => !f.image).map(f => `\n\n[Fișier: ${f.name}]\n${f.text}`).join(''), images = files.filter(f => f.image).map(f => ({ type: f.type, data: f.data }));
-    $('paiText').value = ''; paiMsg(text + (files.length ? '\n📎 ' + files.map(f => f.name).join(', ') : ''), 'me'); paiHist.push({ role: 'user', content: text + docs });
+    $('paiText').value = ''; paiMsg(text + (files.length ? '\n' + files.map(f => f.name).join(', ') : ''), 'me'); paiHist.push({ role: 'user', content: text + docs });
     const wait = paiMsg('…', 'bot'); $('paiSend').disabled = true;
     const spoken = paiByVoice; paiByVoice = false; const confirm = paiConfirm; paiConfirm = null;
     try {
@@ -940,7 +940,7 @@
       wait.remove();
       if (r.error) { paiMsg(r.error, 'bot err'); paiHist.pop(); if (spoken) paiSay(r.error); return; }
       const did = [...new Set((r.actions || []).map(a => PACT[a]).filter(Boolean))].join(', ');
-      const d = paiMsg((r.reply || 'Gata.') + (r.hint ? '\n' + r.hint : ''), 'bot', [did && '✓ ' + did, r.quick && '⚡ fără AI'].filter(Boolean).join(' · ')); paiHist.push({ role: 'assistant', content: r.reply || 'Gata.' });
+      const d = paiMsg((r.reply || 'Gata.') + (r.hint ? '\n' + r.hint : ''), 'bot', [did && '✓ ' + did, r.quick && 'fără AI'].filter(Boolean).join(' · ')); paiHist.push({ role: 'assistant', content: r.reply || 'Gata.' });
       if (r.confirm) {                                   // 🗑 „Sigur…?”: Da / Nu (or say it)
         paiConfirm = r.confirm; const st = document.createElement('div'); st.className = 'st';
         st.innerHTML = '<button data-a="da" class="acc">Da</button><button data-a="nu">Nu</button>';
@@ -1046,7 +1046,7 @@
     if ($('songQ').value.trim() !== q || !$('webHint')) return;
     if (!list.length) { $('webHint').textContent = 'N-am găsit nici pe internet. Încearcă primul vers.'; return; }
     $('webHint').outerHTML = '<p class="hint">De pe internet · apasă ca s-o salvezi în bibliotecă și s-o pui în program:</p>'
-      + list.map((r, i) => `<div data-w="${i}">🌐 ${esc(r.title)}${r.hasChords ? '<small>♪ acorduri</small>' : ''}<small>${esc(r.site)}</small><span class="prev">${esc(r.preview || '')}</span></div>`).join('');
+      + list.map((r, i) => `<div data-w="${i}"><i data-ic="globe"></i>${esc(r.title)}${r.hasChords ? '<small>♪ acorduri</small>' : ''}<small>${esc(r.site)}</small><span class="prev">${esc(r.preview || '')}</span></div>`).join('');
     document.querySelectorAll('#found div[data-w]').forEach(el => el.onclick = async () => {
       const r = list[+el.dataset.w]; el.style.opacity = .5;
       try {
@@ -1091,10 +1091,10 @@
           <select data-p="${p.id}" data-s="${slot}">${volunteerOptions(p.id, a?.volunteer, s)}</select>
           <select class="st${a?.status === 'pending' && u ? ' u' + u : ''}" data-p="${p.id}" data-s="${slot}" ${a ? '' : 'disabled'} title="Confirmare">
             <option value="pending" ${a?.status === 'pending' ? 'selected' : ''}>⏳</option><option value="confirmed" ${a?.status === 'confirmed' ? 'selected' : ''}>✓</option><option value="declined" ${a?.status === 'declined' ? 'selected' : ''}>✕</option>${a?.status === 'leave' ? '<option value="leave" selected title="Cere să fie scos: alege ✓ (rămâne) sau scoate-l">↩</option>' : ''}</select>
-          <button class="icon ghost wa" data-wa="${a ? p.id + '#' + slot : ''}" ${a ? '' : 'disabled'} title="💬 Trimite-i pe WhatsApp: când slujește și linkul lui de confirmare"><i data-ic="send"></i></button>
+          <button class="icon ghost wa" data-wa="${a ? p.id + '#' + slot : ''}" ${a ? '' : 'disabled'} title="Trimite-i pe WhatsApp: când slujește și linkul lui de confirmare"><i data-ic="send"></i></button>
           ${slot === needFor(s, p) - 1 ? `<button class="icon ghost" data-unneed="${p.id}" title="Nu e nevoie de ${esc(p.name)} la acest program">✕</button>` : '<span></span>'}</div>`;
       })).join('')}<select class="addpos" data-dep="${d.id}"><option value="">＋ Adaugă un post la ${esc(d.name)}…</option>${d.positions.map(p => `<option value="${p.id}">${esc(p.name)}${needFor(s, p) ? ' (încă unul)' : ''}</option>`).join('')}<option value="*">Alt post (scrii numele)…</option></select></div>`; }).join('')
-      + (P.volunteers.length ? `<div class="row"><button id="autoTeam" class="acc" title="✦ Pune oamenii pe locurile goale: cine poate sluji acolo, n-a blocat ziua, e sub limita lui; cine a slujit mai puțin în ultimele 8 săptămâni are prioritate">✦ Completează echipa</button><button id="waAll" class="ghost" data-mod="voluntari" title="Câte un mesaj pe WhatsApp pentru fiecare om programat">💬 Anunță echipa</button></div>` : '<p class="hint">Adaugă voluntari în tabul „Echipe”.</p>');
+      + (P.volunteers.length ? `<div class="row"><button id="autoTeam" class="acc" title="Pune oamenii pe locurile goale: cine poate sluji acolo, n-a blocat ziua, e sub limita lui; cine a slujit mai puțin în ultimele 8 săptămâni are prioritate"><i data-ic="sparkles"></i> Completează echipa</button><button id="waAll" class="ghost" data-mod="voluntari" title="Câte un mesaj pe WhatsApp pentru fiecare om programat"><i data-ic="message-square"></i> Anunță echipa</button></div>` : '<p class="hint">Adaugă voluntari în tabul „Echipe”.</p>');
     document.querySelectorAll('#team [data-unneed]').forEach(b => b.onclick = () => { const p = P.departments.flatMap(d => d.positions).find(x => x.id === b.dataset.unneed), k = `${p.id}#${needFor(s, p) - 1}`;
       if (s.assignments[k] && !confirm('Pe acest loc e cineva pus. Scoți postul de la acest program?')) return; op({ op: 'setNeed', id: s.id, position: p.id, needed: needFor(s, p) - 1 }); });
     document.querySelectorAll('#team [data-depoff]').forEach(b => b.onclick = async () => { const d = P.departments.find(x => x.id === b.dataset.depoff);
@@ -1106,7 +1106,7 @@
     document.querySelectorAll('#team [data-wa]').forEach(b => b.onclick = () => b.dataset.wa && sendWa(s, b.dataset.wa));
     if ($('waAll')) $('waAll').onclick = () => announceTeam(s);
     if ($('autoTeam')) $('autoTeam').onclick = async () => { const before = Object.keys(s.assignments).length; await op({ op: 'autoAssign', id: s.id });
-      const now = Object.keys(P.services.find(x => x.id === s.id)?.assignments || {}).length; toast(now > before ? `✦ Am pus ${now - before} oameni. Verifică și apoi „💬 Anunță echipa”.` : 'Nu am găsit pe nimeni liber pentru locurile goale (vezi poziții, zile blocate, limite).'); };
+      const now = Object.keys(P.services.find(x => x.id === s.id)?.assignments || {}).length; toast(now > before ? `Am pus ${now - before} oameni. Verifică și apoi „Anunță echipa”.` : 'Nu am găsit pe nimeni liber pentru locurile goale (vezi poziții, zile blocate, limite).'); };
     document.querySelectorAll('#team .slot select').forEach(sel => sel.onchange = () => {
       const p = sel.dataset.p, slot = +sel.dataset.s, row = sel.parentElement.querySelectorAll('select');
       op({ op: 'assign', id: s.id, position: p, slot, volunteer: row[0].value, status: row[1].value || 'pending' });
@@ -1178,9 +1178,9 @@
     const opts = cur => `<option value="">— cine?</option>` + P.volunteers.slice().sort((a, b) => (b.leader - a.leader) || a.name.localeCompare(b.name, 'ro')).map(v => `<option value="${v.id}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
     $('tasks').innerHTML = T.map(k => `<div class="tk ${k.done ? 'done' : ''} ${!k.done && k.due && k.due < today ? 'late' : ''}" data-k="${k.id}">
         <input type="checkbox" class="dn" ${k.done ? 'checked' : ''} title="Gata">
-        <input class="tx" value="${esc((k.code ? k.code + ' · ' : '') + k.text)}" data-code="${esc(k.code || '')}" title="${esc(k.status ? 'stare: ' + (ST[k.status] || k.status) : '')}${k.when && !k.due ? ' · termen: ' + esc(k.when) : ''}"><button class="fc ghost" title="Spre ce merge sarcina: 👥 oameni sau 📋 programe (pentru graficul lunar)">${k.focus === 'oameni' ? '👥 oameni' : k.focus === 'programe' ? '📋 programe' : '· focus?'}</button>
+        <input class="tx" value="${esc((k.code ? k.code + ' · ' : '') + k.text)}" data-code="${esc(k.code || '')}" title="${esc(k.status ? 'stare: ' + (ST[k.status] || k.status) : '')}${k.when && !k.due ? ' · termen: ' + esc(k.when) : ''}"><button class="fc ghost" title="Spre ce merge sarcina: oameni sau 📋 programe (pentru graficul lunar)">${k.focus === 'oameni' ? 'oameni' : k.focus === 'programe' ? '📋 programe' : '· focus?'}</button>
         <select class="who">${opts(k.who)}</select><input type="date" class="due" value="${k.due || ''}" title="Până când">
-        <button class="icon ghost cal" title="📅 Reminder în calendar" ${k.due ? '' : 'disabled'}>📅</button><button class="icon ghost del" title="Șterge">✕</button></div>`).join('')
+        <button class="icon ghost cal" title="Reminder în calendar" ${k.due ? '' : 'disabled'}>📅</button><button class="icon ghost del" title="Șterge">✕</button></div>`).join('')
       || `<div class="empty">${f === 'open' ? 'Nimic de făcut. 🙌' : 'Nicio sarcină.'}</div>`;
     document.querySelectorAll('#tasks .tk').forEach(row => {
       const k = P.tasks.find(x => x.id === row.dataset.k), save = patch => op({ op: 'saveTask', task: { ...k, ...patch } });
@@ -1201,10 +1201,10 @@
   const periodNow = Y => { const t = isoDay(new Date()); return Y?.periods.find(p => p.start <= t && t <= p.end); };
   function renderYear() {
     const Y = P.year;
-    if (!Y) { $('yearCard').innerHTML = `<label class="ghost" style="display:block;text-align:center;padding:8px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);cursor:pointer">📥 Importă planul anului<input type="file" id="yearFile" accept=".md,.json,.txt" hidden></label>`; }
+    if (!Y) { $('yearCard').innerHTML = `<label class="ghost" style="display:block;text-align:center;padding:8px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);cursor:pointer"><i data-ic="inbox"></i> Importă planul anului<input type="file" id="yearFile" accept=".md,.json,.txt" hidden></label>`; }
     else {
       const now = periodNow(Y), wk = (Y.series?.weeks || []).find(w => w.date >= isoDay(new Date()));
-      $('yearCard').innerHTML = `<div class="ycard" id="yearOpen" title="Tot planul anului"><small>📅 ${esc(Y.year)} · tema</small><b>${esc(Y.theme)}</b>
+      $('yearCard').innerHTML = `<div class="ycard" id="yearOpen" title="Tot planul anului"><small><i data-ic="calendar"></i>${esc(Y.year)} · tema</small><b>${esc(Y.theme)}</b>
         <small>${now ? esc(now.id + ' · ' + now.name) : ''}${wk ? ` · urmează: ${esc(wk.discipline)} (${esc(wk.date.slice(8) + '.' + wk.date.slice(5, 7))})` : ''}</small>
         <div class="ytrack">${Y.periods.map(p => `<i class="${p === now ? 'now' : ''}" style="background:${Y.stages.find(e => e.id === p.stages[0])?.color || '#888'}" title="${esc(p.id + ' · ' + p.name + ' · ' + p.start + ' → ' + p.end)}"></i>`).join('')}</div></div>`;
       $('yearOpen').onclick = showYear;
@@ -1218,9 +1218,9 @@
     const name = (data.biserica || 'Biserica').replace(/\s+Pe[șs]tera$/i, ''), mine = /r[âa]ul vie[țt]ii/i.test(data.biserica || '');
     const ch = await fetch('/api/plan/year/churches?name=' + encodeURIComponent(name), { headers: { 'x-pin': hub.pin?.() || '' } }).then(r => r.json()).catch(() => ({ churches: [] }));
     const shortName = name.replace(/^Biserica\s+/i, '');
-    dialog('📥 Planul anului', `<p>Planul <b>${esc(name)}</b> (${esc(data.an || '')}) intră la biserica:</p>
+    dialog('Planul anului', `<p>Planul <b>${esc(name)}</b> (${esc(data.an || '')}) intră la biserica:</p>
       <select id="yCh">${(ch.churches || []).map(c => `<option value="${c.id}" ${c.id === ch.suggested ? 'selected' : ''}>${esc(c.name)}${c.active ? ' (deschisă acum)' : ''}</option>`).join('')}
-        <option value="new" ${ch.suggested ? '' : 'selected'}>➕ Biserică nouă: ${esc(shortName)}</option></select>
+        <option value="new" ${ch.suggested ? '' : 'selected'}>Biserică nouă: ${esc(shortName)}</option></select>
       <p class="hint">Fiecare biserică are planificarea ei. Obiectivele și activitățile își păstrează codurile (OBJ-1.2, ACT-1.07): dacă imporți din nou, se actualizează, nu se dublează. Duminicile care urmează din serie devin servicii cu predica pregătită.</p>
       <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="yVis" checked style="width:auto"> Pune viziunea în bara echipei (dacă e goală)</label>
       ${mine ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="yLogo" checked style="width:auto"> Pune logo-ul Bisericii Râul Vieții <img src="/logos/raul-vietii.png" style="height:34px;border-radius:8px;margin-left:6px"></label>` : ''}`,
@@ -1230,21 +1230,21 @@
           body: JSON.stringify({ data, churchId: pick === 'new' ? '' : pick, newChurch: pick === 'new' ? shortName : '', vision: $('yVis').checked, logo: $('yLogo')?.checked ? 'raul-vietii' : '', tz: Intl.DateTimeFormat().resolvedOptions().timeZone }) }).then(r => r.json()).catch(() => ({ error: 'N-a mers' }));
         if (r.error) { toast(r.error); return false; }
         await load();
-        toast(`📅 Planul e la ${r.church}: ${r.goals} obiective, ${r.tasks} activități, ${r.created} duminici noi.` + (r.other ? ` Ca să-l vezi, deschide biserica ${r.church} (Reverb ▾ sus, stânga).` : ''));
+        toast(`Planul e la ${r.church}: ${r.goals} obiective, ${r.tasks} activități, ${r.created} duminici noi.` + (r.other ? ` Ca să-l vezi, deschide biserica ${r.church} (Reverb ▾ sus, stânga).` : ''));
       }, 'Importă');
   }
   function showYear() {
     const Y = P.year, G = (P.goals || []).filter(g => g.code), T = (P.tasks || []).filter(t => t.code);
-    dialog(`📅 ${esc(Y.theme)} · ${esc(Y.year)}`, `<div style="max-height:62vh;overflow:auto;display:flex;flex-direction:column;gap:12px">
+    dialog(`${esc(Y.theme)} · ${esc(Y.year)}`, `<div style="max-height:62vh;overflow:auto;display:flex;flex-direction:column;gap:12px">
       <div><b>Viziunea:</b> ${esc(Y.vision)}<br><b>Misiunea:</b> ${esc(Y.mission)}</div>
       <div>${Y.stages.map(e => `<span class="st-badge" style="background:${e.color}33;color:${e.color}"><span class="stg" style="background:${e.color}"></span>${esc(e.name)} · ${esc(e.desc)}</span>`).join(' ')}</div>
       ${Y.periods.map(p => `<div><h4 style="margin:6px 0">${stageDot(Y, p.stages)} ${esc(p.id)} · ${esc(p.name)} <small class="hint">${esc(p.start)} → ${esc(p.end)}</small></h4>
         <table class="ytab">${G.filter(g => g.period === p.id).map(g => `<tr><td style="width:64px" class="hint">${esc(g.code)}</td><td>${esc(g.text)}<div class="hint">${esc(g.indicator)}</div></td><td style="width:110px">${g.target == null ? '<span class="hint">ținta: de stabilit</span>' : `${g.done}/${g.target}`}</td><td style="width:90px">${stBadge(g.status)}</td></tr>`).join('')}
         ${T.filter(t => t.period === p.id).map(t => `<tr><td class="hint">${esc(t.code)}</td><td>${t.done ? '☑' : '☐'} ${esc(t.text)}</td><td class="hint">${esc(t.due || t.when || '')}</td><td>${stBadge(t.status)}</td></tr>`).join('')}</table></div>`).join('')}
-      ${Y.series ? `<div><h4 style="margin:6px 0">📖 ${esc(Y.series.name)}${Y.series.link ? ` · <a href="${esc(Y.series.link)}" target="_blank">jurnalul online</a>` : ''}</h4><table class="ytab">${Y.series.weeks.map(w => `<tr><td style="width:30px" class="hint">${w.n}</td><td style="width:84px">${esc(w.date)}</td><td>${stageDot(Y, w.stages)}<b>${esc(w.discipline)}</b>${w.title ? ' · ' + esc(w.title) : ''}<div class="hint">${esc([w.text, w.verse, w.memory, w.motto].filter(Boolean).join(' · '))}</div></td><td style="width:90px">${stBadge(w.status)}</td></tr>`).join('')}</table></div>` : ''}
-      ${Y.rhythm.length ? `<div><h4 style="margin:6px 0">🔁 Ritmul săptămânal</h4>${Y.rhythm.map(r => `<div><b>${esc(r.day)}:</b> ${esc(r.what)}</div>`).join('')}${Y.prayer.length ? `<div class="hint" style="margin-top:4px">🙏 Rugăciunea pe zile: ${Y.prayer.map(esc).join(' · ')}</div>` : ''}</div>` : ''}
-      ${Y.questions.length ? `<div><h4 style="margin:6px 0">❓ Întrebări deschise pentru pastor</h4><ul style="margin:0;padding-left:18px">${Y.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
-      <label class="ghost" style="text-align:center;padding:8px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);cursor:pointer">📥 Importă o variantă nouă a planului<input type="file" id="yearFile2" accept=".md,.json,.txt" hidden></label></div>`, () => true, 'Închide');
+      ${Y.series ? `<div><h4 style="margin:6px 0"><i data-ic="book-open"></i>${esc(Y.series.name)}${Y.series.link ? ` · <a href="${esc(Y.series.link)}" target="_blank">jurnalul online</a>` : ''}</h4><table class="ytab">${Y.series.weeks.map(w => `<tr><td style="width:30px" class="hint">${w.n}</td><td style="width:84px">${esc(w.date)}</td><td>${stageDot(Y, w.stages)}<b>${esc(w.discipline)}</b>${w.title ? ' · ' + esc(w.title) : ''}<div class="hint">${esc([w.text, w.verse, w.memory, w.motto].filter(Boolean).join(' · '))}</div></td><td style="width:90px">${stBadge(w.status)}</td></tr>`).join('')}</table></div>` : ''}
+      ${Y.rhythm.length ? `<div><h4 style="margin:6px 0"><i data-ic="repeat"></i> Ritmul săptămânal</h4>${Y.rhythm.map(r => `<div><b>${esc(r.day)}:</b> ${esc(r.what)}</div>`).join('')}${Y.prayer.length ? `<div class="hint" style="margin-top:4px">🙏 Rugăciunea pe zile: ${Y.prayer.map(esc).join(' · ')}</div>` : ''}</div>` : ''}
+      ${Y.questions.length ? `<div><h4 style="margin:6px 0"><i data-ic="circle-help"></i> Întrebări deschise pentru pastor</h4><ul style="margin:0;padding-left:18px">${Y.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
+      <label class="ghost" style="text-align:center;padding:8px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);cursor:pointer"><i data-ic="inbox"></i> Importă o variantă nouă a planului<input type="file" id="yearFile2" accept=".md,.json,.txt" hidden></label></div>`, () => true, 'Închide');
     $('yearFile2').onchange = e => { $('modal').classList.remove('show'); setTimeout(() => importYear(e.target.files[0]), 60); };
   }
   // 🎯 goals and 📊 the monthly people / programs split
@@ -1262,8 +1262,8 @@
   function editGoal(g = { text: '', target: 10, done: 0, unit: '', focus: 'oameni' }) {
     dialog(g.id ? 'Obiectiv' : 'Obiectiv nou', `<label>Ce ne propunem<input id="gT" value="${esc(g.text)}" placeholder="Să vorbim cu oameni despre Isus"></label>
       <div class="row"><label class="grow">Ținta (gol = de stabilit)<input id="gN" type="number" value="${g.target ?? ''}"></label><label class="grow">Am ajuns la<input id="gD" type="number" value="${g.done}"></label><label class="grow">Unitate<input id="gU" value="${esc(g.unit)}" placeholder="oameni"></label></div>
-      <label>Spre ce merge<select id="gF"><option value="oameni" ${g.focus === 'oameni' ? 'selected' : ''}>👥 oameni</option><option value="programe" ${g.focus === 'programe' ? 'selected' : ''}>📋 programe</option><option value="" ${!g.focus ? 'selected' : ''}>—</option></select></label>
-      ${g.id ? '<button class="ghost" id="gDel">🗑 Șterge obiectivul</button>' : ''}`,
+      <label>Spre ce merge<select id="gF"><option value="oameni" ${g.focus === 'oameni' ? 'selected' : ''}>oameni</option><option value="programe" ${g.focus === 'programe' ? 'selected' : ''}>📋 programe</option><option value="" ${!g.focus ? 'selected' : ''}>—</option></select></label>
+      ${g.id ? '<button class="ghost" id="gDel"><i data-ic="trash-2"></i> Șterge obiectivul</button>' : ''}`,
       () => op({ op: 'saveGoal', goal: { ...g, text: $('gT').value, target: $('gN').value === '' ? null : +$('gN').value, done: +$('gD').value, unit: $('gU').value, focus: $('gF').value } }));
     if (g.id) $('gDel').onclick = () => { $('modal').classList.remove('show'); op({ op: 'deleteGoal', id: g.id }); };
   }
@@ -1271,7 +1271,7 @@
   // 📣 the pastor's word to the team (everyone, the people of a service — e.g. thanks after Sunday —, or one department)
   $('bMsg').onclick = () => {
     const past = P.services.filter(s => new Date(s.date) <= Date.now() + 7 * 864e5).slice(-6).reverse();
-    dialog('📣 Mesaj pentru echipă', `<label>Mesajul<textarea id="msT" rows="6" placeholder="Ex.: Vă mulțumesc pentru slujirea de duminică! „Lucrați din toată inima, ca pentru Domnul.” Coloseni 3:23"></textarea></label>
+    dialog('Mesaj pentru echipă', `<label>Mesajul<textarea id="msT" rows="6" placeholder="Ex.: Vă mulțumesc pentru slujirea de duminică! „Lucrați din toată inima, ca pentru Domnul.” Coloseni 3:23"></textarea></label>
       <div class="row"><label class="grow">De la<input id="msF" value="Păstorul"></label>
         <label class="grow">Pentru<select id="msTo"><option value="all">toată echipa</option>${past.map(s => `<option value="service:${s.id}">cei care au slujit: ${esc(s.title)} · ${new Date(s.date).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}</option>`).join('')}
           ${P.departments.map(d => `<option value="dept:${d.id}">departamentul ${esc(d.name)}</option>`).join('')}</select></label></div>
@@ -1285,8 +1285,8 @@
           : P.volunteers.filter(v => P.departments.find(d => d.id === ref)?.positions.some(p => v.positions.includes(p.id))).map(v => v.id);
         const people = ids.map(id => P.volunteers.find(v => v.id === id)).filter(Boolean);
         setTimeout(() => {
-          dialog('💬 Trimite pe WhatsApp', `<p class="hint">Mesajul e salvat și apare pe pagina fiecăruia. Apasă pe fiecare om ca să-l trimiți și pe WhatsApp.</p>
-            <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto">${people.map((v, i) => `<div class="vol" style="grid-template-columns:1fr auto"><span><b>${esc(v.name)}</b></span><button class="ghost" data-w="${i}">💬 Trimite</button></div>`).join('') || '<p class="hint">Nimeni în listă.</p>'}</div>`, () => true, 'Gata');
+          dialog('Trimite pe WhatsApp', `<p class="hint">Mesajul e salvat și apare pe pagina fiecăruia. Apasă pe fiecare om ca să-l trimiți și pe WhatsApp.</p>
+            <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto">${people.map((v, i) => `<div class="vol" style="grid-template-columns:1fr auto"><span><b>${esc(v.name)}</b></span><button class="ghost" data-w="${i}"><i data-ic="message-square"></i> Trimite</button></div>`).join('') || '<p class="hint">Nimeni în listă.</p>'}</div>`, () => true, 'Gata');
           $('mBox').querySelectorAll('[data-w]').forEach(b => b.onclick = async () => { const v = people[+b.dataset.w]; wa(v.phone, `${text}\n— ${from}\n\nPagina ta: ${await linkOf(v)}`); b.textContent = '✓ Deschis'; });
         }, 50);
       }, 'Salvează');
@@ -1310,14 +1310,14 @@
   // ================= TEAMS
   function renderTeams() {
     $('depts').innerHTML = P.departments.map(d => `<div class="dept"><h3><i style="background:${d.color}"></i><span class="grow">${esc(d.name)}</span>
-      <button class="icon ghost" data-edit="${d.id}" title="Editează">✎</button></h3>
+      <button class="icon ghost" data-edit="${d.id}" title="Editează"><i data-ic="pencil"></i></button></h3>
       <p class="hint">${d.positions.map(p => esc(p.name) + (p.needed > 1 ? ' ×' + p.needed : '') + (p.optional ? ' (opțional)' : '')).join(' · ') || 'fără poziții'}</p></div>`).join('');
     document.querySelectorAll('#depts [data-edit]').forEach(b => b.onclick = () => editDept(P.departments.find(d => d.id === b.dataset.edit)));
     const q = $('volQ').value.toLowerCase();
     const posName = id => P.departments.flatMap(d => d.positions).find(p => p.id === id)?.name;
     $('vols').innerHTML = P.volunteers.filter(v => !q || v.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'ro')).map(v =>
       `<div class="vol"><span><b>${esc(v.name)}</b><small>${v.positions.map(posName).filter(Boolean).map(esc).join(', ') || '—'}</small></span>
-        <span class="hint">${esc(v.phone || '')}</span><button class="icon ghost" data-vol="${v.id}" title="Editează">✎</button><button class="icon ghost" data-dv="${v.id}" title="Șterge">✕</button></div>`).join('')
+        <span class="hint">${esc(v.phone || '')}</span><button class="icon ghost" data-vol="${v.id}" title="Editează"><i data-ic="pencil"></i></button><button class="icon ghost" data-dv="${v.id}" title="Șterge">✕</button></div>`).join('')
       || '<div class="empty">Niciun voluntar încă.<br>Apasă „＋ Voluntar”.</div>';
     document.querySelectorAll('#vols [data-vol]').forEach(b => b.onclick = () => editVol(P.volunteers.find(v => v.id === b.dataset.vol)));
     document.querySelectorAll('#vols [data-dv]').forEach(b => b.onclick = () => { const v = P.volunteers.find(x => x.id === b.dataset.dv);
@@ -1335,8 +1335,8 @@
       <label>Zile când lipsește (AAAA-LL-ZZ, separate prin virgulă). Și el le poate pune singur, din linkul lui.<input id="vA" value="${esc((v.away || []).join(', '))}" placeholder="2026-12-24, 2026-12-31"></label>
       <div class="row"><label class="grow">Poate sluji cel mult<select id="vMax">${[0, 1, 2, 3, 4].map(n => `<option value="${n}" ${n === (v.maxPerMonth || 0) ? 'selected' : ''}>${n ? n + (n === 1 ? ' dată' : ' ori') + ' pe lună' : 'oricât e nevoie'}</option>`).join('')}</select></label>
         <label style="display:flex;gap:8px;align-items:center;margin-top:18px"><input type="checkbox" id="vLead" ${v.leader ? 'checked' : ''} style="width:auto"> Face parte din echipa de lideri</label>
-        <label style="display:flex;gap:8px;align-items:center;margin-top:18px"><input type="checkbox" id="vFoto" ${v.photographer ? 'checked' : ''} style="width:auto"> 📷 Fotograf (încarcă pozele)</label></div>
-      ${v.token ? `<div class="vlink" data-mod="voluntari"><b class="grow">🔗 Linkul lui personal</b><button type="button" class="ghost" id="vlCopy">Copiază</button><button type="button" class="ghost" id="vlWa">💬 WhatsApp</button><button type="button" class="ghost" id="vlNew" title="Linkul vechi nu mai merge (ex. telefon pierdut)">↻ Link nou</button><code id="vlUrl"></code>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:18px"><input type="checkbox" id="vFoto" ${v.photographer ? 'checked' : ''} style="width:auto"> <i data-ic="camera"></i> Fotograf (încarcă pozele)</label></div>
+      ${v.token ? `<div class="vlink" data-mod="voluntari"><b class="grow"><i data-ic="link"></i> Linkul lui personal</b><button type="button" class="ghost" id="vlCopy">Copiază</button><button type="button" class="ghost" id="vlWa"><i data-ic="message-square"></i> WhatsApp</button><button type="button" class="ghost" id="vlNew" title="Linkul vechi nu mai merge (ex. telefon pierdut)"><i data-ic="refresh-cw"></i> Link nou</button><code id="vlUrl"></code>
         <span class="hint">Acolo își vede programările, confirmă, își blochează zilele și sarcinile. Fără parolă. Merge pe Wi-Fi-ul bisericii.</span></div>` : '<p class="hint">După ce salvezi, primește un link personal.</p>'}`,
       () => op({ op: 'saveVolunteer', volunteer: { id: v.id, name: $('vN').value, phone: $('vP').value, email: $('vE').value, maxPerMonth: +$('vMax').value, leader: $('vLead').checked, photographer: $('vFoto').checked,
         positions: [...$('mBox').querySelectorAll('.checks input:checked')].map(i => i.value), away: $('vA').value.split(/[,\s]+/).filter(Boolean) } }));
@@ -1373,8 +1373,8 @@
     const keys = Object.keys(s.assignments);
     if (!keys.length) return toast('Nu e nimeni programat încă');
     const rows = await Promise.all(keys.map(async k => ({ k, ...(await serveText(s, k)) })));
-    dialog('💬 Anunță echipa', `<p class="hint">Apasă pe fiecare om: se deschide WhatsApp cu mesajul gata scris, tu apeși Trimite.</p>
-      <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto">${rows.map((r, i) => `<div class="vol" style="grid-template-columns:1fr auto"><span><b>${esc(r.v.name)}</b><small>${{ pending: '⏳ aștept răspuns', confirmed: '✓ a confirmat', declined: '✕ nu poate' }[s.assignments[r.k].status]}</small></span><button class="ghost" data-w="${i}">💬 Trimite</button></div>`).join('')}</div>`,
+    dialog('Anunță echipa', `<p class="hint">Apasă pe fiecare om: se deschide WhatsApp cu mesajul gata scris, tu apeși Trimite.</p>
+      <div style="display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto">${rows.map((r, i) => `<div class="vol" style="grid-template-columns:1fr auto"><span><b>${esc(r.v.name)}</b><small>${{ pending: 'aștept răspuns', confirmed: '✓ a confirmat', declined: '✕ nu poate' }[s.assignments[r.k].status]}</small></span><button class="ghost" data-w="${i}"><i data-ic="message-square"></i> Trimite</button></div>`).join('')}</div>`,
       () => true, 'Gata');
     $('mBox').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const r = rows[+b.dataset.w]; wa(r.v.phone, r.text); b.textContent = '✓ Deschis'; });
   }
@@ -1383,7 +1383,7 @@
     const rowHtml = p => `<div class="posrow" data-id="${p.id || ''}"><input class="pn" value="${esc(p.name)}" placeholder="Poziție (ex. Vocal)"><input class="pq" type="number" min="1" max="10" value="${p.needed || 1}" title="Câți oameni"><label class="hint" title="Opțional: nu apare singur în programe, îl adaugi cu „＋ Adaugă un post” doar când e nevoie (ex. Chitară 2, Camera 2)"><input type="checkbox" class="po"${p.optional ? ' checked' : ''}> opțional</label><button class="icon ghost" onclick="this.parentElement.remove()">✕</button></div>`;
     dialog(d.id ? 'Editează departament' : 'Departament nou', `<div class="row"><label class="grow">Nume<input id="dN" value="${esc(d.name)}"></label><label>Culoare<input id="dC" type="color" value="${d.color}" style="width:56px;height:38px;padding:2px"></label></div>
       <p class="hint" style="margin:0 0 8px">Poziții și câți oameni trebuie de obicei. „Opțional” = doar când îl adaugi la un program (Chitară 2, Camera 2). La fiecare program poți da ✕ sau ＋.</p><div id="pRows">${d.positions.map(rowHtml).join('')}</div>
-      <button class="ghost" id="pAdd">＋ poziție</button>${d.id ? '<button class="ghost" id="dDel" style="float:right">🗑 Șterge departamentul</button>' : ''}`,
+      <button class="ghost" id="pAdd">＋ poziție</button>${d.id ? '<button class="ghost" id="dDel" style="float:right"><i data-ic="trash-2"></i> Șterge departamentul</button>' : ''}`,
       () => op({ op: 'saveDepartment', department: { id: d.id, name: $('dN').value, color: $('dC').value, positions: rows() } }));
     $('pAdd').onclick = () => $('pRows').insertAdjacentHTML('beforeend', rowHtml({ name: '', needed: 1 }));
     if (d.id) $('dDel').onclick = () => { $('modal').classList.remove('show'); op({ op: 'deleteDepartment', id: d.id }); };

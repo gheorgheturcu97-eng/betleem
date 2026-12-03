@@ -22,10 +22,10 @@
   } catch {} })();
 </script>
 <!-- 📱 The phone app: three tabs. 🗓 Planificare = the same page as on the laptop. ▶ Proiectez = the program and its slides,
-     tap one to put it on the screens. 🎼 Pupitru = the music stand: the service list with keys, chord charts, your own key,
+     tap one to put it on the screens. Pupitru = the music stand: the service list with keys, chord charts, your own key,
      numbers, next song, the beat. Everything comes from the church computer on the same Wi-Fi (or the door, from home). -->
 <style>
-  :root{--bg:#0b0b0c;--bar:#161618;--card:#1c1c1f;--card2:#26262a;--line:#2a2a2e;--ink:#f5f5f7;--mute:#8e8e93;--acc:#ffc21a;--blue:#4d7cff;--red:#e5484d;--paper:#d0d0d0;--paperInk:#111;--chord:#d4161b;--fz:1;
+  :root{--bg:#0b0b0c;--bar:#161618;--card:#1c1c1f;--card2:#26262a;--line:#2a2a2e;--ink:#f5f5f7;--mute:#8e8e93;--acc:#ffb340;--blue:#4d7cff;--red:#ff453a;--paper:#d0d0d0;--paperInk:#111;--chord:#ff453a;--fz:1;
     --top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} [hidden]{display:none!important}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;overscroll-behavior:none}
@@ -40,22 +40,22 @@
   nav.tabs{position:fixed;left:0;right:0;bottom:0;height:calc(62px + var(--bot));padding-bottom:var(--bot);display:flex;background:rgba(18,18,20,.86);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-top:.5px solid rgba(255,255,255,.08);z-index:5}
   nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--mute)}
   nav.tabs button b{font-size:21px;font-weight:400;height:24px;display:grid;place-items:center} svg.ic{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round} nav.tabs button.on{color:var(--blue)}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--red)} .dot.on{background:#3ccf6e}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--red)} .dot.on{background:#32d074}
   iframe{border:0;flex:1;width:100%;background:var(--bg)}
   /* ▶ Proiectez */
   .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#0f141b;border-bottom:1px solid var(--line);scrollbar-width:none}
   .chips button{flex:none;padding:8px 12px;border-radius:999px;background:var(--card);font-size:14px;max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chips button.sel{background:var(--blue)} .chips button.onair{box-shadow:inset 0 0 0 2px var(--red)}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px}
-  .sl{position:relative;aspect-ratio:16/9;border-radius:10px;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px 8px 8px;font-size:11px;font-weight:650;line-height:1.3;border:2px solid transparent}
+  .sl{position:relative;aspect-ratio:16/9;border-radius:8px;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px 8px 8px;font-size:11px;font-weight:650;line-height:1.3;border:2px solid transparent}
   .sl img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-  .sl.now{border-color:var(--red);box-shadow:0 0 0 2px rgba(229,72,77,.35)}
+  .sl.now{border-color:var(--red);box-shadow:0 0 0 2px rgba(255,69,58,.35)}
   .sl .lb{position:absolute;top:4px;left:6px;font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
   .sl .n{position:absolute;top:4px;right:6px;font-size:9px;color:var(--mute)}
   .live{padding:10px 12px;display:flex;gap:10px;align-items:center;background:#0f141b;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
   .live b{color:var(--ink)}
   .ctl{display:flex;gap:8px;padding:10px 12px;background:#0a0d12;border-top:1px solid var(--line)}
-  .ctl button{flex:1;height:52px;border-radius:14px;background:var(--card2);font-size:17px;font-weight:700}
+  .ctl button{flex:1;height:52px;border-radius:12px;background:var(--card2);font-size:17px;font-weight:700}
   .ctl button.blank.on{background:var(--red)}
   /* 🎼 Pupitru */
   .date{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#171b21;color:var(--mute);font-size:16px}
@@ -69,8 +69,8 @@
   .bpm{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:#3a3f47;color:#ddd;font-size:13px;vertical-align:2px}
   .chart.fit-whole{padding:8px 10px;line-height:1.1} .chart.fit-whole h2{font-size:1.15em;margin:0 0 .2em} .chart.fit-whole .lbl{margin-top:.4em}
   .chart{flex:1;overflow:auto;background:var(--paper);color:var(--paperInk);padding:16px 16px 30px;font-family:ui-monospace,Menlo,monospace;font-size:calc(17px * var(--fz));line-height:1.15}
-  body.dark .chart{--paper:#121418;--paperInk:#e9ecf1;--chord:#ff6b6b}
-  .chart h2{font-family:Inter,system-ui;font-size:1.5em;margin:0 0 2px;background:rgba(0,0,0,.08);padding:10px 12px;border-radius:4px}
+  body.dark .chart{--paper:#121418;--paperInk:#e9ecf1;--chord:#ff453a}
+  .chart h2{font-family:Inter,system-ui;font-size:1.5em;margin:0 0 2px;background:rgba(0,0,0,.08);padding:10px 12px;border-radius:6px}
   .chart .by{font-family:Inter,system-ui;font-size:.8em;opacity:.7;margin:0 0 14px 12px}
   .chart .lbl{font-weight:800;margin:20px 0 4px;text-transform:uppercase}
   .chart .ln{display:flex;flex-wrap:wrap;margin:0 0 4px}
@@ -82,25 +82,25 @@
   .beat{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;transition:background .06s}
   .beat.hit{background:var(--acc);color:#000} .beat.hit1{background:var(--red);color:#fff}
   .round{position:absolute;width:56px;height:56px;border-radius:50%;background:rgba(80,90,105,.85);color:#fff;font-size:20px;font-weight:700;display:grid;place-items:center}
-  .mseg{display:flex;background:rgba(255,255,255,.08);border-radius:10px;padding:2px} .mseg button{padding:6px 9px;border-radius:8px;font-size:13px;font-weight:600;color:var(--mute)} .mseg button.on{background:var(--blue);color:#fff}
+  .mseg{display:flex;background:rgba(255,255,255,.08);border-radius:8px;padding:2px} .mseg button{padding:6px 9px;border-radius:8px;font-size:13px;font-weight:600;color:var(--mute)} .mseg button.on{background:var(--blue);color:#fff}
   .cbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0f141b;border-bottom:1px solid var(--line);font-size:14px}
   .cbar .grow{flex:1} .cbar button{padding:6px 10px;border-radius:8px;background:var(--card2);font-weight:700}
   .tog{display:flex;align-items:center;gap:8px} .tog input{width:20px;height:20px;accent-color:var(--blue)}
-  .chart .ln.cur,.chart .only.cur{background:rgba(255,194,26,.35);border-radius:4px}
+  .chart .ln.cur,.chart .only.cur{background:rgba(255,179,64,.35);border-radius:6px}
   .mk{padding:2px 10px;border-radius:999px;background:#1d4f9e;font-weight:800}
   .mtime{padding:12px 14px;background:#0f141b;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-  .mtime b{font:800 30px ui-monospace,Menlo,monospace;color:#7dffb0} .mtime span{color:var(--mute)}
+  .mtime b{font:800 30px ui-monospace,Menlo,monospace;color:#7ee3a6} .mtime span{color:var(--mute)}
   .mprog{flex-basis:100%;height:5px;border-radius:3px;background:var(--card2);overflow:hidden} .mprog i{display:block;height:100%;width:0;background:var(--red)}
   .secs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
-  .secs button{min-height:78px;border-radius:14px;background:color-mix(in srgb,var(--sc) 22%,#1c2128);border:2px solid color-mix(in srgb,var(--sc) 60%,transparent);font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .secs button{min-height:78px;border-radius:12px;background:color-mix(in srgb,var(--sc) 22%,#1c2128);border:2px solid color-mix(in srgb,var(--sc) 60%,transparent);font-size:19px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
   .secs button small{font-size:12px;font-weight:500;color:var(--mute)}
   .secs button.cur{background:var(--sc);color:#000;box-shadow:0 0 0 3px #fff} .secs button.cur small{color:#222}
   .secs button.armed{animation:pulse .5s infinite alternate} @keyframes pulse{to{opacity:.5}}
   .mtempo{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#0f141b;border-bottom:1px solid var(--line)}
-  .mtempo button{width:46px;height:40px;border-radius:10px;background:var(--card2);font-weight:700;font-size:15px}
+  .mtempo button{width:46px;height:40px;border-radius:8px;background:var(--card2);font-weight:700;font-size:15px}
   .mtempo b{flex:1;text-align:center;font-size:17px;cursor:pointer} .mtempo b small{display:block;font-size:11px;font-weight:500;color:#9aa3ad}
-  .mtempo b.chg{color:#7dffb0}
-  .ctl .play.on{background:#2fb85f;color:#05200f}
+  .mtempo b.chg{color:#7ee3a6}
+  .ctl .play.on{background:#32d074;color:#05200f}
   /* sheets */
   /* 🚪 who are you? (first open) */
   #who{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;gap:12px;padding:calc(var(--top) + 26px) 18px calc(var(--bot) + 20px);overflow:auto}
@@ -114,7 +114,7 @@
   #who .ppin button{flex:none;padding:0 18px;border-radius:12px;background:var(--blue);font-weight:700}
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
   .sheet.on{display:flex}
-  .box{width:min(420px,100%);background:#1f242b;border-radius:18px;overflow:hidden}
+  .box{width:min(420px,100%);background:#1f242b;border-radius:16px;overflow:hidden}
   .box h3{margin:0;padding:16px;text-align:center;background:#000;font-size:19px;position:relative}
   .box h3 button{position:absolute;right:14px;top:12px;font-size:22px}
   .keys{display:grid;grid-template-columns:repeat(3,1fr)}
@@ -145,7 +145,7 @@
 <!-- ▶ Proiectez: the slides (tap = on the screens) or the whole song with chords (following the screens, or free) -->
 <section class="tab" id="tLive">
   <header><span class="dot" id="dot"></span><h1 id="lTitle">Proiectez</h1>
-    <div class="mseg" id="lMode"><button data-m="slides">▦ Slide-uri</button><button data-m="chords">♫ Acorduri</button></div>
+    <div class="mseg" id="lMode"><button data-m="slides">Slide-uri</button><button data-m="chords">♫ Acorduri</button></div>
     <button class="ib" id="lPin" title="PIN">🔑</button><button class="ib who" title="Schimbă ce faci (echipă, muzician, versuri)">⇄</button></header>
   <div class="live" id="lNow">—</div>
   <div class="chips" id="lItems"></div>
@@ -366,7 +366,7 @@
     $('mBpm').innerHTML = MD.bpm ? MD.bpm + ' BPM' + (MD.orig && Math.round(MD.orig) !== MD.bpm ? `<small>original ${Math.round(MD.orig * 100) / 100}</small>` : '') : '— BPM';
     $('mBpm').classList.toggle('chg', !!(MD.orig && Math.round(MD.orig) !== MD.bpm));
     $('mPlay').textContent = MD.playing ? '❚❚' : '▶'; $('mPlay').classList.toggle('on', !!MD.playing); $('mClick').classList.toggle('on', !!MD.click);
-    $('mHint').textContent = MD.sections.length ? 'Apasă o secțiune: track-urile merg acolo la măsura următoare (sau imediat, dacă bifezi jos).' : 'Cântarea nu are secțiunile puse pe track-uri. Pune-le pe calculator (dublu-clic sau ✦ auto).';
+    $('mHint').textContent = MD.sections.length ? 'Apasă o secțiune: track-urile merg acolo la măsura următoare (sau imediat, dacă bifezi jos).' : 'Cântarea nu are secțiunile puse pe track-uri. Pune-le pe calculator (dublu-clic sau auto).';
     const sig = MD.title + MD.sections.map(x => x.label + x.t).join();
     if ($('mSecs').dataset.sig !== sig) {
       $('mSecs').dataset.sig = sig;

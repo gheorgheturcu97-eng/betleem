@@ -114,7 +114,7 @@ function content(e, x) {
       return { html: `<span class="num">⛪ ${left < 0 ? '+' : ''}${hms(left)}</span>`, cls: left < 0 ? 't3' : left <= 180 ? 't2' : left <= 300 ? 't1' : '' };
     }
     case 'countdown': {
-      const c = S?.live?.countdown; if (!c || c.screens === 'main' || c.to <= now) return { html: edit ? '<span class="num">⏳ 4:59</span>' : '', hide: !edit };
+      const c = S?.live?.countdown; if (!c || c.screens === 'main' || c.to <= now) return { html: edit ? '<span class="num"><i data-ic="hourglass"></i> 4:59</span>' : '', hide: !edit };
       const left = Math.ceil((c.to - now) / 1000); return { html: `<span class="num">${esc(c.label || '')} ${mmss(left)}</span>`, cls: left <= 60 ? 't1' : '' };
     }
     case 'message': { const m = S?.live?.message && S.live.messageTo !== 'main' ? fillMessage(S.live.message, S) : ''; return { html: m ? esc(m) : ph('Mesajul pentru scenă'), hide: !m && !edit }; }
