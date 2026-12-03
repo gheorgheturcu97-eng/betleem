@@ -402,6 +402,13 @@
   .check input{width:auto;accent-color:var(--acc)}
   .sep{height:1px;background:var(--stroke);margin:4px 0}
   #songBody{flex:1;min-height:200px}
+  #songBi{flex:1;min-height:200px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  #songBi .bi-head,#songBi .bi-row{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+  #songBi .bi-head{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;padding:0 2px}
+  #songBi .bi-row{padding:8px;border-radius:10px;background:rgba(128,128,140,.09);box-shadow:inset 3px 0 0 var(--sc)}
+  #songBi .bi-l{grid-column:1/-1;font-size:12px;font-weight:650;color:var(--sc);filter:brightness(1.25)} #songBi .bi-l small{font-weight:400;opacity:.6;color:var(--fg,inherit)}
+  #songBi .bi-ro{font-size:13px;line-height:1.5;min-width:0;overflow-wrap:anywhere;padding:6px 2px}
+  #songBi .bi-en{font:inherit;font-size:13px;line-height:1.5;min-width:0;width:100%;resize:vertical;padding:6px 8px;min-height:0}
   /* ▤ the song as sections and slides (Reflow): a click on a row starts a new slide there, ⤒ joins two parts */
   .edmode{margin:0} #songStruct[hidden]{display:none} #songStruct{flex:1;min-height:200px;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px 18px}
   #songStruct .sec{border-left:3px solid var(--sc);padding-left:9px;margin-top:6px}
@@ -736,7 +743,7 @@
   .ai-in .voice-btn{width:36px;height:36px;flex:none}
   .modal .glass.phones{width:min(640px,94vw);display:flex;flex-direction:column;gap:10px}
   .ph-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .ph-one{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:stretch} .ph .qr.big{width:240px;height:240px}
+  .ph-one{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:stretch} .ph .qr.big{width:240px;height:240px} .ph.two .qr.big{width:168px;height:168px} .ph.two{gap:4px} .ph.two b{margin-top:2px} .ph.two .qr+b{margin-top:6px} .ph.two small+.qr{margin-top:14px}
   .ph-who{display:flex;flex-direction:column;gap:8px} .ph-who>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:.5px solid var(--stroke)}
   .ph-who small{color:var(--mute);font-size:12px} .ph-who .pin{font:700 20px ui-monospace,Menlo,monospace;letter-spacing:.15em;margin-top:4px}
   .ph-who #phNewPin{align-self:flex-start;margin-top:4px}
@@ -1326,8 +1333,9 @@
         <div class="row"><input id="songKey" placeholder="Ton" style="width:70px;flex:1 1 70px" title="Tonul în care e scrisă cântarea"><input id="songBpm" type="number" placeholder="BPM" style="width:70px;flex:1 1 70px" title="Tempo-ul cântării (BPM)">
           <button id="trDown" class="icon" title="Mută toate acordurile un semiton mai jos (apoi Salvează)">−</button><button id="trUp" class="icon" title="Mută toate acordurile un semiton mai sus (apoi Salvează)">＋</button></div>
         <div class="tags" id="songTags"></div>
-        <div class="seg edmode" id="edMode"><button data-m="text" class="sel" title="Tot textul, cu acorduri și etichete. O linie goală între versuri = slide nou (rămâne în aceeași secțiune)."><i data-ic="pencil"></i> Text</button><button data-m="struct" title="Cum se împart versurile pe slide-uri: clic pe un rând = slide nou de acolo, Unește le pune la loc"><i data-ic="rows-3"></i> Slide-uri</button></div>
+        <div class="seg edmode" id="edMode"><button data-m="text" class="sel" title="Tot textul, cu acorduri și etichete. O linie goală între versuri = slide nou (rămâne în aceeași secțiune)."><i data-ic="pencil"></i> Text</button><button data-m="struct" title="Cum se împart versurile pe slide-uri: clic pe un rând = slide nou de acolo, Unește le pune la loc"><i data-ic="rows-3"></i> Slide-uri</button><button data-m="en" title="Engleza lângă română, bloc cu bloc, cum apar pe slide-uri"><i data-ic="globe"></i> Engleză</button></div>
         <div id="songStruct"></div>
+        <div id="songBi" hidden></div>
         <p class="hint" id="edHint" style="margin:0 2px">O linie goală între versuri = slide nou. „&gt;” în fața unui rând sau &lt;&lt;cuvinte&gt;&gt; = doar pe scenă (selectezi, clic dreapta).</p>
         <textarea id="songBody" spellcheck="false" placeholder="Strofa 1:
 [G]Mare e [D]Domnul
@@ -1585,9 +1593,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 </div></div>
 <div class="modal" id="phonesModal"><div class="glass phones">
   <div class="look-head"><b><i data-ic="smartphone"></i> Pe telefon</b><span class="grow"></span><button id="phClose" class="icon" title="Închide">✕</button></div>
-  <p class="hint">Telefonul trebuie să fie în aceeași rețea Wi-Fi ca acest calculator. Un singur cod pentru toți: scanezi cu camera, apoi alegi în telefon ce faci (echipa media, muzician, versuri sau predicator). Telefonul ține minte alegerea.</p>
+  <p class="hint">Sunt două coduri. <b>Aplicația Reverb</b> e pentru planificare și repetiții, de oriunde. <b>Telecomanda</b> merge doar pe același Wi-Fi cu acest calculator: scanezi, apoi alegi ce faci (echipa media, muzician, versuri sau predicator).</p>
   <div class="ph-one">
-    <div class="ph"><div class="qr big" id="phQr4"></div><b><i data-ic="smartphone"></i> Aplicația Reverb</b><small id="phAddr"></small></div>
+    <div class="ph two"><div class="qr big" id="phQrApp"></div><b><i data-ic="smartphone"></i> Aplicația Reverb</b><small>Planificare, repetiții, echipa. Merge de oriunde, cu contul tău.</small>
+      <div class="qr big" id="phQr4"></div><b><i data-ic="wifi"></i> Telecomanda de pe Wi-Fi</b><small>În biserică: schimbi slide-urile, vezi acordurile și versurile live. Alt meniu decât aplicația.</small><small id="phAddr"></small></div>
     <div class="ph-who">
       <div><b><i data-ic="sliders-horizontal"></i> Echipa media</b><small>Proiectez și MD&amp;TRACK cer PIN-ul echipei. Planificarea (cu datele voluntarilor) cere PIN-ul de lider, care merge și la celelalte.</small><span class="pin" id="phTeamPin"></span><span class="pin" id="phLeadPin"></span></div>
       <div><b><i data-ic="guitar"></i> Muzician</b><small>Programul și cântările cu acorduri, în tonul ales.</small></div>
@@ -3390,7 +3399,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try { t = await fetch('/api/this').then(r => r.ok ? r.json() : null); if (t?.urls?.length) base = t.urls[0]; } catch {}
     const { default: qrcode } = await import('/vendor/qrcode.js');
     const draw = (el, link) => { const q = qrcode(0, 'M'); q.addData(link); q.make(); $(el).innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
-    draw('phQr4', base + '/m.html'); $('phAddr').innerHTML = 'Sau scrie în browser: <b>' + esc(base) + '/m.html</b>' + (/localhost|127\.0\.0\.1/.test(base) ? '<br>Calculatorul nu pare conectat la Wi-Fi.' : '');
+    draw('phQrApp', 'https://gheorgheturcu97-eng.github.io/betleem/'); draw('phQr4', base + '/m.html'); $('phAddr').innerHTML = 'Sau scrie în browser: <b>' + esc(base) + '/m.html</b>' + (/localhost|127\.0\.0\.1/.test(base) ? '<br>Calculatorul nu pare conectat la Wi-Fi.' : '');
     $('phTeamPin').textContent = t?.pin ? 'Echipă ' + t.pin : ''; $('phTeamPin').hidden = !t?.pin;
     $('phLeadPin').textContent = t?.leaderPin ? 'Lider ' + t.leaderPin : ''; $('phLeadPin').hidden = !t?.leaderPin;
     $('phPred').hidden = !t?.preacherPin;
@@ -5688,9 +5697,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       + `<option value="+">＋ Salvează ordinea ca…</option>` + (cur ? `<option value="-">Șterge „${esc(cur)}”</option>` : '') + (it.arrangement?.length ? `<option value="o">Original (ordinea din cântare)</option>` : '');
     $('arrPick').value = cur ? 'n:' + cur : '';
     arr.song = song;
-    $('arrBi').hidden = !song.en; $('arrBi').classList.toggle('on', !!it.bilingual);
+    $('arrBi').hidden = false; $('arrBi').classList.toggle('on', !!it.bilingual && !!song.en); $('arrBi').dataset.en = song.en ? '1' : '';
   }
-  $('arrBi').onclick = () => { const it = S.setlist[sel]; if (!it) return; send({ type: 'itemBilingual', item: sel, on: !it.bilingual }); toast(!it.bilingual ? 'Engleza apare sub versuri' : 'Doar în română'); };
+  $('arrBi').onclick = async () => { const it = S.setlist[sel]; if (!it) return;
+    if (!$('arrBi').dataset.en) {            // no English yet: the Editor opens on it, with the two columns
+      const sg = await fetch('/api/songs/' + it.songId).then(r => r.json()).catch(() => null); if (!sg) return;
+      edMode = 'en'; fillEditor(sg); showTab('edit'); return toast('Cântarea nu are încă engleza. Scrie-o aici, lângă română, apoi apasă din nou Bilingv.'); } send({ type: 'itemBilingual', item: sel, on: !it.bilingual }); toast(!it.bilingual ? 'Engleza apare sub versuri' : 'Doar în română'); };
   // drop a group from „Secțiuni” on the order: before the chip you drop it on, or at the end
   $('arrChips').addEventListener('dragover', e => { if (e.dataTransfer.types.includes('text/x-group')) e.preventDefault(); });
   $('arrChips').addEventListener('drop', e => {
@@ -6084,6 +6096,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('enDel') && ($('enDel').onclick = () => { send({ type: 'setEnglish', songId: song.id, body: '' }); toast('Am scos engleza', () => send({ type: 'undo' })); close(); setTimeout(search, 400); });
     $('enOk').onclick = () => { const body = $('enText').value.trim(); if (!body) return toast('Lipește textul sau alege un rezultat');
       send({ type: 'setEnglish', songId: song.id, body, title: $('enQ').value.trim(), source: pop.dataset.src || '' }); songCache.delete(song.id);
+      if ($('songId').value === song.id) setTimeout(async () => { const sg = await fetch('/api/songs/' + song.id).then(r => r.json()).catch(() => null); if (sg) { edEn = sg.en || ''; edEnMeta = { title: sg.enTitle || '', source: sg.enSource || '' }; if (edMode === 'en') drawBi(); } }, 500);
       toast('Engleza e salvată · „' + song.title + '” e acum în folderul Bilingv'); close(); setTimeout(search, 400); };
     const go = async () => {
       $('enRes').innerHTML = '<p class="hint">Caut pe Worship Together și pe site-urile cu acorduri…</p>';
@@ -6131,17 +6144,40 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   search();
 
   // editor
-  function fillEditor(s) { editorTags = [...(s.tags || [])]; renderEditorTags(); $('songId').value = s.id || ''; $('songTitle').value = s.title || ''; $('songKey').value = s.key || ''; $('songBpm').value = s.bpm || ''; import('/core/song.js').then(c => { $('songKey').placeholder = c.guessKey(s.body || '') || 'Ton'; }); $('songBody').value = s.body || ''; $('songBody').dataset.source = s.source || ''; edLoaded = s.body || ''; drawStruct(); }
+  function fillEditor(s) { editorTags = [...(s.tags || [])]; renderEditorTags(); $('songId').value = s.id || ''; $('songTitle').value = s.title || ''; $('songKey').value = s.key || ''; $('songBpm').value = s.bpm || ''; import('/core/song.js').then(c => { $('songKey').placeholder = c.guessKey(s.body || '') || 'Ton'; }); $('songBody').value = s.body || ''; $('songBody').dataset.source = s.source || ''; edLoaded = s.body || ''; edEn = s.en || ''; edEnMeta = { title: s.enTitle || '', source: s.enSource || '' }; drawStruct(); }
   // ▤ Structure (Reflow, like ProPresenter): the song as written, section by section, each cut in the slides that go on
   // screen (as many rows as the item allows). A click on a row: a new slide starts there; ⤒ joins two parts of a section.
   // The change is made in the hub (arrangements by number are renumbered), ⌘Z undoes it.
-  let edLoaded = '', structWait = '';
+  let edLoaded = '', structWait = '', edEn = '', edEnMeta = {};
   let edMode = (() => { try { return localStorage.getItem('reverb.edMode2') || 'text'; } catch { return 'text'; } })();
   $('edMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; edMode = b.dataset.m; try { localStorage.setItem('reverb.edMode2', edMode); } catch {} drawStruct(); };
+  // 🌐 English next to Romanian, block by block (a block = what a blank line or a name separates = the slides of that part).
+  // Left: the Romanian words as the hall sees them. Right: the English of the same block, to write or to move around.
+  async function drawBi() {
+    const core = await import('/core/song.js'), box = $('songBi'), secs = core.parseSong($('songBody').value), id = $('songId').value;
+    if (!secs.length) { box.innerHTML = '<p class="hint">Scrie întâi versurile în română (fila Text).</p>'; return; }
+    const en = core.alignEnglish(secs, edEn);
+    box.innerHTML = `<div class="row bi-top"><button class="mini" id="biFind" title="Caută engleza pe internet sau lipește tot textul odată; apoi o așezi aici pe blocuri"><i data-ic="search"></i> Caută / lipește tot textul</button><span class="grow"></span><button class="mini acc" id="biSave">Salvează engleza</button></div>
+      <div class="bi-head"><span>Română</span><span>Engleză</span></div>`
+      + secs.map((c, i) => `<div class="bi-row" style="--sc:${c.label ? sectionColor(c.label) : '#5a5f6a'}"><div class="bi-l">${esc(c.label || 'fără nume')} <small>${c.lines.length} rând${c.lines.length === 1 ? '' : 'uri'}</small></div>
+        <div class="bi-ro">${c.lines.map(l => esc(core.hallLine(l))).filter(Boolean).join('<br>') || '<i>doar pentru trupă</i>'}</div>
+        <textarea class="bi-en" data-k="${i}" rows="${Math.max(2, c.lines.length)}" spellcheck="false" ${c.label ? 'placeholder="în engleză…"' : 'disabled placeholder="dă-i întâi un nume (Verse, Chorus…)"'}>${esc(c.label ? en[i].join('\n') : '')}</textarea></div>`).join('')
+      + '<p class="hint">Fiecare căsuță e engleza blocului din stânga și apare sub el, pe aceleași slide-uri. Muți rânduri dintr-o căsuță în alta cu tăiere și lipire. În program, pornești engleza din butonul „Bilingv” de lângă ordinea cântării.</p>';
+    const read = () => secs.map((c, i) => c.label ? (c.label + ':\n' + (box.querySelector(`.bi-en[data-k="${i}"]`).value.trim() || '-')) : '').filter(Boolean).join('\n\n');
+    const any = () => [...box.querySelectorAll('.bi-en')].some(t => t.value.trim());
+    $('biSave').onclick = () => {
+      if (!id || $('songBody').value !== edLoaded) return toast('Salvează întâi cântarea (fila Text → Salvează), apoi engleza.');
+      const body = any() ? read() : ''; edEn = body;
+      send({ type: 'setEnglish', songId: id, body, title: edEnMeta.title || '', source: edEnMeta.source || '' }); songCache.delete(id);
+      toast(body ? 'Engleza e salvată, bloc cu bloc' : 'Am scos engleza'); setTimeout(search, 400);
+    };
+    $('biFind').onclick = async () => { if (!id) return toast('Salvează întâi cântarea, apoi caută engleza.'); openEnglish(await fetch('/api/songs/' + id).then(r => r.json())); };
+  }
   async function drawStruct() {
-    const box = $('songStruct'), on = edMode === 'struct';
-    box.hidden = !on; $('songBody').hidden = on; $('edHint').hidden = on;
+    const box = $('songStruct'), on = edMode === 'struct', bi = edMode === 'en';
+    box.hidden = !on; $('songBi').hidden = !bi; $('songBody').hidden = on || bi; $('edHint').hidden = on || bi;
     document.querySelectorAll('#edMode button').forEach(b => b.classList.toggle('sel', b.dataset.m === edMode));
+    if (bi) return drawBi();
     if (!on) return;
     const core = await import('/core/song.js');
     const body = $('songBody').value, secs = core.parseSong(body), id = $('songId').value;

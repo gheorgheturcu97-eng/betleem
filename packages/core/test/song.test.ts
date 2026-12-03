@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseSong, stripChords, transpose, transposeChord, keyDistance, toSlides, arrange,
   isChordLine, chordsOverToChordPro, normalizeImported, readMeta, standardizeLabels, standardLabel, spokenKey, spokenSongs, spokenStructure, listedSongs, capLines,
-  sectionSpans, joinSections, collapseArrangement, labelBlankSplits, isBandLine, hallLine, toggleBandLines, chordLineToHtml, similarSongs } from '../src/song.ts';
+  sectionSpans, joinSections, collapseArrangement, labelBlankSplits, isBandLine, hallLine, toggleBandLines, chordLineToHtml, similarSongs, alignEnglish } from '../src/song.ts';
 
 const SONG = `{title: Mare e Domnul}
 {key: G}
@@ -401,4 +401,11 @@ test('🎸 only some words of a line for the band: the hall sees the line withou
   assert.equal(toggleBandLines(on, on.indexOf('(acum)'), on.indexOf('(acum)') + 6), t, 'the same words again: the marks come off');
   assert.equal(toggleBandLines(on, on.indexOf('<<'), on.indexOf('>>') + 2), t, 'also when the marks were selected with them');
   assert.equal(toggleBandLines(t, 9, t.length), 'Verse 1:\n> Doamne, vino (acum) aici', 'the whole line selected: the line mark, as before');
+});
+
+test('🌐 English next to each block: by name, by turn when a name repeats, shared by size when written once', () => {
+  const ro = parseSong('Strofa 1:\nUnu\nDoi\n\nStrofa 1:\nTrei\nPatru\n\nRefren:\nCinci\n\nFără engleză:\nȘase');
+  assert.deepEqual(alignEnglish(ro, 'Verse 1:\n[G]One\nTwo\n\nVerse 1:\nThree\nFour\n\nChorus:\nFive'), [['One', 'Two'], ['Three', 'Four'], ['Five'], []]);
+  assert.deepEqual(alignEnglish(ro, 'Verse 1:\nOne\nTwo\nThree\nFour\n\nChorus:\nFive'), [['One', 'Two'], ['Three', 'Four'], ['Five'], []], 'written once: shared');
+  assert.deepEqual(alignEnglish(ro, 'Verse 1:\n-\n\nVerse 1:\nThree'), [[], ['Three'], [], []], 'an empty place kept with "-"');
 });

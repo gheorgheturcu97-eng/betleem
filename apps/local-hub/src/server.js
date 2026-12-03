@@ -368,23 +368,21 @@ function slidesFor(index) {
   const orig = core.originalKey(song.key, song.body);       // songs without a saved key still change key
   const steps = it.key && orig ? core.keyDistance(orig, it.key) : 0;
   const body = core.transpose(song.body, steps, core.prefersFlats(it.key || orig || 'C'));
-  const sections = core.arrange(core.parseSong(body), it.arrangement || song.arrangement), max = it.maxLines || db.linesDefault || 4;
+  const parsed = core.parseSong(body), sections = core.arrange(parsed, it.arrangement || song.arrangement), max = it.maxLines || db.linesDefault || 4;
   const slides = core.toSlides(sections, max);
-  return it.bilingual && song.en ? withEnglish(slides, sections, max, song.en) : slides;
+  return it.bilingual && song.en ? withEnglish(slides, sections, max, song.en, parsed) : slides;
 }
 
 /** 🌐 Bilingual: under each slide, the English lines of the same section (Verse 1 under Verse 1, Chorus under Chorus);
  *  when a section is cut in several slides, the same share of the English goes on each. */
-function withEnglish(slides, sections, max, enBody) {
-  const key = l => core.standardLabel(l || '').toLowerCase();
-  const en = new Map(); for (const sec of core.parseSong(enBody)) if (sec.label && !en.has(key(sec.label))) en.set(key(sec.label), sec);
+function withEnglish(slides, sections, max, enBody, parsed = sections) {
+  const al = core.alignEnglish(parsed, enBody);              // the English of every block as written (core: by name, by turn)
   const out = []; let n = 0;
   for (const sec of sections) {
-    const parts = Math.max(1, Math.ceil(sec.lines.length / max)), e = sec.label && en.get(key(sec.label));
+    const parts = Math.max(1, Math.ceil(sec.lines.length / max)), e = al[parsed.indexOf(sec)] || [];
     for (let p = 0; p < parts; p++, n++) {
       const sl = slides[n]; if (!sl) break;
-      if (!e) { out.push(sl); continue; }
-      const L = e.lines.length, lines = e.lines.slice(Math.round(p * L / parts), Math.round((p + 1) * L / parts)).map(l => l.replace(/\[[^\]]*\]/g, '').trim()).filter(Boolean);
+      const L = e.length, lines = e.slice(Math.round(p * L / parts), Math.round((p + 1) * L / parts));
       out.push(lines.length ? { ...sl, second: { lines, label: '', bible: '' } } : sl);
     }
   }

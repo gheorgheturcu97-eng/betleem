@@ -1096,3 +1096,27 @@ export function similarSongs(bodies: string[], min = 0.8): [number, number, numb
   for (const [k, c] of shared) { const i = Math.floor(k / N), j = k % N, r = c / Math.max(sets[i].size, sets[j].size); if (r >= min) out.push([i, j, Math.round(r * 100) / 100]); }
   return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 }
+
+// ---------------------------------------------------------------------------
+// 🌐 Bilingual: which English lines go with which block of the Romanian song.
+// ---------------------------------------------------------------------------
+/**
+ * For every section of the song (as written), its English lines. Sections are matched by name (Verse 1 with Verse 1,
+ * Strofa 1 with Verse 1) and, when a name comes several times (a verse cut in two slides by a blank line), by turn:
+ * the first with the first. English written once for a name that comes several times is shared between them by size.
+ * A line "-" is an empty place kept on purpose (the Editor writes it).
+ */
+export function alignEnglish(sections: Section[], enBody: string): string[][] {
+  const key = (l: string) => standardLabel(l || '').toLowerCase();
+  const en = new Map<string, string[][]>(), groups = new Map<string, number[]>();
+  for (const c of parseSong(String(enBody || ''))) { if (!c.label) continue; const k = key(c.label); if (!en.has(k)) en.set(k, []); en.get(k)!.push(c.lines.map(l => stripChords(l)).filter(l => l && l !== '-')); }
+  sections.forEach((c, i) => { if (!c.label) return; const k = key(c.label); if (!groups.has(k)) groups.set(k, []); groups.get(k)!.push(i); });
+  const out: string[][] = sections.map(() => []);
+  for (const [k, idx] of groups) {
+    const e = en.get(k); if (!e) continue;
+    if (e.length > 1 || idx.length === 1) { idx.forEach((i, o) => { if (e[o]) out[i] = e[o]; }); continue; }
+    const lines = e[0], total = idx.reduce((n, i) => n + sections[i].lines.length, 0) || 1; let done = 0, at = 0;
+    idx.forEach((i, o) => { done += sections[i].lines.length; const to = o === idx.length - 1 ? lines.length : Math.round(done / total * lines.length); out[i] = lines.slice(at, to); at = to; });
+  }
+  return out;
+}

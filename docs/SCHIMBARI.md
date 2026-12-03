@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Engleza lângă română în Editor, butonul Bilingv mereu la vedere, două coduri QR · 2026.12.4.9
+- **Înainte:** engleza unei cântări se lipea într-o fereastră separată (globul din bibliotecă), fără să vezi româna lângă.
+  **Acum:** Editor → fila „Engleză”: fiecare bloc al cântării (ce desparte un nume sau o linie goală) are româna în stânga
+  și căsuța de engleză în dreapta. „Caută / lipește tot textul” deschide fereastra veche; textul se așază singur pe blocuri.
+- **Înainte:** dacă „Verse 1” era tăiat în două slide-uri cu o linie goală, toată engleza de la Verse 1 apărea sub fiecare.
+  **Acum:** fiecare bloc are engleza lui (prima cu prima); engleza scrisă o singură dată se împarte între blocuri după mărime.
+- **Înainte:** butonul „Bilingv” de lângă ordinea cântării apărea doar la cântările care aveau deja engleza. **Acum:** e
+  mereu acolo; la o cântare fără engleză deschide Editorul pe fila „Engleză”.
+- **Înainte:** în „Pe telefon” era un singur cod, numit „Aplicația Reverb”, care ducea de fapt la telecomanda de pe Wi-Fi
+  (m.html). **Acum:** sunt două coduri, fiecare cu numele lui: Aplicația Reverb (online) și Telecomanda de pe Wi-Fi.
+
 ## 2026-12-04 · Doar câteva cuvinte dintr-un rând pe scenă · 2026.12.4.8
 - **Înainte:** „Doar pe scenă” ascundea de sală tot rândul. **Acum:** dacă selectezi doar câteva cuvinte (de ex. „(Fie-Ți milă!)”),
   clic dreapta → „Doar pe scenă” le pune între `<<` și `>>`: sala vede rândul fără ele, scena îl vede întreg. Încă o dată pe
