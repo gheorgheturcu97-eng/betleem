@@ -4,7 +4,7 @@
 // Pozițiile sunt în % din ecran, literele în cqh (1 = 1% din înălțimea ecranului), ca să arate la fel pe orice ecran.
 
 import { esc, fillMessage } from '/client.js';
-import { chordLineToHtml, sectionColor } from '/core/song.js';
+import { chordLineToHtml, sectionColor, guessKey } from '/core/song.js';
 
 export const TYPES = {
   now:       { name: 'Versurile acum',        icon: '🎤', size: 6,   w: 94, h: 50 },
@@ -50,7 +50,7 @@ export const CSS = `
 .sl{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding:.6cqh 1cqw;line-height:1.15;border-radius:1cqh}
 .sl .in{width:100%} .sl.c{text-align:center} .sl.r{text-align:right}
 .sl.c .line{justify-content:center} .sl.r .line{justify-content:flex-end}
-.sl .line{display:flex;flex-wrap:wrap;margin-bottom:.3em} .sl .seg{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;display:inline-flex;flex-direction:column;white-space:pre} .sl .seg b{color:var(--chord,#f5b301);font-size:.7em;min-height:1em;font-weight:700} .sl .seg i{font-style:normal} .sl .ly{white-space:pre}
+.sl .line{display:flex;flex-wrap:wrap;margin-bottom:.3em} .sl .seg{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;display:inline-flex;flex-direction:column;white-space:pre} .sl .seg b{color:var(--chord,#f5b301);font-size:.7em;min-height:1em;font-weight:700} .sl .seg i{font-style:normal} .sl .seg b .nn{font-size:.72em;font-weight:600;opacity:.8} .sl .ly{white-space:pre} .sl .ly.nc{white-space:normal}
 .sl .lab{font-size:.5em;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.25em;color:var(--lc,#f5b301)} .sl .lab .up{color:#8a8f95;margin-right:.6em}
 .sl .num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .sl.t1{background:#f5d90a!important;color:#111!important} .sl.t2{background:#ff8c1a!important;color:#111!important} .sl.t3{background:#e5243b!important;color:#fff!important}
@@ -71,7 +71,9 @@ const KIND = { sermon: 'Predică', prayer: 'Rugăciune', announcement: 'Anunțur
 const mmss = s => { s = Math.abs(Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const hms = s => { s = Math.abs(Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 const isVideo = src => /\.(mp4|webm|mov)$/i.test(src);
-const lines = (sl, chords) => sl.bible ? sl.lines.map(esc).join('<br>') : sl.lines.map(l => `<div class="line">${chords ? chordLineToHtml(l, esc) : `<span class="ly">${esc(l.replace(/\[[^\]]*\]/g, ''))}</span>`}</div>`).join('');
+// 🎸 the stage settings apply to every arrangement too: chords hidden in one click, 🔢 their numbers in the key
+let OPT = { chords: true, key: '' };
+const lines = (sl, chords) => sl.bible ? sl.lines.map(esc).join('<br>') : sl.lines.map(l => `<div class="line">${chords && OPT.chords ? chordLineToHtml(l, esc, OPT.key) : `<span class="ly nc">${esc(l.replace(/\[[^\]]*\]/g, '').replace(/\s{2,}/g, ' '))}</span>`}</div>`).join('');
 const slideHtml = (sl, e) => !sl ? '' : sl.image
   ? (isVideo(sl.image) ? `<video class="media" src="${esc(sl.image)}" muted autoplay loop playsinline></video>` : `<img class="media" src="${esc(sl.image)}" alt="">`)
   : (e.labels !== false && sl.label ? `<div class="lab" style="--lc:${sectionColor(sl.label)}">${esc(sl.label)}${sl.bible ? ' · ' + esc(sl.bible) : ''}</div>` : '') + lines(sl, e.chords !== false)
@@ -80,6 +82,8 @@ const slideHtml = (sl, e) => !sl ? '' : sl.image
 /** What one element shows now. `x` = { S, L, item, slides, skew, edit }. Returns { html, cls } (cls: timer colors, hidden). */
 function content(e, x) {
   const { S, L, item, slides = [], skew = 0, edit } = x, now = Date.now() + skew, ph = t => edit ? `<span class="ph">${t}</span>` : '';
+  const st = S?.display?.stage || {};
+  OPT = { chords: st.chords !== false, key: st.numbers && item?.kind === 'song' ? (item.key || item.origKey || guessKey(slides.map(z => (z.lines || []).join(' ')).join(' '))) : '' };
   const sl = L && !L.pre ? slides[L.slide] : null;
   switch (e.type) {
     case 'now': return { html: L?.pre ? `<div class="lab"><span class="up">Gol</span></div><div style="opacity:.55">${esc(item?.title || '')}</div>` : slideHtml(sl, e) || ph('Versurile de acum') };

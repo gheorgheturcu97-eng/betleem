@@ -379,19 +379,43 @@ export function normalizeImported(text: string): string {
   return fillChords(stripRepeatMarks(t)).body;   // chords written only on the first verse / chorus go on all of them
 }
 
-/** Render one line as HTML with chords placed above the syllables (stage / music stand). */
-export function chordLineToHtml(line: string, escape: (s: string) => string): string {
+/**
+ * 🔢 A chord as a number of the key (Nashville numbers), for the band: in G, "G" → "1", "Em" → "6m", "D/F#" → "5/7",
+ * "C#" → "#4". A minor key counts from its relative major (in Em, "Em" → "6m", "G" → "1"), like most worship charts.
+ * Unknown symbols or keys → "".
+ */
+export function chordNumber(chord: string, key: string): string {
+  const k = String(key || '').trim().match(/^([A-G][b#]?)(m(?!aj))?/);
+  const c = String(chord || '').trim().match(/^([A-G][b#]?)([^/]*)(?:\/([A-G][b#]?))?$/);
+  if (!k || !c) return '';
+  let tonic = NOTES.indexOf(normalizeNote(k[1])); if (tonic < 0) return '';
+  if (k[2]) tonic = (tonic + 3) % 12;                // the relative major
+  const DEG: Record<number, string> = { 0: '1', 1: 'b2', 2: '2', 3: 'b3', 4: '3', 5: '4', 6: '#4', 7: '5', 8: 'b6', 9: '6', 10: 'b7', 11: '7' };
+  const deg = (n: string) => { const i = NOTES.indexOf(normalizeNote(n)); return i < 0 ? '' : DEG[(i - tonic + 12) % 12]; };
+  const root = deg(c[1]); if (!root) return '';
+  const rest = c[2], minor = /^m(?!aj)/.test(rest);
+  const q = (minor ? 'm' : '') + (/dim|°/.test(rest) ? '°' : '') + ((rest.match(/\d+/) || [''])[0] === '7' || /maj7/.test(rest) ? (/maj7/.test(rest) ? 'maj7' : '7') : '') + (/sus/.test(rest) ? 'sus' : '');
+  const bass = c[3] ? deg(c[3]) : '';
+  return root + q + (bass ? '/' + bass : '');
+}
+
+/**
+ * Render one line as HTML with chords placed above the syllables (stage / music stand).
+ * key: also the number of each chord in that key, in brackets ("G (1)"); "" or none = only the chords.
+ */
+export function chordLineToHtml(line: string, escape: (s: string) => string, key = ''): string {
   if (!/\[/.test(line)) return `<span class="ly">${escape(line)}</span>`;
   const parts = line.split(/(\[[^\]]*\])/);
+  const ch = (c: string) => { const n = key ? chordNumber(c, key) : ''; return escape(c) + (n ? ` <small class="nn">(${escape(n)})</small>` : ''); };
   let html = '';
   let pending = '';
   for (const p of parts) {
-    if (/^\[.*\]$/.test(p)) { if (pending) html += `<span class="seg"><b>${escape(pending)}</b><i></i></span>`; pending = p.slice(1, -1); continue; }
+    if (/^\[.*\]$/.test(p)) { if (pending) html += `<span class="seg"><b>${ch(pending)}</b><i></i></span>`; pending = p.slice(1, -1); continue; }
     if (!p && !pending) continue;
-    html += `<span class="seg"><b>${escape(pending)}</b><i>${escape(p) || '&nbsp;'}</i></span>`;
+    html += `<span class="seg"><b>${ch(pending)}</b><i>${escape(p) || '&nbsp;'}</i></span>`;
     pending = '';
   }
-  if (pending) html += `<span class="seg"><b>${escape(pending)}</b><i></i></span>`;
+  if (pending) html += `<span class="seg"><b>${ch(pending)}</b><i></i></span>`;
   return html;
 }
 

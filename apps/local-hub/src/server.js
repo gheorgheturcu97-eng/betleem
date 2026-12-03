@@ -172,7 +172,8 @@ const DISPLAY_DEFAULTS = {
   main:  { font: 'Segoe UI', size: 6.2, color: '#ffffff', align: 'center', valign: 'middle', weight: 700, upper: false, shadow: true, dim: 35 },
   stage: { font: 'Segoe UI', size: 5.4, color: '#f2f2f2', chordColor: '#f5b301', align: 'left', next: true,
            nextSize: 3.4, nextColor: '#8a8f95', nextShare: 30, labels: true,
-           title: true, clock: true, timer: true, service: true, upNext: 2, headSize: 3.2 },
+           title: true, clock: true, timer: true, service: true, upNext: 2, headSize: 3.2,
+           chords: true, numbers: false, sameFont: true },   // 🎸 chords on the stage · 🔢 their numbers in the key · Aa the font of the hall screen
 };
 db.display = { main: { ...DISPLAY_DEFAULTS.main, ...(db.display?.main || {}) }, stage: { ...DISPLAY_DEFAULTS.stage, ...(db.display?.stage || {}) } };
 // 🎭 Looks: the whole look of the screens in one click (idea from ProPresenter, our own code). A Look keeps the hall
@@ -235,7 +236,7 @@ function cleanDisplay(screen, patch) {
   if (['left', 'center', 'right'].includes(p.align)) d.align = p.align;
   if (['top', 'middle', 'bottom'].includes(p.valign)) d.valign = p.valign;
   if ([400, 500, 600, 700, 800].includes(+p.weight)) d.weight = +p.weight;
-  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen
+  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen
   if (Number.isFinite(+p.upNext)) d.upNext = Math.min(5, Math.max(0, Math.round(+p.upNext)));        // how many program items the stage shows ahead
   if (Number.isFinite(+p.headSize)) d.headSize = Math.min(8, Math.max(2, +p.headSize));
   if (['cut', 'fade', 'crossfade', 'dissolve'].includes(p.tr)) d.tr = p.tr;                       // how the words change on screen
@@ -574,8 +575,19 @@ function lightsFollow() {
     slideLight: it && !live.pre ? it.slideLights?.[live.slide] || '' : '' }); }
   catch (e) { logError('lumini: automat', e); }
 }
+// 🖼 a section with its own background (dropped on a slide, slideBg): it comes on with the slide and goes when the
+// section ends (back to the song's background, or the one before). Checked whenever the screens change.
+let slideBgSeen = '', slideBgOn = false, slideBgBase = '';
+function slideBackground() {
+  const it = db.setlist[live.item], seen = `${live.item}:${live.slide}:${live.pre ? 1 : 0}`;
+  if (seen === slideBgSeen) return; slideBgSeen = seen;
+  const sl = it?.slideBgs && !live.pre ? slidesFor(live.item)[live.slide] : null;
+  const want = sl ? (it.slideBgs[sl.label ? 'l:' + sl.label : ''] ?? it.slideBgs['#' + live.slide]) : undefined;
+  if (want != null) { if (!slideBgOn) slideBgBase = live.background || ''; live.background = want; slideBgOn = true; }
+  else if (slideBgOn) { live.background = it?.background || slideBgBase; slideBgOn = false; }
+}
 function broadcast() {
-  trackSince(); scheduleAuto(); liveActions(); liveSave(); lightsFollow();
+  slideBackground(); trackSince(); scheduleAuto(); liveActions(); liveSave(); lightsFollow();
   const msg = JSON.stringify({ type: 'state', state: snapshot() });
   for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
 }
@@ -610,7 +622,7 @@ wss.on('connection', (ws, req) => {
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
 const UNDOABLE = new Set(['copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
-  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'arrangement', 'display', 'openProgram', 'newProgram']);
+  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
   return {
@@ -628,7 +640,7 @@ function restoreSnapshot(sn) {
 }
 const UNDO_NAMES = { itemMacro: 'comanda momentului', slideMacro: 'comanda slide-ului', setStems: 'track-urile', setCues: 'cue-urile', setTrack: 'track-ul', setBpm: 'tempo-ul', setKey: 'schimbarea tonului', addItem: 'adăugarea în program', removeItem: 'scoaterea din program', moveItem: 'mutarea în program', updateItem: 'modificarea din program',
   deleteSong: 'ștergerea cântării', service: 'schimbarea serviciului', saveSong: 'salvarea cântării', editSlide: 'textul slide-ului', slideSection: 'eticheta',
-  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', saveStageLayout: 'aranjarea scenei', deleteStageLayout: 'ștergerea aranjării', stageLayout: 'schimbarea aranjării scenei', collectQr: 'codul QR',
+  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', saveStageLayout: 'aranjarea scenei', deleteStageLayout: 'ștergerea aranjării', stageLayout: 'schimbarea aranjării scenei', collectQr: 'codul QR', slideBg: 'fundalul secțiunii',
   itemBackground: 'fundalul cântării', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
 
 function handleMessage(ws, m) {
@@ -753,7 +765,7 @@ function handleMessage(ws, m) {
       case 'preacher': live.preacherOff = !!m.off; break;     // the operator takes the slides back (or gives them again)
       case 'resetTimer': live.since = live.item >= 0 ? Date.now() : 0; break;
       case 'logo': live.logo = !live.logo; break;
-      case 'background': live.background = String(m.value || ''); break;
+      case 'background': live.background = String(m.value || ''); slideBgOn = false; break;   // chosen by hand: it stays after the section
       // 💡 light scenes (MIDI): the list, a scene now, and which scene goes with a program moment / a song section
       case 'saveLightScene': {
         db.lights ||= { scenes: [] }; const x = m.scene || {};
@@ -971,6 +983,15 @@ function handleMessage(ws, m) {
       case 'itemDisplay': {                          // a song's own look on the main screen (null = use the general one)
         const it = db.setlist[m.item]; if (!it) break;
         it.display = m.patch ? cleanDisplay('main', m.patch) : undefined;
+        save(); break;
+      }
+      case 'slideBg': {                              // 🖼 a background dropped on a slide: that section (all its slides, e.g. every Bridge) gets it
+        const it = db.setlist[m.item]; if (!it) break;
+        const key = String(m.key || '').slice(0, 80); if (!key) break;
+        it.slideBgs ||= {};
+        if (m.value) it.slideBgs[key] = String(m.value).slice(0, 500); else delete it.slideBgs[key];
+        if (!Object.keys(it.slideBgs).length) delete it.slideBgs;
+        slideBgSeen = '';                            // the slide on screen now gets it at once
         save(); break;
       }
       case 'itemBackground': {                       // pin a background to one song in the plan
@@ -1431,7 +1452,7 @@ function handleMessage(ws, m) {
         if (m.type === 'addItem') {
           const kind = ['song', 'sermon', 'prayer', 'announcement', 'other', 'media', 'bible'].includes(m.kind) ? m.kind : 'other';
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
-            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light']), id: m.item.id || crypto.randomUUID() }
+            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
                 ...(kind === 'media' || (kind === 'announcement' && Array.isArray(m.slides)) ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
                 ...(kind === 'announcement' && m.news ? { news: String(m.news).slice(0, 4000) } : {}),

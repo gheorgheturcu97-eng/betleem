@@ -316,3 +316,22 @@ test('📷 a song list read from a photo: numbers, keys next to the titles, head
 test('🧹 every lyric line starts with a capital letter; chords, labels and empty lines stay', () => {
   assert.equal(capLines('Verse 1:\n[G]ce mare ești\n„tu ești” bun\n\n[C]  [D]  \n2 îngeri cântă\nȘtiu deja'), 'Verse 1:\n[G]Ce mare ești\n„Tu ești” bun\n\n[C]  [D]  \n2 îngeri cântă\nȘtiu deja');
 });
+
+import { chordNumber, chordLineToHtml as chordHtml } from '../src/song.ts';
+test('chordNumber: the chords as numbers of the key (Nashville)', () => {
+  assert.equal(chordNumber('G', 'G'), '1');
+  assert.equal(chordNumber('Em', 'G'), '6m');
+  assert.equal(chordNumber('D/F#', 'G'), '5/7');
+  assert.equal(chordNumber('C', 'G'), '4');
+  assert.equal(chordNumber('Am7', 'G'), '2m7');
+  assert.equal(chordNumber('Csus4', 'C'), '1sus');
+  assert.equal(chordNumber('Bb', 'F'), '4');
+  assert.equal(chordNumber('A#', 'F'), '4');
+  assert.equal(chordNumber('F', 'G'), 'b7');
+  assert.equal(chordNumber('Em', 'Em'), '6m');             // a minor key counts from its relative major
+  assert.equal(chordNumber('Gmaj7', 'G'), '1maj7');
+  assert.equal(chordNumber('N.C.', 'G'), '');
+  assert.equal(chordNumber('G', ''), '');
+  assert.match(chordHtml('[G]Sfânt [D/F#]e', s => s, 'G'), /G <small class="nn">\(1\)<\/small>.*D\/F# <small class="nn">\(5\/7\)<\/small>/);
+  assert.doesNotMatch(chordHtml('[G]Sfânt', s => s), /nn/);
+});

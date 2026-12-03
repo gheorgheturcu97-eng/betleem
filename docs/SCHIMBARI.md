@@ -1,6 +1,26 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🎸 Ecranul de scenă: numere lângă acorduri, acorduri scoase dintr-un clic, fontul din sală · 🖼 fundal tras pe slide
+- **Numere lângă acorduri.**
+  - **Înainte:** pe scenă erau doar acordurile.
+  - **Acum:** cu „🔢 1·4·5” apare și numărul fiecărui acord în tonul cântării, în paranteză: „G (1)”, „D/F# (5/7)”, „Em (6m)”, „F (b7)”. Tonul e cel ales în program. Un ton minor se numără de la relativa lui majoră, ca în cele mai multe partituri de worship.
+- **Acordurile, scoase dintr-un clic.**
+  - **Înainte:** acordurile se puteau scoate doar dintr-o aranjare a scenei, din ⚙.
+  - **Acum:** în bara de deasupra slide-urilor (lângă Rânduri, Text, Font) e **Scenă: 🎸 Acorduri**. Un clic scoate acordurile de pe ecranul de scenă pentru toate cântările, încă un clic le pune înapoi. Merge și în aranjările scenei. Aceleași opțiuni sunt și în ⚙ → Scenă.
+- **Fontul ca în sală.**
+  - **Înainte:** scena avea fontul ei, Segoe UI, oricare era fontul din sală.
+  - **Acum:** scena folosește fontul ecranului din sală, inclusiv cel pus pe o cântare sau pe un slide. Fontul ei separat se alege debifând „Aa Fontul ca în sală” în ⚙ → Scenă.
+- **Fundal tras direct pe slide.**
+  - **Înainte:** un fundal se putea fixa doar pe toată cântarea.
+  - **Acum:** tragi un fundal din Fundaluri pe un slide, și secțiunea lui (de exemplu toate slide-urile Bridge) are acel fundal.
+    - La ieșirea din secțiune revine fundalul cântării.
+    - Slide-urile cu fundal propriu au 🖼; clic pe 🖼 sau „Fără fundal” tras pe slide îl scoate.
+    - ⌘Z anulează.
+    - Un fundal ales de mână în timpul secțiunii rămâne.
+
+  Verificat pe hub de test (scena în browser, fundalul prin comenzi). Tragerea cu mouse-ul și ecranul de scenă real de pe Mac mini sunt **neverificate**.
+
 ## 2026-12-02 · 🏷 Slide-urile cântării pe timp, în MD&TRACK
 - **Înainte:** slide-urile aveau deja un timp fiecare, dar în banda SECȚIUNI apăreau doar ca linii subțiri în blocul secțiunii, fără nume, greu de prins.
   **Acum:**
