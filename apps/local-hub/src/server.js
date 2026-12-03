@@ -453,9 +453,32 @@ const stdBody = b => (db.labelStd === 'en' ? core.standardizeLabels(b) : b);
 // every verse, no "/: :/", capital letter on every line. Menu Editare → „Pregătește singur cântările” turns it off.
 const PREP_V = 1, autoPrepOn = () => db.autoPrep !== false;
 const prepBody = b => { const n = stdBody(core.normalizeImported(String(b || ''))); return autoPrepOn() ? core.capLines(n) : n; };
+// Program moments written as "songs" (a title like „ACT 2 dialog și predică” and one made-up word as lyrics, only so they
+// could be put in the program) do not belong in the library: they go to the bin (Documents/Betleem/cos), never those
+// used in a program, never anything imported, never a song whose one word is its title („Aleluia”).
+function notASong(song) {
+  if (song.source || song.stems?.length || song.en) return false;
+  const words = core.parseSong(String(song.body || '')).flatMap(c => c.lines).map(l => core.stripChords(l)).join(' ').trim().split(/\s+/).filter(Boolean);
+  return words.length <= 1 && !(words[0] && String(song.title || '').toLowerCase().includes(words[0].toLowerCase()));
+}
+function binNotSongs() {
+  const used = new Set(), mark = items => { for (const it of items || []) if (it.songId) used.add(it.songId); };
+  mark(db.setlist); for (const sv of db.plan?.services || []) mark(sv.items);
+  for (const c of Object.values(db.churchData || {})) { mark(c.setlist); for (const sv of c.plan?.services || []) mark(sv.items); }
+  const out = (db.songs || []).filter(x => !used.has(x.id) && notASong(x));
+  if (!out.length) return 0;
+  try {
+    const dir = path.join(DATA_DIR, 'cos'); fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, `momente-scoase-din-biblioteca-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`), JSON.stringify(out, null, 2));
+  } catch { return 0; }                                // no copy in the bin = nothing is taken out
+  const ids = new Set(out.map(x => x.id)); db.songs = db.songs.filter(x => !ids.has(x.id)); save();
+  console.log(`🪄 biblioteca: ${out.length} momente care nu erau cântări, mutate în coș`);
+  return out.length;
+}
 function prepLibrary() {
   if (!autoPrepOn()) return 0;
   const busy = new Set((db.setlist || []).filter(i => i.kind === 'song').map(i => i.songId));   // what is in today's program is never touched
+  binNotSongs();
   const todo = (db.songs || []).filter(x => x.prepV !== PREP_V && !busy.has(x.id));
   const names = x => x.map(c => c.label).join('\n'), sizes = x => x.map(c => c.lines.length).join(',');
   let changed = 0;

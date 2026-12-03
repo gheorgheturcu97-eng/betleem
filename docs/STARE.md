@@ -75,6 +75,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   stare; „la pornire” la `server.listen`). UI: ⚡ în bara de sus (`#bMacro`, `#macroPop`), editorul `#macroModal` (doar liderul).
   **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
 - **Rânduri doar pentru trupă (2026-12-04):** `isBandLine` / `hallLine` / `toggleBandLines` în song.ts (semnul „> ” sau rând doar cu acorduri și bare); main.html și miniaturile din control.html folosesc `hallLine`; Editor → clic dreapta „Doar pe scenă”. Teste în song.test.ts; verificat cu Playwright (sală, scenă, miniaturi).
+- **Momente scoase din bibliotecă (2026-12-04):** `notASong` / `binNotSongs` în server.js, rulat din `prepLibrary`; copia merge în `cos/`. Probat de mână pe hub-ul de test; readucerea din coș se face deocamdată din fișier.
 - **Cântări pregătite singure (2026-12-04):** `prepBody` (import, `saveSong`) și `prepLibrary` (fundal, `song.prepV`, `db.autoPrep`, op `setAutoPrep`) în server.js; meniul Editare. Test în hub.test.js; verificarea din fundal probată de mână pe hub-ul de test.
 - **Categoriile din Cântări strânse (2026-12-04):** `#tagToggle` în căsuța de căutare, `#tagFilter.folded`, cheia `reverb.tagsOpen` (control.html). Verificat cu Playwright.
 - **„Scena obișnuită” → Aranjează (2026-12-04):** `slEdit` deschide o copie din `templates()[0]` filtrată după `display.stage`; `slCopy`/`slDirty`, salvare ca aranjare nouă. Verificat cu Playwright.

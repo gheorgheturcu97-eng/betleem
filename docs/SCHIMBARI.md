@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Momentele scrise ca „cântări” ies din bibliotecă · 2026.12.4.5
+- **Înainte:** momente ca „ACT 2 dialog și predică”, scrise în Editor cu un cuvânt la întâmplare în loc de versuri, rămâneau
+  în bibliotecă printre cântări. **Acum:** verificarea din fundal le mută în coș (`Documents/Betleem/cos/momente-scoase-din-biblioteca-….json`):
+  doar „cântări” fără sursă, cu cel mult un cuvânt ca text (care nu e titlul) și nefolosite în niciun program. Momentele se
+  adaugă din program, cu ＋ → predică / rugăciune / anunțuri / altceva.
+
 ## 2026-12-04 · Rânduri doar pentru trupă (sala nu le vede) și cântări pregătite singure · 2026.12.4.4
 - **Înainte:** un rând ca „INSTRUMENTAL: |Bm---|F#m---|Em---|D-F#-|” apărea și în sală, ca orice vers. **Acum:** rândurile
   doar cu acorduri și bare (cu sau fără „Instrumental / Solo / Interludiu” în față) apar numai pe monitorul de scenă;
