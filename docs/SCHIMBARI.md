@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Biblioteca: clic = vezi cântarea, ＋ = în program, dublu-clic = schimbi numele · 2026.12.4.6
+- **Înainte:** un clic pe o cântare din bibliotecă o punea direct în program. **Acum:** clicul îi deschide versurile sub
+  rând (al doilea clic le închide), cu „＋ În program” și „Editează”. În program intră din ＋ (pe rând sau sub versuri),
+  din clic dreapta → „Adaugă în program” sau cu Enter, ca înainte.
+- **Înainte:** o cântare aflată deja în program era pusă încă o dată, cu un mesaj după. **Acum:** întreabă întâi
+  „Sigur o vrei încă o dată?”.
+- **Înainte:** dublu-clic pe o cântare din bibliotecă deschidea panoul cu detalii. **Acum:** dublu-clic îi schimbă numele
+  pe loc (Enter salvează, Esc renunță). Detaliile au rămas la „Editează”.
+- Reparat: clic exact pe desenul creionului sau al coșului punea cântarea în program în loc să o editeze / șteargă.
+
 ## 2026-12-04 · Momentele scrise ca „cântări” ies din bibliotecă · 2026.12.4.5
 - **Înainte:** momente ca „ACT 2 dialog și predică”, scrise în Editor cu un cuvânt la întâmplare în loc de versuri, rămâneau
   în bibliotecă printre cântări. **Acum:** verificarea din fundal le mută în coș (`Documents/Betleem/cos/momente-scoase-din-biblioteca-….json`):

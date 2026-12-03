@@ -1082,7 +1082,8 @@
 
 <style id="pp-rails">
   /* 🎵 Biblioteca: butoanele ✎ ＋ 🗑 apar peste rând doar la trecerea cu mouse-ul, fără să ocupe loc în rest */
-  #results .lib{position:relative}
+  #results .lib{position:relative} #results .lib.sel{background:var(--acc-soft,rgba(77,124,255,.16))} #results .lib input.ren{flex:1;min-width:0;height:28px;font:inherit;font-weight:600}
+  #results .libpv{margin:2px 4px 8px;padding:10px 12px;border-radius:10px;background:rgba(128,128,140,.10)} #results .libpv pre{margin:0 0 8px;max-height:260px;overflow:auto;white-space:pre-wrap;font:inherit;font-size:12.5px;line-height:1.45;opacity:.85} #results .libpv .row{gap:6px}
   /* 🖥 Proiector ↗ / Scenă ↗ nu mai stau peste previzualizare: dublu-clic pe ea pornește/oprește ecranul */
   .screens .screen .open{display:none}
   .screens .screen.on .cap i{background:#32d074;box-shadow:0 0 8px #32d074}
@@ -5975,7 +5976,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (tagFilter === NEWS) return searchNews();
     const list = await fetch('/api/songs?q=' + encodeURIComponent($('q').value) + (tagFilter ? '&tag=' + encodeURIComponent(tagFilter) : '')).then(r => r.json());
     loadTagFilter();
-    $('results').innerHTML = list.map(s => `<div class="lib" data-id="${s.id}" title="Apasă ca s-o adaugi în program">
+    $('results').innerHTML = list.map(s => `<div class="lib" data-id="${s.id}" title="Clic: o vezi · ＋: în program · dublu-clic: schimbi numele">
         <span class="t">${esc(s.title)}${s.chords ? ' <span class="ch" title="are acorduri">♪</span>' : ''}${(s.tags || []).map(t => `<span class="tg">#${esc(t)}</span>`).join('')}</span>${s.key ? `<span class="chip">${esc(s.key)}</span>` : ''}
         ${s.en ? '<span class="tg en" title="Are și varianta în engleză (folderul Bilingv)"><i data-ic="globe"></i></span>' : ''}<span class="acts"><button data-a="en" title="Varianta în engleză: caut-o pe internet sau lipește-o"><i data-ic="globe"></i></button><button data-a="edit" title="Editează"><i data-ic="pencil"></i></button><button data-a="add" title="Adaugă în program">＋</button><button data-a="del" class="del" title="Șterge din bibliotecă"><i data-ic="trash-2"></i></button></span></div>`).join('')
       || '<p class="hint" id="noHit">Nu e în bibliotecă.</p>';
@@ -5985,21 +5986,56 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       $('noHit').textContent = 'Nu e în bibliotecă. Caut pe internet…';
       webTimer = setTimeout(() => webFallback(q), 600);
     }
-    document.querySelectorAll('#results .lib:not(.web)').forEach(el => el.onclick = async e => {
-      if (e.target.dataset.a === 'del') { e.stopPropagation(); return A.song.del({ id: el.dataset.id }); }
-      const song = await fetch('/api/songs/' + el.dataset.id).then(r => r.json());
-      if (e.target.dataset.a === 'edit') { fillEditor(song); showTab('edit'); return; }
-      if (e.target.dataset.a === 'en') { e.stopPropagation(); return openEnglish(song); }
-      addSongToProgram(song);
+    // one click only shows the song (to check it); it goes into the program from ＋ (or „În program” in the panel, or Enter);
+    // a double click changes its name right there
+    document.querySelectorAll('#results .lib:not(.web)').forEach(el => {
+      el.onclick = async e => {
+        if (e.target.closest('input')) return;
+        const a = e.target.closest('[data-a]')?.dataset.a;
+        if (a === 'del') { e.stopPropagation(); return A.song.del({ id: el.dataset.id }); }
+        if (!a) {
+          clearTimeout(search.t);
+          search.t = setTimeout(async () => {             // the words open under the row (and close on a second click), the list stays in view
+            const was = el.classList.contains('sel');
+            document.querySelectorAll('#results .libpv').forEach(x => x.remove()); document.querySelectorAll('#results .lib.sel').forEach(x => x.classList.remove('sel'));
+            if (was) return;
+            el.classList.add('sel');
+            const sg = await fetch('/api/songs/' + el.dataset.id).then(r => r.json()).catch(() => null); if (!sg || !el.classList.contains('sel')) return;
+            const pv = Object.assign(document.createElement('div'), { className: 'libpv' });
+            pv.innerHTML = `<pre>${esc(sg.body.split('\n').map(l => stripChords(l)).join('\n').trim())}</pre><div class="row"><button class="mini acc" data-pv="add"><i data-ic="plus"></i> În program</button><button class="mini" data-pv="edit"><i data-ic="pencil"></i> Editează</button></div>`;
+            pv.onclick = k => { const d = k.target.closest('[data-pv]')?.dataset.pv; if (d === 'add') addSongToProgram(sg); if (d === 'edit') { fillEditor(sg); showTab('edit'); } };
+            el.after(pv);
+          }, 230);
+          return;
+        }
+        const song = await fetch('/api/songs/' + el.dataset.id).then(r => r.json());
+        if (a === 'edit') { fillEditor(song); showTab('edit'); return; }
+        if (a === 'en') { e.stopPropagation(); return openEnglish(song); }
+        if (a === 'add') addSongToProgram(song);
+      };
+      el.ondblclick = e => {
+        if (e.target.closest('[data-a], input')) return;
+        e.preventDefault(); e.stopPropagation(); clearTimeout(search.t); getSelection()?.removeAllRanges();
+        const t = el.querySelector('.t'), old = t.firstChild?.textContent?.trim() || '', inp = Object.assign(document.createElement('input'), { value: old, className: 'ren', maxLength: 120 });
+        t.hidden = true; el.insertBefore(inp, t); inp.focus(); inp.select();
+        let done = false;
+        const end = async ok => { if (done) return; done = true; const name = inp.value.trim(); inp.remove(); t.hidden = false;
+          if (!ok || !name || name === old) return;
+          const song = await fetch('/api/songs/' + el.dataset.id).then(r => r.json());
+          send({ type: 'saveSong', song: { ...song, title: name } }); t.firstChild.textContent = name; toast('Numele e acum „' + name + '”'); setTimeout(search, 500); };
+        inp.onkeydown = k => { k.stopPropagation(); if (k.key === 'Enter') end(true); if (k.key === 'Escape') end(false); };
+        inp.onblur = () => end(true); inp.onclick = k => k.stopPropagation();
+      };
     });
   }
   // adds the song; if it is already in the program it says so (and offers to take the new one out)
-  function addSongToProgram(song) {
+  async function addSongToProgram(song) {
     const at = S.setlist.findIndex(it => it.kind === 'song' && it.songId === song.id);
+    if (at >= 0 && !await ask('„' + song.title + '” e deja în program, la nr. ' + (at + 1) + '. Sigur o vrei încă o dată?', [], 'Pune-o încă o dată')) return;
     const n = S.setlist.length;
     send({ type: 'addItem', kind: 'song', songId: song.id, key: song.key, minutes: 5 });
     if (at < 0) return toast('„' + song.title + '” a fost adăugată în program');
-    toast('Atenție: „' + song.title + '” e deja în program, la nr. ' + (at + 1) + '. Am pus-o încă o dată.', () => send({ type: 'removeItem', item: n }));
+    toast('„' + song.title + '” e acum de două ori în program.', () => send({ type: 'removeItem', item: n }));
   }
 
   // nothing in the library → the same search on the internet; one click saves it and puts it in the program
