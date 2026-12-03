@@ -1,6 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🗓 Planific pe telefon, compact: „Programare”, o singură listă
+- **Înainte:** pe telefon, sus erau cardurile mari („Ești programat”, „Locuri libere în curând”, „Propune o cântare”,
+  „Când pot sluji”, compunătorul de servicii) și abia după 2–3 ecrane de scroll venea lista serviciilor.
+  **Acum:** cardurile devin un rând de butoane mici (⚠ Locuri libere · 🗓 Când pot sluji · 🎵 Propune); unul atins se
+  deschide sub ele (aceleași culori de urgență). Pe laptop rămân în stânga, ca înainte.
+- **Înainte:** „Ești programat” arăta toate locurile, și cele confirmate. **Acum:** arată doar ce cere ceva (de răspuns,
+  „Cer să ies” în așteptare, prezentarea predicatorului); locurile confirmate apar în listă: serviciul e albastru, cu
+  „tu: chitară, lider închinare”, iar „Cer să ies” e lângă numele tău în Echipa serviciului.
+- **Înainte:** în listă, „10/20” (ocupate din total). **Acum:** „10 libere” / „complet” și bara de confirmați.
+- Nou: filtrele **Toate / Doar unde slujesc / Cu locuri libere** (ținute minte pe telefon); butonul **＋ Serviciu**
+  deschide compunătorul (data, numele, 8 duminici, ✦ Programează echipa), care înainte stătea mereu deschis.
+- Nou: pe telefon un serviciu deschis are **Program | Echipa** (cu numărul de locuri libere), nu una sub alta.
+- Nou pentru lideri: **Oameni pe duminici**, un tabel om × serviciu pe departament (✓ confirmat, ? așteaptă, ✕ nu poate,
+  • s-a oferit, – a zis că nu poate, Σ câte servicii). Atingi o zi → se deschide serviciul pe Echipa. Copiile goale ale
+  aceleiași zile nu ocupă coloane.
+- „Bine ai venit în biserica” și rândul cu rolurile nu mai apar pe telefon; bara de sus nu mai intră sub ceas
+  (black-translucent pe iPhone, ca aplicație).
+
 ## 2026-12-03 · 🎼 Schimbarea tonului cu cel mai bun algoritm deschis (Signalsmith Stretch)
 - **Înainte:** tonul se schimba cu un algoritm simplu (două capete de citire), care poate suna metalic la ±3 semitonuri.
   **Acum:** Signalsmith Stretch 1.3.2 (MIT, WASM): curat pe toată trupa și pe voci, același folosit în aplicații

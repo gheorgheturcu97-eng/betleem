@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0b0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Betleem">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -403,6 +404,61 @@
   footer{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--text-3);font-size:11.5px;margin:var(--sp-6) 0 0}
   footer img{height:8px;width:auto;opacity:.6}
 
+
+  /* 🗓 Programare (2026-12-03): one list, compact. Filters, "tu: …" on my services, free places as a pill,
+     a service opens on Program | Echipa (phone), leaders also get „Oameni pe duminici” (people × Sundays) */
+  .newbtn{padding:6px 12px;font-size:13px;font-weight:600;border-radius:10px;background:var(--accent);color:#fff;align-self:center}
+  #vProg>.sect .sp{flex:1} #vProg>.sect small{margin-left:8px}
+  #gTools:not(.open) .toolbar{display:none} #gTools:not(.open):has(#hubKeyBox[hidden]):has(#gAutoOut[hidden]){display:none}
+  .gfilt,.todo{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 var(--sp-2);padding:2px 0}
+  .gfilt::-webkit-scrollbar,.todo::-webkit-scrollbar{display:none}
+  .gfilt button{flex:none;padding:7px 13px;font-size:13.5px;font-weight:500;border-radius:999px;background:var(--fill);color:var(--text-2)}
+  .gfilt button.on{background:var(--accent);color:#fff} .gfilt button small{opacity:.75;margin-left:4px}
+  .pseg{display:flex;padding:3px;border-radius:11px;background:var(--fill);margin:0 0 var(--sp-3)}
+  .pseg button{flex:1;padding:7px 0;border-radius:9px;background:none;font-size:13.5px;font-weight:600;color:var(--text-2)}
+  .pseg button.on{background:var(--fill-2);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .pseg button em{font-style:normal;margin-left:5px;padding:0 6px;border-radius:8px;background:var(--warn);color:#111;font-size:11px}
+  .svc.my>summary{background:linear-gradient(90deg,rgba(77,124,255,.14),rgba(77,124,255,.04))} .svc.my>summary:hover{background:rgba(77,124,255,.18)}
+  .svc.my .dt b,.svc.my .dt small{color:var(--accent-text)}
+  .tu{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:7px;background:rgba(77,124,255,.18);color:var(--accent-text);font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+  .tu.wait{background:rgba(245,197,24,.18);color:#f5c518}
+  .ttl small{display:block}
+  .free{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(245,197,24,.14);color:#f5c518;white-space:nowrap} .free.ok{background:rgba(50,208,116,.14);color:#7ee3a6}
+  .svc .in .pseg{margin:var(--sp-2) 0 0}
+  @media (min-width:700px){.svc .in .pseg{display:none}} @media (max-width:699px){.svc .in{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:699px){.svc .in.show-p>.cteam,.svc .in.show-t>.cprog{display:none}}
+  .slot .me{padding:4px 9px;font-size:12px;border-radius:7px;background:var(--fill-2);margin-right:6px} .mya{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 0}
+  .svc{scroll-margin-top:calc(env(safe-area-inset-top) + 72px)}
+  /* 👥 people × Sundays */
+  .gdeps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 var(--sp-3)}
+  .gdeps button{flex:none;padding:6px 12px;font-size:13px;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2)}
+  .gdeps button.on{background:color-mix(in srgb,var(--lc,#4d7cff) 26%,transparent);box-shadow:inset 0 0 0 1.5px var(--lc,#4d7cff);color:#fff}
+  .grid{overflow-x:auto;border-radius:var(--r-l,14px);background:var(--surface-solid)}
+  .grid table{border-collapse:collapse;width:100%;font-size:13.5px}
+  .grid th,.grid td{padding:8px 4px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}
+  .grid thead th{border-top:0;color:var(--text-3);font-weight:600;font-size:12px;cursor:pointer} .grid thead th b{display:block;color:var(--text-2);font-size:15px}
+  .grid th:first-child,.grid td:first-child{text-align:left;padding-left:12px;position:sticky;left:0;background:var(--surface-solid);z-index:1;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+  .grid td:first-child b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis} .grid td:first-child small{color:var(--text-3);font-size:11.5px}
+  .grid .c{display:inline-grid;place-items:center;width:30px;height:24px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer}
+  .grid .c.confirmed{background:rgba(50,208,116,.18);color:#5fe08f} .grid .c.pending{background:rgba(245,197,24,.18);color:#f5c518}
+  .grid .c.declined{background:rgba(255,59,48,.18);color:#ff6a60} .grid .c.leave{background:rgba(255,140,40,.2);color:#ff9d4a}
+  .grid .c.can{color:#5fe08f;font-weight:400} .grid .c.no,.grid .c.none{color:var(--text-3);font-weight:400}
+  .grid td.n{color:var(--text-3);font-size:12px} .grid tr.tired td.n{color:#ff9d4a;font-weight:700}
+  .gleg{color:var(--text-3);font-size:12.5px;margin:var(--sp-2) 2px 0;line-height:1.5}
+  /* 📱 the phone: the cards of the side become a row of small buttons above the list; one opens at a time */
+  .todo button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;font-size:13.5px;font-weight:600;background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
+  .todo button small{font-weight:500;color:var(--text-2)} .todo button.on{background:var(--fill-2);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .todo button.ask{box-shadow:inset 0 0 0 1.5px rgba(245,197,24,.7);background:rgba(245,197,24,.1)} .todo button.ask small{color:#f5c518}
+  .todo button.u2{box-shadow:inset 0 0 0 1.5px rgba(255,140,40,.8);background:rgba(255,140,40,.12)} .todo button.u3{box-shadow:inset 0 0 0 2px #ff3b30;background:rgba(255,59,48,.16)}
+  @media (max-width:979px){
+    #gTodo:not([hidden]){display:flex;margin:var(--sp-2) 0 0}
+    .side:not([data-todo="prop"]) #gPropose,.side:not([data-todo="offer"]) #gOffer,.side:not([data-todo="lead"]) #gLead{display:none!important}
+    .welcome{padding:0 0 var(--sp-2)} .welcome small{display:none} .welcome h1{font-size:24px} .welcome img{width:40px;height:40px;border-radius:11px}
+    .side>.ctx{display:none} .welcome+.ctx+#logoSet{margin:0 0 var(--sp-1)} body.haslogo #logoSet{display:none!important}
+    body[data-tab="vProg"] .zones>#vProg>.sect:first-child{margin-top:var(--sp-3)}
+  }
+  @media (min-width:980px){#gTodo{display:none!important}}
+
   /* laptop and wider: a sidebar with the church and the zones, content on the right */
   @media (min-width:980px){
     main{max-width:1160px;padding-left:32px;padding-right:32px}
@@ -446,6 +502,7 @@
     <div class="ctx"><div class="chips" id="myChurches"></div></div>
     <label class="logoset" id="logoSet" hidden>Schimbă logoul bisericii<input type="file" accept="image/*" id="logoFile" hidden></label>
     <div class="row" id="gChurchRow" hidden style="margin-top:12px"><select id="gChurch" aria-label="Biserica"></select></div>
+    <div class="todo" id="gTodo" hidden></div>
     <div class="card mineCard" id="gMineCard" hidden style="margin-top:16px">
       <div class="mineHead"><span class="pulse"></span><b>Ești programat</b><small id="gMineN"></small></div>
       <div id="gMine"></div>
@@ -464,14 +521,16 @@
    </aside>
    <div class="zones">
     <div id="vProg">
-      <div class="sect"><h2>Servicii</h2><small id="gCount"></small></div>
+      <div class="sect"><h2>Programare</h2><small id="gCount"></small><span class="sp"></span><button id="gNew" class="newbtn" hidden>＋ Serviciu</button></div>
       <div class="composer" id="gTools" hidden>
         <div class="toolbar"><input id="gDate" type="datetime-local" aria-label="Data și ora"><input id="gTitle" placeholder="Numele serviciului" maxlength="80"><button id="gAdd" class="acc">Adaugă</button><button id="gSundays" title="Adaugă următoarele 8 duminici">8 duminici</button><button id="gAuto" title="Pune oamenii pe locurile libere din următoarele 5 săptămâni">✦ Programează echipa</button></div>
         <p id="gAutoOut" class="autoout" hidden></p>
         <div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculatorul bisericii sunt unul singur. Leagă calculatorul o dată (⚙ → Reverb online).</span><button id="hubKey">Leagă calculatorul</button></div>
           <div id="hubKeyOut" class="linkbox" hidden></div></div>
       </div>
-      <datalist id="songTitles"></datalist><div id="gList"><p class="empty">Se încarcă programul…</p></div>
+      <div class="pseg" id="gView" hidden><button data-v="list" class="on">Servicii</button><button data-v="grid">Oameni pe duminici</button></div>
+      <div class="gfilt" id="gFilt"></div>
+      <datalist id="songTitles"></datalist><div id="gList"><p class="empty">Se încarcă programul…</p></div><div id="gGrid" hidden></div>
       <div id="gAwayBox"><div class="sect"><h2>Zile în care nu pot</h2><small>Liderii nu te pun în ele</small></div>
         <div class="chips" id="gAway"></div><div class="row" style="margin-top:10px;max-width:420px"><input id="gAwayDay" type="date" aria-label="Ziua"><button id="gAwayAdd" style="flex:0 0 auto">Adaugă ziua</button></div></div>
     </div>
@@ -1349,7 +1408,7 @@ Refren:
     'Social media': [['Foto'], ['Reels / video', 1, true], ['Postări', 1, true]],
     'Copii': [['Învățător', 2]], 'Asimilare și ospitalitate': [['Primire la ușă', 2], ['Cafea']], 'Tineret': [['Lider tineret']] };
   const COLORS = ['#f5b301', '#3fa7ff', '#ff7a59', '#2ecc71', '#c58cff', '#ff5aa5'];
-  let G = { doc: null, version: 0, people: [], me: null, deps: [], open: new Set(), edit: new Set() };
+  let G = { doc: null, version: 0, people: [], me: null, deps: [], open: new Set(), edit: new Set(), seg: {}, mineBy: {}, filt: (() => { try { return localStorage.getItem('rv.gfilt') || 'all'; } catch { return 'all'; } })() };
   const cur = () => churches.find(c => c.church_id === $('gChurch').value) || churches[0];
   const canPlan = () => ['leader', 'coordinator'].includes(cur()?.role);
   // ✍ who writes the program (songs, order, keys, structure) in Planific: coordinators and the worship leaders
@@ -1362,7 +1421,7 @@ Refren:
   async function program() {
     const c = cur(); if (!c) return;
     $('church').textContent = c.name; document.title = c.name;
-    $('logo').hidden = !c.logo_url; if (c.logo_url) $('logo').src = c.logo_url;
+    $('logo').hidden = !c.logo_url; if (c.logo_url) $('logo').src = c.logo_url; document.body.classList.toggle('haslogo', !!c.logo_url && innerWidth < 980);
     $('logoSet').hidden = c.role !== 'coordinator';
     launcher(c);
     const [plan, ppl, me, ds] = await Promise.all([
@@ -1441,24 +1500,38 @@ Refren:
     $('gTools').hidden = !lead;
     const list = doc.services.filter(s => !isOver(s)), past = doc.services.filter(isOver).reverse();
     // where I serve
-    const mine = [];
+    let mine = [];
     for (const s of list) for (const [k, a] of Object.entries(s.assignments || {})) if (G.me && a.volunteer === G.me) {
       const pid = k.split('#')[0], d = doc.departments.find(x => x.positions.some(p => p.id === pid)), p = d?.positions.find(x => x.id === pid);
       mine.push({ s, k, a, what: p ? p.name : 'Slujești' });
     }
+    G.mineBy = {}; for (const x of mine) if (x.a.status !== 'declined') (G.mineBy[x.s.id] ||= []).push(x);
+    const all = mine; mine = mine.filter(x => x.a.status !== 'confirmed' || PREACH.test(x.what));
     $('gMineCard').hidden = !mine.length;
     const open = mine.filter(x => x.a.status === 'pending').length;
     const loud = Math.max(0, ...mine.filter(x => x.a.status === 'pending').map(x => urgency(x.s.date)));
     $('gMineCard').className = 'card mineCard' + (loud ? ' u' + loud : '');
     nag(loud, mine.filter(x => x.a.status === 'pending'));
-    $('gMineN').textContent = open ? `${open} de confirmat` : `${mine.length} ${mine.length === 1 ? 'loc' : 'locuri'} · confirmat`;
+    $('gMineN').textContent = open ? `${open} de confirmat` : `${all.length} ${all.length === 1 ? 'loc' : 'locuri'} · confirmat`;
     $('gMine').innerHTML = mine.map(({ s, k, a, what }) => `<div class="mine${a.status === 'pending' ? ' new' : ''}"><div class="x"><b>${esc(what)}</b><small>${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${fmtTime(s.date)} · ${esc(s.title)}</small>${a.status === 'pending' && urgency(s.date) ? `<span class="due u${urgency(s.date)}">${DUE[urgency(s.date)]}</span>` : ''}${PREACH.test(what) ? preachBox(s) : ''}</div>
       <div class="act">${a.status === 'pending' ? '' : stat(a)}${a.status === 'leave' ? `<button class="yes" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}">Rămân</button>`
         : `<button class="yes" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}"${a.status === 'confirmed' ? ' hidden' : ''}>Pot</button><button class="no" data-ans="declined" data-s="${s.id}" data-k="${esc(k)}"${a.status === 'declined' ? ' hidden' : ''}${a.status === 'confirmed' ? ' data-ask="1"' : ''}>${a.status === 'confirmed' ? 'Cer să ies' : 'Nu pot'}</button>`}</div></div>`).join('');
     // the services
     $('gCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'serviciu' : 'servicii'}` : '';
+    $('gNew').hidden = !lead; $('gNew').textContent = G.compose ? '✕ Închide' : '＋ Serviciu'; $('gTools').classList.toggle('open', !!G.compose);
+    $('hubKeyBox').hidden = cur()?.role !== 'coordinator' || (!!cur()?.hub_url && !G.compose);
+    const freeOf = s => placesOf(doc, s).filter(x => !s.assignments?.[x.k] || s.assignments[x.k].status === 'declined').length;
+    const nMine = list.filter(s => G.mineBy[s.id]).length, nFree = list.filter(s => freeOf(s)).length;
+    if (G.filt === 'mine' && !nMine || G.filt === 'free' && !lead) G.filt = 'all';
+    $('gFilt').innerHTML = [['all', 'Toate', ''], nMine ? ['mine', 'Doar unde slujesc', nMine] : null, lead && nFree ? ['free', 'Cu locuri libere', nFree] : null].filter(Boolean)
+      .map(([k, n, c]) => `<button data-filt="${k}" class="${(G.filt || 'all') === k ? 'on' : ''}">${n}${c ? `<small>${c}</small>` : ''}</button>`).join('');
+    $('gView').hidden = !lead; if (!lead) G.view = 'list';
+    for (const b of $('gView').children) b.classList.toggle('on', b.dataset.v === (G.view || 'list'));
+    const grid = G.view === 'grid'; $('gGrid').hidden = !grid; $('gList').hidden = grid; $('gFilt').hidden = grid || $('gFilt').children.length < 2;
+    if (grid) drawGrid();
+    const shown = list.filter(s => G.filt === 'mine' ? G.mineBy[s.id] : G.filt === 'free' ? freeOf(s) : true);
     let lastMonth = '';
-    $('gList').innerHTML = list.map(s => { const mo = day(s.date).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
+    $('gList').innerHTML = shown.map(s => { const mo = day(s.date).toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
       const head = mo !== lastMonth ? `<div class="month">${esc(mo)}</div>` : ''; lastMonth = mo; return head + serviceCard(s, lead); }).join('')
       || `<p class="empty">Încă nu e niciun serviciu planificat.${lead ? ' Adaugă unul mai sus sau apasă „8 duminici”.' : ''}</p>`;
     // 🗄 the archive: the programs that are over, out of the way; one tap shows them (newest first)
@@ -1469,8 +1542,58 @@ Refren:
     const v = doc.volunteers.find(x => x.id === G.me), away = (v?.away || []).filter(d => d >= today.slice(0, 10));
     $('gAway').innerHTML = away.map(d => `<span class="chip">${esc(new Date(d + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }))} <a href="#" data-unaway="${d}" style="color:var(--no);text-decoration:none">✕</a></span>`).join('') || '<span class="mute">Nicio zi blocată.</span>';
     $('gAwayBox').hidden = !G.me;
-    drawToday(); pinShow(); viewOnly(); drawLead(); drawOffer();
+    drawToday(); pinShow(); viewOnly(); drawLead(); drawOffer(); drawTodo();
   }
+  // 📱 the side cards (propose a song, when I can serve, the leader's warnings) as one row of small buttons on a phone
+  function drawTodo() {
+    const side = document.querySelector('.side'), t = [];
+    if (!$('gPropose').hidden) t.push(['prop', '🎵 Propune o cântare', $('gPropose').querySelectorAll('.prop').length > 1 ? `${$('gPropose').querySelectorAll('.prop').length} servicii` : '', '']);
+    if (!$('gOffer').hidden) { const ask = $('gOffer').classList.contains('ask'); t.push(['offer', '🗓 Când pot sluji', ask ? 'completează' : '✓', ask ? 'ask' : '']); }
+    if (!$('gLead').hidden) { const L = G.leadInfo || {};
+      t.push(['lead', L.asks ? '↩ Cer să iasă' : L.empty ? '⚠ Locuri libere' : '🔋 Fără pauză', [L.asks, L.empty, L.tired].filter(Boolean).join(' · '), L.top ? 'u' + Math.max(2, L.top) : '']); }
+    t.reverse();
+    if (G.todo && !t.some(x => x[0] === G.todo)) G.todo = '';
+    side.dataset.todo = G.todo || '';
+    $('gTodo').hidden = !t.length;
+    $('gTodo').innerHTML = t.map(([k, n, c, cl]) => `<button data-todo="${k}" class="${cl}${G.todo === k ? ' on' : ''}">${n}${c ? `<small>${esc(String(c))}</small>` : ''}</button>`).join('');
+  }
+  $('gTodo').onclick = e => { const b = e.target.closest('[data-todo]'); if (!b) return;
+    G.todo = G.todo === b.dataset.todo ? '' : b.dataset.todo;
+    if (G.todo === 'offer' && !G.offerOpen) { G.offerOpen = true; drawOffer(); }
+    drawTodo(); };
+  $('gFilt').onclick = e => { const b = e.target.closest('[data-filt]'); if (!b) return; G.filt = b.dataset.filt; try { localStorage.setItem('rv.gfilt', G.filt); } catch {} drawProgram(); };
+  $('gView').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; G.view = b.dataset.v; drawProgram(); };
+  $('gNew').onclick = () => { G.compose = !G.compose; drawProgram(); if (G.compose) $('gTitle').focus(); };
+  // 👥 people × Sundays (leaders): who serves when in one department, at a glance; a tap opens that service on Echipa
+  function drawGrid() {
+    const doc = G.doc, deps = doc.departments.filter(d => d.positions.length);
+    if (!deps.some(d => d.id === G.gdep)) G.gdep = (deps.find(d => (cur()?.leads || []).includes(d.name)) || deps.find(d => /închinare/i.test(d.name)) || deps[0])?.id;
+    const dep = deps.find(d => d.id === G.gdep); if (!dep) { $('gGrid').innerHTML = '<p class="empty">Niciun departament încă.</p>'; return; }
+    // an empty copy next to a real service of the same day (no moments, no people) only takes room: left out
+    const bare = s => !(s.items || []).length && !Object.keys(s.assignments || {}).length;
+    const svcs = upcoming().filter(s => !s.archived && !(bare(s) && upcoming().some(x => x !== s && x.date.slice(0, 10) === s.date.slice(0, 10) && (!bare(x) || x.date === s.date && x.title === s.title && upcoming().indexOf(x) < upcoming().indexOf(s))))).slice(0, 8), pids = new Set(dep.positions.map(p => p.id));
+    const cell = (s, id) => { const e = Object.entries(s.assignments || {}).find(([k, a]) => a.volunteer === id && pids.has(k.split('#')[0]));
+      if (e) return { st: e[1].status, pos: dep.positions.find(p => p.id === e[0].split('#')[0])?.name || '' };
+      const v = doc.volunteers.find(x => x.id === id), o = offerFor(v, s.date.slice(0, 10), dep.id, s.id);
+      return { st: (v?.away || []).includes(s.date.slice(0, 10)) || o === 'no' ? 'no' : o === 'yes' ? 'can' : 'none' }; };
+    const ids = new Set(G.people.filter(p => (p.departments || []).includes(dep.name)).map(p => p.person_id));
+    for (const s of svcs) for (const [k, a] of Object.entries(s.assignments || {})) if (pids.has(k.split('#')[0]) && a.volunteer) ids.add(a.volunteer);
+    const rows = [...ids].map(id => { const cells = svcs.map(s => cell(s, id)); return { id, cells, n: cells.filter(c => ['confirmed', 'pending', 'leave'].includes(c.st)).length,
+      posn: [...new Set(cells.map(c => c.pos).filter(Boolean))].join(', ') }; }).sort((a, b) => b.n - a.n || pname(a.id).localeCompare(pname(b.id), 'ro'));
+    const same = d => svcs.filter(x => x.date.slice(0, 10) === d.slice(0, 10)).length > 1;
+    const head = s => `<th data-gs="${s.id}" title="${esc(s.title)}"><b>${day(s.date).getDate()}</b>${same(s.date) ? fmtTime(s.date) : esc(day(s.date).toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</th>`;
+    const SYM = { confirmed: '✓', pending: '?', declined: '✕', leave: '↩', can: '•', no: '–', none: '·' };
+    const TIP = { confirmed: 'confirmat', pending: 'așteaptă răspuns', declined: 'nu poate', leave: 'cere să iasă', can: 's-a oferit', no: 'a zis că nu poate', none: '' };
+    $('gGrid').innerHTML = `<div class="gdeps">${deps.map(d => `<button data-gdep="${d.id}" class="${d.id === dep.id ? 'on' : ''}" style="--lc:${esc(d.color)}">${esc(d.name)}</button>`).join('')}</div>`
+      + (svcs.length ? `<div class="grid"><table><thead><tr><th>Om</th>${svcs.map(head).join('')}<th>Σ</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.n >= 4 && r.n === svcs.length ? 'tired' : ''}"><td><b>${esc(pname(r.id))}</b><small>${esc(r.posn)}</small></td>${r.cells.map((c, i) =>
+        `<td><span class="c ${c.st}" data-gs="${svcs[i].id}" title="${esc([TIP[c.st], c.pos].filter(Boolean).join(' · '))}">${SYM[c.st]}</span></td>`).join('')}<td class="n">${r.n || ''}</td></tr>`).join('')
+        || `<tr><td colspan="${svcs.length + 2}" class="mute">Nimeni în ${esc(dep.name)} încă.</td></tr>`}</tbody></table></div>
+        <p class="gleg">✓ confirmat · ? așteaptă · ✕ nu poate · • s-a oferit · – a zis că nu poate. Atinge o zi ca să deschizi serviciul.</p>` : '<p class="empty">Niciun serviciu planificat.</p>');
+  }
+  $('gGrid').onclick = e => { const d = e.target.closest('[data-gdep]'); if (d) { G.gdep = d.dataset.gdep; return drawGrid(); }
+    const g = e.target.closest('[data-gs]'); if (!g) return; const id = g.dataset.gs;
+    G.view = 'list'; G.filt = 'all'; G.open.add(id); G.seg[id] = 't'; drawProgram();
+    document.querySelector(`[data-svc="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   // 🔔 for leaders: who asks to be taken off (approve / refuse), and the programs close by with empty places
   // (the same colours: 3 days yellow, 2 orange, the day before red and blinking)
   function drawLead() {
@@ -1486,6 +1609,7 @@ Refren:
     const now = new Date(), months = [0, 1].map(k => { const d = new Date(now.getFullYear(), now.getMonth() + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
     const tired = months.flatMap(m => noBreak(doc, m).map(x => ({ ...x, m, name: x.name || pname(x.id) })));
     const top = Math.max(0, ...empty.map(x => x.u), asks.length ? 2 : 0);
+    G.leadInfo = { asks: asks.length, empty: empty.length, tired: tired.length, top };
     box.hidden = !asks.length && !empty.length && !tired.length; box.className = 'card leadCard' + (top ? ' u' + top : '');
     const when = s => `${day(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(s.date)}`;
     box.innerHTML = (asks.length ? `<div class="lh">↩ Cer să fie scoși <small>${asks.length}</small></div>` + asks.map(({ s, k, a }) => `<div class="lrow"><div><b>${esc(pname(a.volunteer))}</b> · ${esc(posName(k.split('#')[0]))}<small>${esc(s.title)}, ${esc(when(s))}</small></div>
@@ -1580,7 +1704,7 @@ Refren:
       const n = slots.filter(x => asg[x.k]).length; if (!edit && !n && !(lead && slots.length)) return '';
       const rows = slots.map(({ p, k, last }) => {
         const a = asg[k], u = a?.status === 'pending' ? urgency(s.date) : 0;
-        if (!edit) return a ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w">${esc(pname(a.volunteer))}${lead && a.status === 'pending' && u ? `<br><button class="wa" data-wa="${esc(a.volunteer)}" data-s="${s.id}" data-pos="${esc(p.name)}" title="Trimite-i pe WhatsApp un mesaj că n-a răspuns">📲 Amintește-i</button>` : ''}</span>${stat(a, u)}</div>`
+        if (!edit) return a ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w">${esc(pname(a.volunteer))}${lead && a.status === 'pending' && u ? `<br><button class="wa" data-wa="${esc(a.volunteer)}" data-s="${s.id}" data-pos="${esc(p.name)}" title="Trimite-i pe WhatsApp un mesaj că n-a răspuns">📲 Amintește-i</button>` : ''}</span><span class="mya">${a.volunteer === G.me && G.me && !isOver(s) ? (a.status === 'confirmed' ? `<button class="me" data-ans="declined" data-ask="1" data-s="${s.id}" data-k="${esc(k)}">Cer să ies</button>` : a.status === 'pending' ? `<button class="me" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}">Pot</button><button class="me" data-ans="declined" data-s="${s.id}" data-k="${esc(k)}">Nu pot</button>` : '') : ''}${stat(a, u)}</span></div>`
           : lead ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w mute">liber</span><span></span></div>` : '';
         const day0 = s.date.slice(0, 10), off = x => offerFor(doc.volunteers.find(v => v.id === x.person_id), day0, dep.id, s.id), rk = x => ({ yes: 0, '': 1, other: 2, no: 3 }[off(x)]);
         const ppl = G.people.slice().sort((x, y) => rk(x) - rk(y) || ((y.departments || []).includes(dep.name) - (x.departments || []).includes(dep.name)) || (x.name || '').localeCompare(y.name || '', 'ro'));
@@ -1599,11 +1723,13 @@ Refren:
       return `<div class="slot"><span class="p">${esc(p.name || '')}</span><span class="w">${esc(p.title)}${p.key ? ` <span class="key">${esc(p.key)}</span>` : ''}</span>${inProg ? '<span class="st confirmed">în program</span>' : `<button class="mini" data-takeprop="${k}" data-s="${s.id}">＋ în program</button>`}</div>`; }).join('')}</div>` : '';
     const warn = lead ? serviceWarnings(doc, s).filter(w => !/neocupate/.test(w)) : [];
     const isToday = d.toDateString() === new Date().toDateString();
-    return `<details class="svc${isToday ? ' today' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="🗑 Șterge" data-l="${s.archived ? '↩ Scoate din arhivă' : '🗄 Arhivează'}"><summary>
+    const my = G.mineBy?.[s.id] || [], free = slotsAll.filter(k => !asg[k] || asg[k].status === 'declined').length, seg = G.seg[s.id] || 'p';
+    const tu = my.length ? `<span class="tu${my.some(x => x.a.status !== 'confirmed') ? ' wait' : ''}">tu: ${esc([...new Set(my.map(x => x.what.toLowerCase()))].join(', '))}${my.some(x => x.a.status === 'pending') ? ' · răspunde' : ''}</span>` : '';
+    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="🗑 Șterge" data-l="${s.archived ? '↩ Scoate din arhivă' : '🗄 Arhivează'}"><summary>
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
-      <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta)}</small></span>
-      <span class="fill">${slotsAll.length ? `${filled}/${slotsAll.length}<span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
-      <div class="in"><div><h3>Programul${mins ? `<small>${mins} min</small>` : ''}<button class="pdfbtn" data-pdf="${s.id}" title="Programul ca PDF, de trimis pe WhatsApp">📄 PDF</button></h3>${prog}${add}</div><div><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
+      <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta || 'fără program încă')}</small>${tu}</span>
+      <span class="fill">${slotsAll.length ? `<span class="free${free ? '' : ' ok'}">${free ? `${free} ${free === 1 ? 'liber' : 'libere'}` : 'complet'}</span><span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="in show-${seg}"><div class="pseg" data-seg="${s.id}"><button data-sg="p" class="${seg === 'p' ? 'on' : ''}">Program${songs ? ` · ${songs} ${songs === 1 ? 'cântare' : 'cântări'}` : ''}</button><button data-sg="t" class="${seg === 't' ? 'on' : ''}">Echipa${free ? `<em>${free}</em>` : ''}</button></div><div class="cprog"><h3>Programul${mins ? `<small>${mins} min</small>` : ''}<button class="pdfbtn" data-pdf="${s.id}" title="Programul ca PDF, de trimis pe WhatsApp">📄 PDF</button></h3>${prog}${add}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
       ${warn.length ? `<p class="warn">${warn.map(esc).join('<br>')}</p>` : ''}
       ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span class="sp"></span>'}
         ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere">✦ Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;
@@ -1944,6 +2070,10 @@ Refren:
     change({ op: 'assign', id: sel.dataset.assign, position, slot: +slot, volunteer: sel.value || null });
   });
   $('gList').addEventListener('click', e => { if (e.target.closest('#gArch')) { G.arch = !G.arch; drawProgram(); } }, true);
+  $('gList').addEventListener('click', e => { const b = e.target.closest('[data-sg]'); if (!b) return; e.stopImmediatePropagation();
+    const id = b.closest('[data-seg]').dataset.seg, inn = b.closest('.in'); G.seg[id] = b.dataset.sg;
+    inn.classList.toggle('show-p', b.dataset.sg === 'p'); inn.classList.toggle('show-t', b.dataset.sg === 't');
+    for (const x of b.parentElement.children) x.classList.toggle('on', x === b); }, true);
   // 🎵 after "Pot": propose one song for that service; the box goes away as soon as you proposed
   function drawPropose() {
     const box = $('gPropose'); if (!box) return;
@@ -1996,13 +2126,15 @@ Refren:
       return;
     }
   });
-  $('gMine').onclick = async e => {
+  $('gList').addEventListener('click', e => { if (e.target.closest('.slot [data-ans]')) answer(e); });
+  $('gMine').onclick = e => answer(e);
+  async function answer(e) {
     const b = e.target.closest('[data-ans]'); if (!b) return;
     if (b.dataset.ask && !confirm('Ai confirmat că vii. Liderul primește cererea ta și te scoate doar dacă aprobă. Trimiți cererea?')) return;
     b.disabled = true;
     const { data, error } = await sb.rpc('reverb_plan_answer', { c: cur().church_id, service: b.dataset.s, place: b.dataset.k, answer: b.dataset.ans });
     if (error || data) alert(data || 'N-a mers. Verifică internetul.'); program();
-  };
+  }
   async function setAway(days) {
     const { data, error } = await sb.rpc('reverb_plan_away', { c: cur().church_id, days });
     if (error || data) alert(data || 'N-a mers. Verifică internetul.'); program();
