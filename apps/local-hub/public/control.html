@@ -1655,6 +1655,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <h4 style="margin:16px 0 6px"><i data-ic="library"></i> Track-urile de pe NAS</h4>
   <p class="hint">Un folder pe NAS cu câte un folder pe cântare (ex. „Domnul Miracolelor - 72 BPM - G”). MD&amp;TRACK → ⋯ → le găsește și copiază pe acest calculator track-urile cântărilor din program, ca duminica să nu depindă de NAS.</p>
   <div class="row"><input id="secTrk" class="grow" placeholder="ex. /Volumes/Betleem-NAS/Trackuri (Mac) sau \\NAS\Trackuri (Windows)"><button id="secTrkSave">Salvează</button><button id="secTrkAll" class="ghost" title="Copiază pe acest calculator toate track-urile potrivite de pe NAS, nu doar cele din program"><i data-ic="download"></i> Copiază tot</button></div>
+  <h4 style="margin:16px 0 6px"><i data-ic="library"></i> Biblioteca pe NAS (cântări, fundaluri, motion-uri)</h4>
+  <p class="hint">Un folder pe NAS-ul bisericii în care fiecare calculator cu Reverb își duce cântările și fundalurile și le ia pe ale celorlalte. Cântarea mai nouă câștigă; ce ștergi sau unești pe un calculator dispare și de pe celelalte (merge în coș). Se face singur la 4 minute după pornire și la 6 ore; ce e în programul deschis nu e atins.</p>
+  <div class="row"><input id="secLib" class="grow" placeholder="ex. /Volumes/Betleem-NAS/Biblioteca (Mac) sau \\NAS\Biblioteca (Windows)"><button id="secLibSave">Salvează</button><button id="secLibNow" class="ghost"><i data-ic="refresh-cw"></i> Sincronizează acum</button></div>
+  <p class="hint" id="secLibState"></p>
   <h4 style="margin:16px 0 6px"><i data-ic="headphones"></i> Repetițiile mele (pe telefon)</h4>
   <p class="hint">Track-urile cântărilor din programele următoare (45 de zile) ajung comprimate în Reverb online, ca echipa să repete acasă: pe telefon, fiecare grupă e un fader (Click, Guide, Trupa amestecată aici, ce lași separat), plus Mixul întreg pentru ecranul blocat. Grupele se aleg la fiecare cântare în MD&amp;TRACK → Pentru repetiții; trimite doar ce s-a schimbat. Fiecare aude doar piesele serviciilor la care e pus (liderii, toate). <b>Pornește doar dacă aveți dreptul să le dați echipei</b> (licența track-urilor).</p>
   <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="secRep"> Trimite singur, noaptea (02–05)</label><span class="grow"></span><button id="secRepNow"><i data-ic="cloud-upload"></i> Trimite acum</button></div>
@@ -4244,7 +4248,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j;
   }
   function secShow(j) {
-    $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || ''; $('secTrk').value = j.tracksDir || ''; repState();
+    $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || ''; $('secTrk').value = j.tracksDir || ''; $('secLib').value = j.libraryDir || ''; libState(j.nasLib); repState();
     $('secCmd').textContent = 'tailscale funnel --bg ' + j.doorPort;
     $('secDoorState').textContent = j.door ? (j.doorOpen ? (j.publicUrl ? '· deschisă, la ' + j.publicUrl : '· deschisă; lipsește adresa de mai jos') : '· nu a pornit (vezi portul)') : '· închisă';
     $('secBk').textContent = (j.lastBackup ? 'Ultima copie: ' + new Date(j.lastBackup).toLocaleString('ro-RO') : 'Nicio copie încă.') + (j.backupError ? ' ⚠ ' + j.backupError : '');
@@ -4293,6 +4297,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('secNow').onclick = () => secSet({ backupNow: true });
   $('secPhSave').onclick = () => secSet({ photoDir: $('secPh').value });
   $('secTrkSave').onclick = () => secSet({ tracksDir: $('secTrk').value });
+  // 📚 the library on the NAS: the folder, „Sincronizează acum” and what happened the last time
+  const libState = n => { if (!n) return;
+    const l = n.last, t = n.running ? `Lucrez: ${n.step}${n.total ? ` (${n.done} din ${n.total})` : ''}…`
+      : n.error ? 'Nu a mers: ' + n.error
+      : l ? `Ultima dată (${new Date(l.at).toLocaleString('ro-RO')}): ${l.songs} cântări aici · ${l.added} noi de pe NAS, ${l.updated} mai noi, ${l.sent} trimise, ${l.removed} scoase · fundaluri: ${l.mediaUp} trimise, ${l.mediaDown} aduse.${l.note ? ' ' + l.note : ''}`
+      : 'Încă nu s-a făcut nicio sincronizare.';
+    $('secLibState').textContent = t;
+    clearTimeout(libState.t); if (n.running && $('secModal').classList.contains('show')) libState.t = setTimeout(async () => { try { libState((await secApi()).nasLib); } catch {} }, 2000);
+    else if (!n.running && libState.was) { songCache.clear(); search(); loadMedia(); }
+    libState.was = n.running; };
+  $('secLibSave').onclick = () => secSet({ libraryDir: $('secLib').value });
+  $('secLibNow').onclick = async () => { try { const r = await secApi({ libraryDir: $('secLib').value, libraryNow: true }); secShow(r); libState({ ...r.nasLib, running: true, step: 'Cântările' }); } catch (e) { toast(e.message); } };
   $('secTrkAll').onclick = () => trkLibrary(true);
   if (location.hash === '#muzica') { history.replaceState(null, '', '/control.html'); setTimeout(() => showView('music'), 400); }
   const liveSong = () => S.live.item >= 0 && S.setlist[S.live.item]?.kind === 'song' ? S.live.item : -1;

@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Biblioteca pe NAS: cântări, fundaluri și motion-uri, aceleași pe toate calculatoarele · 2026.12.4.12
+- **Înainte:** fiecare calculator avea biblioteca lui; pe NAS ajungea doar copia de siguranță și track-urile. **Acum:**
+  Setări → Securitate → „Biblioteca pe NAS”: alegi un folder de pe NAS și fiecare calculator își duce acolo cântările și
+  fundalurile / motion-urile și le ia pe ale celorlalte (`biblioteca-reverb.json` + `media/`). Cântarea mai nouă câștigă;
+  ce ștergi sau unești pe un calculator iese și de pe celelalte (în coș, după o copie), iar programele urmează cântarea
+  păstrată. Singur: la 4 minute după pornire și la 6 ore; nu atinge programul deschis, nu rulează cât merg track-urile.
+  Oprit până nu alegi folderul. Corectez ce am spus mai devreme: NAS-ul e al bisericii, deci biblioteca poate sta acolo;
+  doar actualizările (publice) rămân fără versuri.
+
 ## 2026-12-04 · Ecranele: Sala nu mai sare peste Scenă, fereastra nu mai fură tastatura; Editorul nu mai sare la început · 2026.12.4.11
 - **Înainte:** cu un singur ecran extern ales pentru Scenă și niciun monitor ales pentru Sală, fereastra Sălii se deschidea
   peste Scenă. **Acum:** nu se mai deschide peste el; apare un mesaj care spune să alegi un monitor la Ecrane → SALĂ.

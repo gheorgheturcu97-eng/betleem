@@ -36,6 +36,7 @@ import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
 import * as pco from './pco.js';
 import { createCanva } from './canva.js';
 import { createUpdater, newer } from './updater.js';
+import { mergeLibrary, nasReady, readNas, writeNas, mediaPlan } from './naslib.js';
 import { bookName, formatRef, parseRef, refParts, BOOKS } from '../public/bibleref.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -446,6 +447,59 @@ export { core, extractLyrics };
 
 /** With the standard names on (Verse / Chorus / Bridge, like ProPresenter), every song that comes in is written with them. */
 const stdBody = b => (db.labelStd === 'en' ? core.standardizeLabels(b) : b);
+// 📚 The library on the NAS (src/naslib.js): songs + backgrounds / motions, the same on every computer of the church.
+// `db.songsGone` remembers what was deleted or merged here (id → when, and into which song), so it does not come back.
+db.songsGone ||= {};
+const markGone = (ids, into) => { const at = new Date().toISOString(); for (const id of ids) db.songsGone[id] = into ? { at, into } : { at }; };
+const nasLib = { running: false, step: '', done: 0, total: 0, error: '', last: null };
+const bgNames = () => { try { return fs.readdirSync(MEDIA_DIR).filter(f => TYPES[path.extname(f).toLowerCase()] && /\.(jpe?g|png|webp|gif|mp4|webm|mov)$/i.test(f) && !f.startsWith('.') && !f.startsWith('pres-') && !f.startsWith('logo-echipa-') && !f.startsWith('colecta-qr')); } catch { return []; } };
+async function syncNasLibrary({ auto = false } = {}) {
+  const dir = db.security?.libraryDir;
+  if (!dir || nasLib.running) return nasLib;
+  Object.assign(nasLib, { running: true, step: 'Cântările', done: 0, total: 0, error: '' });
+  try {
+    const err = nasReady(dir); if (err) throw new Error(err);
+    const remote = readNas(dir);
+    const lists = [db.setlist, ...(db.plan?.services || []).map(v => v.items)];
+    for (const c of Object.values(db.churchData || {})) { lists.push(c.setlist); for (const v of c.plan?.services || []) lists.push(v.items); }
+    const used = new Set(); for (const l of lists) for (const it of l || []) if (it.songId) used.add(it.songId);
+    const hold = new Set(auto ? (db.setlist || []).map(it => it.songId).filter(Boolean) : []);   // by itself, never what is in the open program
+    const r = mergeLibrary({ songs: db.songs, gone: db.songsGone }, remote, { used, hold });
+    if (r.removed.length || r.updated) { try { libraryBackup(); } catch {} }
+    if (r.removed.length) {
+      const bin = path.join(DATA_DIR, 'cos'); fs.mkdirSync(bin, { recursive: true });
+      fs.writeFileSync(path.join(bin, `scoase-dupa-nas-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`), JSON.stringify(r.removed.map(x => ({ ...x.song, mergedInto: x.into || undefined })), null, 2));
+      const into = new Map(r.removed.filter(x => x.into).map(x => [x.song.id, x.into])), byId = new Map(r.songs.map(x => [x.id, x]));
+      for (const l of lists) for (const it of l || []) { const to = into.get(it.songId); if (!to) continue; it.songId = to;
+        if (it.arrangement?.length) { const secs = core.parseSong(byId.get(to)?.body || ''), names = new Set(secs.map(c => c.label.toLowerCase()));
+          if (!it.arrangement.every(a => (/^#\d+$/.test(a) ? +a.slice(1) < secs.length : names.has(String(a).toLowerCase())))) delete it.arrangement; } }
+    }
+    db.songs = r.songs; db.songsGone = r.gone;
+    // the same song can come from another computer under another id (each imported ProPresenter on its own): one is kept
+    if (r.added && autoPrepOn()) { try { mergeDuplicates({ auto }); } catch (e) { logError('dubluri după NAS', e); } }
+    db.mediaFolders = { ...(remote.mediaFolders || {}), ...(db.mediaFolders || {}) };
+    save(); if (r.added || r.updated || r.removed.length) broadcast();
+    writeNas(dir, { songs: db.songs.map(({ before, ...x }) => x), gone: db.songsGone, mediaFolders: db.mediaFolders });
+    // the backgrounds and motions: what is missing on either side, one file at a time (the program stays quick)
+    const nm = path.join(dir, 'media'); fs.mkdirSync(nm, { recursive: true });
+    const plan = mediaPlan(MEDIA_DIR, nm, bgNames());
+    const need = plan.down.reduce((n, f) => n + f.size, 0), free = await fs.promises.statfs(MEDIA_DIR).then(x => x.bavail * x.bsize).catch(() => Infinity);
+    const down = need + 2e9 < free ? plan.down : [];
+    Object.assign(nasLib, { step: 'Fundalurile și motion-urile', total: plan.up.length + down.length, done: 0 });
+    let up = 0, got = 0; const bad = [];
+    for (const [list, from, to, dn] of [[plan.up, MEDIA_DIR, nm, false], [down, nm, MEDIA_DIR, true]]) for (const f of list) {
+      try { const tmp = path.join(to, '.' + f.name + '.part'); await fs.promises.copyFile(path.join(from, f.name), tmp); await fs.promises.rename(tmp, path.join(to, f.name)); dn ? got++ : up++; }
+      catch (e) { bad.push(f.name); }
+      nasLib.done++;
+    }
+    nasLib.last = { at: new Date().toISOString(), added: r.added, updated: r.updated, removed: r.removed.length, sent: r.sent, songs: db.songs.length, mediaUp: up, mediaDown: got,
+      note: [down.length < plan.down.length ? 'Nu e destul loc pe acest calculator pentru toate fundalurile de pe NAS.' : '', bad.length ? `${bad.length} fișiere nu s-au putut copia.` : ''].filter(Boolean).join(' ') };
+    if (got) broadcast();
+    console.log(`📚 NAS: +${r.added} cântări, ${r.updated} mai noi, ${r.removed.length} scoase, ${r.sent} trimise; fundaluri ↑${up} ↓${got}`);
+  } catch (e) { nasLib.error = e.message || String(e); logError('biblioteca de pe NAS', e); }
+  nasLib.running = false; nasLib.step = '';
+  return nasLib;
+}
 // 🪄 every song is prepared the same way when it enters the library (import, written in the Editor) and, for the songs
 // that were there before, once in the background: labels from the marks of lyric sites, chords in their place and on
 // every verse, no "/: :/", capital letter on every line. Menu Editare → „Pregătește singur cântările” turns it off.
@@ -469,7 +523,7 @@ function binNotSongs() {
     const dir = path.join(DATA_DIR, 'cos'); fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `momente-scoase-din-biblioteca-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`), JSON.stringify(out, null, 2));
   } catch { return 0; }                                // no copy in the bin = nothing is taken out
-  const ids = new Set(out.map(x => x.id)); db.songs = db.songs.filter(x => !ids.has(x.id)); save();
+  const ids = new Set(out.map(x => x.id)); db.songs = db.songs.filter(x => !ids.has(x.id)); markGone(ids); save();
   console.log(`🪄 biblioteca: ${out.length} momente care nu erau cântări, mutate în coș`);
   return out.length;
 }
@@ -521,7 +575,7 @@ function mergeDuplicates({ auto = false } = {}) {
       if (!it.arrangement.every(a => (/^#\d+$/.test(a) ? +a.slice(1) < secs.length : names.has(String(a).toLowerCase())))) delete it.arrangement;
     }
   }
-  db.songs = songs.filter(x => !into.has(x.id)); save();
+  db.songs = songs.filter(x => !into.has(x.id)); for (const [id, to] of into) markGone([id], to); save();
   console.log(`👯 biblioteca: ${out.length} dubluri unite în ${n} cântări`);
   return { groups: n, removed: out.length };
 }
@@ -1638,7 +1692,7 @@ function handleMessage(ws, m) {
             Object.assign(it, { slides: mediaSlides(m.patch.slides || []), ...cleanFx(m.patch), ...importExtras(m.patch) });
           }
         }
-        if (m.type === 'deleteSong') db.songs = db.songs.filter(s => s.id !== m.id);
+        if (m.type === 'deleteSong') { db.songs = db.songs.filter(s => s.id !== m.id); markGone([m.id]); }
         if (m.type === 'service') db.service = { ...db.service, ...pick(m.value, ['title', 'startsAt']) };
         save(); break;
       }
@@ -3335,13 +3389,15 @@ async function handle(req, res) {
         if (typeof m.backupDir === 'string') db.security.backupDir = m.backupDir.trim().slice(0, 300);
         if (typeof m.photoDir === 'string') db.security.photoDir = m.photoDir.trim().slice(0, 300);
         if (typeof m.tracksDir === 'string') db.security.tracksDir = m.tracksDir.trim().slice(0, 300);   // 📚 the tracks folder on the NAS
+        if (typeof m.libraryDir === 'string') db.security.libraryDir = m.libraryDir.trim().slice(0, 300); // 📚 the song library + backgrounds, shared on the NAS
+        if (m.libraryNow) syncNasLibrary();
         if (typeof m.repAuto === 'boolean') db.security.repAuto = m.repAuto;    // 🎧 send the next services' tracks for rehearsal, at night
         if (m.backupNow) backup();
         save();
       }
       let log = [];
       try { log = fs.readFileSync(ACCESS_LOG, 'utf8').trim().split('\n').slice(-12).reverse(); } catch {}
-      return json(res, 200, { ...db.security, doorPort: DOOR_PORT, doorOpen: !!db.security.door && sendServer.listening, log });
+      return json(res, 200, { ...db.security, nasLib: { ...nasLib }, doorPort: DOOR_PORT, doorOpen: !!db.security.door && sendServer.listening, log });
     }
     if (p === '/api/next' && req.method === 'GET') {          // the QR at the office: the next program, read only, no PIN, no personal data
       const now = Date.now() - 3 * 3600_000, list = (db.plan?.services || []).filter(x => new Date(x.date).getTime() >= now).sort((a, b) => a.date.localeCompare(b.date));
@@ -3755,6 +3811,9 @@ function backup() {
   }
 }
 setTimeout(backup, 20_000).unref?.(); setInterval(backup, 6 * 3600_000).unref?.();
+// 📚 the library on the NAS: after the songs were prepared (4 min after start), then every 6 hours; never while tracks play
+const nasAuto = () => { try { if (db.security?.libraryDir && !mdPlaying()) syncNasLibrary({ auto: true }); } catch {} };
+setTimeout(nasAuto, 240_000).unref?.(); setInterval(nasAuto, 6 * 3600_000).unref?.();
 
 server.listen(PORT, '0.0.0.0', () => {
   setTimeout(() => { try { prepLibrary(); } catch {} }, 120_000).unref?.();                       // 🪄 two minutes after start, then once a day
