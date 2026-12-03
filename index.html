@@ -439,6 +439,7 @@
   .svc{scroll-margin-top:calc(env(safe-area-inset-top) + 12px)}
   .vseg{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:3;background:rgba(36,36,40,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
   #myRep:not([hidden])+#myRepNone{display:none}
+  .tapb{cursor:pointer} .zones p.mute a{color:var(--accent-text)}
   /* 👥 people × Sundays */
   .gdeps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 var(--sp-3)}
   .gdeps button{flex:none;padding:6px 12px;font-size:13px;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2)}
@@ -546,16 +547,16 @@
     </div>
 
     <div id="vProj" hidden>
-      <div class="sect"><h2>Proiecție</h2><small id="pjWhen"></small></div>
-      <div class="pseg vseg" data-seg="vProj"><button data-s="prep" class="on">Pregătește</button><button data-s="ctl">Controlează</button></div>
-      <div data-p="ctl" hidden>
-      <div class="card zone"><p>În timpul programului: schimbi slide-urile de pe telefon (versuri, prezentări, predica). Merge pe Wi-Fi-ul bisericii.</p>
-        <a id="goLive" class="btn acc big">Deschide proiecția</a></div>
+      <div class="sect"><h2>Proiecție</h2></div>
+      <div>
+      <div class="card zone"><p>În timpul programului: muți slide-urile de pe telefon (versuri, prezentări, predica). Merge pe Wi-Fi-ul bisericii.</p>
+        <a id="goLive" class="btn acc big">Mută slide-urile</a></div>
       <p class="mute hubhint" style="margin:0 0 4px"></p>
       <div id="hubRow" hidden style="margin-top:24px"><p class="mute" style="margin:0 0 8px;font-size:13px">Adresa calculatorului bisericii (o trimite singur când e legat; aici doar dacă vrei s-o schimbi)</p>
         <div class="row" style="max-width:520px"><input id="hubUrl" placeholder="http://192.168.0.199:4545" inputmode="url"><button id="hubSave" style="flex:0 0 auto">Salvează</button></div></div>
+      <p class="mute" style="margin:18px 0 0;font-size:13.5px">Programul îl pregătești din <a href="#" id="pjToPlan2">Planificare</a>: atingi un moment și îi pui versetele sau fundalul.</p>
       </div>
-      <div data-p="prep">
+      <div hidden><small id="pjWhen"></small>
       <p class="mute prepnote" id="pjNote">Ce pui aici ajunge singur în aplicația de la biserică, în cel mult un minut: ordinea, versetele, tonurile, fundalurile.</p>
       <div class="pick" id="pjPick"></div>
       <div id="pjList"><p class="empty">Niciun serviciu planificat.</p></div>
@@ -883,6 +884,7 @@ Refren:
     let last = ''; try { last = localStorage.getItem('rv.seg.' + bar.dataset.seg) || ''; } catch {}
     seg(bar.dataset.seg, last);
   }
+  $('pjToPlan2').onclick = e => { e.preventDefault(); tabTo('vProg'); scrollTo(0, 0); };
   function launcher(c) {           // Proiectez / MD&TRACK live on the church computer: only on the church Wi-Fi
     const hub = c?.hub_url || '';
     for (const [id, tab] of [['goLive', 'tLive'], ['goMd', 'tMd']]) { $(id).classList.toggle('off', !hub); if (hub) $(id).href = hub + '/m.html?tab=' + tab; else $(id).removeAttribute('href'); }
@@ -1749,11 +1751,11 @@ Refren:
     const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const pe = canProgram() && !isOver(s);                 // the program is written here, without "Editează"
     const prog = items.map((it, i) => { const t0 = clock(at); at += it.minutes || 0; return `<div class="it${it.kind === 'song' ? ' song' : ''}${mins ? ' timed' : ''}"><span class="n">${mins ? `<span class="t0">${t0}</span>` : i + 1}</span>
-      <div class="x"><b${it.kind === 'song' ? ` data-song="${esc(it.songId || '')}" data-title="${esc(it.title)}" data-i="${i}" data-s="${s.id}"` : it.kind === 'announcement' && pe ? ` data-news="${i}" data-s="${s.id}"` : ''}>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}
+      <div class="x"><b${it.kind === 'song' ? ` data-song="${esc(it.songId || '')}" data-title="${esc(it.title)}" data-i="${i}" data-s="${s.id}"` : pe ? ` data-news="${i}" data-s="${s.id}" class="tapb"` : ''}>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}
         <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}${it.kind === 'announcement' && pe && !it.news ? ' · <a href="#" data-news="' + i + '" data-s="' + s.id + '">✎ scrie anunțurile</a>' : ''}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
       ${pe ? `<span class="ed" data-s="${s.id}"><span class="m">${it.minutes ? it.minutes + ' min' : ''}</span><button data-rm="${i}" data-s="${s.id}" title="Scoate">✕</button></span>` : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       || '<p class="mute" style="margin:6px 0;font-size:14px">Programul nu e scris încă.</p>';
-    const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge o cântare pentru ton și structură</p>
+    const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge un moment ca să-l pregătești (versete, fundal, anunțuri)</p>
       <button class="acc bigadd" data-songs="${s.id}">＋ Cântări în program</button><div class="addit"><select id="k_${s.id}" aria-label="Ce fel">${Object.entries(KNAME).filter(([k]) => k !== 'song').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
       <input id="t_${s.id}" placeholder="Alt moment: Predica, Anunțuri, Ioan 3:16…"><button data-additem="${s.id}">Adaugă</button></div>` : '';
     const team = doc.departments.map(dep => {
