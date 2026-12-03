@@ -645,6 +645,7 @@ Refren:
   import { SUPABASE_URL, SUPABASE_KEY } from './reverb-config.js';
   import { listedSongs, spokenSongs, spokenStructure, standardLabel, parseSong, arrange, toSlides, transpose, keyDistance, prefersFlats, originalKey, chordLineToHtml, stripChords, sectionColor, KEYS, arrangementIndexes } from './core/song.js';
   import { fitWhole, unfit } from './core/fit.js';
+  import { spokenOutline } from './core/outline.js';
   import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews } from './core/plan.js';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
@@ -1006,15 +1007,26 @@ Refren:
   $('pjAdd').onkeydown = e => { if (e.key === 'Enter' && e.target.id === 'pjT') $('pjGo').click(); };
 
   // 🎤 voice: the phone's own speech recognition (Romanian) writes into the field; without it, the keyboard's 🎤 dictation does
+  // On an iPhone, Reverb online added to the home screen (standalone) gets no reliable speech recognition from Safari: it could
+  // hang with the 🎤 red and the page not answering (2026-12-03). There, and wherever it is missing, the keyboard's own 🎤
+  // dictation writes into the field (it is on the phone, fast, and has no time limit). Elsewhere a stuck listening ends by itself.
+  let listening = null;
   function voice(input, btn, done) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { input.focus(); input.placeholder = 'Apasă 🎤 de pe tastatură și vorbește, apoi „Pune”'; return; }
-    const r = new SR(); r.lang = 'ro-RO'; r.interimResults = true; r.continuous = false;
+    const dictate = () => { btn.classList.remove('rec'); input.focus(); input.placeholder = 'Apasă 🎤 de pe tastatură, vorbește, apoi „Pune”'; };
+    if (listening) { listening(); return; }                       // a second tap stops it
+    if (!SR || navigator.standalone === true) return dictate();
+    let r; try { r = new SR(); } catch { return dictate(); }
+    r.lang = 'ro-RO'; r.interimResults = true; r.continuous = false;
     btn.classList.add('rec'); input.value = '';
+    let ended = false;
+    const finish = (go = true) => { if (ended) return; ended = true; listening = null; clearTimeout(guard); btn.classList.remove('rec'); if (go && input.value.trim()) done(); };
+    const guard = setTimeout(() => { try { r.stop(); } catch {} setTimeout(() => { try { r.abort(); } catch {} finish(); }, 2500); }, 30000);
+    listening = () => { try { r.stop(); } catch {} setTimeout(() => { try { r.abort(); } catch {} finish(); }, 2500); };
     r.onresult = e => { input.value = [...e.results].map(x => x[0].transcript).join(''); };
-    r.onerror = e => { btn.classList.remove('rec'); if (e.error === 'not-allowed') alert('Dă voie la microfon pentru această pagină (în setările telefonului), sau folosește 🎤 de pe tastatură.'); else input.focus(); };
-    r.onend = () => { btn.classList.remove('rec'); if (input.value.trim()) done(); };
-    try { r.start(); } catch { btn.classList.remove('rec'); input.focus(); }
+    r.onerror = e => { finish(false); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { dictate(); input.placeholder = 'Microfonul nu e permis aici: apasă 🎤 de pe tastatură și vorbește'; } else input.focus(); };
+    r.onend = () => finish();
+    try { r.start(); } catch { finish(false); dictate(); }
   }
 
   // 📷 the text of a list: a PDF's own text (or its pages read as pictures), or the letters in a photo (Tesseract, Romanian,
@@ -1056,7 +1068,7 @@ Refren:
     $('songPick')?.remove();
     const box = Object.assign(document.createElement('section'), { id: 'songPick' });
     box.innerHTML = `<div class="stop"><button id="spX" title="Închide">✕</button><span class="t">${esc(opt.title || 'Cântări în program')}</span><button id="spOk" class="on">Gata</button></div>
-      ${opt.pick ? '' : `<div class="voice"><input id="spV" placeholder="🎤 Spune: Mii de laude în G, apoi Psalmul 8 în re" autocomplete="off" enterkeyhint="go"><button id="spMic" title="Vorbește">🎤</button><button id="spGo" class="acc">Pune</button></div>
+      ${opt.pick ? '' : `<div class="voice"><input id="spV" placeholder="🎤 Mii de laude în G, apoi Psalmul 8 în re · sau toată duminica: rugăciune, trei cântări de laudă, predica" autocomplete="off" enterkeyhint="go"><button id="spMic" title="Vorbește">🎤</button><button id="spGo" class="acc">Pune</button></div>
       <label class="photo">📷 Din poză sau PDF<small>lista de cântări (poză, captură, PDF): le pun în ordine, cu tonul scris lângă ele</small><input type="file" id="spFile" accept="image/*,application/pdf" hidden></label><p class="vmsg" id="spMsg" hidden></p>`}
       <div class="spq"><input id="spQ" type="search" placeholder="Caută: titlu, autor…" autocomplete="off" enterkeyhint="search"></div><div id="spL" class="spl"></div>`;
     document.body.append(box); document.body.style.overflow = 'hidden';
@@ -1077,6 +1089,18 @@ Refren:
     // 🎤 "Mii de laude în G, apoi Psalmul 8 în re…": every song found goes in, in that order, in the key said (or its own)
     const say = async () => {
       const text = $('spV').value.trim(), sv = target(); if (!text || !sv) return;
+      // 📝 a whole Sunday: „fă structura duminicii: rugăciune, trei cântări de laudă, anunțuri, predica…” (the same as in the app)
+      const outline = spokenOutline(text);
+      if (outline) {
+        $('spMsg').hidden = false;
+        if (sv.items.length && !confirm(`Programul are deja ${sv.items.length} ${sv.items.length === 1 ? 'moment' : 'momente'}. Le înlocuiesc cu:\n\n${outline.map((x, k) => `${k + 1}. ${x.title}`).join('\n')}?`)) { $('spMsg').textContent = 'Nu am schimbat nimic.'; return; }
+        const items = outline.map(x => { const t = x.kind === 'song' ? lib.find(y => fold(y.title) === fold(x.title)) : null;
+          return t ? { kind: 'song', title: t.title, songId: t.local_id, key: t.key || '', minutes: 5 } : { ...x }; });
+        $('spGo').disabled = true; const ok = await change({ op: 'setItems', id: sv.id, items }); $('spGo').disabled = false;
+        if (!ok) return;
+        $('spMsg').innerHTML = `✓ Structura: ${outline.map(x => esc(x.title)).join(' · ')}<br><small>Cântările sunt deocamdată doar locuri: alege-le din listă (＋) sau spune-le.</small>`;
+        $('spV').value = ''; draw(); return;
+      }
       const r = spokenSongs(text, lib.map(x => x.title)), add = r.picks.map(p => { const x = lib[p.index]; return { kind: 'song', title: x.title, songId: x.local_id, key: p.key || x.key || '', minutes: 5 }; });
       $('spMsg').hidden = false;
       if (!add.length) { $('spMsg').textContent = 'N-am recunoscut nicio cântare. Spune titlurile cum sunt în bibliotecă, despărțite prin „apoi”.'; return; }

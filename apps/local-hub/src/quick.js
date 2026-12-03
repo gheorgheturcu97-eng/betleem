@@ -2,6 +2,8 @@
 // Reverb understands the phrase itself and turns it into the same assistant tools (src/ai.js), so it is instant and
 // works with Ollama stopped and no internet. What it does not understand (null) goes on to the AI.
 import { parseRef, formatRef } from '../public/bibleref.js';
+import { spokenOutline } from '../public/outline.js';
+export { spokenOutline };
 
 // lower case, no diacritics, same length as the original (so a match can cut the original text with its diacritics)
 const low = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC');
@@ -158,44 +160,6 @@ export function quickRoute(text, ctx = {}) {
 /** „da” / „nu” after a question from Reverb (spoken or written) */
 export const isYes = s => /^(?:da|sigur|confirm|confirma|ok|okay|bine|fa-?l|fa asta|da,? fa(?:-?o|-?l)?|da,? sigur|exact|corect)$/.test(fold(s));
 export const isNo = s => /^(?:nu|lasa|anuleaza|stai|nu,? lasa|renunta)$/.test(fold(s));
-
-// ------------------------------------------------------------------ 📝 the order of a service, said out loud
-// „Fă structura duminicii: întâi rugăciune, apoi trei cântări de laudă, anunțuri, predica și o cântare la final”
-// → the moments in that order (songs only as places, „Cântare de laudă”, until someone picks them). Without any AI:
-// a spoken list is one long line, which the small local model got lost in (2026-12-03).
-const OUTLINE_HEAD = /^(?:te rog\s+)?(?:(?:fa|faceti|pune|construieste|creeaza|scrie|vreau|da|pregateste)(?:-?mi|-?ne| mi| ne)?\s+)?(?:o |un )?(?:structura|programul|ordinea|schema|planul)(?: programului| serviciului| slujbei)?\s+(?:(?:pentru|unei|de|la|a|al|al unei|pe)\s+)*(?:duminic\w*|servici\w*|slujb\w*|program\w*|seara|dimineata)(?:\s+(?:viitoare|asta|aceasta|urmatoare|de dimineata|de seara|dimineata|seara))*\s*(?::|-|–|cu|asa|astfel|este|e|sa fie|sa aiba)?\s*/;
-const MOMENTS = [
-  [/predic|cuvant(?:ul)? (?:din|de)|mesajul/, 'sermon', 30, 'Predica'],
-  [/rugaciun/, 'prayer', 3, 'Rugăciune'],
-  [/anunt/, 'announcement', 5, 'Anunțuri'],
-  [/citir|biblie|textul|verset|lectur/, 'reading', 3, 'Citire din Biblie'],
-  [/cantar|cantec|cant(?:a|am)|lauda|laude|inchinar|imn|psalm|corul|grupul|solo|duet/, 'song', 5, null],
-  [/video|clip|film/, 'media', 3, null],
-];
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-export function spokenOutline(text) {
-  const raw = String(text || '').trim(), L = low(raw), m = L.match(OUTLINE_HEAD);
-  if (!m || m[0].length >= raw.length) return null;
-  const pieces = raw.slice(m[0].length).split(/[,;.]|\s(?:și apoi|si apoi|apoi|după aceea|dupa aceea|după care|dupa care|iar|urmat de|urmată de|urmeaza|urmează|și|si)\s/i)
-    .map(x => x.trim()).filter(Boolean);
-  const out = [];
-  for (let p of pieces) {
-    p = p.replace(/^(?:(?:mai |la |în |in )?(?:întâi|intai|început|inceput|final|sfârșit|sfarsit|urmă|urma|încheiere|incheiere)|apoi|după|dupa|pe urmă|pe urma)\s+/i, '').trim();
-    const f = fold(p); if (!f) continue;
-    const c = f.match(new RegExp('^' + N + '\\b')), n = c ? Math.min(10, num(c[1]) || 1) : 1;
-    const body = c ? p.slice(c[0].length).trim() : p.replace(/^(?:o|un|una|niște|niste)\s+/i, '');
-    const fb = fold(body), mins = +(fb.match(/(\d+) (?:de )?min/)?.[1]) || 0;
-    const k = MOMENTS.find(([re]) => re.test(fb));
-    const kind = k ? k[1] : 'other';
-    let title = k?.[3] || '';
-    if (kind === 'song') title = /lauda|laude/.test(fb) ? 'Cântare de laudă' : /inchinar/.test(fb) ? 'Cântare de închinare' : /final|incheier|sfarsit/.test(fb) ? 'Cântare de încheiere'
-      : /corul/.test(fb) ? 'Corul' : /grupul/.test(fb) ? 'Grupul' : 'Cântare';
-    if (!title) title = cap(body.replace(/\s+(?:de )?\d+ (?:de )?min\w*.*$/i, '').trim()).slice(0, 80);
-    if (!title) continue;
-    for (let i = 0; i < n; i++) out.push({ kind, title, minutes: mins || (k ? k[2] : 5) });
-  }
-  return out.length >= 2 ? out.slice(0, 40) : null;
-}
 
 // ------------------------------------------------------------------ fewer tools for the small local model
 // qwen3:8b gets lost among 40 tools: it gets only the groups the request talks about.

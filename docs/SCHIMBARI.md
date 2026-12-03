@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🎤 Structura duminicii spusă și pe telefon (Reverb online → Planific)
+- **Înainte:** în Planific pe telefon, 🎤 înțelegea doar titluri de cântări („Mii de laude în G, apoi…”). O structură
+  spusă („rugăciune, trei cântări de laudă, predica”) nu intra deloc. Pe iPhone, cu Reverb pus pe ecranul principal,
+  recunoașterea vocii din Safari putea să rămână agățată: 🎤 roșu și pagina nu mai răspundea.
+  **Acum:** în „Cântări în program”, 🎤 înțelege și toată duminica, la fel ca Asistentul din aplicație (același fișier,
+  `outline.js`), chiar și fără virgule, cum scrie dictarea telefonului. Dacă programul are deja momente, întreabă întâi.
+  Pe iPhone, din iconița de pe ecran, 🎤 pornește dictarea tastaturii (🎤 de pe tastatură), care merge sigur și fără limită
+  de timp. Peste tot, o ascultare blocată se oprește singură după 30 de secunde, iar o a doua apăsare pe 🎤 o oprește.
+
 ## 2026-12-03 · 🎙 Structura duminicii spusă cu vocea, în Planificare · 2026.12.3.2
 - **Înainte:** „Fă structura duminicii: rugăciune, trei cântări de laudă, anunțuri, predica…” mergea la AI-ul local, care
   primea uneltele pentru structura unei *cântări* (strofe, refren) și pe cele de echipă, nu pe cele de program. Stătea

@@ -144,3 +144,12 @@ test('set_outline replaces the program, after a yes when it is not empty', () =>
   assert.deepEqual(h.log, [{ type: 'removeItem', item: 2 }, { type: 'removeItem', item: 1 }, { type: 'removeItem', item: 0 },
     { type: 'addItem', kind: 'prayer', title: 'Rugăciune', minutes: 3 }, { type: 'addItem', kind: 'song', title: 'Cântare de laudă', minutes: 5 }]);
 });
+
+test('📝 the phone writes no commas: „rugăciune trei cântări de laudă anunțuri predica” is still 6 moments (Reverb online too)', async () => {
+  const { spokenOutline } = await import('../public/outline.js');
+  assert.deepEqual(spokenOutline('fă structura unei duminici rugăciune trei cântări de laudă anunțuri predica și o cântare la final').map(x => x.title),
+    ['Rugăciune', 'Cântare de laudă', 'Cântare de laudă', 'Cântare de laudă', 'Anunțuri', 'Predica', 'Cântare de încheiere']);
+  const fs = await import('node:fs');
+  assert.equal(fs.readFileSync(new URL('../../web/core/outline.js', import.meta.url), 'utf8'), fs.readFileSync(new URL('../public/outline.js', import.meta.url), 'utf8'),
+    'Reverb online has the same copy (cp apps/local-hub/public/outline.js apps/web/core/outline.js)');
+});
