@@ -95,6 +95,63 @@ export function readPlaylists(buf) {
   return out;
 }
 
+// 🖼 The media bins (Playlists/Media): each list (Motion, Anunțuri, Countdowns…) with the files it shows. A file is
+// written several ways inside an item (an absolute path of the computer it was added on, even a Windows one, and
+// "Media/Assets/x.mp4" relative to ProPresenter's folder): every one is kept, the importer tries them in turn.
+const MEDIA_RE = /\.(png|jpe?g|webp|gif|mp4|webm|mov|m4v)$/i;
+const pathsIn = (b, depth = 0, out = []) => {
+  if (depth > 12) return out;
+  let fs_; try { fs_ = fields(b); } catch { return out; }
+  for (const f of fs_) {
+    if (f.wt !== 2) continue;
+    const s = f.v.toString('utf8');
+    if (s.length < 700 && MEDIA_RE.test(s) && /^(file:\/\/|[A-Za-z]:\\|\/|Media\/)/.test(s) && printable(s)) out.push(s); else if (f.v.length > 4) pathsIn(f.v, depth + 1, out);
+  }
+  return out;
+};
+export function readMediaPlaylists(buf) {
+  const out = [];
+  const walk = (p, depth) => {
+    if (!p || depth > 8) return;
+    const name = str(p, 2), items = one(p, 13), kids = one(p, 12);
+    if (items !== undefined && name && printable(name)) {
+      const files = all(items, 1).map(it => [...new Set(pathsIn(it))]).filter(x => x.length);
+      if (files.length) out.push({ name, files });
+    }
+    if (kids !== undefined) for (const k of all(kids, 1)) walk(k, depth + 1);
+  };
+  walk(one(buf, 3), 0);
+  return out;
+}
+/** The file of one item on this computer, under ProPresenter's folder `root` (or null: it stayed on the old computer). */
+export function findMediaFile(root, candidates) {
+  const tries = [];
+  for (let c of candidates) {
+    if (/^file:\/\//i.test(c)) { try { c = decodeURIComponent(c.replace(/^file:\/\/(localhost)?/i, '')); } catch {} }
+    c = c.replace(/\\/g, '/');
+    const rel = /^Media\//.test(c) ? c : (c.match(/\/ProPresenter\/(Media\/.+)$/i) || [])[1];
+    if (rel) tries.push(path.join(root, rel));
+    tries.push(path.join(root, 'Media', 'Assets', c.split('/').pop()));
+  }
+  for (const t of tries) for (const f of [t, t.normalize('NFC'), t.normalize('NFD')]) { try { if (fs.statSync(f).isFile()) return f; } catch {} }
+  return null;
+}
+/** Every media list found in the folders, with the ProPresenter folder its files are in. */
+export function readMediaConfig(dirs) {
+  const out = [];
+  const look = (d, depth) => {
+    let list = []; try { list = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of list) {
+      if (e.isDirectory()) { if (depth < 5 && !/^(Media|Libraries|Themes|Templates|Backups?|Cache.*|Logs?|.*\.app)$/i.test(e.name)) look(path.join(d, e.name), depth + 1); continue; }
+      if (e.isFile() && /^Media$/i.test(e.name) && /Playlists$/i.test(d)) {
+        try { for (const pl of readMediaPlaylists(fs.readFileSync(path.join(d, e.name)))) out.push({ ...pl, root: path.dirname(d) }); } catch {}
+      }
+    }
+  };
+  for (const d of dirs) look(d, 0);
+  return out;
+}
+
 /** Where ProPresenter keeps its settings on this computer, plus a copy the leader made in Documents/Betleem/import-propresenter. */
 export function configFolders(dataDir) {
   const h = os.homedir();

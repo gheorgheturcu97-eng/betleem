@@ -909,6 +909,12 @@
   .pco-list #pcoPopConnect{display:block;width:100%;padding:10px!important;font-weight:700}
   #results .lib .acts .del{opacity:.7} #results .lib .acts .del:hover{background:#e5484d!important;opacity:1}
   #gallery .bg .bg-x{opacity:.55!important} #gallery .bg:hover .bg-x{opacity:1!important}
+  /* 📁 folders of backgrounds (Motion, Anunțuri, Countdowns…): chips above the pictures; 📁 on a picture moves it */
+  .bgfolders{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px} .bgfolders::-webkit-scrollbar{display:none}
+  .bgfolders button{flex:none;min-height:0;padding:5px 11px;font-size:12.5px;border-radius:999px;white-space:nowrap} .bgfolders button small{opacity:.6;margin-left:5px}
+  .bgfolders button.sel{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+  #gallery .bg .bg-f{position:absolute;top:5px;left:5px;width:24px;height:24px;padding:0!important;border-radius:50%!important;font-size:11px;min-height:0;
+    background:rgba(0,0,0,.65)!important;color:#fff!important;border:0!important;opacity:0;transition:opacity .15s} #gallery .bg:hover .bg-f{opacity:1}
   #gallery .bg{position:relative} #gallery .bg .bg-x{position:absolute;top:5px;right:5px;width:24px;height:24px;padding:0!important;border-radius:50%!important;font-size:11px;
     background:rgba(0,0,0,.65)!important;color:#fff!important;border:0!important;opacity:0;transition:opacity .15s} #gallery .bg:hover .bg-x{opacity:1} #gallery .bg .bg-x:hover{background:#e5484d!important}
   /* ---------- the three doors: Pregătesc / Proiectez / Cânt */
@@ -1208,6 +1214,7 @@
             <button data-q="pos" id="qPos" title="Unde stau versurile: sus / mijloc / jos">⇕</button>
             <button data-q="upper" id="qUpper" title="MAJUSCULE">AA</button>
             <button data-q="oneLine" id="qOneLine" title="Un rând din cântare = un singur rând pe ecran (literele se micșorează, nu se rupe rândul în două)">↔ 1 rând</button>
+            <button data-q="collect" id="qCollect" title="Cântarea de la colectă: versurile sus, cu majuscule, și codul QR mare dedesubt. Doar la cântarea aleasă din acest program; încă un clic o face la loc.">💝 Colectă</button>
             <span class="ql" title="Cum se schimbă versurile pe ecranul din sală (pe un slide anume: dublu-clic pe slide → Tranziție)"><small>Tranziție</small><select id="qTr"><option value="cut">✂ Tăiere</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option></select><select id="qTrDur"><option value="250">0,25 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></span>
             <span class="ql stq" title="Ce vede trupa pe ecranul de scenă (pentru toate cântările)"><small>Scenă</small><button id="stChords" title="Acordurile pe ecranul de scenă: apasă ca să le scoți / pui (pentru toate cântările)">🎸 Acorduri</button><button id="stNums" title="Numerele acordurilor în tonul cântării, în paranteză: G (1), C (4), D (5)">🔢 1·4·5</button></span>
             <button data-q="more" title="Toate setările ecranelor (culori, umbră, scenă…)">⚙</button>
@@ -1225,6 +1232,7 @@
           <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*,audio/*" multiple hidden></label>
           <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
         </div>
+        <div id="bgFolders" class="bgfolders" hidden></div>
         <div id="gallery"></div>
         <div id="audioPanel" hidden>
           <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul legat la mixer"><input type="checkbox" id="auHere"> Muzica se aude de pe acest calculator</label>
@@ -1271,7 +1279,7 @@
           <button id="bChordsAll" class="icon" title="Acorduri pentru toată biblioteca: caută pe net cântările fără acorduri și pune acordurile pe fiecare strofă, refren și bridge"><i data-ic="music"></i></button>
           <button id="bTidy" class="icon" title="✨ Pregătește toată biblioteca: literă mare la începutul fiecărui rând, 2 rânduri pe slide la toate cântările, apoi acordurile pe toată piesa (♪)"><i data-ic="wand-sparkles"></i></button>
           <button id="bBetleemLib" class="icon" title="📥 Adaugă cântările altui Reverb (library.json, o copie de siguranță sau pachetul liderilor); cele care există deja nu se dublează"><i data-ic="download"></i></button><input type="file" id="betleemLibFile" accept=".json,application/json" hidden>
-          <button id="bPro" class="icon" title="⇪ Importă din ProPresenter de pe acest calculator: cântările, comenzile, mesajele, timerele, playlist-urile (ce există deja nu se dublează)"><i data-ic="upload"></i></button>
+          <button id="bPro" class="icon" title="⇪ Importă din ProPresenter de pe acest calculator: cântările, comenzile, mesajele, timerele, programele și fundalurile pe foldere (ce există deja nu se dublează)"><i data-ic="upload"></i></button>
           <button id="bClean" class="icon" title="Curăță biblioteca: etichete din semnele site-urilor (1., R:, Str2), fără /: :/, refrenul după fiecare strofă"><i data-ic="sparkles"></i></button><button id="bStd" class="icon" title="Nume standard pentru toate cântările: Verse 1, Chorus, Verse 2, Bridge… (ca în ProPresenter)"><i data-ic="tag"></i></button></div>
       </div>
 
@@ -2312,7 +2320,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const d = S.display.main, it = S.setlist[sel];
     $('qRows').textContent = it?.kind === 'song' ? (it.maxLines || S.linesDefault || 4) : '–';
     if (!$('qFont').options.length) $('qFont').innerHTML = $('lFont').innerHTML;
-    $('qFont').value = d.font; $('qUpper').classList.toggle('on', !!d.upper); $('qOneLine').classList.toggle('on', !!d.oneLine);
+    $('qFont').value = d.font; $('qUpper').classList.toggle('on', !!d.upper); $('qOneLine').classList.toggle('on', !!d.oneLine); $('qCollect').classList.toggle('on', !!S.setlist[sel]?.collect);
     $('qTr').value = d.tr || 'cut'; $('qTrDur').value = String(d.trDur ?? 500); $('qTrDur').disabled = !d.tr || d.tr === 'cut';
     $('qPos').textContent = { top: '⇕ sus', middle: '⇕ mijloc', bottom: '⇕ jos' }[d.valign || 'middle'];
   }
@@ -2327,6 +2335,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (q === 'size-' || q === 'size+') send({ type: 'display', screen: 'main', patch: { size: Math.round(((+d.size || 6) + (q === 'size+' ? 0.4 : -0.4)) * 10) / 10 } });
     if (q === 'pos') send({ type: 'display', screen: 'main', patch: { valign: { top: 'middle', middle: 'bottom', bottom: 'top' }[d.valign || 'middle'] } });
     if (q === 'upper') send({ type: 'display', screen: 'main', patch: { upper: !d.upper } });
+    if (q === 'collect') return $('lCollect').click();
     if (q === 'oneLine') { send({ type: 'display', screen: 'main', patch: { oneLine: !d.oneLine } }); toast(d.oneLine ? 'Rândurile lungi se rup din nou pe două rânduri' : 'Fiecare rând rămâne un singur rând pe ecran'); }
     if (q === 'more') { lookScreen = 'main'; openLook(); }
   });
@@ -6165,28 +6174,60 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   };
   $('bgFilter').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; bgFilter = b.dataset.f;
     $('bgFilter').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); renderGallery(); };
-  async function loadMedia() { media = await fetch('/api/media').then(r => r.json()).catch(() => []); renderGallery(); }
+  let bgFolders = {}, bgFolder = '';                    // 📁 file → folder; the folder shown ('' = the ones in no folder, as before)
+  async function loadMedia() {
+    [media, bgFolders] = await Promise.all([fetch('/api/media').then(r => r.json()).catch(() => []), fetch('/api/media/folders').then(r => r.json()).then(r => r.folders || {}).catch(() => ({}))]);
+    renderGallery();
+  }
+  const folderNames = () => [...new Set(media.map(m => bgFolders[m]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ro'));
+  const setFolder = async body => { try { bgFolders = (await api('/api/media/folder', { method: 'POST', body: JSON.stringify(body) })).folders || {}; } catch (e) { toast(e.message); } renderGallery(); };
+  $('bgFolders').onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ren !== undefined) { const r = await ask('✎ Numele folderului „' + bgFolder + '”', [{ label: 'Nume nou (gol = scoate fundalurile din folder, nu le șterge)', value: bgFolder }], 'Salvează'); if (!r) return;
+      const to = String(r[0] || '').trim(); await setFolder({ rename: bgFolder, to }); bgFolder = to; return renderGallery(); }
+    bgFolder = b.dataset.fd || ''; renderGallery();
+  };
+  async function moveToFolder(name) {
+    const names = folderNames(), cur = bgFolders[name] || '';
+    const r = await ask('📁 În ce folder pun „' + name.replace(/\.[^.]+$/, '') + '”?', [
+      { label: 'Folder', type: 'select', value: cur, options: [{ value: '', label: 'Fundaluri (fără folder)' }, ...names.map(n => ({ value: n, label: n }))] },
+      { label: 'sau un folder nou', placeholder: 'de ex. Anunțuri, Motion, PowerPoint' }], 'Mută');
+    if (!r) return;
+    setFolder({ names: [name], folder: String(r[1] || '').trim() || r[0] });
+  }
+  let vidSeen = null;                                   // videos load only when their tile is seen (a folder can have a hundred)
+  const lazyVideos = () => { vidSeen?.disconnect();
+    vidSeen = new IntersectionObserver(es => { for (const x of es) if (x.isIntersecting) { x.target.src = x.target.dataset.src; vidSeen.unobserve(x.target); } }, { root: $('gallery'), rootMargin: '200px' });
+    document.querySelectorAll('#gallery video[data-src]').forEach(v => vidSeen.observe(v)); };
   let bgFilter = 'all';        // Toate / Poze / Video (only what you see here; nothing is changed)
   function renderGallery() {
     if (!S) return;
     if (media === null) return loadMedia();
     const cur = S.live.background, pinned = S.setlist[sel]?.background || '';
-    const tile = (name, label, inner) => `<div class="bg ${name === cur ? 'on' : ''}" data-n="${esc(name)}" title="${esc(label)}">${inner}${name && name === pinned ? '<b class="pin">📌</b>' : ''}<span>${esc(label)}</span>${name ? '<button class="bg-x" title="Mută în Coș (se poate anula)">✕</button>' : ''}</div>`;
+    const names = folderNames(); if (bgFolder && !names.includes(bgFolder)) bgFolder = '';
+    const inF = m => (names.includes(bgFolders[m]) ? bgFolders[m] : '') === bgFolder, shown = media.filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m));
+    $('bgFolders').hidden = !names.length;
+    const chips = `<button data-fd="" class="${bgFolder ? 'ghost' : 'sel'}">Fundaluri<small>${shown.filter(m => !names.includes(bgFolders[m])).length}</small></button>`
+      + names.map(n => `<button data-fd="${esc(n)}" class="${bgFolder === n ? 'sel' : 'ghost'}">📁 ${esc(n)}<small>${shown.filter(m => bgFolders[m] === n).length}</small></button>`).join('')
+      + (bgFolder ? '<button data-ren class="ghost" title="Schimbă numele folderului">✎</button>' : '');
+    if ($('bgFolders').dataset.html !== chips) { $('bgFolders').innerHTML = chips; $('bgFolders').dataset.html = chips; }
+    const tile = (name, label, inner) => `<div class="bg ${name === cur ? 'on' : ''}" data-n="${esc(name)}" title="${esc(label)}">${inner}${name && name === pinned ? '<b class="pin">📌</b>' : ''}<span>${esc(label)}</span>${name ? '<button class="bg-f" title="Mută în alt folder">📁</button><button class="bg-x" title="Mută în Coș (se poate anula)">✕</button>' : ''}</div>`;
     const isVid = m => /\.(mp4|webm|mov)$/i.test(m);
-    const html = [tile('', 'Fără fundal', '')].concat(media.filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m))
+    const html = [tile('', 'Fără fundal', '')].concat(shown.filter(inF)
       .filter(m => bgFilter === 'all' || (bgFilter === 'video') === isVid(m)).map(m => {
       const src = '/media/' + encodeURIComponent(m);
-      const inner = /\.(mp4|webm|mov)$/i.test(m) ? `<video src="${src}#t=1" muted preload="metadata"></video>` : `<img src="${src}" loading="lazy" alt="">`;
+      const inner = /\.(mp4|webm|mov)$/i.test(m) ? `<video data-src="${src}#t=1" muted preload="metadata"></video>` : `<img src="${src}" loading="lazy" alt="">`;
       // the backgrounds that come with the app: "fundal-apus-cald.jpg" → "Apus cald", "miscare-aurora.mp4" → "▶ Aurora"
       const nice = m.replace(/\.[^.]+$/, '').replace(/^\d+\s*/, '').replace(/^(fundal|miscare)-/, '').replace(/-/g, ' ');
       const label = (/^miscare-/.test(m) ? '▶ ' : '') + nice.charAt(0).toUpperCase() + nice.slice(1);
       return tile(m, /^(fundal|miscare)-/.test(m) ? label : m.replace(/\.[^.]+$/, '').replace(/^\d+\s*/, ''), inner);
     })).join('');
-    if ($('gallery').dataset.html !== html) { $('gallery').innerHTML = html; $('gallery').dataset.html = html; }
+    if ($('gallery').dataset.html !== html) { $('gallery').innerHTML = html; $('gallery').dataset.html = html; lazyVideos(); }
     document.querySelectorAll('#gallery .bg').forEach(el => { el.draggable = true;     // 🖼 drag it onto a slide: that section gets this background
       el.ondragstart = e => { e.dataTransfer.setData('text/x-bg', el.dataset.n); e.dataTransfer.effectAllowed = 'copy'; }; });
     document.querySelectorAll('#gallery .bg').forEach(el => el.onclick = e => {
       if (e.target.closest('.bg-x')) { e.stopPropagation(); return A.bg.del({ name: el.dataset.n }); }    // ✕ on the picture: to the bin
+      if (e.target.closest('.bg-f')) { e.stopPropagation(); return moveToFolder(el.dataset.n); }
       send({ type: 'background', value: el.dataset.n });
     });
   }
@@ -6199,10 +6240,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function uploadBackgrounds(files) {
     for (const f of files) {
       toast('Se încarcă ' + f.name + '…');
-      try { await api('/api/media?name=' + encodeURIComponent(f.name.replace(/[^\w.\- ]/g, '_')), { method: 'POST', body: f }); }
+      try { const r = await api('/api/media?name=' + encodeURIComponent(f.name.replace(/[^\w.\- ]/g, '_')), { method: 'POST', body: f });
+        if (bgFolder && r.name) await api('/api/media/folder', { method: 'POST', body: JSON.stringify({ names: [r.name], folder: bgFolder }) }); }
       catch (err) { toast(err.message); }
     }
-    toast('Încărcat la Fundaluri'); loadMedia();
+    toast('Încărcat la ' + (bgFolder ? '📁 ' + bgFolder : 'Fundaluri')); loadMedia();
   }
   $('upload').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; uploadBackgrounds(f); };
 
@@ -6263,12 +6305,25 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('bPro').onclick = async () => {               // ⇪ ProPresenter: the songs (as before) and, new, everything else it had
     const r = await ask('⇪ Ce aduc din ProPresenter de pe acest calculator?\n\nNimic nu se schimbă în ProPresenter; ce există deja aici cu același nume nu se dublează.',
       [{ label: 'Cântările (prezentările din biblioteci)', type: 'checkbox', value: true },
-       { label: 'Comenzile (macro-uri), mesajele, timerele și playlist-urile', type: 'checkbox', value: true }], 'Importă');
+       { label: 'Comenzile (macro-uri), mesajele, timerele și playlist-urile', type: 'checkbox', value: true },
+       { label: 'Fundalurile și fișierele media, pe folderele din ProPresenter (Motion, Anunțuri, Countdowns…)', type: 'checkbox', value: true }], 'Importă');
     if (!r) return;
+    if (r[2]) {
+      try {
+        await api('/api/import/propresenter-media', { method: 'POST', body: '{}' });
+        const tick = async () => {
+          const st = (await fetch('/api/media/folders').then(x => x.json()).catch(() => ({}))).import || {};
+          if (st.running) { toast(`🖼 ${st.done} din ${st.total} fișiere media din ProPresenter…`); return setTimeout(tick, 2500); }
+          loadMedia();
+          toast(st.error ? '⚠ ' + st.error : `🖼 Gata: ${st.copied} fișiere noi în ${st.folders} foldere, la Fundaluri` + (st.had ? ` · ${st.had} le aveai` : '') + (st.missing ? ` · ${st.missing} nu mai sunt pe acest calculator` : ''));
+        };
+        setTimeout(tick, 1200);
+      } catch (e) { toast(e.message); }
+    }
     if (r[1]) {
       try {
         const x = await api('/api/import/propresenter-config', { method: 'POST', body: '{}' });
-        await ask(`⇪ Din ProPresenter: ${x.macros} comenzi ⚡, ${x.messages} mesaje 💬, ${x.timers} timere ⏱, ${x.playlists} playlist-uri (în Planificare, ca ciorne „ProPresenter · …”).`
+        await ask(`⇪ Din ProPresenter: ${x.macros} comenzi ⚡, ${x.messages} mesaje 💬, ${x.timers} timere ⏱, ${x.playlists} programe (în Planificare → Arhivă, „ProPresenter · …”).`
           + (x.skipped ? `\n\n${x.skipped} pași din comenzi n-au avut încă un echivalent aici (de ex. media, scene de scenă, DMX) și i-am lăsat deoparte.` : '')
           + (x.bad ? `\n${x.bad} fișiere nu le-am putut citi.` : ''), [], 'Am înțeles');
       } catch (e) { toast(e.message); }

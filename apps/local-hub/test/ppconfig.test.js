@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readMessages, readTimers, readMacros, readPlaylists, messageText, readConfig } from '../src/ppconfig.js';
+import { readMessages, readTimers, readMacros, readPlaylists, messageText, readConfig, readMediaPlaylists, findMediaFile, readMediaConfig } from '../src/ppconfig.js';
 
 // a tiny Protocol Buffers writer, only for these tests (the files ProPresenter writes have the same shape)
 const vint = n => { const b = []; do { let x = n % 128; n = Math.floor(n / 128); if (n) x |= 128; b.push(x); } while (n); return Buffer.from(b); };
@@ -46,4 +46,20 @@ test('⇪ ProPresenter: the files are found in a copy of its folder, even in sub
   assert.deepEqual(readPlaylists(bin)[0].items.map(i => i.kind), ['other'], 'a background is not a presentation');
   const c = readConfig([d]);
   assert.deepEqual([c.macros.length, c.messages.length, c.timers.length, c.playlists.length, c.bad], [1, 1, 3, 1, 0]);
+});
+
+test('🖼 ProPresenter media bins: each list with its files, found on this computer even when added on another one', () => {
+  const item = (name, ...paths) => L(1, M(L(2, name), L(5, L(10, L(20, L(5, M(...paths.map((x, i) => L(i + 1, x)))))))));
+  const bin = L(3, M(L(2, 'root'), L(12, M(
+    L(1, M(L(2, 'Motion'), L(13, M(item('Val', 'C:\\Users\\Alt PC\\Documents\\ProPresenter\\Media\\Assets\\val.mp4', 'Media/Assets/val.mp4'),
+      item('Țărm', 'file:///Users/x/Documents/ProPresenter/Media/Assets/%C8%9A%C4%83rm%201.jpg'), item('Pierdut', 'C:\\Users\\Alt PC\\Documents\\ProPresenter\\Media\\Assets\\pierdut.png'))))),
+    L(1, M(L(2, 'Gol'), L(13, Buffer.alloc(0))))))));
+  const lists = readMediaPlaylists(bin);
+  assert.deepEqual(lists.map(l => [l.name, l.files.length]), [['Motion', 3]]);
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ppm-')); fs.mkdirSync(path.join(d, 'Media/Assets'), { recursive: true }); fs.mkdirSync(path.join(d, 'Playlists'));
+  fs.writeFileSync(path.join(d, 'Media/Assets/val.mp4'), 'v'); fs.writeFileSync(path.join(d, 'Media/Assets/Țărm 1.jpg'), 'j'); fs.writeFileSync(path.join(d, 'Playlists/Media'), bin);
+  assert.equal(findMediaFile(d, lists[0].files[0]), path.join(d, 'Media/Assets/val.mp4'), 'a Windows path of the old computer: found by its place in ProPresenter');
+  assert.equal(path.basename(findMediaFile(d, lists[0].files[1])).normalize('NFC'), 'Țărm 1.jpg');
+  assert.equal(findMediaFile(d, lists[0].files[2]), null, 'a file that stayed on the old computer');
+  assert.deepEqual(readMediaConfig([d]).map(l => [l.name, l.root]), [['Motion', d]]);
 });

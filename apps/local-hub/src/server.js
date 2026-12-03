@@ -21,7 +21,7 @@ import { addChordsToSongs } from './chords.js';
 import * as propres from './propresenter.js';
 import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } from './macros.js';
 import { createProApi } from './ppapi.js';
-import { readConfig, configFolders, messageText } from './ppconfig.js';
+import { readConfig, configFolders, messageText, readMediaConfig, findMediaFile } from './ppconfig.js';
 import { parseAls } from './ableton.js';
 import { matchSong as libMatch, fold as libFold, wavSeconds } from './tracklib.js';                 // 📚 MD&TRACK etapa 9: the tracks library (computer + NAS)
 import { Worker } from 'node:worker_threads';
@@ -2256,6 +2256,39 @@ function importProConfig(c) {
   save(); broadcast();
   return rep;
 }
+// 🖼 ⇪ ProPresenter's media bins → our Fundaluri, each list as a folder (db.mediaFolders: file → folder). The files are
+// cloned (no extra space on a Mac's APFS; a plain copy elsewhere), one at a time, without blocking the live screens.
+let ppMedia = { running: false, done: 0, total: 0, copied: 0, had: 0, missing: 0, folders: 0, error: '' };
+const cleanFolder = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+async function importProMedia(lists) {
+  if (ppMedia.running) return;
+  const jobs = [];
+  for (const pl of lists) for (const cands of pl.files) jobs.push({ folder: cleanFolder(pl.name), root: pl.root, cands });
+  ppMedia = { running: true, done: 0, total: jobs.length, copied: 0, had: 0, missing: 0, folders: new Set(jobs.map(j => j.folder)).size, error: '' };
+  db.mediaFolders ||= {};
+  const OK = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp4', '.webm', '.mov'].filter(e => TYPES[e]);
+  try {
+    for (const j of jobs) {
+      ppMedia.done++;
+      const src = findMediaFile(j.root, j.cands);
+      if (!src || !OK.includes(path.extname(src).toLowerCase())) { ppMedia.missing++; continue; }
+      const size = fs.statSync(src).size;
+      let name = path.basename(src).normalize('NFC').replace(/[\/\\:*?"<>|]/g, '_').replace(/^(pres-|logo-echipa-|colecta-qr|\.)/, '_$1');
+      const sameAt = n => { try { return fs.statSync(path.join(MEDIA_DIR, n)).size === size; } catch { return null; } };
+      let same = sameAt(name);
+      if (same === false) { name = `${j.folder} - ${name}`; same = sameAt(name); }      // another file with that name: keep both
+      if (same === false) { ppMedia.missing++; continue; }
+      if (same === null) {
+        const free = await fs.promises.statfs(MEDIA_DIR).then(x => x.bavail * x.bsize).catch(() => Infinity);
+        if (free < size + 5e9) { ppMedia.error = 'Nu mai e loc pe disc: m-am oprit aici.'; break; }
+        await fs.promises.copyFile(src, path.join(MEDIA_DIR, name), fs.constants.COPYFILE_FICLONE);
+        ppMedia.copied++;
+      } else ppMedia.had++;
+      if (!db.mediaFolders[name]) db.mediaFolders[name] = j.folder;
+    }
+  } catch (e) { ppMedia.error = e.message; logError('fundalurile din ProPresenter', e); }
+  ppMedia.running = false; save();
+}
 function mediaSlides(list) {
   return (Array.isArray(list) ? list : []).slice(0, 400).map(x => String(x))
     .filter(x => /^\/media\/[^/]+$/.test(x) && ['.png', '.jpg', '.jpeg', '.webp', '.mp4', '.webm', '.mov'].includes(path.extname(x).toLowerCase()));
@@ -2884,6 +2917,24 @@ async function handle(req, res) {
     if (p === '/api/media' && req.method === 'GET') {
       const files = fs.readdirSync(MEDIA_DIR).filter(f => TYPES[path.extname(f).toLowerCase()] && !f.startsWith('.') && !f.startsWith('pres-') && !f.startsWith('logo-echipa-') && !f.startsWith('colecta-qr'));
       return json(res, 200, files);
+    }
+    if (p === '/api/media/folders' && req.method === 'GET') return json(res, 200, { folders: db.mediaFolders || {}, import: ppMedia });
+    if (p === '/api/media/folder' && req.method === 'POST') {             // 📁 put backgrounds in a folder ('' = out of it), or rename a folder
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const m = JSON.parse(await body(req, 200_000) || '{}'); db.mediaFolders ||= {};
+      if (m.rename) { const to = cleanFolder(m.to); for (const [k, v] of Object.entries(db.mediaFolders)) if (v === m.rename) { if (to) db.mediaFolders[k] = to; else delete db.mediaFolders[k]; } }
+      else { const f = cleanFolder(m.folder);
+        for (const n of (Array.isArray(m.names) ? m.names : []).slice(0, 2000).map(x => path.basename(String(x)))) { if (f) db.mediaFolders[n] = f; else delete db.mediaFolders[n]; } }
+      save(); return json(res, 200, { folders: db.mediaFolders });
+    }
+    if (p === '/api/import/propresenter-media' && req.method === 'POST') { // ⇪ ProPresenter: the media bins → Fundaluri, on folders
+      if (!checkLeader(req)) return json(res, 401, { error: 'Doar liderul poate importa din ProPresenter' });
+      const dirs = configFolders(DATA_DIR);
+      if (!dirs.length) return json(res, 404, { error: 'Nu găsesc ProPresenter pe acest calculator. Pune o copie a folderului lui în Documente/Betleem/import-propresenter.' });
+      const lists = readMediaConfig(dirs);
+      if (!lists.length) return json(res, 404, { error: 'ProPresenter de aici nu are liste de media (Playlists/Media).' });
+      importProMedia(lists);
+      return json(res, 200, { ...ppMedia });
     }
     if ((p === '/api/media/trash' || p === '/api/media/restore') && req.method === 'POST') {   // a background to the bin (Coș), and back
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });

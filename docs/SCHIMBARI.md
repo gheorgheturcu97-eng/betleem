@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🖼 Fundalurile din ProPresenter, pe foldere · 💝 Colectă la îndemână · 2026.12.3.5
+- **Înainte:** Fundaluri era o singură listă; listele de media din ProPresenter (Motion, Anunțuri, Countdowns…) nu se
+  puteau aduce. **Acum:** ⇪ Din ProPresenter are a treia bifă, „Fundalurile și fișierele media”: fiecare listă din
+  ProPresenter devine un **folder** la Fundaluri, cu fișierele ei (clonate, fără loc în plus pe Mac; ce există deja nu se
+  dublează; ce a rămas pe alt calculator e numărat ca lipsă).
+- Nou la Fundaluri: rândul de foldere (apare doar dacă există foldere; „Fundaluri” = cele fără folder, exact lista de
+  dinainte), 📁 pe o poză o mută în alt folder sau într-unul nou, ✎ redenumește folderul, „Adaugă” pune fișierele în
+  folderul deschis. Video-urile se încarcă doar când se văd.
+- **Înainte:** „💝 Versuri sus + QR” era doar în ⚙ Ecrane. **Acum:** și butonul **💝 Colectă** lângă „↔ 1 rând”, pe
+  cântarea aleasă din program (același lucru; al doilea clic o face la loc).
+
 ## 2026-12-03 · ⇪ Importul din ProPresenter nu mai face programe din folderele de fundaluri · 2026.12.3.4
 - **Înainte:** „⇪ Din ProPresenter” citea și fișierul Playlists/Media (CMG Backgrounds, Motion, Countdowns, Anunțuri…) și
   făcea din fiecare listă de fundaluri un „program” cu dată de azi; chiar și programele adevărate apăreau azi, cu
