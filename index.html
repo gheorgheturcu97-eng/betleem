@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0b0b0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="icons.css">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Betleem">
 <link rel="icon" href="icon.svg">
@@ -22,8 +23,8 @@
     --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
     --text:#f5f5f7; --text-2:#a1a1a6; --text-3:#6e6e73;
     --accent:#4d7cff; --accent-soft:rgba(77,124,255,.14); --accent-text:#8fb0ff;
-    --ok:#32d074; --warn:#ffcc4d; --no:#ff6b5e;
-    --r-s:8px; --r-m:12px; --r-l:18px;
+    --ok:#32d074; --warn:#ffb340; --no:#ff453a;
+    --r-s:8px; --r-m:12px; --r-l:16px;
     --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
     --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 8px 30px rgba(0,0,0,.35);
     --blur:saturate(1.6) blur(20px);
@@ -86,7 +87,7 @@
 
   /* welcome: church first, Reverb small */
   .welcome{display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-2) 0 var(--sp-4)}
-  .welcome img{width:52px;height:52px;border-radius:14px;object-fit:contain;background:#fff;flex:none}
+  .welcome img{width:52px;height:52px;border-radius:12px;object-fit:contain;background:#fff;flex:none}
   .welcome small{display:block;color:var(--text-3);font-size:13px} .welcome h1{margin:1px 0 2px}
   .welcome .hi{margin:0;color:var(--text-2);font-size:14px}
   .ctx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:var(--sp-2)}
@@ -102,25 +103,25 @@
   .mine .x b{font-weight:600} .mine .x small{display:block;color:var(--text-2);font-size:13px;margin-top:1px} .mine .act{display:flex;gap:6px;align-items:center}
   .mine button{padding:8px 12px;font-size:13px} .mine button.yes{background:rgba(50,208,116,.16);color:#7ee3a6} .mine button.no{background:var(--fill)}
   /* 🔔 the closer Sunday is and still no answer, the louder: Thursday yellow, Friday orange, Saturday red (blinking) */
-  .mineCard.u1{background:linear-gradient(180deg,rgba(245,197,24,.16),rgba(245,197,24,.04)),var(--surface);box-shadow:inset 0 0 0 1.5px rgba(245,197,24,.6),var(--shadow);animation:ring1 2.6s infinite}
-  .mineCard.u2{background:linear-gradient(180deg,rgba(255,140,40,.2),rgba(255,140,40,.05)),var(--surface);box-shadow:inset 0 0 0 2px rgba(255,140,40,.75),var(--shadow);animation:ring2 1.6s infinite}
-  .mineCard.u3{background:linear-gradient(180deg,rgba(255,59,48,.26),rgba(255,59,48,.07)),var(--surface);box-shadow:inset 0 0 0 2px #ff3b30,var(--shadow);animation:blink3 .9s steps(2,jump-none) infinite}
-  @keyframes ring1{50%{box-shadow:inset 0 0 0 1.5px rgba(245,197,24,.25),0 0 0 6px rgba(245,197,24,.12)}}
-  @keyframes ring2{50%{box-shadow:inset 0 0 0 2px rgba(255,140,40,.3),0 0 0 8px rgba(255,140,40,.18)}}
-  @keyframes blink3{50%{box-shadow:inset 0 0 0 2px rgba(255,59,48,.2),0 0 0 10px rgba(255,59,48,.25)}}
-  .mineCard.u1 .pulse{background:#f5c518} .mineCard.u2 .pulse{background:#ff8c28} .mineCard.u3 .pulse{background:#ff3b30}
+  .mineCard.u1{background:linear-gradient(180deg,rgba(255,179,64,.16),rgba(255,179,64,.04)),var(--surface);box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.6),var(--shadow);animation:ring1 2.6s infinite}
+  .mineCard.u2{background:linear-gradient(180deg,rgba(255,179,64,.2),rgba(255,179,64,.05)),var(--surface);box-shadow:inset 0 0 0 2px rgba(255,179,64,.75),var(--shadow);animation:ring2 1.6s infinite}
+  .mineCard.u3{background:linear-gradient(180deg,rgba(255,69,58,.26),rgba(255,69,58,.07)),var(--surface);box-shadow:inset 0 0 0 2px #ff453a,var(--shadow);animation:blink3 .9s steps(2,jump-none) infinite}
+  @keyframes ring1{50%{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.25),0 0 0 6px rgba(255,179,64,.12)}}
+  @keyframes ring2{50%{box-shadow:inset 0 0 0 2px rgba(255,179,64,.3),0 0 0 8px rgba(255,179,64,.18)}}
+  @keyframes blink3{50%{box-shadow:inset 0 0 0 2px rgba(255,69,58,.2),0 0 0 10px rgba(255,69,58,.25)}}
+  .mineCard.u1 .pulse{background:#ffb340} .mineCard.u2 .pulse{background:#ffb340} .mineCard.u3 .pulse{background:#ff453a}
   .preach{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px} .preach .got{color:#7ee3a6;font-size:13px;width:100%} .preach .mute{font-size:12.5px;width:100%}
-  .pbtn{display:inline-flex;align-items:center;padding:7px 11px;font-size:13px;border-radius:9px;background:var(--fill);color:var(--text);cursor:pointer}
+  .pbtn{display:inline-flex;align-items:center;padding:7px 11px;font-size:13px;border-radius:8px;background:var(--fill);color:var(--text);cursor:pointer}
   .mine .due{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600}
-  .mine .due.u1{background:rgba(245,197,24,.18);color:#f5c518} .mine .due.u2{background:rgba(255,140,40,.2);color:#ff9d4a} .mine .due.u3{background:#ff3b30;color:#fff}
+  .mine .due.u1{background:rgba(255,179,64,.18);color:#ffb340} .mine .due.u2{background:rgba(255,179,64,.2);color:#ffb340} .mine .due.u3{background:#ff453a;color:#fff}
   @media (prefers-reduced-motion:reduce){.mineCard.u1,.mineCard.u2,.mineCard.u3{animation:none}}
   /* ✕ / + the posts of one service */
   .slot .x{padding:4px 8px;font-size:13px;color:var(--text-3);background:none} .slot .x:hover{color:var(--no)}
   .slot.edit{grid-template-columns:minmax(84px,34%) 1fr auto auto}
   .addpos{display:flex;gap:6px;margin:4px 0 8px} .addpos select{flex:1;padding:6px 8px;font-size:13px;border-radius:8px;color:var(--text-2)}
   .dep .off{margin-left:6px;padding:2px 8px;font-size:12px;color:var(--text-3);background:none} .dep.zero{opacity:.55}
-  .st.pending.u1{color:#f5c518} .st.pending.u2{color:#ff9d4a} .st.pending.u3{color:#ff3b30;font-weight:600}
-  .wa{padding:3px 8px;font-size:12px;background:rgba(37,211,102,.16);color:#5fe08f;border-radius:7px;margin-left:4px}
+  .st.pending.u1{color:#ffb340} .st.pending.u2{color:#ffb340} .st.pending.u3{color:#ff453a;font-weight:600}
+  .wa{padding:3px 8px;font-size:12px;background:rgba(50,208,116,.16);color:#7ee3a6;border-radius:6px;margin-left:4px}
   .pinrow{padding:10px 0 14px;margin-bottom:10px;border-bottom:1px solid var(--line)} .pinrow small{display:block;color:var(--text-3);font-size:13px;margin:2px 0 8px}
   .it .t0{color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums} .it.timed{grid-template-columns:42px 1fr auto}
   .slot .w .wa{margin:4px 0 0}
@@ -128,7 +129,7 @@
 
   /* the notification hint: a quiet system hint, not a banner */
   .bell{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3) 0;margin-bottom:var(--sp-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .bell .bi{width:32px;height:32px;border-radius:9px;background:var(--fill-2);display:grid;place-items:center;color:var(--text);flex:none}
+  .bell .bi{width:32px;height:32px;border-radius:8px;background:var(--fill-2);display:grid;place-items:center;color:var(--text);flex:none}
   .bell div{flex:1;min-width:0} .bell b{display:block;font-size:14px;font-weight:600} .bell small{display:block;color:var(--text-2);font-size:13px;line-height:1.4;margin-top:1px}
   .bell button{flex:none;padding:7px 12px;font-size:13px;align-self:center}
   .autoout{margin:var(--sp-2) 0 0;font-size:13.5px;color:var(--text-2);line-height:1.45} .autoout b{color:var(--text);font-weight:600}
@@ -141,7 +142,7 @@
   /* 📱 on a phone the zones stay on top all the time, thin; the full-screen chords (#vSong) cover them */
   @media (max-width:979px){
     .tabs{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:auto;bottom:max(8px,env(safe-area-inset-bottom));margin:0;padding:4px;z-index:5;border-radius:20px;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);
-      background:rgba(28,28,32,.82);box-shadow:0 4px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.06)}
+      background:rgba(24,24,28,.94);box-shadow:0 4px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.07)}
     /* the page scrolls under the clock of the phone: a solid strip from the top of the screen down to the middle of the tabs */
     body::before{content:"";position:fixed;z-index:5;pointer-events:none;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 6px);background:linear-gradient(var(--bg) env(safe-area-inset-top),transparent)}
     body.full::before{display:none}
@@ -157,7 +158,7 @@
     .zones>div>.sect:first-child h2{font-size:26px;font-weight:700}
     body.full .tabs{display:none}
   }
-  .tabs button{flex:1;flex-direction:column;gap:3px;padding:8px 4px;background:none;border-radius:9px;color:var(--text-2);font-size:12px;font-weight:500}
+  .tabs button{flex:1;flex-direction:column;gap:3px;padding:8px 4px;background:none;border-radius:8px;color:var(--text-2);font-size:12px;font-weight:500}
   .tabs button:hover{color:var(--text);background:var(--fill)}
   .tabs button.on{background:var(--fill-2);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.3)}
   .tabs button.on svg{color:var(--accent-text)}
@@ -190,8 +191,8 @@
   .it .n{color:var(--text-3);font-size:12.5px;font-variant-numeric:tabular-nums;text-align:right} .it .x{min-width:0} .it .x b{font-weight:500}
   .it .x small{display:block;color:var(--text-3);font-size:12px;margin-top:1px} .it .m{color:var(--text-3);font-size:12px;white-space:nowrap}
   .it.song .x b{cursor:pointer} .it.song .x b:hover{color:var(--accent-text)}
-  .kind{font-size:12px;color:var(--text-3)} .key{display:inline-block;margin-left:6px;padding:0 5px;border-radius:5px;background:var(--fill-2);font-size:11.5px;font-weight:600;color:var(--text-2)}
-  .ed{display:flex;gap:2px} .ed button{padding:4px 7px;font-size:12px;border-radius:7px;background:none;color:var(--text-2)} .ed button:hover{background:var(--fill-2)}
+  .kind{font-size:12px;color:var(--text-3)} .key{display:inline-block;margin-left:6px;padding:0 5px;border-radius:6px;background:var(--fill-2);font-size:11.5px;font-weight:600;color:var(--text-2)}
+  .ed{display:flex;gap:2px} .ed button{padding:4px 7px;font-size:12px;border-radius:6px;background:none;color:var(--text-2)} .ed button:hover{background:var(--fill-2)}
   .dep{display:flex;align-items:center;gap:var(--sp-2);margin:var(--sp-3) 0 2px;font-weight:500;font-size:13.5px} .dep i{width:6px;height:6px;border-radius:50%}
   .dep small{margin-left:auto;color:var(--text-3);font-size:12px}
   .slot{display:grid;grid-template-columns:minmax(84px,34%) 1fr auto;gap:var(--sp-2);align-items:center;padding:6px 0;font-size:14px}
@@ -203,7 +204,7 @@
   .svcbar .sp{flex:1} .svcbar button{padding:7px 12px;font-size:13px}
   .warn{grid-column:1/-1;color:var(--warn);font-size:12.5px;margin:var(--sp-2) 0 0}
   body.viewonly #sEdit,body.viewonly #sNew,body.viewonly #gTools,body.viewonly .svcbar{display:none!important}
-  .person button[data-do="view"].on{background:rgba(255,140,40,.2);color:#ffb070}
+  .person button[data-do="view"].on{background:rgba(255,179,64,.2);color:#ffb340}
   body[data-tab]:not([data-tab="vProg"]) #gMineCard,body[data-tab]:not([data-tab="vProg"]) #bell,body[data-tab]:not([data-tab="vProg"]) #inst,body[data-tab="vProj"] #myChurches,body[data-tab="vMd"] #myChurches,body[data-tab="vProj"] #logoSet,body[data-tab="vMd"] #logoSet{display:none!important}
   .it:has(.ed){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .it.drag{position:relative;z-index:3;background:var(--surface-2,#1e1e22);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:none!important}
@@ -213,49 +214,49 @@
   .propose .prop div{flex:1} .propose small{display:block;color:var(--text-2);font-size:13px;margin-top:2px}
   body[data-tab]:not([data-tab="vProg"]) #gPropose{display:none!important}
   .archbtn{width:100%;margin-top:16px;color:var(--text-3)} .arch{opacity:.75}
-  .props{margin-top:10px} .props .key{font-size:12px;padding:0 5px;border-radius:5px;background:var(--fill)}
+  .props{margin-top:10px} .props .key{font-size:12px;padding:0 5px;border-radius:6px;background:var(--fill)}
   #songPick .photo{display:block;margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:var(--fill);font-weight:600;cursor:pointer} #songPick .photo small{display:block;font-weight:400;color:var(--text-3);font-size:12.5px;margin-top:2px}
   .voice{display:flex;gap:6px;margin:8px 0 0} .voice input{flex:1;min-width:0;font-size:15px} .voice button{flex:none;padding:8px 12px}
   #songPick .voice{padding:10px 12px 0;margin:0} #songPick .vmsg{padding:0 14px}
-  .voice button.rec{background:#e5243b;color:#fff;animation:recp 1s ease-in-out infinite} @keyframes recp{50%{opacity:.6}}
+  .voice button.rec{background:#ff453a;color:#fff;animation:recp 1s ease-in-out infinite} @keyframes recp{50%{opacity:.6}}
   .vmsg{margin:6px 0 0;font-size:13px;color:var(--text-2)}
   body[data-tab]:not([data-tab="vProg"]) #gLead,body[data-tab]:not([data-tab="vProg"]) #gOffer{display:none!important}
   .leadCard,.offerCard{margin-top:12px} .leadCard .lh{font-weight:600;margin:4px 0 6px;display:flex;gap:8px;align-items:center} .leadCard .lh small{color:var(--text-3);font-weight:500}
   .lrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)} .lrow>div{flex:1;min-width:0} .lrow small{display:block;color:var(--text-3);font-size:12.5px}
   .lrow button{padding:7px 11px;font-size:13px} .lrow .yes{background:rgba(50,208,116,.16);color:#7ee3a6} .lrow .go{color:var(--accent-text);font-size:13px;white-space:nowrap}
-  .lrow[data-goto]{cursor:pointer} .lrow.u1 b{color:#f5c518} .lrow.u2 b{color:#ff9d4a} .lrow.u3 b{color:#ff5a50}
-  .leadCard.u1{box-shadow:inset 0 0 0 1.5px rgba(245,197,24,.6),var(--shadow);animation:ring1 2.6s infinite}
-  .leadCard.u2{box-shadow:inset 0 0 0 2px rgba(255,140,40,.75),var(--shadow);animation:ring2 1.6s infinite}
-  .leadCard.u3{box-shadow:inset 0 0 0 2px #ff3b30,var(--shadow);animation:blink3 .9s steps(2,jump-none) infinite;background:linear-gradient(180deg,rgba(255,59,48,.18),rgba(255,59,48,.04)),var(--surface)}
-  .offerCard.ask{box-shadow:inset 0 0 0 1.5px rgba(245,197,24,.6),var(--shadow);animation:ring1 2.6s infinite}
+  .lrow[data-goto]{cursor:pointer} .lrow.u1 b{color:#ffb340} .lrow.u2 b{color:#ffb340} .lrow.u3 b{color:#ff453a}
+  .leadCard.u1{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.6),var(--shadow);animation:ring1 2.6s infinite}
+  .leadCard.u2{box-shadow:inset 0 0 0 2px rgba(255,179,64,.75),var(--shadow);animation:ring2 1.6s infinite}
+  .leadCard.u3{box-shadow:inset 0 0 0 2px #ff453a,var(--shadow);animation:blink3 .9s steps(2,jump-none) infinite;background:linear-gradient(180deg,rgba(255,69,58,.18),rgba(255,69,58,.04)),var(--surface)}
+  .offerCard.ask{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.6),var(--shadow);animation:ring1 2.6s infinite}
   .offerCard .oh{display:flex;align-items:center;gap:10px} .offerCard .oh div{flex:1} .offerCard .oh small{display:block;color:var(--text-2);font-size:13px;margin-top:2px}
   .orow{padding:10px 0;border-top:1px solid var(--line);margin-top:8px} .orow .od small{color:var(--text-3);font-size:12px;margin-left:6px}
-  .ochips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .ochips button{padding:6px 10px;font-size:13px;border-radius:9px;background:none;box-shadow:inset 0 0 0 1px var(--line-2)}
+  .ochips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .ochips button{padding:6px 10px;font-size:13px;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line-2)}
   .ochips button.on{background:color-mix(in srgb,var(--lc,#4d7cff) 28%,transparent);box-shadow:inset 0 0 0 1.5px var(--lc,#4d7cff);color:#fff}
-  .ochips .nop.on{--lc:#ff3b30}
-  .st.leave{color:#ff9d4a} .lrow.tired small{color:var(--text-2);font-size:13px;line-height:1.45;margin-top:4px}
+  .ochips .nop.on{--lc:#ff453a}
+  .st.leave{color:#ffb340} .lrow.tired small{color:var(--text-2);font-size:13px;line-height:1.45;margin-top:4px}
   .hintdrag{font-size:12.5px;margin:6px 0 0}
   .svc .it .ed{display:flex;align-items:center;gap:4px} .svc .it .ed .m{margin-right:2px}
-  .rolesel{padding:2px 6px;font-size:12.5px;border-radius:7px;width:auto;display:inline-block} .also{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px} .also button{padding:4px 9px;font-size:12px;background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1px rgba(77,124,255,.4);border-radius:8px}
+  .rolesel{padding:2px 6px;font-size:12.5px;border-radius:6px;width:auto;display:inline-block} .also{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px} .also button{padding:4px 9px;font-size:12px;background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1px rgba(77,124,255,.4);border-radius:8px}
   .dtog{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px} .dtog button{padding:5px 10px;font-size:12.5px;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-3)}
   .dtog.ro button{cursor:default;opacity:1} .dtog.ro button:not(.on):not(.l){display:none}
-  .dtog button.on{background:rgba(77,124,255,.2);box-shadow:inset 0 0 0 1px rgba(77,124,255,.6);color:#fff} .dtog button.l{background:rgba(245,179,1,.2);box-shadow:inset 0 0 0 1px rgba(245,179,1,.6)}
+  .dtog button.on{background:rgba(77,124,255,.2);box-shadow:inset 0 0 0 1px rgba(77,124,255,.6);color:#fff} .dtog button.l{background:rgba(255,179,64,.2);box-shadow:inset 0 0 0 1px rgba(255,179,64,.6)}
   details.svc{position:relative} details.svc>summary{position:relative;z-index:1;background:var(--bg);touch-action:pan-y;transition:transform .2s ease}
   details.svc.swiping>summary{transition:none;background-color:var(--surface-solid);border-radius:12px}
   details.svc.swiping::before{position:absolute;left:0;right:0;top:0;height:var(--sh,76px);display:flex;align-items:center;padding:0 20px;border-radius:12px;font-weight:600;font-size:14px;z-index:0}
-  details.svc.to-r::before{content:attr(data-r);justify-content:flex-start;background:rgba(255,59,48,.22);color:#ff6a60}
+  details.svc.to-r::before{content:attr(data-r);justify-content:flex-start;background:rgba(255,69,58,.22);color:#ff453a}
   details.svc.to-l::before{content:attr(data-l);justify-content:flex-end;background:rgba(120,120,140,.25);color:#cfd3e0}
-  details.svc.armed.to-r::before{background:#e5243b;color:#fff} details.svc.armed.to-l::before{background:#5b5f72;color:#fff}
+  details.svc.armed.to-r::before{background:#ff453a;color:#fff} details.svc.armed.to-l::before{background:#5b5f72;color:#fff}
   .svc h3 .pdfbtn{margin-left:10px;padding:4px 10px;font-size:12.5px;border-radius:8px;background:var(--fill-2);color:var(--text);font-weight:600;letter-spacing:0;text-transform:none}
-  #snack{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:14px;background:#2a2a30;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:92vw;font-size:14.5px}
-  #snack button{padding:7px 12px;border-radius:9px;background:rgba(77,124,255,.25);color:#9db8ff;font-weight:600}
+  #snack{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:#2a2a30;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:92vw;font-size:14.5px}
+  #snack button{padding:7px 12px;border-radius:8px;background:rgba(77,124,255,.25);color:#9db8ff;font-weight:600}
   .bigadd{width:100%;padding:14px;font-size:16px;margin-top:var(--sp-2);border-radius:var(--r-m)}
   #songPick{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   #songPick .spq{padding:10px 12px} #songPick .spq input{width:100%;font-size:17px;padding:12px 14px}
   #songPick .spl{flex:1;overflow:auto;padding:0 12px 20px;-webkit-overflow-scrolling:touch}
   #songPick .sp{display:flex;width:100%;align-items:center;gap:8px;text-align:left;padding:10px 2px;border-bottom:1px solid var(--line)}
-  #songPick .spk{width:auto;flex:none;padding:7px 6px;font-size:15px;border-radius:9px;font-weight:600}
-  #songPick .sp button{flex:none;min-width:46px;padding:8px 12px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;font-size:17px}
+  #songPick .spk{width:auto;flex:none;padding:7px 6px;font-size:15px;border-radius:8px;font-weight:600}
+  #songPick .sp button{flex:none;min-width:46px;padding:8px 12px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;font-size:17px}
   #songPick .sp.in button{background:rgba(50,208,116,.18);color:#7ee3a6}
   #songPick .sp span{flex:1;min-width:0;display:flex;flex-direction:column} #songPick .sp b{font-weight:500;font-size:16px} #songPick .sp small{color:var(--text-3);font-size:13px}
 
@@ -299,29 +300,29 @@
   .psheet[hidden]{display:none} @keyframes sheetUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
   .shh{display:flex;align-items:center;justify-content:space-between} .shh b{font-size:15px} .shh button{width:34px;height:34px;padding:0;border-radius:50%;background:rgba(255,255,255,.08);border:0;color:var(--text)}
   #sPlay:not(.mx) .shh b{visibility:hidden}
-  .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding-top:4px;border-top:1px solid rgba(255,255,255,.07)} .pctl label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0} .pctl select{padding:6px 8px;width:auto!important} .pctl button{padding:8px 12px;border-radius:10px;font-size:13px}
+  .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding-top:4px;border-top:1px solid rgba(255,255,255,.07)} .pctl label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0} .pctl select{padding:6px 8px;width:auto!important} .pctl button{padding:8px 12px;border-radius:8px;font-size:13px}
   .pctl button.on{background:var(--accent);color:#fff} .pctl small{color:var(--text-3)}
   .plink{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex:1 0 100%;font-size:13px;color:var(--text-2);margin:0} .plink input{width:20px;height:20px;margin:0}
   .pbpm{display:flex;align-items:center;gap:6px;flex:1 0 100%} .pbpm span{color:var(--text-2);font-size:13px;margin-right:2px}
   .pbpm button{width:44px;height:42px;flex:0 0 auto;padding:0;font-size:22px;border-radius:12px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-  .pbpm b{min-width:0;flex:1;text-align:center;font:700 19px var(--font);font-variant-numeric:tabular-nums} .pbpm b.chg{color:#ffb547}
+  .pbpm b{min-width:0;flex:1;text-align:center;font:700 19px var(--font);font-variant-numeric:tabular-nums} .pbpm b.chg{color:#ffb340}
   .ptr{display:flex;align-items:center;gap:10px;font:500 12.5px var(--font);color:var(--text-2);font-variant-numeric:tabular-nums}
   .ptr input{flex:1;min-width:60px;margin:0;accent-color:var(--accent);height:28px} .ptr span{min-width:34px;text-align:center}
   .ptr .pp{width:48px;height:48px;border-radius:50%;padding:0;font-size:19px;background:#fff;color:#111;border:0;flex:0 0 auto;transition:transform .12s}
   .ptr .pp:active{transform:scale(.92)} .ptr .pp:disabled{opacity:.45}
   /* the top bar: back · title · key · ♯ · Aa · ⋯ ; the rest in a small menu */
-  #vSong .stop{gap:6px} #vSong .stop .t{font-size:16px} #vSong .stop button{min-width:40px;height:38px;padding:0 10px;border-radius:11px}
-  #vSong .stop select{height:38px;border-radius:11px;padding:0 8px;max-width:76px}
+  #vSong .stop{gap:6px} #vSong .stop .t{font-size:16px} #vSong .stop button{min-width:40px;height:38px;padding:0 10px;border-radius:12px}
+  #vSong .stop select{height:38px;border-radius:12px;padding:0 8px;max-width:76px}
   .smenu{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:9;display:flex;flex-direction:column;min-width:240px;padding:6px;border-radius:16px;
     background:rgba(36,36,40,.9);-webkit-backdrop-filter:saturate(1.6) blur(26px);backdrop-filter:saturate(1.6) blur(26px);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.55)}
-  .smenu[hidden]{display:none} .smenu button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:10px;background:transparent;border:0;color:var(--text);font-size:15px}
+  .smenu[hidden]{display:none} .smenu button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:8px;background:transparent;border:0;color:var(--text);font-size:15px}
   .smenu button:active,.smenu button.on{background:rgba(255,255,255,.09)} .smenu button[hidden]{display:none}
   #sChart .smeta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 1em;color:var(--chord);font-size:.78em} #sChart .smeta small{color:var(--text-3)}
   .pmsg{font-size:12.5px;color:var(--text-3)} .pmix{display:flex;flex-direction:column;gap:4px}
   .pmix .fd{display:flex;align-items:center;gap:8px;padding:2px 0} .pmix .fd b{flex:0 0 76px;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fc,var(--text))}
   .pmix .fd input{flex:1;min-width:60px;margin:0;height:30px;accent-color:var(--fc,var(--accent))}
-  .pmix .fd button{flex:0 0 38px;height:32px;padding:0;border-radius:9px;font:700 12.5px var(--font);background:var(--fill-2);color:var(--text-2);border:0}
-  .pmix .fd button.m.on{background:#ff5d5d;color:#fff} .pmix .fd button.s.on{background:#ffd23f;color:#111}
+  .pmix .fd button{flex:0 0 38px;height:32px;padding:0;border-radius:8px;font:700 12.5px var(--font);background:var(--fill-2);color:var(--text-2);border:0}
+  .pmix .fd button.m.on{background:#ff453a;color:#fff} .pmix .fd button.s.on{background:#ffb340;color:#111}
   .pmix .fd.off b,.pmix .fd.off input{opacity:.35} .pmix.el .fd{opacity:.45;pointer-events:none}
   .rep .rsvc{margin-top:10px} .rep .rsvc>small{display:block;color:var(--text-3);font-size:12.5px;margin-bottom:4px}
   .rep .rsong{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--fill);border:0;margin-top:6px;color:var(--text);font-size:15px}
@@ -330,7 +331,7 @@
   .stop{display:flex;align-items:center;gap:var(--sp-2);padding:10px max(12px,env(safe-area-inset-left));background:rgba(18,18,20,.8);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--line)}
   .stop .t{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .stop button,.stop select{padding:7px 11px;font-size:13.5px;width:auto} .stop button.on{background:var(--accent);color:#fff}
-  .chart{flex:1;min-height:0;overflow:auto;padding:var(--sp-4) var(--sp-4) var(--sp-6);font:16px/1.15 var(--mono);--chord:#ffb547}
+  .chart{flex:1;min-height:0;overflow:auto;padding:var(--sp-4) var(--sp-4) var(--sp-6);font:16px/1.15 var(--mono);--chord:#ffb340}
   /* 🎼 the song view (#sChart): header, a column with the section names, chords in blue above the syllables, the map below */
   #sChart{font:19px/1.2 var(--font);--chord:#4da3ff;padding:var(--sp-4) max(16px,env(safe-area-inset-left)) var(--sp-6)}
   #sChart .shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;height:auto;margin:0 0 1.2em;padding-bottom:.9em;border-bottom:1px solid var(--line)}
@@ -346,19 +347,19 @@
   #sChart .sec.flash{animation:secFlash 1.2s ease-out} @keyframes secFlash{0%{background:rgba(77,163,255,.28)}100%{background:transparent}}
   @media (max-width:560px){#sChart .sec{grid-template-columns:2.4em 1fr;gap:0 .5em} #sChart .sl .full{display:none} #sChart .sl .ab{display:inline;font-weight:600;color:var(--lc,var(--text-3))}}
   .smap{display:flex;gap:4px;overflow-x:auto;padding:8px max(10px,env(safe-area-inset-left));background:rgba(18,18,20,.88);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--line);scrollbar-width:none}
-  .smap button{flex:1 0 auto;min-width:40px;padding:7px 8px;font-size:12.5px;font-weight:600;border-radius:7px;background:rgba(255,255,255,.07);color:var(--text-2);box-shadow:inset 0 -2px 0 var(--lc,transparent)}
+  .smap button{flex:1 0 auto;min-width:40px;padding:7px 8px;font-size:12.5px;font-weight:600;border-radius:6px;background:rgba(255,255,255,.07);color:var(--text-2);box-shadow:inset 0 -2px 0 var(--lc,transparent)}
   .smap button.on{background:rgba(77,163,255,.22);color:#fff}
   /* 🗺 with the song's map: the section playing now is coloured (its own colour, like on the screens) and the strip
-     becomes the small MD: big pads; tap = go there (or again), hold = loop it; ⏱ = now or at the end of the section */
+     becomes the small MD: big pads; tap = go there (or again), hold = loop it; = now or at the end of the section */
   #sChart .sec{position:relative;isolation:isolate} #sChart .sec::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--lc);opacity:0;transition:opacity .25s;pointer-events:none}
   #sChart .sec.now::before{opacity:.22} #sChart .sec.now{box-shadow:inset 4px 0 0 var(--lc)}
   #sChart .sec.now .sl{color:var(--lc)} #sChart.mapped .sec{padding:.35em .5em .35em .4em;margin-left:-.4em;margin-right:-.5em}
   .smap.pads{gap:6px;padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom,0px))}
-  .smap.pads button{position:relative;isolation:isolate;min-width:50px;min-height:44px;font-size:15px;border-radius:11px;box-shadow:inset 0 -3px 0 var(--lc,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+  .smap.pads button{position:relative;isolation:isolate;min-width:50px;min-height:44px;font-size:15px;border-radius:12px;box-shadow:inset 0 -3px 0 var(--lc,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
   .smap.pads button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lc);opacity:0;pointer-events:none}
   .smap.pads button.on{color:#fff} .smap.pads button.on::before{opacity:.38}
   .smap.pads button.q::before{animation:padQ .5s ease-in-out infinite alternate} @keyframes padQ{from{opacity:.1}to{opacity:.5}}
-  .smap.pads button.lp::after{content:" 🔁";font-size:11px} .smap.pads button.nt{opacity:.45}
+  .smap.pads button.lp::after{content:" ↻";font-size:11px} .smap.pads button.nt{opacity:.45}
   .smap .tm{flex:0 0 auto;min-width:0!important;padding:0 10px!important;font-size:12px!important;color:var(--text-2);box-shadow:none!important;background:rgba(255,255,255,.04)!important}
   .chart .lbl{font:600 .75em var(--font);letter-spacing:.06em;text-transform:uppercase;margin:1.1em 0 .3em} .chart>div:first-child .lbl{margin-top:0}
   .chart .ln{display:flex;flex-wrap:wrap;margin:0 0 .25em} .chart .seg{display:inline-flex;flex-direction:column;white-space:pre}
@@ -378,14 +379,14 @@
   .it .go{color:var(--text-3);width:14px;height:14px}
   .it .x small .bgn{color:var(--text-2)}
   .sacts{flex-basis:100%;display:flex;gap:8px;margin-top:10px} .sacts button{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--fill);color:var(--text)}
-  .shout{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid rgba(255,159,10,.45);background:rgba(255,159,10,.10)}
+  .shout{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid rgba(255,179,64,.45);background:rgba(255,179,64,.10)}
   .shout .ic{font-size:28px} .shout b{display:block;font-size:16px} .shout small{color:var(--text-2)} .shout .x{background:none;border:0;color:var(--text-3);font-size:18px;padding:6px;cursor:pointer}
-  .shout .go{grid-column:1/-1} [data-tab="vMd"].dot::after{content:"";position:absolute;top:8px;right:14px;width:9px;height:9px;border-radius:50%;background:#ff9f0a} #tabs button{position:relative}
+  .shout .go{grid-column:1/-1} [data-tab="vMd"].dot::after{content:"";position:absolute;top:8px;right:14px;width:9px;height:9px;border-radius:50%;background:#ffb340} #tabs button{position:relative}
   .news{margin-top:8px} .news>summary{cursor:pointer;color:var(--text-2);font-size:13px;list-style:none;padding:2px 0} .news>summary::-webkit-details-marker{display:none}
   .nw{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start;padding:9px 10px;margin-top:6px;border-radius:12px;background:var(--fill)}
   .nw .ni{font-size:19px;line-height:1.2;text-align:center} .nw b{font-weight:600;font-size:14.5px;line-height:1.3}
   .it .x .nw small,.nw small{display:block;color:var(--text-2);font-size:13px;margin-top:2px;line-height:1.35}
-  .nchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px} .nchip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,159,10,.16);color:#ff9f0a;white-space:nowrap}
+  .nchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px} .nchip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,179,64,.16);color:#ffb340;white-space:nowrap}
   .nchip.sl{margin-left:6px;background:rgba(10,132,255,.14);color:#0a84ff;vertical-align:1px}
   .nsub{list-style:none;margin:6px 0 0;padding:0 0 0 10px;border-left:2px solid var(--line)} .nsub li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:5px 0}
   .nsub b{font-size:14px;font-weight:500} .it .x b[data-news]{cursor:pointer} .it .x b[data-news]:hover{color:var(--accent-text)}
@@ -394,7 +395,7 @@
   .fl2{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)} .fl3{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:var(--sp-2)}
   @media (max-width:480px){.fl3{grid-template-columns:1fr 1fr 1fr}.fl3 label:first-child{grid-column:1/-1}}
   .arr{display:flex;flex-wrap:wrap;gap:6px;min-height:48px;padding:8px;border-radius:var(--r-m);background:rgba(0,0,0,.3)}
-  .blk{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;min-width:54px;padding:6px 26px 6px 10px;border-radius:9px;background:var(--fill-2);box-shadow:inset 0 -3px 0 var(--lc);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+  .blk{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;min-width:54px;padding:6px 26px 6px 10px;border-radius:8px;background:var(--fill-2);box-shadow:inset 0 -3px 0 var(--lc);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
   .blk b{font-size:15px;font-weight:700;color:var(--lc)} .blk small{font-size:11px;color:var(--text-3);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .blk button{position:absolute;top:2px;right:2px;padding:2px 6px;font-size:12px;background:none;color:var(--text-3)}
   .secs .blk.g{padding:6px 10px;background:none;box-shadow:inset 0 0 0 1px var(--line-2),inset 0 -3px 0 var(--lc);cursor:pointer} .blk.drag{z-index:5;opacity:.9;box-shadow:inset 0 -3px 0 var(--lc),0 10px 24px rgba(0,0,0,.5);cursor:grabbing} .blk.target{outline:2px dashed var(--accent)}
@@ -415,27 +416,27 @@
 
   /* 🗓 Programare (2026-12-03): one list, compact. Filters, "tu: …" on my services, free places as a pill,
      a service opens on Program | Echipa (phone), leaders also get „Oameni pe duminici” (people × Sundays) */
-  .newbtn{padding:6px 12px;font-size:13px;font-weight:600;border-radius:10px;background:var(--accent);color:#fff;align-self:center}
+  .newbtn{padding:6px 12px;font-size:13px;font-weight:600;border-radius:8px;background:var(--accent);color:#fff;align-self:center}
   #vProg>.sect .sp{flex:1} #vProg>.sect small{margin-left:8px}
   #gTools:not(.open) .toolbar{display:none} #gTools:not(.open):has(#hubKeyBox[hidden]):has(#gAutoOut[hidden]){display:none}
   .gfilt,.todo{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 var(--sp-2);padding:2px 0}
   .gfilt::-webkit-scrollbar,.todo::-webkit-scrollbar{display:none}
   .gfilt button{flex:none;padding:7px 13px;font-size:13.5px;font-weight:500;border-radius:999px;background:var(--fill);color:var(--text-2)}
   .gfilt button.on{background:var(--accent);color:#fff} .gfilt button small{opacity:.75;margin-left:4px}
-  .pseg{display:flex;padding:3px;border-radius:11px;background:var(--fill);margin:0 0 var(--sp-3)}
-  .pseg button{flex:1;padding:7px 0;border-radius:9px;background:none;font-size:13.5px;font-weight:600;color:var(--text-2)}
+  .pseg{display:flex;padding:3px;border-radius:12px;background:var(--fill);margin:0 0 var(--sp-3)}
+  .pseg button{flex:1;padding:7px 0;border-radius:8px;background:none;font-size:13.5px;font-weight:600;color:var(--text-2)}
   .pseg button.on{background:var(--fill-2);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.3)}
   .pseg button em{font-style:normal;margin-left:5px;padding:0 6px;border-radius:8px;background:var(--warn);color:#111;font-size:11px}
   .svc.my>summary{background:linear-gradient(90deg,rgba(77,124,255,.14),rgba(77,124,255,.04))} .svc.my>summary:hover{background:rgba(77,124,255,.18)}
   .svc.my .dt b,.svc.my .dt small{color:var(--accent-text)}
-  .tu{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:7px;background:rgba(77,124,255,.18);color:var(--accent-text);font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
-  .tu.wait{background:rgba(245,197,24,.18);color:#f5c518}
+  .tu{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;background:rgba(77,124,255,.18);color:var(--accent-text);font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+  .tu.wait{background:rgba(255,179,64,.18);color:#ffb340}
   .ttl small{display:block}
-  .free{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(245,197,24,.14);color:#f5c518;white-space:nowrap} .free.ok{background:rgba(50,208,116,.14);color:#7ee3a6}
+  .free{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,179,64,.14);color:#ffb340;white-space:nowrap} .free.ok{background:rgba(50,208,116,.14);color:#7ee3a6}
   .svc .in .pseg{margin:var(--sp-2) 0 0}
   @media (min-width:700px){.svc .in .pseg{display:none}} @media (max-width:699px){.svc .in{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:699px){.svc .in.show-p>.cteam,.svc .in.show-t>.cprog{display:none}}
-  .slot .me{padding:4px 9px;font-size:12px;border-radius:7px;background:var(--fill-2);margin-right:6px} .mya{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 0}
+  .slot .me{padding:4px 9px;font-size:12px;border-radius:6px;background:var(--fill-2);margin-right:6px} .mya{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 0}
   .svc{scroll-margin-top:calc(env(safe-area-inset-top) + 12px)}
   .vseg{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:3;background:rgba(36,36,40,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
   #myRep:not([hidden])+#myRepNone{display:none}
@@ -450,21 +451,21 @@
   .grid thead th{border-top:0;color:var(--text-3);font-weight:600;font-size:12px;cursor:pointer} .grid thead th b{display:block;color:var(--text-2);font-size:15px}
   .grid th:first-child,.grid td:first-child{text-align:left;padding-left:12px;position:sticky;left:0;background:var(--surface-solid);z-index:1;max-width:120px;overflow:hidden;text-overflow:ellipsis}
   .grid td:first-child b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis} .grid td:first-child small{color:var(--text-3);font-size:11.5px}
-  .grid .c{display:inline-grid;place-items:center;width:30px;height:24px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer}
-  .grid .c.confirmed{background:rgba(50,208,116,.18);color:#5fe08f} .grid .c.pending{background:rgba(245,197,24,.18);color:#f5c518}
-  .grid .c.declined{background:rgba(255,59,48,.18);color:#ff6a60} .grid .c.leave{background:rgba(255,140,40,.2);color:#ff9d4a}
-  .grid .c.can{color:#5fe08f;font-weight:400} .grid .c.no,.grid .c.none{color:var(--text-3);font-weight:400}
-  .grid td.n{color:var(--text-3);font-size:12px} .grid tr.tired td.n{color:#ff9d4a;font-weight:700}
+  .grid .c{display:inline-grid;place-items:center;width:30px;height:24px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer}
+  .grid .c.confirmed{background:rgba(50,208,116,.18);color:#7ee3a6} .grid .c.pending{background:rgba(255,179,64,.18);color:#ffb340}
+  .grid .c.declined{background:rgba(255,69,58,.18);color:#ff453a} .grid .c.leave{background:rgba(255,179,64,.2);color:#ffb340}
+  .grid .c.can{color:#7ee3a6;font-weight:400} .grid .c.no,.grid .c.none{color:var(--text-3);font-weight:400}
+  .grid td.n{color:var(--text-3);font-size:12px} .grid tr.tired td.n{color:#ffb340;font-weight:700}
   .gleg{color:var(--text-3);font-size:12.5px;margin:var(--sp-2) 2px 0;line-height:1.5}
   /* 📱 the phone: the cards of the side become a row of small buttons above the list; one opens at a time */
   .todo button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;font-size:13.5px;font-weight:600;background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
   .todo button small{font-weight:500;color:var(--text-2)} .todo button.on{background:var(--fill-2);box-shadow:inset 0 0 0 1.5px var(--accent)}
-  .todo button.ask{box-shadow:inset 0 0 0 1.5px rgba(245,197,24,.7);background:rgba(245,197,24,.1)} .todo button.ask small{color:#f5c518}
-  .todo button.u2{box-shadow:inset 0 0 0 1.5px rgba(255,140,40,.8);background:rgba(255,140,40,.12)} .todo button.u3{box-shadow:inset 0 0 0 2px #ff3b30;background:rgba(255,59,48,.16)}
+  .todo button.ask{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.7);background:rgba(255,179,64,.1)} .todo button.ask small{color:#ffb340}
+  .todo button.u2{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.8);background:rgba(255,179,64,.12)} .todo button.u3{box-shadow:inset 0 0 0 2px #ff453a;background:rgba(255,69,58,.16)}
   @media (max-width:979px){
     #gTodo:not([hidden]){display:flex;margin:var(--sp-2) 0 0}
     .side:not([data-todo="prop"]) #gPropose,.side:not([data-todo="offer"]) #gOffer,.side:not([data-todo="lead"]) #gLead{display:none!important}
-    .welcome{padding:0 0 var(--sp-2)} .welcome small{display:none} .welcome h1{font-size:24px} .welcome img{width:40px;height:40px;border-radius:11px}
+    .welcome{padding:0 0 var(--sp-2)} .welcome small{display:none} .welcome h1{font-size:24px} .welcome img{width:40px;height:40px;border-radius:12px}
     .side>.ctx{display:none} .welcome+.ctx+#logoSet{margin:0 0 var(--sp-1)} body.haslogo #logoSet{display:none!important}
     body[data-tab="vProg"] .zones>#vProg>.sect:first-child{margin-top:var(--sp-3)}
   }
@@ -534,9 +535,9 @@
     <div id="vProg">
       <div class="sect"><h2>Programare</h2><small id="gCount"></small><span class="sp"></span><button id="gNew" class="newbtn" hidden>＋ Serviciu</button></div>
       <div class="composer" id="gTools" hidden>
-        <div class="toolbar"><input id="gDate" type="datetime-local" aria-label="Data și ora"><input id="gTitle" placeholder="Numele serviciului" maxlength="80"><button id="gAdd" class="acc">Adaugă</button><button id="gSundays" title="Adaugă următoarele 8 duminici">8 duminici</button><button id="gAuto" title="Pune oamenii pe locurile libere din următoarele 5 săptămâni">✦ Programează echipa</button></div>
+        <div class="toolbar"><input id="gDate" type="datetime-local" aria-label="Data și ora"><input id="gTitle" placeholder="Numele serviciului" maxlength="80"><button id="gAdd" class="acc">Adaugă</button><button id="gSundays" title="Adaugă următoarele 8 duminici">8 duminici</button><button id="gAuto" title="Pune oamenii pe locurile libere din următoarele 5 săptămâni"><i data-ic="sparkles"></i> Programează echipa</button></div>
         <p id="gAutoOut" class="autoout" hidden></p>
-        <div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculatorul bisericii sunt unul singur. Leagă calculatorul o dată (⚙ → Reverb online).</span><button id="hubKey">Leagă calculatorul</button></div>
+        <div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculatorul bisericii sunt unul singur. Leagă calculatorul o dată (→ Reverb online).</span><button id="hubKey">Leagă calculatorul</button></div>
           <div id="hubKeyOut" class="linkbox" hidden></div></div>
       </div>
       <div class="pseg" id="gView" hidden><button data-v="list" class="on">Servicii</button><button data-v="grid">Oameni pe duminici</button></div>
@@ -589,11 +590,11 @@
       </div>
     </div>
     <div id="vPeople" hidden>
-      <div class="sect"><h2>Oamenii bisericii și linkurile lor</h2></div>
+      <div class="sect"><h2>Oameni</h2><small>linkurile echipei</small></div>
       <p class="mute" style="margin:0 0 12px;font-size:14px">Fiecare om primește un link personal. „Link nou” oprește linkul vechi și îl scoate de pe toate dispozitivele (telefon pierdut). „Scoate” îl scoate din biserică.</p>
       <div class="card">
       <div class="row" style="margin-bottom:10px"><select id="pChurch"></select></div>
-      <div class="pinrow"><b>🔒 Codul pentru versuri</b><small id="pinState"></small>
+      <div class="pinrow"><b><i data-ic="lock"></i> Codul pentru versuri</b><small id="pinState"></small>
         <div class="row"><input id="pinNew" type="password" inputmode="numeric" maxlength="12" placeholder="Cod nou (ex. 2580)" autocomplete="new-password"><button id="pinSet">Salvează codul</button></div></div>
       <div class="row">
         <input id="nName" placeholder="Numele (ex. Andrei Popescu)" maxlength="80">
@@ -615,9 +616,9 @@
     <div class="smenu" id="sMenu" hidden>
       <button id="sFit" title="Toată piesa pe ecran / derulez">⤢ Toată piesa pe ecran</button>
       <button id="sArr" title="Structura cântării la acest program (ordinea grupurilor)" hidden>☰ Structura la acest program</button>
-      <button id="sEdit" title="Corectează textul și acordurile" hidden>✎ Corectează textul și acordurile</button>
-      <button id="sPdfM">📄 PDF cu acordurile</button>
-      <button id="sTeamM" hidden>🎸 Trimite echipei</button>
+      <button id="sEdit" title="Corectează textul și acordurile" hidden><i data-ic="pencil"></i> Corectează textul și acordurile</button>
+      <button id="sPdfM"><i data-ic="file-text"></i> PDF cu acordurile</button>
+      <button id="sTeamM" hidden><i data-ic="guitar"></i> Trimite echipei</button>
     </div>
     <div class="chart" id="sChart"></div>
     <nav class="smap" id="sMap" aria-label="Secțiunile cântării"></nav>
@@ -625,16 +626,16 @@
       <div class="psheet" id="sSheet" hidden>
         <div class="shh"><b>Mixer</b><button id="sSheetX" aria-label="Închide">✕</button></div>
         <div id="sMix" class="pmix" hidden></div>
-        <div class="pctl"><div class="pbpm" title="Tempo-ul: mai încet ca să înveți, apoi înapoi la tempo-ul piesei (tonul rămâne)"><span>Tempo</span><button id="bpmDn" aria-label="Mai încet">−</button><b id="bpmV">100%</b><button id="bpmUp" aria-label="Mai repede">+</button><button id="bpmReset" hidden aria-label="Tempo-ul piesei">↺</button><input type="hidden" id="sRate" value="1"></div>
-          <div class="pbpm pkey" title="Tonul în care se aude piesa: un semiton la fiecare atingere (tempo-ul rămâne)"><span>Ton</span><button id="keyDn" aria-label="Un semiton mai jos">−</button><b id="keyV">—</b><button id="keyUp" aria-label="Un semiton mai sus">+</button><button id="keyReset" hidden aria-label="Tonul piesei">↺</button></div>
+        <div class="pctl"><div class="pbpm" title="Tempo-ul: mai încet ca să înveți, apoi înapoi la tempo-ul piesei (tonul rămâne)"><span>Tempo</span><button id="bpmDn" aria-label="Mai încet">−</button><b id="bpmV">100%</b><button id="bpmUp" aria-label="Mai repede">+</button><button id="bpmReset" hidden aria-label="Tempo-ul piesei"><i data-ic="undo-2"></i></button><input type="hidden" id="sRate" value="1"></div>
+          <div class="pbpm pkey" title="Tonul în care se aude piesa: un semiton la fiecare atingere (tempo-ul rămâne)"><span>Ton</span><button id="keyDn" aria-label="Un semiton mai jos">−</button><b id="keyV">—</b><button id="keyUp" aria-label="Un semiton mai sus">+</button><button id="keyReset" hidden aria-label="Tonul piesei"><i data-ic="undo-2"></i></button></div>
           <label class="plink"><input type="checkbox" id="keyLink" checked> Acordurile în același ton cu sunetul</label>
-          <button id="sLoop" title="Repetă piesa (sau bucata A–B)">🔁 Repetă</button><button id="sA" title="Începutul bucății de repetat">A</button><button id="sB" title="Sfârșitul bucății de repetat">B</button><small id="sAB"></small></div>
+          <button id="sLoop" title="Repetă piesa (sau bucata A–B)"><i data-ic="repeat"></i> Repetă</button><button id="sA" title="Începutul bucății de repetat">A</button><button id="sB" title="Sfârșitul bucății de repetat">B</button><small id="sAB"></small></div>
       </div>
       <div class="p1"><div class="psrc" id="sSrc" role="tablist" aria-label="Ce asculți"></div><button id="pMore" title="Viteză, repetă, A–B" aria-label="Viteză și repetare">⋯</button></div>
       <audio id="sAudio" controls preload="none" playsinline></audio>
       <div class="ptr" id="pTr" hidden><button id="pPlay" class="pp" title="Pornește / oprește" disabled>▶</button><span id="pT">0:00</span>
         <input type="range" id="pSeek" min="0" max="1000" value="0" step="1" aria-label="Unde ești în cântare"><span id="pD">0:00</span>
-        <button id="pMixT" title="Mixer: Click, Guide, Trupa · viteză · A–B" aria-label="Mixer">🎚</button></div>
+        <button id="pMixT" title="Mixer: Click, Guide, Trupa · viteză · A–B" aria-label="Mixer"><i data-ic="sliders-horizontal"></i></button></div>
       <div id="pMsg" class="pmsg" hidden></div>
     </div>
   </section>
@@ -761,7 +762,7 @@ Refren:
       <small>${coord && i.user_id !== me.id ? roleSel(i.role, 'data-do="role"') : ROLE[i.role]}${(i.leads || []).length ? ' ' + esc(i.leads.join(', ')) : ''} · ${i.last_used_at ? '<span class="ok">✓ conectat</span>' : 'n-a intrat încă'}</small>
       <div class="dtog${coord ? '' : ' ro'}">${[...new Set([...deps, ...(i.departments || [])])].filter(d => coord || (i.departments || []).includes(d)).map(d => { const on = (i.departments || []).includes(d), lead = (i.leads || []).includes(d);
         return `<button ${coord ? 'data-do="dep"' : 'disabled'} data-dep="${esc(d)}" class="${on ? 'on' : ''}${lead ? ' l' : ''}" title="${lead ? 'Conduce ' + esc(d) : on ? 'Are acces la ' + esc(d) + ' · atinge ca să-l scoți' : 'Atinge ca să-i dai acces la ' + esc(d)}">${lead ? '★ ' : on ? '✓ ' : '＋ '}${esc(d)}</button>`; }).join('')}</div>${coord ? `<div class="also">${alsoBtns(i.user_id)}</div>` : ''}</div>
-      ${i.user_id ? `<button data-do="view" data-u="${esc(i.user_id)}" class="${VIEW.has(i.user_id) ? 'on' : ''}" title="Doar vede programul: fără Proiecție, Muzică și fără să schimbe ceva">👁 ${VIEW.has(i.user_id) ? 'Doar vede ✓' : 'Doar vede'}</button>` : ''}<button data-do="edit" title="Rolul și departamentele">✎</button><button data-do="renew" title="Linkul vechi nu mai merge; omul iese de pe toate dispozitivele">↻ Link nou</button><button data-do="remove" class="ghost">Scoate</button></div>`).join('')
+      ${i.user_id ? `<button data-do="view" data-u="${esc(i.user_id)}" class="${VIEW.has(i.user_id) ? 'on' : ''}" title="Doar vede programul: fără Proiecție, Muzică și fără să schimbe ceva"><i data-ic="eye"></i>${VIEW.has(i.user_id) ? 'Doar vede ✓' : 'Doar vede'}</button>` : ''}<button data-do="edit" title="Rolul și departamentele"><i data-ic="pencil"></i></button><button data-do="renew" title="Linkul vechi nu mai merge; omul iese de pe toate dispozitivele"><i data-ic="refresh-cw"></i> Link nou</button><button data-do="remove" class="ghost">Scoate</button></div>`).join('')
       || '<p class="mute">Nimeni aici încă.</p>';
     if (!filterDep && guests.length) $('people').insertAdjacentHTML('beforeend', '<p class="mute" style="margin:14px 0 4px">Slujesc și în altă biserică (linkul lor e acolo):</p>'
       + guests.map(g => `<div class="person guest" data-u="${esc(g.user_id)}" style="flex-wrap:wrap"><div class="who"><b>${esc(g.display_name || 'Fără nume')}</b>
@@ -923,7 +924,7 @@ Refren:
     try {
       const { key } = await fn({ action: 'hubKey', church_id: cur().church_id });
       $('hubKeyOut').hidden = false;
-      $('hubKeyOut').innerHTML = `<span class="mute">Cheia, o singură dată. Pune-o în aplicația de la biserică: ⚙ → Reverb online.</span><br><b id="hk" style="font-family:var(--mono);font-weight:500">${esc(key)}</b>
+      $('hubKeyOut').innerHTML = `<span class="mute">Cheia, o singură dată. Pune-o în aplicația de la biserică: → Reverb online.</span><br><b id="hk" style="font-family:var(--mono);font-weight:500">${esc(key)}</b>
         <div class="row" style="margin-top:10px"><button class="acc" id="hkCopy" style="flex:0 0 auto">Copiază</button></div>`;
       $('hkCopy').onclick = async () => { try { await navigator.clipboard.writeText(key); $('hkCopy').textContent = 'Copiată'; } catch { getSelection().selectAllChildren($('hk')); } };
     } catch (e) { alert(e.message); }
@@ -949,10 +950,10 @@ Refren:
   // 📣 the announcements as cards: icon, title, detail, the days / hours as chips; the events of a month as a small list
   function newsHtml(text, open = true) {
     const n = parseNews(text); if (!n.length) return '';
-    const chips = w => w.map(x => `<span class="nchip">${/\d:\d/.test(x) ? '🕒' : '📅'} ${esc(x)}</span>`).join('');
-    const one = x => `<div class="nw"><span class="ni">${x.icon || '📣'}</span><div><b>${esc(x.title)}</b>${x.slide ? '<span class="nchip sl">🖼 slide</span>' : ''}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}${x.when.length ? `<div class="nchips">${chips(x.when)}</div>` : ''}
+    const chips = w => w.map(x => `<span class="nchip"><i data-ic="${/\d:\d/.test(x) ? 'clock' : 'calendar'}"></i> ${esc(x)}</span>`).join('');
+    const one = x => `<div class="nw"><span class="ni">${x.icon || '📣'}</span><div><b>${esc(x.title)}</b>${x.slide ? '<span class="nchip sl"><i data-ic="image"></i> slide</span>' : ''}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}${x.when.length ? `<div class="nchips">${chips(x.when)}</div>` : ''}
       ${x.sub?.length ? `<ul class="nsub">${x.sub.map(y => `<li><span>${y.icon || '•'}</span><div><b>${esc(y.title)}</b>${y.detail ? `<small>${esc(y.detail)}</small>` : ''}${y.when.length ? `<div class="nchips">${chips(y.when)}</div>` : ''}</div></li>`).join('')}</ul>` : ''}</div></div>`;
-    return `<details class="news"${open ? ' open' : ''}><summary>📣 ${n.length} ${n.length === 1 ? 'anunț' : 'anunțuri'}</summary>${n.map(one).join('')}</details>`;
+    return `<details class="news"${open ? ' open' : ''}><summary><i data-ic="megaphone"></i>${n.length} ${n.length === 1 ? 'anunț' : 'anunțuri'}</summary>${n.map(one).join('')}</details>`;
   }
   function itemMeta(it) {
     const k = KNAME[it.kind] || '', ref = it.kind === 'bible' && it.ref ? formatRef(it.ref) : '';
@@ -1048,7 +1049,7 @@ Refren:
   let listening = null;
   function voice(input, btn, done) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const dictate = () => { btn.classList.remove('rec'); input.focus(); input.placeholder = 'Apasă 🎤 de pe tastatură, vorbește, apoi „Pune”'; };
+    const dictate = () => { btn.classList.remove('rec'); input.focus(); input.placeholder = 'Apasă de pe tastatură, vorbește, apoi „Pune”'; };
     if (listening) { listening(); return; }                       // a second tap stops it
     if (!SR || navigator.standalone === true) return dictate();
     let r; try { r = new SR(); } catch { return dictate(); }
@@ -1059,7 +1060,7 @@ Refren:
     const guard = setTimeout(() => { try { r.stop(); } catch {} setTimeout(() => { try { r.abort(); } catch {} finish(); }, 2500); }, 30000);
     listening = () => { try { r.stop(); } catch {} setTimeout(() => { try { r.abort(); } catch {} finish(); }, 2500); };
     r.onresult = e => { input.value = [...e.results].map(x => x[0].transcript).join(''); };
-    r.onerror = e => { finish(false); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { dictate(); input.placeholder = 'Microfonul nu e permis aici: apasă 🎤 de pe tastatură și vorbește'; } else input.focus(); };
+    r.onerror = e => { finish(false); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { dictate(); input.placeholder = 'Microfonul nu e permis aici: apasă de pe tastatură și vorbește'; } else input.focus(); };
     r.onend = () => finish();
     try { r.start(); } catch { finish(false); dictate(); }
   }
@@ -1103,8 +1104,8 @@ Refren:
     $('songPick')?.remove();
     const box = Object.assign(document.createElement('section'), { id: 'songPick' });
     box.innerHTML = `<div class="stop"><button id="spX" title="Închide">✕</button><span class="t">${esc(opt.title || 'Cântări în program')}</span><button id="spOk" class="on">Gata</button></div>
-      ${opt.pick ? '' : `<div class="voice"><input id="spV" placeholder="🎤 Mii de laude în G, apoi Psalmul 8 în re · sau toată duminica: rugăciune, trei cântări de laudă, predica" autocomplete="off" enterkeyhint="go"><button id="spMic" title="Vorbește">🎤</button><button id="spGo" class="acc">Pune</button></div>
-      <label class="photo">📷 Din poză sau PDF<small>lista de cântări (poză, captură, PDF): le pun în ordine, cu tonul scris lângă ele</small><input type="file" id="spFile" accept="image/*,application/pdf" hidden></label><p class="vmsg" id="spMsg" hidden></p>`}
+      ${opt.pick ? '' : `<div class="voice"><input id="spV" placeholder="Mii de laude în G, apoi Psalmul 8 în re · sau toată duminica: rugăciune, trei cântări de laudă, predica" autocomplete="off" enterkeyhint="go"><button id="spMic" title="Vorbește"><i data-ic="mic"></i></button><button id="spGo" class="acc">Pune</button></div>
+      <label class="photo"><i data-ic="camera"></i> Din poză sau PDF<small>lista de cântări (poză, captură, PDF): le pun în ordine, cu tonul scris lângă ele</small><input type="file" id="spFile" accept="image/*,application/pdf" hidden></label><p class="vmsg" id="spMsg" hidden></p>`}
       <div class="spq"><input id="spQ" type="search" placeholder="Caută: titlu, autor…" autocomplete="off" enterkeyhint="search"></div><div id="spL" class="spl"></div>`;
     document.body.append(box); document.body.style.overflow = 'hidden';
     const close = () => { box.remove(); document.body.style.overflow = ''; };
@@ -1142,7 +1143,7 @@ Refren:
       $('spGo').disabled = true;
       const ok = await change({ op: 'setItems', id: sv.id, items: [...sv.items, ...add] }); $('spGo').disabled = false;
       if (!ok) return;
-      $('spMsg').innerHTML = `✓ Am pus: ${add.map(a => `<b>${esc(a.title)}</b>${a.key ? ' (' + esc(a.key) + ')' : ''}`).join(', ')}${r.missed.length ? `<br>⚠ N-am găsit: ${r.missed.map(esc).join(', ')}` : ''}`;
+      $('spMsg').innerHTML = `✓ Am pus: ${add.map(a => `<b>${esc(a.title)}</b>${a.key ? ' (' + esc(a.key) + ')' : ''}`).join(', ')}${r.missed.length ? `<br><i data-ic="triangle-alert"></i> N-am găsit: ${r.missed.map(esc).join(', ')}` : ''}`;
       $('spV').value = ''; draw();
     };
     // 📷 a photo / screenshot / PDF of the list: read on the phone (the PDF's text, or the letters in the picture), then matched
@@ -1156,7 +1157,7 @@ Refren:
         if (!add.length) return msg('N-am recunoscut nicio cântare din bibliotecă în ' + (/pdf/i.test(f.type) ? 'PDF.' : 'poză. Încearcă o poză mai clară, de aproape, dreaptă.'));
         if (!confirm(`Am găsit ${add.length} ${add.length === 1 ? 'cântare' : 'cântări'}:\n\n${add.map((a, k) => `${k + 1}. ${a.title}${a.key ? ' (' + a.key + ')' : ''}`).join('\n')}${r.missed.length ? `\n\nNu le-am găsit în bibliotecă:\n${r.missed.slice(0, 8).join('\n')}` : ''}\n\nLe pun în program?`)) return msg('Nu am pus nimic.');
         if (await change({ op: 'setItems', id: sv.id, items: [...sv.items, ...add] }))
-          $('spMsg').innerHTML = `✓ Am pus din ${esc(f.name)}: ${add.map(a => `<b>${esc(a.title)}</b>${a.key ? ' (' + esc(a.key) + ')' : ''}`).join(', ')}${r.missed.length ? `<br>⚠ N-am găsit: ${r.missed.slice(0, 8).map(esc).join(', ')}` : ''}`;
+          $('spMsg').innerHTML = `✓ Am pus din ${esc(f.name)}: ${add.map(a => `<b>${esc(a.title)}</b>${a.key ? ' (' + esc(a.key) + ')' : ''}`).join(', ')}${r.missed.length ? `<br><i data-ic="triangle-alert"></i> N-am găsit: ${r.missed.slice(0, 8).map(esc).join(', ')}` : ''}`;
         draw();
       } catch (e) { msg('Nu am putut citi fișierul: ' + (e.message || e)); }
     };
@@ -1196,10 +1197,10 @@ Refren:
     if (it.kind === 'song') {
       f.push(I.song ? `<label class="fl"><span>Tonul${I.orig ? ` (în cântare: ${esc(I.orig)})` : ''}</span><select id="iKey"><option value="">Ca în cântare</option>${(I.orig ? KEYS.filter(k => k.endsWith('m') === I.orig.endsWith('m')) : KEYS).map(k => `<option${k === it.key ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
         <div class="fl"><span>Structura la acest program <small class="mute">(trage blocurile ca să schimbi ordinea · ✕ scoate)</small></span><div class="arr" id="iArr"></div>
-        <div class="voice"><input id="iV" placeholder="🎤 Spune: strofa 1, refren, strofa 2, refren de două ori, bridge" autocomplete="off" enterkeyhint="go"><button id="iMic" title="Vorbește">🎤</button><button id="iGo" class="acc">Aplică</button></div><p class="vmsg" id="iMsg" hidden></p>
+        <div class="voice"><input id="iV" placeholder="Spune: strofa 1, refren, strofa 2, refren de două ori, bridge" autocomplete="off" enterkeyhint="go"><button id="iMic" title="Vorbește"><i data-ic="mic"></i></button><button id="iGo" class="acc">Aplică</button></div><p class="vmsg" id="iMsg" hidden></p>
         <span style="margin-top:12px">Grupurile cântării <small class="mute">(atinge ca să-l pui la sfârșit)</small></span><div class="secs" id="iSecs"></div>
-        <div class="row" style="margin-top:10px"><button id="iArrReset" class="ghost" style="flex:0 0 auto">↺ Ca în cântare</button><span class="mute" id="iArrNote" style="font-size:12.5px;align-self:center"></span></div>
-        <div class="row" style="margin-top:10px;gap:8px"><button id="iPdf" class="ghost" style="flex:1">📄 PDF cu acorduri</button>${lead ? '<button id="iTeam" class="ghost" style="flex:1">🎸 Trimite echipei</button>' : ''}</div></div>`
+        <div class="row" style="margin-top:10px"><button id="iArrReset" class="ghost" style="flex:0 0 auto"><i data-ic="undo-2"></i> Ca în cântare</button><span class="mute" id="iArrNote" style="font-size:12.5px;align-self:center"></span></div>
+        <div class="row" style="margin-top:10px;gap:8px"><button id="iPdf" class="ghost" style="flex:1"><i data-ic="file-text"></i> PDF cu acorduri</button>${lead ? '<button id="iTeam" class="ghost" style="flex:1"><i data-ic="guitar"></i> Trimite echipei</button>' : ''}</div></div>`
         : '<p class="mute">Cântarea nu e în biblioteca online, așa că tonul și ordinea se aleg la biserică.</p>');
     }
     if (lead && it.kind === 'announcement') f.push(`<label class="fl"><span>Anunțurile <small class="mute">(câte unul pe rând, cu • sau fără · detaliile dedesubt cu -)</small></span><textarea id="iNews" rows="8" maxlength="4000" placeholder="• Lanțul de rugăciune (miercuri, joi, vineri)\n• Evenimentele din decembrie\n  - Crăciunul tinerilor, 11 dec. ora 17:30\n• Ești pentru prima dată? Cadou la final">${esc(it.news || '')}</textarea></label><div class="newsprev" id="iNewsPrev">${newsHtml(it.news || '')}</div>`);
@@ -1212,7 +1213,7 @@ Refren:
     $('iForm').innerHTML = f.join('');
     if ($('iPdf')) $('iPdf').onclick = async () => { const b = $('iPdf'); b.disabled = true; b.textContent = '…';
       try { const key = $('iKey')?.value || it.key || I.orig; await shareBlob(await songPdf(I.song, key, I.arr?.length ? I.arr : null), `${I.song.title}${key ? ' ' + key : ''}.pdf`, I.song.title); }
-      catch (e) { alert('Nu am putut face PDF-ul: ' + (e.message || e)); } b.disabled = false; b.textContent = '📄 PDF cu acorduri'; };
+      catch (e) { alert('Nu am putut face PDF-ul: ' + (e.message || e)); } b.disabled = false; b.textContent = 'PDF cu acorduri'; };
     if ($('iTeam')) $('iTeam').onclick = () => sendTeam(s, it);
     if ($('iNews')) $('iNews').oninput = () => { $('iNewsPrev').innerHTML = newsHtml($('iNews').value); };
     $('vItem').hidden = false; document.body.style.overflow = 'hidden';
@@ -1409,7 +1410,7 @@ Refren:
     if (!lock?.hash || ['leader', 'coordinator'].includes(c?.role)) return true;
     const key = 'rv-pin-' + c.church_id + '-' + lock.hash.slice(0, 8);
     try { if (sessionStorage.getItem(key)) return true; } catch {}
-    const pin = prompt('🔒 Codul pentru versuri (îl știu cei care pot schimba slide-urile):'); if (pin === null) return false;
+    const pin = prompt('Codul pentru versuri (îl știu cei care pot schimba slide-urile):'); if (pin === null) return false;
     if (await sha(lock.salt + pin.trim()) !== lock.hash) { alert('Codul nu e bun. Întreabă coordonatorul.'); return false; }
     try { sessionStorage.setItem(key, '1'); } catch {}
     return true;
@@ -1424,7 +1425,7 @@ Refren:
     if (await change({ op: 'setLyricsPin', pin: lock })) { $('pinNew').value = ''; pinShow(); alert(pin ? 'Gata. Muzicienii vor cere codul înainte să schimbe versurile.' : 'Codul e scos: oricine din Închinare poate schimba versurile.'); }
     if ($('gChurch').value !== was) { $('gChurch').value = was; program(); }
   };
-  function pinShow() { $('pinState').textContent = G.doc?.lyricsPin?.hash ? '🔒 Pornit. Scrie alt cod ca să-l schimbi, sau lasă gol și apasă ca să-l scoți.' : 'Oprit: oricine din Închinare poate schimba versurile și slide-urile.'; }
+  function pinShow() { $('pinState').textContent = G.doc?.lyricsPin?.hash ? 'Pornit. Scrie alt cod ca să-l schimbi, sau lasă gol și apasă ca să-l scoți.' : 'Oprit: oricine din Închinare poate schimba versurile și slide-urile.'; }
   $('eBack').onclick = () => { if ($('eBody').value !== (edit_?.body || '') && !confirm('Renunți la schimbări?')) return; $('vEdit').hidden = true; if ($('vSong').hidden) document.body.style.overflow = ''; };
   $('eSave').onclick = async () => {
     const title = $('eTitle').value.trim(), body = $('eBody').value.replace(/\r/g, '').trim();
@@ -1508,7 +1509,7 @@ Refren:
     $('myRep').hidden = !n;
     $('myRepN').textContent = n ? `${n} ${n === 1 ? 'cântare' : 'cântări'}${heard.size ? ` · ${heard.size} cu audio` : ''}` : '';
     $('myRepList').innerHTML = mine.map(s => `<div class="rsvc"><small>${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${esc(s.title || '')}${onIt(s) ? '' : ' · ca lider'}</small>`
-      + songsOf(s).map(({ it, i }) => `<button class="rsong" data-svc="${esc(s.id)}" data-i="${i}" data-song="${esc(it.songId || '')}" data-title="${esc(it.title || '')}"><span class="h">${heard.has(it.songId) ? '🎧' : '🎼'}</span><b>${esc(it.title || 'Cântare')}</b><small>${esc(it.key || '')}</small></button>`).join('') + '</div>').join('');
+      + songsOf(s).map(({ it, i }) => `<button class="rsong" data-svc="${esc(s.id)}" data-i="${i}" data-song="${esc(it.songId || '')}" data-title="${esc(it.title || '')}"><span class="h"><i data-ic="${heard.has(it.songId) ? 'headphones' : 'list-music'}"></i></span><b>${esc(it.title || 'Cântare')}</b><small>${esc(it.key || '')}</small></button>`).join('') + '</div>').join('');
   }
   $('myRepList').onclick = e => { const b = e.target.closest('.rsong'); if (!b) return; withChords = true; $('sChords').classList.add('on');
     openSong(b.dataset.song || null, b.dataset.title, null, { svc: b.dataset.svc, i: +b.dataset.i }); };
@@ -1606,10 +1607,10 @@ Refren:
   // 📱 the side cards (propose a song, when I can serve, the leader's warnings) as one row of small buttons on a phone
   function drawTodo() {
     const side = document.querySelector('.side'), t = [];
-    if (!$('gPropose').hidden) t.push(['prop', '🎵 Propune o cântare', $('gPropose').querySelectorAll('.prop').length > 1 ? `${$('gPropose').querySelectorAll('.prop').length} servicii` : '', '']);
-    if (!$('gOffer').hidden) { const ask = $('gOffer').classList.contains('ask'); t.push(['offer', '🗓 Când pot sluji', ask ? 'completează' : '✓', ask ? 'ask' : '']); }
+    if (!$('gPropose').hidden) t.push(['prop', 'Propune o cântare', $('gPropose').querySelectorAll('.prop').length > 1 ? `${$('gPropose').querySelectorAll('.prop').length} servicii` : '', '']);
+    if (!$('gOffer').hidden) { const ask = $('gOffer').classList.contains('ask'); t.push(['offer', 'Când pot sluji', ask ? 'completează' : '✓', ask ? 'ask' : '']); }
     if (!$('gLead').hidden) { const L = G.leadInfo || {};
-      t.push(['lead', L.asks ? '↩ Cer să iasă' : L.empty ? '⚠ Locuri libere' : '🔋 Fără pauză', [L.asks, L.empty, L.tired].filter(Boolean).join(' · '), L.top ? 'u' + Math.max(2, L.top) : '']); }
+      t.push(['lead', L.asks ? '↩ Cer să iasă' : L.empty ? '⚠ Locuri libere' : 'Fără pauză', [L.asks, L.empty, L.tired].filter(Boolean).join(' · '), L.top ? 'u' + Math.max(2, L.top) : '']); }
     t.reverse();
     if (G.todo && !t.some(x => x[0] === G.todo)) G.todo = '';
     side.dataset.todo = G.todo || '';
@@ -1673,9 +1674,9 @@ Refren:
     const when = s => `${day(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(s.date)}`;
     box.innerHTML = (asks.length ? `<div class="lh">↩ Cer să fie scoși <small>${asks.length}</small></div>` + asks.map(({ s, k, a }) => `<div class="lrow"><div><b>${esc(pname(a.volunteer))}</b> · ${esc(posName(k.split('#')[0]))}<small>${esc(s.title)}, ${esc(when(s))}</small></div>
         <button class="yes" data-leave="ok" data-s="${s.id}" data-k="${esc(k)}">Aprob</button><button data-leave="no" data-s="${s.id}" data-k="${esc(k)}">Refuz</button></div>`).join('') : '')
-      + (tired.length ? `<div class="lh">🔋 Fără nicio duminică liberă</div>` + tired.map(x => { const mo = new Date(x.m + '-15').toLocaleDateString('ro-RO', { month: 'long' }), first = (x.name || '').split(' ')[0];
+      + (tired.length ? `<div class="lh"><i data-ic="activity"></i> Fără nicio duminică liberă</div>` + tired.map(x => { const mo = new Date(x.m + '-15').toLocaleDateString('ro-RO', { month: 'long' }), first = (x.name || '').split(' ')[0];
         return `<div class="lrow tired"><div><b>${esc(x.name)}</b> · toate cele ${x.sundays} duminici din ${esc(mo)}<small>${esc(TIRED[(x.name.length + x.sundays) % TIRED.length](first, mo))}</small></div></div>`; }).join('') : '')
-      + (empty.length ? `<div class="lh">⚠ Locuri libere în curând</div>` + empty.map(({ s, free, u }) => `<div class="lrow u${u}" data-goto="${s.id}"><div><b>${esc(s.title)}</b> · ${esc(when(s))}<small>${free.length} ${free.length === 1 ? 'loc liber' : 'locuri libere'}: ${esc([...new Set(free.map(x => x.p.name))].slice(0, 6).join(', '))}</small></div><span class="go">Completează ›</span></div>`).join('') : '');
+      + (empty.length ? `<div class="lh"><i data-ic="triangle-alert"></i> Locuri libere în curând</div>` + empty.map(({ s, free, u }) => `<div class="lrow u${u}" data-goto="${s.id}"><div><b>${esc(s.title)}</b> · ${esc(when(s))}<small>${free.length} ${free.length === 1 ? 'loc liber' : 'locuri libere'}: ${esc([...new Set(free.map(x => x.p.name))].slice(0, 6).join(', '))}</small></div><span class="go">Completează ›</span></div>`).join('') : '');
   }
   // 🔋 the word for the leader when someone has no Sunday off (a smile, and a real reason to give him one)
   const TIRED = [
@@ -1711,8 +1712,8 @@ Refren:
     G.offer ||= structuredClone(v.offer || {});
     box.hidden = false; box.className = 'card offerCard' + (ask ? ' ask' : '');
     const months = [...new Set(per.days.map(r => new Date(r.d + 'T12:00').toLocaleDateString('ro-RO', { month: 'long' })))].join(' – ');
-    if (!G.offerOpen) { box.innerHTML = `<div class="oh"><div><b>🗓 Când pot sluji</b><small>${done ? `✓ Completat până pe ${esc(new Date(v.offerTo + 'T12:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}` : `Spune liderilor în ce duminici și în ce departament poți sluji (${esc(months)})`}</small></div><button data-offer="open" class="${ask ? 'acc' : ''}">${done ? 'Schimbă' : 'Completează'}</button></div>`; return; }
-    box.innerHTML = `<div class="oh"><div><b>🗓 Când pot sluji · ${esc(months)}</b><small>Atinge departamentele în care poți sluji la fiecare program (poți alege mai multe), sau „Nu pot”. Postul ți-l alege liderul departamentului.</small></div></div>`
+    if (!G.offerOpen) { box.innerHTML = `<div class="oh"><div><b><i data-ic="calendar"></i> Când pot sluji</b><small>${done ? `✓ Completat până pe ${esc(new Date(v.offerTo + 'T12:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }))}` : `Spune liderilor în ce duminici și în ce departament poți sluji (${esc(months)})`}</small></div><button data-offer="open" class="${ask ? 'acc' : ''}">${done ? 'Schimbă' : 'Completează'}</button></div>`; return; }
+    box.innerHTML = `<div class="oh"><div><b><i data-ic="calendar"></i> Când pot sluji · ${esc(months)}</b><small>Atinge departamentele în care poți sluji la fiecare program (poți alege mai multe), sau „Nu pot”. Postul ți-l alege liderul departamentului.</small></div></div>`
       + per.days.map(r => { const o = G.offer[r.key] ?? (r.key.startsWith('s:') ? G.offer[r.d] : undefined), no = Array.isArray(o) && !o.length;
         return `<div class="orow"><div class="od"><b>${esc(new Date(r.d + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }))}</b><small>${esc(r.title)}</small></div>
           <div class="ochips">${mine.map(p => `<button data-od="${r.key}" data-op="${p.id}" class="${(o || []).includes(p.id) ? 'on' : ''}" style="--lc:${esc(p.color)}">${esc(p.name)}</button>`).join('')}<button data-od="${r.key}" data-op="" class="nop${no ? ' on' : ''}">Nu pot</button></div></div>`; }).join('')
@@ -1752,7 +1753,7 @@ Refren:
     const pe = canProgram() && !isOver(s);                 // the program is written here, without "Editează"
     const prog = items.map((it, i) => { const t0 = clock(at); at += it.minutes || 0; return `<div class="it${it.kind === 'song' ? ' song' : ''}${mins ? ' timed' : ''}"><span class="n">${mins ? `<span class="t0">${t0}</span>` : i + 1}</span>
       <div class="x"><b${it.kind === 'song' ? ` data-song="${esc(it.songId || '')}" data-title="${esc(it.title)}" data-i="${i}" data-s="${s.id}"` : pe ? ` data-news="${i}" data-s="${s.id}" class="tapb"` : ''}>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}
-        <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}${it.kind === 'announcement' && pe && !it.news ? ' · <a href="#" data-news="' + i + '" data-s="' + s.id + '">✎ scrie anunțurile</a>' : ''}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
+        <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}${it.kind === 'announcement' && pe && !it.news ? ' · <a href="#" data-news="' + i + '" data-s="' + s.id + '"><i data-ic="pencil"></i> scrie anunțurile</a>' : ''}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
       ${pe ? `<span class="ed" data-s="${s.id}"><span class="m">${it.minutes ? it.minutes + ' min' : ''}</span><button data-rm="${i}" data-s="${s.id}" title="Scoate">✕</button></span>` : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       || '<p class="mute" style="margin:6px 0;font-size:14px">Programul nu e scris încă.</p>';
     const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge un moment ca să-l pregătești (versete, anunțuri, cine conduce)</p>
@@ -1784,14 +1785,14 @@ Refren:
     const isToday = d.toDateString() === new Date().toDateString();
     const my = G.mineBy?.[s.id] || [], free = slotsAll.filter(k => !asg[k] || asg[k].status === 'declined').length, seg = G.seg[s.id] || 'p';
     const tu = my.length ? `<span class="tu${my.some(x => x.a.status !== 'confirmed') ? ' wait' : ''}">tu: ${esc([...new Set(my.map(x => x.what.toLowerCase()))].join(', '))}${my.some(x => x.a.status === 'pending') ? ' · răspunde' : ''}</span>` : '';
-    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="🗑 Șterge" data-l="${s.archived ? '↩ Scoate din arhivă' : '🗄 Arhivează'}"><summary>
+    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="Șterge" data-l="${s.archived ? '↩ Scoate din arhivă' : '🗄 Arhivează'}"><summary>
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
       <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta || 'fără program încă')}</small>${tu}</span>
       <span class="fill">${slotsAll.length ? `<span class="free${free ? '' : ' ok'}">${free ? `${free} ${free === 1 ? 'liber' : 'libere'}` : 'complet'}</span><span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
-      <div class="in show-${seg}"><div class="pseg" data-seg="${s.id}"><button data-sg="p" class="${seg === 'p' ? 'on' : ''}">Program${songs ? ` · ${songs} ${songs === 1 ? 'cântare' : 'cântări'}` : ''}</button><button data-sg="t" class="${seg === 't' ? 'on' : ''}">Echipa${free ? `<em>${free}</em>` : ''}</button></div><div class="cprog"><h3>Programul${mins ? `<small>${mins} min</small>` : ''}<button class="pdfbtn" data-pdf="${s.id}" title="Programul ca PDF, de trimis pe WhatsApp">📄 PDF</button></h3>${prog}${add}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
+      <div class="in show-${seg}"><div class="pseg" data-seg="${s.id}"><button data-sg="p" class="${seg === 'p' ? 'on' : ''}">Program${songs ? ` · ${songs} ${songs === 1 ? 'cântare' : 'cântări'}` : ''}</button><button data-sg="t" class="${seg === 't' ? 'on' : ''}">Echipa${free ? `<em>${free}</em>` : ''}</button></div><div class="cprog"><h3>Programul${mins ? `<small>${mins} min</small>` : ''}<button class="pdfbtn" data-pdf="${s.id}" title="Programul ca PDF, de trimis pe WhatsApp"><i data-ic="file-text"></i> PDF</button></h3>${prog}${add}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
       ${warn.length ? `<p class="warn">${warn.map(esc).join('<br>')}</p>` : ''}
       ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span class="sp"></span>'}
-        ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere">✦ Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;
+        ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere"><i data-ic="sparkles"></i> Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;
   }
   const stat = (a, u = 0) => `<span class="st ${a.status}${u ? ' u' + u : ''}">${a.status === 'confirmed' ? 'Confirmat' : a.status === 'declined' ? 'Nu poate' : a.status === 'leave' ? 'Cere să iasă' : u === 3 ? 'N-a răspuns!' : 'În așteptare'}</span>`;
   // 📎 the preacher's presentation: PowerPoint, Keynote, PDF or pictures (they go to the church computer, 📥 Primite), or a Canva link
@@ -1799,8 +1800,8 @@ Refren:
   function preachBox(s) {
     const inc = (s.items || []).find(x => x.kind === 'sermon')?.incoming;
     return `<div class="preach">${inc ? `<span class="got">✓ ${esc([inc.name, inc.canva && 'Canva'].filter(Boolean).join(' + '))}</span>` : '<span class="mute">Prezentarea pentru predică (o poți schimba până în ultimul minut)</span>'}
-      <label class="pbtn">📎 ${inc?.url ? 'Schimbă fișierul' : 'Pune prezentarea'}<input type="file" data-preach="${s.id}" accept=".pptx,.ppt,.key,.pdf,.odp,image/*,video/mp4,video/quicktime" hidden></label>
-      <button class="pbtn" data-canva="${s.id}">🎨 ${inc?.canva ? 'Alt link Canva' : 'Link Canva'}</button>${inc ? `<button class="pbtn ghost" data-unattach="${s.id}">Scoate</button>` : ''}</div>`;
+      <label class="pbtn"><i data-ic="paperclip"></i>${inc?.url ? 'Schimbă fișierul' : 'Pune prezentarea'}<input type="file" data-preach="${s.id}" accept=".pptx,.ppt,.key,.pdf,.odp,image/*,video/mp4,video/quicktime" hidden></label>
+      <button class="pbtn" data-canva="${s.id}"><i data-ic="palette"></i>${inc?.canva ? 'Alt link Canva' : 'Link Canva'}</button>${inc ? `<button class="pbtn ghost" data-unattach="${s.id}">Scoate</button>` : ''}</div>`;
   }
   async function attach(sid, fields) {
     const inc = G.doc.services.find(x => x.id === sid)?.items?.find(x => x.kind === 'sermon')?.incoming || {};
@@ -1813,11 +1814,11 @@ Refren:
     const inp = e.target.closest('[data-preach]'); if (!inp?.files?.[0]) return;
     const f = inp.files[0], sid = inp.dataset.preach; inp.value = '';
     if (f.size > 200 * 1024 * 1024) return alert('Fișierul e mai mare de 200 MB. Exportă-l ca PDF sau trimite-l pe Wi-Fi-ul bisericii.');
-    const lab = inp.parentElement; lab.firstChild.textContent = '⏳ Se trimite… ';
+    const lab = inp.parentElement; lab.firstChild.textContent = 'Se trimite… ';
     const safe = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-80);
     const path = `${cur().church_id}/${sid}/${crypto.randomUUID()}-${safe}`;
     const { error } = await sb.storage.from('prezentari').upload(path, f, { contentType: f.type || 'application/octet-stream' });
-    if (error) { lab.firstChild.textContent = '📎 Pune prezentarea'; return alert(/not found|bucket/i.test(error.message || '') ? 'Locul pentru fișiere nu e pornit încă pe server (pasul din Supabase).' : 'Nu s-a trimis: ' + error.message); }
+    if (error) { lab.firstChild.textContent = 'Pune prezentarea'; return alert(/not found|bucket/i.test(error.message || '') ? 'Locul pentru fișiere nu e pornit încă pe server (pasul din Supabase).' : 'Nu s-a trimis: ' + error.message); }
     const url = sb.storage.from('prezentari').getPublicUrl(path).data.publicUrl;
     await attach(sid, { url, name: f.name });
   });
@@ -2066,7 +2067,7 @@ Refren:
         const x0 = cx(), tx = x0 + LW;
         font(g, Math.round(px * .62), 800, sectionColor(b.label)); g.fillText(b.ab, x0, y + px * .95 + (b.lines[0] && /\[/.test(b.lines[0]) ? chordH : 0));
         g.fillStyle = sectionColor(b.label); g.globalAlpha = .35; g.fillRect(x0 + LW - 18, y + 4, 3, h - 30); g.globalAlpha = 1;
-        if (b.again) { font(g, px * .85, 500, '#8e8e93'); let t = '↺ ' + b.first; while (g.measureText(t + '…').width > cw - LW && t.length > 3) t = t.slice(0, -1); g.fillText(t + '…', tx, y + px); y += h; continue; }
+        if (b.again) { font(g, px * .85, 500, '#8e8e93'); let t = '' + b.first; while (g.measureText(t + '…').width > cw - LW && t.length > 3) t = t.slice(0, -1); g.fillText(t + '…', tx, y + px); y += h; continue; }
         for (const l of b.lines) {
           const parts = segs(l), lyr = stripChords(l).trim(), hasCh = /\[/.test(l);
           if (hasCh && !lyr) { font(g, chordH, 750, '#c2410c'); g.fillText(parts.map(p => p[0]).filter(Boolean).join('    '), tx, y + chordH); y += chordH + 8; continue; }
@@ -2139,7 +2140,7 @@ Refren:
     const open = upcoming().filter(s => Object.values(s.assignments || {}).some(a => a.volunteer === G.me && a.status === 'confirmed')
       && !(s.proposals || []).some(p => p.by === G.me));
     box.hidden = !open.length || !G.me;
-    box.innerHTML = open.slice(0, 2).map(s => `<div class="prop"><div><b>🎵 Propune o cântare</b><small>pentru ${esc(s.title)}, ${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))}. Liderii o văd și o pot pune în program.</small></div><button class="acc" data-propose="${s.id}">Alege</button></div>`).join('');
+    box.innerHTML = open.slice(0, 2).map(s => `<div class="prop"><div><b><i data-ic="music"></i> Propune o cântare</b><small>pentru ${esc(s.title)}, ${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))}. Liderii o văd și o pot pune în program.</small></div><button class="acc" data-propose="${s.id}">Alege</button></div>`).join('');
   }
   $('gPropose').onclick = e => { const b = e.target.closest('[data-propose]'); if (!b) return; const sid = b.dataset.propose;
     songSheet({ title: 'Propune o cântare', one: true, pick: async (song, key) => {
@@ -2153,7 +2154,7 @@ Refren:
     if (b.dataset.news !== undefined && s) { e.preventDefault(); return openItem(s, +b.dataset.news); }
     if (b.dataset.songs) return songSheet({ svc: b.dataset.songs });
     if (b.dataset.pdf) { const s = G.doc.services.find(x => x.id === b.dataset.pdf); if (!s) return; b.disabled = true; b.textContent = '…';
-      try { await sharePdf(s); } catch (err) { alert('Nu am putut face PDF-ul: ' + (err.message || err)); } b.disabled = false; b.textContent = '📄 PDF'; return; }
+      try { await sharePdf(s); } catch (err) { alert('Nu am putut face PDF-ul: ' + (err.message || err)); } b.disabled = false; b.textContent = 'PDF'; return; }
     if (b.dataset.song !== undefined) return openSong(b.dataset.song, b.dataset.title, null, b.dataset.s ? { svc: b.dataset.s, i: +b.dataset.i } : null);
     if (b.dataset.edit) { G.edit.has(b.dataset.edit) ? G.edit.delete(b.dataset.edit) : G.edit.add(b.dataset.edit); G.open.add(b.dataset.edit); return drawProgram(); }
     if (b.dataset.mv && s) { const it = s.items.slice(), i = +b.dataset.i, j = i + +b.dataset.mv; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; return change({ op: 'setItems', id: s.id, items: it }); }
@@ -2262,7 +2263,7 @@ Refren:
       const mom = churches.find(x => x.church_id === c.mother)?.name || 'Betleem';
       if (!lib.some(x => x.church_id === c.church_id && x.source_id)) {
         const n = lib.filter(x => x.church_id === c.mother).length; if (!n) continue;
-        parts.push(`<div class="libnew"><div><b>📚 Biblioteca ${esc(c.name)}</b><small>Ia o copie a celor ${n} cântări din ${esc(mom)}. Ce corectați voi rămâne la voi; ${esc(mom)} nu se schimbă.</small></div><button class="acc" data-take="${c.church_id}" data-all="1">Ia biblioteca</button></div>`);
+        parts.push(`<div class="libnew"><div><b><i data-ic="library"></i> Biblioteca ${esc(c.name)}</b><small>Ia o copie a celor ${n} cântări din ${esc(mom)}. Ce corectați voi rămâne la voi; ${esc(mom)} nu se schimbă.</small></div><button class="acc" data-take="${c.church_id}" data-all="1">Ia biblioteca</button></div>`);
         continue;
       }
       const { data } = await sb.rpc('reverb_library_new', { c: c.church_id }); if (!data?.length) continue;
@@ -2432,11 +2433,11 @@ Refren:
     // the Mix for the locked screen / other speeds: ready, muted, on the <audio> element
     sb.storage.from('repetitii').createSignedUrl(M.el.path, 7200).then(({ data }) => { if (gen === M.gen && data?.signedUrl) { const au = $('sAudio'); au.preload = 'auto'; au.src = data.signedUrl; au.muted = M.mode === 'mix'; au.preservesPitch = true; } });
     if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: song.title || '', artist: 'Repetiții', album: 'Reverb' });
-    let n = 0; pSay(`⏳ Se încarcă track-urile (0 din ${M.st.length})…`);
+    let n = 0; pSay(`Se încarcă track-urile (0 din ${M.st.length})…`);
     try {
       await Promise.all(M.st.map(async s => {
         const raw = await audioBytes(s.a.path); if (gen !== M.gen) return;
-        s.buf = await c.decodeAudioData(raw); n++; if (gen === M.gen) pSay(`⏳ Se încarcă track-urile (${n} din ${M.st.length})…`);
+        s.buf = await c.decodeAudioData(raw); n++; if (gen === M.gen) pSay(`Se încarcă track-urile (${n} din ${M.st.length})…`);
       }));
     } catch (e) {
       if (gen !== M.gen) return;
@@ -2578,7 +2579,7 @@ Refren:
   const fmtS = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
   const nowT = () => M.st.length ? mPos() : $('sAudio').currentTime;
   $('sA').onclick = () => { const t = nowT(); pAB = { a: t, b: null }; $('sAB').textContent = `A ${fmtS(t)} → apasă B`; };
-  $('sB').onclick = () => { const t = nowT(); if (!pAB || t <= pAB.a + 1) return; pAB.b = t; $('sLoop').classList.add('on'); $('sAB').textContent = `🔁 ${fmtS(pAB.a)}–${fmtS(t)}`;
+  $('sB').onclick = () => { const t = nowT(); if (!pAB || t <= pAB.a + 1) return; pAB.b = t; $('sLoop').classList.add('on'); $('sAB').textContent = `${fmtS(pAB.a)}–${fmtS(t)}`;
     if (M.st.length) setLoop(pAB.a, pAB.b); };
   function setLoop(a, b) {                            // a bucket of the song played again and again (A–B, or a section held down)
     const p = mPos(); M.loop = { a, b }; M.rep = false; $('sLoop').classList.add('on');
@@ -2598,7 +2599,7 @@ Refren:
     const on = !!(mp && cur_?.map === mp.src);
     $('sMap').classList.toggle('pads', on); $('sChart').classList.toggle('mapped', on);
     $('sMap').querySelectorAll('[data-go]').forEach(b => b.classList.toggle('nt', on && !mp.byI.has(+b.dataset.go)));
-    if (on && !$('sMap').querySelector('.tm')) $('sMap').insertAdjacentHTML('afterbegin', `<button class="tm" title="Când sare: imediat sau la sfârșitul secțiunii">${mpNow ? '⏱ Imediat' : '⏱ La final'}</button>`);
+    if (on && !$('sMap').querySelector('.tm')) $('sMap').insertAdjacentHTML('afterbegin', `<button class="tm" title="Când sare: imediat sau la sfârșitul secțiunii">${mpNow ? 'Imediat' : 'La final'}</button>`);
     if (on) { mpAt = -1; follow(nowT()); loopShown(); }
   };
   const mapReady = () => {
@@ -2609,7 +2610,7 @@ Refren:
     for (const x of mp.sec) if (!mp.byI.has(x.i)) mp.byI.set(x.i, x);
     padsOn();
   };
-  function padTiming() { mpNow = !mpNow; try { localStorage.setItem('reverb.padNow', mpNow ? '1' : '0'); } catch {} const b = $('sMap').querySelector('.tm'); if (b) b.textContent = mpNow ? '⏱ Imediat' : '⏱ La final'; }
+  function padTiming() { mpNow = !mpNow; try { localStorage.setItem('reverb.padNow', mpNow ? '1' : '0'); } catch {} const b = $('sMap').querySelector('.tm'); if (b) b.textContent = mpNow ? 'Imediat' : 'La final'; }
   const playing = () => M.st.length ? M.on : !$('sAudio').paused;
   function jump(t) {                                 // the tracks to t, playing
     if (M.st.length) { mSeek(t); if (!M.on) mPlay(); return; }
@@ -2646,7 +2647,7 @@ Refren:
   $('sMap').addEventListener('pointerdown', e => { const b = e.target.closest('[data-go]'); padsHeld = false; if (!b || !mp) return;
     clearTimeout(holdT); holdT = setTimeout(() => { const x = mp.byI.get(+b.dataset.go); if (!x) return; padsHeld = true;
       if (M.st.length) { if (M.loop && Math.abs(M.loop.a - x.t) < .01) { M.loop = null; $('sLoop').classList.remove('on'); mStart(mPos()); } else { setLoop(x.t, x.e); if (!M.on) mPlay(); } }
-      else { pAB = { a: x.t, b: x.e }; $('sLoop').classList.add('on'); $('sAB').textContent = `🔁 ${x.n || ''}`; jump(x.t); }
+      else { pAB = { a: x.t, b: x.e }; $('sLoop').classList.add('on'); $('sAB').textContent = `${x.n || ''}`; jump(x.t); }
       navigator.vibrate?.(15); loopShown(); }, 520); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('sMap').addEventListener(ev, () => clearTimeout(holdT)));
   $('sMap').addEventListener('contextmenu', e => { if (mp) e.preventDefault(); });
@@ -2672,7 +2673,7 @@ Refren:
       + secs.map((sc, i) => { const k = (sc.label || '#' + i).toLowerCase(), again = sc.label && seen.has(k); seen.add(k);
         const first = sc.lines.find(l => stripChords(l).trim()) || '';
         return `<div class="sec${again ? ' again' : ''}" id="sec${i}" data-fit-keep style="--lc:${sectionColor(sc.label || '')}"><div class="sl"><span class="full">${esc(sc.label || '')}</span><span class="ab">${esc(ABBR(sc.label))}</span></div>
-          <div class="sb">${again ? `<div class="ln rep">↺ ${esc(stripChords(first))}…</div>` : sc.lines.map(line).join('')}</div></div>`; }).join('')
+          <div class="sb">${again ? `<div class="ln rep"><i data-ic="undo-2"></i>${esc(stripChords(first))}…</div>` : sc.lines.map(line).join('')}</div></div>`; }).join('')
       || '<p class="mute">Cântarea nu are text.</p>';
     $('sMap').innerHTML = secs.map((sc, i) => `<button data-go="${i}" style="--lc:${sectionColor(sc.label || '')}">${esc(ABBR(sc.label) || i + 1)}</button>`).join('');
     $('sMap').hidden = secs.length < 2;
@@ -2710,7 +2711,7 @@ Refren:
   // 🎸 „open this song”: the newest one sent waits at the top of MD & Track for everyone (with a dot on the tab until it is seen)
   async function sendTeam(s, it) {
     if (!confirm(`Trimiți echipei „${it.title}”${it.key ? ' (' + it.key + ')' : ''}? O văd toți sus, în Muzică, și o deschid cu acorduri.`)) return;
-    if (await change({ op: 'teamSong', id: s.id, item: it.id, by: (G.me && pname(G.me)) || cur()?.name || '', at: new Date().toISOString() })) snack(`🎸 „${it.title}” e trimisă echipei`);
+    if (await change({ op: 'teamSong', id: s.id, item: it.id, by: (G.me && pname(G.me)) || cur()?.name || '', at: new Date().toISOString() })) snack(`„${it.title}” e trimisă echipei`);
   }
   function drawShout() {
     const sh = G.doc?.shout, box = $('mdShout'); if (!box) return;
@@ -2720,7 +2721,7 @@ Refren:
     $('tabs').querySelector('[data-tab="vMd"]')?.classList.toggle('dot', !!fresh && !gone.startsWith(sh.at));
     if (box.hidden) return;
     const t = new Date(sh.at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
-    box.innerHTML = `<span class="ic">🎸</span><div><b>${esc(sh.title)}${sh.key ? ` · ${esc(sh.key)}` : ''}</b><small>${sh.by ? esc(sh.by) + ' a trimis-o echipei' : 'Trimisă echipei'} · ${t}</small></div><button class="x" title="Ascunde">✕</button>
+    box.innerHTML = `<span class="ic"><i data-ic="guitar"></i></span><div><b>${esc(sh.title)}${sh.key ? ` · ${esc(sh.key)}` : ''}</b><small>${sh.by ? esc(sh.by) + ' a trimis-o echipei' : 'Trimisă echipei'} · ${t}</small></div><button class="x" title="Ascunde">✕</button>
       <button class="go acc big">Deschide cu acorduri</button>`;
     const mark = v => { try { localStorage.setItem('reverb.shout', sh.at + v); } catch {} };
     box.querySelector('.x').onclick = () => { mark(':x'); drawShout(); };
