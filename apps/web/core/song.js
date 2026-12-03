@@ -61,9 +61,36 @@ export function readMeta(body        )                         {
   return meta;
 }
 
-/** Lyrics only (main screen / congregation). */
+/** Lyrics only, without the chords (and without the "> " mark of a band-only line). */
 export function stripChords(line        )         {
-  return line.replace(/\[[^\]]*\]/g, '').replace(/\s{2,}/g, ' ').trim();
+  return line.replace(BAND_MARK, '').replace(/\[[^\]]*\]/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+// A line only for the band: the stage screen shows it, the hall does not.
+//   "> orice text"                              marked by hand (Editor: clic dreapta → Doar pe scenă)
+//   "INSTRUMENTAL: |Bm---|F#m---|Em---|D-F#-|"  found alone: a band word and/or bars with nothing but chords
+//   "Instrumental", "Solo:", "Interludiu x2"    a band word alone
+const BAND_MARK = /^\s*>\s?/;
+const BAND_WORD = /^(instrumental|interludiu|interlude|solo|intro|outro|turnaround)\b\s*(?:x\s*\d+|\d+\s*x)?\s*[:.\-–]?\s*/i;
+export function isBandLine(line        )          {
+  if (BAND_MARK.test(line)) return true;
+  const t = line.replace(/\[[^\]]*\]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  if (!t) return false;                                   // only bracket chords: the hall shows nothing anyway
+  const w = t.match(BAND_WORD), rest = w ? t.slice(w[0].length).trim() : t;
+  if (w && !rest) return /^(instrumental|interlud|solo)/i.test(w[1]);
+  if (!w && !rest.includes('|')) return false;            // plain words (or chords typed above words) are not ours to hide
+  const chords = rest.replace(/\b(?:x\s*\d+|\d+\s*x)\b/gi, ' ').replace(/[|\-–.:,/()]+/g, ' ').trim();
+  return !!chords && chords.split(/\s+/).every(c => CHORD_TOKEN.test(c) || LOWER_CHORD.test(c) || /^\d+$/.test(c));
+}
+/** What the hall sees of a line: the words without chords; nothing for a band-only line. */
+export function hallLine(line        )         { return isBandLine(line) ? '' : stripChords(line); }
+/** Editor: mark / unmark as band-only the lines touched by the selection [from, to). Labels and empty lines stay. */
+export function toggleBandLines(text        , from        , to        )         {
+  const lines = text.split('\n'); let pos = 0; const hit           = [];
+  lines.forEach((l, i) => { const a = pos, b = pos + l.length; pos = b + 1; if (b >= from && a <= Math.max(from, to - (to > from ? 1 : 0)) && l.trim() && !isLabelLine(l.trim())) hit.push(i); });
+  const allOn = hit.length > 0 && hit.every(i => BAND_MARK.test(lines[i]));
+  for (const i of hit) lines[i] = allOn ? lines[i].replace(BAND_MARK, '') : BAND_MARK.test(lines[i]) ? lines[i] : '> ' + lines[i];
+  return lines.join('\n');
 }
 
 /** Does this text contain inline chords? */
@@ -379,19 +406,44 @@ export function normalizeImported(text        )         {
   return fillChords(stripRepeatMarks(t)).body;   // chords written only on the first verse / chorus go on all of them
 }
 
-/** Render one line as HTML with chords placed above the syllables (stage / music stand). */
-export function chordLineToHtml(line        , escape                       )         {
+/**
+ * 🔢 A chord as a number of the key (Nashville numbers), for the band: in G, "G" → "1", "Em" → "6m", "D/F#" → "5/7",
+ * "C#" → "#4". A minor key counts from its relative major (in Em, "Em" → "6m", "G" → "1"), like most worship charts.
+ * Unknown symbols or keys → "".
+ */
+export function chordNumber(chord        , key        )         {
+  const k = String(key || '').trim().match(/^([A-G][b#]?)(m(?!aj))?/);
+  const c = String(chord || '').trim().match(/^([A-G][b#]?)([^/]*)(?:\/([A-G][b#]?))?$/);
+  if (!k || !c) return '';
+  let tonic = NOTES.indexOf(normalizeNote(k[1])); if (tonic < 0) return '';
+  if (k[2]) tonic = (tonic + 3) % 12;                // the relative major
+  const DEG                         = { 0: '1', 1: 'b2', 2: '2', 3: 'b3', 4: '3', 5: '4', 6: '#4', 7: '5', 8: 'b6', 9: '6', 10: 'b7', 11: '7' };
+  const deg = (n        ) => { const i = NOTES.indexOf(normalizeNote(n)); return i < 0 ? '' : DEG[(i - tonic + 12) % 12]; };
+  const root = deg(c[1]); if (!root) return '';
+  const rest = c[2], minor = /^m(?!aj)/.test(rest);
+  const q = (minor ? 'm' : '') + (/dim|°/.test(rest) ? '°' : '') + ((rest.match(/\d+/) || [''])[0] === '7' || /maj7/.test(rest) ? (/maj7/.test(rest) ? 'maj7' : '7') : '') + (/sus/.test(rest) ? 'sus' : '');
+  const bass = c[3] ? deg(c[3]) : '';
+  return root + q + (bass ? '/' + bass : '');
+}
+
+/**
+ * Render one line as HTML with chords placed above the syllables (stage / music stand).
+ * key: also the number of each chord in that key, in brackets ("G (1)"); "" or none = only the chords.
+ */
+export function chordLineToHtml(line        , escape                       , key = '')         {
+  line = line.replace(BAND_MARK, '');
   if (!/\[/.test(line)) return `<span class="ly">${escape(line)}</span>`;
   const parts = line.split(/(\[[^\]]*\])/);
+  const ch = (c        ) => { const n = key ? chordNumber(c, key) : ''; return escape(c) + (n ? ` <small class="nn">(${escape(n)})</small>` : ''); };
   let html = '';
   let pending = '';
   for (const p of parts) {
-    if (/^\[.*\]$/.test(p)) { if (pending) html += `<span class="seg"><b>${escape(pending)}</b><i></i></span>`; pending = p.slice(1, -1); continue; }
+    if (/^\[.*\]$/.test(p)) { if (pending) html += `<span class="seg"><b>${ch(pending)}</b><i></i></span>`; pending = p.slice(1, -1); continue; }
     if (!p && !pending) continue;
-    html += `<span class="seg"><b>${escape(pending)}</b><i>${escape(p) || '&nbsp;'}</i></span>`;
+    html += `<span class="seg"><b>${ch(pending)}</b><i>${escape(p) || '&nbsp;'}</i></span>`;
     pending = '';
   }
-  if (pending) html += `<span class="seg"><b>${escape(pending)}</b><i></i></span>`;
+  if (pending) html += `<span class="seg"><b>${ch(pending)}</b><i></i></span>`;
   return html;
 }
 
@@ -860,6 +912,59 @@ export function autoLabel(body        )         {
 export function occurrenceOf(sections           , k        )         {
   const key = sections[k]?.lines.join('\n');
   return sections.slice(0, k).filter(s => s.lines.join('\n') === key).length;
+}
+
+// ---------------------------------------------------------------- ✂ Reflow (like ProPresenter): how the song is cut in slides
+                                                                                                          
+
+/** Where each section of `parseSong` sits in the body (line numbers of its first and last lyric, and of its label). */
+export function sectionSpans(body        )                {
+  const out                = [];
+  let cur              = { label: '', lines: [], start: -1, end: -1, labelAt: -1 };
+  const push = () => { if (cur.lines.length) out.push(cur); };
+  body.replace(/\r\n?/g, '\n').split('\n').forEach((raw, i) => {
+    const line = raw.trimEnd(), t = line.trim();
+    if (/^\{(eoc|eov|eob|end_of_\w+)\}$/i.test(t) || /^\{(title|t|artist|key|tempo|time|capo)\s*:/i.test(t)) return;
+    if (isLabelLine(t)) { push(); cur = { label: cleanLabel(t), lines: [], start: -1, end: -1, labelAt: i }; }
+    else if (t === '') { push(); cur = { label: '', lines: [], start: -1, end: -1, labelAt: -1 }; }
+    else { if (cur.start < 0) cur.start = i; cur.lines.push(line); cur.end = i; }
+  });
+  push();
+  return out;
+}
+
+/** A blank line inside a named section = a new slide of the SAME section (as in ProPresenter's Reflow): the part after
+ *  the blank line gets the section's label written again, so it stays in every arrangement and keeps its colour.
+ *  Parts before the first label, and songs written without labels, are left as they are. */
+export function labelBlankSplits(body        )         {
+  const all = body.replace(/\r\n?/g, '\n').split('\n');
+  const sp = sectionSpans(body), add                     = [];
+  let last = '';
+  for (const x of sp) { if (x.label) last = x.label; else if (last) add.push([x.start, last]); }
+  for (const [at, label] of add.reverse()) all.splice(at, 0, label + ':');
+  return all.join('\n');
+}
+
+/** Section k and the one after it become one section (one slide when it fits): the blank line and the label between go. */
+export function joinSections(body        , k        )         {
+  const sp = sectionSpans(body), a = sp[k], b = sp[k + 1];
+  if (!a || !b) return body;
+  const all = body.replace(/\r\n?/g, '\n').split('\n');
+  const mid = all.slice(a.end + 1, b.start).filter(l => l.trim() !== '' && !isLabelLine(l.trim()));   // a {comment} between stays
+  all.splice(a.end + 1, b.start - a.end - 1, ...mid);
+  return all.join('\n');
+}
+
+/** After sections k and k+1 were joined, renumber an arrangement by numbers ("#k #k+1" was both halves: now one). Names stay. */
+export function collapseArrangement(order          , k        )           {
+  const out           = [];
+  for (const t of order) {
+    if (!/^#\d+$/.test(t)) { out.push(t); continue; }
+    const i = +t.slice(1);
+    if (i === k + 1 && out[out.length - 1] === '#' + k) continue;
+    out.push('#' + (i <= k ? i : i - 1));
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- 🎤 what someone says (or dictates) → the program

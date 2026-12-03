@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Rânduri doar pentru trupă (sala nu le vede) și cântări pregătite singure · 2026.12.4.4
+- **Înainte:** un rând ca „INSTRUMENTAL: |Bm---|F#m---|Em---|D-F#-|” apărea și în sală, ca orice vers. **Acum:** rândurile
+  doar cu acorduri și bare (cu sau fără „Instrumental / Solo / Interludiu” în față) apar numai pe monitorul de scenă;
+  sala rămâne fără text la acel slide, iar miniatura scrie „doar pe scenă”. Orice alt rând se poate ascunde de sală din
+  Editor: selectezi, clic dreapta → „Doar pe scenă” (pune „> ” în fața rândului; încă o dată îl scoate).
+- **Înainte:** litera mare la început de rând se făcea doar din butonul „Pregătește toată biblioteca”. **Acum:** o cântare
+  importată sau scrisă în Editor e pregătită singură (etichete, acorduri la locul lor și pe toate strofele, fără /: :/,
+  literă mare). Cântările vechi sunt verificate în fundal, la 2 minute după pornire și o dată pe zi: doar cele care nu sunt
+  în programul deschis și doar dacă secțiunile rămân aceleași; înainte se face o copie a bibliotecii. Se oprește din
+  meniul Editare → „Pregătește singur cântările”. Butoanele de sub listă au rămas (nume standard, acorduri de pe internet).
+
 ## 2026-12-04 · Categoriile din Cântări se strâng, „Scena obișnuită” se poate aranja (ca o copie) · 2026.12.4.3
 - **Înainte:** în fila Cântări, butoanele de categorii (Colinde, Laudă, Vital…) ocupau tot timpul câteva rânduri deasupra
   listei. **Acum:** stau strânse; se deschid din butonul cu etichetă din căsuța de căutare (alegerea se ține minte pe

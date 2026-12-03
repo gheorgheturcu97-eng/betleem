@@ -118,6 +118,22 @@ test('editSlide fixes words and keeps chords on them', async () => {
   a.ws.close();
 });
 
+test('🪄 a song written in the Editor is prepared by itself (capital letters) and keeps its band-only lines; the switch turns it off', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Pregatire test', body: 'Verse 1:\nmare e Domnul\n> doar trupa\nINSTRUMENTAL: |Bm---|F#m---|' } });
+  await a.next(m => m.type === 'state');
+  const get = q => fetch('http://localhost:4599/api/songs?q=' + q).then(r => r.json()).then(l => fetch('http://localhost:4599/api/songs/' + l[0].id)).then(r => r.json());
+  const song = await get('pregatire test');
+  assert.equal(song.body, 'Verse 1:\nMare e Domnul\n> Doar trupa\nINSTRUMENTAL: |Bm---|F#m---|');
+  a.send({ type: 'setAutoPrep', on: false });
+  const st = await a.next(m => m.type === 'state' && m.state.autoPrep === false); assert.equal(st.state.autoPrep, false);
+  a.send({ type: 'saveSong', song: { title: 'Nepregatit test', body: 'Verse 1:\nmic rămâne' } }); await a.next(m => m.type === 'state');
+  assert.equal((await get('nepregatit test')).body, 'Verse 1:\nmic rămâne');
+  a.send({ type: 'setAutoPrep', on: true }); await a.next(m => m.type === 'state' && m.state.autoPrep === true);
+  a.ws.close();
+});
+
 test('breakSlide: only the chosen slide is cut in two; the slides around it stay as they were', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

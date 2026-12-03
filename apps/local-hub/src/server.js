@@ -448,6 +448,30 @@ export { core, extractLyrics };
 
 /** With the standard names on (Verse / Chorus / Bridge, like ProPresenter), every song that comes in is written with them. */
 const stdBody = b => (db.labelStd === 'en' ? core.standardizeLabels(b) : b);
+// 🪄 every song is prepared the same way when it enters the library (import, written in the Editor) and, for the songs
+// that were there before, once in the background: labels from the marks of lyric sites, chords in their place and on
+// every verse, no "/: :/", capital letter on every line. Menu Editare → „Pregătește singur cântările” turns it off.
+const PREP_V = 1, autoPrepOn = () => db.autoPrep !== false;
+const prepBody = b => { const n = stdBody(core.normalizeImported(String(b || ''))); return autoPrepOn() ? core.capLines(n) : n; };
+function prepLibrary() {
+  if (!autoPrepOn()) return 0;
+  const busy = new Set((db.setlist || []).filter(i => i.kind === 'song').map(i => i.songId));   // what is in today's program is never touched
+  const todo = (db.songs || []).filter(x => x.prepV !== PREP_V && !busy.has(x.id));
+  const names = x => x.map(c => c.label).join('\n'), sizes = x => x.map(c => c.lines.length).join(',');
+  let changed = 0;
+  for (const song of todo) {
+    try {
+      const body = prepBody(song.body), a = core.parseSong(song.body), b = core.parseSong(body);
+      // only when the sections stay the same (programs and orders point at them); with slide cues, the lines too
+      const ok = names(a) === names(b) && (!(song.cues?.length || song.guide?.length) || sizes(a) === sizes(b));
+      if (ok && body !== song.body) { if (!changed) { try { libraryBackup(); } catch {} } song.body = body; song.updatedAt = new Date().toISOString(); changed++; }
+    } catch {}
+    song.prepV = PREP_V;
+  }
+  if (todo.length) save();
+  if (changed) console.log(`🪄 biblioteca: ${changed} cântări pregătite singur`);
+  return changed;
+}
 const stdOrder = a => (db.labelStd === 'en' && Array.isArray(a) ? a.map(x => (/^#\d+$/.test(x) ? x : core.standardLabel(x))) : a);
 
 function snapshot() {
@@ -462,6 +486,7 @@ function snapshot() {
     stageRoom: stageRoom(),                                         // false = no monitor of its own for the stage: it is not opened by itself
     screenSize: Object.fromEntries([...sessions.values()].filter(s => s.screen && s.size).map(s => [s.screen, s.size])),   // what the screen window really shows
     linesDefault: db.linesDefault || 4,                             // lines per slide for songs without their own choice
+    autoPrep: db.autoPrep !== false,                                // 🪄 songs are prepared by themselves (import, Editor, background check)
     labelStd: db.labelStd || '',                                   // 'en' = Verse / Chorus / Bridge     // 🖥 is the projector / stage window open right now
     service: db.service,
     display: db.display,
@@ -1169,6 +1194,7 @@ function handleMessage(ws, m) {
         if (!Object.keys(song.arrangements).length) delete song.arrangements;
         song.updatedAt = new Date().toISOString(); save(); break;
       }
+      case 'setAutoPrep': { if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba asta.' }); db.autoPrep = !!m.on; save(); if (m.on) setTimeout(prepLibrary, 5000).unref?.(); break; }
       case 'cleanLibrary': {                         // every song: site marks -> tags, no "/: :/", names for blocks, chorus after each verse
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate curăța toată biblioteca.' });
         try { fs.writeFileSync(path.join(DATA_DIR, `library.backup-${Date.now()}.json`), JSON.stringify(db)); } catch {}
@@ -1382,14 +1408,14 @@ function handleMessage(ws, m) {
       case 'saveSong': {                             // operators fix lyrics
         const s = m.song || {};
         if (!s.title || !s.body) return reply({ type: 'error', error: 'Titlu și versuri obligatorii' });
-        const body = stdBody(core.normalizeImported(String(s.body)));
+        const body = prepBody(s.body);
         const meta = core.readMeta(body);
         const existing = s.id && db.songs.find(x => x.id === s.id);
         const tags = Array.isArray(s.tags) ? [...new Set(s.tags.map(t => String(t).trim()).filter(Boolean))].slice(0, 12) : undefined;
         const bpm = Math.round(Number(s.bpm ?? meta.tempo)); 
         const data = { title: String(s.title).trim(), author: s.author || '', key: s.key || meta.key || '', body, source: s.source || '',
           ...(bpm >= 30 && bpm <= 300 ? { bpm } : 'bpm' in s ? { bpm: undefined } : {}),
-          ...(tags ? { tags } : {}), updatedAt: new Date().toISOString() };
+          ...(tags ? { tags } : {}), prepV: PREP_V, updatedAt: new Date().toISOString() };
         if (existing) Object.assign(existing, data);
         else {
           const order = core.autoArrangement(data.body);                 // chorus written once: sing it after every verse
@@ -1620,7 +1646,7 @@ export async function linkProgramSongs({ web = false } = {}) {
       found = list.find(r => r.body && 1 - lev(bare(q), bare(r.title)) / Math.max(bare(q).length, bare(r.title).length) >= 0.75) || null;
     } catch {}
     if (!found) { missing.push(it.title); continue; }
-    const body = stdBody(core.normalizeImported(String(found.body))), order = core.autoArrangement(body);
+    const body = prepBody(found.body), order = core.autoArrangement(body);
     const sg = { id: crypto.randomUUID(), title: String(found.title).slice(0, 120), author: '', key: core.readMeta(body).key || '', body, source: found.url || '',
       tags: ['de verificat'], ...(order ? { arrangement: order } : {}), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     db.songs.push(sg); linkTo(it, sg); online.push(it.title + ' (' + (found.site || 'internet') + ')');
@@ -2010,7 +2036,7 @@ function repointSong(from, to) {
 export function mergePcoSongs(list, { prefer = false, account = '' } = {}) {
   let added = 0, chords = 0, skipped = 0, replaced = 0, merged = 0, backedUp = false;
   for (const x of list) {
-    const body = stdBody(core.normalizeImported(x.body || ''));
+    const body = prepBody(x.body);
     if (!x.title || !body.trim()) { skipped++; continue; }
     const hits = sameSongs(x, body), have = hits[0];
     if (have) {
@@ -2591,7 +2617,7 @@ async function handle(req, res) {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const s = JSON.parse((await body(req, 300_000)) || '{}');
       if (!s.title || !s.body) return json(res, 400, { error: 'Titlu și versuri obligatorii' });
-      const bodyText = core.normalizeImported(String(s.body));
+      const bodyText = prepBody(s.body);
       const same = db.songs.find(x => x.title.trim().toLowerCase() === String(s.title).trim().toLowerCase() && x.source && x.source === s.source);
       const song = same || { id: crypto.randomUUID(), title: String(s.title).trim().slice(0, 120), author: '', key: core.readMeta(bodyText).key || '',
         body: bodyText, source: String(s.source || ''), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
@@ -3626,6 +3652,8 @@ function backup() {
 setTimeout(backup, 20_000).unref?.(); setInterval(backup, 6 * 3600_000).unref?.();
 
 server.listen(PORT, '0.0.0.0', () => {
+  setTimeout(() => { try { prepLibrary(); } catch {} }, 120_000).unref?.();                       // 🪄 two minutes after start, then once a day
+  setInterval(() => { try { prepLibrary(); } catch {} }, 24 * 3600_000).unref?.();
   const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
   console.log('\n  Bethlehem Network Churches — Local Hub\n');
   for (const ip of ['localhost', ...ips]) {

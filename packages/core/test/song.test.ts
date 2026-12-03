@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseSong, stripChords, transpose, transposeChord, keyDistance, toSlides, arrange,
   isChordLine, chordsOverToChordPro, normalizeImported, readMeta, standardizeLabels, standardLabel, spokenKey, spokenSongs, spokenStructure, listedSongs, capLines,
-  sectionSpans, joinSections, collapseArrangement, labelBlankSplits } from '../src/song.ts';
+  sectionSpans, joinSections, collapseArrangement, labelBlankSplits, isBandLine, hallLine, toggleBandLines, chordLineToHtml } from '../src/song.ts';
 
 const SONG = `{title: Mare e Domnul}
 {key: G}
@@ -357,4 +357,25 @@ test('✂ a blank line inside a section is a new slide of the same section (writ
   assert.deepEqual(parseSong(out).map(x => x.label), ['', 'Verse 1', 'Verse 1', 'Chorus', 'Chorus']);
   assert.equal(labelBlankSplits(out), out, 'saving twice changes nothing');
   assert.equal(labelBlankSplits('Unu\n\nDoi'), 'Unu\n\nDoi', 'a song without labels stays as written');
+});
+
+test('🎸 a line only for the band: the hall does not see it, the stage does', () => {
+  for (const l of ['INSTRUMENTAL: |Bm---|F#m---|Em---|D-F#-|', '|G - - -|C - G -|', 'Instrumental', 'Solo:', 'Interludiu x2', 'Instrumental: G D Em C x2', '> Cântă doar fetele', '> [G]Încet aici'])
+    assert.equal(isBandLine(l), true, l), assert.equal(hallLine(l), '', l);
+  for (const l of ['[G]Mare e [D]Domnul', 'Solo Tu ești vrednic', 'A venit Domnul', 'Intro în cer', 'E viu, e viu', 'G D Em C'])
+    assert.equal(isBandLine(l), false, l);
+  assert.equal(hallLine('[G]Mare e [D]Domnul'), 'Mare e Domnul');
+  assert.equal(stripChords('> [G]Încet aici'), 'Încet aici', 'the mark itself is never shown');
+  assert.ok(!chordLineToHtml('> [G]Încet', x => x).includes('&gt;') && !chordLineToHtml('> Încet', x => x).includes('>  '));
+  assert.equal(chordLineToHtml('> Încet', x => x), '<span class="ly">Încet</span>');
+});
+
+test('🎸 the Editor marks and unmarks the selected lines as band-only', () => {
+  const t = 'Verse 1:\nUnu\nDoi\n\nTrei';
+  const on = toggleBandLines(t, 9, 16);                       // "Unu\nDoi"
+  assert.equal(on, 'Verse 1:\n> Unu\n> Doi\n\nTrei');
+  assert.equal(toggleBandLines(on, 9, 20), t, 'again takes the mark off');
+  assert.equal(toggleBandLines(t, 10, 10), 'Verse 1:\n> Unu\nDoi\n\nTrei', 'no selection: the line with the cursor');
+  assert.equal(toggleBandLines(t, 0, 8), t, 'a label is never marked');
+  assert.deepEqual(parseSong(on)[0], { label: 'Verse 1', lines: ['> Unu', '> Doi'] });
 });

@@ -61,9 +61,36 @@ export function readMeta(body: string): Record<string, string> {
   return meta;
 }
 
-/** Lyrics only (main screen / congregation). */
+/** Lyrics only, without the chords (and without the "> " mark of a band-only line). */
 export function stripChords(line: string): string {
-  return line.replace(/\[[^\]]*\]/g, '').replace(/\s{2,}/g, ' ').trim();
+  return line.replace(BAND_MARK, '').replace(/\[[^\]]*\]/g, '').replace(/\s{2,}/g, ' ').trim();
+}
+
+// A line only for the band: the stage screen shows it, the hall does not.
+//   "> orice text"                              marked by hand (Editor: clic dreapta → Doar pe scenă)
+//   "INSTRUMENTAL: |Bm---|F#m---|Em---|D-F#-|"  found alone: a band word and/or bars with nothing but chords
+//   "Instrumental", "Solo:", "Interludiu x2"    a band word alone
+const BAND_MARK = /^\s*>\s?/;
+const BAND_WORD = /^(instrumental|interludiu|interlude|solo|intro|outro|turnaround)\b\s*(?:x\s*\d+|\d+\s*x)?\s*[:.\-–]?\s*/i;
+export function isBandLine(line: string): boolean {
+  if (BAND_MARK.test(line)) return true;
+  const t = line.replace(/\[[^\]]*\]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  if (!t) return false;                                   // only bracket chords: the hall shows nothing anyway
+  const w = t.match(BAND_WORD), rest = w ? t.slice(w[0].length).trim() : t;
+  if (w && !rest) return /^(instrumental|interlud|solo)/i.test(w[1]);
+  if (!w && !rest.includes('|')) return false;            // plain words (or chords typed above words) are not ours to hide
+  const chords = rest.replace(/\b(?:x\s*\d+|\d+\s*x)\b/gi, ' ').replace(/[|\-–.:,/()]+/g, ' ').trim();
+  return !!chords && chords.split(/\s+/).every(c => CHORD_TOKEN.test(c) || LOWER_CHORD.test(c) || /^\d+$/.test(c));
+}
+/** What the hall sees of a line: the words without chords; nothing for a band-only line. */
+export function hallLine(line: string): string { return isBandLine(line) ? '' : stripChords(line); }
+/** Editor: mark / unmark as band-only the lines touched by the selection [from, to). Labels and empty lines stay. */
+export function toggleBandLines(text: string, from: number, to: number): string {
+  const lines = text.split('\n'); let pos = 0; const hit: number[] = [];
+  lines.forEach((l, i) => { const a = pos, b = pos + l.length; pos = b + 1; if (b >= from && a <= Math.max(from, to - (to > from ? 1 : 0)) && l.trim() && !isLabelLine(l.trim())) hit.push(i); });
+  const allOn = hit.length > 0 && hit.every(i => BAND_MARK.test(lines[i]));
+  for (const i of hit) lines[i] = allOn ? lines[i].replace(BAND_MARK, '') : BAND_MARK.test(lines[i]) ? lines[i] : '> ' + lines[i];
+  return lines.join('\n');
 }
 
 /** Does this text contain inline chords? */
@@ -404,6 +431,7 @@ export function chordNumber(chord: string, key: string): string {
  * key: also the number of each chord in that key, in brackets ("G (1)"); "" or none = only the chords.
  */
 export function chordLineToHtml(line: string, escape: (s: string) => string, key = ''): string {
+  line = line.replace(BAND_MARK, '');
   if (!/\[/.test(line)) return `<span class="ly">${escape(line)}</span>`;
   const parts = line.split(/(\[[^\]]*\])/);
   const ch = (c: string) => { const n = key ? chordNumber(c, key) : ''; return escape(c) + (n ? ` <small class="nn">(${escape(n)})</small>` : ''); };

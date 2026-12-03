@@ -69,7 +69,7 @@
 <div id="mask"></div>
 <script type="module">
   import { connect, esc, paintBackground, stayAwake, outputEvents, fillMessage } from '/client.js';
-  import { stripChords } from '/core/song.js';
+  import { stripChords, hallLine } from '/core/song.js';
   import { renderLayers, refreshLive } from '/layers.js';
   const $ = id => document.getElementById(id);
   // 🖥 this page can also be another screen of the church: ecran.html?s=<id> (hol, stream, altă sală); ?obs = transparent
@@ -217,7 +217,7 @@
       showPic(src, slide?.transition || picTr(dd), s.live.video?.muted);
     }
     $('pic').style.display = src ? 'block' : 'none';
-    const lines = sl => sl.lines.map(l => esc(stripChords(l))).filter(Boolean).join('<br>');
+    const lines = sl => sl.lines.map(l => esc(sl.bible ? stripChords(l) : hallLine(l))).filter(Boolean).join('<br>');   // lines only for the band ("> …", instrumental bars) never reach the hall
     const html = !slide ? '' : slide.bible
       ? `<div class="bv">${slide.verse ? `<sup class="vn">${slide.verse}</sup>` : ''}${lines(slide)}</div>`
         + (slide.second?.lines?.some(Boolean) ? `<div class="bv">${slide.verse ? `<sup class="vn">${slide.verse}</sup>` : ''}${lines(slide.second)}</div>` : '')

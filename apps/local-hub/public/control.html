@@ -1327,7 +1327,7 @@
         <div class="tags" id="songTags"></div>
         <div class="seg edmode" id="edMode"><button data-m="text" class="sel" title="Tot textul, cu acorduri și etichete. O linie goală între versuri = slide nou (rămâne în aceeași secțiune)."><i data-ic="pencil"></i> Text</button><button data-m="struct" title="Cum se împart versurile pe slide-uri: clic pe un rând = slide nou de acolo, Unește le pune la loc"><i data-ic="rows-3"></i> Slide-uri</button></div>
         <div id="songStruct"></div>
-        <p class="hint" id="edHint" style="margin:0 2px">O linie goală între versuri = slide nou.</p>
+        <p class="hint" id="edHint" style="margin:0 2px">O linie goală între versuri = slide nou. „&gt;” în fața unui rând = doar pe scenă (clic dreapta).</p>
         <textarea id="songBody" spellcheck="false" placeholder="Strofa 1:
 [G]Mare e [D]Domnul
 
@@ -1822,7 +1822,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
   import * as AR from '/audio-routes.js';
   import { CLICK_SOUNDS } from '/click-sounds.js';
-  import { stripChords, sectionColor, fillChords, sectionKind } from '/core/song.js';
+  import { stripChords, hallLine, isBandLine, toggleBandLines, sectionColor, fillChords, sectionKind } from '/core/song.js';
   import { LayerEditor, renderLayers, sameLayers, newLayer } from '/layers.js';
   import { createInspector } from '/inspector.js';
   const KIND_IC = { song: 'music', sermon: 'book-open', prayer: 'hand-heart', announcement: 'megaphone', other: 'circle-dot', media: 'presentation', reading: 'book-open', bible: 'book-open' };
@@ -2063,6 +2063,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     ['Editare', [
       { l: 'Anulează', k: 'Mod+Z', run: () => undo() },
       { l: 'Refă', k: 'Mod+Shift+Z', run: () => redo() },
+      '-',
+      { l: 'Pregătește singur cântările (la import, la scriere și o verificare pe zi)', chk: () => S?.autoPrep !== false, run: () => { const on = !(S?.autoPrep !== false); send({ type: 'setAutoPrep', on }); toast(on ? 'Cântările noi sunt pregătite singure: etichete, acorduri la locul lor, literă mare. Biblioteca e verificată în fundal.' : 'Oprit: pregătești cântările de mână, din butoanele de sub listă.'); } },
       '-',
       { l: 'Editează slide-ul de pe ecran', k: 'Mod+E', on: slideOk, run: () => { sel = S.live.item; openSlideEditor(S.live.slide, S.live.slides); } },
       { l: 'Repetă slide-ul de pe ecran', k: 'Mod+D', on: slideOk, run: () => send({ type: 'duplicateSlide', item: S.live.item, slide: S.live.slide }) },
@@ -3681,7 +3683,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
           `text-transform:${d.upper ? 'uppercase' : 'none'}`, `text-shadow:${d.shadow ? `0 ${vh(.3)} ${vh(1.2)} rgba(0,0,0,.85)` : 'none'}`,
           `line-height:${d.lineHeight || 1.3}`, `font-style:${d.italic ? 'italic' : 'normal'}`, `white-space:${d.oneLine ? 'nowrap' : 'normal'}`,
           b ? `left:${b.x}cqw;top:${vh(b.y)};width:${b.w}cqw;height:${vh(b.h)}` : `inset:${vh(6)} 6cqw`].join(';'); };
-      const words = sl => sl.lines.map(l => esc(stripChords(l))).filter(Boolean).join('<br>');      // the same lines the hall screen shows
+      const words = sl => sl.lines.map(l => esc(sl.bible ? stripChords(l) : hallLine(l))).filter(Boolean).join('<br>');      // the same lines the hall screen shows (band-only lines are not among them)
+      const band = sl => !sl.bible && sl.lines.some(l => isBandLine(l)) ? sl.lines.filter(l => isBandLine(l)).map(l => esc(stripChords(l))).join('<br>') : '';
       const vn = sl => sl.verse ? `<sup class="vn">${sl.verse}</sup>` : '';      // 📖 a verse as the hall screen shows it
       const onScreen = sl => sl.bible ? `<div class="bv">${vn(sl)}${words(sl)}</div>${sl.second?.lines?.some(Boolean) ? `<div class="bv">${vn(sl)}${words(sl.second)}</div>` : ''}<div class="bref">${esc(sl.label || '')} · ${esc(sl.bible)}${sl.second?.bible ? ' / ' + esc(sl.second.bible) : ''}</div>`
         : words(sl) + (sl.second ? `<div class="v2 en">${words(sl.second)}</div>` : '');
@@ -3691,7 +3694,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       $('slides').innerHTML = golHtml + slides.map((sl, i) => `<div class="slide pp ${sel === S.live.item && i === S.live.slide && !S.live.pre ? 'live' : ''} ${cue && !cue.pre && cue.slide === i ? 'cued' : ''} ${i === pickedSlide ? 'picked' : ''}" data-s="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
         ${it.kind === 'song' ? `<span class="tools">
           <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${/\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="metadata"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}</div>`
-          : `<div class="thumb" style="--bgimg:${bgImgOf(bgOwn(sl, i) ?? bgName0)};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${bgVidOf(bgOwn(sl, i) ?? bgName0)}${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
+          : `<div class="thumb" style="--bgimg:${bgImgOf(bgOwn(sl, i) ?? bgName0)};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${bgVidOf(bgOwn(sl, i) ?? bgName0)}${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : band(sl) ? `<div class="txt empty" title="Rânduri doar pentru trupă: sala nu le vede, monitorul de scenă da"><small>doar pe scenă</small><br>${band(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
         <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || (sl.image ? '' : 'fără secțiune'))}</span>${it.slideStyles?.[i] ? '<span class="styled" title="Slide cu aspect propriu">Aa</span>' : ''}${bgOwn(sl, i) != null ? `<span class="styled sbg" title="${esc(sl.label || 'Slide-ul')} are fundalul lui (${esc(bgOwn(sl, i) || 'fără fundal')}). Clic: îl scoți."><i data-ic="image"></i></span>` : ''}${it.slideMacros?.[i] ? `<span class="styled mac" title="Comanda ${esc((S.macros || []).find(m => m.id === it.slideMacros[i])?.name || '')} pornește când slide-ul intră pe ecran"><i data-ic="zap"></i></span>` : ''}${(it.slideLayers?.[i] ?? it.layers)?.length ? '<span class="styled" title="Slide cu straturi (ca să le editezi)"><i data-ic="layers"></i></span>' : ''}${it.slideLights?.[i] ? `<span class="styled lt" title="Lumini: când slide-ul intră pe ecran, pornește scena „${esc(lightName(it.slideLights[i]))}” (se vede doar aici, nu pe proiector)"><i data-ic="lightbulb"></i>${esc(lightName(it.slideLights[i]))}</span>` : ''}</div></div>`).join('');
     }
     // a long verse gets smaller letters, exactly like on the hall screen (down to 2vh)
@@ -6558,6 +6561,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         { l: 'Copiază', k: MK + 'C', run: () => { t.focus(); document.execCommand('copy'); } },
         { l: 'Lipește', k: MK + 'V', run: async () => { t.focus(); if (!document.execCommand('paste')) { const x = await navigator.clipboard?.readText?.().catch(() => ''); if (x) document.execCommand('insertText', false, x); } } },
         '-', { l: 'Selectează tot', k: MK + 'A', run: () => { t.focus(); t.select?.(); } },
+        ...(t.id === 'songBody' ? ['-', { l: 'Doar pe scenă (sala nu vede rândurile)', run: () => {      // marks the selected lines with "> "; again takes it off
+          const a = t.selectionStart, b = t.selectionEnd, v = toggleBandLines(t.value, a, b); t.focus(); t.select(); if (!document.execCommand('insertText', false, v)) t.value = v;
+          t.setSelectionRange(a, a); toast('Rândurile cu „>” în față apar doar pe monitorul de scenă. Apasă Salvează.'); } }] : []),
       ]);
     }
     const p = whatIs(e.target); if (p) pick = p;
