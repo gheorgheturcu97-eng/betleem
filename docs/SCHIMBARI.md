@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-03 · 🎤 Structura duminicii spusă și pe telefon (Reverb online → Planific)
+## 2026-12-03 · 🎤 Structura duminicii spusă și pe telefon (Reverb online → Planific) · 2026.12.3.3
 - **Înainte:** în Planific pe telefon, 🎤 înțelegea doar titluri de cântări („Mii de laude în G, apoi…”). O structură
   spusă („rugăciune, trei cântări de laudă, predica”) nu intra deloc. Pe iPhone, cu Reverb pus pe ecranul principal,
   recunoașterea vocii din Safari putea să rămână agățată: 🎤 roșu și pagina nu mai răspundea.
