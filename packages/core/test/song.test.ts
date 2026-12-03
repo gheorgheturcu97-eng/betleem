@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseSong, stripChords, transpose, transposeChord, keyDistance, toSlides, arrange,
   isChordLine, chordsOverToChordPro, normalizeImported, readMeta, standardizeLabels, standardLabel, spokenKey, spokenSongs, spokenStructure, listedSongs, capLines,
-  sectionSpans, joinSections, collapseArrangement, labelBlankSplits, isBandLine, hallLine, toggleBandLines, chordLineToHtml } from '../src/song.ts';
+  sectionSpans, joinSections, collapseArrangement, labelBlankSplits, isBandLine, hallLine, toggleBandLines, chordLineToHtml, similarSongs } from '../src/song.ts';
 
 const SONG = `{title: Mare e Domnul}
 {key: G}
@@ -378,4 +378,13 @@ test('🎸 the Editor marks and unmarks the selected lines as band-only', () => 
   assert.equal(toggleBandLines(t, 10, 10), 'Verse 1:\n> Unu\nDoi\n\nTrei', 'no selection: the line with the cursor');
   assert.equal(toggleBandLines(t, 0, 8), t, 'a label is never marked');
   assert.deepEqual(parseSong(on)[0], { label: 'Verse 1', lines: ['> Unu', '> Doi'] });
+});
+
+test('👯 the same song under another title is found by its words; a medley or a short chorus is not', () => {
+  const a = 'Strofa 1:\n[G]Mare e Domnul nostru\nVrednic de laudă este El\n\nRefren:\nAleluia, Îl lăudăm\nNumele Lui e sfânt în veci';
+  const b = 'Verse 1:\nMare e Domnul nostru,\nVrednic de lauda este El!\n\nChorus:\nAleluia, il laudam\nNumele Lui e sfant in veci';
+  const medley = a + '\n\nStrofa 2:\nAltă cântare lipită aici\nCu versurile ei cu totul\nȘi încă un rând lung\nȘi încă unul la final\nȘi al cincilea rând nou';
+  const other = 'Strofa 1:\nO cu totul altă cântare\nFără nimic în comun aici\nDoar trei rânduri diferite';
+  assert.deepEqual(similarSongs([a, other, b, medley]), [[0, 2, 1]]);
+  assert.deepEqual(similarSongs([a, 'Aleluia, Îl lăudăm\nNumele Lui e sfânt în veci']), [], 'two lines are not a song to compare');
 });

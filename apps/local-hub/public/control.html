@@ -1295,7 +1295,7 @@
           <button id="bTidy" class="icon" title="✨ Pregătește toată biblioteca: literă mare la începutul fiecărui rând, 2 rânduri pe slide la toate cântările, apoi acordurile pe toată piesa (♪)"><i data-ic="wand-sparkles"></i></button>
           <button id="bBetleemLib" class="icon" title="Adaugă cântările altui Reverb (library.json, o copie de siguranță sau pachetul liderilor); cele care există deja nu se dublează"><i data-ic="download"></i></button><input type="file" id="betleemLibFile" accept=".json,application/json" hidden>
           <button id="bPro" class="icon" title="Importă din ProPresenter de pe acest calculator: cântările, comenzile, mesajele, timerele, programele și fundalurile pe foldere (ce există deja nu se dublează)"><i data-ic="upload"></i></button>
-          <button id="bClean" class="icon" title="Curăță biblioteca: etichete din semnele site-urilor (1., R:, Str2), fără /: :/, refrenul după fiecare strofă"><i data-ic="sparkles"></i></button><button id="bStd" class="icon" title="Nume standard pentru toate cântările: Verse 1, Chorus, Verse 2, Bridge… (ca în ProPresenter)"><i data-ic="tag"></i></button></div>
+          <button id="bDup" class="icon" title="Dubluri: aceeași cântare salvată de mai multe ori sub alte titluri (caută după versuri) se unește într-una singură"><i data-ic="copy"></i></button><button id="bClean" class="icon" title="Curăță biblioteca: etichete din semnele site-urilor (1., R:, Str2), fără /: :/, refrenul după fiecare strofă"><i data-ic="sparkles"></i></button><button id="bStd" class="icon" title="Nume standard pentru toate cântările: Verse 1, Chorus, Verse 2, Bridge… (ca în ProPresenter)"><i data-ic="tag"></i></button></div>
       </div>
 
       <div class="tab" id="tab-bible">
@@ -1875,6 +1875,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'displays') { monitors(); if (e.note) toast('' + e.note); else if (e.added) toast('A apărut „' + e.added + '”. Îl alegi la Sală sau Scenă din listă.'); else if (e.removed) toast('S-a deconectat „' + e.removed + '”.'); }
     if (e.type === 'libraryTidied') { songCache.clear(); search(); render(); toast(`✨ Gata: ${e.caps} din ${e.songs} cântări au acum literă mare la fiecare rând; toate au ${e.lines} rânduri pe slide.${e.chords ? ' Acordurile se caută acum (♪, sus în Bibliotecă).' : ''}`); if (e.chords) $('chordsBox').hidden = false; }
     if (e.type === 'standardized') { songCache.clear(); search(); render(); toast(`Gata: ${e.changed} din ${e.total} cântări au acum Verse / Chorus / Bridge; la ${e.ordered} am pus ordinea Verse 1 · Chorus · Verse 2 · Chorus…`); }
+    if (e.type === 'duplicates') {
+      if (e.error) return toast(e.error);
+      if (e.count) { if (!e.removed) return toast('Nu am găsit cântări cu aceleași versuri sub alte titluri.');
+        return ask(`Am găsit cam ${e.removed} cântări care au aceleași versuri cu altele, sub alt titlu.\n\nLe unesc? Rămâne una din fiecare: cea din Planning Center, apoi cea folosită în programe, cu track-uri, cu acorduri. Programele arată spre cea păstrată. Celelalte merg în coș, după o copie a bibliotecii (Ctrl+Z le aduce înapoi).`, [], 'Unește dublurile').then(ok => ok && send({ type: 'mergeDuplicates' })); }
+      songCache.clear(); search(); render(); return toast(e.removed ? `${e.removed} dubluri unite în ${e.groups} cântări. Sunt în coș; Ctrl+Z le aduce înapoi.` : 'Nu a fost nimic de unit.');
+    }
     if (e.type === 'cleaned') { songCache.clear(); search(); render(); toast(`Am curățat ${e.changed} din ${e.total} cântări; la ${e.ordered} am pus refrenul după fiecare strofă.`); }
     if (e.type === 'autoLabeled') { clearTimeout(autoWait); toast(e.named ? `Am pus etichete la ${e.named} secțiuni din „${e.title}”. Ce nu e bine, corectezi trăgând etichete (sau Ctrl+Z).` : `„${e.title}” avea deja toate etichetele.`); }
     if (e.type === 'inbox') onInbox(e);
@@ -6356,6 +6362,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     catch (e) { toast(e.message); }
   };
   // ✨ the whole library in one go (a copy of the library is kept first; ↶ undoes the letters and the lines)
+  $('bDup').onclick = () => { toast('Compar versurile…'); send({ type: 'mergeDuplicates', count: true }); };
   $('bTidy').onclick = async () => {
     const n = S.songs?.length || 0;
     if (!await ask(`✨ Pregătesc toată biblioteca${n ? ` (${n} cântări)` : ''}?\n\n• literă mare la începutul fiecărui rând\n• 2 rânduri pe slide la toate cântările (și în programe)\n• acordurile pe toată piesa: unde sunt doar la strofa 1 le pun pe toate; cântările fără acorduri le caut pe internet (rulează în fundal, ♪)\n\nÎnainte fac o copie a bibliotecii.`, [], 'Pregătește')) return;

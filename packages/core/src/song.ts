@@ -1062,3 +1062,27 @@ export function capLines(body: string): string {
     return line;
   }).join('\n');
 }
+
+// ---------------------------------------------------------------------------
+// The same song saved more than once, under other titles: found by its words, not by its name.
+// ---------------------------------------------------------------------------
+const foldLine = (l: string) => stripChords(l).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** The distinct lyric lines of a song, folded (no chords, diacritics, punctuation); labels, band lines and very short lines do not count. */
+export function lyricLines(body: string): Set<string> {
+  const out = new Set<string>();
+  for (const sec of parseSong(String(body || ''))) for (const l of sec.lines) { if (isBandLine(l) || /^\{/.test(l.trim())) continue; const f = foldLine(l); if (f.length >= 8) out.add(f); }
+  return out;
+}
+/**
+ * Pairs of songs with (almost) the same words: [i, j, how alike], i < j. "How alike" = shared lines / the lines of the
+ * LONGER one, so a song inside a medley, or a short chorus inside a long song, is not a pair. Songs under 3 lines are left out.
+ */
+export function similarSongs(bodies: string[], min = 0.8): [number, number, number][] {
+  const sets = bodies.map(lyricLines), idx = new Map<string, number[]>();
+  sets.forEach((st, i) => { if (st.size >= 3) for (const l of st) { const a = idx.get(l); if (a) a.push(i); else idx.set(l, [i]); } });
+  const shared = new Map<number, number>(), N = bodies.length;
+  for (const a of idx.values()) { if (a.length < 2 || a.length > 30) continue; for (let x = 0; x < a.length; x++) for (let y = x + 1; y < a.length; y++) { const k = a[x] * N + a[y]; shared.set(k, (shared.get(k) || 0) + 1); } }
+  const out: [number, number, number][] = [];
+  for (const [k, c] of shared) { const i = Math.floor(k / N), j = k % N, r = c / Math.max(sets[i].size, sets[j].size); if (r >= min) out.push([i, j, Math.round(r * 100) / 100]); }
+  return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+}

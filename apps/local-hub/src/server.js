@@ -475,10 +475,63 @@ function binNotSongs() {
   console.log(`🪄 biblioteca: ${out.length} momente care nu erau cântări, mutate în coș`);
   return out.length;
 }
+// 👯 The same song saved several times under other titles (ProPresenter + FreeShow + Planning Center + written by hand):
+// found by the words (core.similarSongs, 85% of the longer one), one is kept and the programs point at it. Kept, in
+// order: the one from Planning Center, the one used in programs, with tracks, with chords, the fullest. The others go to
+// the bin (Documents/Betleem/cos) after a copy of the whole library. `auto`: the pass in the background, once per
+// computer, which leaves alone anything in the open program.
+function mergeDuplicates({ auto = false } = {}) {
+  const songs = db.songs || [], pairs = core.similarSongs(songs.map(x => x.body), 0.85);
+  if (!pairs.length) return { groups: 0, removed: 0 };
+  const lists = [db.setlist, ...(db.plan?.services || []).map(v => v.items)];
+  for (const c of Object.values(db.churchData || {})) { lists.push(c.setlist); for (const v of c.plan?.services || []) lists.push(v.items); }
+  const used = new Map(); for (const l of lists) for (const it of l || []) if (it.songId) used.set(it.songId, (used.get(it.songId) || 0) + 1);
+  const open = new Set((db.setlist || []).map(it => it.songId).filter(Boolean));
+  const par = songs.map((_, i) => i), find = i => (par[i] === i ? i : (par[i] = find(par[i]))), sim = new Map();
+  for (const [i, j, r] of pairs) { par[find(i)] = find(j); sim.set(i + ':' + j, r); }
+  const groups = new Map(); songs.forEach((_, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
+  const hasCh = x => /\[[A-H]/.test(x.body || '');
+  const score = x => (x.pcoId || x.source === 'planningcenter' ? 1000 : 0) + (used.has(x.id) ? 100 : 0) + (x.stems?.length ? 60 : 0) + (hasCh(x) ? 10 : 0) + (x.en ? 5 : 0) + Math.min(60, core.lyricLines(x.body).size) / 100;
+  const out = [], into = new Map(); let n = 0;
+  for (const g of groups.values()) {
+    if (g.length < 2 || (auto && g.some(i => open.has(songs[i].id)))) continue;
+    const k = [...g].sort((a, b) => score(songs[b]) - score(songs[a]))[0], keep = songs[k]; let did = false;
+    for (const i of g) {
+      if (i === k) continue; const x = songs[i];
+      if (!((sim.get(Math.min(i, k) + ':' + Math.max(i, k)) || 0) >= 0.85)) continue;   // alike to another of the group, not to the kept one
+      if ((x.stems?.length || x.cues?.length) && !keep.stems?.length) continue;        // its tracks are tied to its own slides: it stays
+      if (x.pcoId && keep.pcoId && x.pcoId !== keep.pcoId) continue;                    // two different songs in Planning Center
+      if (!hasCh(keep) && hasCh(x)) { try { const r = core.applyChords(keep.body, x.body); if (r.chords > 0 && r.match >= 0.8) keep.body = r.body; } catch {} }
+      keep.tags = [...new Set([...(keep.tags || []), ...(x.tags || [])])].slice(0, 12); if (!keep.tags.length) delete keep.tags;
+      for (const f of ['key', 'bpm', 'ccli', 'author', 'en', 'enTitle', 'enSource']) if (!keep[f] && x[f]) keep[f] = x[f];
+      into.set(x.id, keep.id); out.push({ ...x, mergedInto: keep.id, mergedIntoTitle: keep.title }); did = true;
+    }
+    if (did) { keep.updatedAt = new Date().toISOString(); n++; }
+  }
+  if (!out.length) return { groups: 0, removed: 0 };
+  try {
+    libraryBackup();
+    const dir = path.join(DATA_DIR, 'cos'); fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, `dubluri-unite-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`), JSON.stringify(out, null, 2));
+  } catch { return { groups: 0, removed: 0, error: 'Nu am putut face copia, deci nu am unit nimic.' }; }
+  const byId = new Map(songs.map(x => [x.id, x]));
+  for (const l of lists) for (const it of l || []) {
+    const to = into.get(it.songId); if (!to) continue;
+    it.songId = to;
+    if (it.arrangement?.length) {                    // an order written for the other copy stays only if the kept one has the same sections
+      const secs = core.parseSong(byId.get(to).body), names = new Set(secs.map(c => c.label.toLowerCase()));
+      if (!it.arrangement.every(a => (/^#\d+$/.test(a) ? +a.slice(1) < secs.length : names.has(String(a).toLowerCase())))) delete it.arrangement;
+    }
+  }
+  db.songs = songs.filter(x => !into.has(x.id)); save();
+  console.log(`👯 biblioteca: ${out.length} dubluri unite în ${n} cântări`);
+  return { groups: n, removed: out.length };
+}
 function prepLibrary() {
   if (!autoPrepOn()) return 0;
   const busy = new Set((db.setlist || []).filter(i => i.kind === 'song').map(i => i.songId));   // what is in today's program is never touched
   binNotSongs();
+  if (db.dupMergeV !== 1) { try { mergeDuplicates({ auto: true }); db.dupMergeV = 1; save(); broadcast(); } catch (e) { console.log('👯 dubluri: ' + (e.message || e)); } }
   const todo = (db.songs || []).filter(x => x.prepV !== PREP_V && !busy.has(x.id));
   const names = x => x.map(c => c.label).join('\n'), sizes = x => x.map(c => c.lines.length).join(',');
   let changed = 0;
@@ -670,7 +723,7 @@ wss.on('connection', (ws, req) => {
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
 const UNDOABLE = new Set(['copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
-  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'reflow', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
+  'tagSlides', 'autoLabel', 'cleanLibrary', 'mergeDuplicates', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'reflow', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
   return {
@@ -1218,6 +1271,12 @@ function handleMessage(ws, m) {
         song.updatedAt = new Date().toISOString(); save(); break;
       }
       case 'setAutoPrep': { if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba asta.' }); db.autoPrep = !!m.on; save(); if (m.on) setTimeout(prepLibrary, 5000).unref?.(); break; }
+      case 'mergeDuplicates': {                      // 👯 by hand, from the button under the song list (also what the open program uses)
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba toată biblioteca.' });
+        const r = m.count ? { count: true, removed: (() => { const p = core.similarSongs(db.songs.map(x => x.body), 0.85); return new Set(p.map(x => x[1])).size; })() } : mergeDuplicates();
+        reply({ type: 'duplicates', ...r }); if (m.count) return;
+        break;
+      }
       case 'cleanLibrary': {                         // every song: site marks -> tags, no "/: :/", names for blocks, chorus after each verse
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate curăța toată biblioteca.' });
         try { fs.writeFileSync(path.join(DATA_DIR, `library.backup-${Date.now()}.json`), JSON.stringify(db)); } catch {}

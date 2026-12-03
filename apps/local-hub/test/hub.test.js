@@ -134,6 +134,26 @@ test('🪄 a song written in the Editor is prepared by itself (capital letters) 
   a.ws.close();
 });
 
+test('👯 the same song under two titles becomes one: the one in the program stays, takes the chords of the other, the other goes to the bin', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  const words = ['Dublura unu are patru rânduri', 'Al doilea rând al dublurii', 'Al treilea rând, tot al ei', 'Și ultimul rând de probă'];
+  a.send({ type: 'saveSong', song: { title: 'Dublura cu acorduri', key: 'G', body: 'Verse 1:\n' + words.map(w => '[G]' + w).join('\n') } }); await a.next(m => m.type === 'state');
+  a.send({ type: 'saveSong', song: { title: 'Dublura din program', body: 'Verse 1:\n' + words.join('\n') } }); await a.next(m => m.type === 'state');
+  const list = q => fetch('http://localhost:4599/api/songs?q=' + q).then(r => r.json());
+  const keepId = (await list('dublura din program'))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: keepId }); await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === keepId));
+  a.send({ type: 'mergeDuplicates', count: true });
+  assert.equal((await a.next(m => m.type === 'duplicates')).removed, 1);
+  a.send({ type: 'mergeDuplicates' });
+  const r = await a.next(m => m.type === 'duplicates' && !m.count); assert.equal(r.removed, 1);
+  const left = await list('dublura'); assert.deepEqual(left.map(x => x.title), ['Dublura din program']);
+  const song = await fetch('http://localhost:4599/api/songs/' + keepId).then(r => r.json());
+  assert.match(song.body, /\[G\]Dublura unu/); assert.equal(song.key, 'G');
+  assert.ok(fs.readdirSync(path.join(dir, 'cos')).some(f => f.startsWith('dubluri-unite-')));
+  a.ws.close();
+});
+
 test('breakSlide: only the chosen slide is cut in two; the slides around it stay as they were', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

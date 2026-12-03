@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Dublurile din bibliotecă se unesc (după versuri) · 2026.12.4.7
+- **Înainte:** aceeași cântare stătea de 2–7 ori în bibliotecă sub titluri diferite (ProPresenter, FreeShow, Planning Center,
+  scrisă de mână). **Acum:** verificarea din fundal le unește o singură dată pe fiecare calculator: cântări cu cel puțin 85%
+  din versuri comune (față de cea mai lungă). Rămâne cea din Planning Center, apoi cea folosită în programe, cu track-uri,
+  cu acorduri, cea mai completă; ia etichetele, tonul și (dacă nu are) acordurile celorlalte. Programele arată spre cea
+  păstrată. Celelalte merg în `Documents/Betleem/cos/dubluri-unite-….json`, după o copie a bibliotecii. Nu atinge ce e în
+  programul deschis, nici cântările cu track-uri proprii. De mână: butonul „Dubluri” de sub lista de cântări (întreabă întâi).
+- Biblioteca nu se trimite prin actualizări (versurile au drepturi de autor, actualizările sunt publice): fiecare calculator
+  își unește singur dublurile, cu aceeași regulă.
+
 ## 2026-12-04 · Biblioteca: clic = vezi cântarea, ＋ = în program, dublu-clic = schimbi numele · 2026.12.4.6
 - **Înainte:** un clic pe o cântare din bibliotecă o punea direct în program. **Acum:** clicul îi deschide versurile sub
   rând (al doilea clic le închide), cu „＋ În program” și „Editează”. În program intră din ＋ (pe rând sau sub versuri),
