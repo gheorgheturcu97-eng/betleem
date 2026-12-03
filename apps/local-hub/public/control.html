@@ -380,6 +380,10 @@
   .tab{display:none;flex-direction:column;gap:10px;min-height:0;flex:1}
   .tab.sel{display:flex}
   .search{position:relative}
+  /* the categories of the library stay folded until asked for (the tag button in the search box); the one chosen stays visible */
+  .search .tagtoggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:transparent;border:0;box-shadow:none}
+  .search .tagtoggle.on{background:var(--acc-soft,rgba(77,124,255,.16));color:var(--acc,#4d7cff)} .search input#q{padding-right:38px}
+  #tagFilter.folded .tagchip:not(.on){display:none} #tagFilter.folded:not(:has(.tagchip.on)){display:none}
   .search input{padding-left:36px;border-radius:999px}
   .search::before{content:"⌕";position:absolute;left:13px;top:50%;transform:translateY(-54%);color:var(--faint);font-size:18px;pointer-events:none}
   #results,#webResults{display:flex;flex-direction:column;gap:2px;flex:1}
@@ -1031,6 +1035,7 @@
   .screen .fixscr{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:4;padding:5px 12px;border-radius:999px;border:1px solid}
 
   /* 🧩 the stage layout editor */
+  #modal{z-index:32}   /* a question asked from inside another window (the stage arranger) must sit above it */
   #slModal .sl-sheet{background:#141518;width:min(1500px,96vw);max-width:none;height:min(900px,94vh);display:flex;flex-direction:column;gap:10px;padding:14px}
   .sl-top{display:flex;gap:8px;align-items:center} .sl-top #slName{font-size:16px;font-weight:600;width:280px} .sl-top .grow{flex:1}
   .sl-body{flex:1;min-height:0;display:grid;grid-template-columns:190px 1fr 250px;gap:12px}
@@ -1280,7 +1285,7 @@
       </div>
 
       <div class="tab sel" id="tab-lib">
-        <div class="search"><input id="q" placeholder="Caută titlu sau vers…" autocomplete="off"></div>
+        <div class="search"><input id="q" placeholder="Caută titlu sau vers…" autocomplete="off"><button id="tagToggle" class="icon tagtoggle" title="Arată / ascunde categoriile (Colinde, Laudă…)"><i data-ic="tag"></i></button></div>
         <div class="tags" id="tagFilter"></div>
         <div id="results" class="scroll"></div>
         <div id="chordsBox" class="chords-box" hidden><div class="bar"><i id="chordsBar"></i></div><span id="chordsText"></span><button id="bChordsStop" class="ghost">Oprește</button></div>
@@ -2881,7 +2886,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function slFill() {
     const list = S?.stageLayouts || [], on = S?.stageLayoutOn || '';
     $('slSel').innerHTML = `<option value="">Scena obișnuită</option>` + list.map(l => `<option value="${esc(l.id)}" ${l.id === on ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
-    $('slEdit').disabled = !on;
+    $('slEdit').disabled = false;   // the usual stage opens too, as a copy: it is saved as another arrangement, the usual one stays as it is
   }
   $('slSel').onchange = () => { send({ type: 'stageLayout', id: $('slSel').value || null }); toast($('slSel').value ? 'Scena are acum aranjarea „' + $('slSel').selectedOptions[0].text + '”' : 'Scena obișnuită'); };
   $('slNew').onclick = async () => {
@@ -2891,14 +2896,22 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const l = v[0] === 'gol' ? { id: crypto.randomUUID(), name: 'Aranjarea mea', bg: '#0b0b0d', els: [] } : { ...tpl[+v[0]], id: crypto.randomUUID() };
     slOpen(l);
   };
-  $('slEdit').onclick = () => { const l = (S.stageLayouts || []).find(x => x.id === S.stageLayoutOn); if (l) slOpen(l); };
+  $('slEdit').onclick = async () => {
+    const l = (S.stageLayouts || []).find(x => x.id === S.stageLayoutOn); if (l) return slOpen(l);
+    // „Scena obișnuită” cannot be changed itself: we open a copy that looks like it (what is ticked under „Ce apare pe scenă”)
+    const M = await slLoad(), t = M.templates()[0], d = S.display?.stage || {}, no = { title: d.title === false, clock: d.clock === false, timer: d.timer === false, next: d.next === false, program: d.upNext === 0 };
+    const names = new Set((S.stageLayouts || []).map(x => x.name)); let name = 'Scena mea', n = 2; while (names.has(name)) name = 'Scena mea ' + n++;
+    slOpen({ ...t, id: crypto.randomUUID(), name, els: t.els.filter(e => !no[e.type]) }, true);
+  };
   const slCtx = () => { if (!S) return {}; const L = S.live, item = S.setlist[L.item]; return { S, L, item, slides: L.slides || [], skew: (S.now || Date.now()) - Date.now() }; };
-  async function slOpen(layout) {
-    const M = await slLoad(); M.ensureCss(); slEditing = layout;
+  let slCopy = false, slDirty = false;
+  async function slOpen(layout, copy) {
+    const M = await slLoad(); M.ensureCss(); slEditing = layout; slCopy = !!copy; slDirty = false;
+    $('slSave').textContent = slCopy ? 'Salvează ca scenă nouă' : 'Salvează și folosește';
     $('slName').value = layout.name; $('slBg').value = layout.bg || '#0b0b0d';
     $('slTypes').innerHTML = Object.entries(M.TYPES).map(([k, t]) => `<button data-t="${k}">${t.icon} ${esc(t.name)}</button>`).join('');
     $('slStage').innerHTML = '';
-    slEd = new M.StageEditor($('slStage'), layout, { ctx: slCtx, onSelect: slInsp, onChange: () => {} });
+    slEd = new M.StageEditor($('slStage'), layout, { ctx: slCtx, onSelect: slInsp, onChange: () => { slDirty = true; } });
     $('slDel').hidden = !(S.stageLayouts || []).some(x => x.id === layout.id);
     $('slModal').classList.add('show'); slInsp(null);
     clearInterval(slOpen.t); slOpen.t = setInterval(() => $('slModal').classList.contains('show') ? slEd.draw() : clearInterval(slOpen.t), 1000);   // clocks tick
@@ -2907,7 +2920,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('slBg').oninput = () => { slEd.layout.bg = $('slBg').value; slEd.draw(); };
   $('slUndo').onclick = () => slEd.undo(); $('slRedo').onclick = () => slEd.redo();
   const slClose = () => { $('slModal').classList.remove('show'); slEd = null; };
-  $('slCancel').onclick = slClose;
+  const slSaveNow = () => $('slSave').onclick();
+  $('slCancel').onclick = async () => {      // leaving the copy of the usual stage with changes: offer to keep them as another arrangement
+    if (slCopy && slDirty && await ask('Păstrezi ce ai aranjat ca o scenă nouă? Scena obișnuită rămâne neschimbată.', [], 'Salvează ca scenă nouă')) return slSaveNow();
+    slClose(); };
   $('slSave').onclick = () => { const l = { ...slEd.layout, name: $('slName').value.trim() || 'Aranjare' }; send({ type: 'saveStageLayout', layout: l, use: true }); slClose(); toast('Scena folosește acum „' + l.name + '”'); };
   $('slDel').onclick = async () => { if (!await ask(`Ștergi aranjarea „${slEditing.name}”? (Ctrl+Z o aduce înapoi)`, [], 'Șterge')) return; send({ type: 'deleteStageLayout', id: slEditing.id }); slClose(); };
   function slInsp(e) {
@@ -6052,6 +6068,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const used = await fetch('/api/tags').then(r => r.json()).catch(() => []);
     const nn = (await fetch('/api/news').then(r => r.json()).catch(() => [])).length;
     if (nn) used.unshift({ name: NEWS, n: nn });
+    $('tagToggle').hidden = !used.length;
     if (!used.length) { $('tagFilter').innerHTML = ''; return; }
     $('tagFilter').innerHTML = used.map(t => `<button class="tagchip ${t.name === tagFilter ? 'on' : ''}" data-t="${esc(t.name)}">${esc(t.name)} · ${t.n}</button>`).join('');
     document.querySelectorAll('#tagFilter .tagchip').forEach(b => b.onclick = () => { tagFilter = tagFilter === b.dataset.t ? '' : b.dataset.t; search(); });
@@ -6116,6 +6133,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     songCache.delete(id); fillEditor(await fetch('/api/songs/' + id).then(r => r.json()));
     if (!quiet) toast('Slide-urile s-au împărțit din nou', () => { send({ type: 'undo' }); setTimeout(() => structReload(id, true), 400); });
   }
+  { let open = false; try { open = localStorage.getItem('reverb.tagsOpen') === '1'; } catch {}
+    const set = () => { $('tagFilter').classList.toggle('folded', !open); $('tagToggle').classList.toggle('on', open); };
+    $('tagToggle').onclick = () => { open = !open; try { localStorage.setItem('reverb.tagsOpen', open ? '1' : '0'); } catch {} set(); };
+    set(); }
   async function loadSongInEditor(it) { if (it.kind === 'song') { songCache.delete(it.songId); fillEditor(await fetch('/api/songs/' + it.songId).then(r => r.json())); } }
   async function saveSong(addAfter) {
     const song = { id: $('songId').value || undefined, title: $('songTitle').value, key: $('songKey').value, bpm: $('songBpm').value ? +$('songBpm').value : null, body: $('songBody').value, source: $('songBody').dataset.source, tags: editorTags };

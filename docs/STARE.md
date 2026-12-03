@@ -74,6 +74,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `runMacro`), legat în server.js (`startMacro` rulează fiecare pas prin `handleMessage` ca operator; `db.macros`, `macroRun` în
   stare; „la pornire” la `server.listen`). UI: ⚡ în bara de sus (`#bMacro`, `#macroPop`), editorul `#macroModal` (doar liderul).
   **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
+- **Categoriile din Cântări strânse (2026-12-04):** `#tagToggle` în căsuța de căutare, `#tagFilter.folded`, cheia `reverb.tagsOpen` (control.html). Verificat cu Playwright.
+- **„Scena obișnuită” → Aranjează (2026-12-04):** `slEdit` deschide o copie din `templates()[0]` filtrată după `display.stage`; `slCopy`/`slDirty`, salvare ca aranjare nouă. Verificat cu Playwright.
 - **🧩 Aranjarea scenei** (2026-11-30): `public/stagelayout.js` (TYPES, templates, renderStage, StageEditor), db.stageLayouts /
   db.stageLayoutOn, editorul #slModal din Ecrane → Scenă. Verificat cu Playwright (editor, tragere, scena).
 - **Bara din stânga (2026-12-04, 2026.12.4.2; verificată cu Playwright, oprită implicit):** `public/rail.js` (`railOn`, `setRail`,

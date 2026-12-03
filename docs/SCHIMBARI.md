@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Categoriile din Cântări se strâng, „Scena obișnuită” se poate aranja (ca o copie) · 2026.12.4.3
+- **Înainte:** în fila Cântări, butoanele de categorii (Colinde, Laudă, Vital…) ocupau tot timpul câteva rânduri deasupra
+  listei. **Acum:** stau strânse; se deschid din butonul cu etichetă din căsuța de căutare (alegerea se ține minte pe
+  calculator). Categoria aleasă rămâne la vedere și când sunt strânse.
+- **Înainte:** la Ecrane → Scenă, „Aranjează” era stins cât timp era aleasă „Scena obișnuită”. **Acum:** se deschide o
+  copie a ei (cu ce e bifat la „Ce apare pe scenă”); butonul e „Salvează ca scenă nouă”, iar la „Renunță” după ce ai
+  mutat ceva te întreabă dacă o păstrezi ca scenă nouă. „Scena obișnuită” rămâne neschimbată.
+
 ## 2026-12-04 · Editorul: titlul se poate scrie, o linie goală = slide nou · 2026.12.4.3
 - **Înainte:** în Editor, titlul stătea pe același rând cu Ton / BPM / − / ＋ și, pe panoul îngust, rămânea un pătrat în
   care nu se putea scrie. **Acum:** titlul are rândul lui, pe toată lățimea; Ton, BPM și − / ＋ dedesubt.
