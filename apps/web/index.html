@@ -140,16 +140,21 @@
     position:sticky;top:max(8px,env(safe-area-inset-top));z-index:4;box-shadow:0 6px 24px rgba(0,0,0,.3)}
   /* 📱 on a phone the zones stay on top all the time, thin; the full-screen chords (#vSong) cover them */
   @media (max-width:979px){
-    .tabs{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 6px);margin:0;padding:3px;z-index:5;border-radius:12px;
+    .tabs{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:auto;bottom:max(8px,env(safe-area-inset-bottom));margin:0;padding:4px;z-index:5;border-radius:20px;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);
       background:rgba(28,28,32,.82);box-shadow:0 4px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.06)}
     /* the page scrolls under the clock of the phone: a solid strip from the top of the screen down to the middle of the tabs */
-    .tabs::before{content:"";position:absolute;z-index:-1;pointer-events:none;left:-40px;right:-40px;top:calc(-6px - env(safe-area-inset-top));bottom:-10px;
-      background:linear-gradient(var(--bg) calc(100% - 22px),transparent)}
-    .tabs button{flex-direction:row !important;gap:5px !important;padding:8px 2px !important;font-size:12.5px !important;border-radius:9px;white-space:nowrap;min-width:0}
-    .tabs button svg{width:15px;height:15px;flex:none} .tabs button span{flex-direction:row;gap:4px}
-    @media (max-width:430px){.tabs button{flex-direction:column !important;gap:2px !important;padding:5px 2px !important;font-size:11px !important} .tabs button svg{width:16px;height:16px}
-      main{padding-top:calc(env(safe-area-inset-top) + 60px)}}
-    main{padding-top:calc(env(safe-area-inset-top) + 52px)}
+    body::before{content:"";position:fixed;z-index:5;pointer-events:none;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 6px);background:linear-gradient(var(--bg) env(safe-area-inset-top),transparent)}
+    body.full::before{display:none}
+    .tabs button{flex-direction:column !important;gap:3px !important;padding:8px 2px 7px !important;font-size:11px !important;border-radius:16px;white-space:nowrap;min-width:0}
+    .tabs button svg{width:22px;height:22px;flex:none} .tabs button b{font-weight:600}
+    main{padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
+    #snack{bottom:calc(env(safe-area-inset-bottom) + 84px)}
+    /* outside Planificare the greeting and the to-do row step aside: the zone starts at the top, like an app */
+    body[data-tab="vProj"] .welcome,body[data-tab="vMd"] .welcome,body[data-tab="vPeople"] .welcome,
+    body[data-tab="vProj"] #gTodo,body[data-tab="vMd"] #gTodo,body[data-tab="vPeople"] #gTodo,
+    body[data-tab="vProj"] #logoSet,body[data-tab="vMd"] #logoSet,body[data-tab="vPeople"] #logoSet,
+    body[data-tab="vProj"] .side>.card,body[data-tab="vMd"] .side>.card,body[data-tab="vPeople"] .side>.card{display:none!important}
+    .zones>div>.sect:first-child h2{font-size:26px;font-weight:700}
     body.full .tabs{display:none}
   }
   .tabs button{flex:1;flex-direction:column;gap:3px;padding:8px 4px;background:none;border-radius:9px;color:var(--text-2);font-size:12px;font-weight:500}
@@ -431,7 +436,9 @@
   @media (min-width:700px){.svc .in .pseg{display:none}} @media (max-width:699px){.svc .in{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:699px){.svc .in.show-p>.cteam,.svc .in.show-t>.cprog{display:none}}
   .slot .me{padding:4px 9px;font-size:12px;border-radius:7px;background:var(--fill-2);margin-right:6px} .mya{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 0}
-  .svc{scroll-margin-top:calc(env(safe-area-inset-top) + 72px)}
+  .svc{scroll-margin-top:calc(env(safe-area-inset-top) + 12px)}
+  .vseg{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:3;background:rgba(36,36,40,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  #myRep:not([hidden])+#myRepNone{display:none}
   /* 👥 people × Sundays */
   .gdeps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 var(--sp-3)}
   .gdeps button{flex:none;padding:6px 12px;font-size:13px;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2)}
@@ -516,9 +523,9 @@
     <div class="bell" id="bell" hidden><span class="bi"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><div><b>Notificări când ești programat</b><small id="bellHint">Afli imediat când un lider te pune pe program.</small></div><button id="bellOn" class="acc">Pornește</button></div>
     <div class="bell" id="inst" hidden><span class="bi"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg></span><div><b>Reverb ca aplicație pe telefon</b><small id="instHint"></small></div><button id="instGo" class="acc" hidden>Instalează</button><button id="instX" class="ghost" title="Nu acum" style="padding:6px 8px">✕</button></div>
     <nav class="tabs" id="tabs" aria-label="Zone">
-      <button data-tab="vProg" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><b>Planific</b><small>Programul și echipa</small></span></button>
-      <button data-tab="vProj"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10.5 8.5v5l4-2.5z"/><path d="M8 20h8"/></svg><span><b>Proiectez</b><small>Slide-urile pe ecran</small></span></button>
-      <button data-tab="vMd"><svg class="i" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/></svg><span><b>MD &amp; Track</b><small>Pupitru, cântări, track-uri</small></span></button>
+      <button data-tab="vProg" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><b>Planificare</b><small>Programul și echipa</small></span></button>
+      <button data-tab="vProj"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10.5 8.5v5l4-2.5z"/><path d="M8 20h8"/></svg><span><b>Proiecție</b><small>Pregătește și controlează</small></span></button>
+      <button data-tab="vMd"><svg class="i" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/></svg><span><b>Muzică</b><small>Repetiții, cântări, studio</small></span></button>
       <button data-tab="vPeople" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3.2 3-5 5.5-5s4.8 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.2.1 4 1.6 4.6 4.3"/></svg><span><b>Oameni</b><small>Linkurile echipei</small></span></button>
     </nav>
    </aside>
@@ -539,32 +546,42 @@
     </div>
 
     <div id="vProj" hidden>
-      <div class="sect"><h2>Proiectez</h2></div>
-      <div class="card zone"><p>Slide-urile se schimbă din aplicația de la biserică: versurile, prezentările, predica.</p>
-        <a id="goLive" class="btn acc big">Deschide Proiectez</a></div>
+      <div class="sect"><h2>Proiecție</h2><small id="pjWhen"></small></div>
+      <div class="pseg vseg" data-seg="vProj"><button data-s="prep" class="on">Pregătește</button><button data-s="ctl">Controlează</button></div>
+      <div data-p="ctl" hidden>
+      <div class="card zone"><p>În timpul programului: schimbi slide-urile de pe telefon (versuri, prezentări, predica). Merge pe Wi-Fi-ul bisericii.</p>
+        <a id="goLive" class="btn acc big">Deschide proiecția</a></div>
       <p class="mute hubhint" style="margin:0 0 4px"></p>
-      <div class="sect"><h2>Pregătește de acasă</h2><small id="pjWhen"></small></div>
+      <div id="hubRow" hidden style="margin-top:24px"><p class="mute" style="margin:0 0 8px;font-size:13px">Adresa calculatorului bisericii (o trimite singur când e legat; aici doar dacă vrei s-o schimbi)</p>
+        <div class="row" style="max-width:520px"><input id="hubUrl" placeholder="http://192.168.0.199:4545" inputmode="url"><button id="hubSave" style="flex:0 0 auto">Salvează</button></div></div>
+      </div>
+      <div data-p="prep">
       <p class="mute prepnote" id="pjNote">Ce pui aici ajunge singur în aplicația de la biserică, în cel mult un minut: ordinea, versetele, tonurile, fundalurile.</p>
       <div class="pick" id="pjPick"></div>
       <div id="pjList"><p class="empty">Niciun serviciu planificat.</p></div>
       <div id="pjAdd"></div>
-      <div id="hubRow" hidden style="margin-top:24px"><p class="mute" style="margin:0 0 8px;font-size:13px">Adresa calculatorului bisericii (o trimite singur când e legat; aici doar dacă vrei s-o schimbi)</p>
-        <div class="row" style="max-width:520px"><input id="hubUrl" placeholder="http://192.168.0.199:4545" inputmode="url"><button id="hubSave" style="flex:0 0 auto">Salvează</button></div></div>
+      </div>
     </div>
     <div id="vMd" hidden>
-      <div class="sect"><h2>MD &amp; Track</h2></div>
+      <div class="sect"><h2>Muzică</h2></div>
       <div id="mdShout" class="card shout" hidden></div>
-      <div id="myRep" class="card rep" hidden><div class="mineHead"><b>🎧 Repetițiile mele</b><small id="myRepN"></small></div><div id="myRepList"></div></div>
-      <div class="card zone"><p>Pupitrul cu acorduri, track-urile, click-ul și pad-ul, din aplicația de la biserică.</p>
+      <div class="pseg vseg" data-seg="vMd"><button data-s="rep" class="on">Repetiții</button><button data-s="lib">Bibliotecă</button><button data-s="studio">Studio</button></div>
+      <div data-p="rep">
+      <div id="myRep" class="card rep" hidden><div class="mineHead"><b>Repetițiile mele</b><small id="myRepN"></small></div><div id="myRepList"></div></div>
+      <p class="empty" id="myRepNone">Nicio cântare cu track-uri în programele tale din perioada următoare.<br>Orice cântare o găsești în Bibliotecă, cu acorduri.</p>
+      </div>
+      <div data-p="studio" hidden>
+      <div class="card zone"><p>În timpul programului: pupitrul cu acorduri, track-urile, click-ul și pad-ul. Merge pe Wi-Fi-ul bisericii.</p>
         <a id="goMd" class="btn acc big">Deschide MD &amp; Track</a></div>
       <p class="mute hubhint" style="margin:0 0 4px"></p>
-      <div class="sect"><h2>Pregătește pentru trupă</h2><small id="mdWhen"></small></div>
+      <div class="sect"><h2>Pregătește trupa</h2><small id="mdWhen"></small></div>
       <p class="mute prepnote">Tonul și ordinea strofelor pentru fiecare cântare din program. Ajung la pupitru și pe ecrane la biserică.</p>
       <div class="pick" id="mdPick"></div>
       <div id="mdList"><p class="empty">Niciun serviciu planificat.</p></div>
-      <div id="vSongs">
-        <div class="sect sqh"><h2>Repetă acasă</h2><button id="sNew" hidden>Cântare nouă</button></div>
-        <p class="mute" style="margin:0;font-size:14px">Orice cântare din bibliotecă, cu acorduri. Nu o pune pe program.</p>
+      </div>
+      <div id="vSongs" data-p="lib" hidden>
+        <div class="sect sqh"><h2>Biblioteca de cântări</h2><button id="sNew" hidden>Cântare nouă</button></div>
+        <p class="mute" style="margin:0;font-size:14px">Orice cântare, cu acorduri, ca să repeți acasă. Nu o pune pe program.</p>
         <div class="sq"><input id="sFind" type="search" placeholder="Caută titlu sau autor" autocomplete="off"></div>
         <div class="slist" id="sNewLib" hidden></div>
         <div class="slist" id="sList"></div>
@@ -743,7 +760,7 @@ Refren:
       <small>${coord && i.user_id !== me.id ? roleSel(i.role, 'data-do="role"') : ROLE[i.role]}${(i.leads || []).length ? ' ' + esc(i.leads.join(', ')) : ''} · ${i.last_used_at ? '<span class="ok">✓ conectat</span>' : 'n-a intrat încă'}</small>
       <div class="dtog${coord ? '' : ' ro'}">${[...new Set([...deps, ...(i.departments || [])])].filter(d => coord || (i.departments || []).includes(d)).map(d => { const on = (i.departments || []).includes(d), lead = (i.leads || []).includes(d);
         return `<button ${coord ? 'data-do="dep"' : 'disabled'} data-dep="${esc(d)}" class="${on ? 'on' : ''}${lead ? ' l' : ''}" title="${lead ? 'Conduce ' + esc(d) : on ? 'Are acces la ' + esc(d) + ' · atinge ca să-l scoți' : 'Atinge ca să-i dai acces la ' + esc(d)}">${lead ? '★ ' : on ? '✓ ' : '＋ '}${esc(d)}</button>`; }).join('')}</div>${coord ? `<div class="also">${alsoBtns(i.user_id)}</div>` : ''}</div>
-      ${i.user_id ? `<button data-do="view" data-u="${esc(i.user_id)}" class="${VIEW.has(i.user_id) ? 'on' : ''}" title="Doar vede programul: fără Proiectez, MD & Track și fără să schimbe ceva">👁 ${VIEW.has(i.user_id) ? 'Doar vede ✓' : 'Doar vede'}</button>` : ''}<button data-do="edit" title="Rolul și departamentele">✎</button><button data-do="renew" title="Linkul vechi nu mai merge; omul iese de pe toate dispozitivele">↻ Link nou</button><button data-do="remove" class="ghost">Scoate</button></div>`).join('')
+      ${i.user_id ? `<button data-do="view" data-u="${esc(i.user_id)}" class="${VIEW.has(i.user_id) ? 'on' : ''}" title="Doar vede programul: fără Proiecție, Muzică și fără să schimbe ceva">👁 ${VIEW.has(i.user_id) ? 'Doar vede ✓' : 'Doar vede'}</button>` : ''}<button data-do="edit" title="Rolul și departamentele">✎</button><button data-do="renew" title="Linkul vechi nu mai merge; omul iese de pe toate dispozitivele">↻ Link nou</button><button data-do="remove" class="ghost">Scoate</button></div>`).join('')
       || '<p class="mute">Nimeni aici încă.</p>';
     if (!filterDep && guests.length) $('people').insertAdjacentHTML('beforeend', '<p class="mute" style="margin:14px 0 4px">Slujesc și în altă biserică (linkul lor e acolo):</p>'
       + guests.map(g => `<div class="person guest" data-u="${esc(g.user_id)}" style="flex-wrap:wrap"><div class="who"><b>${esc(g.display_name || 'Fără nume')}</b>
@@ -852,12 +869,25 @@ Refren:
     for (const v of ['vProg', 'vProj', 'vMd', 'vPeople']) $(v).hidden = v !== t;
     document.body.dataset.tab = t;                    // „Ești programat” and the notification cards belong to Planific only
   }
-  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tabTo(b.dataset.tab); if (innerWidth < 980 && $('tabs').getBoundingClientRect().top < 0) $('tabs').scrollIntoView(); };
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const same = b.classList.contains('on'); tabTo(b.dataset.tab); if (innerWidth < 980) scrollTo({ top: 0, behavior: same ? 'smooth' : 'instant' }); };
+  // each zone has its spaces (Repetiții | Bibliotecă | Studio; Pregătește | Controlează): one on screen at a time, remembered
+  function seg(view, s) {
+    const bar = document.querySelector(`.vseg[data-seg="${view}"]`); if (!bar) return;
+    if (![...bar.children].some(b => b.dataset.s === s)) s = bar.children[0].dataset.s;
+    for (const b of bar.children) b.classList.toggle('on', b.dataset.s === s);
+    for (const p of $(view).querySelectorAll('[data-p]')) p.hidden = p.dataset.p !== s;
+    try { localStorage.setItem('rv.seg.' + view, s); } catch {}
+  }
+  for (const bar of document.querySelectorAll('.vseg')) {
+    bar.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { seg(bar.dataset.seg, b.dataset.s); scrollTo(0, 0); } };
+    let last = ''; try { last = localStorage.getItem('rv.seg.' + bar.dataset.seg) || ''; } catch {}
+    seg(bar.dataset.seg, last);
+  }
   function launcher(c) {           // Proiectez / MD&TRACK live on the church computer: only on the church Wi-Fi
     const hub = c?.hub_url || '';
     for (const [id, tab] of [['goLive', 'tLive'], ['goMd', 'tMd']]) { $(id).classList.toggle('off', !hub); if (hub) $(id).href = hub + '/m.html?tab=' + tab; else $(id).removeAttribute('href'); }
     const hint = hub ? 'Se deschide doar pe Wi-Fi-ul bisericii, unde e calculatorul.'
-      : (c?.role === 'coordinator' ? 'Încă nu știu unde e calculatorul bisericii: leagă-l din Planific → „Leagă calculatorul” (își trimite singur adresa).'
+      : (c?.role === 'coordinator' ? 'Încă nu știu unde e calculatorul bisericii: leagă-l din Planificare → „Leagă calculatorul” (își trimite singur adresa).'
         : 'Coordonatorul trebuie să lege întâi calculatorul bisericii.');
     document.querySelectorAll('.hubhint').forEach(x => x.textContent = hint);
     $('hubRow').hidden = c?.role !== 'coordinator'; $('hubUrl').value = hub;
@@ -943,7 +973,7 @@ Refren:
       <div class="x"><b>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}<small>${itemMeta(it)}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
       ${tap ? CHEV : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       : `<p class="empty">${s ? 'Programul nu e scris încă.' : 'Niciun serviciu planificat.'}</p>`;
-    $('pjAdd').innerHTML = s && canProgram() ? `<p class="mute" style="font-size:13.5px;margin:10px 0 0">Cântările, ordinea și tonurile se scriu în <a href="#" id="pjToPlan">🗓 Planific</a>. Aici pregătești ce apare pe ecran (fundaluri, versete).</p>` : '';
+    $('pjAdd').innerHTML = s && canProgram() ? `<p class="mute" style="font-size:13.5px;margin:10px 0 0">Cântările, ordinea și tonurile se scriu în <a href="#" id="pjToPlan">Planificare</a>. Aici pregătești ce apare pe ecran (fundaluri, versete).</p>` : '';
     const songs = items.map((it, i) => [it, i]).filter(([it]) => it.kind === 'song');
     $('mdList').innerHTML = songs.length ? songs.map(([it, i], k) => `<div class="it tap" data-i="${i}"><span class="n">${k + 1}</span>
       <div class="x"><b>${esc(it.title)}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}<small>${esc(arrText(it) || 'ordinea din cântare')}${it.leader ? ' · ' + esc(it.leader) : ''}</small></div>${CHEV}</div>`).join('')
@@ -2677,7 +2707,7 @@ Refren:
   const sTeam = () => { const s = (G.doc?.services || []).find(x => x.id === ctx_?.svc), it = ctxItem(); if (s && it) sendTeam(s, it); };
   // 🎸 „open this song”: the newest one sent waits at the top of MD & Track for everyone (with a dot on the tab until it is seen)
   async function sendTeam(s, it) {
-    if (!confirm(`Trimiți echipei „${it.title}”${it.key ? ' (' + it.key + ')' : ''}? O văd toți sus, în MD & Track, și o deschid cu acorduri.`)) return;
+    if (!confirm(`Trimiți echipei „${it.title}”${it.key ? ' (' + it.key + ')' : ''}? O văd toți sus, în Muzică, și o deschid cu acorduri.`)) return;
     if (await change({ op: 'teamSong', id: s.id, item: it.id, by: (G.me && pname(G.me)) || cur()?.name || '', at: new Date().toISOString() })) snack(`🎸 „${it.title}” e trimisă echipei`);
   }
   function drawShout() {
