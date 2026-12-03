@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · ▤ Editorul în Proiectez, cu structura cântării (Reflow, ca în ProPresenter) · 2026.12.3.2
+- **Înainte:** în modul Proiectez, panoul din dreapta avea doar Cântări · Biblia; Editorul era ascuns (doar în modul complet).
+  **Acum:** Cântări · Biblia · **Editor** și în Proiectez. Clic pe o cântare sau pe un slide → Editorul are cântarea.
+- **Înainte:** Editorul era doar textul (linie goală = slide nou). **Acum:** Editorul se deschide pe **▤ Structură**:
+  fiecare secțiune (Verse 1, Chorus…) cu slide-urile ei, numerotate, exact cum ies pe ecran (după „rânduri pe slide”).
+  Clic pe un rând = **✂ slide nou de acolo**; **⤒ Unește** pune la loc două părți ale aceleiași secțiuni; „┄ se rupe
+  singur” arată unde taie aplicația o secțiune prea lungă. Slide-ul ales în stânga se aprinde și în structură. ⌘Z anulează.
+  Aranjamentele pe numere (#2…) se renumerotează singure, ca nimic să nu se piardă. **✎ Text** e textul de dinainte.
+
 ## 2026-12-03 · 🗓 Planific pe telefon, compact: „Programare”, o singură listă
 - **Înainte:** pe telefon, sus erau cardurile mari („Ești programat”, „Locuri libere în curând”, „Propune o cântare”,
   „Când pot sluji”, compunătorul de servicii) și abia după 2–3 ecrane de scroll venea lista serviciilor.

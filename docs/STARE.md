@@ -174,6 +174,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `viewOnly()`. Hub: `.tmr` pe momentul de pe Live (control.html), `#drift` și `time.t0–t3` în planning.html, `#pTime.t1/t2`
   în live.html. Verificat cu Playwright (Supabase fals pentru Reverb online).
 
+- **▤ Structura cântării în Editor (Reflow, 2026-12-03, 2026.12.3.2, verificat cu Playwright + test hub):** control.html
+  `drawStruct()` / `#songStruct` / `#edMode` (Structură | Text, `reverb.edMode`), Editorul vizibil și în Proiectez; hub op
+  `reflow` (server.js, folosește `splitAtSlide`; unirea cu `core.joinSections` + `core.collapseArrangement`), în UNDOABLE;
+  song.ts: `sectionSpans`, `joinSections`, `collapseArrangement` (test în packages/core/test/song.test.ts).
 - **Programare (Reverb online, 2026-12-03, verificat cu Playwright pe iPhone 13 și laptop, Supabase fals cu datele reale):**
   `apps/web/index.html`: `drawTodo()` (cardurile ca butoane pe telefon, `.side[data-todo]`), filtrele `#gFilt` (`G.filt`,
   `rv.gfilt`), `#gNew` (compunătorul `#gTools.open`), `G.mineBy` + „tu: …” în `serviceCard`, `.pseg` Program | Echipa

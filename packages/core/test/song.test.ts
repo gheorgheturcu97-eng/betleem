@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseSong, stripChords, transpose, transposeChord, keyDistance, toSlides, arrange,
   isChordLine, chordsOverToChordPro, normalizeImported, readMeta, standardizeLabels, standardLabel, spokenKey, spokenSongs, spokenStructure, listedSongs, capLines,
-} from '../src/song.ts';
+  sectionSpans, joinSections, collapseArrangement } from '../src/song.ts';
 
 const SONG = `{title: Mare e Domnul}
 {key: G}
@@ -334,4 +334,18 @@ test('chordNumber: the chords as numbers of the key (Nashville)', () => {
   assert.equal(chordNumber('G', ''), '');
   assert.match(chordHtml('[G]Sfânt [D/F#]e', s => s, 'G'), /G <small class="nn">\(1\)<\/small>.*D\/F# <small class="nn">\(5\/7\)<\/small>/);
   assert.doesNotMatch(chordHtml('[G]Sfânt', s => s), /nn/);
+});
+
+test('✂ reflow: where the sections are, joining two of them, the arrangement by numbers renumbered', () => {
+  const body = '{key: G}\nVerse 1:\n[G]Unu\nDoi\n\nVerse 1:\nTrei\nPatru\n\nChorus:\nCinci\n\nȘase';
+  const sp = sectionSpans(body);
+  assert.deepEqual(sp.map(x => [x.label, x.lines.length, x.start, x.end, x.labelAt]), [['Verse 1', 2, 2, 3, 1], ['Verse 1', 2, 6, 7, 5], ['Chorus', 1, 10, 10, 9], ['', 1, 12, 12, -1]]);
+  assert.deepEqual(sp.map(x => x.lines), parseSong(body).map(x => x.lines), 'the same sections as parseSong');
+  const j = joinSections(body, 0);
+  assert.equal(j, '{key: G}\nVerse 1:\n[G]Unu\nDoi\nTrei\nPatru\n\nChorus:\nCinci\n\nȘase');
+  assert.deepEqual(parseSong(j).map(x => x.label), ['Verse 1', 'Chorus', '']);
+  assert.equal(joinSections(j, 1), '{key: G}\nVerse 1:\n[G]Unu\nDoi\nTrei\nPatru\n\nChorus:\nCinci\nȘase', 'an unnamed part joins the one before');
+  assert.equal(joinSections(body, 3), body, 'nothing after the last one');
+  assert.deepEqual(collapseArrangement(['#0', '#1', '#2', '#0', '#1', 'Chorus', '#3'], 0), ['#0', '#1', '#0', 'Chorus', '#2']);
+  assert.deepEqual(collapseArrangement(['#2', '#1'], 0), ['#1', '#0'], 'the second half alone now plays the whole');
 });

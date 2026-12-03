@@ -397,6 +397,20 @@
   .check input{width:auto;accent-color:var(--acc)}
   .sep{height:1px;background:var(--stroke);margin:4px 0}
   #songBody{flex:1;min-height:200px}
+  /* ▤ the song as sections and slides (Reflow): a click on a row starts a new slide there, ⤒ joins two parts */
+  .edmode{margin:0} #songStruct[hidden]{display:none} #songStruct{flex:1;min-height:200px;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:2px 4px 8px 18px}
+  #songStruct .sec{border-left:3px solid var(--sc);padding-left:9px;margin-top:6px}
+  #songStruct .sh{display:flex;align-items:baseline;gap:8px;margin:0 0 3px} #songStruct .sh b{color:var(--sc);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+  #songStruct .sh small{color:var(--faint);font-size:11px}
+  #songStruct .sl{background:var(--glass-2);border:1px solid var(--stroke);border-radius:10px;padding:5px 10px;margin:3px 0;position:relative}
+  #songStruct .sl.hot{box-shadow:0 0 0 2px var(--sc);background:var(--glass-3)}
+  #songStruct .sl i.n{position:absolute;left:-30px;top:6px;font-style:normal;font-size:10.5px;color:var(--faint);width:16px;text-align:right}
+  #songStruct .ln{font-size:13px;line-height:1.35;padding:2px 0;position:relative;border-top:1.5px dashed transparent}
+  #songStruct .ln[data-l]{cursor:pointer} #songStruct .ln[data-l]:hover{border-top-color:var(--acc)}
+  #songStruct .ln[data-l]:hover::after{content:"✂ slide nou de aici";position:absolute;right:0;top:-10px;font-size:10px;font-weight:700;padding:0 6px;border-radius:6px;background:var(--acc);color:var(--acc-ink)}
+  #songStruct .auto{font-size:10.5px;color:var(--faint);text-align:center;margin:0}
+  #songStruct .join{align-self:center;font-size:11.5px;padding:3px 12px;margin:1px 0;border-radius:999px;min-height:0}
+  #songStruct .hint{margin:8px 0}
   .editor-actions{display:flex;gap:8px}
   .editor-actions button{flex:1}
   a{color:var(--mute)}
@@ -942,7 +956,7 @@
   body.mode-proiectez .menubar,body.mode-proiectez .navtabs,
   body.mode-proiectez #layoutT,
   body.mode-proiectez #bKeys,body.mode-proiectez #aiBtn,body.mode-proiectez #addKind,body.mode-proiectez #bAddItem,
-  body.mode-proiectez #setlist .acts,body.mode-proiectez #tabs [data-t=web],body.mode-proiectez #tabs [data-t=edit],body.mode-proiectez #arrRow>.tool,
+  body.mode-proiectez #setlist .acts,body.mode-proiectez #tabs [data-t=web],body.mode-proiectez #arrRow>.tool,
   body.mode-proiectez .slides-panel [data-t=dup],body.mode-proiectez .slides-panel [data-t=del],body.mode-proiectez .slides-panel [data-t=edit],
   body.mode-proiectez #bPin,body.mode-proiectez .svc input[type=datetime-local]{display:none!important}
   body.mode-proiectez #bNoText,body.mode-proiectez #bLogo,body.mode-proiectez #bCount{width:44px!important;height:52px!important;padding:0!important;font-size:18px!important;border-radius:16px!important}
@@ -1288,6 +1302,8 @@
         <div class="row"><input id="songTitle" placeholder="Titlul cântării" class="grow"><input id="songKey" placeholder="Ton" style="width:70px" title="Tonul în care e scrisă cântarea"><input id="songBpm" type="number" placeholder="BPM" style="width:70px" title="Tempo-ul cântării (BPM)">
           <button id="trDown" class="icon" title="Mută toate acordurile un semiton mai jos (apoi Salvează)">−</button><button id="trUp" class="icon" title="Mută toate acordurile un semiton mai sus (apoi Salvează)">＋</button></div>
         <div class="tags" id="songTags"></div>
+        <div class="seg edmode" id="edMode"><button data-m="struct" class="sel" title="Cântarea pe secțiuni și slide-uri: clic pe un rând = slide nou de acolo, ⤒ unește (ca Reflow în ProPresenter)">▤ Structură</button><button data-m="text" title="Tot textul, cu acorduri și etichete (linie goală = slide nou)">✎ Text</button></div>
+        <div id="songStruct"></div>
         <textarea id="songBody" spellcheck="false" placeholder="Strofa 1:
 [G]Mare e [D]Domnul
 
@@ -1812,6 +1828,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     }
     if (e.type === 'error') toast(e.error);
     if (e.type === 'toast') toast(e.text);
+    if (e.type === 'reflowed') structReload(e.songId);
     if (e.type?.startsWith('dmx') || e.type === 'online') DMX?.event(e);   // 💡 Lumini DMX (public/lights-dmx.js)
     if (e.type === 'login') toast(e.ok ? 'Conectat ca ' + e.role : 'PIN greșit');
     if (e.type === 'church' && !e.ok) toast(e.error);
@@ -3053,6 +3070,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function showTab(t) {
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('sel', b.dataset.t === t));
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('sel', x.id === 'tab-' + t));
+    if (t === 'edit') drawStruct();
   }
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
 
@@ -3676,6 +3694,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       }
       pickedMany.clear();
       pickedSlide = i; document.querySelectorAll('#slides .slide').forEach(x => x.classList.toggle('picked', x === el));
+      if (document.querySelector('#tab-edit.sel')) drawStruct();
       if (t === 'del') return removeSlide(i);
       if (!t) { screensUp(); return send({ type: 'go', item: sel, slide: i }); }   // one click: on the screens
       if (t === 'edit') return openSlideEditor(i, slides);
@@ -3884,7 +3903,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const v = m === 'cant' ? 'music' : 'live';
     if (S) showView(v); else { const iv = setInterval(() => { if (S) { clearInterval(iv); showView(v); } }, 100); }   // wait for the program
     if (m === 'lumini') setTimeout(() => document.querySelector('.bgtabs [data-bt=light]')?.click(), 0);   // 💡 the lights panel in sight
-    if (m === 'proiectez' && $('tabs').querySelector('.sel')?.dataset.t !== 'lib' && $('tabs').querySelector('.sel')?.dataset.t !== 'bible') $('tabs').querySelector('[data-t=lib]').click();
+    if (m === 'proiectez' && !['lib', 'bible', 'edit'].includes($('tabs').querySelector('.sel')?.dataset.t)) $('tabs').querySelector('[data-t=lib]').click();
   }
   function showDoors() {
     const c = S?.church; $('doorsChurch').textContent = c?.name || '';
@@ -6017,7 +6036,53 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   search();
 
   // editor
-  function fillEditor(s) { editorTags = [...(s.tags || [])]; renderEditorTags(); $('songId').value = s.id || ''; $('songTitle').value = s.title || ''; $('songKey').value = s.key || ''; $('songBpm').value = s.bpm || ''; import('/core/song.js').then(c => { $('songKey').placeholder = c.guessKey(s.body || '') || 'Ton'; }); $('songBody').value = s.body || ''; $('songBody').dataset.source = s.source || ''; }
+  function fillEditor(s) { editorTags = [...(s.tags || [])]; renderEditorTags(); $('songId').value = s.id || ''; $('songTitle').value = s.title || ''; $('songKey').value = s.key || ''; $('songBpm').value = s.bpm || ''; import('/core/song.js').then(c => { $('songKey').placeholder = c.guessKey(s.body || '') || 'Ton'; }); $('songBody').value = s.body || ''; $('songBody').dataset.source = s.source || ''; edLoaded = s.body || ''; drawStruct(); }
+  // ▤ Structure (Reflow, like ProPresenter): the song as written, section by section, each cut in the slides that go on
+  // screen (as many rows as the item allows). A click on a row: a new slide starts there; ⤒ joins two parts of a section.
+  // The change is made in the hub (arrangements by number are renumbered), ⌘Z undoes it.
+  let edLoaded = '', structWait = '';
+  let edMode = (() => { try { return localStorage.getItem('reverb.edMode') || 'struct'; } catch { return 'struct'; } })();
+  $('edMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; edMode = b.dataset.m; try { localStorage.setItem('reverb.edMode', edMode); } catch {} drawStruct(); };
+  async function drawStruct() {
+    const box = $('songStruct'), on = edMode === 'struct';
+    box.hidden = !on; $('songBody').hidden = on;
+    document.querySelectorAll('#edMode button').forEach(b => b.classList.toggle('sel', b.dataset.m === edMode));
+    if (!on) return;
+    const core = await import('/core/song.js');
+    const body = $('songBody').value, secs = core.parseSong(body), id = $('songId').value;
+    if (!secs.length) { box.hidden = true; $('songBody').hidden = false;   // nothing written yet: the text, to write in
+      document.querySelectorAll('#edMode button').forEach(b => b.classList.toggle('sel', b.dataset.m === 'text')); return; }
+    const it = S?.setlist?.[sel], same = it?.kind === 'song' && it.songId === id, max = (same && it.maxLines) || S?.linesDefault || 4;
+    let hot = null;                                    // the slide picked (or on screen) on the left, lit here too
+    const want = same ? (pickedSlide >= 0 ? pickedSlide : S.live.item === sel ? S.live.slide : -1) : -1;
+    if (want >= 0) { let n = 0;
+      for (const sec of core.arrange(secs, it.arrangement || songCache.get(id)?.arrangement)) {
+        const parts = core.toSlides([sec], max).length;
+        if (want < n + parts) { hot = { k: secs.indexOf(sec), p: want - n }; break; } n += parts; } }
+    let num = 0;
+    box.innerHTML = secs.map((sec, k) => {
+      const sl = core.toSlides([sec], max); let off = 0;
+      const cards = sl.map((x, p) => { const o = off; off += x.lines.length; num++;
+        return (p ? `<p class="auto" title="Secțiunea are mai mult de ${max} rânduri, așa că se rupe singură aici. Clic pe un rând ca s-o rupi unde vrei tu.">┄ se rupe singur (max ${max} rânduri)</p>` : '')
+          + `<div class="sl${hot && hot.k === k && hot.p === p ? ' hot' : ''}"><i class="n">${num}</i>${x.lines.map((l, j) => `<div class="ln"${o + j > 0 ? ` data-k="${k}" data-l="${o + j}"` : ''}>${esc(stripChords(l)) || '&nbsp;'}</div>`).join('')}</div>`; }).join('');
+      const next = secs[k + 1], join = next && (!next.label || next.label.toLowerCase() === (sec.label || '').toLowerCase());
+      return `<div class="sec" style="--sc:${sectionColor(sec.label || '')}"><div class="sh"><b>${esc(sec.label || 'fără nume')}</b><small>${sec.lines.length} ${sec.lines.length === 1 ? 'rând' : 'rânduri'}${sl.length > 1 ? ` · ${sl.length} slide-uri` : ''}</small></div>${cards}</div>`
+        + (join ? `<button class="join ghost" data-j="${k}" title="Cele două părți devin un singur slide (dacă încap)">⤒ Unește</button>` : '');
+    }).join('');
+    box.querySelector('.sl.hot')?.scrollIntoView({ block: 'nearest' });
+  }
+  $('songStruct').onclick = e => {
+    const ln = e.target.closest('.ln[data-l]'), jn = e.target.closest('[data-j]'); if (!ln && !jn) return;
+    const id = $('songId').value;
+    if (!id || $('songBody').value !== edLoaded) return toast('Salvează întâi textul (Salvează), apoi împarte slide-urile.');
+    structWait = id;
+    send(jn ? { type: 'reflow', songId: id, section: +jn.dataset.j, join: true } : { type: 'reflow', songId: id, section: +ln.dataset.k, line: +ln.dataset.l });
+  };
+  async function structReload(id, quiet) {
+    if (!id || id !== $('songId').value) return; structWait = '';
+    songCache.delete(id); fillEditor(await fetch('/api/songs/' + id).then(r => r.json()));
+    if (!quiet) toast('Slide-urile s-au împărțit din nou', () => { send({ type: 'undo' }); setTimeout(() => structReload(id, true), 400); });
+  }
   async function loadSongInEditor(it) { if (it.kind === 'song') { songCache.delete(it.songId); fillEditor(await fetch('/api/songs/' + it.songId).then(r => r.json())); } }
   async function saveSong(addAfter) {
     const song = { id: $('songId').value || undefined, title: $('songTitle').value, key: $('songKey').value, bpm: $('songBpm').value ? +$('songBpm').value : null, body: $('songBody').value, source: $('songBody').dataset.source, tags: editorTags };

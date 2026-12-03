@@ -136,6 +136,28 @@ test('breakSlide: only the chosen slide is cut in two; the slides around it stay
   a.ws.close();
 });
 
+test('✂ reflow from the Editor: a section cut at a row, joined back, the arrangement by numbers follows, ⌘Z undoes', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Reflow test', body: 'Verse 1:\nUnu\nDoi\nTrei\n\nChorus:\nPatru', arrangement: ['#0', '#1', '#0'] } });
+  await a.next(m => m.type === 'state');
+  const id = (await fetch('http://localhost:4599/api/songs?q=reflow test').then(r => r.json()))[0].id;
+  const get = () => fetch('http://localhost:4599/api/songs/' + id).then(r => r.json());
+  a.send({ type: 'reflow', songId: id, section: 0, line: 2 }); await a.next(m => m.type === 'reflowed');
+  let song = await get();
+  assert.equal(song.body, 'Verse 1:\nUnu\nDoi\n\nVerse 1:\nTrei\n\nChorus:\nPatru');
+  if (song.arrangement?.length) assert.deepEqual(song.arrangement, ['#0', '#1', '#2', '#0', '#1'], 'the cut verse still plays whole');
+  a.send({ type: 'reflow', songId: id, section: 0, join: true }); await a.next(m => m.type === 'reflowed');
+  song = await get();
+  assert.equal(song.body, 'Verse 1:\nUnu\nDoi\nTrei\n\nChorus:\nPatru');
+  if (song.arrangement?.length) assert.deepEqual(song.arrangement, ['#0', '#1', '#0']);
+  a.send({ type: 'reflow', songId: id, section: 0, join: true });
+  assert.match((await a.next(m => m.type === 'error')).error, /aceleiași secțiuni/, 'a verse does not swallow the chorus');
+  a.send({ type: 'undo' }); await a.next(m => m.type === 'state');
+  assert.equal((await get()).body, 'Verse 1:\nUnu\nDoi\n\nVerse 1:\nTrei\n\nChorus:\nPatru', '⌘Z: the cut is back');
+  a.ws.close();
+});
+
 test('pasteSlides: a slide copied from one song goes after a slide of another; the library order stays', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

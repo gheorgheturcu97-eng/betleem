@@ -622,7 +622,7 @@ wss.on('connection', (ws, req) => {
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
 const UNDOABLE = new Set(['copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
-  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
+  'tagSlides', 'autoLabel', 'cleanLibrary', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'reflow', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
   return {
@@ -640,7 +640,7 @@ function restoreSnapshot(sn) {
 }
 const UNDO_NAMES = { itemMacro: 'comanda momentului', slideMacro: 'comanda slide-ului', setStems: 'track-urile', setCues: 'cue-urile', setTrack: 'track-ul', setBpm: 'tempo-ul', setKey: 'schimbarea tonului', addItem: 'adăugarea în program', removeItem: 'scoaterea din program', moveItem: 'mutarea în program', updateItem: 'modificarea din program',
   deleteSong: 'ștergerea cântării', service: 'schimbarea serviciului', saveSong: 'salvarea cântării', editSlide: 'textul slide-ului', slideSection: 'eticheta',
-  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', saveStageLayout: 'aranjarea scenei', deleteStageLayout: 'ștergerea aranjării', stageLayout: 'schimbarea aranjării scenei', collectQr: 'codul QR', slideBg: 'fundalul secțiunii',
+  tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', reflow: 'împărțirea pe slide-uri', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', saveStageLayout: 'aranjarea scenei', deleteStageLayout: 'ștergerea aranjării', stageLayout: 'schimbarea aranjării scenei', collectQr: 'codul QR', slideBg: 'fundalul secțiunii',
   itemBackground: 'fundalul cântării', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
 
 function handleMessage(ws, m) {
@@ -1311,6 +1311,25 @@ function handleMessage(ws, m) {
         }
         if (splitAtSlide(song, { ...hit, from: line, to: hit.sec.lines.length }, hit.sec.label || 'Verse') === null) return reply({ type: 'error', error: 'Nu am putut rupe slide-ul.' });
         save(); reply({ type: 'broken', slide: Number(m.slide) }); break;
+      }
+      case 'reflow': {                               // ✂ / ⤒ in the Editor's structure (Reflow in ProPresenter): cut a section at a line, or join it with the next
+        const song = db.songs.find(x => x.id === m.songId); if (!song) break;
+        const parsed = core.parseSong(song.body), k = Math.round(Number(m.section)), sec = parsed[k];
+        if (!sec) return reply({ type: 'error', error: 'Cântarea s-a schimbat între timp. Deschide-o din nou în Editor.' });
+        if (m.join) {
+          const next = parsed[k + 1];
+          if (!next || (next.label && next.label.toLowerCase() !== sec.label.toLowerCase())) return reply({ type: 'error', error: 'Se unesc doar două părți ale aceleiași secțiuni.' });
+          const body = core.joinSections(song.body, k); if (body === song.body) return reply({ type: 'error', error: 'Nu am putut uni slide-urile.' });
+          const fix = x => { if (x?.arrangement?.some(t => /^#\d+$/.test(t))) x.arrangement = core.collapseArrangement(x.arrangement, k); };
+          fix(song); for (const it of db.setlist) if (it.songId === song.id) fix(it);
+          for (const svc of db.plan?.services || []) for (const it of svc.items || []) if (it.songId === song.id) fix(it);
+          song.body = body; song.updatedAt = new Date().toISOString();
+        } else {
+          const line = Math.round(Number(m.line) || 0);
+          if (line <= 0 || line >= sec.lines.length) return reply({ type: 'error', error: 'Alege un loc între două rânduri.' });
+          if (splitAtSlide(song, { sec, from: line, to: sec.lines.length, parsed, k }, sec.label) === null) return reply({ type: 'error', error: 'Nu am putut rupe slide-ul.' });
+        }
+        save(); reply({ type: 'reflowed', songId: song.id }); break;
       }
       case 'pasteSlides': {                          // ⌘V: copied slides (from this song or another one) go after a slide
         const it = db.setlist[m.item]; if (!it || it.kind !== 'song') return reply({ type: 'error', error: 'Slide-urile se lipesc într-o cântare din program.' });

@@ -886,6 +886,47 @@ export function occurrenceOf(sections: Section[], k: number): number {
   return sections.slice(0, k).filter(s => s.lines.join('\n') === key).length;
 }
 
+// ---------------------------------------------------------------- ✂ Reflow (like ProPresenter): how the song is cut in slides
+export type SectionSpan = { label: string; lines: string[]; start: number; end: number; labelAt: number };
+
+/** Where each section of `parseSong` sits in the body (line numbers of its first and last lyric, and of its label). */
+export function sectionSpans(body: string): SectionSpan[] {
+  const out: SectionSpan[] = [];
+  let cur: SectionSpan = { label: '', lines: [], start: -1, end: -1, labelAt: -1 };
+  const push = () => { if (cur.lines.length) out.push(cur); };
+  body.replace(/\r\n?/g, '\n').split('\n').forEach((raw, i) => {
+    const line = raw.trimEnd(), t = line.trim();
+    if (/^\{(eoc|eov|eob|end_of_\w+)\}$/i.test(t) || /^\{(title|t|artist|key|tempo|time|capo)\s*:/i.test(t)) return;
+    if (isLabelLine(t)) { push(); cur = { label: cleanLabel(t), lines: [], start: -1, end: -1, labelAt: i }; }
+    else if (t === '') { push(); cur = { label: '', lines: [], start: -1, end: -1, labelAt: -1 }; }
+    else { if (cur.start < 0) cur.start = i; cur.lines.push(line); cur.end = i; }
+  });
+  push();
+  return out;
+}
+
+/** Section k and the one after it become one section (one slide when it fits): the blank line and the label between go. */
+export function joinSections(body: string, k: number): string {
+  const sp = sectionSpans(body), a = sp[k], b = sp[k + 1];
+  if (!a || !b) return body;
+  const all = body.replace(/\r\n?/g, '\n').split('\n');
+  const mid = all.slice(a.end + 1, b.start).filter(l => l.trim() !== '' && !isLabelLine(l.trim()));   // a {comment} between stays
+  all.splice(a.end + 1, b.start - a.end - 1, ...mid);
+  return all.join('\n');
+}
+
+/** After sections k and k+1 were joined, renumber an arrangement by numbers ("#k #k+1" was both halves: now one). Names stay. */
+export function collapseArrangement(order: string[], k: number): string[] {
+  const out: string[] = [];
+  for (const t of order) {
+    if (!/^#\d+$/.test(t)) { out.push(t); continue; }
+    const i = +t.slice(1);
+    if (i === k + 1 && out[out.length - 1] === '#' + k) continue;
+    out.push('#' + (i <= k ? i : i - 1));
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- 🎤 what someone says (or dictates) → the program
 const foldRo = (t: string) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const SOLFEGE: Record<string, string> = { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' };
