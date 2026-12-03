@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-03 · 🔑 O cheie de actualizări și pe Mac mini
+- **Înainte:** actualizările se puteau semna doar pe MacBook (cheia principală și cea de rezervă erau acolo).
+  **Acum:** Mac mini are cheia lui (`cheie-mac-mini.pem`). Aplicațiile o acceptă după prima actualizare semnată de pe
+  MacBook care o aduce; de atunci se poate publica și doar din Mac mini.
+
 ## 2026-12-03 · ▤ Editorul în Proiectez, cu structura cântării (Reflow, ca în ProPresenter) · 2026.12.3.2
 - **Înainte:** în modul Proiectez, panoul din dreapta avea doar Cântări · Biblia; Editorul era ascuns (doar în modul complet).
   **Acum:** Cântări · Biblia · **Editor** și în Proiectez. Clic pe o cântare sau pe un slide → Editorul are cântarea.

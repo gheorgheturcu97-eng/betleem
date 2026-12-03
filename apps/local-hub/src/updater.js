@@ -16,7 +16,9 @@ MCowBQYDK2VwAyEAFc9Dhzjmu1rhomiT3Z/s8HOM3dPl+GNA8h9IYHbUz8Y=
 // so no church has to reinstall. Its private half is kept apart (Mac mini at church / a locked USB stick), never here.
 const RESERVE_KEYS = [`-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAXmRlfKNyZg9C9Tb+bPv5M0ESYwk/smule65wXAZZMwk=
------END PUBLIC KEY-----`];
+-----END PUBLIC KEY-----`, `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAc+foSqQUtWmE1UAk0voiwlrcW4jkI6U3qKJfYOnwRN0=
+-----END PUBLIC KEY-----`];   // 2026-12-03: the Mac mini at church (Documents/Betleem/cheie-actualizari/cheie-mac-mini.pem)
 export const PUBLIC_KEYS = [PUBLIC_KEY, ...RESERVE_KEYS];
 const PARTS = ['src', 'public', 'bibles', 'backgrounds', 'core-dist', 'package.json', 'node_modules'];   // never starter/: the songs stay in the installer
 
