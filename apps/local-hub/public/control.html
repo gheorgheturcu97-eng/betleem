@@ -1328,7 +1328,7 @@
         <div class="tags" id="songTags"></div>
         <div class="seg edmode" id="edMode"><button data-m="text" class="sel" title="Tot textul, cu acorduri și etichete. O linie goală între versuri = slide nou (rămâne în aceeași secțiune)."><i data-ic="pencil"></i> Text</button><button data-m="struct" title="Cum se împart versurile pe slide-uri: clic pe un rând = slide nou de acolo, Unește le pune la loc"><i data-ic="rows-3"></i> Slide-uri</button></div>
         <div id="songStruct"></div>
-        <p class="hint" id="edHint" style="margin:0 2px">O linie goală între versuri = slide nou. „&gt;” în fața unui rând = doar pe scenă (clic dreapta).</p>
+        <p class="hint" id="edHint" style="margin:0 2px">O linie goală între versuri = slide nou. „&gt;” în fața unui rând sau &lt;&lt;cuvinte&gt;&gt; = doar pe scenă (selectezi, clic dreapta).</p>
         <textarea id="songBody" spellcheck="false" placeholder="Strofa 1:
 [G]Mare e [D]Domnul
 
@@ -6604,9 +6604,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         { l: 'Copiază', k: MK + 'C', run: () => { t.focus(); document.execCommand('copy'); } },
         { l: 'Lipește', k: MK + 'V', run: async () => { t.focus(); if (!document.execCommand('paste')) { const x = await navigator.clipboard?.readText?.().catch(() => ''); if (x) document.execCommand('insertText', false, x); } } },
         '-', { l: 'Selectează tot', k: MK + 'A', run: () => { t.focus(); t.select?.(); } },
-        ...(t.id === 'songBody' ? ['-', { l: 'Doar pe scenă (sala nu vede rândurile)', run: () => {      // marks the selected lines with "> "; again takes it off
+        ...(t.id === 'songBody' ? ['-', { l: 'Doar pe scenă (sala nu vede ce ai selectat)', run: () => {      // marks the selected lines with "> "; again takes it off
           const a = t.selectionStart, b = t.selectionEnd, v = toggleBandLines(t.value, a, b); t.focus(); t.select(); if (!document.execCommand('insertText', false, v)) t.value = v;
-          t.setSelectionRange(a, a); toast('Rândurile cu „>” în față apar doar pe monitorul de scenă. Apasă Salvează.'); } }] : []),
+          t.setSelectionRange(a, a); toast('Ce e între « << >> » sau pe un rând cu „>” în față apare doar pe monitorul de scenă. Apasă Salvează.'); } }] : []),
       ]);
     }
     const p = whatIs(e.target); if (p) pick = p;

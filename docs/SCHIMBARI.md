@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Doar câteva cuvinte dintr-un rând pe scenă · 2026.12.4.8
+- **Înainte:** „Doar pe scenă” ascundea de sală tot rândul. **Acum:** dacă selectezi doar câteva cuvinte (de ex. „(Fie-Ți milă!)”),
+  clic dreapta → „Doar pe scenă” le pune între `<<` și `>>`: sala vede rândul fără ele, scena îl vede întreg. Încă o dată pe
+  aceleași cuvinte scoate semnele. Tot rândul selectat (sau doar cursorul pe rând) = semnul „>” ca înainte.
+
 ## 2026-12-04 · Dublurile din bibliotecă se unesc (după versuri) · 2026.12.4.7
 - **Înainte:** aceeași cântare stătea de 2–7 ori în bibliotecă sub titluri diferite (ProPresenter, FreeShow, Planning Center,
   scrisă de mână). **Acum:** verificarea din fundal le unește o singură dată pe fiecare calculator: cântări cu cel puțin 85%

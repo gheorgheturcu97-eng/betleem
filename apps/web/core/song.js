@@ -63,7 +63,7 @@ export function readMeta(body        )                         {
 
 /** Lyrics only, without the chords (and without the "> " mark of a band-only line). */
 export function stripChords(line        )         {
-  return line.replace(BAND_MARK, '').replace(/\[[^\]]*\]/g, '').replace(/\s{2,}/g, ' ').trim();
+  return line.replace(BAND_MARK, '').replace(BAND_PART, '$1').replace(/\[[^\]]*\]/g, '').replace(/\s{2,}/g, ' ').trim();
 }
 
 // A line only for the band: the stage screen shows it, the hall does not.
@@ -71,6 +71,8 @@ export function stripChords(line        )         {
 //   "INSTRUMENTAL: |Bm---|F#m---|Em---|D-F#-|"  found alone: a band word and/or bars with nothing but chords
 //   "Instrumental", "Solo:", "Interludiu x2"    a band word alone
 const BAND_MARK = /^\s*>\s?/;
+//   "Doamne, ne vei călăuzi, <<(Fie-Ți milă!)>>"   only some words of a line: the hall sees the line without them
+const BAND_PART = /<<(.*?)>>/g;
 const BAND_WORD = /^(instrumental|interludiu|interlude|solo|intro|outro|turnaround)\b\s*(?:x\s*\d+|\d+\s*x)?\s*[:.\-–]?\s*/i;
 export function isBandLine(line        )          {
   if (BAND_MARK.test(line)) return true;
@@ -83,9 +85,17 @@ export function isBandLine(line        )          {
   return !!chords && chords.split(/\s+/).every(c => CHORD_TOKEN.test(c) || LOWER_CHORD.test(c) || /^\d+$/.test(c));
 }
 /** What the hall sees of a line: the words without chords; nothing for a band-only line. */
-export function hallLine(line        )         { return isBandLine(line) ? '' : stripChords(line); }
+export function hallLine(line        )         { return isBandLine(line) ? '' : stripChords(line.replace(BAND_PART, ' ')).replace(/\s+([,.;:!?])/g, '$1'); }
 /** Editor: mark / unmark as band-only the lines touched by the selection [from, to). Labels and empty lines stay. */
 export function toggleBandLines(text        , from        , to        )         {
+  // some words inside one line: "<<…>>" around them (again, on the same words, takes it off)
+  const sel = text.slice(from, to), ls = text.lastIndexOf('\n', from - 1) + 1, le = text.indexOf('\n', to) < 0 ? text.length : text.indexOf('\n', to);
+  if (sel.trim() && !sel.includes('\n') && sel.trim() !== text.slice(ls, le).replace(BAND_MARK, '').trim()) {
+    if (/^<<.*>>$/.test(sel.trim())) return text.slice(0, from) + sel.replace('<<', '').replace(/>>(?!.*>>)/, '') + text.slice(to);
+    if (text.slice(from - 2, from) === '<<' && text.slice(to, to + 2) === '>>') return text.slice(0, from - 2) + sel + text.slice(to + 2);
+    const a = from + (sel.length - sel.trimStart().length), b = to - (sel.length - sel.trimEnd().length);
+    return text.slice(0, a) + '<<' + text.slice(a, b) + '>>' + text.slice(b);
+  }
   const lines = text.split('\n'); let pos = 0; const hit           = [];
   lines.forEach((l, i) => { const a = pos, b = pos + l.length; pos = b + 1; if (b >= from && a <= Math.max(from, to - (to > from ? 1 : 0)) && l.trim() && !isLabelLine(l.trim())) hit.push(i); });
   const allOn = hit.length > 0 && hit.every(i => BAND_MARK.test(lines[i]));
@@ -431,7 +441,7 @@ export function chordNumber(chord        , key        )         {
  * key: also the number of each chord in that key, in brackets ("G (1)"); "" or none = only the chords.
  */
 export function chordLineToHtml(line        , escape                       , key = '')         {
-  line = line.replace(BAND_MARK, '');
+  line = line.replace(BAND_MARK, '').replace(BAND_PART, '$1');
   if (!/\[/.test(line)) return `<span class="ly">${escape(line)}</span>`;
   const parts = line.split(/(\[[^\]]*\])/);
   const ch = (c        ) => { const n = key ? chordNumber(c, key) : ''; return escape(c) + (n ? ` <small class="nn">(${escape(n)})</small>` : ''); };

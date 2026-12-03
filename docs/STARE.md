@@ -74,6 +74,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `runMacro`), legat în server.js (`startMacro` rulează fiecare pas prin `handleMessage` ca operator; `db.macros`, `macroRun` în
   stare; „la pornire” la `server.listen`). UI: ⚡ în bara de sus (`#bMacro`, `#macroPop`), editorul `#macroModal` (doar liderul).
   **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
+- **Cuvinte doar pentru trupă (2026-12-04):** `<<…>>` în rând (`BAND_PART` în song.ts: `hallLine` le scoate, `stripChords` / `chordLineToHtml` le păstrează fără semne; `toggleBandLines` le pune). Verificat cu Playwright (sală / scenă).
 - **Rânduri doar pentru trupă (2026-12-04):** `isBandLine` / `hallLine` / `toggleBandLines` în song.ts (semnul „> ” sau rând doar cu acorduri și bare); main.html și miniaturile din control.html folosesc `hallLine`; Editor → clic dreapta „Doar pe scenă”. Teste în song.test.ts; verificat cu Playwright (sală, scenă, miniaturi).
 - **Dubluri (2026-12-04):** `lyricLines` / `similarSongs` în song.ts (test); `mergeDuplicates` în server.js (op cu același nume, `db.dupMergeV`, rulat o dată din `prepLibrary`), butonul `#bDup`. Test în hub.test.js; probă uscată pe biblioteca reală de pe Mac mini (161 de dubluri în 135 de cântări), unirea reală neverificată încă acolo.
 - **Biblioteca, clicuri (2026-12-04):** în `search()` din control.html: clic = `.libpv` (versuri sub rând), ＋ = `addSongToProgram` (întreabă la dublură), dublu-clic = redenumire pe loc (`input.ren`, `saveSong`). Verificat cu Playwright.

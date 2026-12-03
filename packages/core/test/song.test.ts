@@ -388,3 +388,17 @@ test('👯 the same song under another title is found by its words; a medley or 
   assert.deepEqual(similarSongs([a, other, b, medley]), [[0, 2, 1]]);
   assert.deepEqual(similarSongs([a, 'Aleluia, Îl lăudăm\nNumele Lui e sfânt în veci']), [], 'two lines are not a song to compare');
 });
+
+test('🎸 only some words of a line for the band: the hall sees the line without them', () => {
+  const l = '[D]Doamne, ne vei călă[Bm]uzi, <<(Fie-Ți milă!)>>';
+  assert.equal(hallLine(l), 'Doamne, ne vei călăuzi,');
+  assert.equal(stripChords(l), 'Doamne, ne vei călăuzi, (Fie-Ți milă!)', 'the stage keeps the words, without the marks');
+  assert.ok(!chordLineToHtml(l, x => x).includes('<<'));
+  assert.equal(hallLine('<<Ooo>> Doamne <<(da)>> , vino'), 'Doamne, vino');
+  const t = 'Verse 1:\nDoamne, vino (acum) aici';
+  const on = toggleBandLines(t, t.indexOf('(acum)'), t.indexOf('(acum)') + 6);
+  assert.equal(on, 'Verse 1:\nDoamne, vino <<(acum)>> aici');
+  assert.equal(toggleBandLines(on, on.indexOf('(acum)'), on.indexOf('(acum)') + 6), t, 'the same words again: the marks come off');
+  assert.equal(toggleBandLines(on, on.indexOf('<<'), on.indexOf('>>') + 2), t, 'also when the marks were selected with them');
+  assert.equal(toggleBandLines(t, 9, t.length), 'Verse 1:\n> Doamne, vino (acum) aici', 'the whole line selected: the line mark, as before');
+});
