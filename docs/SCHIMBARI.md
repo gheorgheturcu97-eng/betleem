@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-03 · 🎙 Structura duminicii spusă cu vocea, în Planificare
+## 2026-12-03 · 🎙 Structura duminicii spusă cu vocea, în Planificare · 2026.12.3.2
 - **Înainte:** „Fă structura duminicii: rugăciune, trei cântări de laudă, anunțuri, predica…” mergea la AI-ul local, care
   primea uneltele pentru structura unei *cântări* (strofe, refren) și pe cele de echipă, nu pe cele de program. Stătea
   minute întregi la „…” și apoi nu făcea nimic. Iar ascultarea cu Whisper (aplicația de pe Mac) se oprea după 12 secunde
