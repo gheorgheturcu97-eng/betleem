@@ -292,6 +292,7 @@
   #sPlay:not(.mx) .shh b{visibility:hidden}
   .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding-top:4px;border-top:1px solid rgba(255,255,255,.07)} .pctl label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0} .pctl select{padding:6px 8px;width:auto!important} .pctl button{padding:8px 12px;border-radius:10px;font-size:13px}
   .pctl button.on{background:var(--accent);color:#fff} .pctl small{color:var(--text-3)}
+  .plink{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex:1 0 100%;font-size:13px;color:var(--text-2);margin:0} .plink input{width:20px;height:20px;margin:0}
   .pbpm{display:flex;align-items:center;gap:6px;flex:1 0 100%} .pbpm span{color:var(--text-2);font-size:13px;margin-right:2px}
   .pbpm button{width:44px;height:42px;flex:0 0 auto;padding:0;font-size:22px;border-radius:12px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
   .pbpm b{min-width:0;flex:1;text-align:center;font:700 19px var(--font);font-variant-numeric:tabular-nums} .pbpm b.chg{color:#ffb547}
@@ -545,6 +546,8 @@
         <div class="shh"><b>Mixer</b><button id="sSheetX" aria-label="Închide">✕</button></div>
         <div id="sMix" class="pmix" hidden></div>
         <div class="pctl"><div class="pbpm" title="Tempo-ul: mai încet ca să înveți, apoi înapoi la tempo-ul piesei (tonul rămâne)"><span>Tempo</span><button id="bpmDn" aria-label="Mai încet">−</button><b id="bpmV">100%</b><button id="bpmUp" aria-label="Mai repede">+</button><button id="bpmReset" hidden aria-label="Tempo-ul piesei">↺</button><input type="hidden" id="sRate" value="1"></div>
+          <div class="pbpm pkey" title="Tonul în care se aude piesa: un semiton la fiecare atingere (tempo-ul rămâne)"><span>Ton</span><button id="keyDn" aria-label="Un semiton mai jos">−</button><b id="keyV">—</b><button id="keyUp" aria-label="Un semiton mai sus">+</button><button id="keyReset" hidden aria-label="Tonul piesei">↺</button></div>
+          <label class="plink"><input type="checkbox" id="keyLink" checked> Acordurile în același ton cu sunetul</label>
           <button id="sLoop" title="Repetă piesa (sau bucata A–B)">🔁 Repetă</button><button id="sA" title="Începutul bucății de repetat">A</button><button id="sB" title="Sfârșitul bucății de repetat">B</button><small id="sAB"></small></div>
       </div>
       <div class="p1"><div class="psrc" id="sSrc" role="tablist" aria-label="Ce asculți"></div><button id="pMore" title="Viteză, repetă, A–B" aria-label="Viteză și repetare">⋯</button></div>
@@ -2127,10 +2130,25 @@ Refren:
   const KORDER = { click: 0, guide: 1, band: 2, instrumental: 3, track: 4, full: 5 };
   const FCOLOR = { click: '#a1a1a6', guide: '#ffb13b', band: '#5aa9ff', instrumental: '#5aa9ff', track: '#4fd1a5' };
   let pAud = [], pAB = null;
-  const M = { ctx: null, out: null, st: [], on: false, t0: 0, off: 0, dur: 0, loop: null, rep: false, mode: 'mix', song: null, el: null, gen: 0, solo: -1 };
+  const M = { ctx: null, out: null, st: [], on: false, t0: 0, off: 0, dur: 0, loop: null, rep: false, mode: 'mix', song: null, el: null, gen: 0, solo: -1,
+    shift: null, shiftOk: null, semi: 0, link: true, elSrc: null };
+  // 🎼 the key of the audio: a pitch shifter (core/pitch-worklet.js) between the faders and the speakers; the tempo is the
+  // sources' speed, and the shifter takes back the pitch that the speed changed, so tempo and key move separately
+  const rate = () => +$('sRate').value || 1;
+  const semisFor = () => M.semi - (M.st.length && M.mode === 'mix' ? 12 * Math.log2(rate()) : 0);
+  function shiftApply() { if (M.shift) M.shift.parameters.get('semitones').setTargetAtTime(semisFor(), M.ctx.currentTime, 0.02); }
+  async function shiftReady() {
+    if (M.shiftOk !== null) return M.shiftOk;
+    const c = actx();
+    try { await c.audioWorklet.addModule('./core/pitch-worklet.js');
+      M.shift = new AudioWorkletNode(c, 'pitch-shift', { outputChannelCount: [2] });
+      M.out.disconnect(); M.out.connect(M.shift); M.shift.connect(c.destination); M.shiftOk = true; shiftApply();
+    } catch { M.shiftOk = false; }
+    return M.shiftOk;
+  }
   const isMixer = rows => rows.filter(a => ['click', 'guide', 'band', 'track', 'instrumental'].includes(a.kind)).length >= 2 && rows.some(a => a.kind === 'click' || a.kind === 'band');
   async function playerFor(song) {
-    $('sRate').value = '1'; bpmShow();
+    $('sRate').value = '1'; bpmShow(); M.semi = 0; M.key0 = want; keyShow();
     const box = $('sPlay'), au = $('sAudio'); mStop(); au.pause(); au.removeAttribute('src'); au.muted = false; pAB = null; $('sAB').textContent = ''; box.hidden = true;
     box.classList.remove('mx'); $('pTr').hidden = $('sMix').hidden = $('pMsg').hidden = true; M.loop = null; M.rep = false; $('sLoop').classList.remove('on');
     mp = null; mpQ = -1; mpAt = -1; $('sMap').classList.remove('pads'); $('sMap').querySelector('.tm')?.remove();
@@ -2231,11 +2249,11 @@ Refren:
     mapReady();
   }
   const pSay = t => { $('pMsg').textContent = t; $('pMsg').hidden = !t; };
-  const elNote = () => `La ${$('bpmV').textContent} se aude ${KLABEL[M.el.kind] === 'Full mix' ? 'Mixul întreg (fără click)' : KLABEL[M.el.kind] || M.el.name}, cu tonul păstrat; faderele merg la 1×.`;
+  const elNote = () => document.hidden ? '' : `La ${$('bpmV').textContent} se aude ${KLABEL[M.el.kind] === 'Full mix' ? 'Mixul întreg (fără click)' : KLABEL[M.el.kind] || M.el.name}, cu tonul păstrat; faderele merg la 1×.`;
   function mPos() {
     if (M.mode === 'el') return $('sAudio').currentTime || M.off;
     if (!M.on || !M.ctx) return M.off;
-    let p = M.off + (M.ctx.currentTime - M.t0);
+    let p = M.off + (M.ctx.currentTime - M.t0) * rate();
     const L = M.loop; if (L && M.off < L.b && p >= L.b) p = L.a + ((p - L.b) % (L.b - L.a));
     return Math.max(0, Math.min(p, M.dur));
   }
@@ -2246,15 +2264,15 @@ Refren:
     const when = c.currentTime + 0.05;
     for (const s of M.st) { if (!s.buf) continue; const n = c.createBufferSource(); n.buffer = s.buf;
       if (M.loop) { n.loop = true; n.loopStart = M.loop.a; n.loopEnd = Math.min(M.loop.b, s.buf.duration); }
-      n.connect(s.g); if (p < s.buf.duration) n.start(when, p); s.src = n; }
+      n.playbackRate.value = rate(); n.connect(s.g); if (p < s.buf.duration) n.start(when, p); s.src = n; }
     M.t0 = when; M.off = p; M.on = true;
   }
   function mPlay() {
     if (!M.st.length || !M.dur) return;
     const au = $('sAudio');
-    if (M.mode === 'el' && +$('sRate').value === 1 && !document.hidden) { M.mode = 'mix'; M.off = au.currentTime || M.off; au.pause(); $('sMix').classList.remove('el'); pSay(''); }   // a tap wakes the faders again
+    if (M.mode === 'el' && (rate() === 1 || M.shiftOk) && !document.hidden) { M.mode = 'mix'; M.off = au.currentTime || M.off; au.pause(); $('sMix').classList.remove('el'); pSay(''); }   // a tap wakes the faders again
     if (M.mode === 'el') { au.muted = false; au.playbackRate = +$('sRate').value; au.preservesPitch = true; if (Math.abs(au.currentTime - M.off) > .3) au.currentTime = M.off; au.play().catch(() => {}); M.on = true; }
-    else { actx().resume?.(); if (M.off >= M.dur - .05) M.off = 0; mStart(M.off); au.muted = true; au.playbackRate = 1; try { au.currentTime = M.off; } catch {} au.play().catch(() => {}); }
+    else { actx().resume?.(); if (M.off >= M.dur - .05) M.off = 0; mStart(M.off); au.muted = true; au.playbackRate = rate(); try { au.currentTime = M.off; } catch {} au.play().catch(() => {}); }
     $('pPlay').textContent = '❚❚'; pTick();
   }
   function mPause() { if (!M.st.length) return; M.off = mPos(); mSrcStop(); M.on = false; $('sAudio').pause(); $('pPlay').textContent = '▶'; }
@@ -2264,7 +2282,7 @@ Refren:
     pShow(p); }
   function mStop() { M.gen++; mSrcStop(); M.on = false; M.st.forEach(s => { try { s.g.disconnect(); } catch {} }); M.st = []; M.dur = 0; M.song = null; }
   function mMode() {                                 // 1× and the screen on: the faders; otherwise the Mix on <audio>
-    const want = +$('sRate').value === 1 && !document.hidden ? 'mix' : 'el', au = $('sAudio');
+    const want = (rate() === 1 || M.shiftOk) && !document.hidden ? 'mix' : 'el', au = $('sAudio');
     const done = () => { $('sMix').classList.toggle('el', M.mode === 'el'); pSay(M.mode === 'el' && !document.hidden && M.dur ? elNote() : ''); };
     if (!M.st.length || want === M.mode) return done();
     const p = mPos(), was = M.on;
@@ -2273,7 +2291,7 @@ Refren:
       au.muted = false; au.playbackRate = +$('sRate').value; au.preservesPitch = true; if (was) au.play().catch(() => {});
       return done();
     }
-    const back = () => { M.mode = 'mix'; M.off = au.currentTime || p; au.muted = true; au.playbackRate = 1; if (M.on) mStart(M.off); done(); };
+    const back = () => { M.mode = 'mix'; M.off = au.currentTime || p; au.muted = true; au.playbackRate = rate(); if (M.on) mStart(M.off); shiftApply(); done(); };
     if (!was) return back();
     const c = actx();                                // the phone may keep Web Audio asleep until a tap: then the Mix keeps playing
     Promise.resolve(c.resume?.()).catch(() => {}).then(() => { if (c.state === 'running') back(); else pSay('Atinge ❚❚ apoi ▶ ca să revină faderele.'); });
@@ -2325,7 +2343,32 @@ Refren:
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
   }
   $('bpmReset').onclick = () => bpmSet(1);
-  $('sRate').onchange = () => { const au = $('sAudio'); au.playbackRate = +$('sRate').value; au.preservesPitch = true; if (M.st.length) mMode(); };
+  // 🎼 Ton − / +: the audio a semitone at a time (−6 … +6); the chords follow (A → Ab), unless „Acordurile în același ton”
+  // is off: then the chords stay in the key chosen above (like a capo) and only the sound moves
+  const keyPlus = (k, n) => { if (!k) return ''; const c = [false, true].map(f => (transpose(`[${k}]`, n, f).match(/\[([^\]]+)\]/) || [])[1]).filter(Boolean);
+    return c.find(x => KEYS.includes(x)) || c[0] || k; };
+  function keyShow() { const n = M.semi, k0 = M.key0 || '';
+    $('keyV').textContent = n ? `${k0 ? k0 + ' → ' + keyPlus(k0, n) + ' · ' : ''}${n > 0 ? '+' : ''}${n}` : (k0 || 'original');
+    $('keyV').classList.toggle('chg', !!n); $('keyReset').hidden = !n; }
+  async function keySet(n, fromChords = false) {
+    M.semi = Math.max(-6, Math.min(6, n)); keyShow();
+    if (M.link && !fromChords && M.key0) { want = keyPlus(M.key0, M.semi); keyList(); drawSong(); }
+    if (!M.semi) { shiftApply(); return; }
+    if (!(await shiftReady())) { snack('Telefonul acesta nu poate schimba tonul sunetului.'); M.semi = 0; keyShow(); return; }
+    const au = $('sAudio');
+    if (!M.st.length && !M.elSrc) { try { M.elSrc = M.ctx.createMediaElementSource(au); M.elSrc.connect(M.out); } catch {} }   // one track: through the shifter too
+    M.ctx.resume?.(); shiftApply();
+    if (M.st.length && M.mode === 'el' && !document.hidden) mMode();
+  }
+  function keyList() { const kl = want ? KEYS.filter(k => k.endsWith('m') === want.endsWith('m')) : []; if (want && !kl.includes(want)) kl.unshift(want);
+    $('sKey').innerHTML = want ? kl.map(k => `<option${k === want ? ' selected' : ''}>${k}</option>`).join('') : '<option>—</option>'; }
+  for (const [id, d] of [['keyDn', -1], ['keyUp', 1]]) $(id).onclick = () => keySet(M.semi + d);
+  $('keyReset').onclick = () => keySet(0);
+  $('keyLink').onchange = () => { M.link = $('keyLink').checked; if (M.link && M.key0) { want = keyPlus(M.key0, M.semi); keyList(); drawSong(); } };
+  $('sRate').onchange = async () => {
+    if (M.st.length && rate() !== 1) await shiftReady();
+    if (M.st.length && M.mode === 'mix' && M.on) { const p = mPos(); mStart(p); $('sAudio').playbackRate = rate(); }
+    shiftApply(); const au = $('sAudio'); au.playbackRate = +$('sRate').value; au.preservesPitch = true; if (M.st.length) mMode(); };
   $('sLoop').onclick = () => {
     if (M.st.length) { if (M.loop || M.rep) { const p = mPos(); M.loop = null; M.rep = false; pAB = null; $('sAB').textContent = ''; if (M.on && M.mode === 'mix') mStart(p); } else M.rep = true;
       $('sLoop').classList.toggle('on', M.rep || !!M.loop); loopShown(); return; }
@@ -2486,7 +2529,8 @@ Refren:
   const closeSong = () => { $('vSong').hidden = true; document.body.style.overflow = ''; cur_ = null; mStop(); sheet(false); menu(false); const au = $('sAudio'); au.pause(); au.removeAttribute('src'); au.muted = false; $('sPlay').hidden = true; };
   $('sBack').onclick = () => history.back();
   addEventListener('popstate', () => { if (!$('vSong').hidden) closeSong(); });
-  $('sKey').onchange = () => { want = $('sKey').value; drawSong(); };
+  $('sKey').onchange = () => { want = $('sKey').value; drawSong();
+    if (M.link && M.key0 && !$('sPlay').hidden) { let d = keyDistance(M.key0, want); d = ((d % 12) + 12) % 12; if (d > 6) d -= 12; keySet(d, true); } };
   $('sChords').onclick = () => { withChords = !withChords; $('sChords').classList.toggle('on', withChords); drawSong(); };
   $('sFit').onclick = () => { whole = !whole; $('sFit').classList.toggle('on', whole); drawSong(); };
   $('sFit').classList.toggle('on', whole);
