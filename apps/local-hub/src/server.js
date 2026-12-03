@@ -4162,6 +4162,23 @@ function stageRoom() {
   const hall = all.find(d => d.id === db.screenPick.main)?.id ?? mw ?? all.find(d => d.id !== ctl)?.id;
   return all.filter(d => d.id !== ctl && d.id !== hall).length > 0;
 }
+// 🖥 The same for the hall: with ONE extra monitor that was chosen for the Stage, the hall window must not open over it
+// (it looked like „the hall keeps moving onto the stage screen”). It opens when SALĂ gets a monitor of its own.
+function hallRoom() {
+  if (!EL) return true;
+  const { screen } = EL, all = screen.getAllDisplays(), ctl = controlDisplayId();
+  if (db.screenPick.main && all.some(d => d.id === db.screenPick.main)) return true;
+  const st = all.find(d => d.id === db.screenPick.stage)?.id;
+  if (!st) return true;                                // no stage chosen: as before
+  return all.filter(d => d.id !== ctl && d.id !== st).length > 0;
+}
+function hallNotWanted(w) {
+  if (!w || w.isDestroyed()) return;
+  setTimeout(() => { try { if (w._cover && !w._cover.isDestroyed()) w._cover.destroy(); if (!w.isDestroyed()) w.destroy(); } catch {} }, 0);
+  const msg = JSON.stringify({ type: 'displays', note: 'Singurul ecran extern e ales pentru Scenă, de aceea n-am deschis Sala peste el. Alege un monitor la Ecrane → SALĂ (sau mută Scena).' });
+  for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
+}
+const controlWin = () => { try { return EL.BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && w.isVisible() && !kindOf(w) && !w._betleem && w.getBounds().width > 600) || null; } catch { return null; } };
 function stageNotWanted(w) {
   if (!w || w.isDestroyed()) return;
   const why = db.stageOff ? 'Ecranul de scenă e oprit (Ecrane → SCENĂ → alege un monitor ca să-l pornești).'
@@ -4210,7 +4227,12 @@ if (process.versions.electron) {
     const watch = w => {
       const kind = kindOf(w); if (!kind || w._betleem) return;
       if (kind === 'stage' && !stageRoom()) { w._betleem = true; return stageNotWanted(w); }
+      if (kind === 'main' && !hallRoom()) { w._betleem = true; return hallNotWanted(w); }
       w._betleem = true; outWins[kind] = w;
+      // on its chosen monitor BEFORE it is shown (the shell first puts it where it thinks, sometimes over the program,
+      // for a second), and the program keeps the keyboard: a screen that opens must not take the arrows away
+      w.once('ready-to-show', () => { try { if (db.screenPick[kind] || db.screenPickName?.[kind]) placeOut(kind); } catch {} });
+      w.on('show', () => setTimeout(() => { try { const c = controlWin(); if (c && !c.isMinimized() && !c.isFocused()) c.focus(); } catch {} }, 60));
       if (process.platform === 'darwin') w.on('enter-full-screen', () => setTimeout(() => placeOut(kind), 30));
       const settle = () => { if (db.screenPick[kind] || w.isFullScreen()) placeOut(kind); };
       w.once('ready-to-show', () => { setTimeout(settle, 300); setTimeout(settle, 1200); });

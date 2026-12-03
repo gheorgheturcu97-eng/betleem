@@ -74,6 +74,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `runMacro`), legat în server.js (`startMacro` rulează fiecare pas prin `handleMessage` ca operator; `db.macros`, `macroRun` în
   stare; „la pornire” la `server.listen`). UI: ⚡ în bara de sus (`#bMacro`, `#macroPop`), editorul `#macroModal` (doar liderul).
   **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
+- **Ferestrele de ecran (2026-12-04):** `hallRoom` / `hallNotWanted`, `controlWin`, plasare la `ready-to-show` și focus înapoi pe program, în server.js (secțiunea 🖥). NEVERIFICAT pe hardware (AirPlay). Editorul: `fillEditor` păstrează derularea și textul nesalvat (verificat cu Playwright).
 - **Ordinea pe numere ține pasul cu Editorul (2026-12-04):** `arrangementIndexes` (un nume = toate blocurile lui), `remapArrangement`, `healArrangement` în song.ts (test); `eachOrder` / `healOrders` (`db.arrFixV`) și `saveSong` în server.js. Teste în song.test.ts și hub.test.js; repararea pe datele reale neverificată încă.
 - **Engleza pe blocuri (2026-12-04):** `alignEnglish` în song.ts (test); `withEnglish` din server.js îl folosește; Editor → fila „Engleză” (`#songBi`, `drawBi`, `edEn`) în control.html; `#arrBi` mereu vizibil. „Pe telefon”: `#phQrApp` (aplicația online) + `#phQr4` (m.html). Verificat cu Playwright.
 - **Cuvinte doar pentru trupă (2026-12-04):** `<<…>>` în rând (`BAND_PART` în song.ts: `hallLine` le scoate, `stripChords` / `chordLineToHtml` le păstrează fără semne; `toggleBandLines` le pune). Verificat cu Playwright (sală / scenă).

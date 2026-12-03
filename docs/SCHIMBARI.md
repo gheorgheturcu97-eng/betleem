@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Ecranele: Sala nu mai sare peste Scenă, fereastra nu mai fură tastatura; Editorul nu mai sare la început · 2026.12.4.11
+- **Înainte:** cu un singur ecran extern ales pentru Scenă și niciun monitor ales pentru Sală, fereastra Sălii se deschidea
+  peste Scenă. **Acum:** nu se mai deschide peste el; apare un mesaj care spune să alegi un monitor la Ecrane → SALĂ.
+- **Înainte:** o fereastră de ecran apărea întâi unde credea aplicația veche (uneori peste program, o secundă) și lua
+  tastatura. **Acum:** e pusă pe monitorul ales înainte să fie arătată, iar programul primește tastatura înapoi.
+  Neverificat pe un Mac cu AirPlay (nu se poate simula): de confirmat de proprietar.
+- **Înainte:** „Doar pe scenă” din Editor (și reîncărcarea aceleiași cântări când programul merge mai departe) ducea textul
+  înapoi la prima secțiune și putea șterge ce nu era salvat. **Acum:** textul rămâne unde erai, iar ce n-ai salvat nu se pierde.
+
 ## 2026-12-04 · Reparat: slide-uri care dispăreau (a doua jumătate a unei strofe / a refrenului) · 2026.12.4.10
 - **Înainte:** dacă o strofă sau un refren era în mai multe blocuri cu același nume (tăiat cu o linie goală), la prima
   atingere a ordinii cântării în program (mutat, scos, adăugat o secțiune) rămânea pe ecran doar primul bloc; restul

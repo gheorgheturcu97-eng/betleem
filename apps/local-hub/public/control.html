@@ -6144,7 +6144,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   search();
 
   // editor
-  function fillEditor(s) { editorTags = [...(s.tags || [])]; renderEditorTags(); $('songId').value = s.id || ''; $('songTitle').value = s.title || ''; $('songKey').value = s.key || ''; $('songBpm').value = s.bpm || ''; import('/core/song.js').then(c => { $('songKey').placeholder = c.guessKey(s.body || '') || 'Ton'; }); $('songBody').value = s.body || ''; $('songBody').dataset.source = s.source || ''; edLoaded = s.body || ''; edEn = s.en || ''; edEnMeta = { title: s.enTitle || '', source: s.enSource || '' }; drawStruct(); }
+  function fillEditor(s) {
+    // the same song again (the program moved on, something else was saved): the text being read or written stays where it is
+    const tb = $('songBody'), same = !!s.id && $('songId').value === s.id, top = tb.scrollTop, a = tb.selectionStart, b = tb.selectionEnd;
+    if (same && tb.value !== edLoaded && (s.body || '') === edLoaded) return;            // unsaved changes, nothing new from the hub: leave them
+    fillEditor0(s);
+    if (same) { tb.scrollTop = top; try { tb.setSelectionRange(a, b); } catch {} }
+  }
+  function fillEditor0(s) { editorTags = [...(s.tags || [])]; renderEditorTags(); $('songId').value = s.id || ''; $('songTitle').value = s.title || ''; $('songKey').value = s.key || ''; $('songBpm').value = s.bpm || ''; import('/core/song.js').then(c => { $('songKey').placeholder = c.guessKey(s.body || '') || 'Ton'; }); $('songBody').value = s.body || ''; $('songBody').dataset.source = s.source || ''; edLoaded = s.body || ''; edEn = s.en || ''; edEnMeta = { title: s.enTitle || '', source: s.enSource || '' }; drawStruct(); }
   // ▤ Structure (Reflow, like ProPresenter): the song as written, section by section, each cut in the slides that go on
   // screen (as many rows as the item allows). A click on a row: a new slide starts there; ⤒ joins two parts of a section.
   // The change is made in the hub (arrangements by number are renumbered), ⌘Z undoes it.
@@ -6641,8 +6648,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         { l: 'Lipește', k: MK + 'V', run: async () => { t.focus(); if (!document.execCommand('paste')) { const x = await navigator.clipboard?.readText?.().catch(() => ''); if (x) document.execCommand('insertText', false, x); } } },
         '-', { l: 'Selectează tot', k: MK + 'A', run: () => { t.focus(); t.select?.(); } },
         ...(t.id === 'songBody' ? ['-', { l: 'Doar pe scenă (sala nu vede ce ai selectat)', run: () => {      // marks the selected lines with "> "; again takes it off
-          const a = t.selectionStart, b = t.selectionEnd, v = toggleBandLines(t.value, a, b); t.focus(); t.select(); if (!document.execCommand('insertText', false, v)) t.value = v;
-          t.setSelectionRange(a, a); toast('Ce e între « << >> » sau pe un rând cu „>” în față apare doar pe monitorul de scenă. Apasă Salvează.'); } }] : []),
+          const a = t.selectionStart, b = t.selectionEnd, top = t.scrollTop, v = toggleBandLines(t.value, a, b); t.focus(); t.select(); if (!document.execCommand('insertText', false, v)) t.value = v;
+          t.setSelectionRange(a, a); t.scrollTop = top; requestAnimationFrame(() => { t.scrollTop = top; });   // the text stays where you were, not back at the first section
+          toast('Ce e între « << >> » sau pe un rând cu „>” în față apare doar pe monitorul de scenă. Apasă Salvează.'); } }] : []),
       ]);
     }
     const p = whatIs(e.target); if (p) pick = p;
