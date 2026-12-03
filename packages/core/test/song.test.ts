@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   parseSong, stripChords, transpose, transposeChord, keyDistance, toSlides, arrange,
   isChordLine, chordsOverToChordPro, normalizeImported, readMeta, standardizeLabels, standardLabel, spokenKey, spokenSongs, spokenStructure, listedSongs, capLines,
-  sectionSpans, joinSections, collapseArrangement } from '../src/song.ts';
+  sectionSpans, joinSections, collapseArrangement, labelBlankSplits } from '../src/song.ts';
 
 const SONG = `{title: Mare e Domnul}
 {key: G}
@@ -348,4 +348,13 @@ test('✂ reflow: where the sections are, joining two of them, the arrangement b
   assert.equal(joinSections(body, 3), body, 'nothing after the last one');
   assert.deepEqual(collapseArrangement(['#0', '#1', '#2', '#0', '#1', 'Chorus', '#3'], 0), ['#0', '#1', '#0', 'Chorus', '#2']);
   assert.deepEqual(collapseArrangement(['#2', '#1'], 0), ['#1', '#0'], 'the second half alone now plays the whole');
+});
+
+test('✂ a blank line inside a section is a new slide of the same section (written from the Text editor)', () => {
+  const body = 'Intro fără nume\n\nVerse 1:\nUnu\nDoi\n\nTrei\nPatru\n\nChorus:\nCinci\n\nȘase';
+  const out = labelBlankSplits(body);
+  assert.equal(out, 'Intro fără nume\n\nVerse 1:\nUnu\nDoi\n\nVerse 1:\nTrei\nPatru\n\nChorus:\nCinci\n\nChorus:\nȘase');
+  assert.deepEqual(parseSong(out).map(x => x.label), ['', 'Verse 1', 'Verse 1', 'Chorus', 'Chorus']);
+  assert.equal(labelBlankSplits(out), out, 'saving twice changes nothing');
+  assert.equal(labelBlankSplits('Unu\n\nDoi'), 'Unu\n\nDoi', 'a song without labels stays as written');
 });

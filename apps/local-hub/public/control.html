@@ -1316,11 +1316,13 @@
 
       <div class="tab" id="tab-edit">
         <input type="hidden" id="songId">
-        <div class="row"><input id="songTitle" placeholder="Titlul cântării" class="grow"><input id="songKey" placeholder="Ton" style="width:70px" title="Tonul în care e scrisă cântarea"><input id="songBpm" type="number" placeholder="BPM" style="width:70px" title="Tempo-ul cântării (BPM)">
+        <div class="row"><input id="songTitle" placeholder="Titlul cântării" class="grow" style="min-width:0;width:100%;font-weight:650" title="Titlul cântării (scrie aici, apoi Salvează)"></div>
+        <div class="row"><input id="songKey" placeholder="Ton" style="width:70px;flex:1 1 70px" title="Tonul în care e scrisă cântarea"><input id="songBpm" type="number" placeholder="BPM" style="width:70px;flex:1 1 70px" title="Tempo-ul cântării (BPM)">
           <button id="trDown" class="icon" title="Mută toate acordurile un semiton mai jos (apoi Salvează)">−</button><button id="trUp" class="icon" title="Mută toate acordurile un semiton mai sus (apoi Salvează)">＋</button></div>
         <div class="tags" id="songTags"></div>
-        <div class="seg edmode" id="edMode"><button data-m="struct" class="sel" title="Cântarea pe secțiuni și slide-uri: clic pe un rând = slide nou de acolo, ⤒ unește (ca Reflow în ProPresenter)"><i data-ic="rows-3"></i> Structură</button><button data-m="text" title="Tot textul, cu acorduri și etichete (linie goală = slide nou)"><i data-ic="pencil"></i> Text</button></div>
+        <div class="seg edmode" id="edMode"><button data-m="text" class="sel" title="Tot textul, cu acorduri și etichete. O linie goală între versuri = slide nou (rămâne în aceeași secțiune)."><i data-ic="pencil"></i> Text</button><button data-m="struct" title="Cum se împart versurile pe slide-uri: clic pe un rând = slide nou de acolo, Unește le pune la loc"><i data-ic="rows-3"></i> Slide-uri</button></div>
         <div id="songStruct"></div>
+        <p class="hint" id="edHint" style="margin:0 2px">O linie goală între versuri = slide nou.</p>
         <textarea id="songBody" spellcheck="false" placeholder="Strofa 1:
 [G]Mare e [D]Domnul
 
@@ -6072,16 +6074,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // screen (as many rows as the item allows). A click on a row: a new slide starts there; ⤒ joins two parts of a section.
   // The change is made in the hub (arrangements by number are renumbered), ⌘Z undoes it.
   let edLoaded = '', structWait = '';
-  let edMode = (() => { try { return localStorage.getItem('reverb.edMode') || 'struct'; } catch { return 'struct'; } })();
-  $('edMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; edMode = b.dataset.m; try { localStorage.setItem('reverb.edMode', edMode); } catch {} drawStruct(); };
+  let edMode = (() => { try { return localStorage.getItem('reverb.edMode2') || 'text'; } catch { return 'text'; } })();
+  $('edMode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; edMode = b.dataset.m; try { localStorage.setItem('reverb.edMode2', edMode); } catch {} drawStruct(); };
   async function drawStruct() {
     const box = $('songStruct'), on = edMode === 'struct';
-    box.hidden = !on; $('songBody').hidden = on;
+    box.hidden = !on; $('songBody').hidden = on; $('edHint').hidden = on;
     document.querySelectorAll('#edMode button').forEach(b => b.classList.toggle('sel', b.dataset.m === edMode));
     if (!on) return;
     const core = await import('/core/song.js');
     const body = $('songBody').value, secs = core.parseSong(body), id = $('songId').value;
-    if (!secs.length) { box.hidden = true; $('songBody').hidden = false;   // nothing written yet: the text, to write in
+    if (!secs.length) { box.hidden = true; $('songBody').hidden = false; $('edHint').hidden = false;   // nothing written yet: the text, to write in
       document.querySelectorAll('#edMode button').forEach(b => b.classList.toggle('sel', b.dataset.m === 'text')); return; }
     const it = S?.setlist?.[sel], same = it?.kind === 'song' && it.songId === id, max = (same && it.maxLines) || S?.linesDefault || 4;
     let hot = null;                                    // the slide picked (or on screen) on the left, lit here too
@@ -6118,6 +6120,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function saveSong(addAfter) {
     const song = { id: $('songId').value || undefined, title: $('songTitle').value, key: $('songKey').value, bpm: $('songBpm').value ? +$('songBpm').value : null, body: $('songBody').value, source: $('songBody').dataset.source, tags: editorTags };
     if (!song.title.trim() || !song.body.trim()) return toast('Pune titlu și versuri');
+    { const core = await import('/core/song.js');     // ✂ a blank line inside a section = a new slide of that section (its label is written again)
+      const b2 = core.labelBlankSplits(song.body); if (b2 !== song.body) { song.body = b2; $('songBody').value = b2; } }
     if (!song.id) {                                  // ✍ a new song: the words corrected (diacritics, spelling), if an AI answers in time
       try {
         toast('Verific textul (diacritice, greșeli)…');

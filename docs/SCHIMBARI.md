@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Editorul: titlul se poate scrie, o linie goală = slide nou · 2026.12.4.3
+- **Înainte:** în Editor, titlul stătea pe același rând cu Ton / BPM / − / ＋ și, pe panoul îngust, rămânea un pătrat în
+  care nu se putea scrie. **Acum:** titlul are rândul lui, pe toată lățimea; Ton, BPM și − / ＋ dedesubt.
+- **Înainte:** o linie goală în mijlocul unei strofe făcea o parte „fără nume” (putea ieși din aranjament). **Acum:** la
+  Salvează, partea de după linia goală primește din nou eticheta strofei (`labelBlankSplits` în song.ts, cu test), deci e
+  un slide nou al aceleiași secțiuni, cu culoarea ei și în toate aranjamentele.
+- **Înainte:** Editorul se deschidea pe „Structură”. **Acum:** pe **Text** (cu indicația „O linie goală între versuri =
+  slide nou”); a doua filă se numește „Slide-uri” (clic pe un rând / Unește), pentru cine o vrea.
+
 ## 2026-12-04 · Bara de navigare din stânga (aspect nou, oprită la început) · 2026.12.4.2
 - **Înainte:** modulele se schimbau doar din taburile de sus (Live / MD&TRACK / Planificare / Ecrane).
   **Acum:** la fel, dacă nu schimbi nimic. Nou, opțional: Vizualizare → „Bara de navigare în stânga (aspect nou)” pune

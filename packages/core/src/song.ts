@@ -905,6 +905,18 @@ export function sectionSpans(body: string): SectionSpan[] {
   return out;
 }
 
+/** A blank line inside a named section = a new slide of the SAME section (as in ProPresenter's Reflow): the part after
+ *  the blank line gets the section's label written again, so it stays in every arrangement and keeps its colour.
+ *  Parts before the first label, and songs written without labels, are left as they are. */
+export function labelBlankSplits(body: string): string {
+  const all = body.replace(/\r\n?/g, '\n').split('\n');
+  const sp = sectionSpans(body), add: [number, string][] = [];
+  let last = '';
+  for (const x of sp) { if (x.label) last = x.label; else if (last) add.push([x.start, last]); }
+  for (const [at, label] of add.reverse()) all.splice(at, 0, label + ':');
+  return all.join('\n');
+}
+
 /** Section k and the one after it become one section (one slide when it fits): the blank line and the label between go. */
 export function joinSections(body: string, k: number): string {
   const sp = sectionSpans(body), a = sp[k], b = sp[k + 1];
