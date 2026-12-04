@@ -28,3 +28,8 @@ test('what was chosen by hand stays; overwrite replaces it', () => {
   assert.notEqual(o.background, 'mea.jpg'); assert.notEqual(o.slideBgs['l:Chorus'], 'refren.jpg');
 });
 test('no backgrounds: nothing to do', () => { assert.deepEqual(dressProgram([song('A')], ['logo.png']), []); });
+test('Crăciun: only the sets that fit (snow, cathedral…), or all of them when none fits', () => {
+  const m = [...MEDIA, 'SnowWoods_01_HD.mp4', 'SnowWoods_02_HD.mp4'], items = [song('A'), song('B'), song('C')];
+  for (const x of dressProgram(items, m, { theme: 'craciun' })) assert.match(x.background, /^(SnowWoods|Cathedral)/);
+  assert.equal(dressProgram(items, ['Chroma_01_4K.mp4', 'Chroma_02_4K.mp4', 'Valley_01.mp4', 'Valley_02.mp4', 'Valley_03.mp4'], { theme: 'craciun' }).length, 3);
+});

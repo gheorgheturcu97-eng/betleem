@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · „Automat” la Fundaluri: temă de Crăciun · 2026.12.4.30
+- **Înainte:** „Automat” lua fundaluri din toate seturile și lăsa neatinse cântările care aveau deja fundal.
+  **Acum:** fereastra întreabă întâi **ce fel de fundaluri**: „De Crăciun” (seturile cu zăpadă, catedrală, arcade: SnowWoods,
+  FrozenHeights, Cathedral, RadiantArches; ales din start) sau „Din toate seturile”. Din start **schimbă și cântările care
+  au deja fundal** (poți alege „Rămân cum sunt”). ⌘Z scoate tot. Tema se recunoaște după numele fișierelor (`THEMES` în `src/dress.js`).
+
 ## 2026-12-04 · Fundaluri puse singure pe tot programul („Automat”) · 2026.12.4.29
 - **Înainte:** fundalul fiecărei cântări și cel de pe refren se puneau de mână, cântare cu cântare.
   **Acum:** jos, la Fundaluri, butonul nou **„Automat”** pune un fundal (motion, dacă ai) la fiecare cântare din programul

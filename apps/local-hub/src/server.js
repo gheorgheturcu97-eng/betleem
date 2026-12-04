@@ -1190,7 +1190,7 @@ function handleMessage(ws, m) {
         let media = []; try { media = fs.readdirSync(MEDIA_DIR); } catch {}
         const items = db.setlist.map(it => { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId);
           return { kind: song ? 'song' : it.kind, title: song?.title || it.title || '', labels: song ? core.parseSong(song.body || '').map(c => c.label).filter(Boolean) : [], background: it.background, slideBgs: it.slideBgs }; });
-        const todo = dressProgram(items, media, { overwrite: !!m.overwrite });
+        const todo = dressProgram(items, media, { overwrite: !!m.overwrite, theme: String(m.theme || '') });
         for (const c of todo) { const it = db.setlist[c.i]; if ('background' in c) it.background = c.background;
           if (c.slideBgs) { if (Object.keys(c.slideBgs).length) it.slideBgs = c.slideBgs; else delete it.slideBgs; } }
         const now = db.setlist[live.item]; if (todo.some(c => c.i === live.item) && now?.background && !slideBgOn) live.background = now.background;

@@ -4236,11 +4236,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('bDress').onclick = async () => {
     const hasLt = (S.lights?.scenes || []).length > 0;
     const r = await ask('Pun fundaluri la toate cântările din program?', [
-      { label: 'Cântările care au deja fundal', type: 'select', value: 'keep', options: [{ value: 'keep', label: 'Rămân cum sunt' }, { value: 'over', label: 'Le schimb și pe ele' }] },
+      { label: 'Ce fel de fundaluri', type: 'select', value: 'craciun', options: [{ value: 'craciun', label: 'De Crăciun (zăpadă, catedrală, arcade)' }, { value: '', label: 'Din toate seturile' }] },
+      { label: 'Cântările care au deja fundal', type: 'select', value: 'over', options: [{ value: 'over', label: 'Le schimb și pe ele' }, { value: 'keep', label: 'Rămân cum sunt' }] },
       ...(hasLt ? [{ label: 'Luminile (LED) iau culoarea fundalului', type: 'select', value: LT.bg ? 'da' : 'nu', options: [{ value: 'da', label: 'Da, pe acest calculator' }, { value: 'nu', label: 'Nu' }] }] : [])], 'Pune fundaluri');
     if (!r) return;
-    send({ type: 'dressProgram', overwrite: r[0] === 'over' });
-    if (hasLt && (r[1] === 'da') !== LT.bg) { $('ltBg').checked = r[1] === 'da'; $('ltBg').onchange(); }
+    send({ type: 'dressProgram', theme: r[0], overwrite: r[1] === 'over' });
+    if (hasLt && (r[2] === 'da') !== LT.bg) { $('ltBg').checked = r[2] === 'da'; $('ltBg').onchange(); }
   };
   $('ltBg').onchange = () => { LT.bg = $('ltBg').checked; try { localStorage.setItem('betleem.lightsBg', LT.bg ? '1' : '0'); } catch {} LT.lastBg = null; ltFollow(); };
   $('ltPort').onchange = () => send({ type: 'lightPort', port: $('ltPort').value });

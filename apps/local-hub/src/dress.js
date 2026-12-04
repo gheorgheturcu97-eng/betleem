@@ -19,14 +19,18 @@ export function bgSets(media) {
   return many.length >= 2 ? many : all;
 }
 
+/** 🎄 themes: which sets fit (by the name of the files). No set fits → all the sets, as without a theme. */
+export const THEMES = { craciun: /snow|frozen|cathedral|radiant|arch|craciun|crăciun|christ|xmas|winter|iarn|zapad|stea|star|noel|advent/i };
+
 const LIFT = /^(chorus|refren|cor\b|pre-?chorus)/i, BRIDGE = /^(bridge|punte|tag|ending|final)/i;
 
 /**
  * items: [{ kind, title, labels: ['Verse 1', 'Chorus', …], background, slideBgs }]  →  [{ i, background?, slideBgs? }]
  * A song keeps one set (one look); the next song takes another set. The same title always gets the same pictures.
  */
-export function dressProgram(items, media, { overwrite = false } = {}) {
-  const sets = bgSets(media), out = []; if (!sets.length) return out;
+export function dressProgram(items, media, { overwrite = false, theme = '' } = {}) {
+  let sets = bgSets(media); const out = []; if (!sets.length) return out;
+  if (THEMES[theme]) { const fit = sets.filter(x => THEMES[theme].test(x[0])); if (fit.length) sets = fit; }
   let last = -1;
   (items || []).forEach((it, i) => {
     if (it?.kind !== 'song') return;
