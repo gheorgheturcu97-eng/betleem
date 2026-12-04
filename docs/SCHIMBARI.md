@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · MD & Track: bara cântării sus, pad-ul pornește doar când vrei · 2026.12.4.26
+- **Înainte:** în MD & Track, sus rămâneau comenzile de proiecție (Ecran gol, Ecrane, Comenzi, Numărătoare, Mesaj), iar bara
+  cântării (titlu, Ton, ▶, timp, tempo) stătea pe un rând separat dedesubt (urca sus doar în modul vechi „Cânt”).
+  **Acum:** cât ești în MD & Track, **bara cântării stă în bara de sus**, în locul comenzilor de proiecție; rândul de dedesubt
+  a dispărut și track-urile au mai mult loc. Când te întorci la Proiecție, comenzile de proiecție revin exact unde erau.
+  În MD & Track nu se mai văd nici Înapoi/Refă, „Pe telefon”, mesajele și tastele (rămân în Proiecție). Scurtăturile de
+  tastatură pentru ecrane merg în continuare. Pe ecrane înguste (sub 1400 px) se ascund secțiunea curentă și 4/4 din bară.
+- **Înainte:** ▶ din bară pornea și pad-ul odată cu track-urile (iar la o cântare fără track-uri pornea doar pad-ul).
+  **Acum:** pad-ul **nu mai pornește singur**. Pornește doar din ▶-ul lui din mixer. Cine vrea ca înainte aprinde butonul
+  mic **„cu ▶”** de lângă ▶-ul pad-ului (se ține minte pe calculator). ▶ din bară oprește în continuare tot ce sună.
+  La fel la track-ul virtual: pad-ul intră doar cu „cu ▶” aprins.
+
 ## 2026-12-04 · Planificarea cu AI: întâi Ollama (gpt-oss:20b), apoi Claude · 2026.12.4.25
 - **Înainte:** pe „automat”, telefonul întreba întâi Claude și trecea pe Ollama doar fără cheie sau fără credit. Pe Mac mini,
   Ollama folosea modelul mic obișnuit al Asistentului.

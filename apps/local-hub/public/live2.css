@@ -382,3 +382,25 @@ html.ui2 header.top #bUndo::before, html.ui2 header.top #bPhones::before, html.u
   background:linear-gradient(180deg,transparent,var(--sep),transparent)}
 @media (max-width:1220px){html.ui2 header.top .brand .bmono, html.ui2 header.top .brand img.blogo{display:none!important} html.ui2 header.top .brand .who{min-width:0}}
 @media (max-width:1400px){html.ui2 .transport .msgbox::after{display:none}}
+
+/* ---------- MD & Track în bara de sus: bara cântării (titlu, ton, ▶, timp, tempo) stă în locul comenzilor de proiecție
+   cât ești în MD & Track. Totul e strâns ca să încapă pe un laptop; la ieșire, comenzile de proiecție revin la locul lor. */
+html.ui2 header.top .mbar{flex:1 1 0;min-width:0;gap:6px!important;flex-wrap:nowrap!important;justify-content:center}
+html.ui2 header.top .mbar .song{flex:0 1 190px;min-width:70px} html.ui2 header.top .mbar .song b{font-size:15px}
+html.ui2 header.top .mbar .keyt{padding:2px 2px 2px 8px;gap:2px;flex:none} html.ui2 header.top .mbar .keyt .icon{width:24px;height:28px}
+html.ui2 header.top .mbar .keyt select{font-size:16px!important;padding:2px!important}
+html.ui2 header.top .mbar .tport{padding:2px 4px!important;gap:2px!important;flex:none}
+html.ui2 header.top .mbar .tport .icon{width:28px;height:28px} html.ui2 header.top .mbar .tport .bigplay{width:34px;height:34px}
+html.ui2 header.top .mbar .tport .time{padding:2px 7px} html.ui2 header.top .mbar .tport .time b{font-size:16px!important} html.ui2 header.top .mbar .tport .time small{display:none}
+html.ui2 header.top .mbar .secnow{min-width:0;max-width:86px;padding:2px 8px;font-size:10.5px;line-height:1.15;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+html.ui2 header.top .mbar .tempo-pill{padding:2px 4px 2px 2px;gap:3px;flex:none} html.ui2 header.top .mbar .tempo-pill .met-btn{padding:5px 8px!important;gap:5px}
+html.ui2 header.top .mbar .tempo-pill .met-btn .dots i{width:7px;height:7px} html.ui2 header.top .mbar .tempo-pill input{width:40px;font-size:15px}
+html.ui2 header.top .mbar .tempo-pill small{display:none}
+html.ui2 header.top .mbar #mVoice, html.ui2 header.top .mbar #mTools, html.ui2 header.top .mbar #mSideShow{flex:none}
+html.ui2 body.md-top header.top #bUndo, html.ui2 body.md-top header.top #bRedo, html.ui2 body.md-top header.top #layoutT,
+html.ui2 body.md-top header.top #bPhones, html.ui2 body.md-top header.top #bInbox, html.ui2 body.md-top header.top #bKeys{display:none!important}
+html.ui2 body.md-top header.top #bMore:not(.need){display:none}
+@media (max-width:1400px){html.ui2 header.top .mbar .secnow, html.ui2 header.top .mbar .keyt small, html.ui2 header.top .mbar #beats{display:none}}
+@media (max-width:1240px){html.ui2 header.top .mbar #mVoice, html.ui2 header.top .mbar #tlLoop{display:none}}
+html.ui2 header.top .mbar{background:transparent!important;padding:0!important;min-height:44px;align-items:center}
+html.ui2 body.md-top header.top{min-height:68px}

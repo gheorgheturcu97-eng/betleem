@@ -736,6 +736,7 @@
   .knob i{position:absolute;left:50%;top:3px;width:2px;height:10px;margin-left:-1px;border-radius:1px;background:var(--tc);transform-origin:50% 12px;transform:rotate(var(--a,0deg))}
   .knob.off{visibility:hidden}
   .mixer .strip .bigplay.sm{width:30px;height:30px;font-size:12px}
+  .mixer .strip .padwith{height:22px!important;padding:0 6px!important;font-size:10px!important;font-weight:700;border-radius:5px!important;align-self:center;opacity:.6} .mixer .strip .padwith.on{opacity:1;background:var(--acc)!important;color:#fff!important}
   .mixer .strip .ex{height:58px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;flex:none}
   .mixer .strip .ex:has(select){flex-direction:row;flex-wrap:wrap;justify-content:center} .mixer .strip .ex select{flex:1 1 100%}
   .mixer .strip select{font-size:9.5px!important;padding:2px!important;width:100%;background:#1a1b1f!important}
@@ -809,7 +810,7 @@
   .struct .sc{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:800;color:#0b0c10;background:var(--sc);cursor:grab;user-select:none}
   .struct .sc.now{outline:2px solid #fff;outline-offset:1px} .struct .sc.drag{opacity:.35} .struct .sc.over{transform:translateX(3px)}
   .struct .sa{all:unset;cursor:pointer;color:var(--mute);font-size:12px;padding:0 5px;border-radius:6px} .struct .sa:hover{color:var(--fg);background:rgba(255,255,255,.08)}
-  body.mode-cant .transport,body.mode-cant .navtabs{display:none!important}
+  body.mode-cant .transport,body.mode-cant .navtabs,body.md-top header.top .transport{display:none!important}
   body.mode-cant .app,body.mode-proiectez .app{grid-template-rows:auto 1fr!important;padding-top:10px!important}   /* no menu bar: the work area takes the whole height */
   /* ---------- right-click menu, drop hints, the element clicked last */
   .ctx{position:fixed;z-index:200;display:none;flex-direction:column;min-width:230px;padding:5px!important;background:rgba(30,32,40,.92)!important;border-radius:12px!important;box-shadow:0 18px 40px rgba(0,0,0,.5)}
@@ -4015,6 +4016,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function showView(v) {
     if (v === 'music' && !mdOn()) { mdWoken = true; if (ZONE.chosen) toast('Acest calculator nu are zona MD&TRACK: pornesc motorul audio aici, cum ai cerut.'); setTimeout(() => S && syncMusic(), 0); }
     $('musicView').hidden = v !== 'music'; document.querySelector('.main').hidden = v === 'music';
+    { // 🎚 MD & Track: its bar (song, key, ▶, tempo) takes the place of the projection commands in the top bar
+      const bar = document.querySelector('.mbar'), head = document.querySelector('header.top'), md = v === 'music';
+      if (md && bar.parentElement !== head) head.querySelector('.transport').before(bar);
+      else if (!md && bar.parentElement === head) document.querySelector('#musicView .daw').prepend(bar);
+      document.body.classList.toggle('md-top', md); setTimeout(fitHeader, 50);
+    }
     $('toMusic').classList.toggle('sel', v === 'music'); $('toLive').classList.toggle('sel', v !== 'music');
     if (v === 'music') { renderMusic(); renderMixer(); }
   }
@@ -4034,9 +4041,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('bNoText').textContent = m === 'proiectez' ? 'Aa' : 'Text'; $('bLogo').textContent = m === 'proiectez' ? '🖼' : 'Logo';   // compact, but in sight
     if (keep) try { localStorage.setItem('betleem.mode', m); } catch {}
     $('doors').hidden = true; setTimeout(fitHeader, 50);
-    const bar = document.querySelector('.mbar'), head = document.querySelector('header');
-    if (m === 'cant' && bar.parentElement !== head) $('modeChip').after(bar);                       // the song bar joins the top bar
-    else if (m !== 'cant' && bar.parentElement === head) document.querySelector('#musicView .daw').prepend(bar);
     const v = m === 'cant' ? 'music' : 'live';
     if (S) showView(v); else { const iv = setInterval(() => { if (S) { clearInterval(iv); showView(v); } }, 100); }   // wait for the program
     if (m === 'lumini') setTimeout(() => document.querySelector('.bgtabs [data-bt=light]')?.click(), 0);   // 💡 the lights panel in sight
@@ -4663,7 +4667,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (v.running) { v.stop(); vtRec = false; $('metTop').classList.remove('on'); renderLane(); return; }
     const bpm = +$('bpm').value || songBpmNow(); if (!bpm) return toast('Pune întâi BPM-ul cântării (sus, la BPM, sau Tap)');
     met.setBpm(bpm); if (met.playing) met.pause();
-    const key = songKeyNow().replace(/m$/, ''); if (key && !pad.playing) try { await pad.play(key); } catch {}
+    const key = songKeyNow().replace(/m$/, ''); if (key && !pad.playing && prefs.padWithPlay === true) try { await pad.play(key); } catch {}
     await v.start({ marks: vtMarks(), names: sectionNames().map(n => n.label) });
     $('metTop').classList.add('on'); renderLane(); vtDraw();
   }
@@ -5428,8 +5432,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('tlPlay').onclick = async () => {
     if (mt.playing || pad.playing) { if (mt.playing) mt.pause(); if (pad.playing) { pad.pause(); renderMixer(); } if (met.synced) met.play(); return setPlay(false); }
     const key = padKeyManual || songKeyNow().replace(/m$/, '');
-    if (!mt.ch.length) { if (!key) return toast('Cântarea nu are track-uri. Adaugă-le cu ＋ Track-uri.'); await pad.play(key); renderMixer(); return setPlay(true); }
-    if (key && prefs.padWithPlay !== false) { try { await pad.play(key); renderMixer(); } catch {} }
+    if (!mt.ch.length) { if (!key || prefs.padWithPlay !== true) return toast('Cântarea nu are track-uri. Adaugă-le cu ＋ Track-uri.' + (key ? ' Pad-ul îl pornești din mixer.' : '')); await pad.play(key); renderMixer(); return setPlay(true); }
+    if (key && prefs.padWithPlay === true) { try { await pad.play(key); renderMixer(); } catch {} }   // the pad starts with ▶ only if „Cu ▶” is ticked in the mixer
     // ⏱ etapa 3: the click's grid goes to the engine before ▶, so the count-in counts on the song's own beats
     let count = 0;
     if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); count = met.countBars; }
@@ -5610,9 +5614,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${met.playing ? 'on' : ''}" id="metPlay"><i data-ic="${met.playing ? 'pause' : 'play'}"></i></button>
           <button class="mini" id="metOpts" title="Accent, subdiviziuni, click doar la intro, numărătoare înainte de ▶">⋯ Setări</button>
           <select id="metSound" title="Sunetul click-ului (accent pe 1). Alegi și îl auzi o măsură.">${Object.entries(CLICK_SOUNDS).map(([k, v]) => `<option value="${k}" title="${esc(v.hint)}" ${k === met.sound ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`)
-      + strip('pad', 'Pad', pad.vol, `<button class="bigplay sm ${pad.playing ? 'on' : ''}" id="padPlay"><i data-ic="${pad.playing ? 'pause' : 'play'}"></i></button>
+      + strip('pad', 'Pad', pad.vol, `<button class="bigplay sm ${pad.playing ? 'on' : ''}" id="padPlay"><i data-ic="${pad.playing ? 'pause' : 'play'}"></i></button><button class="padwith ${prefs.padWithPlay === true ? 'on' : ''}" id="padWith" title="Aprins: pad-ul pornește odată cu ▶ din bara de sus. Stins (așa vine): pad-ul pornește doar când apeși tu ▶ de aici.">cu ▶</button>
           <select id="padKey" title="Tonul pad-ului"><option value="">Ton auto</option>${PAD_KEYS.map(k => `<option ${k === padKeyManual ? 'selected' : ''}>${k}</option>`).join('')}</select>
-          <select id="padSound">${Object.entries(PAD_SOUNDS).map(([k, v]) => `<option value="${k}" ${k === pad.sound ? 'selected' : ''}>${v.name}</option>`).join('')}${padFiles ? `<option value="fisiere" ${pad.sound === 'fisiere' ? 'selected' : ''}>Pad-urile voastre (${padFiles})</option>` : ''}</select>`)
+          <select id="padSound">${Object.entries(PAD_SOUNDS).map(([k, v]) => `<option value="${k}" ${k === pad.sound ? 'selected' : ''}>${v.name}</option>`).join('')}${padFiles ? `<option value="fisiere" ${pad.sound === 'fisiere' ? 'selected' : ''}>Pad-urile voastre (${padFiles})</option>` : ''}</select>
+`)
       + stems.map((c, i) => strip(i, c.name || c.file, c.vol,
           `<div class="bt"><button class="m ${c.muted ? 'on' : ''}" data-mute="${i}" title="Mut">M</button><button class="s ${c.solo ? 'on' : ''}" data-solo="${i}" title="Solo">S</button><button class="x" data-rm="${i}" title="Scoate track-ul">✕</button></div>`, '', c.panValue || 0)).join('')
       + `<button class="strip addtrk" id="addTrk" title="Adaugă track-uri (audio): click, guide, tobe, bas…">＋<span>Track nou</span></button>`
@@ -5677,6 +5682,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     };
     $('padKey').onchange = e => { padKeyManual = e.target.value; const k = padKeyManual || songKeyNow().replace(/m$/, ''); if (k) pad.setKey(k); };
     $('padSound').onchange = e => { pad.setSound(e.target.value); prefs.padSound = e.target.value; savePrefs(); };
+    $('padWith').onclick = e => { const on = prefs.padWithPlay !== true; prefs.padWithPlay = on; savePrefs(); e.currentTarget.classList.toggle('on', on); toast(on ? 'Pad-ul pornește odată cu ▶.' : 'Pad-ul pornește doar când îl pornești tu.'); };
     renderLane();
   }
   let stemTimer;
