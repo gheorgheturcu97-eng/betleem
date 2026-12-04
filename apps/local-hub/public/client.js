@@ -42,6 +42,16 @@ export function paintBackground(el, name) {
   }
 }
 
+/**
+ * A background video that rests on one frame (still = true) or plays. Used by the small preview inside Proiectez while the
+ * real hall window is open: the motion is then decoded once (on the projector), not twice on the same computer.
+ */
+export function restVideo(el, still) {
+  const v = el.querySelector('video'); if (!v) return;
+  if (still) { v.autoplay = false; if (v.readyState >= 2) { if (!v.paused) v.pause(); } else if (!v._rest) { v._rest = true; v.addEventListener('loadeddata', () => { v._rest = false; if (!v.autoplay) v.pause(); }, { once: true }); } }
+  else { v.autoplay = true; if (v.paused) v.play().catch(() => {}); }
+}
+
 /** True in the projector / stage window of the desktop app (not a preview inside Live, not a phone or a TV browser). */
 export const isOutputWindow = () => window.top === window && /Electron/.test(navigator.userAgent);
 /** 🖥 The output window says it is open, and closes itself when the operator asks (double-click on its preview in Live)

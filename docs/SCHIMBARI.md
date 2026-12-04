@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Performanță: programul nu mai ține calculatorul ocupat când stă · 2026.12.4.14
+Măsurat pe o bibliotecă de 1200 de cântări și un program de 32 de momente (Chromium, firul principal al paginii):
+- **Înainte:** luciul din sigla REVERB din fundal se mișca la nesfârșit; calculatorul redesena sigla de 60 de ori pe secundă
+  și refăcea blurul tuturor panourilor de sticlă de deasupra (≈177 ms de lucru pe secundă cu programul stând, 285 ms/s la
+  proiectat). **Acum:** luciul trece o singură dată, la deschidere, apoi stă (≈26–37 ms/s stând, ≈89 ms/s la proiectat).
+- **Înainte:** un motion pus ca fundal era redat de două ori pe același calculator: pe proiector și în previzualizarea mică
+  din Proiectez. **Acum:** cât timp fereastra de sală e deschisă, previzualizarea arată motion-ul ca imagine fixă (textul
+  rămâne viu); fără fereastră de sală (laptop singur) se mișcă în continuare.
+- **Înainte:** la fiecare literă scrisă în căutare, hub-ul reîmpărțea în cuvinte toate cântările (≈55–68 ms în care nu
+  făcea altceva; acum ≈5–12 ms) și pagina cerea de trei ori date (cântări, categorii, anunțuri). **Acum:** cuvintele fiecărei cântări se
+  țin minte până se schimbă cântarea, iar categoriile se cer cel mult o dată la 10 secunde.
+- **Înainte:** la alegerea unui moment, aceeași cântare era cerută de 3 ori. **Acum:** o dată.
+
 ## 2026-12-04 · Stick pentru alte biserici (cântări + fundalurile alese) și „Doar primește” · 2026.12.4.13
 - **Înainte:** alte biserici primeau doar cântările, în pachetul de instalare; fundalurile și motion-urile nu aveau cum
   să ajungă la ele. **Acum:** Setări → Securitate → Biblioteca pe NAS → „Stick pentru alte biserici…”: scrie într-un

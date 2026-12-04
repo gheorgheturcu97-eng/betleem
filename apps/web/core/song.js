@@ -714,13 +714,22 @@ function wordMatches(q        , w        )          {
 }
 
 /** Songs where every query word is found (title counts more). Best matches first. */
+// the words of a song are folded once and kept until the song changes: searching a big library at every letter typed
+// must not keep busy the same computer that sends the slides
+const WORDS = new WeakMap                                                              ();
+function songWords(s                                 ) {
+  const c = WORDS.get(s);
+  if (c && c.t === s.title && c.b === s.body) return c;
+  const v = { t: s.title, b: s.body, tw: s.title.split(/\s+/).map(normWord).filter(Boolean),
+    bw: [...new Set(s.body.replace(/\[[^\]]*\]/g, '').split(/\s+/).map(normWord).filter(Boolean))] };
+  WORDS.set(s, v); return v;
+}
 export function rankSongs                                           (songs     , query        )      {
   const qs = String(query).split(/\s+/).map(normWord).filter(Boolean);
   if (!qs.length) return songs;
   const scored                            = [];
   for (const s of songs) {
-    const tw = s.title.split(/\s+/).map(normWord).filter(Boolean);
-    const bw = s.body.replace(/\[[^\]]*\]/g, '').split(/\s+/).map(normWord).filter(Boolean);
+    const { tw, bw } = songWords(s);
     let score = 0, ok = true;
     for (const q of qs) {
       if (tw.some(w => w === q)) score += 6;

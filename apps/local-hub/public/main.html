@@ -68,7 +68,7 @@
 <div id="test"></div>
 <div id="mask"></div>
 <script type="module">
-  import { connect, esc, paintBackground, stayAwake, outputEvents, fillMessage } from '/client.js';
+  import { connect, esc, paintBackground, restVideo, stayAwake, outputEvents, fillMessage } from '/client.js';
   import { stripChords, hallLine } from '/core/song.js';
   import { renderLayers, refreshLive } from '/layers.js';
   const $ = id => document.getElementById(id);
@@ -145,7 +145,11 @@
     $('text').style.visibility = $('pic').style.visibility = show && left > 0 ? 'hidden' : '';   // the countdown stands alone on the background
     bgNow(show && left > 0 && c.bg ? c.bg : S?.live.background);                                // …on its own background, if one was chosen
   }
-  function bgNow(name) { name = name || ''; if ($('bg').dataset.now === name) return; $('bg').dataset.now = name; paintBackground($('bg'), name); }
+  // the preview inside Proiectez shows a motion as a still picture while the real hall window is open (it moves there);
+  // with no hall window (a laptop alone) the preview keeps moving, so you see how it looks
+  const PREVIEW = window.top !== window && !/[?&]ecran\b/.test(location.search);
+  function bgNow(name) { name = name || ''; if ($('bg').dataset.now !== name) { $('bg').dataset.now = name; paintBackground($('bg'), name); }
+    if (PREVIEW) restVideo($('bg'), !!S?.screensOpen?.main); }
   setInterval(tick, 250);
   setInterval(() => { if (!S) return; if (S.live.message?.includes('{')) $('msg').textContent = fillMessage(S.live.message, S, skew);
     refreshLive(document.body, raw => fillMessage(raw, S, skew)); }, 500);   // ⏱ {timer:…}, {ceas}, {titlu} stay live (messages and text layers)   // ⏱ {timer:…} and {ceas} stay live

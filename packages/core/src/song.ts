@@ -714,13 +714,22 @@ function wordMatches(q: string, w: string): boolean {
 }
 
 /** Songs where every query word is found (title counts more). Best matches first. */
+// the words of a song are folded once and kept until the song changes: searching a big library at every letter typed
+// must not keep busy the same computer that sends the slides
+const WORDS = new WeakMap<object, { t: string; b: string; tw: string[]; bw: string[] }>();
+function songWords(s: { title: string; body: string }) {
+  const c = WORDS.get(s);
+  if (c && c.t === s.title && c.b === s.body) return c;
+  const v = { t: s.title, b: s.body, tw: s.title.split(/\s+/).map(normWord).filter(Boolean),
+    bw: [...new Set(s.body.replace(/\[[^\]]*\]/g, '').split(/\s+/).map(normWord).filter(Boolean))] };
+  WORDS.set(s, v); return v;
+}
 export function rankSongs<T extends { title: string; body: string }>(songs: T[], query: string): T[] {
   const qs = String(query).split(/\s+/).map(normWord).filter(Boolean);
   if (!qs.length) return songs;
   const scored: { s: T; score: number }[] = [];
   for (const s of songs) {
-    const tw = s.title.split(/\s+/).map(normWord).filter(Boolean);
-    const bw = s.body.replace(/\[[^\]]*\]/g, '').split(/\s+/).map(normWord).filter(Boolean);
+    const { tw, bw } = songWords(s);
     let score = 0, ok = true;
     for (const q of qs) {
       if (tw.some(w => w === q)) score += 6;

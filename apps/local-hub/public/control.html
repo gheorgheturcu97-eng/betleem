@@ -936,7 +936,7 @@
   .brand .star{display:none!important} .brand .who small.pw{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:500;opacity:.75;letter-spacing:.02em}
   .doors-mark{position:absolute;left:50%;bottom:6vh;width:min(70vw,900px);aspect-ratio:1683/325;transform:translateX(-50%);pointer-events:none;opacity:.09;
     -webkit-mask:url(/wordmark.svg) center/contain no-repeat;mask:url(/wordmark.svg) center/contain no-repeat;
-    background:linear-gradient(115deg,#5a5246 0%,#F2EEE8 20%,#8c8070 35%,#5aa0ff 50%,#F2EEE8 65%,#6b6256 80%,#F2EEE8 100%);background-size:300% 100%;animation:rvgloss 14s ease-in-out infinite alternate}
+    background:linear-gradient(115deg,#5a5246 0%,#F2EEE8 20%,#8c8070 35%,#5aa0ff 50%,#F2EEE8 65%,#6b6256 80%,#F2EEE8 100%);background-size:300% 100%;animation:rvgloss 7s ease-out 1 both}
   #doorsStar[hidden]{display:none!important} .doors-brand b{font-size:34px!important;line-height:1.1}
   .doors-brand small.pw{display:flex;align-items:center;gap:6px;font-size:12px;margin-top:4px} .doors-brand .rv{height:10px}
   .doors-in{width:min(1040px,94vw);display:flex;flex-direction:column;align-items:center;gap:22px}
@@ -3780,9 +3780,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const songCache = new Map();
   async function getSong(it) {
     let song = songCache.get(it.songId);
-    if (!song || (it.rev !== undefined && (song.updatedAt || '') !== it.rev)) { song = await fetch('/api/songs/' + it.songId).then(r => r.json()); songCache.set(it.songId, song); }
+    if (!song || (it.rev !== undefined && (song.updatedAt || '') !== it.rev)) {
+      // several parts of the screen ask for the same song at once (slides, order, editor): one request serves them all
+      const key = it.songId + '|' + (it.rev ?? '');
+      let wait = songWait.get(key);
+      if (!wait) { wait = fetch('/api/songs/' + it.songId).then(r => r.json()).then(sg => { songCache.set(it.songId, sg); return sg; }).finally(() => songWait.delete(key)); songWait.set(key, wait); }
+      song = await wait;
+    }
     return song;
   }
+  const songWait = new Map();
   async function previewSlides(it) {
     if (it.kind === 'bible') return bibleSlidesFor(it.ref, it.versions);
     if (it.kind !== 'song' && it.slides?.length) return (it.slides || []).map(src => ({ label: '', lines: [], image: src }));
@@ -6000,7 +6007,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 
   // library: click = add to program, ✎ = edit
   let qTimer;
-  $('q').oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(search, 150); };
+  $('q').oninput = () => { clearTimeout(qTimer); qTimer = setTimeout(() => search(true), 150); };
   const webCache = new Map(); let webTimer;
   // 📣 the folder „Anunțuri”: the announcements of every program (the text and the presentation), to show again or reuse
   var NEWS = 'Anunțuri';
@@ -6019,7 +6026,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       sel = at; toast(`„${x.title}” din ${x.service || 'program'} e în program`); });
   }
   var newsList = [];
-  async function search() {
+  async function search(typing) {
+    if (typing !== true) loadTagFilter.c = null;       // something changed (saved, deleted, a category chosen): the categories are read again
     if (tagFilter === NEWS) return searchNews();
     const list = await fetch('/api/songs?q=' + encodeURIComponent($('q').value) + (tagFilter ? '&tag=' + encodeURIComponent(tagFilter) : '')).then(r => r.json());
     loadTagFilter();
@@ -6152,12 +6160,17 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const PRESET_TAGS = ['Laudă', 'Adorare', 'Rugăciune', 'Mulțumire', 'Crăciun', 'Paști', 'Cina Domnului', 'Botez', 'Copii', 'Tineret', 'Evanghelizare', 'Închidere'];
   let tagFilter = '', editorTags = [];
   async function loadTagFilter() {
-    const used = await fetch('/api/tags').then(r => r.json()).catch(() => []);
-    const nn = (await fetch('/api/news').then(r => r.json()).catch(() => [])).length;
-    if (nn) used.unshift({ name: NEWS, n: nn });
+    // the categories are asked from the hub at most once in 10 seconds, not at every letter typed in the search box
+    if (!loadTagFilter.c || Date.now() - loadTagFilter.c.at > 10000) {
+      const [tags, news] = await Promise.all([fetch('/api/tags').then(r => r.json()).catch(() => []), fetch('/api/news').then(r => r.json()).catch(() => [])]);
+      loadTagFilter.c = { at: Date.now(), used: [...(news.length ? [{ name: NEWS, n: news.length }] : []), ...tags] };
+    }
+    const used = loadTagFilter.c.used;
     $('tagToggle').hidden = !used.length;
-    if (!used.length) { $('tagFilter').innerHTML = ''; return; }
-    $('tagFilter').innerHTML = used.map(t => `<button class="tagchip ${t.name === tagFilter ? 'on' : ''}" data-t="${esc(t.name)}">${esc(t.name)} · ${t.n}</button>`).join('');
+    if (!used.length) { $('tagFilter').innerHTML = ''; $('tagFilter').dataset.h = ''; return; }
+    const html = used.map(t => `<button class="tagchip ${t.name === tagFilter ? 'on' : ''}" data-t="${esc(t.name)}">${esc(t.name)} · ${t.n}</button>`).join('');
+    if ($('tagFilter').dataset.h === html) return;
+    $('tagFilter').dataset.h = html; $('tagFilter').innerHTML = html;
     document.querySelectorAll('#tagFilter .tagchip').forEach(b => b.onclick = () => { tagFilter = tagFilter === b.dataset.t ? '' : b.dataset.t; search(); });
   }
   function renderEditorTags() {
@@ -6254,7 +6267,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const set = () => { $('tagFilter').classList.toggle('folded', !open); $('tagToggle').classList.toggle('on', open); };
     $('tagToggle').onclick = () => { open = !open; try { localStorage.setItem('reverb.tagsOpen', open ? '1' : '0'); } catch {} set(); };
     set(); }
-  async function loadSongInEditor(it) { if (it.kind === 'song') { songCache.delete(it.songId); fillEditor(await fetch('/api/songs/' + it.songId).then(r => r.json())); } }
+  async function loadSongInEditor(it) { if (it.kind === 'song') fillEditor(await getSong(it)); }
   async function saveSong(addAfter) {
     const song = { id: $('songId').value || undefined, title: $('songTitle').value, key: $('songKey').value, bpm: $('songBpm').value ? +$('songBpm').value : null, body: $('songBody').value, source: $('songBody').dataset.source, tags: editorTags };
     if (!song.title.trim() || !song.body.trim()) return toast('Pune titlu și versuri');
