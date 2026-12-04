@@ -4241,7 +4241,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       ...(hasLt ? [{ label: 'Luminile (LED) iau culoarea fundalului', type: 'select', value: LT.bg ? 'da' : 'nu', options: [{ value: 'da', label: 'Da, pe acest calculator' }, { value: 'nu', label: 'Nu' }] }] : [])], 'Pune fundaluri');
     if (!r) return;
     send({ type: 'dressProgram', theme: r[0], overwrite: r[1] === 'over' });
+    if (hasLt && r[2] === 'da' && !LT.here) { $('ltHere').checked = true; $('ltHere').onchange(); }   // the lights leave from this computer (it has the MIDI cable)
     if (hasLt && (r[2] === 'da') !== LT.bg) { $('ltBg').checked = r[2] === 'da'; $('ltBg').onchange(); }
+    else if (hasLt && r[2] === 'da') { LT.lastBg = null; ltFollow(); }
   };
   $('ltBg').onchange = () => { LT.bg = $('ltBg').checked; try { localStorage.setItem('betleem.lightsBg', LT.bg ? '1' : '0'); } catch {} LT.lastBg = null; ltFollow(); };
   $('ltPort').onchange = () => send({ type: 'lightPort', port: $('ltPort').value });
@@ -4326,7 +4328,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const z = col && P.sceneForColor(col.hex, S.lights?.scenes || [], col.bright);
       if (!z || z.id === LT.active) return;
       const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender();
-    } catch (e) { console.warn('LED după fundal:', e.message); }
+    } catch (e) { console.warn('LED după fundal:', e.message); if (/MIDI/.test(e.message) && !ltFromBg.said) { ltFromBg.said = 1; toast('Lumini: ' + e.message); } }
   }
   // 🎨 the church's layer: accent colour and which modules it uses (the core and its updates stay the same)
   async function openBrand() {

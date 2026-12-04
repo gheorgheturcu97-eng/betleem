@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · „Automat”: luminile chiar pornesc după fundal · 2026.12.4.31
+- **Înainte:** „Luminile (LED) iau culoarea fundalului: Da” din fereastra „Automat” nu făcea nimic dacă pe calculator nu era
+  bifat „Lumini de pe acest calculator”; fără cablul MIDI nu apărea niciun mesaj.
+  **Acum:** „Da” bifează singur și „Lumini de pe acest calculator”, iar culoarea fundalului de pe ecran se trimite imediat.
+  Dacă ieșirea MIDI nu e găsită, apare o dată mesajul „Nu găsesc ieșirea MIDI. E conectat cablul USB–MIDI?”.
+
 ## 2026-12-04 · „Automat” la Fundaluri: temă de Crăciun · 2026.12.4.30
 - **Înainte:** „Automat” lua fundaluri din toate seturile și lăsa neatinse cântările care aveau deja fundal.
   **Acum:** fereastra întreabă întâi **ce fel de fundaluri**: „De Crăciun” (seturile cu zăpadă, catedrală, arcade: SnowWoods,
