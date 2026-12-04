@@ -20,6 +20,7 @@ const goneAt = g => Date.parse(typeof g === 'string' ? g : g?.at) || 0;
  * Returns { songs, gone, added, updated, sent, removed: [{ song, into }] } (`into` = where its programs must point now).
  */
 export function mergeLibrary(local, remote, { used = new Set(), hold = new Set() } = {}) {
+  if (arguments[2]?.receiveOnly) return receiveLibrary(local, remote, hold);
   const gone = {}; for (const [id, g] of Object.entries(remote.gone || {})) gone[id] = typeof g === 'string' ? { at: g } : g;
   const mine = new Map((local.songs || []).map(s => [s.id, s]));
   const theirs = new Map((remote.songs || []).filter(s => s && s.id && s.body).map(s => [s.id, s]));
@@ -44,6 +45,23 @@ export function mergeLibrary(local, remote, { used = new Set(), hold = new Set()
     delete gone[id]; out.set(id, t); added++;
   }
   return { songs: [...out.values()], gone, added, updated, removed, sent };
+}
+
+/**
+ * Another church, from a stick: it only RECEIVES. New songs come, a song changed at the source comes too unless it was
+ * changed here after that; nothing is ever deleted here and nothing is written back. `song.fromSrc` remembers the
+ * version received, so an edit made here is told apart from an old copy.
+ */
+export function receiveLibrary(local, remote, hold = new Set()) {
+  const out = (local.songs || []).map(s => ({ ...s })), mine = new Map(out.map(s => [s.id, s])), dead = remote.gone || {};
+  let added = 0, updated = 0;
+  for (const t of (remote.songs || []).filter(s => s && s.id && s.body)) {
+    const s = mine.get(t.id);
+    if (!s) { if (dead[t.id] || (local.gone || {})[t.id]) continue; out.push({ ...t, fromSrc: t.updatedAt || '' }); added++; continue; }   // deleted here on purpose: it does not come back
+    const touched = s.fromSrc ? s.updatedAt !== s.fromSrc : when(s) > when(t);
+    if (!touched && when(t) > when(s) && !hold.has(t.id)) { Object.assign(s, t, { fromSrc: t.updatedAt || '' }); updated++; }
+  }
+  return { songs: out, gone: local.gone || {}, added, updated, removed: [], sent: 0 };
 }
 
 /** The folder is there (the NAS is mounted)? Never creates the root of a share that is not connected. */

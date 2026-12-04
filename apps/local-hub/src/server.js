@@ -464,7 +464,8 @@ async function syncNasLibrary({ auto = false } = {}) {
     for (const c of Object.values(db.churchData || {})) { lists.push(c.setlist); for (const v of c.plan?.services || []) lists.push(v.items); }
     const used = new Set(); for (const l of lists) for (const it of l || []) if (it.songId) used.add(it.songId);
     const hold = new Set(auto ? (db.setlist || []).map(it => it.songId).filter(Boolean) : []);   // by itself, never what is in the open program
-    const r = mergeLibrary({ songs: db.songs, gone: db.songsGone }, remote, { used, hold });
+    const ro = !!db.security.libraryReadOnly;       // another church with a stick: it takes, never writes back, never deletes
+    const r = mergeLibrary({ songs: db.songs, gone: db.songsGone }, remote, { used, hold, receiveOnly: ro });
     if (r.removed.length || r.updated) { try { libraryBackup(); } catch {} }
     if (r.removed.length) {
       const bin = path.join(DATA_DIR, 'cos'); fs.mkdirSync(bin, { recursive: true });
@@ -476,13 +477,13 @@ async function syncNasLibrary({ auto = false } = {}) {
     }
     db.songs = r.songs; db.songsGone = r.gone;
     // the same song can come from another computer under another id (each imported ProPresenter on its own): one is kept
-    if (r.added && autoPrepOn()) { try { mergeDuplicates({ auto }); } catch (e) { logError('dubluri după NAS', e); } }
+    if (r.added && autoPrepOn() && !ro) { try { mergeDuplicates({ auto }); } catch (e) { logError('dubluri după NAS', e); } }
     db.mediaFolders = { ...(remote.mediaFolders || {}), ...(db.mediaFolders || {}) };
     save(); if (r.added || r.updated || r.removed.length) broadcast();
-    writeNas(dir, { songs: db.songs.map(({ before, ...x }) => x), gone: db.songsGone, mediaFolders: db.mediaFolders });
+    if (!ro) writeNas(dir, { songs: db.songs.map(({ before, ...x }) => x), gone: db.songsGone, mediaFolders: db.mediaFolders });
     // the backgrounds and motions: what is missing on either side, one file at a time (the program stays quick)
-    const nm = path.join(dir, 'media'); fs.mkdirSync(nm, { recursive: true });
-    const plan = mediaPlan(MEDIA_DIR, nm, bgNames());
+    const nm = path.join(dir, 'media'); if (!ro) fs.mkdirSync(nm, { recursive: true });
+    const plan = mediaPlan(MEDIA_DIR, nm, bgNames()); if (ro) plan.up = [];
     const need = plan.down.reduce((n, f) => n + f.size, 0), free = await fs.promises.statfs(MEDIA_DIR).then(x => x.bavail * x.bsize).catch(() => Infinity);
     const down = need + 2e9 < free ? plan.down : [];
     Object.assign(nasLib, { step: 'Fundalurile și motion-urile', total: plan.up.length + down.length, done: 0 });
@@ -499,6 +500,24 @@ async function syncNasLibrary({ auto = false } = {}) {
   } catch (e) { nasLib.error = e.message || String(e); logError('biblioteca de pe NAS', e); }
   nasLib.running = false; nasLib.step = '';
   return nasLib;
+}
+// 💾 A stick for another church: the songs (without tracks and Planning Center ids, as in the install package) and
+// only the background folders chosen here. That church points „Biblioteca pe NAS” at the stick with „doar primește”.
+async function exportForChurches(dir, folders) {
+  if (nasLib.running) return;
+  Object.assign(nasLib, { running: true, step: 'Stick pentru alte biserici', done: 0, total: 0, error: '' });
+  try {
+    const err = nasReady(dir); if (err) throw new Error(err.replace('de pe NAS', 'ales').replace('E NAS-ul conectat pe acest calculator?', 'E stick-ul băgat?'));
+    const want = new Set(folders), mf = db.mediaFolders || {};
+    const names = bgNames().filter(n => want.has(mf[n] || ''));                // '' = the backgrounds outside any folder
+    const songs = db.songs.map(x => Object.fromEntries(SHARE_SONG_KEYS.filter(k => x[k] != null).map(k => [k, x[k]])));
+    writeNas(dir, { songs, gone: {}, mediaFolders: Object.fromEntries(names.filter(n => mf[n]).map(n => [n, mf[n]])) });
+    const to = path.join(dir, 'media'); fs.mkdirSync(to, { recursive: true });
+    const plan = mediaPlan(MEDIA_DIR, to, names); nasLib.total = plan.up.length; let n = 0; const bad = [];
+    for (const f of plan.up) { try { const tmp = path.join(to, '.' + f.name + '.part'); await fs.promises.copyFile(path.join(MEDIA_DIR, f.name), tmp); await fs.promises.rename(tmp, path.join(to, f.name)); n++; } catch { bad.push(f.name); } nasLib.done++; }
+    nasLib.last = { at: new Date().toISOString(), export: dir, songs: songs.length, mediaUp: n, media: names.length, note: bad.length ? `${bad.length} fișiere nu s-au putut copia (e destul loc pe stick?).` : '' };
+  } catch (e) { nasLib.error = e.message || String(e); logError('stick pentru alte biserici', e); }
+  nasLib.running = false; nasLib.step = '';
 }
 // 🪄 every song is prepared the same way when it enters the library (import, written in the Editor) and, for the songs
 // that were there before, once in the background: labels from the marks of lyric sites, chords in their place and on
@@ -3390,7 +3409,9 @@ async function handle(req, res) {
         if (typeof m.photoDir === 'string') db.security.photoDir = m.photoDir.trim().slice(0, 300);
         if (typeof m.tracksDir === 'string') db.security.tracksDir = m.tracksDir.trim().slice(0, 300);   // 📚 the tracks folder on the NAS
         if (typeof m.libraryDir === 'string') db.security.libraryDir = m.libraryDir.trim().slice(0, 300); // 📚 the song library + backgrounds, shared on the NAS
+        if (typeof m.libraryReadOnly === 'boolean') db.security.libraryReadOnly = m.libraryReadOnly;
         if (m.libraryNow) syncNasLibrary();
+        if (typeof m.exportTo === 'string' && m.exportTo.trim()) exportForChurches(m.exportTo.trim().slice(0, 300), Array.isArray(m.folders) ? m.folders.map(String) : []);
         if (typeof m.repAuto === 'boolean') db.security.repAuto = m.repAuto;    // 🎧 send the next services' tracks for rehearsal, at night
         if (m.backupNow) backup();
         save();

@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Stick pentru alte biserici (cântări + fundalurile alese) și „Doar primește” · 2026.12.4.13
+- **Înainte:** alte biserici primeau doar cântările, în pachetul de instalare; fundalurile și motion-urile nu aveau cum
+  să ajungă la ele. **Acum:** Setări → Securitate → Biblioteca pe NAS → „Stick pentru alte biserici…”: scrie într-un
+  folder (stick, hard extern) toate cântările (fără track-uri și fără legăturile cu Planning Center) și doar folderele de
+  fundaluri bifate. Biserica cealaltă alege folderul de pe stick, bifează „Doar primește” și apasă „Sincronizează acum”:
+  ia cântările noi și fundalurile cu folderele lor, nu scrie nimic înapoi și nu șterge nimic de la ea; ce a schimbat ea
+  rămâne. Totul e oprit din start.
+
 ## 2026-12-04 · Biblioteca pe NAS: cântări, fundaluri și motion-uri, aceleași pe toate calculatoarele · 2026.12.4.12
 - **Înainte:** fiecare calculator avea biblioteca lui; pe NAS ajungea doar copia de siguranță și track-urile. **Acum:**
   Setări → Securitate → „Biblioteca pe NAS”: alegi un folder de pe NAS și fiecare calculator își duce acolo cântările și

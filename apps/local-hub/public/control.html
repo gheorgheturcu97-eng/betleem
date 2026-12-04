@@ -1658,6 +1658,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <h4 style="margin:16px 0 6px"><i data-ic="library"></i> Biblioteca pe NAS (cântări, fundaluri, motion-uri)</h4>
   <p class="hint">Un folder pe NAS-ul bisericii în care fiecare calculator cu Reverb își duce cântările și fundalurile și le ia pe ale celorlalte. Cântarea mai nouă câștigă; ce ștergi sau unești pe un calculator dispare și de pe celelalte (merge în coș). Se face singur la 4 minute după pornire și la 6 ore; ce e în programul deschis nu e atins.</p>
   <div class="row"><input id="secLib" class="grow" placeholder="ex. /Volumes/Betleem-NAS/Biblioteca (Mac) sau \\NAS\Biblioteca (Windows)"><button id="secLibSave">Salvează</button><button id="secLibNow" class="ghost"><i data-ic="refresh-cw"></i> Sincronizează acum</button></div>
+  <div class="row"><label style="display:flex;gap:6px;align-items:center" title="Pentru altă biserică, cu un stick primit de la voi: ia cântările și fundalurile, nu scrie nimic înapoi și nu șterge nimic de aici"><input type="checkbox" id="secLibRo"> Doar primește (nu trimite nimic înapoi)</label><span class="grow"></span><button id="secLibStick" class="ghost" title="Scrie pe un stick cântările și folderele de fundaluri alese, pentru altă biserică"><i data-ic="hard-drive"></i> Stick pentru alte biserici…</button></div>
   <p class="hint" id="secLibState"></p>
   <h4 style="margin:16px 0 6px"><i data-ic="headphones"></i> Repetițiile mele (pe telefon)</h4>
   <p class="hint">Track-urile cântărilor din programele următoare (45 de zile) ajung comprimate în Reverb online, ca echipa să repete acasă: pe telefon, fiecare grupă e un fader (Click, Guide, Trupa amestecată aici, ce lași separat), plus Mixul întreg pentru ecranul blocat. Grupele se aleg la fiecare cântare în MD&amp;TRACK → Pentru repetiții; trimite doar ce s-a schimbat. Fiecare aude doar piesele serviciilor la care e pus (liderii, toate). <b>Pornește doar dacă aveți dreptul să le dați echipei</b> (licența track-urilor).</p>
@@ -4248,7 +4249,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j;
   }
   function secShow(j) {
-    $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || ''; $('secTrk').value = j.tracksDir || ''; $('secLib').value = j.libraryDir || ''; libState(j.nasLib); repState();
+    $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || ''; $('secTrk').value = j.tracksDir || ''; $('secLib').value = j.libraryDir || ''; $('secLibRo').checked = !!j.libraryReadOnly; libState(j.nasLib); repState();
     $('secCmd').textContent = 'tailscale funnel --bg ' + j.doorPort;
     $('secDoorState').textContent = j.door ? (j.doorOpen ? (j.publicUrl ? '· deschisă, la ' + j.publicUrl : '· deschisă; lipsește adresa de mai jos') : '· nu a pornit (vezi portul)') : '· închisă';
     $('secBk').textContent = (j.lastBackup ? 'Ultima copie: ' + new Date(j.lastBackup).toLocaleString('ro-RO') : 'Nicio copie încă.') + (j.backupError ? ' ⚠ ' + j.backupError : '');
@@ -4301,6 +4302,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const libState = n => { if (!n) return;
     const l = n.last, t = n.running ? `Lucrez: ${n.step}${n.total ? ` (${n.done} din ${n.total})` : ''}…`
       : n.error ? 'Nu a mers: ' + n.error
+      : l?.export ? `Stick scris (${new Date(l.at).toLocaleString('ro-RO')}) în ${l.export}: ${l.songs} cântări, ${l.media} fundaluri (${l.mediaUp} copiate acum).${l.note ? ' ' + l.note : ''}`
       : l ? `Ultima dată (${new Date(l.at).toLocaleString('ro-RO')}): ${l.songs} cântări aici · ${l.added} noi de pe NAS, ${l.updated} mai noi, ${l.sent} trimise, ${l.removed} scoase · fundaluri: ${l.mediaUp} trimise, ${l.mediaDown} aduse.${l.note ? ' ' + l.note : ''}`
       : 'Încă nu s-a făcut nicio sincronizare.';
     $('secLibState').textContent = t;
@@ -4308,6 +4310,17 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (!n.running && libState.was) { songCache.clear(); search(); loadMedia(); }
     libState.was = n.running; };
   $('secLibSave').onclick = () => secSet({ libraryDir: $('secLib').value });
+  $('secLibRo').onchange = () => secSet({ libraryReadOnly: $('secLibRo').checked });
+  $('secLibStick').onclick = async () => {
+    const f = await fetch('/api/media/folders').then(r => r.json()).then(r => r.folders || {}).catch(() => ({}));
+    const names = [...new Set(Object.values(f))].sort((a, b) => a.localeCompare(b, 'ro'));
+    const v = await ask('Stick pentru altă biserică\n\nScriu toate cântările (fără track-uri) și fundalurile din folderele bifate. Dai mai departe doar ce aveți voie: motion-urile cumpărate au de obicei licență pentru o singură biserică.\n\nBiserica cealaltă: Setări → Securitate → Biblioteca pe NAS → alege folderul de pe stick, bifează „Doar primește”, apoi „Sincronizează acum”.',
+      [{ label: 'Folderul de pe stick', value: '', placeholder: 'ex. /Volumes/STICK/Reverb (Mac) sau E:\\Reverb (Windows)' },
+       { label: 'Fundalurile care vin cu Reverb și cele fără folder', type: 'checkbox', value: true },
+       ...names.map(n => ({ label: 'Folderul „' + n + '”', type: 'checkbox', value: false }))], 'Scrie pe stick');
+    if (!v) return; if (!v[0].trim()) return toast('Scrie folderul de pe stick.');
+    try { const r = await secApi({ exportTo: v[0], folders: [...(v[1] ? [''] : []), ...names.filter((_, i) => v[i + 2])] }); libState({ ...r.nasLib, running: true, step: 'Stick pentru alte biserici' }); } catch (e) { toast(e.message); }
+  };
   $('secLibNow').onclick = async () => { try { const r = await secApi({ libraryDir: $('secLib').value, libraryNow: true }); secShow(r); libState({ ...r.nasLib, running: true, step: 'Cântările' }); } catch (e) { toast(e.message); } };
   $('secTrkAll').onclick = () => trkLibrary(true);
   if (location.hash === '#muzica') { history.replaceState(null, '', '/control.html'); setTimeout(() => showView('music'), 400); }

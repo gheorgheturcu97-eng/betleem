@@ -55,3 +55,13 @@ test('📚 NAS: the folder, the file and which backgrounds go which way', () => 
   const p = mediaPlan(loc, path.join(nas, 'media'), ['aici.jpg', 'ambele.jpg']);
   assert.deepEqual([p.up.map(x => x.name), p.down.map(x => x.name)], [['aici.jpg'], ['m.mp4']]);
 });
+
+test('📚 another church, from a stick: it only receives; its own edits and its songs stay, nothing is deleted', () => {
+  const stick = { songs: [S('a', '2026-12-05', 'nou la sursă'), S('b', '2026-12-05', 'nou la sursă'), S('n', '2026-12-05')], gone: { x: { at: '2026-12-06' } } };
+  const here = { songs: [S('a', '2026-12-01', 'vechi'), { ...S('b', '2026-12-03', 'schimbat aici'), fromSrc: '2026-12-01' }, S('x', '2026-12-01'), S('own', '2026-12-02')] };
+  const r = mergeLibrary(here, stick, { receiveOnly: true });
+  const by = Object.fromEntries(r.songs.map(x => [x.id, x.body]));
+  assert.equal(by.a, 'nou la sursă'); assert.equal(by.b, 'schimbat aici'); assert.ok(by.x && by.own && by.n);
+  assert.deepEqual([r.added, r.updated, r.removed.length, r.sent], [1, 1, 0, 0]);
+  const again = mergeLibrary({ songs: r.songs }, stick, { receiveOnly: true }); assert.deepEqual([again.added, again.updated], [0, 0]);
+});
