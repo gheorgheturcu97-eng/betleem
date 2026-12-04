@@ -1,12 +1,12 @@
-// Bara de navigare din stânga (pornită la toți; se oprește din ⚙ Setări → Biserica și aspectul → „Bara din stânga”).
+// Modulele: în bara de sus (o singură bară, la toți) sau în stânga (⚙ Setări → Biserica și aspectul → „Unde stau modulele”).
 // Aceleași patru module pe calculator și pe telefon: Planificare, Proiecție, MD & Track, Lumini; jos Asistent și Setări.
 // Nu are logică proprie: fiecare buton apasă butonul care exista deja în pagină, deci nimic nu se face în două feluri.
 const KEY = 'reverb.rail';
 // where the modules sit: 'top' = in the bar at the top, one bar for everything (the default); 'left' = the bar on the left
-export const railPlace = () => { try { const v = localStorage.getItem(KEY); return v === '1' ? 'left' : v === '0' ? 'off' : 'top'; } catch { return 'top'; } };
+export const railPlace = () => { try { const v = localStorage.getItem(KEY); return v === 'left' ? 'left' : v === '0' ? 'off' : 'top'; } catch { return 'top'; } };
 export const railOn = () => railPlace() !== 'off';
-export function setPlace(p) { try { localStorage.setItem(KEY, p === 'left' ? '1' : p === 'off' ? '0' : 'top'); } catch {} $('rail')?.remove(); apply(); }
-export function setRail(on) { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch {} apply(); }
+export function setPlace(p) { try { localStorage.setItem(KEY, p === 'left' ? 'left' : p === 'off' ? '0' : 'top'); } catch {} $('rail')?.remove(); apply(); }
+export function setRail(on) { setPlace(on ? 'top' : 'off'); }
 const $ = id => document.getElementById(id);
 const ITEMS = [['plan', 'calendar', 'Planificare'], ['live', 'monitor', 'Proiecție'], ['music', 'sliders-horizontal', 'MD & Track'], ['lights', 'lightbulb', 'Lumini'],
   ['-'], ['ai', 'sparkles', 'Asistent'], ['set', 'settings', 'Setări']];

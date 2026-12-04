@@ -10,7 +10,7 @@ Proprietarul vrea „să găsesc fiecare comandă în zona ei”. O funcție nou
 | Zona | Ce stă acolo | Unde în cod |
 |---|---|---|
 | Bara de sus, mijloc (Live) | doar ce se apasă în timpul slujbei: Ecran gol, Ecrane, Comenzi, Numărătoare, Mesaj. **Nu se mută și nu se adaugă nimic aici fără să întrebi.** | `header.top .transport` în `control.html` |
-| Bara din stânga | cele 4 module (Planificare, Proiecție, MD & Track, Lumini) + Asistent + Setări | `public/rail.js` |
+| Bara de sus, stânga | logo + numele bisericii, apoi cele 4 module (Planificare, Proiecție, MD & Track, Lumini); la alegere pot sta într-o bară în stânga | `public/rail.js` (`railPlace`) |
 | Program (stânga) | momentele serviciului; ＋ adaugă cântare / predică / rugăciune / anunțuri / altceva | `#pLeft` |
 | Slide-uri (mijloc) | ordinea cântării, aspectul textului, slide-urile | `.slides-panel` |
 | Dreapta: Cântări / Biblia / Editor | biblioteca, căutarea, scrisul cântării | `#pRight`, `#tab-lib`, `#tab-edit` |

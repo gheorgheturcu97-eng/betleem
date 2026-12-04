@@ -1540,7 +1540,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <button data-s="church"><i><i data-ic="church"></i></i><b>Biserica</b><span>Nume, cod, logo și viziunea echipei</span></button>
     <button data-s="brand"><i><i data-ic="blocks"></i></i><b>Aspect și funcții</b><span>Culoarea bisericii și ce module folosiți (restul se ascund)</span></button>
     <button data-s="theme"><i><i data-ic="sun-moon"></i></i><b>Zi / Noapte</b><span>Aplicația luminoasă (ziua, în sală luminată) sau întunecată (seara, regie)</span></button>
-    <button data-s="rail"><i><i data-ic="panel-left"></i></i><b>Bara din stânga</b><span id="railState"></span></button>
+    <button data-s="rail"><i><i data-ic="panel-left"></i></i><b>Unde stau modulele</b><span id="railState"></span></button>
     <button data-s="lite"><i><i data-ic="zap"></i></i><b>Mod rapid</b><span id="liteState">Mai puține efecte (fără sticlă și animații) pentru calculatoare mai slabe</span></button>
    </div></section>
    <section><h4>Ecrane</h4><div class="set-grid">
@@ -2126,7 +2126,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { l: 'Previzualizare: doar scena', chk: () => $('screens').dataset.vis === 'stage', run: () => setVis('stage') },
     ]],
     ['Vizualizare', [
-      { l: 'Bara de navigare în stânga (aspect nou)', run: async () => { const R = await import('/rail.js'); R.setRail(!R.railOn()); toast(R.railOn() ? 'Modulele sunt acum în stânga. Din același meniu revii la cum era.' : 'Navigarea e din nou sus, ca înainte.'); } },
+      { l: 'Modulele în stânga (în loc de bara de sus)', chk: () => document.documentElement.classList.contains('rail'), run: async () => { const R = await import('/rail.js'); R.setPlace(R.railPlace() === 'left' ? 'top' : 'left'); lookStates(); } },
       '-',
       '-',
       { l: 'Live', chk: () => !$('toLive').classList.contains('x') && $('toLive').classList.contains('sel'), run: () => $('toLive').click() },
@@ -4088,7 +4088,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (x === 'ai') $('aiSet').click(); else if (x === 'pcs') openPcs(); else if (x === 'bible') $('bibImport').click();
     else if (x === 'phones') $('bPhones').click(); else if (x === 'audio') { showView('music'); $('audioOut').click(); }
     else if (x === 'lite') setLite(!document.documentElement.classList.contains('lite'));
-    else if (x === 'rail') { const R = await import("/rail.js"); R.setPlace(R.railPlace() === "top" ? "left" : "top"); lookStates(); toast(R.railOn() ? 'Modulele sunt acum în stânga: Planificare, Proiecție, MD & Track, Lumini.' : 'Bara din stânga e oprită.'); }
+    else if (x === 'rail') { const R = await import("/rail.js"); R.setPlace(R.railPlace() === "top" ? "left" : "top"); lookStates(); toast(R.railPlace() === 'left' ? 'Modulele sunt acum în stânga.' : 'Modulele sunt acum în bara de sus.'); }
     else if (x === 'reverb') openReverb();
     else if (x === 'proapi') (async () => {
       const ips = await fetch('/api/this').then(r => r.json()).then(j => (j.urls || []).map(u => u.replace(/^https?:\/\//, '').replace(/:\d+$/, ''))).catch(() => S?.proApi?.addrs || []);
@@ -6713,8 +6713,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // the interface switch: new (default) or the old one, remembered on this computer
   // ⚙ Setări → Biserica și aspectul: the bar on the left, said in words (it was only in a menu that the desktop app does
   // not show in Proiectez)
-  async function lookStates() { let r = true; try { r = (await import('/rail.js')).railOn(); } catch {}
-    $('railState').textContent = r ? 'Pornită: modulele sunt în stânga, ca în aplicația de pe telefon. Apasă ca s-o oprești.' : 'Oprită. Apasă ca să pui modulele în stânga, ca în aplicația de pe telefon.'; }
+  async function lookStates() { let p = 'top'; try { p = (await import('/rail.js')).railPlace(); } catch {}
+    $('railState').textContent = p === 'left' ? 'Acum: în stânga, pe verticală. Apasă ca să le pui în bara de sus.' : 'Acum: în bara de sus, lângă numele bisericii. Apasă ca să le pui în stânga.'; }
   lookStates();
   // the right-click menus
   addEventListener('contextmenu', e => {

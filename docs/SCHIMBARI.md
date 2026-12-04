@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · O singură bară sus: modulele lângă numele bisericii · 2026.12.4.21
+- **Înainte:** modulele (Planificare, Proiecție, MD & Track, Lumini) stăteau într-o bară separată, în stânga, iar în bara de
+  sus era butonul „Proiectez”. **Acum:** sunt în bara de sus, lângă numele bisericii, în locul acelui buton; modulul în
+  care ești își arată numele. Bara din stânga a dispărut (programul are 78 px în plus). Cine o vrea înapoi: ⚙ Setări →
+  Biserica și aspectul → „Unde stau modulele”.
+  „Ecran gol”, Ecrane și Mesaj s-au mutat cu 35 px spre dreapta (la 1512 px lățime) și nu se mișcă la schimbarea modulului.
+  Aprobat de proprietar pe captură.
+
 ## 2026-12-04 · Rândul „Acum pe ecrane” apare doar când e ceva de scos · 2026.12.4.20
 - **Înainte:** sub previzualizări stătea mereu rândul „Acum pe ecrane”, cu „Text · …” și „Fundal · …”. **Acum:** textul și
   fundalul nu mai apar acolo (se văd în previzualizări); rândul apare doar pentru ce nu e evident: mesaj, numărătoare,
