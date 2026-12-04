@@ -1104,8 +1104,9 @@ Refren:
   }
 
   // ✦ „Spune ce să fac”: planning with AI from the phone, by voice („deschide programul de pe 6 decembrie, pune Întoarce-te,
-  // de 2 ori refrenul, pe Eddie la bas…”). Claude runs in Supabase (reverb-ai, the key is a secret there; works with the Mac
-  // mini off); Ollama runs on the Mac mini (the request waits in ai_jobs until it takes it). Nothing is saved before ✓.
+  // de 2 ori refrenul, pe Eddie la bas…”). Ollama runs on the Mac mini (the request waits in ai_jobs until it takes it);
+  // Claude runs in Supabase (reverb-ai, the key is a secret there; works with the Mac mini off). „automat” = Ollama first,
+  // Claude only when that fails (user's choice, 2026-12-04). Nothing is saved before ✓.
   function aiSheet(serviceId = '') {
     const c = cur(); if (!c) return;
     $('songPick')?.remove();
@@ -1113,7 +1114,7 @@ Refren:
     const prov = localStorage.getItem('reverb.aiProv') || 'auto';
     box.innerHTML = `<div class="stop"><button id="aiX" title="Închide">✕</button><span class="t">Spune ce să fac</span><span></span></div>
       <div class="voice"><input id="aiV" placeholder="Programul de pe 6 decembrie: pune Întoarce-te și Schimbă inima, de 2 ori refrenul; pe Eddie la bas" autocomplete="off" enterkeyhint="go"><button id="aiMic" title="Vorbește"><i data-ic="mic"></i></button><button id="aiGo" class="acc">Fă</button></div>
-      <div class="aiprov">AI: <select id="aiProv"><option value="auto">automat (Claude, altfel Ollama)</option><option value="claude">Claude</option><option value="ollama">Ollama pe Mac mini</option></select></div>
+      <div class="aiprov">AI: <select id="aiProv"><option value="auto">automat (Ollama, altfel Claude)</option><option value="claude">Claude</option><option value="ollama">Ollama pe Mac mini</option></select></div>
       <div class="aiout" id="aiOut"><p class="mute">Spune tot odată: ziua, cântările, structura (de câte ori refrenul), partea dintr-o cântare („bridge-ul de la colinda cu versul…”), cine cântă la ce. Îți arăt lista și salvez doar după ✓.</p></div>`;
     document.body.append(box); document.body.style.overflow = 'hidden';
     $('aiProv').value = prov; $('aiProv').onchange = () => localStorage.setItem('reverb.aiProv', $('aiProv').value);
@@ -1122,22 +1123,31 @@ Refren:
     const show = h => { if (!gone) $('aiOut').innerHTML = h; };
     $('aiMic').onclick = () => voice($('aiV'), $('aiMic'), () => $('aiGo').click());
     $('aiV').onkeydown = e => { if (e.key === 'Enter') $('aiGo').click(); };
-    async function viaOllama(text, why = '') {
+    // auto = true: Ollama first, and give up quicker (so Claude can step in): Mac mini did not take it in 75 s, or 4 minutes in all
+    async function viaOllama(text, why = '', auto = false) {
       show(`<p>${why ? esc(why) + ' ' : ''}Trimit la Mac mini (Ollama)…</p>`);
       const { data: job, error } = await sb.from('ai_jobs').insert({ church_id: c.church_id, service_id: serviceId, text }).select('id').single();
       if (error) throw new Error('Nu pot trimite la Mac mini: ' + error.message);
       const t0 = Date.now();
-      while (!gone && Date.now() - t0 < 300000) {
+      while (!gone && Date.now() - t0 < (auto ? 240000 : 300000)) {
         await new Promise(r => setTimeout(r, 3000));
         const { data: j } = await sb.from('ai_jobs').select('status, result').eq('id', job.id).maybeSingle();
         if (j?.status === 'done') return j.result;
         if (j?.status === 'error') throw new Error(j.result?.error || 'Mac mini n-a putut face cererea.');
         const s = Math.round((Date.now() - t0) / 1000);
+        if (auto && j?.status === 'new' && s >= 75) throw new Error('Mac mini nu răspunde (e închis sau fără internet).');
         show(j?.status === 'working' ? `<p>Mac mini lucrează (Ollama)… ${s} s</p><p class="mute">AI-ul local e mai încet: o comandă lungă poate dura 1–2 minute.</p>`
           : s < 75 ? `<p>Aștept Mac mini… ${s} s</p><p class="mute">O preia în cel mult un minut.</p>`
           : `<p>Mac mini n-a preluat încă cererea (${s} s).</p><p class="mute">Ollama merge doar cu Mac mini pornit, legat la Reverb online și cu internet. Aștept în continuare; poți închide și încerca mai târziu.</p>`);
       }
-      throw new Error(gone ? '' : 'Mac mini n-a răspuns în 5 minute. E pornit? Are Ollama deschis?');
+      throw new Error(gone ? '' : auto ? 'Mac mini lucrează prea încet.' : 'Mac mini n-a răspuns în 5 minute. E pornit? Are Ollama deschis?');
+    }
+    async function viaClaude(text, why = '') {
+      show(`<p>${why ? esc(why) + ' ' : ''}Mă gândesc (Claude)…</p>`);
+      const { data, error } = await sb.functions.invoke('reverb-ai', { body: { church_id: c.church_id, service_id: serviceId, text } });
+      if (error) throw new Error('Reverb online nu răspunde: ' + error.message);
+      if (data?.fallback || data?.error) throw new Error(data.error || 'Claude nu e disponibil.');
+      return data;
     }
     $('aiGo').onclick = async () => {
       const text = $('aiV').value.trim(); if (!text) return $('aiV').focus();
@@ -1145,16 +1155,19 @@ Refren:
       try {
         let r;
         if (how === 'ollama') r = await viaOllama(text);
+        else if (how === 'claude') r = await viaClaude(text).catch(e => { throw new Error(e.message + ' Poți alege „Ollama pe Mac mini” mai sus.'); });
         else {
-          show('<p>Mă gândesc (Claude)…</p>');
-          const { data, error } = await sb.functions.invoke('reverb-ai', { body: { church_id: c.church_id, service_id: serviceId, text } });
-          if (error) throw new Error('Reverb online nu răspunde: ' + error.message);
-          if (data?.fallback && how === 'auto') r = await viaOllama(text, (data.error || 'Claude nu e disponibil.'));
-          else if (data?.fallback || data?.error) throw new Error(data.error + (data.fallback ? ' Alege „Ollama pe Mac mini” mai sus.' : ''));
-          else r = data;
+          // automat: Ollama on the Mac mini first; Claude only when the Mac mini is off or silent, Ollama fails,
+          // or the answer is plainly wrong (no tool used, nothing to show)
+          let why = '';
+          try {
+            r = await viaOllama(text, '', true);
+            if (!gone && (r?.tools === 0 || (!r?.ops?.length && !r?.reply))) { why = 'Ollama n-a înțeles comanda.'; r = null; }
+          } catch (e) { if (gone) return; why = e.message; }
+          if (!r && !gone) r = await viaClaude(text, why + ' Încerc cu Claude.').catch(e => { throw new Error(`${why} ${e.message}`); });
         }
         if (gone || !r) return;
-        const who = r.provider === 'ollama' ? 'Ollama, pe Mac mini' : 'Claude';
+        const who = r.provider === 'ollama' ? `Ollama${r.model ? ' (' + esc(r.model) + ')' : ''}, pe Mac mini` : 'Claude';
         if (!r.ops?.length) { show(`<p>${esc(r.reply || 'N-am găsit nimic de schimbat.')}</p>${r.missing?.length ? `<p><i data-ic="triangle-alert"></i> N-am găsit: ${r.missing.map(esc).join(', ')}</p>` : ''}<p class="mute">cu ${who}</p>`); return; }
         show(`<p><b>${esc(r.service?.title || '')}</b> · ${esc(r.service?.when || '')}</p>
           <ul>${r.changes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
