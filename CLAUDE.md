@@ -13,6 +13,7 @@ Read first (every session; in a new Claude account start with `docs/PREDARE.md`,
 - `docs/STARE.md`: what exists today (every feature and the file it lives in).
 - `docs/PLAN.md`: what comes next, in order, with the agreed decisions.
 - `docs/SCHIMBARI.md`: what changed and how it worked before. `docs/SCRIPT.md`: the session-by-session prompts.
+- `docs/CUM-ADAUGI-FUNCTII.md`: where each kind of command lives on screen and in the code, and the order of work for any new feature.
 
 ## THE GOLDEN RULE: build on what exists, never on top of it
 This is one app that keeps growing. Never start a second app, a parallel screen or a duplicate feature.

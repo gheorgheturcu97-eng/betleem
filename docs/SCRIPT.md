@@ -18,6 +18,13 @@ reîncarcă după câteva ore.
 ## La începutul fiecărei sesiuni (îl adaugă singur prin CLAUDE.md, dar e bine de știut)
 > „Citește CLAUDE.md, docs/STARE.md, docs/PLAN.md și docs/SCHIMBARI.md. Respectă regula de aur.”
 
+## Când pornești sau reiei o conversație Claude Code (copiază-l așa)
+> „Fă `git pull --rebase` pe master. Citește CLAUDE.md, docs/CUM-ADAUGI-FUNCTII.md, docs/STARE.md și primele intrări din
+> docs/SCHIMBARI.md (3–4 decembrie): altă conversație a adăugat multe funcții și nu vreau să le dublezi sau să le strici.
+> De acum, orice funcție nouă o faci după docs/CUM-ADAUGI-FUNCTII.md: fiecare comandă în zona ei, logica în song.ts sau
+> într-un modul mic cu test, capturi înainte / după la tot ce mută ceva pe ecran, și îmi scrii «Înainte / Acum».
+> Spune-mi în 5 rânduri ce ai înțeles că s-a schimbat, apoi aștepți cererea mea.”
+
 ## La sfârșitul fiecărei sesiuni
 > „Gata? Rulează testele, verifică ecranul cu o captură, publică actualizarea, fă commit și push, actualizează
 > STARE.md, PLAN.md și SCHIMBARI.md. Spune-mi în română, pe scurt, ce s-a schimbat și unde găsesc.”

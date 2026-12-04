@@ -1,0 +1,71 @@
+# Cum se adaugă o funcție nouă în Reverb (și ce s-a schimbat pe 3–4 decembrie 2026)
+
+Fișierul acesta e pentru orice sesiune Claude Code care lucrează pe proiect. Citește-l după `CLAUDE.md` și `docs/STARE.md`.
+Două sesiuni lucrează pe același repository: înainte de orice, `git pull --rebase` și uită-te la ultima versiune publicată.
+
+## 1. Fiecare funcție are locul ei
+
+Proprietarul vrea „să găsesc fiecare comandă în zona ei”. O funcție nouă nu primește un buton unde e loc, ci în zona de care ține.
+
+| Zona | Ce stă acolo | Unde în cod |
+|---|---|---|
+| Bara de sus, mijloc (Live) | doar ce se apasă în timpul slujbei: Ecran gol, Ecrane, Comenzi, Numărătoare, Mesaj. **Nu se mută și nu se adaugă nimic aici fără să întrebi.** | `header.top .transport` în `control.html` |
+| Bara din stânga | cele 4 module (Planificare, Proiecție, MD & Track, Lumini) + Asistent + Setări | `public/rail.js` |
+| Program (stânga) | momentele serviciului; ＋ adaugă cântare / predică / rugăciune / anunțuri / altceva | `#pLeft` |
+| Slide-uri (mijloc) | ordinea cântării, aspectul textului, slide-urile | `.slides-panel` |
+| Dreapta: Cântări / Biblia / Editor | biblioteca, căutarea, scrisul cântării | `#pRight`, `#tab-lib`, `#tab-edit` |
+| Unelte pentru toată biblioteca | import, dubluri, pregătire, acorduri: într-un singur meniu, cu nume | butoanele din `.libbar` (ciorna „Unelte” e pe ramura `pas3-bara`) |
+| Jos: Fundaluri / Lumini / Audio / Props | ce se pune sub text | `.bgtabs` |
+| Setări, în 5 grupe | tot ce se reglează o dată: Biserica, Ecrane și aspect, Legături, Echipa, Siguranță | `.set-groups` |
+| Meniul Editare / Vizualizare / Ajutor | comutatoare rare și scurtături | `MENUS` în `control.html` |
+| Telefon | 4 file: Planificare, Proiecție, Muzică, Oameni | `apps/web/index.html` |
+
+Reguli scurte:
+- Comandă de duminică → în zona ei, mare, cu nume. Reglaj făcut o dată → în Setări. Unealtă rară → în meniul zonei, cu nume întreg, nu o iconiță în plus.
+- O iconiță fără text are voie doar dacă e în setul din `icons.css` (`<i data-ic="…">`) și are `title` în română. Fără emoji în interfață.
+- Culorile, colțurile și distanțele vin din `ds.css` (`--acc`, `--fill`, `--r3`, 12 px între panouri). Regulile care trebuie să bată `live2.css` se scriu la sfârșitul lui `live2.css`.
+- Ce plutește (meniuri, ferestre) are sticlă și „REVERB” gravat: nu se face altă fereastră cu alt aspect.
+
+## 2. Ordinea de lucru la orice cerere
+
+1. **Caută ce există** (regula de aur din `CLAUDE.md`): `docs/STARE.md`, apoi `grep` după buton, date, scurtătură, rută `/api`, unealtă a asistentului.
+2. **Extinde** ce există. Abia dacă nu se poate, **combină**. Dacă cererea strică ceva cerut înainte, **oprește-te și spune**.
+3. **Logica în locul ei:**
+   - tot ce ține de textul cântării (împărțire, acorduri, ordine, căutare, engleză) → `packages/core/src/song.ts`, funcție pură, **cu test** în `packages/core/test/song.test.ts`;
+   - ce atinge fișiere, rețea sau NAS → un modul mic în `apps/local-hub/src/` (ca `naslib.js`, `ppconfig.js`), cu test în `apps/local-hub/test/`;
+   - `server.js` doar leagă: o operație (`case '…'`) sau o rută `/api/…`, cu verificarea rolului (`need(ws, 'leader')`);
+   - pagina (`control.html`) doar desenează și trimite operații; nu ține reguli de date.
+4. **Ce șterge sau schimbă multe cântări**: întâi `libraryBackup()`, apoi o copie în `Documents/Betleem/cos/…json`, apoi schimbarea. Dacă e operație de mână, pune-o în `UNDOABLE`. Ce e în programul deschis nu se atinge singur.
+5. **Funcțiile noi vin oprite** sau într-un loc neutru. Ce rulează singur (în fundal) are un comutator și un steguleț „făcut o dată” în `db` (ca `db.dupMergeV`, `db.arrFixV`).
+6. **Fără bucle care consumă**: nicio animație CSS `infinite` sub panourile de sticlă, niciun `setInterval` sub 250 ms, nicio cerere la fiecare literă tastată (vezi `loadTagFilter.c`, `songWait`). Un video de fundal nu se redă de două ori pe același calculator (`restVideo`).
+7. **Testează și uită-te**: `npm test` în `apps/local-hub` și în `packages/core`; pornește un hub de test și fă o captură cu Playwright înainte să spui că merge. Spune deschis ce nu ai putut verifica (aparate reale, AirPlay, NAS).
+8. **Redesign și tot ce mută ceva pe ecran**: întâi capturi „înainte / după”, pe o ramură separată; se publică doar după „da”.
+9. **Publică și scrie**: `docs/SCHIMBARI.md` („Înainte: … / Acum: …”, cel mai nou sus, cu versiunea), `docs/STARE.md` (ce există, în ce fișier, verificat sau nu), apoi actualizarea semnată și `git push`. Răspunsul către proprietar: română, scurt, ce s-a schimbat și unde găsește.
+
+## 3. Ce s-a adăugat pe 3–4 decembrie (2026.12.4.3 → 2026.12.4.15)
+
+| Funcție | Unde e pe ecran | Unde e în cod |
+|---|---|---|
+| Titlul cântării pe rândul lui; o linie goală = slide nou; fila „Text” e prima | Editor | `control.html` (`saveSong`), `labelBlankSplits` în `song.ts` |
+| Categoriile din Cântări strânse | butonul cu etichetă din căsuța de căutare | `#tagToggle`, `#tagFilter.folded` |
+| Clic = vezi cântarea, ＋ = în program (întreabă la dublură), dublu-clic = redenumești | lista din Cântări | `search()` în `control.html` (`.libpv`, `input.ren`) |
+| „Scena obișnuită” se poate aranja ca o copie | Ecrane → Scenă → Aranjează | `slEdit`, `slCopy` / `slDirty` |
+| Rânduri sau cuvinte doar pentru trupă (`> rând`, `<<cuvinte>>`); rândurile instrumentale se ascund singure de sală | Editor → clic dreapta → „Doar pe scenă” | `isBandLine`, `hallLine`, `toggleBandLines` în `song.ts`; `main.html` |
+| Cântări pregătite singure (la import, la scriere, verificare zilnică) | meniul Editare → „Pregătește singur cântările” | `prepBody`, `prepLibrary`, `db.autoPrep` în `server.js` |
+| Momentele scrise ca „cântări” ies din bibliotecă | în fundal | `notASong`, `binNotSongs` |
+| Dubluri după versuri (rămâne cea din Planning Center) | butonul „Dubluri” de sub listă + o dată în fundal | `similarSongs` în `song.ts`; `mergeDuplicates` în `server.js` |
+| Engleza lângă română, bloc cu bloc; „Bilingv” mereu la vedere | Editor → fila „Engleză” | `alignEnglish` în `song.ts`; `drawBi`, `withEnglish` |
+| Slide-urile nu mai dispar când o strofă e în mai multe blocuri | automat | `arrangementIndexes`, `remapArrangement`, `healArrangement` în `song.ts`; `eachOrder`, `healOrders` |
+| Două coduri QR: aplicația și telecomanda de pe Wi-Fi | „Pe telefon” | `#phQrApp`, `#phQr4` |
+| Sala nu se mai deschide peste Scenă; fereastra de ecran nu mai ia tastatura | automat (neverificat pe AirPlay) | `hallRoom`, `controlWin` în `server.js` |
+| Editorul nu mai sare la început și nu pierde ce nu e salvat | Editor | `fillEditor` |
+| Biblioteca pe NAS (cântări + fundaluri, cu ștergeri și uniri) | Setări → Securitate | `src/naslib.js`; `syncNasLibrary`, `db.songsGone` |
+| Stick pentru alte biserici + „Doar primește” | Setări → Securitate → Biblioteca pe NAS | `exportForChurches`, `receiveLibrary` |
+| Performanță: luciul siglei o singură dată, motion-ul din previzualizare stă, căutare rapidă | automat | `reverb-mark.css`, `restVideo`, `songWords`, `songWait` |
+| Aceeași distanță (12 px) între panouri | Proiectez | sfârșitul lui `live2.css` |
+
+Ciorne nepublicate, pe ramuri: `pas3-bara` (meniul „Unelte” al bibliotecii). Propunerile pentru bara de sus (zone + „powered by REVERB” gravat) sunt doar capturi; proprietarul încă alege.
+
+## 4. Cum se publică fără MacBook
+
+Cheia de pe Mac mini (`Documents/Betleem/cheie-actualizari/cheie-mac-mini.pem`) semnează actualizările; cheia nu pleacă de pe calculator, pleacă doar semnătura. Instalările sub 2026.12.3.2 nu acceptă această cheie. Cheile nu se cer, nu se tipăresc și nu se pun în repository.
