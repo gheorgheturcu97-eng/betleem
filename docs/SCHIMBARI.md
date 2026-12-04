@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Rândul „Acum pe ecrane” apare doar când e ceva de scos · 2026.12.4.20
+- **Înainte:** sub previzualizări stătea mereu rândul „Acum pe ecrane”, cu „Text · …” și „Fundal · …”. **Acum:** textul și
+  fundalul nu mai apar acolo (se văd în previzualizări); rândul apare doar pentru ce nu e evident: mesaj, numărătoare,
+  timer, prop, audio, logo, ecran negru, text ascuns, modelul de test, fiecare cu ✕-ul lui. Textul se ascunde ca înainte
+  cu tasta T, fundalul din „Fără fundal”.
+
 ## 2026-12-04 · O singură interfață pentru toți; bara din stânga pornită · 2026.12.4.19
 - **Înainte:** un calculator putea rămâne pe „interfața veche” (aleasă cândva din meniu), iar în aplicația de pe Mac nu mai
   exista niciun loc vizibil din care să revii; acolo nu apăreau bara de sus nouă, „Unelte” și restul redesign-ului.

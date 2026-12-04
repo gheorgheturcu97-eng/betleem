@@ -2859,6 +2859,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (l.message) c.push(['message', 'Mesaj · ' + fillMessage(l.message, S)]);
     for (const t of S.timers || []) { const r = l.timers?.[t.id]; if (r && !r.stop) c.push(['timer:' + t.id, '' + t.name]); }
     if (l.countdown) c.push(['countdown', (l.countdown.label || 'Numărătoare')]);
+    // the text and the background are seen in the two previews right above: the row shows only what is NOT obvious
+    // (a message, a countdown, a prop, audio, logo, black, hidden text, the test picture), each with its ✕
+    for (let i = c.length - 1; i >= 0; i--) if (c[i][0] === 'text' || c[i][0] === 'background') c.splice(i, 1);
     const html = c.length ? '<small>Acum pe ecrane</small>' + c.map(([k, t]) => `<span class="now-c"><span title="${esc(t)}">${esc(t)}</span><button data-now="${esc(k)}" title="Scoate doar asta">✕</button></span>`).join('') : '';
     if ($('nowBar').innerHTML !== html) $('nowBar').innerHTML = html;
   }
