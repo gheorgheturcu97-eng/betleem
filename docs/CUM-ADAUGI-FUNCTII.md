@@ -14,7 +14,7 @@ Proprietarul vrea „să găsesc fiecare comandă în zona ei”. O funcție nou
 | Program (stânga) | momentele serviciului; ＋ adaugă cântare / predică / rugăciune / anunțuri / altceva | `#pLeft` |
 | Slide-uri (mijloc) | ordinea cântării, aspectul textului, slide-urile | `.slides-panel` |
 | Dreapta: Cântări / Biblia / Editor | biblioteca, căutarea, scrisul cântării | `#pRight`, `#tab-lib`, `#tab-edit` |
-| Unelte pentru toată biblioteca | import, dubluri, pregătire, acorduri: într-un singur meniu, cu nume | butoanele din `.libbar` (ciorna „Unelte” e pe ramura `pas3-bara`) |
+| Unelte pentru toată biblioteca | import, dubluri, pregătire, acorduri: într-un singur meniu, cu nume | meniul `#bLibTools` („Unelte”) din `.libbar`: o unealtă nouă = un rând nou în acest meniu |
 | Jos: Fundaluri / Lumini / Audio / Props | ce se pune sub text | `.bgtabs` |
 | Setări, în 5 grupe | tot ce se reglează o dată: Biserica, Ecrane și aspect, Legături, Echipa, Siguranță | `.set-groups` |
 | Meniul Editare / Vizualizare / Ajutor | comutatoare rare și scurtături | `MENUS` în `control.html` |
@@ -65,8 +65,6 @@ Reguli scurte:
 | Aceeași distanță (12 px) între panouri | Proiectez | sfârșitul lui `live2.css` |
 
 Bara de sus (2026.12.4.16): logo + nume în stânga, REVERB gravat în câmpul de mesaj, linii între zone; se schimbă doar din blocul „Bara de sus” de la sfârșitul lui `live2.css`, fără să adaugi lățime (comenzile de live nu au voie să se miște).
-
-Ciorne nepublicate, pe ramuri: `pas3-bara` (meniul „Unelte” al bibliotecii).
 
 ## 4. Cum se publică fără MacBook
 

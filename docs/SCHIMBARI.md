@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Uneltele bibliotecii într-un singur meniu, cu nume · 2026.12.4.17
+- **Înainte:** sub lista de cântări erau 7 iconițe mici, fără nume (acorduri, pregătire, două importuri, dubluri, curățare,
+  nume standard). **Acum:** un singur buton „Unelte”, cu un meniu în care fiecare unealtă e scrisă pe nume și face exact ce
+  făcea iconița ei. „Cântare nouă” a rămas pe loc. Aprobat de proprietar pe captură.
+
 ## 2026-12-04 · Bara de sus: logo-ul bisericii, REVERB gravat în sticlă, zone despărțite, iconiță cu două ecrane · 2026.12.4.16
 - **Înainte:** în stânga scria numele bisericii și dedesubt „powered by REVERB”; butoanele din dreapta erau la rând, fără
   despărțire; „Ecrane” avea iconița unui singur monitor. **Acum:** în stânga e logo-ul bisericii (sau prima literă, dacă
