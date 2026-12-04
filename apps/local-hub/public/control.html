@@ -358,6 +358,16 @@
   #slides .slide .foot .styled.lt{color:#ffb340;font-weight:600;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lt-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px} .lt-top select{width:auto;max-width:220px}
   #ltScenes{display:flex;flex-wrap:wrap;gap:8px}
+  .lt-games{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.045)} .lt-games b{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin-right:4px}
+  .lt-games button{height:32px;padding:0 12px;border-radius:9px;font-weight:650;font-size:12.5px} .lt-games button.on{background:var(--acc);color:#fff}
+  .lt-games select{width:auto;height:32px;padding:0 8px;border-radius:9px} .lt-games input{width:58px;height:32px;text-align:center;font-weight:700;border-radius:9px} .lt-games small{color:var(--mute);font-size:11px}
+  .ltview{display:grid;grid-template-columns:var(--colL,300px) minmax(0,1fr);gap:12px;min-height:0} .ltview[hidden]{display:none}
+  .ltview .panel{display:flex;flex-direction:column;min-height:0;padding:12px 14px} #lvHost{flex:1;min-height:0;overflow:auto}
+  #lvHost #ltScenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px} #lvHost #ltScenes button{height:96px;font-size:16px;min-width:0}
+  .lv-it{padding:8px 8px;border-radius:10px;display:flex;flex-direction:column;gap:5px} .lv-it.live{background:rgba(255,255,255,.07)} .lv-it .r{display:flex;align-items:center;gap:8px}
+  .lv-it .r b{flex:1;min-width:0;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .lv-it .r span{flex:1;min-width:0;font-size:12px;color:var(--mute);padding-left:10px}
+  .lv-chip{height:24px;padding:0 8px;border-radius:7px;font-size:11.5px;white-space:nowrap;border:1px dashed rgba(255,255,255,.18);background:transparent;color:var(--mute);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .lv-chip.set{border:0;background:color-mix(in srgb,var(--lc) 32%,rgba(0,0,0,.4));color:var(--fg);box-shadow:inset 3px 0 0 var(--lc)}
   #ltScenes button{min-width:120px;height:64px;border-radius:12px;border:1px solid color-mix(in srgb,var(--lc) 60%,transparent);background:color-mix(in srgb,var(--lc) 18%,transparent);font-weight:650;display:flex;flex-direction:column;justify-content:center;gap:2px}
   #ltScenes button small{font-weight:400;color:var(--mute);font-size:11px} #ltScenes button.on{box-shadow:0 0 0 3px var(--lc);background:color-mix(in srgb,var(--lc) 35%,transparent)}
   .lt-msg{display:grid;grid-template-columns:110px 70px 80px 80px 30px;gap:6px;margin-bottom:6px;align-items:center}
@@ -1154,7 +1164,7 @@
     </button>
     <span id="dot" title="Conexiune"></span>
     <button id="modeChip" class="mode-chip" title="Schimbă ce faci: Planificare / Proiectez / MD&TRACK"></button>
-    <div class="seg navtabs"><button class="sel" id="toLive">Live</button><button id="toMusic" title="MD&TRACK: track-uri, ton, tempo, metronom, pad și mixer pentru trupă">MD&amp;TRACK <i class="playing-dot"></i></button><button id="toPlan" title="Planificarea serviciilor și a echipelor">Planificare</button><button id="bLook" title="Ecranele: sală și scenă — aspect, ce apare pe ele, timer">Ecrane</button></div>
+    <div class="seg navtabs"><button class="sel" id="toLive">Live</button><button id="toLights" hidden></button><button id="toMusic" title="MD&TRACK: track-uri, ton, tempo, metronom, pad și mixer pentru trupă">MD&amp;TRACK <i class="playing-dot"></i></button><button id="toPlan" title="Planificarea serviciilor și a echipelor">Planificare</button><button id="bLook" title="Ecranele: sală și scenă — aspect, ce apare pe ele, timer">Ecrane</button></div>
     <div class="transport">
       <button id="bOff" class="off-btn" title="Ecran gol: nimic pe ecrane. Apasă iar (sau Esc) ca să revină ce era.">⏻ Ecran gol</button>
       <button id="bPreach" hidden title="Predicatorul schimbă singur slide-urile predicii din telefon. Apasă ca să preiei tu controlul (sau să i-l dai înapoi)."><i data-ic="mic"></i></button>
@@ -1293,6 +1303,19 @@
             <button id="dmxOpen" class="btn" title="Lumini DMX (Art-Net / sACN): ieșirile, aparatele, adresele, harta universurilor, Identifică și test de canal"><i data-ic="settings"></i> Instalația DMX</button>
             <button id="ltPreset" class="btn" title="Pune deodată cele 16 butoane colorate pentru pupitrul Eurolite DMX Operator: Scenă, Sala, apoi culorile (Bank 1–2). Apăsat din nou, le reface, nu le dublează."><i data-ic="inbox"></i> Pupitru Eurolite</button>
             <button id="ltAdd" class="btn"><i data-ic="plus"></i> Scenă</button></div>
+          <div class="lt-games" id="ltGames" hidden>
+            <b>Jocuri</b>
+            <button data-g="pulse" title="Scena aprinsă acum clipește în tempo (aprins / stins)">Puls</button>
+            <button data-g="two" title="Ultimele două culori apăsate alternează în tempo">Două culori</button>
+            <button data-g="rainbow" title="Toate culorile, pe rând, în tempo">Curcubeu</button>
+            <button data-g="random" title="O culoare la întâmplare la fiecare pas">La întâmplare</button>
+            <button data-g="blitz" title="Două secunde de clipit rapid, apoi revine ce era">Blitz 2 s</button>
+            <button id="ltGameStop" class="ghost" title="Oprește jocul; rămâne scena aprinsă">Oprește</button>
+            <span class="grow"></span>
+            <select id="ltRate" title="Cât de des se schimbă"><option value="bar">pe măsură</option><option value="beat" selected>pe timp</option><option value="half">pe optimi</option></select>
+            <input id="ltBpm" type="number" min="40" max="220" value="100" title="Tempo-ul jocului (BPM). Ia singur tempo-ul cântării de pe ecran, dacă îl are."><small>BPM</small>
+            <button id="ltTap" title="Apasă în ritm de 3–4 ori">Tap</button>
+          </div>
           <div id="ltScenes"></div>
           <p class="hint" style="margin:6px 0 0">Apasă o scenă ca s-o pornești. Clic dreapta: pune-o pe momentul ales din program sau pe secțiunea de pe ecran (refrenul, de exemplu), și se schimbă singură.</p>
         </div>
@@ -1373,6 +1396,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     </aside>
   </div>
 
+  <!-- 💡 LUMINI: the lights' own page. The same panel as the „Lumini” tab of Proiecție (it moves here, it is not a copy),
+       large, next to the program: every moment and every section of the song on screen with its scene. -->
+  <section class="ltview" id="lightsView" hidden>
+    <aside class="panel glass" id="lvSide">
+      <div class="panel-head"><h2>Programul</h2></div>
+      <p class="hint" style="margin:0 0 8px">Clic pe eticheta unui moment sau a unei secțiuni: alegi scena cu care pornește și dacă pulsează.</p>
+      <div id="lvList" class="scroll"></div>
+    </aside>
+    <div class="panel glass" id="lvMain"><div class="panel-head"><h2>Lumini</h2><span class="grow"></span><span class="hint" id="lvNow"></span></div><div id="lvHost"></div></div>
+  </section>
   <!-- MUSIC: key, tempo, metronome, pad and track for the band (sound keeps playing when you go back to Live) -->
   <section class="mview" id="musicView" hidden>
     <aside class="panel glass" id="mSide">
@@ -4021,17 +4054,23 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   ZONE.ready.then(() => { if (mdOn() && S) syncMusic(); });
   function showView(v) {
     if (v === 'music' && !mdOn()) { mdWoken = true; if (ZONE.chosen) toast('Acest calculator nu are zona MD&TRACK: pornesc motorul audio aici, cum ai cerut.'); setTimeout(() => S && syncMusic(), 0); }
-    $('musicView').hidden = v !== 'music'; document.querySelector('.main').hidden = v === 'music';
+    $('musicView').hidden = v !== 'music'; document.querySelector('.main').hidden = v !== 'live';
+    { // 💡 Lumini: the lights panel itself moves to its own page (large) and back to its tab in Proiecție
+      const lp = $('lightPanel'), host = $('lvHost'), lt = v === 'lights';
+      if (lt && lp.parentElement !== host) { showView.home = lp.parentElement; host.append(lp); lp.hidden = false; }
+      else if (!lt && lp.parentElement === host) { showView.home.append(lp); lp.hidden = !document.querySelector('.bgtabs [data-bt=light]').classList.contains('sel'); }
+      $('lightsView').hidden = !lt; $('toLights').classList.toggle('sel', lt); if (lt) ltRender();
+    }
     { // 🎚 MD & Track: its bar (song, key, ▶, tempo) takes the place of the projection commands in the top bar
       const bar = document.querySelector('.mbar'), head = document.querySelector('header.top'), md = v === 'music';
       if (md && bar.parentElement !== head) head.querySelector('.transport').before(bar);
       else if (!md && bar.parentElement === head) document.querySelector('#musicView .daw').prepend(bar);
       document.body.classList.toggle('md-top', md); setTimeout(fitHeader, 50);
     }
-    $('toMusic').classList.toggle('sel', v === 'music'); $('toLive').classList.toggle('sel', v !== 'music');
+    $('toMusic').classList.toggle('sel', v === 'music'); $('toLive').classList.toggle('sel', v === 'live');
     if (v === 'music') { renderMusic(); renderMixer(); }
   }
-  $('toMusic').onclick = () => showView('music'); $('toLive').onclick = () => showView('live');
+  $('toMusic').onclick = () => showView('music'); $('toLive').onclick = () => showView('live'); $('toLights').onclick = () => showView('lights');
 
   // ---- the three doors: Pregătesc (planning) / Proiectez (Sunday, simple) / Cânt (the band) / complet (everything)
   const MODES = { proiectez: '▶ Proiectez', cant: '♫ MD&TRACK', complet: 'Toate funcțiile', pregatesc: 'Planificare', lumini: 'Lumini' };
@@ -4047,7 +4086,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('bNoText').textContent = m === 'proiectez' ? 'Aa' : 'Text'; $('bLogo').textContent = m === 'proiectez' ? '🖼' : 'Logo';   // compact, but in sight
     if (keep) try { localStorage.setItem('betleem.mode', m); } catch {}
     $('doors').hidden = true; setTimeout(fitHeader, 50);
-    const v = m === 'cant' ? 'music' : 'live';
+    const v = m === 'cant' ? 'music' : m === 'lumini' ? 'lights' : 'live';
     if (S) showView(v); else { const iv = setInterval(() => { if (S) { clearInterval(iv); showView(v); } }, 100); }   // wait for the program
     if (m === 'lumini') setTimeout(() => document.querySelector('.bgtabs [data-bt=light]')?.click(), 0);   // 💡 the lights panel in sight
     if (m === 'proiectez' && !['lib', 'bible', 'edit'].includes($('tabs').querySelector('.sel')?.dataset.t)) $('tabs').querySelector('[data-t=lib]').click();
@@ -4258,8 +4297,85 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('ltScenes').innerHTML = sc.map(z => `<button data-lt="${z.id}" style="--lc:${z.color}" class="${LT.active === z.id ? 'on' : ''}">${esc(z.name)}<small>${z.msgs.length} mesaje${z.fade ? ' · ' + z.fade + ' s' : ''}</small></button>`).join('')
       || '<p class="hint">Nicio scenă încă. Apasă „＋ Scenă” (de ex. Închinare, Predică, Toate aprinse, Stins).</p>';
     $('ltNow').textContent = LT.active ? '● ' + (sc.find(z => z.id === LT.active)?.name || '') : '';
+    $('ltGames').hidden = !LT.here || !sc.length; gameMark(); lvRender();
   }
-  $('ltScenes').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b) send({ type: 'lightScene', id: b.dataset.lt }); });
+  // ---- 💡 the lights page: the program with the scene of every moment and of every section of the song on screen
+  const lvTitle = it => it.title || S.songs?.find?.(x => x.id === it.songId)?.title || it.kind;
+  function lvRender() {
+    if ($('lightsView').hidden || !S) return;
+    const sc = S.lights?.scenes || [], L = S.live, chip = (id, attrs, fx) => { const z = sc.find(x => x.id === id);
+      return `<button class="lv-chip ${z ? 'set' : ''}" ${attrs} style="--lc:${z?.color || '#888'}">${z ? esc(z.name) : '＋ lumină'}${fx ? ' · ' + FX_SHORT[fx] : ''}</button>`; };
+    $('lvNow').textContent = $('ltNow').textContent;
+    $('lvList').innerHTML = S.setlist.map((it, i) => { const live = i === L.item, labels = live && it.kind === 'song' ? [...new Set((L.slides || []).map(x => x.label).filter(Boolean))] : [];
+      return `<div class="lv-it ${live ? 'live' : ''}"><div class="r"><b>${esc(lvTitle(it))}</b>${chip(it.light, `data-mi="${i}"`)}</div>
+        ${labels.map(l => `<div class="r"><span>${esc(l)}</span>${chip(LLx?.forSection(it.lights, l), `data-si="${i}" data-l="${esc(l)}"`, it.lightFx?.[l])}</div>`).join('')}</div>`; }).join('')
+      || '<p class="hint">Programul e gol.</p>';
+  }
+  let LLx = null; import('/lightlane.js').then(m => { LLx = m; });
+  /** the menu of a section: its scene and whether it pulses in tempo (the same data the „Lumini” row of MD & Track shows) */
+  function ltSectionMenu(x, y, item, label) {
+    const it = S.setlist[item], cur = LLx.forSection(it.lights, label), fx = it.lightFx?.[label] || '', bpm = it.trackBpm || it.bpm || it.origBpm;
+    ctxOpen(x, y, [
+      ...Object.entries(LLx.FX).map(([k, name]) => ({ l: (fx === k ? '● ' : '○ ') + name, dis: !!k && (!bpm || !cur), run: () => send({ type: 'linkLight', item, section: label, fx: k }) })),
+      !bpm ? { l: 'Pentru puls pune BPM-ul cântării', dis: true, run() {} } : null, '-',
+      ...(S.lights.scenes || []).map(z => ({ l: (z.id === cur ? '● ' : '○ ') + z.name, run: () => send({ type: 'linkLight', item, section: label, id: z.id }) })),
+      cur ? { l: 'Fără scenă la „' + label + '”', run: () => { send({ type: 'linkLight', item, section: label, id: '' }); send({ type: 'linkLight', item, section: label, fx: '' }); } } : null]);
+  }
+  $('lvList').onclick = e => {
+    const b = e.target.closest('.lv-chip'); if (!b || !LLx) return;
+    if (b.dataset.si) return ltSectionMenu(e.clientX, e.clientY, +b.dataset.si, b.dataset.l);
+    const i = +b.dataset.mi, it = S.setlist[i];
+    ctxOpen(e.clientX, e.clientY, [...(S.lights?.scenes || []).map(z => ({ l: (z.id === it.light ? '● ' : '○ ') + z.name, run: () => send({ type: 'linkLight', item: i, id: z.id }) })),
+      it.light ? { l: 'Fără scenă la acest moment', run: () => send({ type: 'linkLight', item: i, id: '' }) } : null]);
+  };
+  // ---- 🎆 light games in tempo, without click or tracks: on the computer with the MIDI cable. One timer, set for the
+  // next change only (no polling). The tracks playing (MD & Track) take over; a game never leaves the room dark.
+  const GAME = { mode: '', rate: 'beat', auto: false, t0: 0, n: -1, timer: 0, sent: '', until: 0, two: [] };
+  const gameMark = () => { document.querySelectorAll('#ltGames [data-g]').forEach(b => b.classList.toggle('on', b.dataset.g === GAME.mode && !GAME.auto)); };
+  async function gameSend(id) { const z = (S.lights?.scenes || []).find(x => x.id === id); if (!z) return; GAME.sent = id;
+    try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, 0); } catch (e) { gameStop(false); toast('Lumini: ' + e.message); } }
+  function gameStart(mode, { rate = $('ltRate').value, auto = false, until = 0 } = {}) {
+    if (!LLx || !LT.here) return toast('Bifează întâi „Lumini de pe acest calculator”.');
+    const sc = S.lights?.scenes || [];
+    if ((mode === 'pulse') && !LLx.darkScene(sc)) return toast('Pentru puls îți trebuie o scenă numită „Stins”.');
+    if (mode === 'pulse' && (!LT.active || LT.active === LLx.darkScene(sc)?.id)) return toast('Aprinde întâi o culoare, apoi apasă Puls.');
+    clearTimeout(GAME.timer); Object.assign(GAME, { mode, rate, auto, t0: performance.now(), n: -1, until: until ? performance.now() + until : 0, base: LT.active });
+    gameMark(); gameTick();
+  }
+  function gameStop(restore = true) {
+    clearTimeout(GAME.timer); const was = GAME.mode; GAME.mode = ''; GAME.auto = false; gameMark();
+    if (was && restore && (was === 'pulse') && GAME.base && GAME.sent !== GAME.base) gameSend(GAME.base);
+  }
+  function gameTick() {
+    if (!GAME.mode) return; if (mt.playing || !LT.here) return gameStop(false);
+    if (GAME.until && performance.now() >= GAME.until) return gameStop();
+    const bpm = Math.max(40, Math.min(220, +$('ltBpm').value || 100)), g = { bar: 240 / bpm, beats: 4, off: 0 }, t = (performance.now() - GAME.t0) / 1000;
+    const sc = S.lights?.scenes || [], dark = LLx.darkScene(sc)?.id || '', p = LLx.pulse(t, g, GAME.rate);
+    if (GAME.mode === 'pulse' && LT.active && LT.active !== dark && LT.active !== GAME.base) GAME.base = LT.active;   // another colour was pressed, or the section changed
+    if (p && p.n !== GAME.n) { GAME.n = p.n;
+      const id = LLx.gameStep(GAME.mode, p.n, { base: GAME.base, two: GAME.two, colours: LLx.colourScenes(sc).map(z => z.id), dark, prev: GAME.sent }); if (id && id !== GAME.sent) gameSend(id); }
+    GAME.timer = setTimeout(gameTick, Math.max(25, LLx.nextIn(t, g, GAME.rate) * 1000 + 2));
+  }
+  $('ltGames').onclick = e => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    if (b.dataset.g === 'blitz') return gameStart('pulse', { rate: 'half', until: 2000 });
+    if (GAME.mode === b.dataset.g && !GAME.auto) return gameStop();
+    gameStart(b.dataset.g);
+  };
+  $('ltGameStop').onclick = () => gameStop();
+  $('ltRate').onchange = () => { if (GAME.mode && !GAME.auto) gameStart(GAME.mode); };
+  { const tapL = tapper(); $('ltTap').onclick = () => { const b = tapL(); if (b) { $('ltBpm').value = Math.round(b); if (GAME.mode) { GAME.t0 = performance.now(); GAME.n = -1; } } }; }
+  /** 🤖 a section that pulses (set here or on the „Lumini” row of MD & Track) pulses by itself when it comes on screen, also without tracks */
+  function gameAuto() {
+    if (!LLx || !S) return; const L = S.live, it = S.setlist[L.item], label = L.pre ? '' : L.slides?.[L.slide]?.label || '';
+    const fx = it?.kind === 'song' && label ? it.lightFx?.[label] || '' : '', bpm = it?.trackBpm || it?.bpm || it?.origBpm;
+    if (fx && bpm && !mt.playing && !L.blank) { if (GAME.auto && GAME.rate === fx) return; $('ltBpm').value = Math.round(bpm); setTimeout(() => { if (!GAME.mode || GAME.auto) gameStart('pulse', { rate: fx, auto: true }); }, 150); }
+    else if (GAME.auto) gameStop();
+    else if (bpm && !GAME.mode && it?.id !== gameAuto.it) $('ltBpm').value = Math.round(bpm);       // the song's tempo, ready for a game
+    gameAuto.it = it?.id;
+  }
+  $('ltScenes').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (!b) return; send({ type: 'lightScene', id: b.dataset.lt });
+    if (GAME.two.at(-1) !== b.dataset.lt) GAME.two = [...GAME.two, b.dataset.lt].slice(-2); if (GAME.mode && GAME.mode !== 'pulse' && !GAME.auto) gameStop(false); });
   $('ltScenes').addEventListener('contextmenu', e => {
     const b = e.target.closest('[data-lt]'); if (!b) return; e.preventDefault(); e.stopPropagation();
     const z = S.lights.scenes.find(x => x.id === b.dataset.lt), it = S.setlist[sel], L = S.live;
@@ -4304,7 +4420,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function ltFollow() {
     if (!$('lightPanel').hidden) ltRender();
     if (!$('propPanel').hidden) prRender();
+    if (!$('lightsView').hidden && $('lightPanel').hidden) lvRender();
     if (!LT.here || !S?.lights?.scenes?.length) return;
+    gameAuto();
     const L = S.live, it = S.setlist[L.item], label = L.slides?.[L.slide]?.label || '';
     if (LT.bg && (L.background || '') !== LT.lastBg) { LT.lastBg = L.background || ''; ltFromBg(LT.lastBg); }
     let id = '';
@@ -5371,12 +5489,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   $('ltTags').onclick = e => {
     const tag = e.target.closest('.lttag'); if (!tag) return; e.stopPropagation();
-    const it = S.setlist[mtItem], label = tag.dataset.l, cur = LL.forSection(it.lights, label), fx = (it.lightFx?.[label] || ''), g = grid();
-    ctxOpen(e.clientX, e.clientY, [
-      ...Object.entries(LL.FX).map(([k, name]) => ({ l: (fx === k ? '● ' : '○ ') + name, dis: !!k && (!g || !cur), run: () => send({ type: 'linkLight', item: mtItem, section: label, fx: k }) })),
-      !g ? { l: 'Pentru puls pune BPM-ul cântării (sus)', dis: true, run() {} } : null, '-',
-      ...(S.lights.scenes || []).map(z => ({ l: (z.id === cur ? '● ' : '○ ') + z.name, run: () => send({ type: 'linkLight', item: mtItem, section: label, id: z.id }) })),
-      cur ? { l: 'Fără scenă la „' + label + '”', run: () => { send({ type: 'linkLight', item: mtItem, section: label, id: '' }); send({ type: 'linkLight', item: mtItem, section: label, fx: '' }); } } : null]);
+    ltSectionMenu(e.clientX, e.clientY, mtItem, tag.dataset.l);
   };
   $('ltEndB').onclick = e => { e.stopPropagation(); const it = S.setlist[mtItem]; if (!LL.darkScene(S.lights?.scenes)) return toast('Îți trebuie o scenă numită „Stins” (în fila Lumini).');
     send({ type: 'linkLight', item: mtItem, end: !it.lightEnd }); toast(it.lightEnd ? 'La final luminile rămân cum sunt.' : 'La sfârșitul cântării luminile se sting.'); };

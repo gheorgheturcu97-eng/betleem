@@ -102,6 +102,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **Redesign etapa 1, încheiată (2026-12-04, 2026.12.4.1 + web; verificat cu Playwright zi / noapte și telefon ca membru /
   coordonator, NU pe aparate reale):** paleta de stări și scara de colțuri în toate `<style>`; ziua ca sticlă
   (`html.ui2.light` în ds.css); sticla neagră a MD & Track la sfârșitul live2.css; „REVERB” gravat pe ce plutește (ds.css).
+- Pagina „Lumini” și jocurile (2026.12.4.33, simulator, MIDI fals): `#lightsView` în `control.html`; `showView('lights')`
+  mută `#lightPanel` în `#lvHost` și înapoi (butonul ascuns `#toLights`, apăsat de `rail.js`); `lvRender` (programul cu
+  etichete), `ltSectionMenu` (folosit și de rândul din MD & Track); jocurile: `#ltGames`, `GAME`, `gameStart/Stop/Tick`
+  (un singur `setTimeout` până la următoarea schimbare), `gameAuto` (secțiunea cu puls pornește singură); logica pură în
+  `public/lightlane.js` (`gameStep`, `nextIn`, `colourScenes`).
 - Rândul „Lumini” din MD & Track (2026.12.4.32, simulator, MIDI fals): `public/lightlane.js` (`forSection`, `pulse`,
   `darkScene`, `endStart`; test `test/lightlane.test.js`); în `control.html`: `#ltRow`, `renderLightTags`, `ltLane(t)` (chemat
   din `mt.onTime`, fără buclă nouă), `ltLaneRest`. Datele stau pe cântare: `song.lights` (existent), `song.lightFx`

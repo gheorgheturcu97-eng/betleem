@@ -32,3 +32,29 @@ export function endStart(dur, scene, secs = 4) {
   const fades = (scene.msgs || []).some(m => m.type === 'cc');
   return Math.max(0, dur - (fades ? secs : 0.2));
 }
+
+/** seconds until the pulse changes next (lit → dark or dark → lit) */
+export function nextIn(t, g, fx) {
+  if (!g?.bar || !fx) return Infinity;
+  const beat = g.bar / (g.beats || 4), unit = fx === 'bar' ? g.bar : fx === 'beat' ? beat : beat / 2, half = fx === 'bar' ? beat : unit / 2;
+  const pos = Math.max(0, t - (g.off || 0)) % unit;
+  return pos < half ? half - pos : unit - pos;
+}
+
+// 🎆 light games, in tempo, with the colour scenes the church already has
+export const GAMES = { pulse: 'Puls', two: 'Două culori', rainbow: 'Curcubeu', random: 'La întâmplare' };
+/** only the colour scenes: not the dark one, not „Scenă” / „Sala” (no colour of their own) */
+export const colourScenes = scenes => (scenes || []).filter(z => /^#[0-9a-f]{6}$/i.test(z.color || '') && !/^#(000000|ffffff)$/i.test(z.color) && z.id !== darkScene(scenes)?.id && !/^(scen[ăa]|sala|alb)(?![a-zăâîșț])/i.test(String(z.name || '').trim()));
+/**
+ * The scene to send at step n of the pulse (n even = a beat starts, n odd = its dark half), or '' = nothing now.
+ *   ctx: { base (the scene lit now), two: [a, b], colours: [ids], dark }
+ */
+export function gameStep(mode, n, { base = '', two = [], colours = [], dark = '', prev = '' } = {}) {
+  const k = Math.floor(n / 2), even = n % 2 === 0;
+  if (mode === 'pulse') return even ? base : dark;
+  if (!even) return '';
+  if (mode === 'two') { const [a, b] = two.length >= 2 ? two : [base, colours.find(c => c !== base) || '']; return (k % 2 ? b : a) || ''; }
+  if (mode === 'rainbow') return colours.length ? colours[k % colours.length] : '';
+  if (mode === 'random') { if (!colours.length) return ''; const r = x => (Math.imul(x + 1, 2654435761) >>> 0) % colours.length; let i = r(k); if (colours.length > 1 && colours[i] === prev) i = (i + 1) % colours.length; return colours[i]; }
+  return '';
+}

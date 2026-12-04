@@ -1,6 +1,20 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Lumini: pagina ei, jocuri în tempo fără click și track · 2026.12.4.33
+- **Înainte:** modulul „Lumini” din bara de sus deschidea Proiecția cu fila „Lumini” de jos (butoane mici). Pulsul mergea
+  doar cu track-urile din MD & Track.
+  **Acum:** „Lumini” deschide **pagina ei**: în stânga programul (fiecare moment și fiecare secțiune a cântării de pe ecran,
+  cu eticheta scenei: clic = alegi scena și dacă pulsează), în dreapta butoanele de scene, mari. Este același panou ca fila
+  „Lumini” din Proiecție (se mută, nu e o copie); fila din Proiecție rămâne unde era.
+- **Nou: „Jocuri”** (bara de deasupra scenelor, pe calculatorul cu „Lumini de pe acest calculator”): **Puls** (scena aprinsă
+  clipește), **Două culori** (ultimele două apăsate alternează), **Curcubeu**, **La întâmplare**, **Blitz 2 s**, **Oprește**;
+  pas „pe măsură / pe timp / pe optimi”, BPM scris sau **Tap**. BPM-ul ia singur tempo-ul cântării de pe ecran, dacă îl are.
+- **Nou:** o secțiune pusă pe „pulsează” (aici sau pe rândul „Lumini” din MD & Track) **pulsează singură când ajunge pe
+  ecran, și fără click sau track**, dacă există BPM la cântare; se oprește când treci la altă secțiune. Cu track-urile
+  pornite, pulsul merge după ele, ca înainte.
+  Verificat în simulator cu ieșire MIDI falsă; neverificat pe pupitru.
+
 ## 2026-12-04 · MD & Track: rândul „Lumini” (scenă pe secțiune, puls în tempo, stins la final) · 2026.12.4.32
 - **Înainte:** în MD & Track nu se vedeau luminile; scena unei secțiuni se lega doar din Proiecție (fila Lumini) și stătea fixă.
   **Acum:** sub „Slide-uri”, pe cronologia cântării, e rândul nou **„Lumini”** (apare doar dacă biserica are scene de lumini

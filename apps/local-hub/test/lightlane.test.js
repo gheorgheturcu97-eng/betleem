@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forSection, pulse, darkScene, endStart } from '../public/lightlane.js';
+import { forSection, pulse, darkScene, endStart, nextIn, gameStep, colourScenes } from '../public/lightlane.js';
 
 const G = { bar: 2, beats: 4, off: 1 };          // 120 BPM, 4/4, bar 1 starts at second 1
 test('forSection: exact label, then the same name without its number', () => {
@@ -22,4 +22,19 @@ test('darkScene and when the end starts', () => {
   const sc = [{ id: '1', name: 'Roșu', msgs: [{ type: 'note' }] }, { id: '2', name: 'Stins', msgs: [{ type: 'note' }] }];
   assert.equal(darkScene(sc).id, '2'); assert.equal(darkScene([sc[0]]), null);
   assert.equal(endStart(100, sc[1]), 99.8); assert.equal(endStart(100, { msgs: [{ type: 'cc' }] }), 96); assert.equal(endStart(0, sc[1]), Infinity);
+});
+test('nextIn: time to the next change of the pulse', () => {
+  assert.ok(Math.abs(nextIn(1.1, G, 'beat') - 0.15) < 1e-6); assert.ok(Math.abs(nextIn(1.3, G, 'beat') - 0.2) < 1e-6); assert.ok(Math.abs(nextIn(1.2, G, 'bar') - 0.3) < 1e-6); assert.equal(nextIn(1, null, 'beat'), Infinity);
+});
+test('games: pulse, two colours, rainbow, random', () => {
+  const c = { base: 'r', two: ['r', 'b'], colours: ['r', 'g', 'b'], dark: 'x' };
+  assert.deepEqual([0, 1, 2, 3].map(n => gameStep('pulse', n, c)), ['r', 'x', 'r', 'x']);
+  assert.deepEqual([0, 1, 2, 3, 4].map(n => gameStep('two', n, c)), ['r', '', 'b', '', 'r']);
+  assert.deepEqual([0, 2, 4, 6].map(n => gameStep('rainbow', n, c)), ['r', 'g', 'b', 'r']);
+  const rnd = []; for (const n of [0, 2, 4, 6, 8, 10, 12]) rnd.push(gameStep('random', n, { ...c, prev: rnd.at(-1) || '' })); assert.ok(rnd.every((x, i) => c.colours.includes(x) && x !== rnd[i - 1]));
+  assert.equal(gameStep('two', 0, { base: 'r', colours: ['r', 'g'] }), 'r'); assert.equal(gameStep('two', 2, { base: 'r', colours: ['r', 'g'] }), 'g');
+});
+test('colourScenes: no dark scene, no „Scenă” / „Sala” / white', () => {
+  const sc = [['1', 'Scenă (proiectoare)', '#ffe0a0'], ['2', 'Sala', '#fff0d0'], ['3', 'Roșu', '#ff0000'], ['4', 'Alb cald', '#ffe2b0'], ['5', 'Stins', '#000000'], ['6', 'Albastru', '#0050ff']].map(([id, name, color]) => ({ id, name, color }));
+  assert.deepEqual(colourScenes(sc).map(z => z.id), ['3', '6']);
 });

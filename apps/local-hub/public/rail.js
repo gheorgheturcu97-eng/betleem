@@ -21,13 +21,13 @@ function go(k) {
   }
   if (k === 'plan') $('toPlan')?.click(); else if (k === 'live') { $('toLive')?.click(); document.querySelector('.bgtabs [data-bt="bg"]')?.click(); }
   else if (k === 'music') $('toMusic')?.click();
-  else if (k === 'lights') { $('toLive')?.click(); lightTab()?.click(); document.getElementById('bgPanel')?.scrollIntoView({ block: 'nearest' }); }
+  else if (k === 'lights') { if ($('toLights')) $('toLights').click(); else { $('toLive')?.click(); lightTab()?.click(); document.getElementById('bgPanel')?.scrollIntoView({ block: 'nearest' }); } }
   else if (k === 'ai') $('aiBtn')?.click(); else if (k === 'set') $('bSettings')?.click();
   mark();
 }
 function mark() {
   const r = $('rail'); if (!r) return;
-  const cur = onPlan() ? 'plan' : $('toMusic')?.classList.contains('sel') ? 'music' : lightTab()?.classList.contains('sel') ? 'lights' : 'live';
+  const cur = onPlan() ? 'plan' : $('toMusic')?.classList.contains('sel') ? 'music' : $('toLights') ? ($('toLights').classList.contains('sel') ? 'lights' : 'live') : lightTab()?.classList.contains('sel') ? 'lights' : 'live';
   for (const b of r.querySelectorAll('[data-k]')) b.classList.toggle('on', b.dataset.k === cur);
   const lt = r.querySelector('[data-k="lights"]'); if (lt && !onPlan()) lt.hidden = !lightTab() || lightTab().hidden || getComputedStyle(lightTab()).display === 'none';
   const md = r.querySelector('[data-k="music"]'), src = $('toMusic') || $('toMusicP'); if (md && src) md.hidden = getComputedStyle(src).display === 'none';
