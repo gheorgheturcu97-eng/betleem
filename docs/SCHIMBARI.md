@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Redesign, pasul 3: aceeași spațiere între toate panourile · 2026.12.4.15
+- **Înainte:** între bara de sus și panouri erau 6 px, între slide-uri și fundaluri 8 px, sus 10 px, iar între coloane 12 px;
+  butoane vecine de aceeași mărime aveau colțuri de 8 și de 10 px. **Acum:** 12 px peste tot și colțuri de 8 px (în
+  Proiectez). Niciun buton nu s-a mutat. Aprobat de proprietar pe captura înainte / după.
+
 ## 2026-12-04 · Performanță: programul nu mai ține calculatorul ocupat când stă · 2026.12.4.14
 Măsurat pe o bibliotecă de 1200 de cântări și un program de 32 de momente (Chromium, firul principal al paginii):
 - **Înainte:** luciul din sigla REVERB din fundal se mișca la nesfârșit; calculatorul redesena sigla de 60 de ori pe secundă
