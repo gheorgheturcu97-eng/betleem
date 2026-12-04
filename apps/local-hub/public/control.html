@@ -895,6 +895,10 @@
   /* 🏷 the slides of the song on time, under the sections (2026-12-02): a tag per slide, dragged to where it should come */
   .arow.slrow{height:30px;border-bottom:1px solid var(--stroke);background:rgba(0,0,0,.22)} .arow.slrow .th{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
   .sltags{position:absolute;inset:0;overflow:hidden}
+  .arow.ltrow .th{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px} .arow.ltrow .th .mini{text-transform:none;letter-spacing:0;font-size:10.5px;padding:2px 7px;opacity:.6} .arow.ltrow .th .mini.on{opacity:1;background:var(--acc);color:#fff}
+  .lttag{position:absolute;top:4px;bottom:4px;display:flex;align-items:center;gap:5px;padding:0 6px;border-radius:6px;border:1px dashed rgba(255,255,255,.16);font-size:11px;white-space:nowrap;overflow:hidden;cursor:pointer;color:var(--mute);box-sizing:border-box}
+  .lttag.set{border:0;background:color-mix(in srgb,var(--lc) 30%,rgba(0,0,0,.45));color:var(--fg);box-shadow:inset 3px 0 0 var(--lc)} .lttag i.dot{width:8px;height:8px;border-radius:50%;background:var(--lc);flex:none}
+  .lttag small{opacity:.75} .lttag:hover{outline:1px solid rgba(255,255,255,.35)} .lttag.now{outline:1px solid #fff}
   .sltag{position:absolute;top:4px;bottom:4px;max-width:180px;padding:0 6px 0 5px;border-left:2px solid var(--sc);border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--sc) 24%,rgba(0,0,0,.5));
     color:#fff;font-size:10.5px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;user-select:none;touch-action:none}
   .sltag b{font-weight:750;margin-right:4px;color:var(--sc)} .sltag.fix{box-shadow:inset 0 -2px 0 var(--sc)} .sltag.drag{cursor:grabbing;z-index:5;outline:1px solid #fff} .sltag.now{background:color-mix(in srgb,var(--sc) 55%,rgba(0,0,0,.4))}
@@ -1437,6 +1441,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="glass arrange" id="lane">
         <div class="arow head"><div class="th">Secțiuni <button id="aiCues2" class="mini" title="Auto: ghidul vorbit pune secțiunile pe structură, apoi vocea (track-ul Vocals, ascultat cu Whisper) pune fiecare slide unde începe să se cânte. Fără track de voce: doar secțiunile din ghid. Tu confirmi lista."><i data-ic="sparkles"></i> auto</button></div><div class="tc"><div class="ruler" id="ruler"></div><div class="blocks" id="blocks"></div></div></div>
         <div class="arow slrow" id="slRow" hidden><div class="th" title="Fiecare slide al cântării pe timp: trage-l unde trebuie să apară pe ecrane; clic = cursorul sare acolo">Slide-uri</div><div class="tc"><div class="sltags" id="slideTags"></div></div></div>
+        <div class="arow slrow ltrow" id="ltRow" hidden><div class="th" title="Luminile pe secțiuni: clic pe o secțiune ca să-i alegi scena și dacă pulsează în tempo">Lumini <button id="ltEndB" class="mini" title="La sfârșitul cântării luminile se sting (scena „Stins”)">se sting la final</button></div><div class="tc"><div class="sltags" id="ltTags"></div></div></div>
         <div class="tracks" id="tracks"></div>
         <div class="marklines" id="markLines"></div>
         <div class="playhead" id="playhead"></div>
@@ -5350,6 +5355,47 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   const clock = t => { t = Math.max(0, Math.floor(t || 0)); return `${Math.floor(t / 3600)}:${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
   /** 🏷 one tag per slide of the song, at the time it goes on the screens; its section's colour; the first line on it */
+  // ---- 💡 the lights row: a scene for every section (the same links as in Proiecție), a pulse in the song's tempo,
+  // and the lights going out at the end. Shown only when the church has light scenes and the song has tracks.
+  let LL = null; import('/lightlane.js').then(m => { LL = m; if (!$('musicView').hidden) renderLane(); });
+  const FX_SHORT = { bar: 'puls pe măsură', beat: 'puls pe timp', half: 'puls rapid' };
+  function renderLightTags(blocks, pct, inView) {
+    const row = $('ltRow'), it = S.setlist[mtItem], sc = S.lights?.scenes || [];
+    row.hidden = !LL || !mt.duration || !sc.length || !blocks.length || it?.kind !== 'song';
+    if (row.hidden) { $('ltTags').innerHTML = ''; return; }
+    $('ltEndB').classList.toggle('on', !!it.lightEnd);
+    $('ltTags').innerHTML = blocks.filter(b => inView(b.start, b.end)).map(b => {
+      const z = sc.find(x => x.id === LL.forSection(it.lights, b.label)), fx = (it.lightFx?.[b.label] || '');
+      return `<div class="lttag ${z ? 'set' : ''}" data-l="${esc(b.label)}" data-t="${b.start}" style="left:${pct(b.start)}%;width:calc(${Math.max(0.5, pct(b.end) - pct(b.start))}% - 2px);--lc:${z?.color || '#888'}" title="${esc(b.label)}: ${z ? esc(z.name) : 'fără scenă'}${fx ? ' · ' + FX_SHORT[fx] : ''}. Clic = alege.">
+        ${z ? `<i class="dot"></i>${esc(z.name)}` : '＋ lumină'}${fx ? `<small>· ${FX_SHORT[fx]}</small>` : ''}</div>`; }).join('');
+  }
+  $('ltTags').onclick = e => {
+    const tag = e.target.closest('.lttag'); if (!tag) return; e.stopPropagation();
+    const it = S.setlist[mtItem], label = tag.dataset.l, cur = LL.forSection(it.lights, label), fx = (it.lightFx?.[label] || ''), g = grid();
+    ctxOpen(e.clientX, e.clientY, [
+      ...Object.entries(LL.FX).map(([k, name]) => ({ l: (fx === k ? '● ' : '○ ') + name, dis: !!k && (!g || !cur), run: () => send({ type: 'linkLight', item: mtItem, section: label, fx: k }) })),
+      !g ? { l: 'Pentru puls pune BPM-ul cântării (sus)', dis: true, run() {} } : null, '-',
+      ...(S.lights.scenes || []).map(z => ({ l: (z.id === cur ? '● ' : '○ ') + z.name, run: () => send({ type: 'linkLight', item: mtItem, section: label, id: z.id }) })),
+      cur ? { l: 'Fără scenă la „' + label + '”', run: () => { send({ type: 'linkLight', item: mtItem, section: label, id: '' }); send({ type: 'linkLight', item: mtItem, section: label, fx: '' }); } } : null]);
+  };
+  $('ltEndB').onclick = e => { e.stopPropagation(); const it = S.setlist[mtItem]; if (!LL.darkScene(S.lights?.scenes)) return toast('Îți trebuie o scenă numită „Stins” (în fila Lumini).');
+    send({ type: 'linkLight', item: mtItem, end: !it.lightEnd }); toast(it.lightEnd ? 'La final luminile rămân cum sunt.' : 'La sfârșitul cântării luminile se sting.'); };
+  // on the computer with the MIDI cable, while the tracks play: the section's scene, its pulse, the end
+  const ltl = { key: '', n: -1, dark: false, ended: false };
+  async function ltSend(z, fade = 0) { if (!z) return; try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, fade); } catch (e) { if (!ltl.said) { ltl.said = 1; toast('Lumini: ' + e.message); } } }
+  function ltLane(t) {
+    if (!LL || !LT.here) return; const it = S.setlist[mtItem], sc = S.lights?.scenes || []; if (!sc.length || it?.kind !== 'song' || !(it.lights || it.lightEnd)) return;
+    const dark = LL.darkScene(sc);
+    if (it.lightEnd && dark && t >= LL.endStart(mt.duration, dark)) { if (!ltl.ended) { ltl.ended = true; ltl.dark = false; ltl.key = ''; LT.active = dark.id; ltSend(dark, Math.max(0, mt.duration - t)); ltRender(); } return; }
+    ltl.ended = false;
+    const { b, k } = curSection(), label = b[k]?.label || '', z = sc.find(x => x.id === LL.forSection(it.lights, label)); if (!z) return;
+    const key = mtItem + ':' + label + ':' + z.id, p = LL.pulse(t, grid(), (it.lightFx?.[label] || ''));
+    if (key !== ltl.key) { ltl.key = key; ltl.n = p ? p.n : -1; ltl.dark = !!p && !p.on; LT.active = z.id; LT.lastKey = mtItem + ':' + label; ltSend(p && !p.on && dark ? dark : z); ltRender(); return; }
+    if (!p || !dark || p.n === ltl.n) return;
+    ltl.n = p.n; ltl.dark = !p.on; ltSend(p.on ? z : dark);
+  }
+  /** paused or stopped in the dark half of a pulse: the section's scene comes back */
+  function ltLaneRest() { if (!ltl.dark || !LL) return; ltl.dark = false; const it = S.setlist[mtItem], z = (S.lights?.scenes || []).find(x => x.id === LL.forSection(it?.lights, ltl.key.split(':')[1])); ltSend(z); }
   function renderSlideTags(cues, pct, inView) {
     const row = $('slRow'), dur = mt.duration, list = cues.filter(c => !c.song && Number.isInteger(c.slide) && mtSlides[c.slide]).slice().sort((a, b) => a.t - b.t);
     row.hidden = !dur || !list.length;
@@ -5400,7 +5446,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const secTip = b => { const m = secOf(b.start); if (!m) return ''; return [m.bar ? `măsura ${m.bar}.${m.beat}` : '', m.bars ? m.bars + ' măsuri' : '', m.src && SM ? 'din ' + (SM.SOURCES[m.src] || m.src) : '', m.conf != null ? Math.round(m.conf * 100) + '% sigur' : '', m.lock ? 'blocată' : ''].filter(Boolean).join(' · ') + '\n'; };
     $('blocks').innerHTML = dur ? blocks.filter(b => inView(b.start, b.end)).map(b => `<div class="blk ${loopSec && Math.abs(loopSec.a - b.start) < 0.01 ? 'loop' : ''} ${secOf(b.start) && SM?.unsure(secOf(b.start)) ? 'unsure' : ''} ${secOf(b.start)?.lock ? 'locked' : ''}" data-t="${b.start}" data-l="${esc(b.label)}" title="${esc(secTip(b))}Clic = cursorul sare aici · Shift+clic în timp ce cântă = la următoarea măsură · trage de o linie subțire = mută acel slide" style="left:${pct(b.start)}%;width:${Math.max(0.5, pct(b.end) - pct(b.start))}%;--sc:${sectionColor(b.label)}">
       ${esc(b.label)}<small>${fmt(b.start)}</small>${b.ticks.map((t, k) => `<i class="tick" data-st="${b.slides[k]}" data-tt="${t}" style="left:${(t - b.start) / Math.max(0.01, b.end - b.start) * 100}%"></i>`).join('')}</div>`).join('') : '';
-    renderSlideTags(cues, pct, inView);
+    renderSlideTags(cues, pct, inView); renderLightTags(blocks, pct, inView);
     // 🎛 like Ableton's arrangement: with a tempo the ruler counts bars (1, 5, 9…) and a light grid marks every bar
     const g = grid();
     if (g && dur) {
@@ -5538,10 +5584,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (mt.playing && V?.b && (t > V.b || t < V.a)) setView(t - (V.b - V.a) * 0.05, t + (V.b - V.a) * 0.95);   // zoomed in: the view follows the song
     const g = grid();                                  // the beat dots follow the tracks, even with the click off
     if (g && mt.playing && !met.playing) { const b = Math.floor(Math.max(0, t - g.off) / (g.bar / g.beats)) % g.beats; if (b !== dotAt) { dotAt = b; renderDots(b); } }
-    if (mt.playing) markSection(); if (!$('musicView').hidden) meters();
+    if (mt.playing) { markSection(); ltLane(t); } if (!$('musicView').hidden) meters();
   };
   mt.onEnd = () => { setPlay(false); if (learning) finishLearning(); };
-  const setPlay = on => { on = on || mt.playing || pad.playing; $('tlPlay').innerHTML = on ? '<i data-ic="pause"></i>' : '<i data-ic="play"></i>'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying()); };
+  // 💡 the pulse never leaves the room dark on pause / stop
+  const ltIdle = () => { if (!mt.playing) { ltLaneRest(); ltl.key = ''; ltl.ended = false; } };
+  const setPlay = on => { ltIdle(); on = on || mt.playing || pad.playing; $('tlPlay').innerHTML = on ? '<i data-ic="pause"></i>' : '<i data-ic="play"></i>'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying()); };
   // ▶ / ❚❚ is for everything that sounds: the tracks and the pad stop together and start together
   // (the pad alone keeps its own ▶ in the mixer; without tracks, ▶ starts just the pad)
   $('tlPlay').onclick = async () => {

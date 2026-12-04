@@ -102,6 +102,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **Redesign etapa 1, încheiată (2026-12-04, 2026.12.4.1 + web; verificat cu Playwright zi / noapte și telefon ca membru /
   coordonator, NU pe aparate reale):** paleta de stări și scara de colțuri în toate `<style>`; ziua ca sticlă
   (`html.ui2.light` în ds.css); sticla neagră a MD & Track la sfârșitul live2.css; „REVERB” gravat pe ce plutește (ds.css).
+- Rândul „Lumini” din MD & Track (2026.12.4.32, simulator, MIDI fals): `public/lightlane.js` (`forSection`, `pulse`,
+  `darkScene`, `endStart`; test `test/lightlane.test.js`); în `control.html`: `#ltRow`, `renderLightTags`, `ltLane(t)` (chemat
+  din `mt.onTime`, fără buclă nouă), `ltLaneRest`. Datele stau pe cântare: `song.lights` (existent), `song.lightFx`
+  (secțiune → bar/beat/half), `song.lightEnd`; operația `linkLight` din `server.js` primește `fx` și `end`.
 - „Automat” la Fundaluri (2026.12.4.29, verificat în simulator): `src/dress.js` (`dressProgram`, `bgSets`, test
   `test/dress.test.js`) alege fundalul cântării și pe cel de pe refren / bridge; operația `dressProgram` din `server.js`
   (în UNDOABLE) le scrie în `it.background` și `it.slideBgs`; butonul `#bDress` din `control.html`.

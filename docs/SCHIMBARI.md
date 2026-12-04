@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · MD & Track: rândul „Lumini” (scenă pe secțiune, puls în tempo, stins la final) · 2026.12.4.32
+- **Înainte:** în MD & Track nu se vedeau luminile; scena unei secțiuni se lega doar din Proiecție (fila Lumini) și stătea fixă.
+  **Acum:** sub „Slide-uri”, pe cronologia cântării, e rândul nou **„Lumini”** (apare doar dacă biserica are scene de lumini
+  și cântarea are track-uri și secțiuni). Clic pe o secțiune = alegi **scena** ei (aceleași legături ca în Proiecție) și
+  dacă **pulsează în tempo**: pe măsură (rar), pe timp, sau repede (pe optimi). Pulsul = scena secțiunii alternată cu scena
+  „Stins”, pe BPM-ul cântării, cât merg track-urile; la pauză / stop revine scena. Butonul **„se sting la final”** trimite
+  „Stins” la sfârșitul cântării (o scenă făcută din fadere CC se stinge în 4 secunde; butoanele de pupitru, pe loc).
+  Luminile pleacă de pe calculatorul cu „Lumini de pe acest calculator” bifat. Fără scenă „Stins” nu există puls.
+  Verificat în simulator cu o ieșire MIDI falsă; neverificat pe pupitrul real.
+
 ## 2026-12-04 · „Automat”: luminile chiar pornesc după fundal · 2026.12.4.31
 - **Înainte:** „Luminile (LED) iau culoarea fundalului: Da” din fereastra „Automat” nu făcea nimic dacă pe calculator nu era
   bifat „Lumini de pe acest calculator”; fără cablul MIDI nu apărea niciun mesaj.

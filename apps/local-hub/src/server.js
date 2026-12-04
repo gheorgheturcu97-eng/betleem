@@ -673,7 +673,9 @@ function snapshot() {
       stems: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.stems || [] : undefined,
       cues: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.cues || [] : undefined,
       guide: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.guide || [] : undefined,
-      lights: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.lights || undefined : undefined,     // 🎧 the map in bars, for songs without tracks
+      lights: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.lights || undefined : undefined,
+      lightFx: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.lightFx || undefined : undefined,     // 💡 MD & Track: which sections pulse in tempo
+      lightEnd: it.kind === 'song' ? !!db.songs.find(s => s.id === it.songId)?.lightEnd || undefined : undefined,   // 💡 the lights go out when the song ends     // 🎧 the map in bars, for songs without tracks
       origBpm: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.bpm || 0 : undefined,
       // the key and tempo the tracks were recorded in: the tracks change only when the program is set differently from these
       trackKey: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackKey || '' : undefined,
@@ -974,7 +976,12 @@ function handleMessage(ws, m) {
         live.light = { id: String(m.id || ''), at: Date.now() }; break;      // pressed by hand: the computer with the cable sends it
       case 'linkLight': {                            // a scene for a moment of the program, or for a section of a song (kept on the song)
         const it = db.setlist[m.item]; if (!it) break;
-        if (m.section) { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; song.lights ||= {};
+        if ('end' in m) { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; if (m.end) song.lightEnd = true; else delete song.lightEnd; }
+        else if (m.section && 'fx' in m) {             // 💡 MD & Track: this section pulses in tempo ('bar' | 'beat' | 'half'; '' = it stays lit)
+          const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; song.lightFx ||= {};
+          if (['bar', 'beat', 'half'].includes(m.fx)) song.lightFx[String(m.section).slice(0, 40)] = m.fx; else delete song.lightFx[String(m.section)];
+          if (!Object.keys(song.lightFx).length) delete song.lightFx; }
+        else if (m.section) { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; song.lights ||= {};
           if (m.id) song.lights[String(m.section).slice(0, 40)] = String(m.id); else delete song.lights[String(m.section)]; }
         else if (Number.isInteger(m.slide) && m.slide >= 0) {             // 💡 a scene on one slide of this moment (the operator sees 💡 on it)
           it.slideLights ||= {}; if (m.id) it.slideLights[m.slide] = String(m.id).slice(0, 60); else delete it.slideLights[m.slide];
