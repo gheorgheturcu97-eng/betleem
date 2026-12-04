@@ -218,6 +218,10 @@
   #songPick .photo{display:block;margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:var(--fill);font-weight:600;cursor:pointer} #songPick .photo small{display:block;font-weight:400;color:var(--text-3);font-size:12.5px;margin-top:2px}
   .voice{display:flex;gap:6px;margin:8px 0 0} .voice input{flex:1;min-width:0;font-size:15px} .voice button{flex:none;padding:8px 12px}
   #songPick .voice{padding:10px 12px 0;margin:0} #songPick .vmsg{padding:0 14px}
+  .aibtn{display:block;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;text-align:left;font-weight:700} .aibtn small{display:block;font-weight:400;color:var(--text-3);font-size:12.5px;margin-top:2px}
+  #songPick .aiprov{display:flex;gap:6px;padding:8px 12px 0;align-items:center;font-size:13px;color:var(--text-3)} #songPick .aiprov select{flex:0 0 auto;font-size:14px;padding:6px 8px}
+  #songPick .aiout{flex:1;overflow:auto;padding:4px 14px 20px;-webkit-overflow-scrolling:touch} #songPick .aiout ul{padding-left:4px;list-style:none;margin:8px 0} #songPick .aiout li{padding:7px 0;border-bottom:1px solid var(--line, rgba(127,127,127,.2))}
+  #songPick .aiout .acts{display:flex;gap:8px;margin-top:12px} #songPick .aiout .acts button{flex:1;padding:12px;font-size:16px}
   .voice button.rec{background:#ff453a;color:#fff;animation:recp 1s ease-in-out infinite} @keyframes recp{50%{opacity:.6}}
   .vmsg{margin:6px 0 0;font-size:13px;color:var(--text-2)}
   body[data-tab]:not([data-tab="vProg"]) #gLead,body[data-tab]:not([data-tab="vProg"]) #gOffer{display:none!important}
@@ -535,7 +539,7 @@
     <div id="vProg">
       <div class="sect"><h2>Programare</h2><small id="gCount"></small><span class="sp"></span><button id="gNew" class="newbtn" hidden>＋ Serviciu</button></div>
       <div class="composer" id="gTools" hidden>
-        <div class="toolbar"><input id="gDate" type="datetime-local" aria-label="Data și ora"><input id="gTitle" placeholder="Numele serviciului" maxlength="80"><button id="gAdd" class="acc">Adaugă</button><button id="gSundays" title="Adaugă următoarele 8 duminici">8 duminici</button><button id="gAuto" title="Pune oamenii pe locurile libere din următoarele 5 săptămâni"><i data-ic="sparkles"></i> Programează echipa</button></div>
+        <div class="toolbar"><input id="gDate" type="datetime-local" aria-label="Data și ora"><input id="gTitle" placeholder="Numele serviciului" maxlength="80"><button id="gAdd" class="acc">Adaugă</button><button id="gSundays" title="Adaugă următoarele 8 duminici">8 duminici</button><button id="gAuto" title="Pune oamenii pe locurile libere din următoarele 5 săptămâni"><i data-ic="sparkles"></i> Programează echipa</button><button id="gAi" class="acc" title="Spune sau scrie ce să fac: „programul de pe 6 decembrie: pune Întoarce-te, de 2 ori refrenul, pe Eddie la bas”"><i data-ic="mic"></i> Spune ce să fac</button></div>
         <p id="gAutoOut" class="autoout" hidden></p>
         <div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculatorul bisericii sunt unul singur. Leagă calculatorul o dată (→ Reverb online).</span><button id="hubKey">Leagă calculatorul</button></div>
           <div id="hubKeyOut" class="linkbox" hidden></div></div>
@@ -560,6 +564,7 @@
       <div hidden><small id="pjWhen"></small>
       <p class="mute prepnote" id="pjNote">Ce pui aici ajunge singur în aplicația de la biserică, în cel mult un minut: ordinea, versetele, tonurile, fundalurile.</p>
       <div class="pick" id="pjPick"></div>
+      <button id="pjAi" class="aibtn" hidden><i data-ic="mic"></i> Spune ce să fac <small>cântări, structura, echipa: cu vocea, pentru orice zi</small></button>
       <div id="pjList"><p class="empty">Niciun serviciu planificat.</p></div>
       <div id="pjAdd"></div>
       </div>
@@ -970,6 +975,7 @@ Refren:
     const when = s ? `${day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' })} · ${fmtTime(s.date)}` : '';
     $('pjWhen').textContent = $('mdWhen').textContent = when;
     $('pjNote').hidden = !lead && !md;
+    $('pjAi').hidden = !s || !canProgram();
     const items = s?.items || [];
     $('pjList').innerHTML = items.length ? items.map((it, i) => { const tap = lead || (md && it.kind === 'song') || it.kind === 'song';
       return `<div class="it${tap ? ' tap' : ''}" data-i="${i}"><span class="n">${i + 1}</span>
@@ -1095,6 +1101,75 @@ Refren:
       return text;
     }
     return ocr(f, msg);
+  }
+
+  // ✦ „Spune ce să fac”: planning with AI from the phone, by voice („deschide programul de pe 6 decembrie, pune Întoarce-te,
+  // de 2 ori refrenul, pe Eddie la bas…”). Claude runs in Supabase (reverb-ai, the key is a secret there; works with the Mac
+  // mini off); Ollama runs on the Mac mini (the request waits in ai_jobs until it takes it). Nothing is saved before ✓.
+  function aiSheet(serviceId = '') {
+    const c = cur(); if (!c) return;
+    $('songPick')?.remove();
+    const box = Object.assign(document.createElement('section'), { id: 'songPick' });
+    const prov = localStorage.getItem('reverb.aiProv') || 'auto';
+    box.innerHTML = `<div class="stop"><button id="aiX" title="Închide">✕</button><span class="t">Spune ce să fac</span><span></span></div>
+      <div class="voice"><input id="aiV" placeholder="Programul de pe 6 decembrie: pune Întoarce-te și Schimbă inima, de 2 ori refrenul; pe Eddie la bas" autocomplete="off" enterkeyhint="go"><button id="aiMic" title="Vorbește"><i data-ic="mic"></i></button><button id="aiGo" class="acc">Fă</button></div>
+      <div class="aiprov">AI: <select id="aiProv"><option value="auto">automat (Claude, altfel Ollama)</option><option value="claude">Claude</option><option value="ollama">Ollama pe Mac mini</option></select></div>
+      <div class="aiout" id="aiOut"><p class="mute">Spune tot odată: ziua, cântările, structura (de câte ori refrenul), partea dintr-o cântare („bridge-ul de la colinda cu versul…”), cine cântă la ce. Îți arăt lista și salvez doar după ✓.</p></div>`;
+    document.body.append(box); document.body.style.overflow = 'hidden';
+    $('aiProv').value = prov; $('aiProv').onchange = () => localStorage.setItem('reverb.aiProv', $('aiProv').value);
+    let gone = false; const close = () => { gone = true; box.remove(); document.body.style.overflow = ''; };
+    $('aiX').onclick = close;
+    const show = h => { if (!gone) $('aiOut').innerHTML = h; };
+    $('aiMic').onclick = () => voice($('aiV'), $('aiMic'), () => $('aiGo').click());
+    $('aiV').onkeydown = e => { if (e.key === 'Enter') $('aiGo').click(); };
+    async function viaOllama(text, why = '') {
+      show(`<p>${why ? esc(why) + ' ' : ''}Trimit la Mac mini (Ollama)…</p>`);
+      const { data: job, error } = await sb.from('ai_jobs').insert({ church_id: c.church_id, service_id: serviceId, text }).select('id').single();
+      if (error) throw new Error('Nu pot trimite la Mac mini: ' + error.message);
+      const t0 = Date.now();
+      while (!gone && Date.now() - t0 < 300000) {
+        await new Promise(r => setTimeout(r, 3000));
+        const { data: j } = await sb.from('ai_jobs').select('status, result').eq('id', job.id).maybeSingle();
+        if (j?.status === 'done') return j.result;
+        if (j?.status === 'error') throw new Error(j.result?.error || 'Mac mini n-a putut face cererea.');
+        const s = Math.round((Date.now() - t0) / 1000);
+        show(j?.status === 'working' ? `<p>Mac mini lucrează (Ollama)… ${s} s</p><p class="mute">AI-ul local e mai încet: o comandă lungă poate dura 1–2 minute.</p>`
+          : s < 75 ? `<p>Aștept Mac mini… ${s} s</p><p class="mute">O preia în cel mult un minut.</p>`
+          : `<p>Mac mini n-a preluat încă cererea (${s} s).</p><p class="mute">Ollama merge doar cu Mac mini pornit, legat la Reverb online și cu internet. Aștept în continuare; poți închide și încerca mai târziu.</p>`);
+      }
+      throw new Error(gone ? '' : 'Mac mini n-a răspuns în 5 minute. E pornit? Are Ollama deschis?');
+    }
+    $('aiGo').onclick = async () => {
+      const text = $('aiV').value.trim(); if (!text) return $('aiV').focus();
+      const how = $('aiProv').value; $('aiGo').disabled = true;
+      try {
+        let r;
+        if (how === 'ollama') r = await viaOllama(text);
+        else {
+          show('<p>Mă gândesc (Claude)…</p>');
+          const { data, error } = await sb.functions.invoke('reverb-ai', { body: { church_id: c.church_id, service_id: serviceId, text } });
+          if (error) throw new Error('Reverb online nu răspunde: ' + error.message);
+          if (data?.fallback && how === 'auto') r = await viaOllama(text, (data.error || 'Claude nu e disponibil.'));
+          else if (data?.fallback || data?.error) throw new Error(data.error + (data.fallback ? ' Alege „Ollama pe Mac mini” mai sus.' : ''));
+          else r = data;
+        }
+        if (gone || !r) return;
+        const who = r.provider === 'ollama' ? 'Ollama, pe Mac mini' : 'Claude';
+        if (!r.ops?.length) { show(`<p>${esc(r.reply || 'N-am găsit nimic de schimbat.')}</p>${r.missing?.length ? `<p><i data-ic="triangle-alert"></i> N-am găsit: ${r.missing.map(esc).join(', ')}</p>` : ''}<p class="mute">cu ${who}</p>`); return; }
+        show(`<p><b>${esc(r.service?.title || '')}</b> · ${esc(r.service?.when || '')}</p>
+          <ul>${r.changes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+          ${r.missing?.length ? `<p><i data-ic="triangle-alert"></i> N-am găsit în bibliotecă sau în echipă: <b>${r.missing.map(esc).join(', ')}</b></p>` : ''}
+          ${r.reply ? `<p class="mute">${esc(r.reply)}</p>` : ''}<p class="mute">cu ${who}. Nu e salvat încă.</p>
+          <div class="acts"><button id="aiNo">✕ Renunță</button><button id="aiYes" class="acc">✓ Salvează</button></div>`);
+       
+        $('aiNo').onclick = () => show('<p>Nu am schimbat nimic.</p>');
+        $('aiYes').onclick = async () => { $('aiYes').disabled = true;
+          if (await change(r.ops)) { show(`<p>✓ Salvat în <b>${esc(r.service?.title || 'program')}</b> (${esc(r.service?.when || '')}). Ajunge și pe calculatorul bisericii în cel mult un minut.</p>`); $('aiV').value = ''; }
+          else $('aiYes').disabled = false; };
+      } catch (e) { if (e.message) show(`<p><i data-ic="triangle-alert"></i> ${esc(e.message)}</p>`); }
+      finally { if (!gone) $('aiGo').disabled = false; }
+    };
+    setTimeout(() => $('aiV').focus(), 50);
   }
 
   // 🎵 the song picker for a phone: search by title or words of the title, tap ＋ to add; it stays open for the next one
@@ -2219,6 +2294,8 @@ Refren:
     if (svcs.length === 1) G.open.add(svcs[0].id);
     drawProgram();
   }
+  $('gAi').onclick = () => aiSheet('');
+  $('pjAi').onclick = () => aiSheet(prepSvc()?.id || '');
   $('gAuto').onclick = () => { const until = new Date(Date.now() + 35 * 864e5).toISOString(), now = new Date().toISOString();
     const list = G.doc.services.filter(s => s.date >= now && s.date <= until);
     if (!list.length) return alert('Nu e niciun serviciu în următoarele 5 săptămâni. Adaugă întâi serviciile (ex. „8 duminici”).');
