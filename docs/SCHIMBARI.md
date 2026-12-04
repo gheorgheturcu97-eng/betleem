@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Fundaluri puse singure pe tot programul („Automat”) · 2026.12.4.29
+- **Înainte:** fundalul fiecărei cântări și cel de pe refren se puneau de mână, cântare cu cântare.
+  **Acum:** jos, la Fundaluri, butonul nou **„Automat”** pune un fundal (motion, dacă ai) la fiecare cântare din programul
+  deschis și **altul, din același set, pe refrene și pe bridge**, ca imaginea să se schimbe când urcă piesa. Cântările
+  vecine primesc seturi diferite. Ce ai ales tu de mână rămâne (sau alegi „Le schimb și pe ele”). În aceeași fereastră poți
+  porni „Luminile (LED) iau culoarea fundalului” (comutatorul care exista la Lumini). Înapoi (⌘Z) scoate tot.
+  Nu alege după culoare sau după versuri: ia seturile pe rând, după numele fișierelor. Neverificat pe aparate reale.
+
 ## 2026-12-04 · MD&TRACK: un singur „✦ Auto” și pornire singură la încărcarea track-urilor · 2026.12.4.28
 - **Înainte:** în meniul MD&TRACK erau trei butoane: „Secțiuni automat (AI ascultă ghidul)”, „Slide-urile după voce
   (ghid + voce)” și „Structura din muzică (fără ghid)”. Trebuia să știi tu pe care să-l apeși. La încărcarea track-urilor se

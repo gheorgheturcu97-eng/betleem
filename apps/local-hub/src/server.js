@@ -38,6 +38,7 @@ import * as pco from './pco.js';
 import { createCanva } from './canva.js';
 import { createUpdater, newer } from './updater.js';
 import { mergeLibrary, nasReady, readNas, writeNas, mediaPlan } from './naslib.js';
+import { dressProgram } from './dress.js';
 import { bookName, formatRef, parseRef, refParts, BOOKS } from '../public/bibleref.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -812,7 +813,7 @@ wss.on('connection', (ws, req) => {
 /** One command from a screen, a phone or the AI assistant. `ws` only needs send(); its role is in `sessions`. */
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
-const UNDOABLE = new Set(['copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
+const UNDOABLE = new Set(['dressProgram', 'copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
   'tagSlides', 'autoLabel', 'cleanLibrary', 'mergeDuplicates', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'reflow', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
@@ -1184,6 +1185,18 @@ function handleMessage(ws, m) {
         if (!Object.keys(it.slideBgs).length) delete it.slideBgs;
         slideBgSeen = '';                            // the slide on screen now gets it at once
         save(); break;
+      }
+      case 'dressProgram': {                         // 🎨 a background for every song + another one on its choruses (src/dress.js)
+        let media = []; try { media = fs.readdirSync(MEDIA_DIR); } catch {}
+        const items = db.setlist.map(it => { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId);
+          return { kind: song ? 'song' : it.kind, title: song?.title || it.title || '', labels: song ? core.parseSong(song.body || '').map(c => c.label).filter(Boolean) : [], background: it.background, slideBgs: it.slideBgs }; });
+        const todo = dressProgram(items, media, { overwrite: !!m.overwrite });
+        for (const c of todo) { const it = db.setlist[c.i]; if ('background' in c) it.background = c.background;
+          if (c.slideBgs) { if (Object.keys(c.slideBgs).length) it.slideBgs = c.slideBgs; else delete it.slideBgs; } }
+        const now = db.setlist[live.item]; if (todo.some(c => c.i === live.item) && now?.background && !slideBgOn) live.background = now.background;
+        slideBgSeen = ''; save();
+        reply({ type: 'toast', text: todo.length ? `Am pus fundaluri la ${todo.length} cântări (refrenele au altul, din același set). Înapoi (⌘Z) le scoate.` : 'Nu am avut ce schimba: cântările au deja fundaluri (sau nu sunt fundaluri).' });
+        break;
       }
       case 'itemBackground': {                       // pin a background to one song in the plan
         const it = db.setlist[m.item]; if (!it) break;

@@ -1261,6 +1261,7 @@
       <div class="bg-panel glass" id="bgPanel">
         <div class="bg-head">
           <div class="seg bgtabs"><button data-bt="bg" class="sel"><i data-ic="image"></i> Fundaluri</button><button data-bt="light" data-mod="lumini" title="Scenele de lumini (MIDI), legate de program și de secțiuni"><i data-ic="lightbulb"></i> Lumini</button><button data-bt="audio" title="Muzică înainte și după serviciu: piesele din folderul de media, în buclă, pe calculatorul ales"><i data-ic="music"></i> Audio</button><button data-bt="props" title="Props: logo, bandă, text fix, anunț. Stau pe ecran peste orice slide, până le oprești"><i data-ic="layers"></i> Props</button></div><label class="zoom" title="Mărimea fundalurilor"><i data-ic="zoom-in"></i><input type="range" id="bgZoom" min="90" max="300" step="10"></label><span class="seg mini bg-filter" id="bgFilter" title="Ce fundaluri vezi aici"><button data-f="all" class="sel">Toate</button><button data-f="img">Poze</button><button data-f="video">Video</button></span><span class="grow"></span>
+          <button id="bDress" class="btn" title="Pune singur un fundal la fiecare cântare din program și altul, din același set, pe refrene și bridge. Ce ai ales tu de mână rămâne."><i data-ic="sparkles"></i><span class="lbl"> Automat</span></button>
           <button id="bPin" class="btn" title="Fundalul ales apare automat la această cântare"><i data-ic="pin"></i><span class="lbl"> Fixează</span></button>
           <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*,audio/*" multiple hidden></label>
           <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
@@ -4231,6 +4232,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('ltHere').onchange = () => { LT.here = $('ltHere').checked; try { localStorage.setItem('betleem.lightsHere', LT.here ? '1' : '0'); } catch {} $('ltPort').hidden = $('ltBgWrap').hidden = !LT.here; if (LT.here) ltPorts(); };
   // 🎨 the LEDs follow the background (this computer only): on, it takes the background now on screen at once
   $('ltBg').checked = LT.bg;
+  // 🎨 „Automat”: a background for every song of the program, another one on its choruses; the lights can take its colour
+  $('bDress').onclick = async () => {
+    const hasLt = (S.lights?.scenes || []).length > 0;
+    const r = await ask('Pun fundaluri la toate cântările din program?', [
+      { label: 'Cântările care au deja fundal', type: 'select', value: 'keep', options: [{ value: 'keep', label: 'Rămân cum sunt' }, { value: 'over', label: 'Le schimb și pe ele' }] },
+      ...(hasLt ? [{ label: 'Luminile (LED) iau culoarea fundalului', type: 'select', value: LT.bg ? 'da' : 'nu', options: [{ value: 'da', label: 'Da, pe acest calculator' }, { value: 'nu', label: 'Nu' }] }] : [])], 'Pune fundaluri');
+    if (!r) return;
+    send({ type: 'dressProgram', overwrite: r[0] === 'over' });
+    if (hasLt && (r[1] === 'da') !== LT.bg) { $('ltBg').checked = r[1] === 'da'; $('ltBg').onchange(); }
+  };
   $('ltBg').onchange = () => { LT.bg = $('ltBg').checked; try { localStorage.setItem('betleem.lightsBg', LT.bg ? '1' : '0'); } catch {} LT.lastBg = null; ltFollow(); };
   $('ltPort').onchange = () => send({ type: 'lightPort', port: $('ltPort').value });
   if (LT.here) setTimeout(ltPorts, 1500);

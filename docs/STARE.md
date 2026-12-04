@@ -102,6 +102,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **Redesign etapa 1, încheiată (2026-12-04, 2026.12.4.1 + web; verificat cu Playwright zi / noapte și telefon ca membru /
   coordonator, NU pe aparate reale):** paleta de stări și scara de colțuri în toate `<style>`; ziua ca sticlă
   (`html.ui2.light` în ds.css); sticla neagră a MD & Track la sfârșitul live2.css; „REVERB” gravat pe ce plutește (ds.css).
+- „Automat” la Fundaluri (2026.12.4.29, verificat în simulator): `src/dress.js` (`dressProgram`, `bgSets`, test
+  `test/dress.test.js`) alege fundalul cântării și pe cel de pe refren / bridge; operația `dressProgram` din `server.js`
+  (în UNDOABLE) le scrie în `it.background` și `it.slideBgs`; butonul `#bDress` din `control.html`.
 - MD & Track în bara de sus (2026.12.4.26, verificat în simulator la 1180–1920 px, nu pe aparate): `showView()` din
   `control.html` mută `.mbar` în `header.top` înaintea `.transport` și pune `body.md-top` (ascunde comenzile de proiecție);
   aspectul strâns e în blocul „MD & Track în bara de sus” de la sfârșitul lui `live2.css`. Pad-ul pornește cu ▶ doar dacă

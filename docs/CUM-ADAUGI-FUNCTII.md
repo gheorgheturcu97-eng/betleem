@@ -16,7 +16,7 @@ Proprietarul vrea „să găsesc fiecare comandă în zona ei”. O funcție nou
 | Slide-uri (mijloc) | ordinea cântării, aspectul textului, slide-urile | `.slides-panel` |
 | Dreapta: Cântări / Biblia / Editor | biblioteca, căutarea, scrisul cântării | `#pRight`, `#tab-lib`, `#tab-edit` |
 | Unelte pentru toată biblioteca | import, dubluri, pregătire, acorduri: într-un singur meniu, cu nume | meniul `#bLibTools` („Unelte”) din `.libbar`: o unealtă nouă = un rând nou în acest meniu |
-| Jos: Fundaluri / Lumini / Audio / Props | ce se pune sub text | `.bgtabs` |
+| Jos: Fundaluri / Lumini / Audio / Props | ce se pune sub text; „Automat” pune fundaluri pe tot programul | `.bgtabs`, `#bDress`, `src/dress.js` |
 | Setări, în 5 grupe | tot ce se reglează o dată: Biserica, Ecrane și aspect, Legături, Echipa, Siguranță | `.set-groups` |
 | Meniul Editare / Vizualizare / Ajutor | comutatoare rare și scurtături | `MENUS` în `control.html` |
 | Telefon | 4 file: Planificare, Proiecție, Muzică, Oameni | `apps/web/index.html` |
