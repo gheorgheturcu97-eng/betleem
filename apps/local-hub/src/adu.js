@@ -4,7 +4,9 @@
 // backup before and moves the file to adu/facut after.
 //
 //   { v: 1, name, serviceId,
-//     songs: [{ id, title, body, key, bpm, tags }],          // by id: a new song, or only the given fields of an old one
+//     songs: [{ id, title, body, key, bpm, tags, lights, lightFx }],   // by id: a new song, or only the given fields of an old one
+//                                                              (lights / lightFx: section → scene / pulse; what is set here already stays)
+//     lightScenes: [{ id, name, color, fade, msgs }],          // MIDI light scenes added if their id is not here yet
 //     items: [{ id, set: {…}, unset: ['act'] } | { new: { id, kind, title, … } }] }   // the order of the service
 // Moments of the service that the file does not name stay, after the named ones, in the order they had.
 const ITEM_KINDS = ['song', 'sermon', 'prayer', 'announcement', 'reading', 'bible', 'media', 'other', 'header'];
@@ -26,7 +28,19 @@ export function applyProgram(db, patch, now = new Date().toISOString()) {
     if ('key' in s) song.key = str(s.key, 8);
     if ('bpm' in s) { const b = Math.round(+s.bpm); if (b >= 30 && b <= 300) song.bpm = b; }
     if (Array.isArray(s.tags)) song.tags = [...new Set([...(song.tags || []), ...s.tags.map(t => str(t, 40))])];
+    for (const k of ['lights', 'lightFx']) if (s[k] && typeof s[k] === 'object') {
+      const add = Object.fromEntries(Object.entries(s[k]).slice(0, 60).map(([l, v]) => [str(l, 40), str(v, 60)]).filter(([l, v]) => l && v));
+      if (Object.keys(add).length) song[k] = { ...add, ...(song[k] || {}) };            // a link made by hand on this computer wins
+    }
     song.updatedAt = now;
+  }
+  for (const z of Array.isArray(patch.lightScenes) ? patch.lightScenes.slice(0, 64) : []) {
+    if (!z?.id || !z.name || !Array.isArray(z.msgs)) continue;
+    db.lights ||= { scenes: [] }; db.lights.scenes ||= [];
+    if (db.lights.scenes.some(x => x.id === z.id)) continue;
+    db.lights.scenes.push({ id: str(z.id, 60), name: str(z.name, 40), color: /^#[0-9a-f]{6}$/i.test(z.color || '') ? z.color : '#888888', fade: Math.max(0, Math.min(30, +z.fade || 0)),
+      msgs: z.msgs.slice(0, 16).map(m => ({ type: ['cc', 'note', 'pc'].includes(m.type) ? m.type : 'note', ch: Math.max(1, Math.min(16, Math.round(+m.ch) || 1)), n: Math.max(0, Math.min(127, Math.round(+m.n) || 0)), v: Math.max(0, Math.min(127, Math.round(+m.v) || 0)) })) });
+    out.scenes = (out.scenes || 0) + 1;
   }
   const have = new Map((service.items || []).map(it => [it.id, it])), before = (service.items || []).map(it => it.id), next = [], seen = new Set();
   for (const p of Array.isArray(patch.items) ? patch.items.slice(0, 300) : []) {
@@ -49,4 +63,4 @@ export function applyProgram(db, patch, now = new Date().toISOString()) {
 
 /** one line for the operator */
 export const programReport = r => `Am adus „${r.name}”: ${r.added} momente noi, ${r.changed} completate${r.moved ? ', ordinea schimbată' : ''}`
-  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';
+  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';

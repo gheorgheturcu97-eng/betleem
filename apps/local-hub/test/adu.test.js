@@ -24,3 +24,10 @@ test('refused: wrong file, missing service, a song moment without its song', () 
   const db = DB(); assert.throws(() => applyProgram(db, { v: 1, serviceId: 'v1', items: [{ new: { id: 'n', kind: 'song', songId: 'lipsa', title: 'X' } }] }), /nu e în bibliotecă/);
   assert.equal(db.plan.services[0].items.length, 3);                                   // nothing was changed
 });
+test('lights: section links are added, the ones made by hand stay; new MIDI scenes are added once', () => {
+  const db = DB(); db.songs[0].lights = { Chorus: 'mine' };
+  const p = { v: 1, serviceId: 'v1', songs: [{ id: 's1', lights: { Chorus: 'x', 'Verse 1': 'y' }, lightFx: { Chorus: 'bar' } }], lightScenes: [{ id: 'c1', name: 'Joc 1', color: '#ff00aa', msgs: [{ type: 'note', ch: 1, n: 120, v: 127 }] }, { id: 'bad' }] };
+  const r = applyProgram(db, p); applyProgram(db, p);
+  assert.deepEqual(db.songs[0].lights, { Chorus: 'mine', 'Verse 1': 'y' }); assert.deepEqual(db.songs[0].lightFx, { Chorus: 'bar' });
+  assert.equal(db.lights.scenes.length, 1); assert.equal(db.lights.scenes[0].msgs[0].n, 120); assert.equal(r.scenes, 1);
+});

@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Programul adus din fișier poate aduce și lumini · 2026.12.4.35
+- **Înainte:** fișierul din `Documents/Betleem/adu` aducea momente, texte și cântări.
+  **Acum:** poate aduce și **scena de lumini a fiecărei secțiuni** dintr-o cântare (`lights`, `lightFx`), fără să schimbe ce
+  ai legat tu de mână, și **scene de lumini noi** (`lightScenes`, adăugate o singură dată). Fișierele se pun în ordinea
+  numelui.
+
 ## 2026-12-04 · Program adus dintr-un fișier (folderul „adu”) · 2026.12.4.34
 - **Înainte:** un program pregătit în altă parte ajungea pe calculatorul bisericii doar prin Reverb online sau scris de mână.
   **Acum:** un fișier pus în **Documents/Betleem/adu/** (`*.json`, formatul din `src/adu.js`) se pune singur în Planificare,
