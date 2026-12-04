@@ -153,3 +153,25 @@ test('📝 the phone writes no commas: „rugăciune trei cântări de laudă an
   assert.equal(fs.readFileSync(new URL('../../web/core/outline.js', import.meta.url), 'utf8'), fs.readFileSync(new URL('../public/outline.js', import.meta.url), 'utf8'),
     'Reverb online has the same copy (cp apps/local-hub/public/outline.js apps/web/core/outline.js)');
 });
+
+test('🔤 the hall text by voice: size (points or %), bigger/smaller, font, colour, alignment, background', () => {
+  const c = s => quickRoute(s)?.calls[0];
+  assert.deepEqual(c('mărimea 110'), { tool: 'set_display', args: { screen: 'main', size: 110 } });
+  assert.deepEqual(c('textul mai mare'), { tool: 'set_display', args: { screen: 'main', grow: 0.6 } });
+  assert.deepEqual(c('textul mai mic pe scenă'), { tool: 'set_display', args: { screen: 'stage', grow: -0.6 } });
+  assert.deepEqual(c('fontul montserrat'), { tool: 'set_display', args: { screen: 'main', font: 'Montserrat' } });
+  assert.deepEqual(c('culoarea textului roșie'), { tool: 'set_display', args: { screen: 'main', color: '#ff453a' } });
+  assert.deepEqual(c('aliniază la stânga'), { tool: 'set_display', args: { screen: 'main', align: 'left' } });
+  assert.deepEqual(c('textul jos'), { tool: 'set_display', args: { screen: 'main', valign: 'bottom' } });
+  assert.deepEqual(c('schimbă piesa'), { tool: 'navigate', args: { to: 'next_song' } });
+  assert.deepEqual(c('alt fundal'), { tool: 'set_background', args: { step: 1 } });
+  assert.equal(quickRoute('stânga'), null, 'one word alone is not a command');
+  // the tool: points → % of the height, bigger from what is now, the next background in the list
+  const log = [], hub = { state: () => ({ display: { main: { size: 6.2, dim: 35 } }, live: { background: 'a.jpg' } }), run: m => { log.push(m); return null; }, media: () => ['a.jpg', 'b.mp4', 'cantec.mp3'] };
+  runTool(hub, 'set_display', { screen: 'main', size: 120 });
+  runTool(hub, 'set_display', { screen: 'main', grow: 0.6 });
+  runTool(hub, 'set_display', { screen: 'main', dim_step: 10 });
+  runTool(hub, 'set_background', { step: 1 });
+  runTool(hub, 'set_background', { step: 1 });
+  assert.deepEqual(log.map(m => m.patch || m.value), [{ size: 11.1 }, { size: 6.8 }, { dim: 45 }, 'b.mp4', 'b.mp4']);
+});

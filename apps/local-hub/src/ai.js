@@ -46,15 +46,16 @@ export const TOOLS = [
       screen: { type: 'string', enum: ['main', 'stage'] },
       position: { type: 'number', description: 'opțional: doar pentru cântarea de la această poziție din program (doar main)' },
       font: { type: 'string', enum: ['Montserrat', 'Figtree', 'Poppins', 'Inter', 'Raleway', 'Arial', 'Segoe UI', 'Bahnschrift', 'Calibri', 'Verdana', 'Oswald', 'Bebas Neue', 'Impact', 'Playfair Display', 'Lora', 'Georgia', 'Times New Roman', 'Caveat', 'Kalam', 'Patrick Hand', 'Dancing Script', 'Great Vibes', 'Pacifico', 'Amatic SC'] },
-      size: { type: 'number' }, color: { type: 'string', description: '#rrggbb' }, chord_color: { type: 'string', description: '#rrggbb, doar stage' },
+      size: { type: 'number', description: 'mărimea literelor: 2-16 (% din înălțimea ecranului) sau în puncte ca în ProPresenter (ex. 120)' },
+      grow: { type: 'number', description: 'mai mare (+) / mai mic (−) față de acum, ex. 0.6' }, color: { type: 'string', description: '#rrggbb' }, chord_color: { type: 'string', description: '#rrggbb, doar stage' },
       align: { type: 'string', enum: ['left', 'center', 'right'] }, valign: { type: 'string', enum: ['top', 'middle', 'bottom'], description: 'doar main' },
       weight: { type: 'number', enum: [400, 600, 700, 800] }, upper: { type: 'boolean' }, shadow: { type: 'boolean' },
-      dim: { type: 'number', description: 'cât se întunecă fundalul, 0-90' }, show_next: { type: 'boolean', description: 'doar stage' },
+      dim: { type: 'number', description: 'cât se întunecă fundalul, 0-90' }, dim_step: { type: 'number', description: 'fundalul mai întunecat (+) / mai luminos (−) față de acum, ex. 10' }, show_next: { type: 'boolean', description: 'doar stage' },
     }, required: ['screen'] },
   { name: 'set_song_tags', description: 'Pune etichetele unei cântări (înlocuiește lista).', params: { song_id: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } } }, required: ['song_id', 'tags'] },
   { name: 'list_backgrounds', description: 'Lista fundalurilor disponibile.', params: {} },
   { name: 'apply_look', description: 'Schimbă tot aspectul ecranelor dintr-o dată cu un Look (vezi looks din get_state, ex. Predică, Închinare). Cu position: acel moment din program trece singur la Look când intră pe ecran (gol = fără).', params: { look: { type: 'string', description: 'id sau nume' }, position: { type: 'number' } }, required: ['look'] },
-  { name: 'set_background', description: 'Pune un fundal pe ecranul mare (nume din list_backgrounds; gol = fără fundal).', params: { name: { type: 'string' } }, required: ['name'] },
+  { name: 'set_background', description: 'Pune un fundal pe ecranul mare (nume din list_backgrounds; gol = fără fundal). step: 1 = fundalul următor din listă, -1 = cel dinainte.', params: { name: { type: 'string' }, step: { type: 'number' } } },
   { name: 'show_slide', description: 'Trimite pe ecran un slide: poziția din program și numărul slide-ului (1 = primul).', params: { position: { type: 'number' }, slide: { type: 'number' } }, required: ['position'] },
   { name: 'get_song_structure', description: 'Secțiunile unei cântări din program (Strofa 1, Refren, Bridge…), ordinea de acum și track-urile ei.', params: { position: { type: 'number' } }, required: ['position'] },
   { name: 'set_arrangement', description: 'Ordinea secțiunilor pentru o cântare din program, cu numele lor (se pot repeta). Listă goală = ordinea originală.',
@@ -120,6 +121,9 @@ const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u030
 
 /** Run a tool against the hub. `hub` = { state(), run(msg) -> error|null, searchSongs(q, tag), media(), song(id) }.
  *  Live-only commands go through hub.liveRun (the screens), also when the assistant works on a planned service. */
+/** 🔤 text size: the screens use % of the screen height; people say points on a 1080p screen (ProPresenter) */
+export const toVh = pt => Math.round(pt / 10.8 * 10) / 10, toPt = vh => Math.round(vh * 10.8);
+
 export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
   const pos = p => Math.round(Number(p)) - 1;
   const done = (err, ok) => err ? { error: err } : { ok: ok || 'gata' };
@@ -247,6 +251,11 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
       const patch = { font: a.font, size: a.size, color: a.color, chordColor: a.chord_color, align: a.align, valign: a.valign,
         weight: a.weight, upper: a.upper, shadow: a.shadow, dim: a.dim, next: a.show_next };
       for (const k of Object.keys(patch)) if (patch[k] === undefined) delete patch[k];
+      const scr = a.screen === 'stage' ? 'stage' : 'main', now = hub.state().display?.[scr] || {};
+      if (patch.size > 16) patch.size = toVh(patch.size);                      // 🔤 „mărimea 120” = puncte pe 1080p, ca în ProPresenter
+      if (Number.isFinite(+a.grow) && +a.grow) patch.size = Math.round(Math.min(16, Math.max(2, (+now.size || 6.2) + +a.grow)) * 10) / 10;
+      if (Number.isFinite(+a.dim_step) && +a.dim_step) patch.dim = Math.min(90, Math.max(0, (+now.dim || 0) + +a.dim_step));
+      if (patch.size) patch.size = Math.round(Math.min(16, Math.max(2, patch.size)) * 10) / 10;
       if (a.position && a.screen !== 'stage') {
         const it = hub.state().program[pos(a.position)];
         if (!it) return { error: 'Nu există poziția ' + a.position };
@@ -268,6 +277,12 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
     }
     case 'set_background': {
       const list = hub.media?.() || [], nm = String(a.name || '');
+      if (Number.isFinite(+a.step) && +a.step && !nm) {                          // 🖼 „alt fundal”: the next one in the list
+        const pics = list.filter(x => !/\.(mp3|wav|m4a|aac|flac|ogg)$/i.test(x)); if (!pics.length) return { error: 'Nu ai fundaluri încă.' };
+        if (hub.state().where) return { error: 'Fundalul se schimbă în Live, nu în Planificare.' };
+        const i = pics.indexOf(hub.state().live?.background || ''), f = pics[((i < 0 ? (+a.step > 0 ? -1 : 0) : i) + Math.sign(+a.step) + pics.length) % pics.length];
+        return done(hub.run({ type: 'background', value: f }), 'fundal: ' + f);
+      }
       const f = !nm ? '' : list.includes(nm) ? nm : pickName(nm, list.map(x => ({ name: x.replace(/\.[^.]+$/, '').replace(/^\d+\s*/, ''), file: x })))?.file;
       if (hub.state().where) return { error: 'Fundalul se schimbă în Live, nu în Planificare.' };
       if (nm && !f) return { error: `Nu am fundalul „${nm}”. Câteva: ${list.slice(0, 12).join(', ')}` };

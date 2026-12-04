@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Textul și fundalul prin voce; panoul Aa Editor; microfonul Asistentului
+- **Înainte:** cu vocea puteai schimba piesa și pune un fundal după nume, dar mărimea, fontul, culoarea și alinierea
+  textului mergeau doar prin AI (încet, uneori deloc). Nu vedeai nicăieri ce mărime are textul acum. Asistentul asculta
+  mereu de la intrarea aleasă pentru tot Mac-ul.
+  **Acum:** pe loc, fără AI: „mărimea 110” (în puncte, ca în ProPresenter), „textul mai mare / mai mic” (și „…pe scenă”),
+  „fontul Montserrat”, „text galben”, „aliniază la stânga”, „textul jos”, „majuscule”, „fundalul mai întunecat”,
+  „alt fundal”, „fundalul dinainte”, „schimbă piesa”. În ✦ Asistent, butonul **Aa** deschide un Editor: fontul, mărimea
+  în puncte, culoarea, alinierea și fundalul de acum, cu − / +. Valorile se schimbă pe loc, oricine le-ar schimba.
+  În ⚙ Asistent e o listă nouă, **„Microfonul pentru Asistent”**, de exemplu microfonul USB-C. Doar Asistentul ascultă
+  de acolo, iar restul Mac-ului își păstrează intrarea. Dacă microfonul ales nu e conectat, ascultă pe cel obișnuit.
+
 ## 2026-12-04 · LED-urile după fundal și „ambianța verde” prin voce
 - **Înainte:** la lumini, Asistentul înțelegea doar numele exact al scenei („aprinde galben”), iar culoarea LED-urilor nu
   avea legătură cu fundalul. **Acum:** spui „ambianța roșie”, „vreau ambianța să meargă albastră”, „ledurile pe galben”,

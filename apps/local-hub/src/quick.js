@@ -9,6 +9,10 @@ export { spokenOutline };
 // lower case, no diacritics, same length as the original (so a match can cut the original text with its diacritics)
 const low = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC');
 const fold = s => low(s).replace(/[.,!?;„”"«»]/g, ' ').replace(/\s+/g, ' ').trim();
+const FONTS = ['Montserrat', 'Figtree', 'Poppins', 'Inter', 'Raleway', 'Arial', 'Segoe UI', 'Bahnschrift', 'Calibri', 'Verdana', 'Oswald', 'Bebas Neue', 'Impact', 'Playfair Display', 'Lora', 'Georgia', 'Times New Roman', 'Caveat', 'Kalam', 'Patrick Hand', 'Dancing Script', 'Great Vibes', 'Pacifico', 'Amatic SC'];
+const TEXT_COLORS = { alb: '#ffffff', alba: '#ffffff', galben: '#ffd60a', galbena: '#ffd60a', auriu: '#f5b301', aurie: '#f5b301', negru: '#000000', neagra: '#000000', rosu: '#ff453a', rosie: '#ff453a',
+  albastru: '#4da3ff', albastra: '#4da3ff', verde: '#32d74b', portocaliu: '#ff9f0a', portocalie: '#ff9f0a', gri: '#a1a1a6', crem: '#f5efe0' };
+const RO = { stanga: 'la stânga', dreapta: 'la dreapta', centru: 'pe centru', mijloc: 'pe mijloc', rosu: 'roșu', rosie: 'roșie', neagra: 'neagră', galbena: 'galbenă', alba: 'albă', albastra: 'albastră' };
 const NUM = { unu: 1, una: 1, intai: 1, intaia: 1, prima: 1, primul: 1, doi: 2, doua: 2, doilea: 2, trei: 3, treia: 3, treilea: 3, patru: 4, patra: 4, patrulea: 4,
   cinci: 5, cincea: 5, cincilea: 5, sase: 6, sasea: 6, saselea: 6, sapte: 7, saptea: 7, saptelea: 7, opt: 8, opta: 8, optulea: 8, noua: 9, noualea: 9, zece: 10, zecea: 10, zecelea: 10,
   unsprezece: 11, doisprezece: 12, douasprezece: 12, treisprezece: 13, paisprezece: 14, cincisprezece: 15, saisprezece: 16, saptesprezece: 17, optsprezece: 18, nouasprezece: 19 };
@@ -108,6 +112,31 @@ export function quickRoute(text, ctx = {}) {
     if (/de la (?:inceput|capat)|reia/.test(t)) return one('play_media', { what: 'video', cmd: 'restart' }, 'Video de la început.');
     if (/porneste|da drumul|play|continua/.test(t)) return one('play_media', { what: 'video', cmd: 'play' }, 'Pornesc video.');
   }
+
+  // 🔤 the text on the hall screen, by voice: „mărimea 110”, „textul mai mare”, „fontul Montserrat”, „text galben”, „aliniază la stânga”
+  const disp = (args, say) => one('set_display', { screen: /\b(?:scena|scenei|pe scena|monitor(?:ul)?)\b/.test(t) ? 'stage' : 'main', ...args }, say);
+  m = t.match(/^(?:pune |fa |seteaza )?(?:marimea|marime|marimea (?:textului|literelor|fontului)|textul la|literele la|font(?:ul)? la|font size)(?: textului)?(?: la| pe)? (\d{1,3}(?:[.,]\d)?|[a-z]+)(?: (?:pe scena|la scena|pe monitor))?$/);
+  if (m) { const n = Number(m[1].replace(',', '.')) || num(m[1]); if (n && n >= 2 && n <= 300) return disp({ size: n }, 'Mărimea ' + m[1] + '.'); }
+  if (/^(?:(?:fa |da )?(?:textul|literele|scrisul|versurile)(?: (?:pe scena|de pe scena))? mai mar[ei](?: pe scena)?|mareste (?:textul|literele|scrisul)(?: pe scena)?|mai mare textul)$/.test(t)) return disp({ grow: 0.6 }, 'Textul mai mare.');
+  if (/^(?:(?:fa |da )?(?:textul|literele|scrisul|versurile)(?: (?:pe scena|de pe scena))? mai mic[i]?(?: pe scena)?|micsoreaza (?:textul|literele|scrisul)(?: pe scena)?|mai mic textul)$/.test(t)) return disp({ grow: -0.6 }, 'Textul mai mic.');
+  v = rest(/^(?:pune |schimba |fa )?(?:font(?:ul)?|scrisul)\s+(?:in\s+|pe\s+|la\s+)?/);
+  if (v) { const f = pickName(v, FONTS); if (f) return disp({ font: f }, 'Fontul ' + f + '.'); }
+  m = t.match(/^(?:(?:pune |fa )?(?:culoarea (?:textului|literelor|versurilor)|textul|literele|scrisul|versurile)(?: pe scena)?(?: in| pe)? |text )(alb|alba|galben|galbena|auriu|aurie|negru|neagra|rosu|rosie|albastru|albastra|verde|portocaliu|portocalie|gri|crem)$/);
+  if (m) { const c = TEXT_COLORS[m[1]]; if (c) return disp({ color: c }, 'Textul ' + (RO[m[1]] || m[1]) + '.'); }
+  m = t.match(/^(?:aliniaza|aliniere|pune|muta)?(?: ?(?:textul|versurile|scrisul))?(?: (?:la|in|pe))? ?(stanga|dreapta|centru|mijloc|sus|jos)$/);
+  if (m && /aliniaza|aliniere|textul|versurile|scrisul/.test(t)) {
+    const w = m[1]; if (w === 'sus' || w === 'jos') return disp({ valign: w === 'sus' ? 'top' : 'bottom' }, 'Textul ' + w + '.');
+    if (w === 'mijloc' && !/aliniaza|aliniere/.test(t)) return disp({ valign: 'middle', align: 'center' }, 'Textul la mijloc.');
+    return disp({ align: { stanga: 'left', dreapta: 'right' }[w] || 'center' }, 'Aliniat ' + (RO[w] || w) + '.');
+  }
+  if (/^(?:(?:pune |cu |fa )?majuscule|(?:textul |versurile )?(?:cu |in )?majuscule|litere mari de tipar)$/.test(t)) return disp({ upper: true }, 'Majuscule.');
+  if (/^(?:fara majuscule|scoate majusculele|litere mici|textul normal)$/.test(t)) return disp({ upper: false }, 'Fără majuscule.');
+  if (/^(?:(?:fa |da )?fundalul mai (?:intunecat|inchis|intunecos)|intuneca fundalul)$/.test(t)) return one('set_display', { screen: 'main', dim_step: 10 }, 'Fundalul mai întunecat.');
+  if (/^(?:(?:fa |da )?fundalul mai (?:luminos|deschis|clar)|lumineaza fundalul)$/.test(t)) return one('set_display', { screen: 'main', dim_step: -10 }, 'Fundalul mai luminos.');
+  // 🎵 „schimbă piesa”, „altă cântare”; 🖼 „alt fundal”, „fundalul următor”
+  if (/^(?:schimba (?:piesa|cantarea)|alta (?:piesa|cantare)|piesa urmatoare|treci la urmatoarea)$/.test(t)) return one('navigate', { to: 'next_song' }, 'Următoarea cântare.');
+  if (/^(?:alt fundal|schimba fundalul|(?:urmatorul|fundalul) (?:fundal|urmator)|pune alt fundal|fundal(?:ul)? nou)$/.test(t)) return one('set_background', { step: 1 }, 'Alt fundal.');
+  if (/^(?:fundalul (?:anterior|dinainte)|fundalul de dinainte|inapoi la fundalul de dinainte)$/.test(t)) return one('set_background', { step: -1 }, 'Fundalul de dinainte.');
 
   // 🖼 background, 🎭 Look, ⏱ timer, ⚡ command / 💡 lights, 🏷 prop
   if (/^(?:fara fundal|scoate fundalul|sterge fundalul)$/.test(t)) return one('set_background', { name: '' }, 'Fără fundal.');

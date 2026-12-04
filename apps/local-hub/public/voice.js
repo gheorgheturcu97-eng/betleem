@@ -12,10 +12,24 @@ export function stopListening() { current?.stop(); }
  *  hold = true: „ține apăsat ca să vorbești”: it listens until stopListening() (the button is let go), not until a pause. */
 export function listen({ lang = 'ro-RO', onState = () => {}, hold = false } = {}) {
   if (current) { current.stop(); return Promise.resolve(''); }
-  return Native && !isElectron ? nativeListen(lang, onState, hold) : whisperListen(onState, hold);
+  return engine() === 'browser' ? nativeListen(lang, onState, hold) : whisperListen(onState, hold);
 }
-/** Which way this computer understands speech (shown in ⚙ and in the hint under the button). */
-export const engine = () => Native && !isElectron ? 'browser' : 'whisper';
+/** Which way this computer understands speech (shown in ⚙ and in the hint under the button).
+ *  A microphone chosen in ⚙ → Whisper, because the browser's own recognition always hears the computer's default input. */
+export const engine = () => Native && !isElectron && !aiMic() ? 'browser' : 'whisper';
+
+// 🎙 the Assistant's own microphone (⚙ → „Microfonul pentru Asistent”), so the whole Mac keeps its own input
+const MIC_KEY = 'reverb.aiMic';
+export const aiMic = () => { try { return localStorage.getItem(MIC_KEY) || ''; } catch { return ''; } };
+export function setAiMic(id) { try { id ? localStorage.setItem(MIC_KEY, id) : localStorage.removeItem(MIC_KEY); } catch {} }
+/** The microphones of this computer: [{ id, name }]. Names show only after the page was allowed the microphone once. */
+export async function microphones() {
+  let list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+  if (list.length && !list.some(d => d.label)) {
+    try { const s = await Promise.race([navigator.mediaDevices.getUserMedia({ audio: true }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 3000))]); s.getTracks().forEach(t => t.stop()); list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch {}
+  }
+  return list.filter(d => d.deviceId !== 'communications').map((d, i) => ({ id: d.deviceId === 'default' ? '' : d.deviceId, name: d.label || 'Microfon ' + (i + 1) }));
+}
 
 function nativeListen(lang, onState, hold = false) {
   return new Promise((ok, no) => {
@@ -113,8 +127,13 @@ export function burstsOf(d, sr) {
 
 async function whisperListen(onState, hold = false) {
   let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch { throw new Error('Nu am acces la microfon. Permite microfonul pentru Reverb.'); }
+  const mic = aiMic(), want = { echoCancellation: true, noiseSuppression: true };
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: mic ? { ...want, deviceId: { exact: mic } } : want }); }
+  catch (e) {
+    // the chosen microphone is unplugged: listen on the computer's default one instead (and say so)
+    if (mic && /Overconstrained|NotFound/.test(e?.name || '')) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: want }); onState({ note: 'Microfonul ales nu e conectat: ascult pe cel obișnuit.' }); } catch {} }
+    if (!stream) throw new Error('Nu am acces la microfon. Permite microfonul pentru Reverb.');
+  }
   const model = whisper(onState);                     // loads while you speak
   const ctx = new AudioContext(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
   const rec = new MediaRecorder(stream), parts = [];
