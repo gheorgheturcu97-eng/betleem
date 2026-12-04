@@ -1417,6 +1417,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="pop glass mtools" id="mToolsPop">
         <b class="hint" style="margin:0">Secțiunile cântării</b>
         <button id="aiCues" class="pill acc" title="AI-ul găsește track-ul cu ghidul vorbit, ascultă „Verse”, „Chorus”, „Bridge” (sau „Strofa”, „Refren”) și pune secțiunile pe track-uri. Rămân salvate la cântare."><i data-ic="sparkles"></i> Secțiuni automat (AI ascultă ghidul)</button>
+        <button id="aiSlides" class="pill acc" title="Întâi ghidul pune secțiunile, apoi AI-ul ascultă track-ul cu vocea (VOCALS): confirmă secțiunile, le corectează pe cele pe care ghidul nu le-a înțeles, le adaugă pe cele neanunțate și pune fiecare slide unde începe să se cânte primul lui vers. Tu confirmi lista."><i data-ic="sparkles"></i> Slide-urile după voce (ghid + voce)</button>
         <button id="mdMidiBtn" class="pill" title="Un pad, o pedală sau Ableton (prin IAC Driver) pornește track-urile, sare la secțiuni, pornește click-ul sau bucla. Învață: apeși acțiunea, apoi butonul de pe controller."><i data-ic="piano"></i> Butoane MIDI (Învață)</button>
         <button id="mdCheckBtn" class="pill" title="Măsoară dacă acest calculator și placa de sunet duc track-urile: motorul cu 16 stem-uri, sacadările în timpul redării (lasă 2 ore), memoria. Raportul se salvează în Documents/Betleem/rapoarte."><i data-ic="activity"></i> Verificare (calculator și placă)</button>
         <button id="aiStruct" class="pill" title="Cântarea nu are ghid vorbit? Reverb ascultă muzica (fără click și ghid), găsește părțile care se repetă (strofă, refren, bridge) pe măsuri și îți arată lista ca s-o confirmi."><i data-ic="sparkles"></i> Structura din muzică (fără ghid)</button>
@@ -4777,6 +4778,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       near ? { l: 'Șterge secțiunea de aici', run: () => { saveMarks(marks.filter(m => m !== near)); toast('Secțiune ștearsă', () => send({ type: 'undo' })); } } : null,
       { l: 'Șterge toate secțiunile', run: () => { send({ type: 'setCues', item: mtItem, cues: [] }); toast('Secțiunile au fost șterse', () => send({ type: 'undo' })); }, dis: !marks.length },
       { l: 'Secțiuni automat (AI ascultă ghidul)', run: () => aiCues() },
+      { l: 'Slide-urile după voce (ghid + voce)', run: () => aiSlides() },
       { l: 'Structura din muzică (fără ghid)', run: () => aiStructure() },
       { l: 'Tempo exact și măsura 1 din track-ul de click (sau tobe)', run: () => detectTrackBeat(true) },
       { l: 'Tonul în care sunt înregistrate track-urile…', run: () => askTrackKey() },
@@ -4825,7 +4827,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ✦ Secțiuni automat: find the spoken guide track, listen to it (Whisper) and put the sections on the tracks.
   // If the voice model can't be used (no internet the first time), the pauses in the guide still give the places,
   // and the names come from the song's order. Either way the map is saved on the song, for every next program.
-  async function aiCues() {
+  async function aiCues({ then = null } = {}) {   // then: ✦ Slide-urile după voce goes on with the guide's proposal
     const i = mtItem, it = S.setlist[i]; if (!it || !mt.ch.length) return toast('Alege o cântare cu track-uri');
     const V = await import('/voice.js');
     const say = t => { $('voiceSay').hidden = !t; $('voiceSay').textContent = t || ''; };
@@ -4835,18 +4837,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (!cueTrack) {                                // no name to go by: the guide is the track that is almost always quiet
         say('Caut track-ul cu ghidul vorbit…');
         let best = null;
-        for (const c of mt.ch.filter(c => !/click|metro|clic/i.test(c.name || c.file)).slice(0, 16)) {
+        for (const c of mt.ch.filter(c => !/click|metro|clic|vocal|vox|voce|voci|lead/i.test(c.name || c.file)).slice(0, 16)) {   // a singing voice is never the guide
           const b = await V.speechBursts(url(c)).catch(() => null);
           if (b && b.active > 0.005 && b.active < 0.25 && b.times.length >= 2 && (!best || b.active < best.b.active)) best = { c, b };
         }
-        if (!best) { say(''); return aiStructure(); }  // ✦ etapa 7: no spoken guide → the structure from the music itself
-        cueTrack = best.c; bursts = best.b;
+        if (!best && then) cueTrack = null;          // the slides after the voice: the voice alone then
+        else if (!best) { say(''); return aiStructure(); }  // ✦ etapa 7: no spoken guide → the structure from the music itself
+        else { cueTrack = best.c; bursts = best.b; }
       }
       const core = await import('/core/song.js'), song = await getSong(it), parsed = core.parseSong(song.body);
       // without a tempo the places are only guesses: take it from the CLICK track first (as ✦ Structura does)
       if (!grid() && mt.ch.some(c => /click|metro|clic/i.test(c.name || c.file))) { say('Iau tempo-ul din track-ul de click…'); await detectTrackBeat(false); await new Promise(r => setTimeout(r, 400)); }
       const CM = await import('/cue-map.js'), g = grid(), gr = g ? { bar: g.bar, beat: g.bar / g.beats, off: g.off } : null;
       let props = [], how = '';
+      if (!cueTrack) { say(''); return then({ props, how: '', parsed, core, song, gr, i }); }
       try {
         say('Ascult „' + (cueTrack.name || cueTrack.file) + '”… (poate dura un minut; poți folosi aplicația între timp)');
         // only the announcements of a quiet guide are listened to (one piece each, its exact time); a busy track whole
@@ -4862,6 +4866,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         } });
         how = 'din ce spune ghidul';
       } catch (e) { say('' + e.message + ' Folosesc pauzele din ghid.'); }
+      if (then) { say(''); return then({ props, how, parsed, core, song, gr, i }); }   // the voice fixes the rest
       if (!props.some(p => p.label)) {                 // no words: the places from the pauses, the names from the song's order
         bursts ||= await V.speechBursts(url(cueTrack));
         const names = (it.arrangement?.length ? it.arrangement : song.arrangement?.length ? song.arrangement : parsed.filter(x => x.label).map(x => x.label));
@@ -4872,6 +4877,66 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (!props.length) return toast('Nu am găsit anunțurile în ghid');
       showCueProposal(i, props, how, parsed, core, how.startsWith('din pauze') ? 'pauze' : 'ghid');
     } catch (e) { say(''); toast('Nu am putut asculta track-ul: ' + e.message); }
+  }
+  /** ✦ 2026-12-04 the slides after the voice: the guide's sections first (aiCues), then the VOCALS track heard by Whisper
+   *  confirms, corrects and fills them, and puts each slide where its first line is sung (public/lyric-align.js). */
+  async function aiSlides() {
+    if (!S.setlist[mtItem] || !mt.ch.length) return toast('Alege o cântare cu track-uri');
+    const isVoc = c => /vocal|vox|voce|voci|lead|\bbv\b|bgv|choir|\bcor\b/i.test(c.name || c.file) && !/guide|ghid|cue|click/i.test(c.name || c.file);
+    const voc = mt.ch.find(c => isVoc(c) && /lead|vocals?$|^vocals?\b/i.test(c.name || c.file)) || mt.ch.find(isVoc);
+    if (!voc) return toast('Nu găsesc track-ul cu vocea (pune „Vocals” sau „Voce” în numele lui)');
+    const say = t => { $('voiceSay').hidden = !t; $('voiceSay').textContent = t || ''; };
+    return aiCues({ then: async ({ props, parsed, core, song, gr, i }) => {
+      try {
+        const it = S.setlist[i], V = await import('/voice.js'), LA = await import('/lyric-align.js'), url = '/media/' + encodeURIComponent(voc.file);
+        const maxL = it?.maxLines || S.linesDefault || 4, slidesOf = l => core.toSlides(core.arrange(parsed, [l]), maxL);
+        const sections = [...new Set(parsed.filter(x => x.label).map(x => x.label))].map(label => ({ label, lines: slidesOf(label).flatMap(x => x.lines) }));
+        if (!sections.length) return toast('Cântarea nu are secțiuni cu nume în versuri (Strofa 1, Refren…)');
+        const lang = /[ăâîșşțţ]|\b(si|și|in|în|de|la|cu|pe|lui|nu)\b/i.test(song.body) ? 'romanian' : 'english';
+        say('Ascult vocea din „' + (voc.name || voc.file) + '”… (1–2 minute; poți folosi aplicația între timp)');
+        // the phrases from the loudness of the voice (their real start), each one heard by Whisper on its own
+        const env = await V.envelopeOf(url).catch(() => null), spans = env ? LA.phrasesOf(env) : null;
+        const words = await V.transcribeTimed(url, st => (st.note || st.error) && say((st.note || st.error).replace('anunțul', 'fraza')), { language: lang, spans });
+        const phrases = words.filter(w => w.text).map((w, k, all) => ({ a: spans ? w.start : env ? LA.snapOnset(w.start, env) : w.start, b: w.end ?? all[k + 1]?.start ?? w.start + 3, text: w.text }));
+        // no guide (or nothing understood in it): the sections already on the song are the start, the voice adjusts them
+        let guide = props.map(p => ({ t: p.t, label: p.label, conf: p.conf, why: p.why }));
+        if (!guide.some(g => g.label) && i === mtItem) guide = marksNow().map(m => ({ t: m.t, label: sectionNames()[m.p]?.label || '', conf: m.lock ? 1 : 0.8, why: ['secțiunea pusă deja pe track-uri'] })).filter(g => g.label);
+        const res = LA.alignSong({ guide, phrases, sections, slidesOf, grid: gr, duration: mt.duration });
+        say('');
+        if (!res.length) return toast('Nu am putut potrivi versurile cu vocea');
+        showSlideProposal(i, res, parsed, core, maxL);
+      } catch (e) { say(''); toast('Nu am putut asculta vocea: ' + e.message); }
+    } });
+  }
+  /** the list to confirm: one row per section (where from, how sure, how many slides came from the voice) */
+  function showSlideProposal(i, res, parsed, core, maxL) {
+    const pop = $('cuePop'), pct = c => Math.round(c * 100), col = c => c >= 0.75 ? '#4fd1a5' : c >= 0.5 ? '#ffbf2f' : '#ff6b6b';
+    const SRC = { ghid: 'ghid', 'ghid+voce': 'ghid + voce', voce: 'voce' };
+    pop.innerHTML = `<b class="hint" style="margin:0"><i data-ic="sparkles"></i> Secțiunile și slide-urile, din ghid și din voce</b>
+      <small class="hint">Bifează ce e bine. Fiecare slide vine cu un timp înainte de primul lui vers cântat; cele pe care vocea nu le-a auzit, între vecinii lor. După „Pune-le” poți trage orice slide pe rândul SLIDE-URI.</small>
+      <div class="cp-list">${res.map((p, k) => `<label class="cp-row" title="${esc(p.why.join(' · '))}"><input type="checkbox" data-cp="${k}" ${p.use ? 'checked' : ''}>
+        <b>${esc(p.label)}</b><span>${p.bar > 0 ? 'măsura ' + p.bar + ' · ' : ''}${fmt(p.t)} · ${SRC[p.src] || p.src}</span>
+        <i style="color:${col(p.conf)}">● ${pct(p.conf)}%</i><small>${esc(p.why.join(' · '))}</small></label>`).join('')}</div>
+      <div class="row" style="gap:8px"><button class="pill acc" id="cpOk">✓ Pune-le</button><button class="pill" id="cpPlay">▶ Ascult de la prima</button><span class="grow"></span><button class="pill" id="cpNo">Renunț</button></div>`;
+    pop.classList.add('show');
+    $('cpNo').onclick = () => pop.classList.remove('show');
+    $('cpPlay').onclick = async () => { const f = res.find((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked); if (f) { mt.seek(Math.max(0, f.t - 4)); if (!mt.playing) await mt.play(); setPlay(true); } };
+    $('cpOk').onclick = () => {
+      const pick = res.filter((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked);
+      pop.classList.remove('show'); if (!pick.length) return toast('N-am pus nimic');
+      const order = pick.map(p => p.label), r2 = t => Math.round(t * 100) / 100;
+      send({ type: 'arrangement', item: i, value: order });
+      mtSlides = core.toSlides(core.arrange(parsed, order), maxL);
+      const cues = (S.setlist[i]?.cues || []).filter(c => c.song); let from = 0, found = 0, total = 0;
+      pick.forEach((p, k) => {
+        const end = pick[k + 1]?.t ?? mt.duration;
+        p.slides.forEach((x, j) => { total++; if (x.found) found++;
+          cues.push({ t: r2(j ? Math.min(x.t, end - 0.05) : p.t), slide: from + j, ...(j === 0 ? { mark: true, src: p.src === 'ghid' ? 'ghid' : p.src, conf: p.conf } : x.found ? { fix: true } : {}) }); });
+        from += p.slides.length;
+      });
+      send({ type: 'setCues', item: i, cues: cues.sort((a, b) => a.t - b.t) });
+      toast(`${pick.length} secțiuni, ${total} slide-uri puse (${found} după voce)`, () => send({ type: 'undo' }));
+    };
   }
   /** ✦ etapa 7: without a spoken guide, the parts of the song from the music (all tracks but click / guide, mixed),
    *  on the song's bars; the same confirmation list. Needs the tempo grid (🎯 from the click track, or the BPM). */
@@ -4999,6 +5064,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   $('aiBuild').onclick = () => { $('mToolsPop').classList.remove('show'); buildAroundRecording(); };
   $('aiCues').onclick = () => { $('mToolsPop').classList.remove('show'); aiCues(); };
+  $('aiSlides').onclick = () => { $('mToolsPop').classList.remove('show'); aiSlides(); };
   $('aiStruct').onclick = () => { $('mToolsPop').classList.remove('show'); aiStructure(); };
   $('aiCues2').onclick = e => { e.stopPropagation(); aiCues(); };
   $('repOpen').onclick = async () => { $('mToolsPop').classList.remove('show'); const it = S.setlist[mtItem];

@@ -1,6 +1,25 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · ✦ Slide-urile după voce: ghidul pune secțiunile, vocea le reglează și potrivește fiecare slide
+- **Înainte:** ✦ Secțiuni automat asculta doar ghidul. Ce nu anunța ghidul sau ce nu se înțelegea lipsea ori rămânea nebifat.
+  Slide-urile din interiorul unei secțiuni erau împărțite la distanțe egale, nu după cântare.
+  **Acum:** în MD&TRACK → ⋯ (și clic dreapta pe secțiuni) e butonul **✦ Slide-urile după voce (ghid + voce)**:
+  1. Ghidul pune secțiunile, ca înainte. Dacă nu există ghid sau nu se înțelege nimic din el, pornește de la secțiunile deja puse pe cântare.
+  2. Track-ul VOCALS e împărțit în fraze după respirații. Fiecare frază e ascultată de Whisper separat, deci timpul vine din sunet. Totul rulează separat de pagină, ca MD&TRACK să nu se blocheze.
+  3. Frazele se potrivesc cu versurile cântării. Cuvintele pot fi auzite pe jumătate, iar acordurile din versuri nu încurcă. Vocea:
+     - **confirmă** secțiunile ghidului;
+     - **dă numele** celor pe care ghidul nu le-a înțeles sau unde nu era sigur;
+     - **adaugă** secțiunile neanunțate, pe măsura unde începe cântarea.
+     Unde ghidul e sigur, rămâne numele lui.
+  4. În fiecare secțiune, frazele urmează versurile la rând:
+     - fiecare slide vine cu o bătaie înainte de primul lui vers cântat;
+     - un slide neauzit vine între vecinii lui;
+     - un vers din secțiunea de dinainte, cântat peste graniță, nu se ia drept slide al secțiunii următoare.
+  5. Apare lista de confirmare, cu un rând pe secțiune: de unde vine (ghid / ghid + voce / voce), cât de sigur e și câte slide-uri s-au găsit după voce. Se pune doar ce bifezi, apoi poți trage orice slide pe rândul SLIDE-URI.
+
+  Verificat pe hub de test, pe „Lumina lumii (Revers)”, cu o voce generată (Ioana, spusă, nu cântată) cu versurile reale. Slide-urile au ajuns la o bătaie înainte de vers, de exemplu 12,5 s pentru „Se naște un erou” cântat la 13 s; secțiunile au fost confirmate de voce. **Pe o voce cântată adevărată e neverificat.**
+
 ## 2026-12-04 · MD & Track: bara cântării sus, pad-ul pornește doar când vrei · 2026.12.4.26
 - **Înainte:** în MD & Track, sus rămâneau comenzile de proiecție (Ecran gol, Ecrane, Comenzi, Numărătoare, Mesaj), iar bara
   cântării (titlu, Ton, ▶, timp, tempo) stătea pe un rând separat dedesubt (urca sus doar în modul vechi „Cânt”).

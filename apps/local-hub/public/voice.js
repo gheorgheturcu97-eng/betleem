@@ -105,6 +105,13 @@ export async function speechBursts(url) {
   const audio = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(buf);
   return burstsOf(audio.getChannelData(0), audio.sampleRate);
 }
+/** the loudness of a track every 50 ms (where a voice really starts: lyric-align.js snapOnset) */
+export async function envelopeOf(url) {
+  const a = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await fetch(url).then(r => r.arrayBuffer()));
+  const d = a.getChannelData(0), win = Math.round(a.sampleRate * 0.05), rms = [];
+  for (let i = 0; i + win <= d.length; i += win) { let e = 0; for (let j = i; j < i + win; j++) e += d[j] * d[j]; rms.push(Math.sqrt(e / win)); }
+  return rms;
+}
 /** the same on samples (tested in Node): times = phrase starts, spans = [{ a, b }] each phrase, active = how much is loud */
 export function burstsOf(d, sr) {
   const win = Math.round(sr * 0.05), rms = [];
@@ -288,7 +295,7 @@ export async function listenOn({ deviceId, channel = 1, onText, onState = () => 
 }
 
 /** Whisper on a whole audio file (a cue / guide track): the words with their times. */
-/** spans: [{ a, b }] the phrases of a quiet guide (speechBursts): only those are listened to. */
+/** spans: [{ a, b }] the phrases of a quiet guide (speechBursts) or of a vocal track: only those are listened to, one by one. */
 export async function transcribeTimed(url, onState = () => {}, { language = '', spans = null } = {}) {
   const model = await whisper(onState);
   onState({ working: true, note: 'Ascult track-ul…' });
@@ -298,7 +305,7 @@ export async function transcribeTimed(url, onState = () => {}, { language = '', 
   // English first; when that finds almost nothing, once more in Romanian ("Strofa doi", "Refren").
   const map = ch => ch.map(c => ({ text: String(c.text || '').trim(), start: c.timestamp?.[0] ?? 0, end: c.timestamp?.[1] ?? null }));
   let run = async language => map((await model(pcm, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, language, task: 'transcribe' }))?.chunks || []);
-  if (!language && spans?.length >= 2) {
+  if (spans?.length >= 2) {
     // a guide is quiet but for its announcements: only those few seconds are listened to, one at a time, so each piece
     // is one announcement with its own exact time (and 12 pieces of 2 s are much faster than 4 minutes of track)
     const sr = 16000, pieces = spans.filter(x => x.b > x.a).slice(0, 80);

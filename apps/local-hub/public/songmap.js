@@ -5,7 +5,7 @@
 // section on bar lines (before: spread evenly in seconds, so a slide could change in the middle of a bar).
 // Plain module, tested in Node (test/songmap.test.js).
 
-export const SOURCES = { ghid: 'ghidul vorbit', muzica: 'muzica (fără ghid)', pauze: 'pauzele ghidului', ableton: 'Ableton', mana: 'pus de mână', invatat: 'învățat la ⏺' };
+export const SOURCES = { ghid: 'ghidul vorbit', muzica: 'muzica (fără ghid)', pauze: 'pauzele ghidului', ableton: 'Ableton', mana: 'pus de mână', invatat: 'învățat la ⏺', voce: 'vocea cântată', 'ghid+voce': 'ghid, confirmat de voce' };
 
 /** bar.beat (1-based) of a time on the grid { bar, beats, off } */
 export function barBeat(t, grid) {
