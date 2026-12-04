@@ -272,8 +272,9 @@
   .ptl-top{display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;padding:0 14px;font-size:12.5px;color:var(--mute)}
   .ptl-top b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700} .ptl-top .tot b{font-size:15px}
   .ptl-top .sel{color:var(--acc);font-weight:650} .ptl-top .cur{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--fg)}
-  .ptl-body{position:relative;margin:0 14px;height:164px;cursor:pointer;user-select:none;-webkit-user-select:none}
-  .ptl-rb,.ptl-rt{position:absolute;left:0;right:0;height:15px;font-size:10px;color:var(--faint);overflow:hidden;pointer-events:none;font-variant-numeric:tabular-nums}
+  .ptl-body{position:relative;margin:0 14px;height:164px;cursor:pointer;user-select:none;-webkit-user-select:none;overflow:hidden;overflow:clip;touch-action:none}
+  .ptl-rb,.ptl-rt{cursor:ns-resize} .ptl-top #ptlFit{margin-left:0} .ptl-top #ptlFit:disabled{opacity:.45}
+  .ptl-rb,.ptl-rt{position:absolute;left:0;right:0;height:15px;font-size:10px;color:var(--faint);overflow:hidden;font-variant-numeric:tabular-nums}
   .ptl-rb{top:0} .ptl-rt{top:16px;border-bottom:1px solid var(--stroke)}
   .ptl-rb span,.ptl-rt span{position:absolute;top:0;bottom:0;padding-left:3px;border-left:1px solid var(--stroke);white-space:nowrap;line-height:15px}
   .ptl-rb span{color:var(--mute)} .ptl-rb span.one{color:var(--fg);font-weight:700;border-left-color:var(--pc,var(--stroke))}
@@ -1502,7 +1503,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="voice-say" id="voiceSay" hidden></div>
       <!-- 🧭 the program's timeline: the whole service on one axis (off by default; on/off from the button in the bar) -->
       <div class="glass ptl" id="ptl" hidden>
-        <div class="ptl-top"><span class="tot">Tot programul: <b id="ptlTotal">0:00</b></span><span>Muzică <b id="ptlMusic">0:00</b></span><span>Trecut <b id="ptlDone">0:00</b></span><span>Rămas <b id="ptlLeft">0:00</b></span><span class="sel" id="ptlSel"></span><span class="cur" id="ptlCur"></span></div>
+        <div class="ptl-top"><span class="tot">Tot programul: <b id="ptlTotal">0:00</b></span><span>Muzică <b id="ptlMusic">0:00</b></span><span>Trecut <b id="ptlDone">0:00</b></span><span>Rămas <b id="ptlLeft">0:00</b></span><span class="sel" id="ptlSel"></span><span class="cur" id="ptlCur"></span><button id="ptlFit" class="mini" title="Tot programul pe lățime (tasta Z). Zoom: ciupește pe trackpad sau ⌘ + rotița; derulare: rotița sau două degete; trage de riglă în jos = mai aproape; dublu-clic pe un bloc = zoom pe el.">⤢ Tot programul</button></div>
         <div class="ptl-body" id="ptlBody">
           <div class="ptl-rb" id="ptlRb" title="Măsurile fiecărei cântări: fiecare începe la 1, pe tempo-ul și primul timp al track-urilor ei"></div>
           <div class="ptl-rt" id="ptlRt" title="Timpul de la începutul programului"></div>
@@ -4689,7 +4690,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       keep(); requestAnimationFrame(keep); setTimeout(keep, 250);
       document.querySelectorAll('#mList .it').forEach(el => el.onclick = e => {
         if (e.target.closest('.struct')) return;
-        if (mt.playing) return toast('Oprește întâi track-urile');
+        ptlCur = -1;                                   // 🧭 the timeline brings it into view (even when it is the one already chosen)
+        if (mt.playing) return renderPtl(), toast('Oprește întâi track-urile');
         mSel = +el.dataset.i; $('mFollow').checked = false; syncMusic(); renderMusic();
       });
       document.querySelectorAll('#mList .struct').forEach(el => renderStruct(el, +el.dataset.s));
@@ -5700,75 +5702,89 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     for (const c of cues) { const l = names[c.slide] ?? ''; if (out.length && out[out.length - 1].label === l) continue; out.push({ t: PT.fromTrack(c.t, b), label: l }); }
     return out.filter(x => x.t >= 0 && x.t <= b.len);
   }
+  // step 2: the part of the program in view ({ a, b } in program seconds; null = the whole program), like the one-song lane's zoom
+  var PV = null;
+  const ptlTotal = () => Math.max(1, ptlBlocks.at(-1)?.end || 0);
+  const ptlView = () => PV || { a: 0, b: ptlTotal() };
   function renderPtl() {
     const on = ptlOn(); $('ptl').hidden = !on; $('mTl').classList.toggle('on', !!prefs.ptl);
     if (!on || !S) return;
     if (!PT) { import('/program-timeline.js').then(m => { PT = m; renderPtl(); }); return; }
     // the song loaded here whose tracks the hub could not measure (not a WAV): its length from the engine
     const items = S.setlist.map((it, i) => i === mtItem && it.kind === 'song' && !it.trackSecs && mt.duration ? { ...it, trackSecs: mt.duration } : it);
-    const B = ptlBlocks = PT.layout(items, { beats: met.beats || 4 }), total = Math.max(1, B.at(-1)?.end || 0);
-    const w = $('ptlBody').clientWidth || 800, pps = w / total, pct = t => t / total * 100, cur = musicItemIndex(), lv = S.live.item;
-    $('ptlBlocks').innerHTML = B.map(b => {
+    const B = ptlBlocks = PT.layout(items, { beats: met.beats || 4 }), total = ptlTotal(), cur = musicItemIndex(), lv = S.live.item;
+    if (PV) PV = PT.clampView(PV.a, PV.b, total);
+    // a song chosen in the list (or followed from the screens) comes into view; the zoom stays
+    if (cur !== ptlCur) { ptlCur = cur; const cb = B.find(b => b.i === cur); if (cb && PV) PV = PT.reveal(PV, cb.start, cb.end, total); }
+    const v = ptlView(), len = v.b - v.a, w = $('ptlBody').clientWidth || 800, pps = w / len, pct = t => (t - v.a) / len * 100, vis = (a, b) => b >= v.a && a <= v.b;
+    $('ptlFit').disabled = !PV;
+    $('ptlBlocks').innerHTML = B.filter(b => vis(b.start, b.end)).map(b => {
       const it = S.setlist[b.i], px = b.len * pps, bpm = it.bpm || it.origBpm;
       const meta = b.music ? [it.key || it.origKey, bpm ? bpm + ' BPM' : ''].filter(Boolean).join(' · ') || 'cântare' : KIND[it.kind] || '';
       const when = `la ${PT.fmtDur(b.start)} · ${b.len ? PT.fmtDur(b.len) : 'fără durată'}`;
-      const tip = `${it.title || KIND[it.kind]}\n${meta}\nÎncepe la ${PT.fmtDur(b.start)} în program · durează ${PT.fmtDur(b.len)}${b.planned ? (b.music ? ' (minutele planificate: n-are track-uri măsurate)' : ' (minutele planificate)') : ' (lungimea track-urilor)'}${b.music ? '\nClic = o alegi aici · ⇧/⌘ clic = o adaugi la selecție' : '\n⇧/⌘ clic = o adaugi la selecție'}`;
+      const tip = `${it.title || KIND[it.kind]}\n${meta}\nÎncepe la ${PT.fmtDur(b.start)} în program · durează ${PT.fmtDur(b.len)}${b.planned ? (b.music ? ' (minutele planificate: n-are track-uri măsurate)' : ' (minutele planificate)') : ' (lungimea track-urilor)'}${b.music ? '\nClic = o alegi aici · dublu-clic = zoom pe ea · ⇧/⌘ clic = o adaugi la selecție' : '\nDublu-clic = zoom pe el · ⇧/⌘ clic = îl adaugi la selecție'}`;
       const secs = ptlSections(it, b);
+      // a block that starts left of the view keeps its name readable: the text moves to the visible part
+      const inset = b.start < v.a ? Math.min((v.a - b.start) * pps, Math.max(0, px - 80)) : 0, shown = px - inset;
       return `<div class="pb ${b.music ? 'song' : 'moment'} ${b.planned ? 'planned' : ''} ${b.i === cur ? 'on' : ''} ${b.i === lv ? 'live' : ''} ${ptlSel.has(b.i) ? 'sel' : ''}" data-i="${b.i}"
-        style="left:${pct(b.start)}%;width:${Math.max(0.2, pct(b.end) - pct(b.start))}%;--pc:${b.music ? songColor(it) : 'var(--mute)'}" title="${esc(tip)}">
-        ${px > 26 ? `<b>${esc(it.title || KIND[it.kind])}</b>` : ''}${px > 60 ? `<small>${esc(meta)}</small><small>${when}</small>` : ''}
-        ${secs.map((x, k) => { const wPx = ((secs[k + 1]?.t ?? b.len) - x.t) * pps; return `<i class="pm" style="left:${x.t / Math.max(0.01, b.len) * 100}%;--sc:${sectionColor(x.label)};max-width:${Math.max(2, wPx - 2)}px" title="${esc(x.label || 'secțiune')} · la ${PT.fmtDur(x.t)} în cântare">${wPx > 22 ? esc(abbr(x.label)) : ''}</i>`; }).join('')}</div>`;
+        style="left:${pct(b.start)}%;width:${Math.max(0.2, pct(b.end) - pct(b.start))}%;--pc:${b.music ? songColor(it) : 'var(--mute)'}${inset ? `;padding-left:${inset + 7}px` : ''}" title="${esc(tip)}">
+        ${shown > 26 ? `<b>${esc(it.title || KIND[it.kind])}</b>` : ''}${shown > 60 ? `<small>${esc(meta)}</small><small>${when}</small>` : ''}
+        ${secs.filter((x, k) => vis(b.start + x.t, b.start + (secs[k + 1]?.t ?? b.len))).map(x => { const k = secs.indexOf(x), wPx = ((secs[k + 1]?.t ?? b.len) - x.t) * pps; return `<i class="pm" style="left:${x.t / Math.max(0.01, b.len) * 100}%;--sc:${sectionColor(x.label)};max-width:${Math.max(2, wPx - 2)}px" title="${esc(x.label || 'secțiune')} · la ${PT.fmtDur(x.t)} în cântare">${wPx > 22 ? esc(wPx > 90 ? x.label || abbr(x.label) : abbr(x.label)) : ''}</i>`; }).join('')}</div>`;
     }).join('');
-    $('ptlGaps').innerHTML = B.filter(b => b.gap >= 0.5).map(b => `<span class="pgap" style="left:${pct(b.start - b.gap)}%;width:${pct(b.gap)}%" title="Pauză ${PT.fmtGap(b.gap)} înainte de „${esc(S.setlist[b.i].title || '')}”">${b.gap * pps > 24 ? PT.fmtGap(b.gap) : ''}</span>`).join('');
-    // the bars of each song (each starts at 1) and the program's time
+    $('ptlGaps').innerHTML = B.filter(b => b.gap >= 0.5 && vis(b.start - b.gap, b.start)).map(b => `<span class="pgap" style="left:${pct(b.start - b.gap)}%;width:${b.gap / len * 100}%" title="Pauză ${PT.fmtGap(b.gap)} înainte de „${esc(S.setlist[b.i].title || '')}”">${b.gap * pps > 24 ? PT.fmtGap(b.gap) : ''}</span>`).join('');
+    // the bars of each song in view (each starts at 1; zoomed in, the beats too: 5.2, 5.3…) and the program's time
     let rb = '';
     for (const b of B) {
-      if (!b.music || !b.grid) continue;
-      const barLen = b.grid.bar / (b.rate || 1), st = PT.barStep(barLen * pps), first = PT.fromTrack(b.grid.off, b), col = songColor(S.setlist[b.i]);
-      if (first >= 0 && first < b.len && b.len * pps > 14) rb += `<span class="one" style="left:${pct(b.start + first)}%;--pc:${col}">1</span>`;
-      if (!st) continue;
-      for (let n = 1 + st, guard = 0; guard < 4000; n += st, guard++) {
-        const t = PT.fromTrack(PT.barToSec(n, 1, b.grid), b); if (t > b.len - barLen * st * 0.6) break;
-        if (t > 0) rb += `<span style="left:${pct(b.start + t)}%">${n}</span>`;
+      if (!b.music || !b.grid || !vis(b.start, b.end)) continue;
+      const g = b.grid, barLen = g.bar / (b.rate || 1), st = PT.barStep(barLen * pps), col = songColor(S.setlist[b.i]);
+      const first = PT.fromTrack(g.off, b);
+      if (!st) { if (first >= 0 && first < b.len && b.len * pps > 14 && vis(b.start + first, b.start + first)) rb += `<span class="one" style="left:${pct(b.start + first)}%;--pc:${col}">1</span>`; continue; }
+      const beats = st === 1 && barLen * pps >= 160, from = PT.barAt(PT.toTrack(Math.max(0, v.a - b.start), b), g)?.bar ?? 1, to = PT.barAt(PT.toTrack(Math.min(b.len, v.b - b.start), b), g)?.bar ?? 1;
+      for (let n = Math.max(1, 1 + Math.floor((from - 1) / st) * st); n <= to && n < from + 4000; n += st) {
+        const t = PT.fromTrack(PT.barToSec(n, 1, g), b); if (t < 0 || t > b.len) continue;
+        rb += `<span class="${n === 1 ? 'one' : ''}" style="left:${pct(b.start + t)}%;--pc:${col}">${n}</span>`;
+        if (beats) for (let j = 2; j <= g.beats; j++) { const tb = PT.fromTrack(PT.barToSec(n, j, g), b); if (tb <= b.len) rb += `<span style="left:${pct(b.start + tb)}%;opacity:.55">${n}.${j}</span>`; }
       }
     }
     $('ptlRb').innerHTML = rb;
-    const step = PT.timeStep(pps);
-    $('ptlRt').innerHTML = Array.from({ length: Math.floor(total / step) + 1 }, (_, k) => k * step).filter(t => (total - t) * pps > 30 || t === 0).map(t => `<span style="left:${pct(t)}%">${PT.fmtDur(t)}</span>`).join('');
+    const step = PT.timeStep(pps), t0 = Math.ceil(v.a / step) * step;
+    $('ptlRt').innerHTML = Array.from({ length: Math.max(0, Math.floor((v.b - t0) / step) + 1) }, (_, k) => t0 + k * step).filter(t => (v.b - t) * pps > 30 || t === t0).map(t => `<span style="left:${pct(t)}%">${PT.fmtDur(t)}</span>`).join('');
     $('ptlSel').textContent = ptlSel.size ? PT.selectionText(B, [...ptlSel]) : '';
     ptlTick(); ptlDraw();
   }
+  var ptlCur = -1;
   // the numbers on top and the red line (where the program is now): every half second, only while it is shown and something is live
   function ptlTick() {
     if (!PT || $('ptl').hidden || !S) return;
     const B = ptlBlocks, lvB = B.find(b => b.i === S.live.item), t = PT.totals(B, lvB ? { item: S.live.item, since: S.live.since, now: Date.now(), trackTime: mt.playing && mtItem === S.live.item ? mt.time : undefined } : null);
     $('ptlTotal').textContent = PT.fmtDur(t.total); $('ptlMusic').textContent = PT.fmtDur(t.music);
     $('ptlDone').textContent = PT.fmtDur(t.elapsed); $('ptlLeft').textContent = PT.fmtDur(t.remaining);
-    $('ptlHead').hidden = !lvB; if (lvB) $('ptlHead').style.left = (t.elapsed / Math.max(1, t.total) * 100) + '%';
+    const v = ptlView(), f = (t.elapsed - v.a) / (v.b - v.a);
+    $('ptlHead').hidden = !lvB || f < 0 || f > 1; if (!$('ptlHead').hidden) $('ptlHead').style.left = (f * 100) + '%';
   }
-  // the stems under each song, from the cached peaks; drawn again only when something changed (never while idle)
+  // the stems under each song, from the cached peaks, only the part in view; drawn again only when something changed (never while idle)
   function ptlDraw() {
     if (ptlRaf) return;
     ptlRaf = requestAnimationFrame(() => {
       ptlRaf = 0; if (!PT || $('ptl').hidden) return;
       const cv = $('ptlCv'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
-      const B = ptlBlocks, total = Math.max(1, B.at(-1)?.end || 0), light = document.documentElement.classList.contains('light');
-      const key = [w, h, light, B.map(b => [b.start, b.len, b.trimA, b.rate, ...stemsOf(S.setlist[b.i]).map(x => x.file + (x.muted ? 'm' : '') + (ptlPeaks.get(x.file) ? 'p' : ''))].join(',')).join('|')].join('#');
+      const B = ptlBlocks, v = ptlView(), light = document.documentElement.classList.contains('light');
+      const key = [w, h, light, v.a, v.b, B.map(b => [b.start, b.len, b.trimA, b.rate, ...stemsOf(S.setlist[b.i]).map(x => x.file + (x.muted ? 'm' : '') + (ptlPeaks.get(x.file) ? 'p' : ''))].join(',')).join('|')].join('#');
       if (key === ptlKey) return; ptlKey = key;
       const dpr = devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr;
       const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
-      const X = t => t / total * w;
+      const X = t => (t - v.a) / (v.b - v.a) * w;
       for (const b of B) {
         const st = b.music ? stemsOf(S.setlist[b.i]) : [], x0 = X(b.start), x1 = X(b.end);
-        if (!st.length || x1 - x0 < 2) continue;
-        const rows = st.length, rh = h / rows;
+        if (!st.length || x1 - x0 < 2 || x1 < 0 || x0 > w) continue;      // not in view: not drawn, its peaks not even asked for
+        const rows = st.length, rh = h / rows, c0 = Math.max(0, x0), c1 = Math.min(w, x1);
         st.forEach((s, r) => {
           const y = r * rh, col = trackColor(r, s.name || s.file), pk = ptlPeak(s.file);
-          g.globalAlpha = s.muted ? 0.18 : 0.42; g.fillStyle = col; g.fillRect(x0 + 0.5, y + 0.5, Math.max(1, x1 - x0 - 1), Math.max(1, rh - 1));
+          g.globalAlpha = s.muted ? 0.18 : 0.42; g.fillStyle = col; g.fillRect(c0 + 0.5, y + 0.5, Math.max(1, c1 - c0 - 1), Math.max(1, rh - 1));
           if (!pk || rh < 3) return;
           g.globalAlpha = s.muted ? 0.3 : 0.9; g.fillStyle = light ? '#1c1d21' : '#fff';
           const n = pk.length, secs = b.secs || 1;
-          for (let x = Math.max(0, Math.floor(x0)); x < Math.min(w, x1); x++) {
+          for (let x = Math.floor(c0); x < c1; x++) {
             const a = PT.toTrack((x - x0) / (x1 - x0) * b.len, b), e = PT.toTrack((x + 1 - x0) / (x1 - x0) * b.len, b);
             const i0 = Math.floor(a / secs * n), i1 = Math.max(i0 + 1, Math.floor(e / secs * n)); let p = 0;
             for (let k = i0; k < i1 && k < n; k++) if (pk[k] > p) p = pk[k];
@@ -5779,18 +5795,64 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       g.globalAlpha = 1;
     });
   }
+  // one redraw per frame, however fast the fingers move
+  let ptlZRaf = 0;
+  const ptlSetView = nv => { PV = nv; if (!ptlZRaf) ptlZRaf = requestAnimationFrame(() => { ptlZRaf = 0; renderPtl(); }); };
+  const ptlFrac = e => { const r = $('ptlBody').getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+  const ptlFit = () => { ptlSetView(null); };
   $('mTl').onclick = () => { prefs.ptl = !prefs.ptl; savePrefs(); ptlKey = ''; renderPtl(); };
-  $('ptlBody').addEventListener('pointermove', e => {
-    if (!PT) return; const r = $('ptlBody').getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), total = Math.max(1, ptlBlocks.at(-1)?.end || 0);
-    $('ptlLine').hidden = false; $('ptlLine').style.left = f * 100 + '%'; $('ptlCur').textContent = PT.cursorText(f * total, ptlBlocks);
+  $('ptlFit').onclick = e => { e.stopPropagation(); ptlFit(); };
+  addEventListener('keydown', e => {                   // Z = the whole program on the timeline (only while it is shown, not while typing)
+    if ((e.key !== 'z' && e.key !== 'Z') || e.metaKey || e.ctrlKey || e.altKey || !ptlOn() || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+    e.preventDefault(); ptlFit();
   });
+  // pinch (macOS sends it as Ctrl + wheel) or ⌘ + wheel = zoom around the pointer; the wheel or two fingers = along the program
+  $('ptlBody').addEventListener('wheel', e => {
+    if (!PT) return;
+    const total = ptlTotal(), v = ptlView(), f = ptlFrac(e);
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); ptlSetView(PT.zoomAround(PV, total, Math.exp(e.deltaY * 0.012), f)); return; }
+    if (!PV) return;                                   // the whole program shows: nothing to move along (the page scrolls as before)
+    e.preventDefault();
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    ptlSetView(PT.panBy(PV, total, d / ($('ptlBody').clientWidth || 800) * (v.b - v.a)));
+  }, { passive: false });
+  // drag on the rulers: down = closer, up = farther, around where you grabbed; sideways = along the program
+  let ptlDrag = null;
+  $('ptlBody').addEventListener('pointerdown', e => {
+    if (!PT || e.button > 0) return;
+    const r = $('ptlBody').getBoundingClientRect(); if (e.clientY - r.top > 36) return;   // only on the two rulers
+    e.preventDefault(); $('ptlBody').setPointerCapture(e.pointerId);
+    ptlDrag = { x: e.clientX, y: e.clientY, f: ptlFrac(e), v: ptlView(), moved: false };
+  });
+  $('ptlBody').addEventListener('pointermove', e => {
+    if (!PT) return;
+    const d = ptlDrag, total = ptlTotal();
+    if (d) {
+      const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!d.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+      d.moved = true; const z = PT.zoomAround(d.v.a <= 0 && d.v.b >= total ? null : d.v, total, Math.exp(-dy * 0.012), d.f), zv = z || { a: 0, b: total };
+      ptlSetView(PT.panBy(z, total, -dx / ($('ptlBody').clientWidth || 800) * (zv.b - zv.a)));
+      return;
+    }
+    const f = ptlFrac(e), v = ptlView();
+    $('ptlLine').hidden = false; $('ptlLine').style.left = f * 100 + '%'; $('ptlCur').textContent = PT.cursorText(v.a + f * (v.b - v.a), ptlBlocks);
+  });
+  const ptlDrop = () => { if (ptlDrag?.moved) $('ptlBody').dataset.dragged = '1'; ptlDrag = null; };
+  $('ptlBody').addEventListener('pointerup', ptlDrop); $('ptlBody').addEventListener('pointercancel', ptlDrop);
   $('ptlBody').addEventListener('pointerleave', () => { $('ptlLine').hidden = true; $('ptlCur').textContent = ''; });
+  $('ptlBody').addEventListener('scroll', () => { $('ptlBody').scrollLeft = 0; $('ptlBody').scrollTop = 0; });   // the browser must never slide it (a double-click did)
+  let ptlLast = { i: -1, t: 0 };                       // a double-click is told here: the first click may redraw the blocks
   $('ptlBody').addEventListener('click', e => {
+    if ($('ptlBody').dataset.dragged) { delete $('ptlBody').dataset.dragged; return; }   // the end of a ruler drag is not a click
     const el = e.target.closest('.pb'); if (!el) { if (ptlSel.size) { ptlSel.clear(); renderPtl(); } return; }
-    const i = +el.dataset.i, it = S.setlist[i];
+    const i = +el.dataset.i, it = S.setlist[i], now = performance.now();
     if (e.shiftKey || e.metaKey || e.ctrlKey) { ptlSel.has(i) ? ptlSel.delete(i) : ptlSel.add(i); return renderPtl(); }
-    ptlSel.clear();
+    if (ptlLast.i === i && now - ptlLast.t < 450) {    // double-click: zoom on this block
+      ptlLast = { i: -1, t: 0 }; const b = ptlBlocks.find(x => x.i === i); if (b) ptlSetView(PT.fitTo(b.start, b.end, ptlTotal())); return;
+    }
+    ptlLast = { i, t: now };
+    const had = ptlSel.size; ptlSel.clear();
     if (it?.kind !== 'song') { ptlSel.add(i); return renderPtl(); }
+    if (i === musicItemIndex()) { if (had) renderPtl(); return; }
     if (mt.playing) return toast('Oprește întâi track-urile');
     mSel = i; $('mFollow').checked = false; syncMusic(); renderMusic();
   });

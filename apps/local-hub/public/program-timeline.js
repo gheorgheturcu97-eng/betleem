@@ -128,3 +128,36 @@ export function timeStep(pxPerSec, minPx = 64) {
 export function barStep(pxPerBar, minPx = 34) {
   return [1, 2, 4, 8, 16, 32, 64].find(x => x * pxPerBar >= minPx) || 0;
 }
+
+// ---- step 2: zoom and scroll. The view is { a, b } in program seconds; null = the whole program.
+export const MIN_VIEW = 1.5;                         // a few beats at most tempos
+/** a view kept inside the program and no shorter than MIN_VIEW; the whole program (or more) → null */
+export function clampView(a, b, total, minLen = MIN_VIEW) {
+  if (!(total > 0)) return null;
+  const len = Math.min(total, Math.max(minLen, b - a));
+  if (len >= total - 1e-6) return null;
+  a = Math.max(0, Math.min(total - len, a));
+  return { a, b: a + len };
+}
+const span = (v, total) => v || { a: 0, b: total };
+/** zoom by k (< 1 = closer) keeping the point at fraction f of the width (the mouse) where it is */
+export function zoomAround(v, total, k, f) {
+  const { a, b } = span(v, total), at = a + f * (b - a), len = (b - a) * k;
+  return clampView(at - f * len, at - f * len + len, total);
+}
+/** move along by dt seconds (nothing to move when the whole program shows) */
+export function panBy(v, total, dt) { return v ? clampView(v.a + dt, v.b + dt, total) : null; }
+/** one block (or a selection) filling the width, with a little room on both sides */
+export function fitTo(start, end, total, margin = 0.04) {
+  const len = Math.max(MIN_VIEW, end - start), m = len * margin;
+  return clampView(start - m, end + m, total);
+}
+/** bring start…end into the view, keeping the zoom; when it does not fit, zoom out to it */
+export function reveal(v, start, end, total) {
+  if (!v) return null;
+  const len = v.b - v.a;
+  if (start >= v.a && end <= v.b) return v;
+  if (end - start > len * 0.92) return fitTo(start, end, total);
+  const a = start < v.a ? start - len * 0.06 : end - len * 0.94;
+  return clampView(a, a + len, total);
+}

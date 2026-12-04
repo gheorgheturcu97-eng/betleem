@@ -79,3 +79,23 @@ test('the rulers\' steps grow as you zoom out, so the labels never touch', () =>
   assert.equal(timeStep(0.001), 3600);
   assert.equal(barStep(40), 1); assert.equal(barStep(5), 8); assert.equal(barStep(0.2), 0, 'too small: no bar numbers');
 });
+
+test('zoom and scroll: around the mouse, never past the program, down to a few beats, back to the whole program', async () => {
+  const { clampView, zoomAround, panBy, fitTo, reveal, MIN_VIEW } = await import('../public/program-timeline.js');
+  const T = 3000;
+  const v = zoomAround(null, T, 0.5, 0.25);                       // closer, the mouse at a quarter of the width
+  assert.deepEqual(v, { a: 375, b: 1875 }, 'the time under the mouse (750 s) stays under it');
+  assert.equal(zoomAround(v, T, 4, 0.5), null, 'zoomed out past the whole program: the whole program');
+  assert.equal(zoomAround({ a: 100, b: 102 }, T, 0.01, 0.5).b - zoomAround({ a: 100, b: 102 }, T, 0.01, 0.5).a, MIN_VIEW);
+  assert.deepEqual(panBy({ a: 100, b: 200 }, T, 50), { a: 150, b: 250 });
+  assert.deepEqual(panBy({ a: 2900, b: 2990 }, T, 500), { a: 2910, b: 3000 }, 'stops at the end');
+  assert.deepEqual(panBy({ a: 10, b: 110 }, T, -500), { a: 0, b: 100 }, 'stops at the start');
+  assert.equal(panBy(null, T, 50), null);
+  assert.deepEqual(fitTo(1000, 1200, T), { a: 992, b: 1208 }, 'double-click on a block: it fills the width');
+  assert.equal(fitTo(0, T, T), null);
+  assert.equal(clampView(5, 4, 0), null);
+  // a song chosen in the list: brought into view, the zoom kept
+  assert.deepEqual(reveal({ a: 0, b: 600 }, 100, 300, T), { a: 0, b: 600 }, 'already in view: nothing moves');
+  assert.deepEqual(reveal({ a: 0, b: 600 }, 1000, 1200, T), { a: 636, b: 1236 });
+  assert.deepEqual(reveal({ a: 0, b: 600 }, 1000, 1900, T), fitTo(1000, 1900, T), 'longer than the view: zoom out to it');
+});
