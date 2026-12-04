@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-04 · Planificarea cu AI: întâi Ollama (gpt-oss:20b), apoi Claude
+## 2026-12-04 · Planificarea cu AI: întâi Ollama (gpt-oss:20b), apoi Claude · 2026.12.4.25
 - **Înainte:** pe „automat”, telefonul întreba întâi Claude și trecea pe Ollama doar fără cheie sau fără credit. Pe Mac mini,
   Ollama folosea modelul mic obișnuit al Asistentului.
   **Acum:** pe „automat”, comanda merge întâi la **Mac mini, la Ollama**, cu modelul **gpt-oss:20b** (mai bun cu uneltele).
