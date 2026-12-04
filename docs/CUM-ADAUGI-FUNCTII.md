@@ -20,6 +20,8 @@ Proprietarul vrea „să găsesc fiecare comandă în zona ei”. O funcție nou
 | Meniul Editare / Vizualizare / Ajutor | comutatoare rare și scurtături | `MENUS` în `control.html` |
 | Telefon | 4 file: Planificare, Proiecție, Muzică, Oameni | `apps/web/index.html` |
 
+Există o singură interfață (`html.ui2`, mereu pornită): nu se mai scrie nimic pentru „interfața veche”.
+
 Reguli scurte:
 - Comandă de duminică → în zona ei, mare, cu nume. Reglaj făcut o dată → în Setări. Unealtă rară → în meniul zonei, cu nume întreg, nu o iconiță în plus.
 - O iconiță fără text are voie doar dacă e în setul din `icons.css` (`<i data-ic="…">`) și are `title` în română. Fără emoji în interfață.

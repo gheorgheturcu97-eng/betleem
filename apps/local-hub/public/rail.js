@@ -1,8 +1,8 @@
-// Bara de navigare din stânga (aspectul nou, oprit la început: Vizualizare → „Bara de navigare în stânga”).
+// Bara de navigare din stânga (pornită la toți; se oprește din ⚙ Setări → Biserica și aspectul → „Bara din stânga”).
 // Aceleași patru module pe calculator și pe telefon: Planificare, Proiecție, MD & Track, Lumini; jos Asistent și Setări.
 // Nu are logică proprie: fiecare buton apasă butonul care exista deja în pagină, deci nimic nu se face în două feluri.
 const KEY = 'reverb.rail';
-export const railOn = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
+export const railOn = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };   // on for everybody since 2026.12.4.19; off from ⚙ Setări → Biserica și aspectul
 export function setRail(on) { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch {} apply(); }
 const $ = id => document.getElementById(id);
 const ITEMS = [['plan', 'calendar', 'Planificare'], ['live', 'monitor', 'Proiecție'], ['music', 'sliders-horizontal', 'MD & Track'], ['lights', 'lightbulb', 'Lumini'],

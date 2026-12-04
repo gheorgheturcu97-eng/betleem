@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/fonts/display/display.css">
 <title>Reverb</title>
 <link rel="stylesheet" href="/reverb-mark.css">
-<script>try { if (localStorage.getItem('reverb.ui') !== 'vechi') document.documentElement.classList.add('ui2'); } catch { document.documentElement.classList.add('ui2'); }</script>
+<script>document.documentElement.classList.add('ui2');   // one interface for everybody: the old one is gone (4 Dec 2026), every computer follows the update</script>
 <style>
   #mTitle{white-space:pre-line}
   :root{
@@ -1531,7 +1531,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <button data-x="pS" data-fold="layoutT"><i data-ic="panel-left"></i> Arată / ascunde Ecranele</button>
   <button data-x="pR" data-fold="layoutT"><i data-ic="panel-left"></i> Arată / ascunde Biblioteca</button>
   <button data-x="keys" data-fold="bKeys">⌨ Scurtături</button>
-  <button data-x="ui"><i data-ic="sun-moon"></i> Interfața: <span id="moreUi"></span></button>
   <button data-x="all">Toate funcțiile →</button>
 </div>
 <div class="modal" id="setModal"><div class="glass settings">
@@ -1541,6 +1540,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <button data-s="church"><i><i data-ic="church"></i></i><b>Biserica</b><span>Nume, cod, logo și viziunea echipei</span></button>
     <button data-s="brand"><i><i data-ic="blocks"></i></i><b>Aspect și funcții</b><span>Culoarea bisericii și ce module folosiți (restul se ascund)</span></button>
     <button data-s="theme"><i><i data-ic="sun-moon"></i></i><b>Zi / Noapte</b><span>Aplicația luminoasă (ziua, în sală luminată) sau întunecată (seara, regie)</span></button>
+    <button data-s="rail"><i><i data-ic="panel-left"></i></i><b>Bara din stânga</b><span id="railState"></span></button>
     <button data-s="lite"><i><i data-ic="zap"></i></i><b>Mod rapid</b><span id="liteState">Mai puține efecte (fără sticlă și animații) pentru calculatoare mai slabe</span></button>
    </div></section>
    <section><h4>Ecrane</h4><div class="set-grid">
@@ -2128,7 +2128,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     ['Vizualizare', [
       { l: 'Bara de navigare în stânga (aspect nou)', run: async () => { const R = await import('/rail.js'); R.setRail(!R.railOn()); toast(R.railOn() ? 'Modulele sunt acum în stânga. Din același meniu revii la cum era.' : 'Navigarea e din nou sus, ca înainte.'); } },
       '-',
-      { l: 'Interfața nouă (dublu-clic = toate detaliile)', chk: () => document.documentElement.classList.contains('ui2'), run: () => setUi(!document.documentElement.classList.contains('ui2')) },
       '-',
       { l: 'Live', chk: () => !$('toLive').classList.contains('x') && $('toLive').classList.contains('sel'), run: () => $('toLive').click() },
       { l: 'MD&TRACK (track-uri, pad, metronom, mixer)', run: () => $('toMusic').click() },
@@ -4048,7 +4047,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ⋯ Mai mult: what a volunteer needs now and then
   const more = $('morePop');
   $('bMore').onclick = e => { e.stopPropagation(); const r = $('bMore').getBoundingClientRect(); more.style.left = Math.max(10, r.right - 280) + 'px'; more.style.top = (r.bottom + 8) + 'px';
-    $('moreMsgTo').textContent = $('msgTo').selectedOptions[0].text; $('moreUi').textContent = document.documentElement.classList.contains('ui2') ? 'nouă · apasă pentru cea veche' : 'veche · apasă pentru cea nouă'; more.classList.toggle('show'); };
+    $('moreMsgTo').textContent = $('msgTo').selectedOptions[0].text; more.classList.toggle('show'); };
   addEventListener('click', e => { if (more.classList.contains('show') && !more.contains(e.target)) more.classList.remove('show'); });
   more.querySelectorAll('[data-x]').forEach(b => b.onclick = e => {
     e.stopPropagation(); more.classList.remove('show');
@@ -4058,7 +4057,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (x === 'msgto') { const o = $('msgTo'); o.selectedIndex = (o.selectedIndex + 1) % o.options.length; o.dispatchEvent(new Event('change')); toast('Mesajul apare: ' + o.selectedOptions[0].text); }
     else if (x === 'phones') $('bPhones').click(); else if (x === 'inbox') $('bInbox').click(); else if (x === 'canva') openCanva();
     else if (x === 'media') $('importMedia').click(); else if (x === 'ai') $('aiBtn').click(); else if (x === 'all') setMode('complet');
-    else if (x === 'undo') $('bUndo').click(); else if (x === 'redo') $('bRedo').click(); else if (x === 'keys') $('bKeys').click(); else if (x === 'ui') setUi(!document.documentElement.classList.contains('ui2'));
+    else if (x === 'undo') $('bUndo').click(); else if (x === 'redo') $('bRedo').click(); else if (x === 'keys') $('bKeys').click();
     else if (/^p[LSR]$/.test(x)) togglePart(x[1]);
   });
   // ☀ / 🌙 day or night look, remembered on this computer
@@ -4078,7 +4077,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ⚙ Setări: everything that is set once, in one place
   $('bSettings').onclick = () => $('setModal').classList.add('show');
   $('setClose').onclick = () => $('setModal').classList.remove('show');
-  $('setModal').querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+  $('setModal').querySelectorAll('[data-s]').forEach(b => b.onclick = async () => {
     $('setModal').classList.remove('show');
     const x = b.dataset.s;
     if (x === 'look') { showView('live'); openLook(); } else if (x === 'church') $('bEditChurch').click();
@@ -4086,6 +4085,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (x === 'ai') $('aiSet').click(); else if (x === 'pcs') openPcs(); else if (x === 'bible') $('bibImport').click();
     else if (x === 'phones') $('bPhones').click(); else if (x === 'audio') { showView('music'); $('audioOut').click(); }
     else if (x === 'lite') setLite(!document.documentElement.classList.contains('lite'));
+    else if (x === 'rail') { const R = await import('/rail.js'); R.setRail(!R.railOn()); lookStates(); toast(R.railOn() ? 'Modulele sunt acum în stânga: Planificare, Proiecție, MD & Track, Lumini.' : 'Bara din stânga e oprită.'); }
     else if (x === 'reverb') openReverb();
     else if (x === 'proapi') (async () => {
       const ips = await fetch('/api/this').then(r => r.json()).then(j => (j.urls || []).map(u => u.replace(/^https?:\/\//, '').replace(/:\d+$/, ''))).catch(() => S?.proApi?.addrs || []);
@@ -6708,7 +6708,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   { const panel = document.querySelector('.slides-panel'), head = panel?.querySelector('.slides-head');
     if (head && 'ResizeObserver' in window) new ResizeObserver(() => panel.style.setProperty('--headH', head.offsetHeight + 'px')).observe(head); }
   // the interface switch: new (default) or the old one, remembered on this computer
-  function setUi(nou) { try { localStorage.setItem('reverb.ui', nou ? 'nou' : 'vechi'); } catch {} document.documentElement.classList.toggle('ui2', nou); if (!nou) insp.close(); toast(nou ? 'Interfața nouă' : 'Interfața veche (o readuci din ⋯ Mai mult)'); }
+  // ⚙ Setări → Biserica și aspectul: the bar on the left, said in words (it was only in a menu that the desktop app does
+  // not show in Proiectez)
+  async function lookStates() { let r = true; try { r = (await import('/rail.js')).railOn(); } catch {}
+    $('railState').textContent = r ? 'Pornită: modulele sunt în stânga, ca în aplicația de pe telefon. Apasă ca s-o oprești.' : 'Oprită. Apasă ca să pui modulele în stânga, ca în aplicația de pe telefon.'; }
+  lookStates();
   // the right-click menus
   addEventListener('contextmenu', e => {
     if (typingIn(e.target)) {                          // text boxes: the usual text menu

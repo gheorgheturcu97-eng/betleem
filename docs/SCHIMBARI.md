@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · O singură interfață pentru toți; bara din stânga pornită · 2026.12.4.19
+- **Înainte:** un calculator putea rămâne pe „interfața veche” (aleasă cândva din meniu), iar în aplicația de pe Mac nu mai
+  exista niciun loc vizibil din care să revii; acolo nu apăreau bara de sus nouă, „Unelte” și restul redesign-ului.
+  **Acum:** interfața veche nu mai există; toate calculatoarele au aceeași interfață, cea care vine cu actualizarea
+  (cerut de proprietar). Au dispărut „Interfața nouă” din meniul Vizualizare și „Interfața: …” din „Mai mult”.
+- **Înainte:** bara de navigare din stânga (Planificare, Proiecție, MD & Track, Lumini, Asistent, Setări) era oprită până
+  o porneai din meniul Vizualizare. **Acum:** e pornită la toți. Se oprește din ⚙ Setări → Biserica și aspectul →
+  „Bara din stânga” (alegerea se ține minte pe calculator). Comenzile de live din bara de sus nu își schimbă locul.
+
 ## 2026-12-04 · Editorul: versurile au tot locul, etichetele pe un rând și cerute la salvare · 2026.12.4.18
 - Reparat: după fila „Engleză” adăugată azi-noapte, în Editor rămânea un gol mare între file și versuri, iar căsuța de
   versuri era strivită jos (panoul ascuns al englezei tot ocupa loc).
