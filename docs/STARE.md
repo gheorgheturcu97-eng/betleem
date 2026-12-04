@@ -74,6 +74,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `runMacro`), legat în server.js (`startMacro` rulează fiecare pas prin `handleMessage` ca operator; `db.macros`, `macroRun` în
   stare; „la pornire” la `server.listen`). UI: ⚡ în bara de sus (`#bMacro`, `#macroPop`), editorul `#macroModal` (doar liderul).
   **„Acum pe ecrane”** (`#nowBar`, sub previzualizări): ce e pornit, cu ✕ pe fiecare strat.
+- **Etichetele în Editor (2026-12-04, 2026.12.4.18):** `renderEditorTags` (un rând), `pickEditorTags` (lista, cu `ask`), întrebarea de la `saveSong` pentru cântările fără etichetă (`tagAsked`), în control.html. Verificat cu Playwright.
 - **Meniul „Unelte” al bibliotecii (2026-12-04, 2026.12.4.17):** `#bLibTools` în `.libbar` (control.html) deschide `ctxOpen` cu cele 7 unelte; butoanele vechi rămân în pagină, ascunse în `ui2`, și sunt apăsate de meniu. Verificat cu Playwright.
 - **Bara de sus, varianta C (2026-12-04, 2026.12.4.16):** blocul „Bara de sus” de la sfârșitul `live2.css` (`.bmono`, `.msgbox::after` = REVERB gravat, liniile dintre zone ca `::before` pe `#bUndo` / `#bPhones` / `#aiTop`), `#churchMono` și iconița `#bScrT` în control.html. Verificat cu Playwright zi / noapte și pozițiile comenzilor la 4 lățimi.
 - **Redesign, pasul 3 (spațiere), publicat 2026.12.4.15:** un bloc la sfârșitul `live2.css` (12 px între toate panourile, colțuri de 8 px). Rămase din pasul 3: bara de sus „ca în machetă” și uneltele rare la „Aspect”.

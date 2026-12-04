@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Editorul: versurile au tot locul, etichetele pe un rând și cerute la salvare · 2026.12.4.18
+- Reparat: după fila „Engleză” adăugată azi-noapte, în Editor rămânea un gol mare între file și versuri, iar căsuța de
+  versuri era strivită jos (panoul ascuns al englezei tot ocupa loc).
+- **Înainte:** toate etichetele (Laudă, Adorare, … 13 butoane) stăteau mereu deasupra versurilor, pe 4–5 rânduri.
+  **Acum:** un singur rând: etichetele cântării + butonul „Etichete”, care deschide lista. Când salvezi o cântare fără nicio
+  etichetă, te întreabă o dată ce etichetă îi pui (poți salva și fără).
+
 ## 2026-12-04 · Uneltele bibliotecii într-un singur meniu, cu nume · 2026.12.4.17
 - **Înainte:** sub lista de cântări erau 7 iconițe mici, fără nume (acorduri, pregătire, două importuri, dubluri, curățare,
   nume standard). **Acum:** un singur buton „Unelte”, cu un meniu în care fiecare unealtă e scrisă pe nume și face exact ce

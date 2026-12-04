@@ -402,7 +402,8 @@
   .check input{width:auto;accent-color:var(--acc)}
   .sep{height:1px;background:var(--stroke);margin:4px 0}
   #songBody{flex:1;min-height:200px}
-  #songBi{flex:1;min-height:200px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+  #songBi{flex:1;min-height:200px;overflow:auto;display:flex;flex-direction:column;gap:8px} #songBi[hidden]{display:none}
+  #songTags{flex-wrap:nowrap;overflow:hidden} #songTags .tagchip{white-space:nowrap;flex:none} #songTags .tagchip i{vertical-align:-2px}
   #songBi .bi-head,#songBi .bi-row{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
   #songBi .bi-head{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;padding:0 2px}
   #songBi .bi-row{padding:8px;border-radius:10px;background:rgba(128,128,140,.09);box-shadow:inset 3px 0 0 var(--sc)}
@@ -6175,16 +6176,26 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('tagFilter').dataset.h = html; $('tagFilter').innerHTML = html;
     document.querySelectorAll('#tagFilter .tagchip').forEach(b => b.onclick = () => { tagFilter = tagFilter === b.dataset.t ? '' : b.dataset.t; search(); });
   }
+  // The tags of the song in the Editor: one short row (the chosen ones + „Etichete”), so the words have the room.
+  // The whole list opens on demand, and by itself when a song without any tag is saved.
   function renderEditorTags() {
-    const all = [...new Set([...PRESET_TAGS, ...editorTags])];
-    $('songTags').innerHTML = all.map(t => `<button class="tagchip ${editorTags.includes(t) ? 'on' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')
-      + '<button class="tagchip" data-new="1">＋ altă etichetă</button>';
+    $('songTags').innerHTML = editorTags.map(t => `<button class="tagchip on" data-t="${esc(t)}" title="Apasă ca s-o scoți">${esc(t)} ×</button>`).join('')
+      + `<button class="tagchip" data-pick="1"><i data-ic="tag"></i> ${editorTags.length ? 'Etichete' : 'Pune o etichetă'}</button>`;
     document.querySelectorAll('#songTags .tagchip').forEach(b => b.onclick = async () => {
-      if (b.dataset.new) { const v = await ask('Etichetă nouă', [{ label: 'Nume', placeholder: 'ex. Rusalii' }]); if (v && v[0].trim()) editorTags.push(v[0].trim()); }
-      else editorTags = editorTags.includes(b.dataset.t) ? editorTags.filter(x => x !== b.dataset.t) : [...editorTags, b.dataset.t];
+      if (b.dataset.pick) await pickEditorTags(); else editorTags = editorTags.filter(x => x !== b.dataset.t);
       renderEditorTags();
     });
   }
+  async function pickEditorTags(why) {
+    const used = await fetch('/api/tags').then(r => r.json()).then(l => l.map(t => t.name)).catch(() => []);
+    const all = [...new Set([...editorTags, ...used, ...PRESET_TAGS])];
+    const v = await ask((why ? why + '\n\n' : '') + 'Etichetele cântării (după ele o găsești în Cântări: Colinde, Laudă, Crăciun…)',
+      [...all.map(t => ({ label: t, type: 'checkbox', value: editorTags.includes(t) })), { label: 'Altă etichetă', value: '', placeholder: 'ex. Rusalii' }], why ? 'Salvează' : 'Gata');
+    if (!v) return false;
+    editorTags = [...all.filter((_, k) => v[k]), ...(String(v[all.length] || '').trim() ? [String(v[all.length]).trim()] : [])];
+    renderEditorTags(); return true;
+  }
+  const tagAsked = new Set();
   search();
 
   // editor
@@ -6273,6 +6284,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function saveSong(addAfter) {
     const song = { id: $('songId').value || undefined, title: $('songTitle').value, key: $('songKey').value, bpm: $('songBpm').value ? +$('songBpm').value : null, body: $('songBody').value, source: $('songBody').dataset.source, tags: editorTags };
     if (!song.title.trim() || !song.body.trim()) return toast('Pune titlu și versuri');
+    if (!editorTags.length && !tagAsked.has(song.id || song.title)) {       // no tag yet: asked once, here, when the song is saved
+      tagAsked.add(song.id || song.title);
+      if (await pickEditorTags('„' + song.title.trim() + '” nu are nicio etichetă. Bifează una, sau salvează fără.')) song.tags = [...editorTags];
+    }
     { const core = await import('/core/song.js');     // ✂ a blank line inside a section = a new slide of that section (its label is written again)
       const b2 = core.labelBlankSplits(song.body); if (b2 !== song.body) { song.body = b2; $('songBody').value = b2; } }
     if (!song.id) {                                  // ✍ a new song: the words corrected (diacritics, spelling), if an AI answers in time
