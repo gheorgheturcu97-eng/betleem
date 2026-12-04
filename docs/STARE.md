@@ -335,6 +335,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     slide → „💡 Lumini pe acest slide…”); pornește când slide-ul intră pe ecran, înaintea secțiunii și a momentului, pentru
     MIDI (`ltFollow`) și DMX (`followCue`). Operatorul vede 💡 pe slide și scena momentului în program (nu pe proiector).
     `light` și `slideLights` se păstrează la editarea în Planificare (`plan.js` cleanItems). Inspectorul arată și scenele DMX.
+  - **🎨 LED-uri după fundal + „ambianța verde” (2026-12-04)**: bifa `#ltBg` (lângă „Lumini de pe acest calculator”,
+    localStorage `betleem.lightsBg`): la schimbarea fundalului (`live.background`), `ltFromBg` citește imaginea (video: prima
+    secundă) pe 48×27, `dominantColor` + `sceneForColor` (`public/lights-presets.js`) aleg scena de culoare cea mai apropiată
+    (fără Scenă / Sala / Stins; gri închis = nimic). Vocea: `COLOR_WORDS` / `colorScene` (roșie, albastră, mov, bleu…),
+    regula „ambianța / ledurile / barele … <culoare>” din `quickRoute`. Teste: `lights-presets`, `lights-ai`.
 - **Pe telefon ca aplicație**: manifest și iconiță (Planificare, Live, linkul personal). Liderii intră de acasă prin
   Tailscale (instrucțiunile sunt în ⚙ → 🔒).
 - **Predicatorul își trimite prezentarea** de pe linkul lui. Fișierul ajunge în 📥 Primite, iar momentul Predică

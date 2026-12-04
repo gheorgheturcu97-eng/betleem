@@ -3,6 +3,7 @@
 // works with Ollama stopped and no internet. What it does not understand (null) goes on to the AI.
 import { parseRef, formatRef } from '../public/bibleref.js';
 import { spokenOutline } from '../public/outline.js';
+import { colorScene } from '../public/lights-presets.js';
 export { spokenOutline };
 
 // lower case, no diacritics, same length as the original (so a match can cut the original text with its diacritics)
@@ -124,11 +125,14 @@ export function quickRoute(text, ctx = {}) {
   if (/^(?:lumini(?:le)? mai (?:tare|puternic|sus)|creste luminile|da luminile mai tare)$/.test(t)) return one('lights_control', { action: 'dimmer_up' }, 'Luminile mai tare.');
   v = rest(/^(?:lumini(?:le)?|scena(?: de lumini)?|pune luminile(?: pe)?|lumina)\s+(?:pe\s+)?/);
   if (v && pickName(v, names.scenes)) return one('run_command', { name: v, kind: 'light' }, 'Lumini: ' + (pickName(v, names.scenes).name) + '.');
+  // 💡 „ambianța verde”, „vreau ambianța să meargă roșie”, „ledurile pe albastru”, „culoarea mov”: the colour scene (any form of the word)
+  m = t.match(/^(?:vreau |fa |pune |da |schimba )?(?:ca )?(?:ambianta|ambienta|atmosfera|ledurile|led-urile|leduri|barele|culoarea|lumina|luminile)((?: (?:sa|se|mearga|fie|faca|devina|treaca|pe|in|la))*) (.+)$/);
+  if (m) { const sc = colorScene(m[2], names.scenes || []); if (sc) return one('run_command', { name: sc.name, kind: 'light' }, 'Lumini: ' + sc.name + '.'); }
   // 💡 „aprinde galben”, „fă albastru”, „aprinde sala”, „culoarea roșu”: the light scene with exactly that name (or its first word)
   m = t.match(/^(?:aprinde|aprindem|porneste|da|fa|pune)(?: (?:lumina|luminile|culoarea))?(?: (?:pe|in))? (.+)$|^culoarea (.+)$/);
   if (m) {
     const want = (m[1] || m[2]).replace(/[^a-z0-9 ]/g, '').trim(), nm = x => fold(x.name).replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
-    const sc = (names.scenes || []).find(x => nm(x) === want) || (names.scenes || []).find(x => nm(x).split(' ')[0] === want);
+    const sc = (names.scenes || []).find(x => nm(x) === want) || colorScene(want, names.scenes || []) || (names.scenes || []).find(x => nm(x).split(' ')[0] === want);
     if (sc) return one('run_command', { name: sc.name, kind: 'light' }, 'Lumini: ' + sc.name + '.');
   }
   v = rest(/^(?:ruleaza|executa|apasa|porneste comanda|comanda|fa comanda)\s+(?:comanda\s+)?/);
@@ -168,7 +172,7 @@ const GROUPS = {
   structure: { re: /strof|refren|bridge|structur|ordine|aranj|track|click|guide|ghid|tobe|bas|parte din|sectiun|acord/, tools: ['get_song_structure', 'set_arrangement', 'set_track', 'add_part_of_song', 'fill_chords', 'auto_sections', 'guide_from_recording'] },
   look: { re: /text|mare|mic|font|culoare|aspect|look|fundal|scena|proiector|ecran|alinia|umbra|majuscul|monitor/, tools: ['set_display', 'apply_look', 'set_background', 'list_backgrounds', 'screen'] },
   live: { re: /ecran|negru|logo|slide|urmator|inapoi|biblia|verset|capitol|mesaj|numarat|countdown|muzic|melodi|video|timer|cronometr|lumin|comand|scena|arata|ascunde/, tools: ['screen', 'navigate', 'show_slide', 'show_bible', 'show_message', 'countdown', 'play_media', 'run_command', 'timer', 'toggle_prop'] },
-  lights: { re: /lumin|dmx|reflector|moving|chase|strob|blackout/, tools: ['lights_list', 'lights_control', 'lights_save_scene', 'lights_link', 'run_command', 'lights_preview', 'lights_validate', 'lights_duplicate_scene', 'lights_delete_scene', 'lights_save_position'] },
+  lights: { re: /lumin|dmx|reflector|moving|chase|strob|blackout|ambian|leduri|led-uri/, tools: ['lights_list', 'lights_control', 'lights_save_scene', 'lights_link', 'run_command', 'lights_preview', 'lights_validate', 'lights_duplicate_scene', 'lights_delete_scene', 'lights_save_position'] },
   team: { re: /echip|volunt|programeaz|slujeasc|sunet|la lumini|video|sarcin|agenda|intalnir|lider|cine|duminic|planning center|pco/, tools: ['fill_team', 'schedule_person', 'leaders_tasks', 'add_task', 'add_agenda', 'pco_sync'] },
   plan: { re: /concert|eveniment|serviciu|data|ora|titlu|act|indicat|desfasur|structur|slujb|schema/, tools: ['set_outline', 'make_program', 'set_service', 'set_cues', 'set_item'] },
 };

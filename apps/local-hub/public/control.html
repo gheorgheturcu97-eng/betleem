@@ -1274,6 +1274,7 @@
         </div>
         <div id="lightPanel" hidden>
           <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul la care e conectat cablul USB–MIDI"><input type="checkbox" id="ltHere"> Lumini de pe acest calculator</label>
+            <label class="check" id="ltBgWrap" title="Când se schimbă fundalul pe ecran, LED-urile iau culoarea lui: Reverb pornește scena de culoare cea mai apropiată (Roșu, Portocaliu, Albastru…). Atenție: pe pupitru, o scenă de culoare are și proiectoarele ei, deci proiectoarele merg cum sunt în acea scenă."><input type="checkbox" id="ltBg"> LED-uri după fundal</label>
             <select id="ltPort" title="Ieșirea MIDI (cablul spre dimmer)"></select><span class="grow"></span><span class="hint" id="ltNow"></span>
             <button id="dmxOpen" class="btn" title="Lumini DMX (Art-Net / sACN): ieșirile, aparatele, adresele, harta universurilor, Identifică și test de canal"><i data-ic="settings"></i> Instalația DMX</button>
             <button id="ltPreset" class="btn" title="Pune deodată cele 16 butoane colorate pentru pupitrul Eurolite DMX Operator: Scenă, Sala, apoi culorile (Bank 1–2). Apăsat din nou, le reface, nu le dublează."><i data-ic="inbox"></i> Pupitru Eurolite</button>
@@ -4106,7 +4107,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   });
 
   // ================= 💡 LUMINI: scenes over MIDI, by hand or by themselves with the program / the song's sections
-  const LT = { here: (() => { try { return localStorage.getItem('betleem.lightsHere') === '1'; } catch { return false; } })(), lastManual: 0, lastKey: '', active: '' };
+  const LT = { here: (() => { try { return localStorage.getItem('betleem.lightsHere') === '1'; } catch { return false; } })(), lastManual: 0, lastKey: '', active: '', bg: (() => { try { return localStorage.getItem('betleem.lightsBg') === '1'; } catch { return false; } })(), lastBg: null };
   let ltMod = null;
   // 💡 every light scene (MIDI ones sent by the computer with the cable, DMX ones by the hub) and its name for the badges
   const lightScenes = () => [...(S?.lights?.scenes || []), ...(S?.dmx?.scenes || []).map(x => ({ id: x.id, name: 'DMX · ' + x.name }))];
@@ -4171,8 +4172,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (!cur && list[0]) send({ type: 'lightPort', port: list[0].name });
     } catch (e) { $('ltPort').innerHTML = `<option value="">${esc(e.message)}</option>`; }
   }
-  $('ltHere').checked = LT.here; $('ltPort').hidden = !LT.here;
-  $('ltHere').onchange = () => { LT.here = $('ltHere').checked; try { localStorage.setItem('betleem.lightsHere', LT.here ? '1' : '0'); } catch {} $('ltPort').hidden = !LT.here; if (LT.here) ltPorts(); };
+  $('ltHere').checked = LT.here; $('ltPort').hidden = $('ltBgWrap').hidden = !LT.here;
+  $('ltHere').onchange = () => { LT.here = $('ltHere').checked; try { localStorage.setItem('betleem.lightsHere', LT.here ? '1' : '0'); } catch {} $('ltPort').hidden = $('ltBgWrap').hidden = !LT.here; if (LT.here) ltPorts(); };
+  // 🎨 the LEDs follow the background (this computer only): on, it takes the background now on screen at once
+  $('ltBg').checked = LT.bg;
+  $('ltBg').onchange = () => { LT.bg = $('ltBg').checked; try { localStorage.setItem('betleem.lightsBg', LT.bg ? '1' : '0'); } catch {} LT.lastBg = null; ltFollow(); };
   $('ltPort').onchange = () => send({ type: 'lightPort', port: $('ltPort').value });
   if (LT.here) setTimeout(ltPorts, 1500);
   function ltRender() {
@@ -4228,12 +4232,34 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!$('propPanel').hidden) prRender();
     if (!LT.here || !S?.lights?.scenes?.length) return;
     const L = S.live, it = S.setlist[L.item], label = L.slides?.[L.slide]?.label || '';
+    if (LT.bg && (L.background || '') !== LT.lastBg) { LT.lastBg = L.background || ''; ltFromBg(LT.lastBg); }
     let id = '';
     if (L.light?.at && L.light.at !== LT.lastManual) { LT.lastManual = L.light.at; id = L.light.id; LT.lastKey = L.item + ':' + label; }
     else { const sl = !L.pre && it?.slideLights?.[L.slide], key = L.item + ':' + label + (sl ? ':s' + L.slide : ''); if (key === LT.lastKey) return; LT.lastKey = key;
       id = sl || (label && it?.lights?.[label]) || (L.slide === 0 || !LT.active ? it?.light : '') || ''; }   // 💡 a scene put on this very slide comes first
     const z = S.lights.scenes.find(x => x.id === id); if (!z || z.id === LT.active) return;
     try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender(); } catch (e) { toast('Lumini: ' + e.message); }
+  }
+  /** 🎨 the background's colour → the nearest colour scene (public/lights-presets.js). A picture is read once, small; a
+   *  video at its first second. A dark grey background, or one that changed again meanwhile, changes nothing. */
+  async function ltFromBg(name) {
+    if (!name) return;
+    try {
+      const P = await import('/lights-presets.js'), src = '/media/' + encodeURIComponent(name);
+      const c = Object.assign(document.createElement('canvas'), { width: 48, height: 27 }), x = c.getContext('2d', { willReadFrequently: true });
+      if (/\.(mp4|webm|mov|m4v)$/i.test(name)) {
+        const v = Object.assign(document.createElement('video'), { src, muted: true, playsInline: true, preload: 'auto' });
+        await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video')); setTimeout(() => no(new Error('timeout')), 10000); });
+        v.currentTime = Math.min(1, (v.duration || 2) / 2);
+        await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 2000); });
+        x.drawImage(v, 0, 0, 48, 27); v.removeAttribute('src'); v.load();
+      } else { const i = new Image(); i.src = src; await i.decode(); x.drawImage(i, 0, 0, 48, 27); }
+      if (name !== LT.lastBg) return;                                          // the background changed again meanwhile
+      const col = P.dominantColor(x.getImageData(0, 0, 48, 27).data);
+      const z = col && P.sceneForColor(col.hex, S.lights?.scenes || [], col.bright);
+      if (!z || z.id === LT.active) return;
+      const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender();
+    } catch (e) { console.warn('LED după fundal:', e.message); }
   }
   // 🎨 the church's layer: accent colour and which modules it uses (the core and its updates stay the same)
   async function openBrand() {

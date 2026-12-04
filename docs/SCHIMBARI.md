@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · LED-urile după fundal și „ambianța verde” prin voce
+- **Înainte:** la lumini, Asistentul înțelegea doar numele exact al scenei („aprinde galben”), iar culoarea LED-urilor nu
+  avea legătură cu fundalul. **Acum:** spui „ambianța roșie”, „vreau ambianța să meargă albastră”, „ledurile pe galben”,
+  „aprinde mov” și pornește scena de culoare, oricum ai zice culoarea. Bifa nouă **„LED-uri după fundal”** din tabul
+  💡 Lumini (doar pe calculatorul cu cablul) face ca, la fiecare fundal nou, LED-urile să ia culoarea lui: Reverb se uită
+  la imagine (sau la prima secundă din video) și pornește cea mai apropiată culoare dintre scene. Un fundal aproape negru
+  nu schimbă nimic. Atenție: pe pupitrul Eurolite, scena de culoare are și proiectoarele ei.
+
 ## 2026-12-04 · O singură bară sus: modulele lângă numele bisericii · 2026.12.4.21
 - **Înainte:** modulele (Planificare, Proiecție, MD & Track, Lumini) stăteau într-o bară separată, în stânga, iar în bara de
   sus era butonul „Proiectez”. **Acum:** sunt în bara de sus, lângă numele bisericii, în locul acelui buton; modulul în

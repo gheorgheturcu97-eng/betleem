@@ -140,6 +140,13 @@ test('🎹 the MIDI desk by name: „aprinde galben”, „aprinde sala”, „p
   assert.deepEqual(q('aprinde scena'), { tool: 'run_command', args: { name: 'Scenă (proiectoare)', kind: 'light' } });
   assert.deepEqual(q('culoarea alb cald'), { tool: 'run_command', args: { name: 'Alb cald', kind: 'light' } });
   assert.equal(q('aprinde mov'), undefined, 'no scene with that name: not a light command');
+  // 🗣 „ambianța …” in any form of the colour word
+  assert.deepEqual(q('Ambianța roșie'), { tool: 'run_command', args: { name: 'Roșu', kind: 'light' } });
+  assert.deepEqual(q('vreau ambianța să meargă albastră'), { tool: 'run_command', args: { name: 'Albastru', kind: 'light' } });
+  assert.deepEqual(q('ledurile pe galben'), { tool: 'run_command', args: { name: 'Galben', kind: 'light' } });
+  assert.deepEqual(q('ambianta sa fie albastru deschis'), { tool: 'run_command', args: { name: 'Albastru deschis', kind: 'light' } });
+  assert.deepEqual(q('aprinde roșie'), { tool: 'run_command', args: { name: 'Roșu', kind: 'light' } });
+  assert.equal(q('ambianța mov'), undefined, 'no violet scene here: goes on to the AI');
   // „stinge luminile” with no DMX lights: the desk's „Stins” button
   const { createLights } = await import('../src/lights/index.js');
   const lights = createLights({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-midi-')) });
