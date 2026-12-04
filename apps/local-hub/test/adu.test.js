@@ -1,0 +1,26 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { applyProgram, programReport } from '../src/adu.js';
+
+const DB = () => ({ songs: [{ id: 's1', title: 'Unu', body: 'Verse 1:\n[E]unu doi', key: 'E', tags: ['a'] }],
+  plan: { services: [{ id: 'v1', title: 'Concert', items: [{ id: 'a', kind: 'song', songId: 's1', title: 'Unu', minutes: 4 }, { id: 'b', kind: 'other', title: 'Poezie', act: 'Act I', minutes: 3 }, { id: 'c', kind: 'sermon', title: 'Predică', minutes: 30 }] }] } });
+
+test('order, new moments, completed moments; unnamed moments stay at the end', () => {
+  const db = DB();
+  const r = applyProgram(db, { v: 1, serviceId: 'v1', songs: [{ id: 's2', title: 'Doi', body: 'Chorus:\ntrei patru', key: 'Am', bpm: 135 }, { id: 's1', bpm: 63, tags: ['craciun'] }],
+    items: [{ id: 'b', set: { texts: [{ label: 'JOSH', lines: ['> rând'] }] }, unset: ['act'] }, { new: { id: 'n1', kind: 'song', songId: 's2', title: 'Doi', leader: 'Emi' } }, { id: 'a' }, { id: 'zz', set: { title: 'nu există' } }] });
+  assert.deepEqual(db.plan.services[0].items.map(x => x.id), ['b', 'n1', 'a', 'c']);
+  assert.equal(db.plan.services[0].items[0].act, undefined); assert.equal(db.plan.services[0].items[0].texts[0].lines[0], '> rând');
+  assert.equal(db.songs.length, 2); assert.equal(db.songs[0].bpm, 63); assert.equal(db.songs[0].body, 'Verse 1:\n[E]unu doi'); assert.deepEqual(db.songs[0].tags, ['a', 'craciun']);
+  assert.deepEqual([r.added, r.changed, r.songsAdded, r.songsChanged, r.moved], [1, 1, 1, 1, true]); assert.match(programReport(r), /1 momente noi/);
+});
+test('applied twice: nothing is doubled', () => {
+  const db = DB(), p = { v: 1, serviceId: 'v1', songs: [{ id: 's2', title: 'Doi', body: 'Chorus:\ntrei' }], items: [{ new: { id: 'n1', kind: 'song', songId: 's2', title: 'Doi' } }, { id: 'a' }] };
+  applyProgram(db, p); const r = applyProgram(db, p);
+  assert.equal(db.plan.services[0].items.length, 4); assert.equal(db.songs.length, 2); assert.equal(r.added, 0); assert.equal(r.moved, false);
+});
+test('refused: wrong file, missing service, a song moment without its song', () => {
+  assert.throws(() => applyProgram(DB(), { v: 2 }), /program Reverb/); assert.throws(() => applyProgram(DB(), { v: 1, serviceId: 'x' }), /serviciul/);
+  const db = DB(); assert.throws(() => applyProgram(db, { v: 1, serviceId: 'v1', items: [{ new: { id: 'n', kind: 'song', songId: 'lipsa', title: 'X' } }] }), /nu e în bibliotecă/);
+  assert.equal(db.plan.services[0].items.length, 3);                                   // nothing was changed
+});

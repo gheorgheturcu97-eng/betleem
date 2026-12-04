@@ -102,6 +102,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **Redesign etapa 1, încheiată (2026-12-04, 2026.12.4.1 + web; verificat cu Playwright zi / noapte și telefon ca membru /
   coordonator, NU pe aparate reale):** paleta de stări și scara de colțuri în toate `<style>`; ziua ca sticlă
   (`html.ui2.light` în ds.css); sticla neagră a MD & Track la sfârșitul live2.css; „REVERB” gravat pe ce plutește (ds.css).
+- Program adus din fișier (2026.12.4.34, verificat în simulator): `src/adu.js` (`applyProgram`, `programReport`; test
+  `test/adu.test.js`); în `server.js` `bringPrograms()` citește `Documents/Betleem/adu/*.json` la pornire (după 8 s) și la
+  `fs.watch`, pe o copie întâi, cu `libraryBackup()`, apoi `planToLive()` dacă serviciul e deschis. Textele doar pentru
+  scenă ale unui moment: `it.texts` cu rânduri `> ` (sala nu le arată, scena da).
 - Pagina „Lumini” și jocurile (2026.12.4.33, simulator, MIDI fals): `#lightsView` în `control.html`; `showView('lights')`
   mută `#lightPanel` în `#lvHost` și înapoi (butonul ascuns `#toLights`, apăsat de `rail.js`); `lvRender` (programul cu
   etichete), `ltSectionMenu` (folosit și de rândul din MD & Track); jocurile: `#ltGames`, `GAME`, `gameStart/Stop/Tick`

@@ -1,0 +1,52 @@
+// 📥 A program prepared somewhere else (at home, by the assistant) and brought as a file: Documents/Betleem/adu/*.json.
+// The file stays on the church's computer (it is never part of an update): songs to add or complete and the moments
+// of one planned service, in their order. Pure: it changes the `db` it is given and says what it did; the hub makes the
+// backup before and moves the file to adu/facut after.
+//
+//   { v: 1, name, serviceId,
+//     songs: [{ id, title, body, key, bpm, tags }],          // by id: a new song, or only the given fields of an old one
+//     items: [{ id, set: {…}, unset: ['act'] } | { new: { id, kind, title, … } }] }   // the order of the service
+// Moments of the service that the file does not name stay, after the named ones, in the order they had.
+const ITEM_KINDS = ['song', 'sermon', 'prayer', 'announcement', 'reading', 'bible', 'media', 'other', 'header'];
+const str = (v, n) => String(v ?? '').slice(0, n);
+
+export function applyProgram(db, patch, now = new Date().toISOString()) {
+  if (!patch || patch.v !== 1) throw new Error('Fișierul nu e un program Reverb (v: 1).');
+  const service = (db.plan?.services || []).find(s => s.id === patch.serviceId);
+  if (!service) throw new Error('Nu găsesc serviciul din fișier în Planificare.');
+  const out = { name: str(patch.name || service.title, 120), songsAdded: 0, songsChanged: 0, added: 0, changed: 0, moved: false };
+  for (const s of Array.isArray(patch.songs) ? patch.songs.slice(0, 200) : []) {
+    if (!s?.id) throw new Error('O cântare din fișier nu are id.');
+    let song = db.songs.find(x => x.id === s.id);
+    if (!song) { if (!s.title || !s.body) throw new Error('Cântarea nouă „' + (s.title || s.id) + '” nu are titlu sau text.');
+      song = { id: str(s.id, 60), title: '', body: '', key: '', tags: [], createdAt: now }; db.songs.push(song); out.songsAdded++; }
+    else out.songsChanged++;
+    if ('title' in s) song.title = str(s.title, 160);
+    if ('body' in s) song.body = str(s.body, 40000);
+    if ('key' in s) song.key = str(s.key, 8);
+    if ('bpm' in s) { const b = Math.round(+s.bpm); if (b >= 30 && b <= 300) song.bpm = b; }
+    if (Array.isArray(s.tags)) song.tags = [...new Set([...(song.tags || []), ...s.tags.map(t => str(t, 40))])];
+    song.updatedAt = now;
+  }
+  const have = new Map((service.items || []).map(it => [it.id, it])), before = (service.items || []).map(it => it.id), next = [], seen = new Set();
+  for (const p of Array.isArray(patch.items) ? patch.items.slice(0, 300) : []) {
+    let it;
+    if (p?.new) { if (!p.new.id || have.has(p.new.id)) { it = have.get(p.new.id); if (!it) throw new Error('Un moment nou din fișier nu are id.'); }
+      else { it = { minutes: 3, ...structuredClone(p.new) }; out.added++; } }
+    else { it = have.get(p?.id); if (!it) continue;                                   // deleted here meanwhile: it stays deleted
+      if (p.set && Object.keys(p.set).length) { Object.assign(it, structuredClone(p.set)); out.changed++; }
+      for (const k of p.unset || []) delete it[k]; }
+    if (seen.has(it.id)) continue;
+    if (!ITEM_KINDS.includes(it.kind)) throw new Error('Moment cu fel necunoscut: ' + it.kind);
+    if (it.kind === 'song' && !db.songs.some(x => x.id === it.songId)) throw new Error('Momentul „' + (it.title || it.id) + '” cere o cântare care nu e în bibliotecă.');
+    seen.add(it.id); next.push(it);
+  }
+  for (const it of service.items || []) if (!seen.has(it.id)) next.push(it);
+  out.moved = next.map(it => it.id).join() !== before.join();
+  service.items = next;
+  return out;
+}
+
+/** one line for the operator */
+export const programReport = r => `Am adus „${r.name}”: ${r.added} momente noi, ${r.changed} completate${r.moved ? ', ordinea schimbată' : ''}`
+  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';

@@ -39,6 +39,7 @@ import { createCanva } from './canva.js';
 import { createUpdater, newer } from './updater.js';
 import { mergeLibrary, nasReady, readNas, writeNas, mediaPlan } from './naslib.js';
 import { dressProgram } from './dress.js';
+import { applyProgram, programReport } from './adu.js';
 import { bookName, formatRef, parseRef, refParts, BOOKS } from '../public/bibleref.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -4182,6 +4183,26 @@ function freeName(dir, name) {
   let n = name, i = 2; const ext = path.extname(name), base = name.slice(0, -ext.length || undefined);
   while (fs.existsSync(path.join(dir, n))) n = `${base} (${i++})${ext}`;
   return n;
+}
+// 📥 Documents/Betleem/adu/*.json: a program prepared somewhere else (src/adu.js). Read at start and when a file
+// arrives; a backup of the library first; the file goes to adu/facut (or adu/respins, with the reason next to it).
+const ADU_DIR = path.join(DATA_DIR, 'adu');
+function bringPrograms() {
+  let files = []; try { files = fs.readdirSync(ADU_DIR).filter(f => f.endsWith('.json') && !f.startsWith('.')); } catch { return; }
+  for (const f of files) {
+    const src = path.join(ADU_DIR, f), to = d => { fs.mkdirSync(path.join(ADU_DIR, d), { recursive: true }); fs.renameSync(src, path.join(ADU_DIR, d, new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + ' ' + f)); };
+    try {
+      const patch = JSON.parse(fs.readFileSync(src, 'utf8')), copy = structuredClone({ songs: db.songs, plan: db.plan });
+      const r = applyProgram(copy, patch);                                              // on a copy first: a refused file changes nothing
+      libraryBackup(); db.songs = copy.songs; db.plan = copy.plan;
+      if (db.service?.planId === patch.serviceId) planToLive();
+      save(); to('facut'); broadcast(); libSay(programReport(r)); console.log('  📥 ' + programReport(r));
+    } catch (e) { logError('program adus: ' + f, e); try { fs.writeFileSync(src + '.eroare.txt', String(e.message || e)); to('respins'); } catch {} libSay('Programul adus „' + f + '” nu s-a putut pune: ' + (e.message || e)); }
+  }
+}
+if (!process.env.NODE_TEST_CONTEXT) {
+  try { fs.mkdirSync(ADU_DIR, { recursive: true }); setTimeout(bringPrograms, 8000);
+    let t = 0; fs.watch(ADU_DIR, () => { clearTimeout(t); t = setTimeout(bringPrograms, 3000); }); } catch (e) { logError('folderul adu', e); }
 }
 // AirDrop (Mac) and Nearby Share (Windows) drop files into Downloads: new pictures, videos and presentations that arrive
 // while Betleem is open come to Primite (copied, the original stays). Nothing else from Downloads is read.

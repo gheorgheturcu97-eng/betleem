@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Program adus dintr-un fișier (folderul „adu”) · 2026.12.4.34
+- **Înainte:** un program pregătit în altă parte ajungea pe calculatorul bisericii doar prin Reverb online sau scris de mână.
+  **Acum:** un fișier pus în **Documents/Betleem/adu/** (`*.json`, formatul din `src/adu.js`) se pune singur în Planificare,
+  la pornire sau când apare: ordinea momentelor unui serviciu, momente noi, texte doar pentru scenă (rânduri cu `> `),
+  cântări noi sau completate. Înainte se face o copie a bibliotecii (`library.backup-…`); fișierul pus trece în
+  `adu/facut`, unul greșit în `adu/respins`, cu motivul lângă el, și nu schimbă nimic. Momentele pe care fișierul nu le
+  numește rămân, la sfârșit. Dacă serviciul e deschis în Proiecție, programul de acolo se schimbă și el.
+  Fișierul stă doar pe calculator: versurile nu intră în actualizări și nici în repository.
+
 ## 2026-12-04 · Lumini: pagina ei, jocuri în tempo fără click și track · 2026.12.4.33
 - **Înainte:** modulul „Lumini” din bara de sus deschidea Proiecția cu fila „Lumini” de jos (butoane mici). Pulsul mergea
   doar cu track-urile din MD & Track.
