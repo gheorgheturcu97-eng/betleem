@@ -2,7 +2,10 @@
 // Aceleași patru module pe calculator și pe telefon: Planificare, Proiecție, MD & Track, Lumini; jos Asistent și Setări.
 // Nu are logică proprie: fiecare buton apasă butonul care exista deja în pagină, deci nimic nu se face în două feluri.
 const KEY = 'reverb.rail';
-export const railOn = () => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };   // on for everybody since 2026.12.4.19; off from ⚙ Setări → Biserica și aspectul
+// where the modules sit: 'top' = in the bar at the top, one bar for everything (the default); 'left' = the bar on the left
+export const railPlace = () => { try { const v = localStorage.getItem(KEY); return v === '1' ? 'left' : v === '0' ? 'off' : 'top'; } catch { return 'top'; } };
+export const railOn = () => railPlace() !== 'off';
+export function setPlace(p) { try { localStorage.setItem(KEY, p === 'left' ? '1' : p === 'off' ? '0' : 'top'); } catch {} $('rail')?.remove(); apply(); }
 export function setRail(on) { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch {} apply(); }
 const $ = id => document.getElementById(id);
 const ITEMS = [['plan', 'calendar', 'Planificare'], ['live', 'monitor', 'Proiecție'], ['music', 'sliders-horizontal', 'MD & Track'], ['lights', 'lightbulb', 'Lumini'],
@@ -30,7 +33,8 @@ function mark() {
   const md = r.querySelector('[data-k="music"]'), src = $('toMusic') || $('toMusicP'); if (md && src) md.hidden = getComputedStyle(src).display === 'none';
 }
 function apply() {
-  const on = railOn(); document.documentElement.classList.toggle('rail', on);
+  const place = railPlace(), bar = document.querySelector('header.top'), top = place === 'top' && !!bar, on = place !== 'off';
+  document.documentElement.classList.toggle('rail', on && !top); document.documentElement.classList.toggle('railtop', top);
   let r = $('rail');
   if (!on) { r?.remove(); return; }
   if (!r) {
@@ -38,7 +42,7 @@ function apply() {
     r.innerHTML = '<span class="rail-logo" title="Reverb"></span>' + ITEMS.map(([k, ic, n]) => k === '-' ? '<span class="rail-sp"></span>'
       : `<button data-k="${k}" title="${n}"><i data-ic="${ic}"></i><span>${n}</span></button>`).join('');
     r.onclick = e => { const b = e.target.closest('[data-k]'); if (b) go(b.dataset.k); };
-    document.body.appendChild(r);
+    if (top) (bar.querySelector('#dot') || bar.firstElementChild).after(r); else document.body.appendChild(r);
     for (const el of [$('toMusic'), $('toLive'), lightTab(), document.querySelector('.bgtabs')].filter(Boolean)) new MutationObserver(mark).observe(el, { attributes: true, attributeFilter: ['class', 'hidden'], subtree: true });
   }
   mark();

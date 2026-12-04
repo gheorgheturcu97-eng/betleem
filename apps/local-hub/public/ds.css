@@ -170,3 +170,14 @@ html.rail .app, html.rail body>.wrap, html.rail body>main{margin-left:78px}
 html.rail .navtabs, html.rail header.top .seg.nav{display:none!important}
 @media (max-width:900px){#rail{display:none} html.rail .app, html.rail body>.wrap, html.rail body>main{margin-left:0} html.rail .navtabs, html.rail header.top .seg.nav{display:flex!important}}
 
+
+/* ---------- modulele în bara de sus (html.railtop): o singură bară. Aceleași butoane ca bara din stânga, puse la rând
+   în locul butonului „Proiectez”; modulul în care ești își arată și numele. */
+html.railtop #rail{position:static;flex-direction:row;width:auto;height:auto;padding:3px;gap:2px;margin:0 2px;border-radius:var(--r3,12px);background:var(--fill,rgba(255,255,255,.055));box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border:0;flex:none}
+html.railtop #rail .rail-logo, html.railtop #rail .rail-sp, html.railtop #rail [data-k="ai"], html.railtop #rail [data-k="set"]{display:none}
+html.railtop #rail button{width:auto;height:30px;padding:0 9px;flex-direction:row;gap:6px;font:600 12.5px/1 var(--font,system-ui);border-radius:var(--r2,9px);white-space:nowrap}
+html.railtop #rail button i[data-ic]{width:17px;height:17px}
+html.railtop #rail button span{display:none} html.railtop #rail button.on span{display:inline}
+html.railtop #modeChip, html.railtop .navtabs, html.railtop header.top .seg.nav{display:none!important}
+html.railtop #rail{min-width:236px}   /* the widest name („Planificare”) fits: the live commands do not move when you change the module */
+html.ui2 body.mode-complet .transport .msgbox::after{display:none}
