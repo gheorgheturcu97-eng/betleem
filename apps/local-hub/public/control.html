@@ -1133,7 +1133,7 @@
   </div></div>
   <header class="top glass">
     <button class="brand" id="churchBtn" title="Schimbă biserica">
-      <span class="star"><i data-ic="sparkles"></i></span>
+      <span class="star"><i data-ic="sparkles"></i></span><b class="bmono" id="churchMono" aria-hidden="true"></b>
       <span class="who"><b id="churchName">Reverb</b><small class="pw">powered by <i class="rv" aria-label="Reverb"></i></small><small id="churchCity" hidden></small></span>
       <span class="caret">▾</span>
     </button>
@@ -1143,7 +1143,7 @@
     <div class="transport">
       <button id="bOff" class="off-btn" title="Ecran gol: nimic pe ecrane. Apasă iar (sau Esc) ca să revină ce era.">⏻ Ecran gol</button>
       <button id="bPreach" hidden title="Predicatorul schimbă singur slide-urile predicii din telefon. Apasă ca să preiei tu controlul (sau să i-l dai înapoi)."><i data-ic="mic"></i></button>
-      <button id="bScrT" class="icon" title="Arată / ascunde previzualizarea ecranelor (Ctrl/⌘+2)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+      <button id="bScrT" class="icon" title="Arată / ascunde previzualizarea ecranelor (Ctrl/⌘+2)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1"/><rect x="2" y="8" width="14" height="10" rx="2"/><path d="M6 21.5h6M9 18v3.5"/></svg></button>
       <span class="old-t" hidden><button id="bPrev">◀</button><button id="bNext">▶</button></span>
       <span class="clr" hidden>
         <button id="bNoText" title="Fără text: rămâne doar fundalul (T)">Text</button>
@@ -1945,6 +1945,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const want = S.church.logo ? `<img class="blogo" src="/media/${encodeURIComponent(S.church.logo)}" alt="">` : '<span class="star"><i data-ic="sparkles"></i></span>';
       if (st && st.dataset.k !== (S.church.logo || '-')) { st.outerHTML = want; document.querySelector('#churchBtn .star, #churchBtn .blogo').dataset.k = S.church.logo || '-'; }
     }
+    $('churchMono').textContent = (S.church.name || 'R').trim().charAt(0).toUpperCase(); $('churchMono').hidden = !!S.church.logo;   // no logo yet: the first letter, in a small tile
     $('churchCity').textContent = S.church.city || '';
     $('churchList').innerHTML = S.churches.map(c => `<div class="ch ${c.id === S.church.id ? 'on' : ''}" data-id="${c.id}">
       <span class="t"><b>${esc(c.name)}</b><small>${esc(c.city || '')}</small></span>

@@ -360,3 +360,25 @@ html.ui2 body.mode-proiectez .app, html.ui2 body.mode-cant .app{gap:12px!importa
 html.ui2 .center>.gut.h{height:12px}
 html.ui2 #arrBi, html.ui2 #arrPdf, html.ui2 #bCanva, html.ui2 #bNew2, html.ui2 #bPull, html.ui2 #metOpts{border-radius:8px}
 html.ui2 #arrPick, html.ui2 #arrAdd{height:30px;min-height:30px}
+
+/* ── Bara de sus (varianta C, aleasă de proprietar pe capturi, 4 dec.) ─────────────────────────────────────────────
+   Stânga: logo-ul bisericii (sau prima literă) + nume. „powered by Reverb” nu mai e un rând de text: REVERB e gravat
+   în sticla capsulei cu comenzile de live, la mijloc, fin. Între zone (Editare · Echipă · Aplicație) linii subțiri,
+   desenate în spațiul dintre butoane, fără să ocupe loc: comenzile de duminică stau unde erau. */
+.bmono{display:none}
+html.ui2 header.top .brand .pw{display:none!important}
+html.ui2 header.top .brand .bmono:not([hidden]){display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;color:#fff;font:700 14px/1 var(--font,system-ui);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 82%,#fff),var(--acc));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.35)}
+html.ui2 header.top .brand img.blogo{width:30px;height:30px;border-radius:9px}
+html.ui2 header.top .brand .who{min-width:65px}   /* tile + name take the room the „powered by” line had: the commands in the middle do not move */
+/* in the free glass of the message field, between the words and „peste tot”: in the middle of the capsule, over nothing */
+html.ui2 .transport .msgbox{position:relative}
+html.ui2 .transport .msgbox::after{content:"";position:absolute;right:112px;top:50%;height:13px;aspect-ratio:1683/325;transform:translateY(-50%);pointer-events:none;z-index:2;
+  -webkit-mask:url(/wordmark.svg) center/contain no-repeat;mask:url(/wordmark.svg) center/contain no-repeat;
+  background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.07));filter:drop-shadow(0 1px 0 rgba(0,0,0,.5)) drop-shadow(0 -.5px 0 rgba(255,255,255,.10))}
+html.ui2.light .transport .msgbox::after{background:linear-gradient(180deg,rgba(20,30,60,.16),rgba(20,30,60,.08));filter:drop-shadow(0 1px 0 rgba(255,255,255,.7)) drop-shadow(0 -.5px 0 rgba(0,0,0,.06))}
+html.ui2 header.top #bUndo, html.ui2 header.top #bPhones, html.ui2 header.top #aiTop{position:relative}
+html.ui2 header.top #bUndo::before, html.ui2 header.top #bPhones::before, html.ui2 header.top #aiTop::before{content:"";position:absolute;left:-4px;top:5px;bottom:5px;width:1px;pointer-events:none;
+  background:linear-gradient(180deg,transparent,var(--sep),transparent)}
+@media (max-width:1220px){html.ui2 header.top .brand .bmono, html.ui2 header.top .brand img.blogo{display:none!important} html.ui2 header.top .brand .who{min-width:0}}
+@media (max-width:1400px){html.ui2 .transport .msgbox::after{display:none}}

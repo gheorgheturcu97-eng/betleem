@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Bara de sus: logo-ul bisericii, REVERB gravat în sticlă, zone despărțite, iconiță cu două ecrane · 2026.12.4.16
+- **Înainte:** în stânga scria numele bisericii și dedesubt „powered by REVERB”; butoanele din dreapta erau la rând, fără
+  despărțire; „Ecrane” avea iconița unui singur monitor. **Acum:** în stânga e logo-ul bisericii (sau prima literă, dacă
+  nu are logo) și numele; REVERB e gravat fin în sticla câmpului de mesaj, în capsula cu „Ecran gol”; între zone
+  (Editare · Echipă · Aplicație) sunt linii subțiri; „Ecrane” are iconița cu două ecrane.
+  Comenzile de live („Ecran gol”, Ecrane, Mesaj) sunt la același pixel ca înainte (măsurat la 1180, 1280, 1512 și 1728 px,
+  cu și fără bara din stânga). Varianta C, aleasă de proprietar pe capturi.
+
 ## 2026-12-04 · Redesign, pasul 3: aceeași spațiere între toate panourile · 2026.12.4.15
 - **Înainte:** între bara de sus și panouri erau 6 px, între slide-uri și fundaluri 8 px, sus 10 px, iar între coloane 12 px;
   butoane vecine de aceeași mărime aveau colțuri de 8 și de 10 px. **Acum:** 12 px peste tot și colțuri de 8 px (în

@@ -64,7 +64,9 @@ Reguli scurte:
 | Performanță: luciul siglei o singură dată, motion-ul din previzualizare stă, căutare rapidă | automat | `reverb-mark.css`, `restVideo`, `songWords`, `songWait` |
 | Aceeași distanță (12 px) între panouri | Proiectez | sfârșitul lui `live2.css` |
 
-Ciorne nepublicate, pe ramuri: `pas3-bara` (meniul „Unelte” al bibliotecii). Propunerile pentru bara de sus (zone + „powered by REVERB” gravat) sunt doar capturi; proprietarul încă alege.
+Bara de sus (2026.12.4.16): logo + nume în stânga, REVERB gravat în câmpul de mesaj, linii între zone; se schimbă doar din blocul „Bara de sus” de la sfârșitul lui `live2.css`, fără să adaugi lățime (comenzile de live nu au voie să se miște).
+
+Ciorne nepublicate, pe ramuri: `pas3-bara` (meniul „Unelte” al bibliotecii).
 
 ## 4. Cum se publică fără MacBook
 
