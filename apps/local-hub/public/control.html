@@ -290,6 +290,18 @@
   .pb .pm{position:absolute;bottom:2px;height:12px;border-left:2px solid var(--sc);font-size:9.5px;line-height:12px;font-style:normal;padding-left:2px;color:var(--fg);opacity:.85;white-space:nowrap;overflow:hidden}
   .pgap{position:absolute;top:36px;height:64px;display:grid;place-items:center;font-size:10px;color:var(--faint);pointer-events:none;overflow:hidden;white-space:nowrap}
   .pgap::before{content:"";position:absolute;left:2px;right:2px;top:50%;border-top:1px dashed var(--stroke);z-index:-1}
+  .pgap.pad{color:var(--mute)} .pgap.pad::before{border-top:2px solid color-mix(in srgb,var(--acc) 45%,transparent)}
+  .pgap.xf{z-index:2;top:86px;height:14px;place-items:center;border-radius:0 0 4px 4px;color:var(--fg);font-weight:650;background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--fg) 10%,transparent) 0 4px,transparent 4px 8px)}
+  .pgap.xf::before{display:none}
+  .pb.mv{cursor:grab} .ptl-body.editing,.ptl-body.editing .pb{cursor:grabbing}
+  .pb .ph{position:absolute;top:0;bottom:0;width:7px;z-index:2;cursor:ew-resize} .pb .ph.a{left:0} .pb .ph.b{right:0}
+  .pb .ph:hover,.pb .ph.go{background:color-mix(in srgb,var(--fg) 28%,transparent)}
+  .pb .pf{position:absolute;top:1px;width:9px;height:9px;margin-left:-4px;border-radius:2px;background:var(--fg);opacity:0;z-index:3;cursor:col-resize}
+  .pb:hover .pf,.pb .pf.set{opacity:.8}
+  .pb .pfs{position:absolute;top:0;bottom:0;pointer-events:none;z-index:1;overflow:visible} .pb .pfs.in{left:0} .pb .pfs.out{right:0}
+  .pb .pfs path{fill:rgba(0,0,0,.32)} .light .pb .pfs path{fill:rgba(255,255,255,.55)}
+  .pb > b,.pb > small{position:relative;z-index:2}
+  .pb .pfs line{stroke:var(--fg);stroke-width:1.5;vector-effect:non-scaling-stroke;opacity:.8}
   .ptl-stems{position:absolute;left:0;right:0;top:104px;bottom:0;pointer-events:none} .ptl-stems canvas{width:100%;height:100%;display:block}
   .ptl-line{position:absolute;top:0;bottom:0;width:1px;background:var(--fg);opacity:.45;pointer-events:none}
   .ptl-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);pointer-events:none}
@@ -5675,7 +5687,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 🧭 the program's timeline (2026-12-04, step 1: see it): the whole service on one axis, above the one-song lane. Off by
   // default (kept on this computer); off = nothing here runs. The time maths is public/program-timeline.js.
   var PT = null, ptlBlocks = [], ptlKey = "", ptlRaf = 0;               // (var: the half-second tick may look first)
-  const ptlSel = new Set(), ptlPeaks = new Map(), ptlLabels = new Map();
+  const ptlSel = new Set(), ptlPeaks = new Map(), ptlLabels = new Map(), ptlOver = new Map();   // ptlOver: i → { v: { tl | minutes }, at, live } (a drag, shown before the hub answers)
   const ptlOn = () => !!prefs.ptl && !$('musicView').hidden;
   const SONG_COLORS = ['#4d7cff', '#4fd1a5', '#ffb13b', '#ff6b6b', '#b38cff', '#47d7e6', '#ff8fc7', '#c5e86c'];
   const songColor = it => { let h = 0; for (const c of String(it.songId || it.title || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SONG_COLORS[h % SONG_COLORS.length]; };
@@ -5711,7 +5723,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!on || !S) return;
     if (!PT) { import('/program-timeline.js').then(m => { PT = m; renderPtl(); }); return; }
     // the song loaded here whose tracks the hub could not measure (not a WAV): its length from the engine
-    const items = S.setlist.map((it, i) => i === mtItem && it.kind === 'song' && !it.trackSecs && mt.duration ? { ...it, trackSecs: mt.duration } : it);
+    // step 3: a drag shows at once (ptlOver), before the hub answers; dropped once the program has it
+    for (const [i, o] of ptlOver) if (!o.live && (Date.now() - o.at > 2500 || ['tl', 'minutes'].every(k => !(k in o.v) || JSON.stringify(S.setlist[i]?.[k] ?? null) === JSON.stringify(o.v[k] ?? null)))) ptlOver.delete(i);
+    const items = S.setlist.map((it, i) => {
+      if (ptlOver.has(i)) it = { ...it, ...ptlOver.get(i).v };
+      return i === mtItem && it.kind === 'song' && !it.trackSecs && mt.duration ? { ...it, trackSecs: mt.duration } : it;
+    });
     const B = ptlBlocks = PT.layout(items, { beats: met.beats || 4 }), total = ptlTotal(), cur = musicItemIndex(), lv = S.live.item;
     if (PV) PV = PT.clampView(PV.a, PV.b, total);
     // a song chosen in the list (or followed from the screens) comes into view; the zoom stays
@@ -5722,26 +5739,42 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const it = S.setlist[b.i], px = b.len * pps, bpm = it.bpm || it.origBpm;
       const meta = b.music ? [it.key || it.origKey, bpm ? bpm + ' BPM' : ''].filter(Boolean).join(' · ') || 'cântare' : KIND[it.kind] || '';
       const when = `la ${PT.fmtDur(b.start)} · ${b.len ? PT.fmtDur(b.len) : 'fără durată'}`;
-      const tip = `${it.title || KIND[it.kind]}\n${meta}\nÎncepe la ${PT.fmtDur(b.start)} în program · durează ${PT.fmtDur(b.len)}${b.planned ? (b.music ? ' (minutele planificate: n-are track-uri măsurate)' : ' (minutele planificate)') : ' (lungimea track-urilor)'}${b.music ? '\nClic = o alegi aici · dublu-clic = zoom pe ea · ⇧/⌘ clic = o adaugi la selecție' : '\nDublu-clic = zoom pe el · ⇧/⌘ clic = îl adaugi la selecție'}`;
-      const secs = ptlSections(it, b);
+      const cut = b.music && !b.planned && (b.trimA || b.trimB) ? `\nTăiat: ${b.trimA ? b.trimA + ' s la început' : ''}${b.trimA && b.trimB ? ', ' : ''}${b.trimB ? b.trimB + ' s la final' : ''} (fișierele rămân întregi)` : '';
+      const tip = `${it.title || KIND[it.kind]}\n${meta}\nÎncepe la ${PT.fmtDur(b.start)} în program · durează ${PT.fmtDur(b.len)}${b.planned ? (b.music ? ' (minutele planificate: n-are track-uri măsurate)' : ' (minutele planificate)') : ' (lungimea track-urilor)'}${b.music ? '\nClic = o alegi aici · dublu-clic = zoom pe ea · ⇧/⌘ clic = o adaugi la selecție' : '\nDublu-clic = zoom pe el · ⇧/⌘ clic = îl adaugi la selecție'}${cut}${b.i ? '\nTrage blocul = pauza dinaintea lui · clic dreapta = ce se aude în pauză' : ''}`;
+      const secs = ptlSections(it, b), tracks = b.music && !b.planned, pf = x => Math.max(0, Math.min(100, x / Math.max(0.01, b.len) * 100));
+      // step 3: edges = trims (a song with tracks) or minutes (a moment as planned); top corners = fades; the body = the gap before it
+      const tools = px < 30 ? '' : (tracks
+        ? `<i class="ph a" data-h="trimA" title="Trage: tai începutul (pe bătaie · Alt = liber)"></i><i class="ph b" data-h="trimB" title="Trage: tai finalul (pe bătaie · Alt = liber)"></i>`
+          + `<i class="pf ${b.fadeIn ? 'set' : ''}" data-h="fadeIn" style="left:max(4px,${pf(b.fadeIn)}%)" title="Fade-in${b.fadeIn ? ' ' + b.fadeIn + ' s' : ''}: trage spre dreapta"></i>`
+          + `<i class="pf ${b.fadeOut ? 'set' : ''}" data-h="fadeOut" style="left:min(calc(100% - 4px),${100 - pf(b.fadeOut)}%)" title="Fade-out${b.fadeOut ? ' ' + b.fadeOut + ' s' : ''}: trage spre stânga"></i>`
+        : `<i class="ph b" data-h="min" title="Trage: minutele planificate (pe minut · Alt = 15 s)"></i>`)
+        + (b.fadeIn ? `<svg class="pfs in" style="width:${pf(b.fadeIn)}%" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100L0 100Z"/><line x1="0" y1="100" x2="100" y2="0"/></svg>` : '')
+        + (b.fadeOut ? `<svg class="pfs out" style="width:${pf(b.fadeOut)}%" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100V100Z"/><line x1="0" y1="0" x2="100" y2="100"/></svg>` : '');
       // a block that starts left of the view keeps its name readable: the text moves to the visible part
-      const inset = b.start < v.a ? Math.min((v.a - b.start) * pps, Math.max(0, px - 80)) : 0, shown = px - inset;
-      return `<div class="pb ${b.music ? 'song' : 'moment'} ${b.planned ? 'planned' : ''} ${b.i === cur ? 'on' : ''} ${b.i === lv ? 'live' : ''} ${ptlSel.has(b.i) ? 'sel' : ''}" data-i="${b.i}"
+      // (in a crossfade only its own part, before the next one comes in, carries its name: the two never write over each other)
+      const own = (Math.min(b.end, B[B.indexOf(b) + 1]?.start ?? b.end) - b.start) * pps;
+      const inset = b.start < v.a ? Math.min((v.a - b.start) * pps, Math.max(0, own - 80)) : 0, shown = Math.min(px, own) - inset;
+      return `<div class="pb ${b.music ? 'song' : 'moment'} ${b.planned ? 'planned' : ''} ${b.i ? 'mv' : ''} ${b.i === cur ? 'on' : ''} ${b.i === lv ? 'live' : ''} ${ptlSel.has(b.i) ? 'sel' : ''}" data-i="${b.i}"
         style="left:${pct(b.start)}%;width:${Math.max(0.2, pct(b.end) - pct(b.start))}%;--pc:${b.music ? songColor(it) : 'var(--mute)'}${inset ? `;padding-left:${inset + 7}px` : ''}" title="${esc(tip)}">
         ${shown > 26 ? `<b>${esc(it.title || KIND[it.kind])}</b>` : ''}${shown > 60 ? `<small>${esc(meta)}</small><small>${when}</small>` : ''}
-        ${secs.filter((x, k) => vis(b.start + x.t, b.start + (secs[k + 1]?.t ?? b.len))).map(x => { const k = secs.indexOf(x), wPx = ((secs[k + 1]?.t ?? b.len) - x.t) * pps; return `<i class="pm" style="left:${x.t / Math.max(0.01, b.len) * 100}%;--sc:${sectionColor(x.label)};max-width:${Math.max(2, wPx - 2)}px" title="${esc(x.label || 'secțiune')} · la ${PT.fmtDur(x.t)} în cântare">${wPx > 22 ? esc(wPx > 90 ? x.label || abbr(x.label) : abbr(x.label)) : ''}</i>`; }).join('')}</div>`;
+        ${secs.filter((x, k) => vis(b.start + x.t, b.start + (secs[k + 1]?.t ?? b.len))).map(x => { const k = secs.indexOf(x), wPx = ((secs[k + 1]?.t ?? b.len) - x.t) * pps; return `<i class="pm" style="left:${x.t / Math.max(0.01, b.len) * 100}%;--sc:${sectionColor(x.label)};max-width:${Math.max(2, wPx - 2)}px" title="${esc(x.label || 'secțiune')} · la ${PT.fmtDur(x.t)} în cântare">${wPx > 22 ? esc(wPx > 90 ? x.label || abbr(x.label) : abbr(x.label)) : ''}</i>`; }).join('')}${tools}</div>`;
     }).join('');
-    $('ptlGaps').innerHTML = B.filter(b => b.gap >= 0.5 && vis(b.start - b.gap, b.start)).map(b => `<span class="pgap" style="left:${pct(b.start - b.gap)}%;width:${b.gap / len * 100}%" title="Pauză ${PT.fmtGap(b.gap)} înainte de „${esc(S.setlist[b.i].title || '')}”">${b.gap * pps > 24 ? PT.fmtGap(b.gap) : ''}</span>`).join('');
+    $('ptlGaps').innerHTML = B.filter(b => (b.gap >= 0.5 || b.xfade > 0) && vis(Math.min(b.start, b.start - b.gap), b.start + b.xfade)).map(b => {
+      const name = esc(S.setlist[b.i].title || ''), txt = PT.gapText(b, null);
+      if (b.xfade) return `<span class="pgap xf" style="left:${pct(b.start)}%;width:${b.xfade / len * 100}%" title="Crossfade ${PT.fmtGap(b.xfade)}: „${name}” intră peste finalul celei dinainte">${b.xfade * pps > 26 ? '✕ ' + PT.fmtGap(b.xfade) : ''}</span>`;
+      return `<span class="pgap ${b.fill === 'pad' ? 'pad' : ''}" style="left:${pct(b.start - b.gap)}%;width:${b.gap / len * 100}%" title="Pauză ${esc(txt)} înainte de „${name}” · clic dreapta pe „${name}” = ce se aude">${b.gap * pps > 24 ? esc(b.gap * pps > 70 ? txt : PT.fmtGap(b.gap)) : ''}</span>`;
+    }).join('');
     // the bars of each song in view (each starts at 1; zoomed in, the beats too: 5.2, 5.3…) and the program's time
     let rb = '';
     for (const b of B) {
       if (!b.music || !b.grid || !vis(b.start, b.end)) continue;
+      const lim = Math.min(b.len, (B[B.indexOf(b) + 1]?.start ?? Infinity) - b.start);   // a crossfade: the next song's bars take over
       const g = b.grid, barLen = g.bar / (b.rate || 1), st = PT.barStep(barLen * pps), col = songColor(S.setlist[b.i]);
       const first = PT.fromTrack(g.off, b);
       if (!st) { if (first >= 0 && first < b.len && b.len * pps > 14 && vis(b.start + first, b.start + first)) rb += `<span class="one" style="left:${pct(b.start + first)}%;--pc:${col}">1</span>`; continue; }
       const beats = st === 1 && barLen * pps >= 160, from = PT.barAt(PT.toTrack(Math.max(0, v.a - b.start), b), g)?.bar ?? 1, to = PT.barAt(PT.toTrack(Math.min(b.len, v.b - b.start), b), g)?.bar ?? 1;
       for (let n = Math.max(1, 1 + Math.floor((from - 1) / st) * st); n <= to && n < from + 4000; n += st) {
-        const t = PT.fromTrack(PT.barToSec(n, 1, g), b); if (t < 0 || t > b.len) continue;
+        const t = PT.fromTrack(PT.barToSec(n, 1, g), b); if (t < 0 || t > lim) continue;
         rb += `<span class="${n === 1 ? 'one' : ''}" style="left:${pct(b.start + t)}%;--pc:${col}">${n}</span>`;
         if (beats) for (let j = 2; j <= g.beats; j++) { const tb = PT.fromTrack(PT.barToSec(n, j, g), b); if (tb <= b.len) rb += `<span style="left:${pct(b.start + tb)}%;opacity:.55">${n}.${j}</span>`; }
       }
@@ -5820,12 +5853,21 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   let ptlDrag = null;
   $('ptlBody').addEventListener('pointerdown', e => {
     if (!PT || e.button > 0) return;
-    const r = $('ptlBody').getBoundingClientRect(); if (e.clientY - r.top > 36) return;   // only on the two rulers
+    const r = $('ptlBody').getBoundingClientRect();
+    if (e.clientY - r.top > 36) {                      // step 3: on a block: its edges, its corners or its body (the gap before it)
+      const el = e.target.closest('.pb'); if (!el || e.shiftKey || e.metaKey || e.ctrlKey) return;
+      const i = +el.dataset.i, h = e.target.closest('[data-h]')?.dataset.h || (i ? 'gap' : ''), b = ptlBlocks.find(x => x.i === i);
+      if (!h || !b) return;
+      const v = ptlView();
+      ptlEdit = { i, h, b, prev: ptlBlocks.find(x => x.i === i - 1), it: S.setlist[i], x: e.clientX, id: e.pointerId, pps: (r.width || 800) / (v.b - v.a), moved: false };
+      return;
+    }
     e.preventDefault(); $('ptlBody').setPointerCapture(e.pointerId);
     ptlDrag = { x: e.clientX, y: e.clientY, f: ptlFrac(e), v: ptlView(), moved: false };
   });
   $('ptlBody').addEventListener('pointermove', e => {
     if (!PT) return;
+    if (ptlEdit) return ptlEditMove(e);
     const d = ptlDrag, total = ptlTotal();
     if (d) {
       const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!d.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
@@ -5836,13 +5878,92 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const f = ptlFrac(e), v = ptlView();
     $('ptlLine').hidden = false; $('ptlLine').style.left = f * 100 + '%'; $('ptlCur').textContent = PT.cursorText(v.a + f * (v.b - v.a), ptlBlocks);
   });
-  const ptlDrop = () => { if (ptlDrag?.moved) $('ptlBody').dataset.dragged = '1'; ptlDrag = null; };
+  const ptlDrop = () => { if (ptlDrag?.moved) $('ptlBody').dataset.dragged = Date.now(); ptlDrag = null; if (ptlEdit) ptlEditDrop(); };
+  // ---- step 3: dragging on a block. Nothing is sent while the mouse moves: the change shows here (ptlOver) and goes to the
+  // hub once, when the mouse is let go, as one step that „Anulează” takes back. Esc while dragging = nothing changes.
+  var ptlEdit = null;
+  const ptlTlOf = d => ptlOver.get(d.i)?.v.tl ?? d.it.tl;
+  function ptlEditValue(d, e) {
+    const dt = (e.clientX - d.x) / d.pps, o = { alt: e.altKey }, b = d.b, tl0 = d.it.tl || {};
+    const canX = b.music && !b.planned && d.prev?.music && !d.prev.planned;
+    const minGap = canX ? -Math.min(d.prev.len, b.len, PT.MAX_XFADE) : 0;
+    switch (d.h) {
+      case 'gap': { const g = PT.dragGap(b.gap, dt, { ...o, maxOverlap: canX ? Math.min(d.prev.len, b.len) : 0 }); return { v: { tl: PT.patchTl(tl0, { gap: g }) ?? null }, say: g < 0 ? 'crossfade ' + PT.fmtGap(-g) : 'pauză ' + PT.fmtGap(g) }; }
+      case 'trimA': {                                  // the left edge follows the mouse: what is cut becomes gap before (like a clip in an arrangement)
+        const a = PT.dragTrim(b, 'A', dt, o), g = d.i ? Math.max(minGap, Math.round((b.gap + (a - b.trimA) / (b.rate || 1)) * 100) / 100) : 0;
+        const bb = b.grid ? PT.barAt(a, b.grid) : null;
+        return { v: { tl: PT.patchTl(tl0, { trimA: a, ...(d.i ? { gap: g } : {}) }) ?? null }, say: `începe la ${a.toFixed(2).replace(/\.?0+$/, '')} s din track-uri${bb ? ` (măsura ${bb.bar}.${bb.beat})` : ''}` };
+      }
+      case 'trimB': { const t = PT.dragTrim(b, 'B', dt, o), bb = b.grid ? PT.barAt(b.secs - t, b.grid) : null; return { v: { tl: PT.patchTl(tl0, { trimB: t }) ?? null }, say: `se oprește la ${PT.fmtDur(b.secs - t)} din track-uri${bb ? ` (măsura ${bb.bar}.${bb.beat})` : ''}` }; }
+      case 'fadeIn': { const f = PT.dragFade(b, 'in', dt, o); return { v: { tl: PT.patchTl(tl0, { fadeIn: f }) ?? null }, say: f ? `fade-in ${f} s` : 'fără fade-in' }; }
+      case 'fadeOut': { const f = PT.dragFade(b, 'out', -dt, o); return { v: { tl: PT.patchTl(tl0, { fadeOut: f }) ?? null }, say: f ? `fade-out ${f} s` : 'fără fade-out' }; }
+      case 'min': { const m = PT.dragMinutes(+d.it.minutes || b.len / 60, dt, o); return { v: { minutes: m }, say: PT.fmtDur(m * 60) + ' planificat' }; }
+    }
+  }
+  function ptlEditMove(e) {
+    const d = ptlEdit; if (e.pointerId !== d.id) return;
+    if (!d.moved) { if (Math.abs(e.clientX - d.x) < 4) return; d.moved = true; $('ptlBody').setPointerCapture(e.pointerId); $('ptlBody').classList.add('editing'); }
+    const r = ptlEditValue(d, e); if (!r) return;
+    d.v = r.v; d.say = r.say; ptlOver.set(d.i, { v: r.v, at: Date.now(), live: true });
+    $('ptlCur').textContent = `„${d.it.title || KIND[d.it.kind] || ''}”: ${r.say}${e.altKey ? '' : ' · Alt = fără lipire'}`;
+    ptlSetView(PV);
+  }
+  function ptlEditDrop(cancel = false) {
+    const d = ptlEdit; ptlEdit = null; $('ptlBody').classList.remove('editing');
+    if (!d?.moved) return;
+    $('ptlBody').dataset.dragged = Date.now();
+    if (cancel || !d.v || JSON.stringify(d.v.tl ?? d.v.minutes ?? null) === JSON.stringify((d.v.tl !== undefined ? d.it.tl : d.it.minutes) ?? null)) { ptlOver.delete(d.i); return ptlSetView(PV); }
+    ptlOver.set(d.i, { v: d.v, at: Date.now() });
+    send({ type: 'updateItem', item: d.i, patch: d.v });
+    const name = `„${d.it.title || KIND[d.it.kind] || ''}”`, what = { trimA: 'Începutul', trimB: 'Finalul', fadeIn: 'Fade-in-ul', fadeOut: 'Fade-out-ul', min: 'Durata' }[d.h];
+    toast(d.h === 'gap' ? `Înainte de ${name}: ${d.say}` : `${what} lui ${name}: ${d.say}`, () => send({ type: 'undo' }));
+    setTimeout(() => { if (ptlOver.has(d.i)) renderPtl(); }, 2600);
+  }
+  // Esc during a drag only cancels the drag: caught first (capture) so it never also turns the screens off/on (Esc's usual job here)
+  addEventListener('keydown', e => { if (e.key === 'Escape' && ptlEdit?.moved) { e.preventDefault(); e.stopImmediatePropagation(); ptlEditDrop(true); } }, true);
+  // right-click on a block or the gap before it: what plays in the gap, the gap itself, crossfade, undo trims and fades
+  $('ptlBody').addEventListener('contextmenu', e => {
+    if (!PT || !S) return;
+    const r = $('ptlBody').getBoundingClientRect(); if (e.clientY - r.top < 36) return;
+    const v = ptlView(), t = v.a + ptlFrac(e) * (v.b - v.a), el = e.target.closest('.pb');
+    const i = el ? +el.dataset.i : (ptlBlocks.find(b => b.gap > 0 && t >= b.start - b.gap && t < b.start)?.i ?? -1);
+    const b = ptlBlocks.find(x => x.i === i), it = S.setlist[i]; if (!b || !it) return;
+    e.preventDefault(); e.stopPropagation();
+    const prev = ptlBlocks.find(x => x.i === i - 1), name = `„${it.title || KIND[it.kind] || ''}”`;
+    const set = (ch, msg) => { send({ type: 'updateItem', item: i, patch: { tl: PT.patchTl(it.tl, ch) ?? null } }); toast(msg, () => send({ type: 'undo' })); };
+    const canX = b.music && !b.planned && prev?.music && !prev.planned, key = b.padKey || it.key || it.origKey || '';
+    const fill = (f, l) => ({ l: (b.fill === f && (f !== 'pad' || !b.padKey) ? '✓ ' : '') + l, run: () => set({ fill: f, padKey: '' }, `În pauza dinaintea lui ${name}: ${l.toLowerCase()}`) });
+    ctxOpen(e.clientX, e.clientY, [
+      { l: name + (b.gap > 0 ? ` · pauză ${PT.fmtGap(b.gap)} înainte` : b.xfade ? ` · crossfade ${PT.fmtGap(b.xfade)}` : ''), dis: true, run() {} },
+      i ? { l: b.gap > 0 ? 'Schimbă pauza dinainte…' : 'Pauză înainte…', run: async () => {
+        const a = await ask(`Pauza înainte de ${name}`, [{ label: 'Secunde (0 = fără pauză)', value: String(Math.max(0, Math.round(b.gap * 10) / 10)) }], 'Salvează');
+        if (a) { const g = Math.max(0, Math.min(3600, +String(a[0]).replace(',', '.') || 0)); set({ gap: g }, g ? `Pauză ${PT.fmtGap(g)} înainte de ${name}` : `Fără pauză înainte de ${name}`); }
+      } } : null,
+      b.gap > 0 ? '-' : null,
+      b.gap > 0 ? fill('liniste', 'Liniște') : null,
+      b.gap > 0 ? { l: (b.fill === 'pad' && !b.padKey ? '✓ ' : '') + `Pad ${key ? 'în ' + key + ' (tonul ei)' : '(tonul ei)'}`, run: () => set({ fill: 'pad', padKey: '' }, `Pad ${key} în pauza dinaintea lui ${name}`) } : null,
+      b.gap > 0 ? { l: (b.fill === 'pad' && b.padKey ? `✓ Pad în ${b.padKey}` : 'Pad în alt ton') + '…', run: async () => {
+        const a = await ask('Padul din pauză', [{ label: 'Tonul (de ex. D, F#m, Eb)', value: b.padKey || key }], 'Salvează');
+        const k = String(a?.[0] || '').trim().replace(/^([a-g])/, c => c.toUpperCase());
+        if (a) /^[A-G][#b]?m?$/.test(k) ? set({ fill: 'pad', padKey: k }, `Pad în ${k} în pauza dinaintea lui ${name}`) : toast('Tonul nu e clar (de ex. D, F#m, Eb)');
+      } } : null,
+      b.gap > 0 ? fill('nimic', 'Nimic automat (cântă formația)') : null,
+      canX ? '-' : null,
+      canX ? (b.xfade ? { l: 'Fără crossfade', run: () => set({ gap: 0 }, `${name} începe după finalul celei dinainte`) }
+        : { l: `Crossfade 4 s cu „${S.setlist[i - 1]?.title || ''}”`, run: () => set({ gap: -Math.min(4, prev.len, b.len) }, `Crossfade 4 s între „${S.setlist[i - 1]?.title || ''}” și ${name}`) }) : null,
+      '-',
+      b.trimA || b.trimB ? { l: 'Anulează tăierile (track-urile întregi)', run: () => set({ trimA: 0, trimB: 0 }, `${name} se aude întreagă`) } : null,
+      b.fadeIn || b.fadeOut ? { l: 'Fără fade-uri', run: () => set({ fadeIn: 0, fadeOut: 0 }, `${name}: fără fade-uri`) } : null,
+      { l: 'Zoom pe el', run: () => ptlSetView(PT.fitTo(b.start - Math.max(0, b.gap), b.end, ptlTotal())) },
+    ]);
+  });
   $('ptlBody').addEventListener('pointerup', ptlDrop); $('ptlBody').addEventListener('pointercancel', ptlDrop);
   $('ptlBody').addEventListener('pointerleave', () => { $('ptlLine').hidden = true; $('ptlCur').textContent = ''; });
   $('ptlBody').addEventListener('scroll', () => { $('ptlBody').scrollLeft = 0; $('ptlBody').scrollTop = 0; });   // the browser must never slide it (a double-click did)
   let ptlLast = { i: -1, t: 0 };                       // a double-click is told here: the first click may redraw the blocks
   $('ptlBody').addEventListener('click', e => {
-    if ($('ptlBody').dataset.dragged) { delete $('ptlBody').dataset.dragged; return; }   // the end of a ruler drag is not a click
+    const dr = +$('ptlBody').dataset.dragged || 0; delete $('ptlBody').dataset.dragged;
+    if (Date.now() - dr < 400) return;                 // the end of a drag (ruler or block) is not a click; a later click always counts
     const el = e.target.closest('.pb'); if (!el) { if (ptlSel.size) { ptlSel.clear(); renderPtl(); } return; }
     const i = +el.dataset.i, it = S.setlist[i], now = performance.now();
     if (e.shiftKey || e.metaKey || e.ctrlKey) { ptlSel.has(i) ? ptlSel.delete(i) : ptlSel.add(i); return renderPtl(); }

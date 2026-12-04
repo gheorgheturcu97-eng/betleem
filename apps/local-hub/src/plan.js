@@ -79,6 +79,9 @@ export function cleanItems(items) {
     ...(it.kind === 'announcement' && it.news ? { news: str(it.news, 4000) } : {}),
     minutes: Math.min(240, Math.max(0, Number(it.minutes) || 0)),
     ...(it.act ? { act: str(it.act, 60) } : {}),
+    // 🧭 the timeline settings (program-timeline.js cleanTl checks them where they are set; here only numbers and known words pass)
+    ...(it.tl && typeof it.tl === 'object' ? (o => Object.keys(o).length ? { tl: o } : {})(Object.fromEntries(Object.entries(it.tl)
+      .filter(([k, v]) => ['gap', 'trimA', 'trimB', 'fadeIn', 'fadeOut'].includes(k) ? Number.isFinite(v) && Math.abs(v) <= 3600 : ['fill', 'padKey', 'after'].includes(k) && typeof v === 'string' && /^[A-Za-z#]{1,9}$/.test(v)))) : {}),
     // 💡 the light scene of the moment and of single slides (set in Proiectez): kept when the program is edited here
     ...(it.light ? { light: str(it.light, 60) } : {}),
     ...(it.slideLights && typeof it.slideLights === 'object' ? (o => Object.keys(o).length ? { slideLights: o } : {})(Object.fromEntries(Object.entries(it.slideLights)

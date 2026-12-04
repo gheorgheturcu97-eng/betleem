@@ -32,6 +32,7 @@ import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
+import { cleanTl } from '../public/program-timeline.js';            // 🧭 the program's timeline: gaps, trims, fades of a moment
 import { createRehearsal, sectionMap } from './rehearsal.js';
 import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
 import * as pco from './pco.js';
@@ -1706,7 +1707,7 @@ function handleMessage(ws, m) {
         if (m.type === 'addItem') {
           const kind = ['song', 'sermon', 'prayer', 'announcement', 'other', 'media', 'bible'].includes(m.kind) ? m.kind : 'other';
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
-            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light']), id: m.item.id || crypto.randomUUID() }
+            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'tl']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
                 ...(kind === 'media' || (kind === 'announcement' && Array.isArray(m.slides)) ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
                 ...(kind === 'announcement' && m.news ? { news: String(m.news).slice(0, 4000) } : {}),
@@ -1735,6 +1736,10 @@ function handleMessage(ws, m) {
           if ('cues' in (m.patch || {}) || 'act' in (m.patch || {})) {          // 🎬 the cues of the teams, the act that starts here (cleaned like in Planificare)
             const [c] = cleanPlanItems([{ ...db.setlist[m.item], ...pick(m.patch, ['cues', 'act']) }]);
             for (const k of ['cues', 'act']) if (c[k]) db.setlist[m.item][k] = c[k]; else delete db.setlist[m.item][k];
+          }
+          if ('tl' in (m.patch || {})) {                                          // 🧭 the timeline settings of this moment (gap before, trims, fades, fill)
+            const tl = cleanTl(m.patch.tl);
+            if (tl) db.setlist[m.item].tl = tl; else delete db.setlist[m.item].tl;
           }
           const it = db.setlist[m.item];
           if ((Array.isArray(m.patch?.slides) || Array.isArray(m.patch?.texts)) && it.kind !== 'song' && it.kind !== 'bible') {   // a presentation attached to this moment

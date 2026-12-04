@@ -46,18 +46,94 @@ export function itemLength(it) {
   return { len: num(it?.minutes) * 60, secs: 0, planned: true, trimA: 0, trimB: 0, rate: 1 };
 }
 
+// ---- step 3: what it.tl may hold. Everything else is dropped, so a broken or hostile value never reaches the program.
+export const MAX_XFADE = 30;                         // the longest crossfade between two songs (seconds)
+export const FILLS = ['liniste', 'pad', 'nimic'];    // what plays in the gap before a moment: silence (default), the pad, nothing set
+const KEY_RE = /^[A-G][#b]?m?$/;
+const clampN = (x, lo, hi) => (Number.isFinite(+x) ? Math.min(hi, Math.max(lo, Math.round(+x * 100) / 100)) : 0);
 /**
- * The program on one axis: [{ i, kind, title, start, len, end, gap, planned, music, grid, rate, trimA, trimB, secs }]
- * items: S.setlist (each may carry tl: { gap }). The first block starts at 0 (its gap counts only between moments).
+ * it.tl, cleaned: { gap, trimA, trimB, fadeIn, fadeOut, fill, padKey, after }. gap < 0 = the moment starts before the
+ * previous one ends (a crossfade; layout allows it only between two songs with tracks). Zeros and defaults are left out;
+ * nothing left → undefined (the item carries no tl at all).
+ */
+export function cleanTl(tl) {
+  if (!tl || typeof tl !== 'object') return undefined;
+  const out = {};
+  const put = (k, v) => { if (v) out[k] = v; };
+  put('gap', clampN(tl.gap, -MAX_XFADE, 3600));
+  put('trimA', clampN(tl.trimA, 0, 3600)); put('trimB', clampN(tl.trimB, 0, 3600));
+  put('fadeIn', clampN(tl.fadeIn, 0, 60)); put('fadeOut', clampN(tl.fadeOut, 0, 60));
+  if (FILLS.includes(tl.fill) && tl.fill !== 'liniste') out.fill = tl.fill;
+  if (typeof tl.padKey === 'string' && KEY_RE.test(tl.padKey)) out.padKey = tl.padKey;
+  if (tl.after === 'asteapta' || tl.after === 'continua') out.after = tl.after;
+  return Object.keys(out).length ? out : undefined;
+}
+/** tl with some fields changed (0 / '' / null clears one), cleaned — what a drag or the menu sends to the hub */
+export const patchTl = (tl, change) => cleanTl({ ...(tl || {}), ...change });
+
+/**
+ * The program on one axis: [{ i, kind, title, start, len, end, gap, xfade, fadeIn, fadeOut, fill, padKey, planned, music,
+ * grid, rate, trimA, trimB, secs }]. items: S.setlist (each may carry tl). The first block starts at 0 (its gap counts
+ * only between moments). A negative gap overlaps the previous block (a crossfade) only when both are songs with tracks,
+ * and never by more than MAX_XFADE or either one's length; otherwise it counts as 0.
  */
 export function layout(items, { beats = 4 } = {}) {
-  let t = 0;
+  let t = 0, prev = null;
   return (items || []).map((it, i) => {
-    const L = itemLength(it), gap = i ? num(it?.tl?.gap) : 0, start = t + gap;
+    const L = itemLength(it), tl = it?.tl || {}, raw = Number.isFinite(+tl.gap) ? +tl.gap : 0;
+    const music = it?.kind === 'song', tracks = music && !L.planned;
+    const canX = i && tracks && prev?.music && !prev.planned;
+    const gap = !i ? 0 : raw >= 0 ? raw : canX ? -Math.min(-raw, MAX_XFADE, prev.len, L.len) : 0;
+    const start = t + gap;
     t = start + L.len;
-    return { i, kind: it?.kind || 'other', title: it?.title || '', start, len: L.len, end: t, gap, planned: L.planned,
-      music: it?.kind === 'song', grid: it?.kind === 'song' ? songGrid(it, beats) : null, rate: L.rate, trimA: L.trimA, trimB: L.trimB, secs: L.secs };
+    // fades fit inside the block (together no longer than it); a crossfade is at least as long as the overlap
+    const fadeIn = Math.min(num(tl.fadeIn), L.len), fadeOut = Math.min(num(tl.fadeOut), L.len - fadeIn);
+    const b = { i, kind: it?.kind || 'other', title: it?.title || '', start, len: L.len, end: t, gap, xfade: Math.max(0, -gap),
+      fadeIn, fadeOut, fill: FILLS.includes(tl.fill) ? tl.fill : 'liniste', padKey: typeof tl.padKey === 'string' ? tl.padKey : '',
+      after: tl.after === 'continua' ? 'continua' : 'asteapta', planned: L.planned,
+      music, grid: music ? songGrid(it, beats) : null, rate: L.rate, trimA: L.trimA, trimB: L.trimB, secs: L.secs, key: it?.key || '' };
+    prev = b;
+    return b;
   });
+}
+
+/** what the gap before a block says: „8 s”, „8 s · pad D”, „crossfade 4 s”; nothing when there is no gap */
+export function gapText(b, next = null) {
+  if (b.xfade > 0) return 'crossfade ' + fmtGap(b.xfade);
+  if (!(b.gap > 0)) return '';
+  const key = b.padKey || b.key || next?.key || '';
+  return fmtGap(b.gap) + (b.fill === 'pad' ? ' · pad' + (key ? ' ' + key : '') : b.fill === 'nimic' ? ' · nimic' : '');
+}
+
+// ---- dragging. Each helper takes the value when the drag started and how far the mouse went (program seconds), and
+// returns the new value, snapped: trims and fades to the song's beat, gaps to the second, minutes to the minute.
+// alt = free (Alt held): trims 0.01 s, fades and gaps 0.1 s, minutes 15 s.
+const snap = (x, step) => Math.round(x / step) * step;
+const r2 = x => Math.round(x * 100) / 100;
+/** the gap before a block: never under 0, except a crossfade between two songs with tracks */
+export function dragGap(gap0, dt, { alt = false, maxOverlap = 0 } = {}) {
+  return r2(Math.min(3600, Math.max(-Math.min(maxOverlap, MAX_XFADE), snap(gap0 + dt, alt ? 0.1 : 1)))) + 0;   // never −0
+}
+/** a trim: side 'A' moves the start of the audio, 'B' its end; in track seconds, onto a beat; at least one beat stays */
+export function dragTrim(b, side, dt, { alt = false } = {}) {
+  const g = b.grid, beat = g ? g.bar / g.beats : 0.5, keep = Math.max(beat, 0.5), dTrack = dt * (b.rate || 1);
+  const onBeat = t => (alt || !g ? r2(t) : r2(g.off + snap(t - g.off, beat)));
+  if (side === 'A') {
+    const t = onBeat(b.trimA + dTrack);
+    return Math.max(0, Math.min(b.secs - b.trimB - keep, t));
+  }
+  const end = onBeat(b.secs - b.trimB + dTrack);
+  return r2(Math.max(0, Math.min(b.secs - b.trimA - keep, b.secs - end)));
+}
+/** a fade: in program seconds, onto a beat of the song (or 0.1 s); both fades together no longer than the block */
+export function dragFade(b, side, dt, { alt = false } = {}) {
+  const g = b.grid, step = alt || !g ? 0.1 : g.bar / g.beats / (b.rate || 1);
+  const f0 = side === 'in' ? b.fadeIn : b.fadeOut, other = side === 'in' ? b.fadeOut : b.fadeIn;
+  return r2(Math.max(0, Math.min(60, b.len - other, snap(f0 + dt, step))));
+}
+/** a moment without tracks: its right edge changes its planned minutes (at least 15 s) */
+export function dragMinutes(min0, dt, { alt = false } = {}) {
+  return Math.max(0.25, snap(min0 * 60 + dt, alt ? 15 : 60) / 60);
 }
 
 /** the block under a program time (in a gap: none) and the time inside it */

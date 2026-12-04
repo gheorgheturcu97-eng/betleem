@@ -99,3 +99,54 @@ test('zoom and scroll: around the mouse, never past the program, down to a few b
   assert.deepEqual(reveal({ a: 0, b: 600 }, 1000, 1200, T), { a: 636, b: 1236 });
   assert.deepEqual(reveal({ a: 0, b: 600 }, 1000, 1900, T), fitTo(1000, 1900, T), 'longer than the view: zoom out to it');
 });
+
+test('timeline settings: only known fields, in range; zeros and defaults left out', async () => {
+  const { cleanTl, patchTl } = await import('../public/program-timeline.js');
+  assert.equal(cleanTl(null), undefined); assert.equal(cleanTl({}), undefined); assert.equal(cleanTl({ gap: 0, fill: 'liniste' }), undefined);
+  assert.deepEqual(cleanTl({ gap: 8.004, trimA: -3, trimB: 1e9, fadeIn: 'x', fadeOut: 99, fill: 'pad', padKey: 'F#m', after: 'continua', evil: '<b>' }),
+    { gap: 8, trimB: 3600, fadeOut: 60, fill: 'pad', padKey: 'F#m', after: 'continua' });
+  assert.deepEqual(cleanTl({ gap: -500, padKey: 'H', fill: 'boom', after: 'x' }), { gap: -30 }, 'a crossfade is at most 30 s');
+  assert.deepEqual(patchTl({ gap: 8, fill: 'pad' }, { fill: 'liniste' }), { gap: 8 });
+  assert.equal(patchTl({ trimA: 4 }, { trimA: 0 }), undefined, 'clearing the last setting: no tl at all');
+});
+
+test('crossfades only between two songs with tracks; fades fit inside the block; the gap says what fills it', async () => {
+  const { gapText } = await import('../public/program-timeline.js');
+  const A = { kind: 'song', title: 'A', trackSecs: 200 }, B = { kind: 'song', title: 'B', trackSecs: 100, key: 'D' };
+  let b = layout([A, { ...B, tl: { gap: -8 } }]);
+  assert.deepEqual([b[1].start, b[1].xfade, b[1].end], [192, 8, 292]);
+  assert.equal(gapText(b[1]), 'crossfade 8 s');
+  b = layout([A, { kind: 'song', title: 'Fără', minutes: 4, tl: { gap: -8 } }]);
+  assert.deepEqual([b[1].gap, b[1].start], [0, 200], 'no tracks on one side: no overlap');
+  b = layout([{ kind: 'prayer', minutes: 1 }, { ...B, tl: { gap: -8 } }]);
+  assert.equal(b[1].gap, 0);
+  b = layout([{ ...A, trackSecs: 5 }, { ...B, tl: { gap: -30 } }]);
+  assert.equal(b[1].xfade, 5, 'never longer than the shorter song');
+  b = layout([{ ...A, tl: { fadeIn: 150, fadeOut: 150 } }]);
+  assert.deepEqual([b[0].fadeIn, b[0].fadeOut], [150, 50]);
+  b = layout([A, { ...B, tl: { gap: 8, fill: 'pad' } }, { ...B, key: '', tl: { gap: 75, fill: 'pad', padKey: 'Eb' } }, { ...B, tl: { gap: 3, fill: 'nimic' } }]);
+  assert.deepEqual(b.map(x => gapText(x)), ['', '8 s · pad D', '1:15 · pad Eb', '3 s · nimic']);
+});
+
+test('dragging: gaps to the second, trims to the beat, fades to the beat, minutes to the minute; Alt is free', async () => {
+  const { dragGap, dragTrim, dragFade, dragMinutes } = await import('../public/program-timeline.js');
+  assert.equal(dragGap(8, 2.4), 10); assert.equal(dragGap(8, 2.46, { alt: true }), 10.5);
+  assert.equal(dragGap(3, -10), 0, 'no overlap when it is not allowed');
+  assert.equal(dragGap(3, -10, { maxOverlap: 4 }), -4);
+  const [s] = layout([{ kind: 'song', trackSecs: 240, trackBpm: 120, beatOffset: 0.2 }]);   // a beat = 0.5 s
+  assert.equal(dragTrim(s, 'A', 3.1), 3.2, 'onto the beat (0.2 + 6 × 0.5)');
+  assert.equal(dragTrim(s, 'A', 3.13, { alt: true }), 3.13);
+  assert.equal(dragTrim(s, 'A', -9), 0);
+  assert.equal(dragTrim(s, 'B', -10.1), 10.3, 'the end onto a beat: 229.9 → 229.7 (0.2 + 459 × 0.5)');
+  assert.equal(dragTrim(s, 'A', 999), 239.5, 'at least one beat stays');
+  assert.equal(dragFade(s, 'in', 1.3), 1.5); assert.equal(dragFade(s, 'out', 1.33, { alt: true }), 1.3);
+  assert.equal(dragFade(s, 'in', -5), 0);
+  assert.equal(dragMinutes(3, 50), 4); assert.equal(dragMinutes(3, 20, { alt: true }), 3.25); assert.equal(dragMinutes(1, -500), 0.25);
+});
+
+test('the timeline settings survive the program being edited in Planificare (only numbers and known words)', async () => {
+  const { cleanItems } = await import('../src/plan.js');
+  const [a, b] = cleanItems([{ kind: 'song', songId: 'x', tl: { gap: -4, trimA: 2.5, fill: 'pad', padKey: 'F#m', evil: { x: 1 }, after: '<script>' } }, { kind: 'prayer', tl: {} }]);
+  assert.deepEqual(a.tl, { gap: -4, trimA: 2.5, fill: 'pad', padKey: 'F#m' });
+  assert.equal(b.tl, undefined);
+});

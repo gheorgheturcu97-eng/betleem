@@ -17,7 +17,8 @@ cântării ca versurile de pe ecran. Pe calculator: ușa MD&TRACK (`control.html
   🎚 Click + Guide ca track-uri reale sau pe o înregistrare (YouTube, repetiție); vocile FS2S din `Documente/Betleem/ghid`.
 - **Cronologia programului (în lucru, ramura `cronologie-program`):** butonul ▦ din bara MD&TRACK arată tot programul pe o
   axă: cântările cu track-urile lor, momentele fără track-uri cu minutele lor, pauzele, durata totală, trecut / rămas.
-  Oprită implicit. Detalii și pașii în docs/PLAN.md (16).
+  Zoom ca în Ableton; tras de bloc = pauza, de margini = tăieri, de colțuri = fade-uri, spre stânga = crossfade; clic
+  dreapta = ce se aude în pauză. Oprită implicit. Detalii și pașii în docs/PLAN.md (16).
 - **Pad și mixer:** pad-uri pe ton (`Documente/Betleem/pad`); fadere, mute, solo, pan.
 
 ## Neverificate pe aparatura reală
