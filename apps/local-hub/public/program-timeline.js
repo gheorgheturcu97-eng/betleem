@@ -66,6 +66,9 @@ export function cleanTl(tl) {
   if (FILLS.includes(tl.fill) && tl.fill !== 'liniste') out.fill = tl.fill;
   if (typeof tl.padKey === 'string' && KEY_RE.test(tl.padKey)) out.padKey = tl.padKey;
   if (tl.after === 'asteapta' || tl.after === 'continua') out.after = tl.after;
+  // the end loop (vamp): a part of the tracks (track seconds) the song can circle in until it is let go
+  const va = clampN(tl.vamp?.a, 0, 3600), vb = clampN(tl.vamp?.b, 0, 3600);
+  if (tl.vamp && vb > va + 0.2) out.vamp = { a: va, b: vb };
   return Object.keys(out).length ? out : undefined;
 }
 /** tl with some fields changed (0 / '' / null clears one), cleaned — what a drag or the menu sends to the hub */
@@ -90,7 +93,7 @@ export function layout(items, { beats = 4 } = {}) {
     const fadeIn = Math.min(num(tl.fadeIn), L.len), fadeOut = Math.min(num(tl.fadeOut), L.len - fadeIn);
     const b = { i, kind: it?.kind || 'other', title: it?.title || '', start, len: L.len, end: t, gap, xfade: Math.max(0, -gap),
       fadeIn, fadeOut, fill: FILLS.includes(tl.fill) ? tl.fill : 'liniste', padKey: typeof tl.padKey === 'string' ? tl.padKey : '',
-      after: tl.after === 'continua' ? 'continua' : 'asteapta', planned: L.planned,
+      after: tl.after === 'continua' ? 'continua' : 'asteapta', vamp: tl.vamp || null, planned: L.planned,
       music, grid: music ? songGrid(it, beats) : null, rate: L.rate, trimA: L.trimA, trimB: L.trimB, secs: L.secs, key: it?.key || '' };
     prev = b;
     return b;
@@ -236,4 +239,53 @@ export function reveal(v, start, end, total) {
   if (end - start > len * 0.92) return fitTo(start, end, total);
   const a = start < v.a ? start - len * 0.06 : end - len * 0.94;
   return clampView(a, a + len, total);
+}
+
+// ---- step 4: playing through the program. One song sounds at a time (the engine holds the song playing and the next one,
+// nothing more), so everything here is about one song: where it starts and stops on its tracks, when it fades, and what
+// comes after it.
+
+/** where a song plays on its tracks (track seconds): from trimA to secs − trimB; when its fade-out starts (a crossfade
+ * into the next one counts as a fade-out at least as long) */
+export function playWindow(b, next = null) {
+  const start = b.trimA, end = Math.max(start, b.secs - b.trimB), rate = b.rate || 1;
+  const fadeOut = Math.max(b.fadeOut, next?.xfade || 0), fadeIn = b.fadeIn;
+  return { start, end, fadeIn, fadeOut, fadeOutAt: Math.max(start, end - fadeOut * rate) };
+}
+
+/**
+ * What happens when block k (an index in blocks) ends: { mode, next, wait, fill, padKey, xfade }
+ *  - 'asteapta': it stops and waits (the default, and always before a moment without tracks)
+ *  - 'continua': after `wait` seconds (its gap; the fill says what plays in it) the next song starts by itself
+ *  - 'final': nothing comes after it
+ */
+export function afterEnd(blocks, k) {
+  const b = blocks[k], n = blocks[k + 1];
+  if (!n) return { mode: 'final', next: -1, wait: 0 };
+  const stop = { mode: 'asteapta', next: n.i, wait: 0 };
+  if (b?.after !== 'continua') return stop;
+  if (!(n.music && !n.planned)) return { ...stop, why: 'moment' };     // a prayer, a sermon…: they have no tracks to start
+  return { mode: 'continua', next: n.i, wait: Math.max(0, n.gap), fill: n.gap > 0 ? n.fill : 'liniste', padKey: n.padKey || n.key || '', xfade: n.xfade };
+}
+
+/** the program time under the cursor → which song to play and from where on its tracks (in a gap or a moment: the next song, from its start) */
+export function cursorToSong(t, blocks) {
+  const at = locate(t, blocks), b = at.block;
+  if (b?.music && !b.planned) return { i: b.i, trackT: toTrack(at.local, b) };
+  const n = blocks.find(x => x.music && !x.planned && x.start >= t - 1e-6);
+  return n ? { i: n.i, trackT: n.trimA } : null;
+}
+
+/** the end loop of a song (track seconds): the one set on it, else its last section, else its last 4 bars, else its last 8 s */
+export function vampOf(b, sections = []) {
+  const { start, end } = playWindow(b), tl = b.vamp;
+  if (tl && tl.b > tl.a && tl.a >= start - 0.01 && tl.b <= end + 0.01) return { ...tl, how: 'pusă' };
+  const last = sections.filter(x => x.end > x.start + 0.5 && x.start >= start - 0.01 && x.start < end).pop();
+  if (last) return { a: last.start, b: Math.min(end, last.end), how: 'secțiunea', label: last.label || '' };
+  const g = b.grid;
+  if (g?.bar && end - start > g.bar * 4) {
+    const lastBar = g.off + Math.floor((end - g.off) / g.bar + 1e-6) * g.bar;   // the last whole bar line before the end
+    if (lastBar - g.bar * 4 >= start) return { a: lastBar - g.bar * 4, b: lastBar, how: '4 măsuri' };
+  }
+  return { a: Math.max(start, end - 8), b: end, how: '8 s' };
 }

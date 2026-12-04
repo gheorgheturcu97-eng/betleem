@@ -18,7 +18,8 @@ cântării ca versurile de pe ecran. Pe calculator: ușa MD&TRACK (`control.html
 - **Cronologia programului (în lucru, ramura `cronologie-program`):** butonul ▦ din bara MD&TRACK arată tot programul pe o
   axă: cântările cu track-urile lor, momentele fără track-uri cu minutele lor, pauzele, durata totală, trecut / rămas.
   Zoom ca în Ableton; tras de bloc = pauza, de margini = tăieri, de colțuri = fade-uri, spre stânga = crossfade; clic
-  dreapta = ce se aude în pauză. Oprită implicit. Detalii și pașii în docs/PLAN.md (16).
+  dreapta = ce se aude în pauză, dacă trece singură la următoarea, care e bucla de final. Clic pe riglă = cursorul; ▶
+  merge prin program; „⟲ Bucla de final” = se învârte la final până o lași. Oprită implicit. Detalii și pașii în docs/PLAN.md (16).
 - **Pad și mixer:** pad-uri pe ton (`Documente/Betleem/pad`); fadere, mute, solo, pan.
 
 ## Neverificate pe aparatura reală

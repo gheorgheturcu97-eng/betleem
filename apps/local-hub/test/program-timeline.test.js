@@ -146,7 +146,36 @@ test('dragging: gaps to the second, trims to the beat, fades to the beat, minute
 
 test('the timeline settings survive the program being edited in Planificare (only numbers and known words)', async () => {
   const { cleanItems } = await import('../src/plan.js');
-  const [a, b] = cleanItems([{ kind: 'song', songId: 'x', tl: { gap: -4, trimA: 2.5, fill: 'pad', padKey: 'F#m', evil: { x: 1 }, after: '<script>' } }, { kind: 'prayer', tl: {} }]);
-  assert.deepEqual(a.tl, { gap: -4, trimA: 2.5, fill: 'pad', padKey: 'F#m' });
+  const [a, b] = cleanItems([{ kind: 'song', songId: 'x', tl: { gap: -4, trimA: 2.5, fill: 'pad', padKey: 'F#m', evil: { x: 1 }, after: '<script>', vamp: { a: 10, b: 20, x: 'no' } } }, { kind: 'prayer', tl: {} }]);
+  assert.deepEqual(a.tl, { gap: -4, trimA: 2.5, fill: 'pad', padKey: 'F#m', vamp: { a: 10, b: 20 } });
   assert.equal(b.tl, undefined);
+});
+
+test('playing through the program: where a song starts and stops, when it fades, what comes after it', async () => {
+  const { playWindow, afterEnd, cursorToSong, vampOf, cleanTl } = await import('../public/program-timeline.js');
+  const A = { kind: 'song', title: 'A', trackSecs: 200, trackBpm: 120, tl: { trimA: 4, trimB: 10, fadeOut: 3, after: 'continua' } };
+  const B = { kind: 'song', title: 'B', trackSecs: 100, key: 'D', tl: { gap: 8, fill: 'pad', fadeIn: 2 } };
+  const b = layout([A, B, { kind: 'prayer', minutes: 2 }, { kind: 'song', trackSecs: 50 }]);
+  assert.deepEqual(playWindow(b[0], b[1]), { start: 4, end: 190, fadeIn: 0, fadeOut: 3, fadeOutAt: 187 });
+  assert.deepEqual(afterEnd(b, 0), { mode: 'continua', next: 1, wait: 8, fill: 'pad', padKey: 'D', xfade: 0 });
+  assert.equal(afterEnd(b, 1).mode, 'asteapta', 'waits by default');
+  const c = layout([{ ...A }, { ...B, tl: { after: 'continua' } }, { kind: 'prayer', minutes: 2 }]);
+  assert.deepEqual([afterEnd(c, 1).mode, afterEnd(c, 1).why], ['asteapta', 'moment'], 'never runs on into a moment without tracks');
+  assert.equal(afterEnd(c, 2).mode, 'final');
+  const x = layout([A, { ...B, tl: { gap: -6 } }]);
+  assert.equal(playWindow(x[0], x[1]).fadeOut, 6, 'a crossfade fades the first one out at least that long');
+  // the cursor: inside a song → there on its tracks; in a gap or a moment → the next song from its start
+  assert.deepEqual(cursorToSong(10, b), { i: 0, trackT: 14 });
+  assert.deepEqual(cursorToSong(b[1].start - 3, b), { i: 1, trackT: 0 });
+  assert.deepEqual(cursorToSong(b[2].start + 5, b), { i: 3, trackT: 0 });
+  assert.equal(cursorToSong(1e6, b), null);
+  // the end loop: set by hand, else the last section, else the last 4 bars, else the last 8 s
+  assert.deepEqual(cleanTl({ vamp: { a: 150, b: 166 } }), { vamp: { a: 150, b: 166 } });
+  assert.equal(cleanTl({ vamp: { a: 5, b: 5.1 } }), undefined);
+  const v = layout([{ ...A, tl: { ...A.tl, vamp: { a: 150, b: 166 } } }])[0];
+  assert.deepEqual(vampOf(v), { a: 150, b: 166, how: 'pusă' });
+  assert.deepEqual(vampOf(b[0], [{ start: 30, end: 60, label: 'V' }, { start: 170, end: 200, label: 'Outro' }]), { a: 170, b: 190, how: 'secțiunea', label: 'Outro' });
+  assert.deepEqual(vampOf(b[0]), { a: 182, b: 190, how: '4 măsuri' }, 'bar lines every 2 s: the end (190) is one');
+  assert.deepEqual(vampOf(layout([{ ...A, tl: { trimB: 11 } }])[0]), { a: 180, b: 188, how: '4 măsuri' }, 'end at 189: the bar line before it (188)');
+  assert.deepEqual(vampOf(layout([{ kind: 'song', trackSecs: 30 }])[0]), { a: 22, b: 30, how: '8 s' });
 });

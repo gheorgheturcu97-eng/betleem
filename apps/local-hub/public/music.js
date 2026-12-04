@@ -418,10 +418,21 @@ export class Multitrack {
     const anySolo = this.ch.some(c => c.solo);
     for (const c of this.ch) {
       const on = !c.muted && (!anySolo || c.solo);
-      c.gain.gain.setTargetAtTime(on ? c.vol : 0, this.ctx.currentTime, 0.02);
+      c.gain.gain.setTargetAtTime(on ? c.vol * (this.fadeLevel ?? 1) : 0, this.ctx.currentTime, 0.02);
       c.pan.pan.value = c.panValue || 0;
     }
     this.master.gain.setTargetAtTime(this.vol, this.ctx.currentTime, 0.02);
+  }
+  /** 🧭 a fade of the tracks only (the click, the pad and the guide keep sounding): to level 0..1 in `secs` (0 = now) */
+  fadeTracks(level, secs = 0) {
+    this.fadeLevel = Math.max(0, Math.min(1, level));
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, anySolo = this.ch.some(c => c.solo);
+    for (const c of this.ch) {
+      const g = c.gain.gain, to = !c.muted && (!anySolo || c.solo) ? c.vol * this.fadeLevel : 0;
+      g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+      if (secs > 0.02) g.linearRampToValueAtTime(to, t + secs); else g.setTargetAtTime(to, t, 0.01);
+    }
   }
   async play() {
     if (!this.ch.length) return;
