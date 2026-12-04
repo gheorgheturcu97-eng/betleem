@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Planificarea cu AI: întâi Ollama (gpt-oss:20b), apoi Claude
+- **Înainte:** pe „automat”, telefonul întreba întâi Claude și trecea pe Ollama doar fără cheie sau fără credit. Pe Mac mini,
+  Ollama folosea modelul mic obișnuit al Asistentului.
+  **Acum:** pe „automat”, comanda merge întâi la **Mac mini, la Ollama**, cu modelul **gpt-oss:20b** (mai bun cu uneltele).
+  Dacă nu e instalat, folosește singur **qwen3:8b**. **Claude** intră doar dacă Mac mini nu preia cererea în 75 de secunde
+  (e închis sau fără internet), dacă Ollama dă eroare sau lucrează peste 4 minute, ori dacă n-a înțeles comanda (n-a folosit
+  nicio unealtă). Sub listă scrie cu ce s-a făcut: „cu Ollama (gpt-oss:20b), pe Mac mini” sau „cu Claude”. În casetă poți alege
+  tot de mână: Claude sau Ollama. Modelul mare (~14 GB) iese din memorie după 5 minute fără cereri, ca hub-ul, Whisper și
+  ecranele să aibă loc. Comenzile lungi sunt tăiate tot în bucăți. Alt model se poate pune în ai.json: `ollamaPlanModel`
+  și `ollamaPlanFallback`.
+
 ## 2026-12-04 · Planificare cu AI prin voce, de pe telefon (Claude sau Ollama) · 2026.12.4.23
 - **Înainte:** în Reverb online, 🎤 din Planific înțelegea doar o listă de titluri sau structura duminicii, fără AI. Nu
   puteai spune „programul de pe 6 decembrie: pune Întoarce-te și Schimbă inima, de 2 ori refrenul, pe Eddie la bas”, și nici

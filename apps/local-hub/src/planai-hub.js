@@ -11,20 +11,29 @@ const toOllama = (system, messages) => [{ role: 'system', content: system }, ...
   : m.results.map(r => ({ role: 'tool', content: r.content, tool_name: r.name })))];
 
 /** One job from a phone → { reply, ops, changes, missing, service, provider } */
+// The model: gpt-oss:20b (Mac mini, 24 GB: ~14 GB, good with tools, Romanian only fair); qwen3:8b when it is not installed.
+// ai.json can choose others: ollamaPlanModel / ollamaPlanFallback. The big model leaves the memory after 5 minutes
+// (keep_alive), so the hub, Whisper and the screens get it back.
+export const PLAN_MODEL = 'gpt-oss:20b', PLAN_FALLBACK = 'qwen3:8b';
 export async function planWithOllama(job, doc, { settings, songs, fetchImpl = fetch, now = new Date() }) {
-  const base = (settings.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, ''), model = settings.ollamaModel || 'qwen2.5:7b';
+  const base = (settings.ollamaUrl || 'http://localhost:11434').replace(/\/+$/, '');
+  let model = settings.ollamaPlanModel || PLAN_MODEL;
+  const fallback = settings.ollamaPlanFallback || PLAN_FALLBACK;
   const session = planSession({ doc, serviceId: job.service_id || '', now, findSongs: songFinder(songs, s => sectionLabels(s.body)) });
   const today = now.toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' });
   const chat = async messages => {
     const open = session.current();
     const system = SYSTEM + `\nAzi este ${today}.` + (open ? `\nServiciul deschis: ${open.title}, ${String(open.date).slice(0, 10)} (${(open.items || []).length} momente).` : '');
-    let r;
+    const ask = m => fetchImpl(`${base}/api/chat`, { method: 'POST', signal: AbortSignal.timeout(240000), headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: m, messages: toOllama(system, messages), tools: ollamaTools(), stream: false,
+        think: /gpt-oss/.test(m) ? 'low' : false,                 // gpt-oss thinks in levels (it cannot switch it off): the lowest
+        keep_alive: /gpt-oss|20b|32b/.test(m) ? '5m' : (settings.ollamaKeepAlive || '15m'),
+        options: { num_ctx: Number(settings.ollamaContext) >= 2048 ? Number(settings.ollamaContext) : 8192 } }) });
+    let r, j;
     try {
-      r = await fetchImpl(`${base}/api/chat`, { method: 'POST', signal: AbortSignal.timeout(240000), headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ model, messages: toOllama(system, messages), tools: ollamaTools(), stream: false, think: false,
-          keep_alive: settings.ollamaKeepAlive || '15m', options: { num_ctx: Number(settings.ollamaContext) >= 2048 ? Number(settings.ollamaContext) : 8192 } }) });
+      r = await ask(model); j = await r.json().catch(() => ({}));
+      if (!r.ok && /not found/.test(j.error || '') && fallback && fallback !== model) { model = fallback; r = await ask(model); j = await r.json().catch(() => ({})); }
     } catch { throw new Error('Ollama nu e pornit pe Mac mini. Deschide aplicația Ollama acolo și trimite din nou.'); }
-    const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(/not found/.test(j.error || '') ? `Pe Mac mini lipsește modelul ${model} (ollama pull ${model}).` : (j.error || 'AI-ul local a dat o eroare.'));
     const msg = j.message || {};
     return { text: (msg.content || '').trim(), calls: (msg.tool_calls || []).map((c, i) => {
@@ -33,9 +42,10 @@ export async function planWithOllama(job, doc, { settings, songs, fetchImpl = fe
     }) };
   };
   const pieces = splitCommand(job.text), replies = [];
+  let tools = 0;                                   // how many tools it used: 0 = it did not understand (the phone then asks Claude)
   for (const p of pieces) {
-    const r = await runPlanAgent({ text: p, chat, session, maxSteps: 6 });
+    const r = await runPlanAgent({ text: p, chat, session, maxSteps: 6, onStep: () => tools++ });
     if (r.reply) replies.push(r.reply);
   }
-  return { ...session.result(), reply: replies.at(-1) || '', provider: 'ollama' };
+  return { ...session.result(), reply: replies.at(-1) || '', provider: 'ollama', model, tools };
 }

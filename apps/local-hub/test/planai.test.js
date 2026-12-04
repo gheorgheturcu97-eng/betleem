@@ -67,7 +67,18 @@ test('Ollama on the Mac mini: the long command is cut in pieces, each answered w
   };
   const r = await planWithOllama({ text: 'deschide programul de pe 6 decembrie, apoi pune Întoarce-te. Pe Eddie la bas', service_id: '' }, doc,
     { settings: {}, songs: lib, fetchImpl, now: new Date('2026-12-01') });
-  assert.equal(r.provider, 'ollama'); assert.equal(r.service.id, 'a');
+  assert.equal(r.provider, 'ollama'); assert.equal(r.service.id, 'a'); assert.equal(r.model, 'gpt-oss:20b');
   assert.deepEqual(r.changes, ['➕ Întoarce-te · G', '👤 Eddie Pop → Bas']);
   assert.deepEqual(asked.filter(x => x !== 'tool'), ['deschide programul de pe 6 decembrie', 'pune Întoarce-te', 'Pe Eddie la bas']);
+});
+
+test('gpt-oss:20b is the planning model; without it, qwen3:8b', async () => {
+  const { planWithOllama } = await import('../src/planai-hub.js');
+  const used = [];
+  const fetchImpl = async (url, o) => { const b = JSON.parse(o.body); used.push([b.model, b.think, b.keep_alive]);
+    return b.model === 'gpt-oss:20b' ? { ok: false, json: async () => ({ error: 'model "gpt-oss:20b" not found, try pulling it first' }) }
+      : { ok: true, json: async () => ({ message: { content: 'Gata.' } }) }; };
+  const r = await planWithOllama({ text: 'ce e duminică?' }, doc, { settings: {}, songs: lib, fetchImpl, now: new Date('2026-12-01') });
+  assert.equal(r.model, 'qwen3:8b');
+  assert.deepEqual(used, [['gpt-oss:20b', 'low', '5m'], ['qwen3:8b', false, '15m']]);
 });
