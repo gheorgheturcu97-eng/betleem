@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-04 · Textul și fundalul prin voce; panoul Aa Editor; microfonul Asistentului
+## 2026-12-04 · Textul și fundalul prin voce; panoul Aa Editor; microfonul Asistentului · 2026.12.4.22
 - **Înainte:** cu vocea puteai schimba piesa și pune un fundal după nume, dar mărimea, fontul, culoarea și alinierea
   textului mergeau doar prin AI (încet, uneori deloc). Nu vedeai nicăieri ce mărime are textul acum. Asistentul asculta
   mereu de la intrarea aleasă pentru tot Mac-ul.
