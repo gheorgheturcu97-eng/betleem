@@ -102,6 +102,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **Redesign etapa 1, încheiată (2026-12-04, 2026.12.4.1 + web; verificat cu Playwright zi / noapte și telefon ca membru /
   coordonator, NU pe aparate reale):** paleta de stări și scara de colțuri în toate `<style>`; ziua ca sticlă
   (`html.ui2.light` în ds.css); sticla neagră a MD & Track la sfârșitul live2.css; „REVERB” gravat pe ce plutește (ds.css).
+- Fundalurile concertului „El, Lumina lumii” (2026-12-04): 18 bucle video (1080p, 12 s, fără cusătură) făcute de noi cu
+  `tools/fundaluri-concert/` (`shader.html` = lumină, raze, ceață, particule; `scenes.cjs` = câte o scenă pe moment;
+  `node render.cjs still|video`). Fișierele `Concert-NN-….mp4` stau doar în `Documents/Betleem/media` de pe Mac mini, nu în
+  repository. Așezarea, fundalurile și luminile pe momente au fost aduse prin `Documents/Betleem/adu` (vezi mai jos).
 - Program adus din fișier (2026.12.4.34, verificat în simulator): `src/adu.js` (`applyProgram`, `programReport`; test
   `test/adu.test.js`); în `server.js` `bringPrograms()` citește `Documents/Betleem/adu/*.json` la pornire (după 8 s) și la
   `fs.watch`, pe o copie întâi, cu `libraryBackup()`, apoi `planToLive()` dacă serviciul e deschis. Textele doar pentru
