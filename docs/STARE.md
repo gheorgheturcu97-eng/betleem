@@ -167,6 +167,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
 - **MD&TRACK grilă + Ableton** (24 nov): `grid()`, `snapT`, `timeHtml` în control.html; `src/ableton.js` (markere, tempo
   cu rampe, măsura; fapte din dawtool, BSD-3, cod propriu), `/api/import/ableton`, butonul ⇪ Ableton. Test cu seturi generate.
+  Track-ul **„Versuri”** din .als (4 dec): `lyricClips` în `src/ableton.js` (clipuri: nume + poziție), `lyricCues` în
+  `packages/core/src/song.ts` (rând → slide, în ordine), `alsLyrics` în control.html (alege markerul cântării într-un set
+  cu tot concertul). Teste: `test/ableton.test.js`, `packages/core/test/song.test.ts`. Verificat cu setul Concert 2026
+  (Noel: 25/25 slide-uri, ±0,05 s, într-o copie de test a hub-ului); nepublicat.
 - **✍ Corectare text** (24 nov): `/api/songs/fix` (AI local/Claude; păstrează acordurile, respinge rândurile schimbate prea
   mult), automat la cântare nouă, butonul ✍ în Editor. Verificat cu un AI de probă.
 

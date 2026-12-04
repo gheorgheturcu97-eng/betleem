@@ -31,3 +31,13 @@ test('tempo changes: a jump and a straight ramp', () => {
   assert.ok(Math.abs(ramp(4) - 4 * 60 * Math.log(2) / 60) < 1e-9);
   assert.throws(() => parseAls(Buffer.from('nu e un set')), /Ableton/);
 });
+
+test('a "Versuri" track: its clips (name = the first line of a slide) in beats and seconds, switched-off clips left out', () => {
+  const clip = (time, name, off = false) => `<MidiClip Id="${time}" Time="${time}"><LomId Value="0" /><CurrentStart Value="${time}" /><Name Value="${name}" /><Disabled Value="${off}" /></MidiClip>`;
+  const tracks = `<Tracks2><MidiTrack Id="3"><Name><EffectiveName Value="Sections" /></Name>${clip(0, 'VERSE')}</MidiTrack>
+    <MidiTrack Id="4"><Name><EffectiveName Value="Versuri" /></Name><MainSequencer><ClipTimeable><ArrangerAutomation><Events>
+    ${clip(24, 'Aleluia, aleluia')}${clip(8, 'Mare e Domnul &amp; Rege')}${clip(30, 'oprit', true)}</Events></ArrangerAutomation></ClipTimeable></MainSequencer></MidiTrack></Tracks2>`;
+  const r = parseAls(set('', '', tracks));
+  assert.deepEqual(r.lyrics.map(c => [c.beat, c.name, c.sec]), [[8, 'Mare e Domnul & Rege', 6.667], [24, 'Aleluia, aleluia', 20]]);
+  assert.deepEqual(parseAls(set('')).lyrics, [], 'no Versuri track');
+});

@@ -1173,3 +1173,37 @@ export function healArrangement(order: string[], sections: Section[]): string[] 
     return out;
   });
 }
+
+/**
+ * ⇪ The "Versuri" track of an Ableton set: clips named with the first line of a slide, placed where that slide should
+ * come. Each line goes to the next slide (in the program's order) whose start reads the same, so a chorus sung three
+ * times lands on its three slides in turn. A line that matches nothing is skipped. A clip named with a section
+ * (e.g. "Intro", "(Intro)") matches a slide with no words. Result: [{ t, slide, conf }] in time order.
+ */
+export function lyricCues(slides: Slide[], lines: { t: number; text: string }[], ahead = 8): { t: number; slide: number; conf: number }[] {
+  const words = (s: string) => s.split(/\s+/).map(normWord).filter(Boolean);
+  const textOf = (sl: Slide) => sl.lines.map(l => hallLine(l)).filter(l => l.trim() && !isChordLine(l)).join(' ');
+  const score = (line: string[], sl: Slide): number => {
+    const body = words(textOf(sl));
+    if (!body.length) { const lab = words(sl.label).join(''); return line.join('') && lab.startsWith(line.join('')) ? 1 : 0; }
+    const head = body.slice(0, line.length + 2);
+    let i = 0, hit = 0;                                 // the line's words, in order, in the start of the slide
+    for (const w of line) { const j = head.indexOf(w, i); if (j >= 0) { hit++; i = j + 1; } }
+    return hit / Math.max(line.length, 1);
+  };
+  const out: { t: number; slide: number; conf: number }[] = [];
+  let last = -1;
+  for (const l of [...lines].sort((a, b) => a.t - b.t)) {
+    const w = words(l.text.replace(/^\(|\)$/g, ''));
+    if (!w.length) continue;
+    let best = -1, bestS = 0;
+    for (let k = last + 1; k < Math.min(slides.length, last + 1 + ahead); k++) {
+      const s = score(w, slides[k]);
+      if (s > bestS + 0.05) { best = k; bestS = s; }     // the nearest one wins a tie
+    }
+    if (best < 0 || bestS < 0.6) continue;
+    out.push({ t: Math.round(l.t * 100) / 100, slide: best, conf: Math.round(bestS * 100) / 100 });
+    last = best;
+  }
+  return out;
+}

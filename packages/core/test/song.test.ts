@@ -423,3 +423,20 @@ test('🧩 no slide gets lost: a name in the order means all its blocks; orders 
   assert.deepEqual(healArrangement(['#0', '#2', '#3', '#2'], b), ['#0', '#1', '#2', '#3', '#4', '#2'], 'the lost halves come back');
   assert.deepEqual(healArrangement(['#0', '#1', '#2', '#3', '#4', '#2'], b), ['#0', '#1', '#2', '#3', '#4', '#2'], 'a whole order is left alone');
 });
+
+test('lyricCues: lines from the Ableton "Versuri" track go to the slides in order', async () => {
+  const { lyricCues } = await import('../src/song.ts');
+  const slides = [
+    { label: 'Intro', lines: [] as string[] },
+    { label: 'Strofa 1', lines: ['[G]Mare e Domnul și vrednic', 'de laudă'] },
+    { label: 'Refren', lines: ['Aleluia, aleluia', 'Domnul e Rege'] },
+    { label: 'Strofa 2', lines: ['Sfânt e Domnul'] },
+    { label: 'Refren', lines: ['Aleluia, aleluia', 'Domnul e Rege'] },
+  ];
+  const r = lyricCues(slides, [
+    { t: 30, text: 'Aleluia, aleluia' }, { t: 0, text: '(Intro)' }, { t: 10, text: 'Mare e Domnul si vrednic' },
+    { t: 40, text: 'Sfant e Domnul' }, { t: 20, text: 'cuvânt care nu e în cântare' }, { t: 50.123, text: 'Aleluia aleluia' },
+  ]);
+  assert.deepEqual(r.map(c => [c.t, c.slide]), [[0, 0], [10, 1], [30, 2], [40, 3], [50.12, 4]]);
+  assert.deepEqual(lyricCues(slides, []), []);
+});

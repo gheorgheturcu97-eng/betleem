@@ -32,6 +32,15 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   mic **„cu ▶”** de lângă ▶-ul pad-ului (se ține minte pe calculator). ▶ din bară oprește în continuare tot ce sună.
   La fel la track-ul virtual: pad-ul intră doar cu „cu ▶” aprins.
 
+## 2026-12-04 · ⇪ Ableton: track-ul „Versuri” pune slide-urile · nepublicat încă
+- **Înainte:** ⇪ Ableton (în MD&TRACK) citea din .als doar markerii (Verse, Chorus…), tempo-ul și măsura, și considera că
+  track-urile încep la începutul setului. Slide-urile din interiorul unei secțiuni erau împărțite egal.
+  **Acum:** dacă setul are un track numit **„Versuri”** (sau „Lyrics”), fiecare clip de pe el e numit cu primul rând al unui
+  slide și începe unde trebuie să apară slide-ul. Reverb pune fiecare slide la clipul lui (un refren cântat de 3 ori cade pe
+  cele 3 slide-uri, în ordine). Slide-urile fără clip vin între vecini. Merge și cu un set cu tot concertul: Reverb alege
+  singur markerul cântării (cel cu cele mai multe clipuri potrivite), iar track-urile încep la acel marker. Tempo-ul se ia
+  din mijlocul cântării. Fără track „Versuri”, totul merge ca înainte. Se poate anula (⌘Z).
+
 ## 2026-12-04 · Planificarea cu AI: întâi Ollama (gpt-oss:20b), apoi Claude · 2026.12.4.25
 - **Înainte:** pe „automat”, telefonul întreba întâi Claude și trecea pe Ollama doar fără cheie sau fără credit. Pe Mac mini,
   Ollama folosea modelul mic obișnuit al Asistentului.

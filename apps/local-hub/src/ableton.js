@@ -50,7 +50,24 @@ export function parseAls(buf) {
   const markers = [...(inner || '').matchAll(/<Locator\b[\s\S]*?<\/Locator>/g)].map(m => ({ beat: +val(m[0], 'Time') || 0, name: xmlText(val(m[0], 'Name') || '').trim() }))
     .filter(m => m.name).sort((a, b) => a.beat - b.beat).map(m => ({ ...m, sec: Math.round(sec(m.beat) * 1000) / 1000 }));
   const tracks = [...s.matchAll(/<(Audio|Midi)Track\b[\s\S]*?<EffectiveName\s+Value="([^"]*)"/g)].map(m => xmlText(m[2]));
-  return { bpm: Math.round(events[0].bpm * 100) / 100, beats: num, unit: den, tempo: events, markers, tracks };
+  const lyrics = lyricClips(s).map(c => ({ ...c, sec: Math.round(sec(c.beat) * 1000) / 1000 }));
+  return { bpm: Math.round(events[0].bpm * 100) / 100, beats: num, unit: den, tempo: events, markers, tracks, lyrics };
+}
+
+/** The clips of a track named "Versuri" (or "Lyrics"): [{ beat, name }]. Each clip's name is the first line of a slide,
+ *  its start is where that slide comes. Clips switched off (deactivated) are left out. */
+function lyricClips(s) {
+  for (const kind of ['MidiTrack', 'AudioTrack']) {
+    for (let from = 0, t; (t = chunk(s, kind, from)); ) {
+      from = s.indexOf(t, from) + t.length;
+      if (!/^(versuri|lyrics)$/i.test(xmlText(val(t, 'EffectiveName') || '').trim())) continue;
+      return [...t.matchAll(/<(MidiClip|AudioClip)\s+Id="\d+"\s+Time="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/g)]
+        .filter(m => val(m[3], 'Disabled') !== 'true')
+        .map(m => ({ beat: +m[2], name: xmlText(val(m[3], 'Name') || '').trim() }))
+        .filter(c => c.name && Number.isFinite(c.beat)).sort((a, b) => a.beat - b.beat);
+    }
+  }
+  return [];
 }
 
 /** Beats → seconds with tempo changes. Ableton ramps the tempo in a straight line between two points. */

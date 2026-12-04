@@ -4744,11 +4744,39 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (v) send({ type: 'trackBase', item: mtItem, key: v[0].trim() });
   }
   // ⇪ Ableton (.als): markers → the song's sections on the tracks, plus tempo and time signature
+  // ⇪ Ableton (.als) with a track named „Versuri”: each clip is named with the first line of a slide and starts where that
+  // slide should come. A set with the whole concert works too: the song's part is the marker (not a section name) whose
+  // clips match this song best, and the tracks start at that marker. Slides between two clips are spread evenly.
+  async function alsLyrics(r) {
+    const core = await import('/core/song.js'), starts = sectionStarts(mtSlides);
+    const songMarks = r.markers.filter(m => !sectionKind(m.name));
+    const wins = songMarks.map((m, k) => ({ a: m.sec, b: songMarks[k + 1]?.sec ?? Infinity, beat: m.beat, name: m.name }));
+    const pick = w => { const lines = r.lyrics.filter(c => c.sec >= w.a - 0.01 && c.sec < w.b - 0.01).map(c => ({ t: c.sec - w.a, text: c.name }));
+      return { w, n: lines.length, cues: lines.length ? core.lyricCues(mtSlides, lines) : [] }; };
+    let best = wins.map(pick).sort((x, y) => y.cues.length - x.cues.length)[0];
+    if (!best || best.cues.length < 3) best = pick({ a: 0, b: Infinity, beat: 0, name: '' });   // one song per set
+    const hit = best.cues; if (!hit.length) { toast('Ableton: clipurile din „Versuri” nu se potrivesc cu versurile acestei cântări'); return false; }
+    const inWin = r.lyrics.filter(c => c.sec >= best.w.a - 0.01 && c.sec < best.w.b - 0.01), at = inWin[inWin.length >> 1]?.beat ?? best.w.beat;   // the tempo in the middle of the song (a recorded step lands after the marker)
+    const bpm = (r.tempo || []).filter(e => e.beat <= at).at(-1)?.bpm || r.bpm;
+    if (bpm) send({ type: 'trackBase', item: mtItem, bpm: Math.round(bpm * 100) / 100, offset: 0 });
+    const cue = (t, slide, conf) => ({ t: Math.round(t * 100) / 100, slide, ...(starts.includes(slide) ? { mark: true, src: 'ableton', conf } : { fix: true }) });
+    const cues = (S.setlist[mtItem]?.cues || []).filter(c => c.song);
+    hit.forEach((c, k) => {
+      cues.push(cue(c.t, c.slide, Math.min(0.95, c.conf)));
+      const nx = hit[k + 1]; if (!nx) return;
+      for (let j = c.slide + 1; j < nx.slide; j++) cues.push(cue(c.t + (nx.t - c.t) * (j - c.slide) / (nx.slide - c.slide), j, 0.5));
+    });
+    send({ type: 'setCues', item: mtItem, cues: cues.sort((a, b) => a.t - b.t) });
+    toast(`Ableton „Versuri”${best.w.name ? ' · ' + best.w.name : ''}: ${hit.length} din ${mtSlides.length} slide-uri puse după clipuri` +
+      (cues.length - hit.length > 0 ? ` · ${cues.length - hit.length} între ele` : '') + (bpm ? ` · ${Math.round(bpm * 100) / 100} BPM` : ''), () => send({ type: 'undo' }));
+    return true;
+  }
   $('alsFile').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (mtItem < 0 || S.setlist[mtItem]?.kind !== 'song') return toast('Alege întâi cântarea în MD&TRACK');
     let r; try { r = await api('/api/import/ableton', { method: 'POST', body: f }); if (r.error) throw new Error(r.error); } catch (err) { return toast(err.message); }
     if (r.bpm) send({ type: 'trackBase', item: mtItem, bpm: r.bpm, offset: 0 });       // the tracks' exact tempo; bar 1 = the start of the set
+    if (r.lyrics?.length && await alsLyrics(r)) return;      // a "Versuri" track: every slide where its clip starts
     if ([2, 3, 4, 6].includes(r.beats)) { met.beats = r.beats; $('beats').value = String(r.beats); prefs.beats = r.beats; savePrefs(); renderDots(); }
     const names = sectionNames(), num = x => (String(x).match(/\d+/) || [''])[0], marks = []; let used = -1; const skipped = [];
     for (const m of r.markers) {
