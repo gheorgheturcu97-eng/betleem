@@ -32,6 +32,11 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   la imagine (sau la prima secundă din video) și pornește cea mai apropiată culoare dintre scene. Un fundal aproape negru
   nu schimbă nimic. Atenție: pe pupitrul Eurolite, scena de culoare are și proiectoarele ei.
 
+## 2026-12-04 · MD & Track: lista de cântări nu mai sare la început · 2026.12.4.22
+- **Înainte:** când alegeai o cântare din lista din stânga (MD & Track), lista era desenată din nou și sărea la prima
+  cântare din program. **Acum:** lista rămâne unde ai derulat-o; se redesenează doar când se schimbă o cântare sau ordinea
+  ei, și atunci își păstrează locul.
+
 ## 2026-12-04 · O singură bară sus: modulele lângă numele bisericii · 2026.12.4.21
 - **Înainte:** modulele (Planificare, Proiecție, MD & Track, Lumini) stăteau într-o bară separată, în stânga, iar în bara de
   sus era butonul „Proiectez”. **Acum:** sunt în bara de sus, lângă numele bisericii, în locul acelui buton; modulul în

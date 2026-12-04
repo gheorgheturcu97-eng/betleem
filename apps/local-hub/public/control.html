@@ -4476,11 +4476,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   async function renderMusic() {
     const i = musicItemIndex(), it = S.setlist[i];
-    const listHtml = S.setlist.map((x, j) => x.kind !== 'song' ? '' : `<div class="it ${j === i ? 'on' : ''} ${j === liveSong() ? 'live' : ''}" data-i="${j}">
+    const listHtml = S.setlist.map((x, j) => x.kind !== 'song' ? '' : `<div class="it" data-i="${j}">
       <div class="row1"><b>${esc(x.title)}</b><small>${esc([x.key || x.origKey, (x.bpm || x.origBpm) ? (x.bpm || x.origBpm) + ' BPM' : '', stemsOf(x).length ? '♫' + (x.cues?.length ? ' cue' : '') : ''].filter(Boolean).join(' · '))}</small></div>
       <div class="struct" data-s="${j}"></div></div>`).join('') || '<div class="empty">Programul nu are cântări.</div>';
     if ($('mList').dataset.html !== listHtml + (S.setlist.map(x => (x.arrangement || []).join() + x.rev).join('|'))) {
+      // the list is built again only when a song or its order changed (not when another one is chosen), and it stays
+      // where it was scrolled: choosing a song far down must not throw the list back to the first one
+      const box = $('mList'), top = box.scrollTop, keep = () => { if (Math.abs(box.scrollTop - top) > 2) box.scrollTop = top; };
       $('mList').innerHTML = listHtml; $('mList').dataset.html = listHtml + (S.setlist.map(x => (x.arrangement || []).join() + x.rev).join('|'));
+      keep(); requestAnimationFrame(keep); setTimeout(keep, 250);
       document.querySelectorAll('#mList .it').forEach(el => el.onclick = e => {
         if (e.target.closest('.struct')) return;
         if (mt.playing) return toast('Oprește întâi track-urile');
@@ -4488,6 +4492,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       });
       document.querySelectorAll('#mList .struct').forEach(el => renderStruct(el, +el.dataset.s));
     }
+    { const lv = liveSong(); document.querySelectorAll('#mList .it').forEach(el => { el.classList.toggle('on', +el.dataset.i === i); el.classList.toggle('live', +el.dataset.i === lv); }); }
     markSection();
     $('mTitle2').textContent = it ? it.title : '—';
     $('mNow').textContent = i === liveSong() ? 'Acum pe ecran' : 'Cântarea aleasă';
