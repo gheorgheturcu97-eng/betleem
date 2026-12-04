@@ -68,6 +68,10 @@ Reguli scurte:
 
 Bara de sus (2026.12.4.16): logo + nume în stânga, REVERB gravat în câmpul de mesaj, linii între zone; se schimbă doar din blocul „Bara de sus” de la sfârșitul lui `live2.css`, fără să adaugi lățime (comenzile de live nu au voie să se miște).
 
-## 4. Cum se publică fără MacBook
+## 4. Înainte de a publica: numărul de versiune
+
+Două conversații publică în același loc. Înainte de fiecare publicare: `git pull --rebase`, apoi uită-te la versiunea din `apps/local-hub/package.json` și la `betleem-hub.json` de pe ramura `actualizari`. Numărul nou trebuie să fie mai mare decât amândouă; un număr mai mic sau egal nu ajunge la calculatoarele care au deja versiunea mai nouă.
+
+## 5. Cum se publică fără MacBook
 
 Cheia de pe Mac mini (`Documents/Betleem/cheie-actualizari/cheie-mac-mini.pem`) semnează actualizările; cheia nu pleacă de pe calculator, pleacă doar semnătura. Instalările sub 2026.12.3.2 nu acceptă această cheie. Cheile nu se cer, nu se tipăresc și nu se pun în repository.
