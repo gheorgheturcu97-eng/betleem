@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-04 · Planificare cu AI prin voce, de pe telefon (Claude sau Ollama)
+## 2026-12-04 · Planificare cu AI prin voce, de pe telefon (Claude sau Ollama) · 2026.12.4.23
 - **Înainte:** în Reverb online, 🎤 din Planific înțelegea doar o listă de titluri sau structura duminicii, fără AI. Nu
   puteai spune „programul de pe 6 decembrie: pune Întoarce-te și Schimbă inima, de 2 ori refrenul, pe Eddie la bas”, și nici
   găsi o cântare după un vers („pune bridge-ul de la colinda «Căci un rege, nu un prunc…»”).
