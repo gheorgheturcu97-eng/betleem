@@ -32,7 +32,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   la imagine (sau la prima secundă din video) și pornește cea mai apropiată culoare dintre scene. Un fundal aproape negru
   nu schimbă nimic. Atenție: pe pupitrul Eurolite, scena de culoare are și proiectoarele ei.
 
-## 2026-12-04 · MD & Track: lista de cântări nu mai sare la început · 2026.12.4.22
+## 2026-12-04 · MD & Track: lista de cântări nu mai sare la început · 2026.12.4.24
 - **Înainte:** când alegeai o cântare din lista din stânga (MD & Track), lista era desenată din nou și sărea la prima
   cântare din program. **Acum:** lista rămâne unde ai derulat-o; se redesenează doar când se schimbă o cântare sau ordinea
   ei, și atunci își păstrează locul.
