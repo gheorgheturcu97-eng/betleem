@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-04 · MD&TRACK: un singur „✦ Auto” și pornire singură la încărcarea track-urilor
+## 2026-12-04 · MD&TRACK: un singur „✦ Auto” și pornire singură la încărcarea track-urilor · 2026.12.4.28
 - **Înainte:** în meniul MD&TRACK erau trei butoane: „Secțiuni automat (AI ascultă ghidul)”, „Slide-urile după voce
   (ghid + voce)” și „Structura din muzică (fără ghid)”. Trebuia să știi tu pe care să-l apeși. La încărcarea track-urilor se
   lua singur doar tempo-ul din click.
@@ -12,7 +12,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   „Pune-le”). Pornește doar cu MD&TRACK deschis și nimic cântând, o dată pe cântare. Se oprește din bifa „Auto singur la
   încărcarea track-urilor” din același meniu.
 
-## 2026-12-04 · MD&TRACK: lista cântărilor revine; „auto” = ghid + voce
+## 2026-12-04 · MD&TRACK: lista cântărilor revine; „auto” = ghid + voce · 2026.12.4.28
 - **Înainte:** după „Ascunde lista”, butonul care aduce lista înapoi nu se mai vedea (bara cântării stă de la .26 în bara de
   sus, iar butonul rămăsese legat de vechiul loc). „auto” de pe rândul Secțiuni punea doar secțiunile din ghid.
   **Acum:** butonul ▯ (stânga titlului, în bara de sus) apare când lista e ascunsă și o aduce înapoi. „auto” face ce face
@@ -50,7 +50,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   mic **„cu ▶”** de lângă ▶-ul pad-ului (se ține minte pe calculator). ▶ din bară oprește în continuare tot ce sună.
   La fel la track-ul virtual: pad-ul intră doar cu „cu ▶” aprins.
 
-## 2026-12-04 · ⇪ Ableton: track-ul „Versuri” pune slide-urile · nepublicat încă
+## 2026-12-04 · ⇪ Ableton: track-ul „Versuri” pune slide-urile · 2026.12.4.27
 - **Înainte:** ⇪ Ableton (în MD&TRACK) citea din .als doar markerii (Verse, Chorus…), tempo-ul și măsura, și considera că
   track-urile încep la începutul setului. Slide-urile din interiorul unei secțiuni erau împărțite egal.
   **Acum:** dacă setul are un track numit **„Versuri”** (sau „Lyrics”), fiecare clip de pe el e numit cu primul rând al unui
