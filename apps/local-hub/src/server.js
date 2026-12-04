@@ -5,6 +5,7 @@
 //
 //   PIN=1234 PORT=4545 npm start
 
+import { planWithOllama } from './planai-hub.js';
 import { analyzePptx, pdfPageCount, fontFamilyName, pptxText } from './showcheck.js';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -3959,6 +3960,8 @@ var reverb = createReverbSync({
     const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
   },
   newToken, hubUrl: () => { const ip = lanIPs()[0]?.address; return ip ? `http://${ip}:${PORT}` : ''; },
+  // ✦ a phone plans with the local AI: Ollama here, on the program as it is online, with this computer's song library
+  aiRun: (job, doc) => planWithOllama(job, doc, { settings: aiSettings, songs: db.songs.map(s => ({ id: s.id, title: s.title || '', key: s.key || '', body: s.body || '' })) }),
   songs: {                                            // the song library: written / corrected from a link ⇄ here
     list: () => db.songs,
     apply: c => {

@@ -111,9 +111,9 @@ export function mergePlan(plan, base, cloud, { liveId, newToken }) {
 export const shared = plan => ({ services: plan.services, departments: plan.departments, volunteers: plan.volunteers.map(pub) });
 
 /** The runner: keeps the key and the agreed copy in a private file (0600), syncs every minute and soon after a change. */
-export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
+export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
   let st = {}; try { st = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
-  let timer = null, soon = null, running = false, again = false, saidHello = '';
+  let timer = null, soon = null, running = false, again = false, saidHello = '', aiSeen = 0, hurry = null;
   const status = { state: st.key ? 'linked' : 'off', church: st.church || null, lastSync: st.lastSync || null, error: '' };
   const keep = () => { try { fs.writeFileSync(file, JSON.stringify(st), { mode: 0o600 }); } catch (e) { log('reverb: ' + e.message); } };
   async function call(action, extra = {}) {
@@ -134,7 +134,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
     try {
       for (let round = 0; round < 3; round++) {
         const url = hubUrl(); if (url && url !== saidHello) { await call('hello', { hub_url: url }); saidHello = url; }
-        const r = await call('pull');
+        const r = await call('pull'); aiSeen = r.ai_jobs || 0;
         st.church = r.church; status.church = r.church;
         const plan = getPlan(st.local); if (!plan) throw new Error('Biserica legată nu mai e pe acest calculator.');
         if (!st.base && r.doc) alignDepartments(plan, r.doc);
@@ -149,6 +149,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
         st.base = structuredClone(agreed); st.version = p.version; break;
       }
       if (songs) await syncSongs();
+      if (aiRun && aiSeen) await aiJobs();
       st.lastSync = new Date().toISOString(); Object.assign(status, { state: 'linked', lastSync: st.lastSync, error: '' });
     } catch (e) {
       status.error = e.message;
@@ -175,6 +176,26 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
         arrangement: Array.isArray(x.arrangement) ? x.arrangement : null, tags: x.tags || [], updatedAt: x.updatedAt || x.createdAt || '2000-01-01T00:00:00Z' }));
     for (let i = 0; i < up.length; i += 120) await call('songsPush', { songs: up.slice(i, i + 120) });
     st.songsPushed = startedAt;
+  }
+  // ✦ a phone asked the local AI (Ollama) to plan: do it on the program as it is online now and send back the list of
+  // changes (the phone saves them after ✓). While a person plans from the phone this computer looks every 5 s (for 10
+  // minutes), not once a minute, so the next answer comes fast.
+  async function answer(jobs, doc) {
+    for (const j of jobs) {
+      try { await call('aiDone', { id: j.id, result: await aiRun(j, structuredClone(doc || {})) }); }
+      catch (e) { log('reverb ai: ' + e.message); await call('aiDone', { id: j.id, error: e.message }).catch(() => {}); }
+    }
+  }
+  async function aiJobs() {
+    const { jobs = [] } = await call('aiTake'); await answer(jobs, st.base);
+    clearInterval(hurry); let n = 0;
+    hurry = setInterval(() => { if (++n > 120) { clearInterval(hurry); hurry = null; return; } quickAi().catch(() => {}); }, 5000); hurry.unref?.();
+  }
+  async function quickAi() {
+    if (running || !st.key) return;
+    running = true;
+    try { const { jobs = [] } = await call('aiTake'); if (jobs.length) { const p = await call('pull'); await answer(jobs, p.doc); } }
+    finally { running = false; }
   }
   function start() { clearInterval(timer); if (st.key) { timer = setInterval(syncNow, every); timer.unref?.(); setTimeout(syncNow, 1500); } }
   return {

@@ -55,7 +55,24 @@ Deno.serve(async req => {
       const people = [...(own || []).map(i => ({ id: i.person_id || i.id, name: i.display_name || '', departments: i.departments || [] })),
         // deno-lint-ignore no-explicit-any
         ...(guests || []).flatMap(i => (i.also || []).filter((x: any) => x?.church_id === church).map((x: any) => ({ id: i.person_id || i.id, name: i.display_name || '', departments: x.departments || [] })))];
-      return out(200, { church: c, doc: plan?.doc ? clean(plan.doc) : null, version: plan?.version || 0, people, departments: (deps || []).map(d => d.name) });
+      // ✦ requests for the local AI (Ollama on this computer) waiting from the phones
+      const { count: aiJobs } = await admin.from('ai_jobs').select('id', { count: 'exact', head: true }).eq('church_id', church).eq('status', 'new');
+      return out(200, { church: c, doc: plan?.doc ? clean(plan.doc) : null, version: plan?.version || 0, people, departments: (deps || []).map(d => d.name), ai_jobs: aiJobs || 0 });
+    }
+    // ✦ planificare cu AI prin Ollama: the computer takes the phones' requests and gives back the list of changes
+    if (m.action === 'aiTake') {
+      await admin.from('ai_jobs').delete().eq('church_id', church).lt('created_at', new Date(Date.now() - 2 * 864e5).toISOString());
+      const { data: jobs } = await admin.from('ai_jobs').select('id, service_id, text, created_at').eq('church_id', church).eq('status', 'new').order('created_at').limit(3);
+      const ids = (jobs || []).map(j => j.id);
+      if (ids.length) await admin.from('ai_jobs').update({ status: 'working', picked_at: new Date().toISOString() }).in('id', ids).eq('status', 'new');
+      return out(200, { jobs: jobs || [] });
+    }
+    if (m.action === 'aiDone') {
+      const res = m.result && typeof m.result === 'object' ? m.result : {};
+      if (JSON.stringify(res).length > 400_000) return out(413, { error: 'Rezultatul e prea mare' });
+      await admin.from('ai_jobs').update({ status: m.error ? 'error' : 'done', result: m.error ? { error: String(m.error).slice(0, 500) } : res })
+        .eq('id', String(m.id || '')).eq('church_id', church);
+      return out(200, { ok: true });
     }
     if (m.action === 'push') {
       const doc = clean(m.doc), body = JSON.stringify(doc);

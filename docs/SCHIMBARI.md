@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · Planificare cu AI prin voce, de pe telefon (Claude sau Ollama)
+- **Înainte:** în Reverb online, 🎤 din Planific înțelegea doar o listă de titluri sau structura duminicii, fără AI. Nu
+  puteai spune „programul de pe 6 decembrie: pune Întoarce-te și Schimbă inima, de 2 ori refrenul, pe Eddie la bas”, și nici
+  găsi o cântare după un vers („pune bridge-ul de la colinda «Căci un rege, nu un prunc…»”).
+  **Acum:** butonul **„Spune ce să fac”** (în Planific și la Planificare, pentru lideri) deschide o casetă cu 🎤. Spui totul
+  odată: ziua, cântările, de câte ori refrenul, o parte dintr-o cântare găsită după vers, cine cântă la ce. Reverb arată
+  lista schimbărilor și ce n-a găsit, iar programul se salvează doar după **✓ Salvează**.
+  Merge cu **Claude** (funcția reverb-ai din Supabase, cheia stă acolo ca secret; merge și cu Mac mini închis) sau cu
+  **Ollama pe Mac mini**: cererea așteaptă în Reverb online până o preia Mac mini, în cel mult un minut, apoi în câteva
+  secunde. Ollama merge doar cu Mac mini pornit. Alegerea e în casetă: automat (Claude, iar fără cheie sau fără credit trece
+  singur pe Ollama), Claude sau Ollama. Pentru Ollama, comanda lungă e tăiată în bucăți, ca modelul mic să nu se piardă.
+
 ## 2026-12-04 · Textul și fundalul prin voce; panoul Aa Editor; microfonul Asistentului · 2026.12.4.22
 - **Înainte:** cu vocea puteai schimba piesa și pune un fundal după nume, dar mărimea, fontul, culoarea și alinierea
   textului mergeau doar prin AI (încet, uneori deloc). Nu vedeai nicăieri ce mărime are textul acum. Asistentul asculta
