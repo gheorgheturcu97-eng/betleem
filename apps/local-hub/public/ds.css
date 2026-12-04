@@ -169,3 +169,4 @@ html.ui2.light .pop::after, html.ui2.light .ctx::after, html.ui2.light #ctxMenu:
 html.rail .app, html.rail body>.wrap, html.rail body>main{margin-left:78px}
 html.rail .navtabs, html.rail header.top .seg.nav{display:none!important}
 @media (max-width:900px){#rail{display:none} html.rail .app, html.rail body>.wrap, html.rail body>main{margin-left:0} html.rail .navtabs, html.rail header.top .seg.nav{display:flex!important}}
+

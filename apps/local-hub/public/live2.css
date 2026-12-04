@@ -352,3 +352,11 @@ html.ui2 .mixer .strip{background:linear-gradient(180deg,rgba(255,255,255,.105),
   box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.07),0 1px 2px rgba(0,0,0,.35)!important}
 html.ui2 .mixer .strip.master{background:linear-gradient(180deg,rgba(120,150,255,.20),rgba(255,255,255,.04))!important}
 html.ui2 .mixer .strip .bt button, html.ui2 .mixer .strip .bigplay{background:rgba(255,255,255,.09)!important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.14)}
+
+/* ── Pasul 3 (ciornă, nepublicată): același ritm peste tot ───────────────────────────────────────────────────────
+   Măsurat: între bara de sus și panouri erau 6 px, între slide-uri și fundaluri 8 px, iar între coloane 12 px;
+   butoane vecine de aceeași mărime aveau colțuri de 8 și de 10 px. Acum: 12 px peste tot, colțuri de 8 px. */
+html.ui2 body.mode-proiectez .app, html.ui2 body.mode-cant .app{gap:12px!important;padding-top:12px!important}
+html.ui2 .center>.gut.h{height:12px}
+html.ui2 #arrBi, html.ui2 #arrPdf, html.ui2 #bCanva, html.ui2 #bNew2, html.ui2 #bPull, html.ui2 #metOpts{border-radius:8px}
+html.ui2 #arrPick, html.ui2 #arrAdd{height:30px;min-height:30px}
