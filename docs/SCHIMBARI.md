@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · MD&TRACK: lista cântărilor revine; „auto” = ghid + voce
+- **Înainte:** după „Ascunde lista”, butonul care aduce lista înapoi nu se mai vedea (bara cântării stă de la .26 în bara de
+  sus, iar butonul rămăsese legat de vechiul loc). „auto” de pe rândul Secțiuni punea doar secțiunile din ghid.
+  **Acum:** butonul ▯ (stânga titlului, în bara de sus) apare când lista e ascunsă și o aduce înapoi. „auto” face ce face
+  „Slide-urile după voce (ghid + voce)”: ghidul pune secțiunile pe structură, apoi vocea (track-ul Vocals, ascultat cu
+  Whisper) pune fiecare slide unde începe să se cânte. Fără track de voce, rămâne doar ghidul. Tu confirmi lista.
+
 ## 2026-12-04 · ✦ Slide-urile după voce: ghidul pune secțiunile, vocea le reglează și potrivește fiecare slide
 - **Înainte:** ✦ Secțiuni automat asculta doar ghidul. Ce nu anunța ghidul sau ce nu se înțelegea lipsea ori rămânea nebifat.
   Slide-urile din interiorul unei secțiuni erau împărțite la distanțe egale, nu după cântare.

@@ -784,7 +784,7 @@
 
   /* ---------- Muzică: one bar like a DAW transport; the song list folds away; structure on each song */
   .mview.mcol{grid-template-columns:minmax(0,1fr)!important} .mview.mcol #mSide,.mview.mcol>.gut{display:none}
-  #mSideShow{display:none} .mview.mcol #mSideShow{display:inline-grid}
+  #mSideShow{display:none} .mview.mcol #mSideShow,body.mside-off #mSideShow{display:inline-grid}   /* the song bar can sit in the top bar (outside .mview) */
   .mbar{gap:12px!important;flex-wrap:nowrap!important;padding:8px 12px!important}
   .mbar .song{min-width:0!important;flex:1 1 220px} .mbar .song b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mbar .keyt select{font-size:18px!important;color:var(--acc)}
@@ -1435,7 +1435,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       </div>
       <div class="voice-say" id="voiceSay" hidden></div>
       <div class="glass arrange" id="lane">
-        <div class="arow head"><div class="th">Secțiuni <button id="aiCues2" class="mini" title="AI-ul ascultă ghidul vorbit și pune secțiunile"><i data-ic="sparkles"></i> auto</button></div><div class="tc"><div class="ruler" id="ruler"></div><div class="blocks" id="blocks"></div></div></div>
+        <div class="arow head"><div class="th">Secțiuni <button id="aiCues2" class="mini" title="Auto: ghidul vorbit pune secțiunile pe structură, apoi vocea (track-ul Vocals, ascultat cu Whisper) pune fiecare slide unde începe să se cânte. Fără track de voce: doar secțiunile din ghid. Tu confirmi lista."><i data-ic="sparkles"></i> auto</button></div><div class="tc"><div class="ruler" id="ruler"></div><div class="blocks" id="blocks"></div></div></div>
         <div class="arow slrow" id="slRow" hidden><div class="th" title="Fiecare slide al cântării pe timp: trage-l unde trebuie să apară pe ecrane; clic = cursorul sare acolo">Slide-uri</div><div class="tc"><div class="sltags" id="slideTags"></div></div></div>
         <div class="tracks" id="tracks"></div>
         <div class="marklines" id="markLines"></div>
@@ -4908,10 +4908,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   /** ✦ 2026-12-04 the slides after the voice: the guide's sections first (aiCues), then the VOCALS track heard by Whisper
    *  confirms, corrects and fills them, and puts each slide where its first line is sung (public/lyric-align.js). */
+  function vocalTrack() {                            // the track with the singing (Vocals / Voce / Lead…), not the guide
+    const isVoc = c => /vocal|vox|voce|voci|lead|\bbv\b|bgv|choir|\bcor\b/i.test(c.name || c.file) && !/guide|ghid|cue|click/i.test(c.name || c.file);
+    return mt.ch.find(c => isVoc(c) && /lead|vocals?$|^vocals?\b/i.test(c.name || c.file)) || mt.ch.find(isVoc);
+  }
   async function aiSlides() {
     if (!S.setlist[mtItem] || !mt.ch.length) return toast('Alege o cântare cu track-uri');
-    const isVoc = c => /vocal|vox|voce|voci|lead|\bbv\b|bgv|choir|\bcor\b/i.test(c.name || c.file) && !/guide|ghid|cue|click/i.test(c.name || c.file);
-    const voc = mt.ch.find(c => isVoc(c) && /lead|vocals?$|^vocals?\b/i.test(c.name || c.file)) || mt.ch.find(isVoc);
+    const voc = vocalTrack();
     if (!voc) return toast('Nu găsesc track-ul cu vocea (pune „Vocals” sau „Voce” în numele lui)');
     const say = t => { $('voiceSay').hidden = !t; $('voiceSay').textContent = t || ''; };
     return aiCues({ then: async ({ props, parsed, core, song, gr, i }) => {
@@ -5094,7 +5097,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('aiCues').onclick = () => { $('mToolsPop').classList.remove('show'); aiCues(); };
   $('aiSlides').onclick = () => { $('mToolsPop').classList.remove('show'); aiSlides(); };
   $('aiStruct').onclick = () => { $('mToolsPop').classList.remove('show'); aiStructure(); };
-  $('aiCues2').onclick = e => { e.stopPropagation(); aiCues(); };
+  $('aiCues2').onclick = e => { e.stopPropagation(); vocalTrack() ? aiSlides() : aiCues(); };   // auto: the guide places the sections, the voice the slides
   $('repOpen').onclick = async () => { $('mToolsPop').classList.remove('show'); const it = S.setlist[mtItem];
     if (it?.kind !== 'song') return toast('Alege întâi o cântare în MD&TRACK.');
     (await import('/rehearsal.js')).openRehearsal({ songId: it.songId, title: it.title || S.songs?.find?.(x => x.id === it.songId)?.title || '', pin: () => hub.pin?.() || '', toast }); };
@@ -5175,9 +5178,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('slideTags')?.querySelectorAll('.sltag').forEach(t => t.classList.toggle('now', +t.dataset.sl === live));
   }
   $('secPrev').onclick = () => stepSection(-1); $('secNext').onclick = () => stepSection(1);
-  $('mSideHide').onclick = () => { $('musicView').classList.add('mcol'); try { localStorage.setItem('betleem.mside', '0'); } catch {} };
-  $('mSideShow').onclick = () => { $('musicView').classList.remove('mcol'); try { localStorage.setItem('betleem.mside', '1'); } catch {} };
-  try { if (localStorage.getItem('betleem.mside') === '0') $('musicView').classList.add('mcol'); } catch {}
+  const mSide = on => { $('musicView').classList.toggle('mcol', !on); document.body.classList.toggle('mside-off', !on); };
+  $('mSideHide').onclick = () => { mSide(false); try { localStorage.setItem('betleem.mside', '0'); } catch {} };
+  $('mSideShow').onclick = () => { mSide(true); try { localStorage.setItem('betleem.mside', '1'); } catch {} };
+  try { if (localStorage.getItem('betleem.mside') === '0') mSide(false); } catch {}
   const mtp = $('mToolsPop');
   $('mTools').onclick = e => { e.stopPropagation(); const r = $('mTools').getBoundingClientRect(); mtp.style.left = Math.max(10, r.right - 280) + 'px'; mtp.style.top = (r.bottom + 8) + 'px'; mtp.classList.toggle('show'); };
   addEventListener('click', e => { if (mtp.classList.contains('show') && !mtp.contains(e.target) && e.target !== $('mTools')) mtp.classList.remove('show'); });
