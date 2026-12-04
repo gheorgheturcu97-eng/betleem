@@ -1416,11 +1416,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       </div>
       <div class="pop glass mtools" id="mToolsPop">
         <b class="hint" style="margin:0">Secțiunile cântării</b>
-        <button id="aiCues" class="pill acc" title="AI-ul găsește track-ul cu ghidul vorbit, ascultă „Verse”, „Chorus”, „Bridge” (sau „Strofa”, „Refren”) și pune secțiunile pe track-uri. Rămân salvate la cântare."><i data-ic="sparkles"></i> Secțiuni automat (AI ascultă ghidul)</button>
-        <button id="aiSlides" class="pill acc" title="Întâi ghidul pune secțiunile, apoi AI-ul ascultă track-ul cu vocea (VOCALS): confirmă secțiunile, le corectează pe cele pe care ghidul nu le-a înțeles, le adaugă pe cele neanunțate și pune fiecare slide unde începe să se cânte primul lui vers. Tu confirmi lista."><i data-ic="sparkles"></i> Slide-urile după voce (ghid + voce)</button>
+        <button id="aiAuto" class="pill acc" title="Auto: alege singur ce are cântarea. Cu ghid vorbit + track de voce: ghidul pune secțiunile pe structură, vocea (Whisper) pune fiecare slide unde începe să se cânte. Doar ghid: secțiunile din ghid. Fără ghid: structura din muzică (părțile care se repetă). Tu confirmi lista."><i data-ic="sparkles"></i> Auto: secțiuni + slide-uri</button>
+        <label class="check" title="Când încarci track-urile unei cântări care n-are încă slide-uri puse (și nu cântă nimic), Reverb ia tempo-ul din click și pornește singur Auto; tu doar confirmi lista."><input type="checkbox" id="autoOnLoad"> Auto singur la încărcarea track-urilor</label>
         <button id="mdMidiBtn" class="pill" title="Un pad, o pedală sau Ableton (prin IAC Driver) pornește track-urile, sare la secțiuni, pornește click-ul sau bucla. Învață: apeși acțiunea, apoi butonul de pe controller."><i data-ic="piano"></i> Butoane MIDI (Învață)</button>
         <button id="mdCheckBtn" class="pill" title="Măsoară dacă acest calculator și placa de sunet duc track-urile: motorul cu 16 stem-uri, sacadările în timpul redării (lasă 2 ore), memoria. Raportul se salvează în Documents/Betleem/rapoarte."><i data-ic="activity"></i> Verificare (calculator și placă)</button>
-        <button id="aiStruct" class="pill" title="Cântarea nu are ghid vorbit? Reverb ascultă muzica (fără click și ghid), găsește părțile care se repetă (strofă, refren, bridge) pe măsuri și îți arată lista ca s-o confirmi."><i data-ic="sparkles"></i> Structura din muzică (fără ghid)</button>
         <button id="aiBuild" class="pill" title="Ai pus o înregistrare a cântării (ex. de pe YouTube sau de la repetiție)? Aplicația îi află tempo-ul și unde începe fiecare secțiune (ascultă versurile) și face în jurul ei track-urile Click și Guide."><i data-ic="sliders-horizontal"></i> Click + Guide pe o înregistrare</button>
         <button id="tlLearn" class="pill" title="Pornește track-ul și apasă → (sau Spațiu) când începe fiecare slide; Reverb ține minte momentele"><i data-ic="circle-dot"></i> Le pun eu (apăs la fiecare slide)</button>
         <label class="check"><input type="checkbox" id="tlAuto" checked> Versurile merg singure după track</label>
@@ -4474,7 +4473,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!mdOn()) return;                              // 🖥 Z2: no tracks decoded on a computer without MD&TRACK
     syncTracks().then(applyTempoKey).then(() => {   // 🎯 once per song with a click track: its exact tempo and bar 1
       const it = S.setlist[mtItem];
-      if (it?.kind === 'song' && !it.trackBpm && mt.ch.length && !beatTried.has(it.songId)) { beatTried.add(it.songId); detectTrackBeat(false); }
+      const beat = it?.kind === 'song' && !it.trackBpm && mt.ch.length && !beatTried.has(it.songId) ? (beatTried.add(it.songId), detectTrackBeat(false)) : null;
+      // ✦ a song with tracks and no slides placed yet: Auto starts by itself (only while preparing: MD&TRACK open, nothing playing)
+      if (it?.kind === 'song' && mt.ch.length && !(it.cues || []).length && prefs.autoOnLoad !== false && !autoTried.has(it.songId)
+          && !$('musicView').hidden && !anyPlaying()) { autoTried.add(it.songId); Promise.resolve(beat).then(() => setTimeout(() => { if (S.setlist[mtItem]?.songId === it.songId && !anyPlaying()) aiAuto(); }, 600)); }
     }).catch(() => {});
     $('toMusic').classList.toggle('playing', anyPlaying());
     if (!$('musicView').hidden) renderMusic();
@@ -4721,7 +4723,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const laneTimeRaw = e => { const r = $('blocks').getBoundingClientRect(), v = view(); return Math.max(0, Math.min(mt.duration, v.a + (e.clientX - r.left) / r.width * (v.b - v.a))); };
   const laneTime = e => snapT(laneTimeRaw(e), e);
   // 🎯 exact tempo and bar 1 from the click (or drums) track: the click and the grid then stay on the tracks to the end
-  var beatTried = new Set();                          // (var: used by syncMusic, which may run first)
+  var beatTried = new Set(), autoTried = new Set();   // (var: used by syncMusic, which may run first)
   async function detectTrackBeat(manual = false) {
     const it = S.setlist[mtItem]; if (!it || !mt.ch.length) return manual && toast('Alege o cântare cu track-uri');
     const c = mt.ch.find(x => /click|metro|clic/i.test(x.name || x.file)) || (manual && mt.ch.find(x => /drum|tob|perc|kick/i.test(x.name || x.file)));
@@ -4805,9 +4807,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       near ? { l: 'Mută „' + sectionNames()[near.p]?.label + '” la poziția redării', run: () => saveMarks(marks.map(m => m === near ? { ...m, t: mt.time } : m)) } : null,
       near ? { l: 'Șterge secțiunea de aici', run: () => { saveMarks(marks.filter(m => m !== near)); toast('Secțiune ștearsă', () => send({ type: 'undo' })); } } : null,
       { l: 'Șterge toate secțiunile', run: () => { send({ type: 'setCues', item: mtItem, cues: [] }); toast('Secțiunile au fost șterse', () => send({ type: 'undo' })); }, dis: !marks.length },
-      { l: 'Secțiuni automat (AI ascultă ghidul)', run: () => aiCues() },
-      { l: 'Slide-urile după voce (ghid + voce)', run: () => aiSlides() },
-      { l: 'Structura din muzică (fără ghid)', run: () => aiStructure() },
+      { l: 'Auto: secțiuni + slide-uri (ghid, voce sau muzica)', run: () => aiAuto() },
       { l: 'Tempo exact și măsura 1 din track-ul de click (sau tobe)', run: () => detectTrackBeat(true) },
       { l: 'Tonul în care sunt înregistrate track-urile…', run: () => askTrackKey() },
       grid() ? { l: `Măsura 1 începe aici (${fmt(laneTimeRaw(e))}) — grila se mută`, run: () => send({ type: 'setBpm', item: mtItem, offset: laneTimeRaw(e) }) } : null,
@@ -5094,10 +5094,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     } catch (e) { say(''); toast('Nu am reușit: ' + e.message); }
   }
   $('aiBuild').onclick = () => { $('mToolsPop').classList.remove('show'); buildAroundRecording(); };
-  $('aiCues').onclick = () => { $('mToolsPop').classList.remove('show'); aiCues(); };
-  $('aiSlides').onclick = () => { $('mToolsPop').classList.remove('show'); aiSlides(); };
-  $('aiStruct').onclick = () => { $('mToolsPop').classList.remove('show'); aiStructure(); };
-  $('aiCues2').onclick = e => { e.stopPropagation(); vocalTrack() ? aiSlides() : aiCues(); };   // auto: the guide places the sections, the voice the slides
+  // ✦ Auto: one button for the three ways. Guide + vocals → sections from the guide, slides from the voice (aiSlides);
+  // guide only → sections (aiCues); no spoken guide → aiCues goes on to the structure from the music (aiStructure).
+  function aiAuto() { return vocalTrack() ? aiSlides() : aiCues(); }
+  $('aiAuto').onclick = () => { $('mToolsPop').classList.remove('show'); aiAuto(); };
+  $('aiCues2').onclick = e => { e.stopPropagation(); aiAuto(); };
+  $('autoOnLoad').checked = prefs.autoOnLoad !== false;
+  $('autoOnLoad').onchange = e => { prefs.autoOnLoad = e.target.checked; savePrefs(); };
   $('repOpen').onclick = async () => { $('mToolsPop').classList.remove('show'); const it = S.setlist[mtItem];
     if (it?.kind !== 'song') return toast('Alege întâi o cântare în MD&TRACK.');
     (await import('/rehearsal.js')).openRehearsal({ songId: it.songId, title: it.title || S.songs?.find?.(x => x.id === it.songId)?.title || '', pin: () => hub.pin?.() || '', toast }); };
@@ -5153,7 +5156,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (e.cmd === 'section' && b[e.k]) { if (e.now && mt.playing) { mt.seekSmooth(b[e.k].start); lastCue = -2; followCues(b[e.k].start, true); } else jumpTo(b[e.k].start, b[e.k].label); }
     else if (e.cmd === 'click') toggleMet();
     else if (e.cmd === 'bpm' && e.value >= 30 && e.value <= 300) { setBpm(e.value); if (e.reset && mt.ch.length && mtItem === musicItemIndex()) { mt.setRate(1); $('bpm').style.color = ''; } toast('♩ Tempo ' + Math.round(e.value) + ' BPM (de pe telefon)' + (e.reset ? ', ca pe track-uri' : '')); }
-    else if (e.cmd === 'aiCues') aiCues();
+    else if (e.cmd === 'aiCues') aiAuto();
     else if (e.cmd === 'aiBuild') buildAroundRecording();
     else if (e.cmd === 'ask') mdTell(true);
     setTimeout(() => mdTell(true), 150);
@@ -5233,7 +5236,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       else if (c.do === 'bpm') { $('bpm').value = c.value; $('bpm').dispatchEvent(new Event('change')); }
       else if (c.do === 'key') send({ type: 'setKey', item: i, key: c.value });
       else if (c.do === 'metronome') { if (!!met.playing !== c.on) toggleMet(); }
-      else if (c.do === 'aiCues') aiCues();
+      else if (c.do === 'aiCues') aiAuto();
       else if (c.do === 'track') {
         const ch = mt.ch.find(x => (x.name || x.file).toLowerCase().includes(c.name)); if (!ch) return toast('Nu găsesc track-ul ' + c.name);
         if (c.solo) ch.solo = !ch.solo; if (typeof c.muted === 'boolean') ch.muted = c.muted;

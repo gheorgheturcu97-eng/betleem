@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-04 · MD&TRACK: un singur „✦ Auto” și pornire singură la încărcarea track-urilor
+- **Înainte:** în meniul MD&TRACK erau trei butoane: „Secțiuni automat (AI ascultă ghidul)”, „Slide-urile după voce
+  (ghid + voce)” și „Structura din muzică (fără ghid)”. Trebuia să știi tu pe care să-l apeși. La încărcarea track-urilor se
+  lua singur doar tempo-ul din click.
+  **Acum:** un singur buton, **„✦ Auto: secțiuni + slide-uri”** (și „auto” de pe rândul Secțiuni, și comanda vocală
+  „secțiuni automat”). Alege singur: ghid + track de voce → secțiunile din ghid, slide-urile după voce; doar ghid →
+  secțiunile; fără ghid → structura din muzică. Când încarci track-urile unei cântări care **n-are încă slide-uri puse**,
+  Reverb ia tempo-ul din click și pornește **singur** Auto, apoi îți arată lista la confirmat (nu salvează nimic fără
+  „Pune-le”). Pornește doar cu MD&TRACK deschis și nimic cântând, o dată pe cântare. Se oprește din bifa „Auto singur la
+  încărcarea track-urilor” din același meniu.
+
 ## 2026-12-04 · MD&TRACK: lista cântărilor revine; „auto” = ghid + voce
 - **Înainte:** după „Ascunde lista”, butonul care aduce lista înapoi nu se mai vedea (bara cântării stă de la .26 în bara de
   sus, iar butonul rămăsese legat de vechiul loc). „auto” de pe rândul Secțiuni punea doar secțiunile din ghid.
