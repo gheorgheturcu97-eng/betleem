@@ -4085,7 +4085,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (x === 'ai') $('aiSet').click(); else if (x === 'pcs') openPcs(); else if (x === 'bible') $('bibImport').click();
     else if (x === 'phones') $('bPhones').click(); else if (x === 'audio') { showView('music'); $('audioOut').click(); }
     else if (x === 'lite') setLite(!document.documentElement.classList.contains('lite'));
-    else if (x === 'rail') { const R = await import('/rail.js'); R.setRail(!R.railOn()); lookStates(); toast(R.railOn() ? 'Modulele sunt acum în stânga: Planificare, Proiecție, MD & Track, Lumini.' : 'Bara din stânga e oprită.'); }
+    else if (x === 'rail') { const R = await import("/rail.js"); R.setPlace(R.railPlace() === "top" ? "left" : "top"); lookStates(); toast(R.railOn() ? 'Modulele sunt acum în stânga: Planificare, Proiecție, MD & Track, Lumini.' : 'Bara din stânga e oprită.'); }
     else if (x === 'reverb') openReverb();
     else if (x === 'proapi') (async () => {
       const ips = await fetch('/api/this').then(r => r.json()).then(j => (j.urls || []).map(u => u.replace(/^https?:\/\//, '').replace(/:\d+$/, ''))).catch(() => S?.proApi?.addrs || []);
