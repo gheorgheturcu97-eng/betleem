@@ -267,6 +267,32 @@
   .dawbar .mini{padding:3px 10px;font-size:11.5px;border-radius:999px}
   .dawbar .sep{width:1px;height:24px;background:var(--stroke)}
   .transport2 .time{font-variant-numeric:tabular-nums;font-size:16px;font-weight:650;min-width:110px}
+  /* 🧭 the program's timeline (off by default) */
+  .ptl{padding:8px 0 8px;display:flex;flex-direction:column;gap:6px;flex:none} .ptl[hidden]{display:none}
+  .ptl-top{display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;padding:0 14px;font-size:12.5px;color:var(--mute)}
+  .ptl-top b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:700} .ptl-top .tot b{font-size:15px}
+  .ptl-top .sel{color:var(--acc);font-weight:650} .ptl-top .cur{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--fg)}
+  .ptl-body{position:relative;margin:0 14px;height:164px;cursor:pointer;user-select:none;-webkit-user-select:none}
+  .ptl-rb,.ptl-rt{position:absolute;left:0;right:0;height:15px;font-size:10px;color:var(--faint);overflow:hidden;pointer-events:none;font-variant-numeric:tabular-nums}
+  .ptl-rb{top:0} .ptl-rt{top:16px;border-bottom:1px solid var(--stroke)}
+  .ptl-rb span,.ptl-rt span{position:absolute;top:0;bottom:0;padding-left:3px;border-left:1px solid var(--stroke);white-space:nowrap;line-height:15px}
+  .ptl-rb span{color:var(--mute)} .ptl-rb span.one{color:var(--fg);font-weight:700;border-left-color:var(--pc,var(--stroke))}
+  .ptl-blocks{position:absolute;left:0;right:0;top:36px;height:64px}
+  .pb{position:absolute;top:0;bottom:0;border-radius:8px;padding:5px 7px 16px;overflow:hidden;display:flex;flex-direction:column;gap:1px;min-width:3px;box-sizing:border-box;
+    background:color-mix(in srgb,var(--pc) 26%,transparent);border:1px solid color-mix(in srgb,var(--pc) 75%,transparent)}
+  .pb b{font-size:12.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pb small{font-size:10.5px;line-height:1.25;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+  .pb.moment{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--fg) 5%,transparent) 0 6px,transparent 6px 12px);border:1px dashed color-mix(in srgb,var(--fg) 28%,transparent)}
+  .pb.planned.song{border-style:dashed}
+  .pb.on{box-shadow:inset 0 0 0 2px var(--acc)} .pb.sel{outline:2px solid var(--acc);outline-offset:2px}
+  .pb.live::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--red)}
+  .pb .pm{position:absolute;bottom:2px;height:12px;border-left:2px solid var(--sc);font-size:9.5px;line-height:12px;font-style:normal;padding-left:2px;color:var(--fg);opacity:.85;white-space:nowrap;overflow:hidden}
+  .pgap{position:absolute;top:36px;height:64px;display:grid;place-items:center;font-size:10px;color:var(--faint);pointer-events:none;overflow:hidden;white-space:nowrap}
+  .pgap::before{content:"";position:absolute;left:2px;right:2px;top:50%;border-top:1px dashed var(--stroke);z-index:-1}
+  .ptl-stems{position:absolute;left:0;right:0;top:104px;bottom:0;pointer-events:none} .ptl-stems canvas{width:100%;height:100%;display:block}
+  .ptl-line{position:absolute;top:0;bottom:0;width:1px;background:var(--fg);opacity:.45;pointer-events:none}
+  .ptl-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);pointer-events:none}
+  #mTl.on{color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
   .arrange{position:relative;padding:0;overflow:hidden;flex:1;min-height:180px;display:flex;flex-direction:column;cursor:pointer;--th:150px}
   .arow{display:flex;min-height:0} .arow .th{width:var(--th);flex:none;padding:8px 10px;border-right:1px solid var(--stroke);display:flex;flex-direction:column;gap:5px;justify-content:center;font-size:12px}
   .arow .tc{flex:1;position:relative;min-width:0}
@@ -1437,6 +1463,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         </span>
         <button id="mVoice" class="voice-btn" title="Comandă vocală: „refrenul”, „strofa doi”, „următoarea”, „tobele mai încet”, „tempo 72”…"><i data-ic="mic"></i></button>
         <button id="mTools" class="icon" title="Cue-uri, track-uri, sunet"><i data-ic="sliders-horizontal"></i></button>
+        <button id="mTl" class="icon" title="Cronologia programului: tot programul pe o axă (cântări cu track-urile lor, momentele fără track-uri, pauze și durate). Oprită, MD & Track rămâne ca până acum."><i data-ic="blocks"></i></button>
         <small class="hint" id="mOrig" hidden></small>
         <button id="tlStart" hidden></button>
       </div>
@@ -1473,6 +1500,17 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <p class="hint" style="margin:0">Pe rândul cu secțiuni: dublu-clic pune secțiunea următoare acolo, clic dreapta alege ce secțiune începe acolo.</p>
       </div>
       <div class="voice-say" id="voiceSay" hidden></div>
+      <!-- 🧭 the program's timeline: the whole service on one axis (off by default; on/off from the button in the bar) -->
+      <div class="glass ptl" id="ptl" hidden>
+        <div class="ptl-top"><span class="tot">Tot programul: <b id="ptlTotal">0:00</b></span><span>Muzică <b id="ptlMusic">0:00</b></span><span>Trecut <b id="ptlDone">0:00</b></span><span>Rămas <b id="ptlLeft">0:00</b></span><span class="sel" id="ptlSel"></span><span class="cur" id="ptlCur"></span></div>
+        <div class="ptl-body" id="ptlBody">
+          <div class="ptl-rb" id="ptlRb" title="Măsurile fiecărei cântări: fiecare începe la 1, pe tempo-ul și primul timp al track-urilor ei"></div>
+          <div class="ptl-rt" id="ptlRt" title="Timpul de la începutul programului"></div>
+          <div class="ptl-blocks" id="ptlBlocks"></div><div id="ptlGaps"></div>
+          <div class="ptl-stems"><canvas id="ptlCv"></canvas></div>
+          <div class="ptl-head" id="ptlHead" hidden></div><div class="ptl-line" id="ptlLine" hidden></div>
+        </div>
+      </div>
       <div class="glass arrange" id="lane">
         <div class="arow head"><div class="th">Secțiuni <button id="aiCues2" class="mini" title="Auto: ghidul vorbit pune secțiunile pe structură, apoi vocea (track-ul Vocals, ascultat cu Whisper) pune fiecare slide unde începe să se cânte. Fără track de voce: doar secțiunile din ghid. Tu confirmi lista."><i data-ic="sparkles"></i> auto</button></div><div class="tc"><div class="ruler" id="ruler"></div><div class="blocks" id="blocks"></div></div></div>
         <div class="arow slrow" id="slRow" hidden><div class="th" title="Fiecare slide al cântării pe timp: trage-l unde trebuie să apară pe ecrane; clic = cursorul sare acolo">Slide-uri</div><div class="tc"><div class="sltags" id="slideTags"></div></div></div>
@@ -3308,6 +3346,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     el.textContent = (left < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0');
     el.className = 'tmr ' + (left < 0 ? 't3' : left <= plan * 0.1 ? 't2' : left <= plan * 0.25 ? 't1' : '');
   }, 500);
+  setInterval(() => { if (S?.live.item >= 0) ptlTick?.(); }, 500);   // 🧭 the timeline's elapsed / remaining (nothing when it is off)
   setInterval(() => {                                // the countdown, in the button too
     const t = svcTotal(), on = S?.live.serviceStart, sl = on ? t - (Date.now() - on) / 1000 : t, f = v => { v = Math.abs(Math.round(v)); return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'); };
     $('svcState').textContent = !t ? '' : on ? (sl < 0 ? 'depășit cu ' + f(sl) : 'mai sunt ' + f(sl)) : 'așteaptă prima cântare · ' + f(t);
@@ -4669,7 +4708,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('mOrig').textContent = orig ? 'Original: ' + orig + (it.key && it.key !== orig ? ' · doar în acest program' : '') : 'Fără acorduri';
     if (document.activeElement !== $('bpm')) $('bpm').value = songBpmNow() || '';
     mtSlides = it ? (i === S.live.item ? S.live.slides : await previewSlides(it)) : [];
-    renderLane();
+    renderLane(); renderPtl();
   }
   // ---- the structure of each song, as small colored labels: drag to reorder, copy, paste, write it as text
   const ABBR = [[/^strof\w*\s*(\d+)?/i, m => 'S' + (m[1] || '')], [/^refren/i, () => 'R'], [/^pre[- ]?refren/i, () => 'PR'], [/^(bridge|punte)/i, () => 'B'],
@@ -5630,7 +5669,131 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     setHead(mt.time);
     if ($('vzoom')) $('vzoom').hidden = !(V?.b && V.b - V.a < dur - 0.5);
   }
-  addEventListener('resize', () => { if (!$('musicView').hidden) { $('tracks').dataset.key = ''; renderLane(); } });
+  addEventListener('resize', () => { if (!$('musicView').hidden) { $('tracks').dataset.key = ''; renderLane(); renderPtl(); } });
+  // 🧭 the program's timeline (2026-12-04, step 1: see it): the whole service on one axis, above the one-song lane. Off by
+  // default (kept on this computer); off = nothing here runs. The time maths is public/program-timeline.js.
+  var PT = null, ptlBlocks = [], ptlKey = "", ptlRaf = 0;               // (var: the half-second tick may look first)
+  const ptlSel = new Set(), ptlPeaks = new Map(), ptlLabels = new Map();
+  const ptlOn = () => !!prefs.ptl && !$('musicView').hidden;
+  const SONG_COLORS = ['#4d7cff', '#4fd1a5', '#ffb13b', '#ff6b6b', '#b38cff', '#47d7e6', '#ff8fc7', '#c5e86c'];
+  const songColor = it => { let h = 0; for (const c of String(it.songId || it.title || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return SONG_COLORS[h % SONG_COLORS.length]; };
+  // the waveforms come only from the peaks the hub keeps on disk (never a decode here); missing = a plain clip
+  function ptlPeak(file) {
+    if (ptlPeaks.has(file)) return ptlPeaks.get(file);
+    ptlPeaks.set(file, null);
+    fetch('/api/peaks?f=' + encodeURIComponent(file)).then(r => r.ok ? r.arrayBuffer() : null)
+      .then(b => { if (b?.byteLength && !(b.byteLength % 4)) { ptlPeaks.set(file, new Float32Array(b)); ptlKey = ''; ptlDraw(); } }).catch(() => {});
+    return null;
+  }
+  // the section names of a song (its slides' labels), fetched once per change of the song
+  function ptlNames(it) {
+    const k = it.id + '|' + (it.rev || '') + '|' + (it.arrangement || []).join() + '|' + (it.key || '');
+    if (ptlLabels.has(k)) return ptlLabels.get(k);
+    ptlLabels.set(k, null);
+    previewSlides(it).then(sl => { ptlLabels.set(k, sl.map(x => x.label || '')); ptlKey = ''; renderPtl(); }).catch(() => ptlLabels.set(k, []));
+    return null;
+  }
+  // where each section of a song starts on its block (from its cues, on the time of its tracks)
+  function ptlSections(it, b) {
+    if (!b.music || b.planned) return [];
+    const names = ptlNames(it) || [], cues = (it.cues || []).filter(c => !c.song && Number.isInteger(c.slide)).slice().sort((x, y) => x.t - y.t), out = [];
+    for (const c of cues) { const l = names[c.slide] ?? ''; if (out.length && out[out.length - 1].label === l) continue; out.push({ t: PT.fromTrack(c.t, b), label: l }); }
+    return out.filter(x => x.t >= 0 && x.t <= b.len);
+  }
+  function renderPtl() {
+    const on = ptlOn(); $('ptl').hidden = !on; $('mTl').classList.toggle('on', !!prefs.ptl);
+    if (!on || !S) return;
+    if (!PT) { import('/program-timeline.js').then(m => { PT = m; renderPtl(); }); return; }
+    // the song loaded here whose tracks the hub could not measure (not a WAV): its length from the engine
+    const items = S.setlist.map((it, i) => i === mtItem && it.kind === 'song' && !it.trackSecs && mt.duration ? { ...it, trackSecs: mt.duration } : it);
+    const B = ptlBlocks = PT.layout(items, { beats: met.beats || 4 }), total = Math.max(1, B.at(-1)?.end || 0);
+    const w = $('ptlBody').clientWidth || 800, pps = w / total, pct = t => t / total * 100, cur = musicItemIndex(), lv = S.live.item;
+    $('ptlBlocks').innerHTML = B.map(b => {
+      const it = S.setlist[b.i], px = b.len * pps, bpm = it.bpm || it.origBpm;
+      const meta = b.music ? [it.key || it.origKey, bpm ? bpm + ' BPM' : ''].filter(Boolean).join(' · ') || 'cântare' : KIND[it.kind] || '';
+      const when = `la ${PT.fmtDur(b.start)} · ${b.len ? PT.fmtDur(b.len) : 'fără durată'}`;
+      const tip = `${it.title || KIND[it.kind]}\n${meta}\nÎncepe la ${PT.fmtDur(b.start)} în program · durează ${PT.fmtDur(b.len)}${b.planned ? (b.music ? ' (minutele planificate: n-are track-uri măsurate)' : ' (minutele planificate)') : ' (lungimea track-urilor)'}${b.music ? '\nClic = o alegi aici · ⇧/⌘ clic = o adaugi la selecție' : '\n⇧/⌘ clic = o adaugi la selecție'}`;
+      const secs = ptlSections(it, b);
+      return `<div class="pb ${b.music ? 'song' : 'moment'} ${b.planned ? 'planned' : ''} ${b.i === cur ? 'on' : ''} ${b.i === lv ? 'live' : ''} ${ptlSel.has(b.i) ? 'sel' : ''}" data-i="${b.i}"
+        style="left:${pct(b.start)}%;width:${Math.max(0.2, pct(b.end) - pct(b.start))}%;--pc:${b.music ? songColor(it) : 'var(--mute)'}" title="${esc(tip)}">
+        ${px > 26 ? `<b>${esc(it.title || KIND[it.kind])}</b>` : ''}${px > 60 ? `<small>${esc(meta)}</small><small>${when}</small>` : ''}
+        ${secs.map((x, k) => { const wPx = ((secs[k + 1]?.t ?? b.len) - x.t) * pps; return `<i class="pm" style="left:${x.t / Math.max(0.01, b.len) * 100}%;--sc:${sectionColor(x.label)};max-width:${Math.max(2, wPx - 2)}px" title="${esc(x.label || 'secțiune')} · la ${PT.fmtDur(x.t)} în cântare">${wPx > 22 ? esc(abbr(x.label)) : ''}</i>`; }).join('')}</div>`;
+    }).join('');
+    $('ptlGaps').innerHTML = B.filter(b => b.gap >= 0.5).map(b => `<span class="pgap" style="left:${pct(b.start - b.gap)}%;width:${pct(b.gap)}%" title="Pauză ${PT.fmtGap(b.gap)} înainte de „${esc(S.setlist[b.i].title || '')}”">${b.gap * pps > 24 ? PT.fmtGap(b.gap) : ''}</span>`).join('');
+    // the bars of each song (each starts at 1) and the program's time
+    let rb = '';
+    for (const b of B) {
+      if (!b.music || !b.grid) continue;
+      const barLen = b.grid.bar / (b.rate || 1), st = PT.barStep(barLen * pps), first = PT.fromTrack(b.grid.off, b), col = songColor(S.setlist[b.i]);
+      if (first >= 0 && first < b.len && b.len * pps > 14) rb += `<span class="one" style="left:${pct(b.start + first)}%;--pc:${col}">1</span>`;
+      if (!st) continue;
+      for (let n = 1 + st, guard = 0; guard < 4000; n += st, guard++) {
+        const t = PT.fromTrack(PT.barToSec(n, 1, b.grid), b); if (t > b.len - barLen * st * 0.6) break;
+        if (t > 0) rb += `<span style="left:${pct(b.start + t)}%">${n}</span>`;
+      }
+    }
+    $('ptlRb').innerHTML = rb;
+    const step = PT.timeStep(pps);
+    $('ptlRt').innerHTML = Array.from({ length: Math.floor(total / step) + 1 }, (_, k) => k * step).filter(t => (total - t) * pps > 30 || t === 0).map(t => `<span style="left:${pct(t)}%">${PT.fmtDur(t)}</span>`).join('');
+    $('ptlSel').textContent = ptlSel.size ? PT.selectionText(B, [...ptlSel]) : '';
+    ptlTick(); ptlDraw();
+  }
+  // the numbers on top and the red line (where the program is now): every half second, only while it is shown and something is live
+  function ptlTick() {
+    if (!PT || $('ptl').hidden || !S) return;
+    const B = ptlBlocks, lvB = B.find(b => b.i === S.live.item), t = PT.totals(B, lvB ? { item: S.live.item, since: S.live.since, now: Date.now(), trackTime: mt.playing && mtItem === S.live.item ? mt.time : undefined } : null);
+    $('ptlTotal').textContent = PT.fmtDur(t.total); $('ptlMusic').textContent = PT.fmtDur(t.music);
+    $('ptlDone').textContent = PT.fmtDur(t.elapsed); $('ptlLeft').textContent = PT.fmtDur(t.remaining);
+    $('ptlHead').hidden = !lvB; if (lvB) $('ptlHead').style.left = (t.elapsed / Math.max(1, t.total) * 100) + '%';
+  }
+  // the stems under each song, from the cached peaks; drawn again only when something changed (never while idle)
+  function ptlDraw() {
+    if (ptlRaf) return;
+    ptlRaf = requestAnimationFrame(() => {
+      ptlRaf = 0; if (!PT || $('ptl').hidden) return;
+      const cv = $('ptlCv'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+      const B = ptlBlocks, total = Math.max(1, B.at(-1)?.end || 0), light = document.documentElement.classList.contains('light');
+      const key = [w, h, light, B.map(b => [b.start, b.len, b.trimA, b.rate, ...stemsOf(S.setlist[b.i]).map(x => x.file + (x.muted ? 'm' : '') + (ptlPeaks.get(x.file) ? 'p' : ''))].join(',')).join('|')].join('#');
+      if (key === ptlKey) return; ptlKey = key;
+      const dpr = devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr;
+      const g = cv.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+      const X = t => t / total * w;
+      for (const b of B) {
+        const st = b.music ? stemsOf(S.setlist[b.i]) : [], x0 = X(b.start), x1 = X(b.end);
+        if (!st.length || x1 - x0 < 2) continue;
+        const rows = st.length, rh = h / rows;
+        st.forEach((s, r) => {
+          const y = r * rh, col = trackColor(r, s.name || s.file), pk = ptlPeak(s.file);
+          g.globalAlpha = s.muted ? 0.18 : 0.42; g.fillStyle = col; g.fillRect(x0 + 0.5, y + 0.5, Math.max(1, x1 - x0 - 1), Math.max(1, rh - 1));
+          if (!pk || rh < 3) return;
+          g.globalAlpha = s.muted ? 0.3 : 0.9; g.fillStyle = light ? '#1c1d21' : '#fff';
+          const n = pk.length, secs = b.secs || 1;
+          for (let x = Math.max(0, Math.floor(x0)); x < Math.min(w, x1); x++) {
+            const a = PT.toTrack((x - x0) / (x1 - x0) * b.len, b), e = PT.toTrack((x + 1 - x0) / (x1 - x0) * b.len, b);
+            const i0 = Math.floor(a / secs * n), i1 = Math.max(i0 + 1, Math.floor(e / secs * n)); let p = 0;
+            for (let k = i0; k < i1 && k < n; k++) if (pk[k] > p) p = pk[k];
+            const bh = Math.max(0.5, p * (rh - 2)); g.fillRect(x, y + (rh - bh) / 2, 1, bh);
+          }
+        });
+      }
+      g.globalAlpha = 1;
+    });
+  }
+  $('mTl').onclick = () => { prefs.ptl = !prefs.ptl; savePrefs(); ptlKey = ''; renderPtl(); };
+  $('ptlBody').addEventListener('pointermove', e => {
+    if (!PT) return; const r = $('ptlBody').getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), total = Math.max(1, ptlBlocks.at(-1)?.end || 0);
+    $('ptlLine').hidden = false; $('ptlLine').style.left = f * 100 + '%'; $('ptlCur').textContent = PT.cursorText(f * total, ptlBlocks);
+  });
+  $('ptlBody').addEventListener('pointerleave', () => { $('ptlLine').hidden = true; $('ptlCur').textContent = ''; });
+  $('ptlBody').addEventListener('click', e => {
+    const el = e.target.closest('.pb'); if (!el) { if (ptlSel.size) { ptlSel.clear(); renderPtl(); } return; }
+    const i = +el.dataset.i, it = S.setlist[i];
+    if (e.shiftKey || e.metaKey || e.ctrlKey) { ptlSel.has(i) ? ptlSel.delete(i) : ptlSel.add(i); return renderPtl(); }
+    ptlSel.clear();
+    if (it?.kind !== 'song') { ptlSel.add(i); return renderPtl(); }
+    if (mt.playing) return toast('Oprește întâi track-urile');
+    mSel = i; $('mFollow').checked = false; syncMusic(); renderMusic();
+  });
   // 🔍 zoom like Ableton: pinch on the trackpad (or Ctrl + wheel) zooms around the pointer; two fingers sideways move along
   var V = { a: 0, b: 0 };                             // (var: renderLane may run before this line) the part of the song in view, in seconds (b = 0: the whole song)
   function view() { const d = mt.duration || 0; if (!V?.b || V.b > d + 0.01) return { a: 0, b: d || 1 }; return { a: V.a, b: V.b }; }

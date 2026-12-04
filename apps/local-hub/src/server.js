@@ -684,6 +684,7 @@ function snapshot() {
       trackBpm: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackBpm || 0 : undefined,
       beatOffset: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.beatOffset || 0 : undefined,
       trackBeats: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackBeats || 0 : undefined,
+      trackSecs: it.kind === 'song' ? stemSecs(db.songs.find(s => s.id === it.songId)) || undefined : undefined,   // 🧭 how long its tracks are (the program's timeline)
       origKey: it.kind === 'song' ? (s => s ? core.originalKey(s.key, s.body) : '')(db.songs.find(s => s.id === it.songId)) : undefined,
       slideCount: slidesFor(i).length,
     })),
@@ -4006,6 +4007,16 @@ var rehearsal = createRehearsal({
   sentFile: path.join(DATA_DIR, 'repetitii-trimise.json'),
   save: () => save(),
 });
+// 🧭 the length of a song's tracks (the longest WAV), read from the file headers once per file and kept in memory
+// (not a WAV, or missing: 0 — the timeline then uses the planned minutes)
+function stemSecs(song) {
+  const known = stemSecs.known ||= new Map(); let dur = 0;
+  for (const st of song?.stems || []) {
+    if (!known.has(st.file)) known.set(st.file, wavSeconds(path.join(MEDIA_DIR, st.file)) || 0);
+    dur = Math.max(dur, known.get(st.file));
+  }
+  return dur;
+}
 /** 🗺 the song's sections for the phone (src/rehearsal.js sectionMap), with this computer's lines per slide and WAV lengths */
 function rehearsalMap(song) {
   let dur = 0; for (const st of song?.stems || []) dur = Math.max(dur, wavSeconds(path.join(MEDIA_DIR, st.file)) || 0);
