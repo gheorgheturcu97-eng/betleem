@@ -23,6 +23,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
+- „Conectează” dintr-un clic (2026.12.5.9, verificat cu două hub-uri de test în browser): bara `#joinBar` (`joinBar()`
+  în `control.html`, pe ecranul principal și peste „Ce faci astăzi?”) apare pe calculatorul fără zona Proiecție când
+  `/api/peers` (acum cu `zones`, `zonesKnown`, `displays`) arată unul care o are; hub-ul anunță paginile cu mesajul
+  `peers` când apare un calculator (fără polling). `joinPc(url, name, tell)` cere `/api/hello?join=<nume>`: hub-ul gazdă
+  trimite `joinAsk` paginilor lui, care arată cartonașul `#joinAsk` cu PIN-ul de lider (din `/api/this`, doar local).
+  PIN-ul și modul trec prin `#pin=…&mode=cant`; calculatoarele deja conectate stau în `localStorage` `betleem.joined`.
 - Copiile de probă (2026.12.5.8, verificat cu două hub-uri de test): un hub pornit în afara aplicației instalate
   (`DEV_HUB`, adică fără Electron; `DEV_HUB=0/1` îl forțează la teste) trimite `test: true` când se anunță; `shownPeers()`
   din `server.js` le ascunde în aplicația instalată (și pe cele vechi, după port ≠ 4545), în `/api/peers` și în tabelul de zone.

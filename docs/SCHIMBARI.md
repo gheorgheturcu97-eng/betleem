@@ -1,6 +1,23 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · „Conectează” dintr-un clic, pe ecranul principal · 2026.12.5.9
+- **Înainte:** ca să lucrezi de pe laptop pe programul calculatorului cu proiectorul treceai prin meniul bisericii →
+  „Lucrează de pe mai multe calculatoare…” → rândul potrivit → „Conectează” → PIN-ul (căutat pe celălalt calculator,
+  tot în meniu) → apoi alegeai MD & TRACK.
+  **Acum:** pe calculatorul care NU ține proiecția apare singură, sus, o bară: **„<nume> ține programul și proiecția ·
+  Conectează”** (și pe ecranul „Ce faci astăzi?”). Un clic. Prima dată cere PIN-ul de lider, iar în aceeași clipă
+  calculatorul cu programul îl arată singur pe ecranul lui, un minut („X vrea să lucreze pe acest program · PIN”). Dacă
+  laptopul are zona MD&TRACK, ajunge direct în MD & TRACK. A doua oară nu mai cere PIN, iar la pornire se conectează
+  singur (bifa „conectează-l singur” exista deja). Bara apare când calculatorul apare în rețea (anunțat de hub, fără
+  verificări repetate); ✕ o ascunde până la următoarea pornire. Meniul vechi rămâne neschimbat.
+  Cine ține programul: calculatorul care are bifată zona Proiecție; dacă nimeni n-a ales zone, cel cu mai multe ecrane.
+  **Verificat cu două hub-uri de test în browser, nu pe două calculatoare reale.** Dacă macOS nu lasă aplicația în
+  rețeaua locală, bara scrie ce e de făcut.
+- **Înainte:** un fișier adus care punea la loc track-urile unei cântări le punea oricum.
+  **Acum:** poate spune ce track-uri vine să înlocuiască (`replaces`); dacă între timp cântarea are altele (ex. aduse de pe
+  laptop), rămân acelea. Odată cu track-urile vine și ordinea secțiunilor de atunci.
+
 ## 2026-12-05 · Copiile de probă nu mai apar printre calculatoare; track-urile se pot pune la loc dintr-o copie · 2026.12.5.8
 - **Înainte:** orice Reverb pornit în rețea apărea în „Lucrează de pe mai multe calculatoare…”, și copiile de probă
   pornite din cod pe un laptop (pe alt port), sub numele laptopului. Pe 5 decembrie erau trei astfel de copii lângă

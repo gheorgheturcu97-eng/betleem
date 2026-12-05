@@ -57,3 +57,12 @@ test('tracks: the tracks of a song put back as another library has them; only wi
   assert.equal(r.tracks, 1); assert.match(programReport(r), /track-urile puse la 1 cântare/);
   assert.throws(() => applyProgram(DB(), { v: 1, serviceId: 'v1', songs: [{ id: 's1', tracks: { stems: [{ file: 'lipsa.wav', name: 'X' }] } }] }, 'acum', f => f !== 'lipsa.wav'), /nu sunt pe acest calculator/);
 });
+test('tracks.replaces: put back only over the tracks the file came to replace; the order of the sections comes with them', () => {
+  const mk = stems => { const db = DB(); db.songs[0].stems = stems.map(f => ({ file: f, name: f })); db.plan.services[0].items[0].arrangement = ['Chorus']; return db; };
+  const patch = { v: 1, serviceId: 'v1', songs: [{ id: 's1', tracks: { replaces: ['proba-2.wav', 'proba-1.wav'], stems: [{ file: 'bun.wav', name: 'Bun' }], cues: [], arrangement: ['#0', '#0'] } }] };
+  const a = mk(['proba-1.wav', 'proba-2.wav']), ra = applyProgram(a, patch);
+  assert.deepEqual(a.songs[0].stems.map(x => x.file), ['bun.wav']); assert.deepEqual(a.plan.services[0].items[0].arrangement, ['#0', '#0']); assert.equal(ra.tracks, 1);
+  const b = mk(['noile-mele.wav']), rb = applyProgram(b, patch);                          // he brought his real tracks meanwhile
+  assert.deepEqual(b.songs[0].stems.map(x => x.file), ['noile-mele.wav']); assert.deepEqual(b.plan.services[0].items[0].arrangement, ['Chorus']); assert.equal(rb.tracksKept, 1); assert.equal(rb.tracks, undefined);
+  assert.match(programReport(rb), /1 cântare are între timp alte track-uri/);
+});

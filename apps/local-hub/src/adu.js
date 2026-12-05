@@ -12,8 +12,10 @@
 //     copyService: { id, title },                            // optional: work on a COPY of serviceId (made once, with this id and
 //                                                            // title); the service itself stays as it is
 //     songs: [{ id, title, body, key, bpm, tags, lights, lightFx, tracks }],   // by id: a new song, or only the given fields of an old one
-//                                                              (tracks: { stems, cues, … } = the tracks of that song as another library has them,
+//                                                              (tracks: { stems, cues, …, arrangement, replaces } = the tracks of that song as another library has them,
 //                                                               ex. put back from a backup; only files that are in media on this computer)
+//                                                               replaces: [files] = only if the song has exactly these tracks now;
+//                                                               arrangement = the order of the sections of its moments, put back with them)
 //                                                              (lights / lightFx: section → scene / pulse; what is set here already stays)
 //     lightScenes: [{ id, name, color, fade, msgs }],          // MIDI light scenes added if their id is not here yet
 //     items: [{ id, set: {…}, unset: ['act'] } | { new: { id, kind, title, … } }] }   // the order of the service
@@ -56,13 +58,17 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
       const add = Object.fromEntries(Object.entries(s[k]).slice(0, 60).map(([l, v]) => [str(l, 40), str(v, 60)]).filter(([l, v]) => l && v));
       if (Object.keys(add).length) song[k] = { ...add, ...(song[k] || {}) };            // a link made by hand on this computer wins
     }
-    if (s.tracks && typeof s.tracks === 'object') {                                       // the tracks of the song, as in another library (a backup)
+    const have = (song.stems || []).map(x => x.file).sort().join('|');
+    if (s.tracks && typeof s.tracks === 'object' && Array.isArray(s.tracks.replaces) && s.tracks.replaces.map(String).sort().join('|') !== have) {
+      out.tracksKept = (out.tracksKept || 0) + 1;                                         // the song has other tracks by now than the ones the file came to replace: they stay
+    } else if (s.tracks && typeof s.tracks === 'object') {                                // the tracks of the song, as in another library (a backup)
       const t = s.tracks, r = takeTracks(song, t, onDisk, now);
       if (!r.stems && !song.track) throw new Error('Track-urile cântării „' + song.title + '” nu sunt pe acest calculator (lipsesc fișierele din media).');
       if (Array.isArray(t.cueOrder) || t.cueOrder === null) { if (t.cueOrder) song.cueOrder = t.cueOrder.map(x => str(x, 40)).slice(0, 200); else delete song.cueOrder; }
       if (!Array.isArray(t.cues)) delete song.cues;
       for (const k of ['beatOffset', 'trackBeats', 'trackKey', 'trackBpm', 'guide']) if (!(k in t) || t[k] == null) delete song[k];
       if (!t.origBpm) { const b = Math.round(+t.bpm); if (b >= 30 && b <= 300) song.bpm = b; else delete song.bpm; }
+      if (Array.isArray(t.arrangement)) for (const it of service.items || []) if (it.kind === 'song' && it.songId === song.id) { if (t.arrangement.length) it.arrangement = t.arrangement.map(x => str(x, 40)).slice(0, 200); else delete it.arrangement; }
       out.tracks = (out.tracks || 0) + 1;
     }
     song.updatedAt = now;
@@ -96,4 +102,4 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
 
 /** one line for the operator */
 export const programReport = r => `Am adus „${r.name}”: ${r.added} momente noi, ${r.changed} completate${r.moved ? ', ordinea schimbată' : ''}`
-  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';
+  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';

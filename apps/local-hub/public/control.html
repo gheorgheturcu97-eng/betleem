@@ -525,7 +525,7 @@
   .navtabs{margin:0;padding:3px;flex:none} .navtabs button{padding:6px 14px;font-size:13px}
   /* ---------- toast + dialog */
   #toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 20px;border-radius:999px;
-         transition:opacity .2s,transform .2s;z-index:70;max-width:70vw;background:rgba(30,32,40,.7)}   /* above every window: a message about what you just pressed must be seen */
+         transition:opacity .2s,transform .2s;z-index:95;max-width:70vw;background:rgba(30,32,40,.7)}   /* above every window: a message about what you just pressed must be seen */
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #toast.has-btn{pointer-events:auto;display:flex;align-items:center;gap:14px}
   #toast .undo{padding:5px 12px;border-radius:999px;font-weight:600;color:var(--acc);background:rgba(255,255,255,.08);border:0;cursor:pointer}
@@ -1112,9 +1112,20 @@
   .screen .fixscr{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:4;padding:5px 12px;border-radius:999px;border:1px solid}
 
   /* 🧩 the stage layout editor */
+  /* 🔗 one click: another Reverb in the network holds the program → a bar under the header offers to join it (floats: moves nothing) */
+  .join-bar{position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:26;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:16px;
+    max-width:min(760px,calc(100vw - 32px));font-size:14px;line-height:1.3;border:1px solid rgba(77,124,255,.55);box-shadow:0 10px 34px rgba(0,0,0,.38)}
+  .join-bar[hidden]{display:none}
+  .join-bar i[data-ic]{width:20px;height:20px;flex:none;opacity:.9}
+  .join-bar .t{min-width:0} .join-bar .t small{display:block;opacity:.7;font-size:12px;margin-top:1px}
+  .join-bar .acc{font-size:15px;font-weight:700;padding:10px 20px;border-radius:12px;white-space:nowrap;flex:none}
+  .join-bar .icon{flex:none}
+  .join-bar.ask{border-color:rgba(255,190,60,.6);z-index:60} .join-bar .pinv{font-size:22px;letter-spacing:3px;margin-left:6px}
+  .join-bar .t small.bad{opacity:1;color:#ffcf7a;white-space:pre-line}
+  body:has(#doors:not([hidden])) .join-bar{z-index:85;top:22px}   /* on the start screen („Ce faci azi?”) the bar stays in sight, above the doors */
   .pc-say{margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(255,190,60,.16);border:1px solid rgba(255,190,60,.45);font-size:13px;line-height:1.45;white-space:pre-line}
   .pc-say.ok{background:rgba(70,200,120,.14);border-color:rgba(70,200,120,.45)}
-  #modal{z-index:32}   /* a question asked from inside another window (the stage arranger) must sit above it */
+  #modal{z-index:90}   /* a question asked from inside another window (the stage arranger) or from the start screen must sit above it */
   #slModal .sl-sheet{background:#141518;width:min(1500px,96vw);max-width:none;height:min(900px,94vh);display:flex;flex-direction:column;gap:10px;padding:14px}
   .sl-top{display:flex;gap:8px;align-items:center} .sl-top #slName{font-size:16px;font-weight:600;width:280px} .sl-top .grow{flex:1}
   .sl-body{flex:1;min-height:0;display:grid;grid-template-columns:190px 1fr 250px;gap:12px}
@@ -1244,6 +1255,8 @@
     <button id="remotePill" class="remote-pill" hidden title="Lucrezi pe programul altui calculator · apasă pentru detalii"></button>
     <span id="role"></span>
   </header>
+  <div id="joinBar" class="join-bar glass" hidden></div>
+  <div id="joinAsk" class="join-bar ask glass" hidden></div>
 
   <div class="main" id="mainGrid">
     <!-- left: service order -->
@@ -1978,9 +1991,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // this computer has it (sent again after every reconnect and when the zones change in 🖥)
   const sayIam = () => ZONE.ready.then(() => { const s = ZONE.me; if (s?.id || s?.name) send({ type: 'iam', computer: s.id || '', name: s.name || '', zones: ZONE.list, can: s.can || [] }); }).catch(() => {});
   const zoneHas = id => !ZONE.list || ZONE.list.includes(id);
-  (() => {                                            // PIN handed over when joining: #pin=1234
-    const m = location.hash.match(/pin=(\d+)/);
-    if (m) { try { localStorage.setItem('bnc-pin', m[1]); } catch {} history.replaceState(null, '', location.pathname); }
+  (() => {                                            // handed over when joining: #pin=1234 (the first time) and &mode=cant (this computer plays the tracks)
+    const m = location.hash.match(/pin=(\d+)/), mo = location.hash.match(/mode=(cant|proiectez|lumini)\b/);
+    if (m) { try { localStorage.setItem('bnc-pin', m[1]); } catch {} }
+    if (mo) { try { localStorage.setItem('betleem.mode', mo[1]); } catch {} }
+    if (m || mo || location.hash === '#again') history.replaceState(null, '', location.pathname);
   })();
   if (!REMOTE && !location.search.includes('aici')) {  // joined automatically last time?
     let join = ''; try { join = localStorage.getItem('betleem.join') || ''; } catch {}
@@ -2005,6 +2020,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'church' && !e.ok) toast(e.error);
     if (e.type === 'chords') chordsProgress(e);
     if (e.type === 'md') mdRemote(e);
+    if (e.type === 'peers') joinBar();                // 🔗 a computer appeared in the network
+    if (e.type === 'joinAsk') joinAskShow(e.name);    // 🔗 another computer asks to work on this program: its PIN prompt is open now
     if (e.type === 'mdState') { const was = !!MDR; MDR = e.md?.playing ? { md: e.md, at: performance.now() } : null; if (was && !MDR) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; } ltRun(); }   // 🎚→💡 the tracks play on another computer: the lights here stay on them
     if (e.type === 'macroDone' && !e.ok) toast('' + e.name + ': ' + e.problems.join(' · '));
     if (e.type === 'restarting') toast('Reverb ' + e.version + ' pornește acum. Revin în câteva secunde.');
@@ -2390,9 +2407,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const list = await fetch('/api/peers').then(r => r.json()).catch(() => []);
     $('pcList').innerHTML = list.length ? list.map(p => `<div class="pc"><b>${esc(p.name)}</b><small>${esc(p.church)} · ${esc(p.url.replace('http://', ''))}</small><span class="pcb">
         <button class="mini" data-pull="${esc(p.url)}" data-name="${esc(p.name)}" title="Aduce în acest program track-urile din programul deschis pe acel calculator: fișierele audio, volumele, secțiunile de pe cronologie, tempo-ul și tonul. Fundalurile, luminile și textele de aici rămân.">Adu track-urile</button>
-        <button class="mini acc" data-url="${esc(p.url)}">Conectează</button></span></div>`).join('')
+        <button class="mini acc" data-url="${esc(p.url)}" data-name="${esc(p.name)}">Conectează</button></span></div>`).join('')
       : '<p class="hint">Caut… Celălalt calculator trebuie să aibă Reverb deschis și să fie în aceeași rețea (același Wi-Fi sau hotspot).</p>';
-    document.querySelectorAll('#pcList [data-url]').forEach(b => b.onclick = () => joinPc(b.dataset.url));
+    document.querySelectorAll('#pcList [data-url]').forEach(b => b.onclick = () => joinPc(b.dataset.url, b.dataset.name || ''));
     document.querySelectorAll('#pcList [data-pull]').forEach(b => b.onclick = () => pullTracksFrom(b.dataset.pull, b.dataset.name));
   }
   // 🎚 the tracks made on another computer (the MD's laptop) come into the program of this one
@@ -2411,16 +2428,53 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // what happened with the button just pressed: it stays written in the window (a toast under the window was not seen)
   function pcSay(t, ok = false) { const el = $('pcSay'); el.textContent = t || ''; el.hidden = !t; el.classList.toggle('ok', ok); if (t) el.scrollIntoView({ block: 'nearest' }); }
   const PC_NET = 'Nu pot ajunge la el prin rețea.\n1) Pe Mac: Configurări sistem → Intimitate și securitate → Rețea locală → pornește Reverb, apoi repornește Reverb.\n2) Dacă e pornit: Wi-Fi-ul nu lasă calculatoarele să vorbească între ele; leagă-le la același router prin cablu sau pune-le pe hotspotul telefonului.\nMerge oricând și din browser: deschide Safari pe acest calculator și scrie adresa celuilalt.';
-  async function joinPc(url) {
+  const joinedBefore = () => { try { return JSON.parse(localStorage.getItem('betleem.joined') || '[]'); } catch { return []; } };
+  async function joinPc(url, name = '', tell = null) {
     url = url.trim().replace(/\/+$/, ''); if (!/^https?:\/\//.test(url)) url = 'http://' + url; if (!/:\d+$/.test(url)) url += ':4545';
-    pcSay('Caut Reverb la ' + url.replace('http://', '') + '…');
-    const ok = await fetch(url + '/api/hello', { signal: AbortSignal.timeout(6000) }).then(r => r.json()).then(j => j.app === 'betleem').catch(() => false);
-    if (!ok) return pcSay('⚠ Nu găsesc Reverb la ' + url.replace('http://', '') + '. ' + PC_NET);
-    pcSay('');
-    const v = await ask('PIN-ul de lider de pe celălalt calculator\n(îl vezi acolo în 🖥)', [{ label: 'PIN', type: 'password' }], 'Conectează');
-    if (!v) return;
-    try { if ($('pcAuto').checked) localStorage.setItem('betleem.join', url); else localStorage.removeItem('betleem.join'); } catch {}
-    location.href = url + '/control.html#pin=' + encodeURIComponent(v[0].trim());
+    const say = tell || ((t) => pcSay(t));
+    say('Caut Reverb la ' + url.replace('http://', '') + '…');
+    const known = joinedBefore().includes(url), me = known ? '' : await fetch('/api/this').then(r => r.json()).then(t => t.name || '').catch(() => '');
+    // „?join=” makes the other computer show its leader PIN on its own screen right now (nobody has to look for it in a menu)
+    const hello = await fetch(url + '/api/hello' + (me ? '?join=' + encodeURIComponent(me) : ''), { signal: AbortSignal.timeout(6000) }).then(r => r.json()).catch(() => null);
+    if (hello?.app !== 'betleem') return say('⚠ Nu găsesc Reverb la ' + url.replace('http://', '') + '. ' + PC_NET, true);
+    say(''); name ||= hello.name || '';
+    // straight to MD & TRACK when this computer is the one that plays the tracks
+    const mode = ZONE.chosen && zoneHas('md') && !zoneHas('proiectie') ? '&mode=cant' : '';
+    let pin = '';
+    if (!known) {
+      const v = await ask(`PIN-ul de lider de pe „${name || 'celălalt calculator'}”\n(apare acum pe ecranul lui; îl scrii o singură dată)`, [{ label: 'PIN', type: 'password' }], 'Conectează');
+      if (!v || !v[0].trim()) return;
+      pin = v[0].trim();
+    }
+    try { if ($('pcAuto').checked) localStorage.setItem('betleem.join', url); else localStorage.removeItem('betleem.join');
+      localStorage.setItem('betleem.joined', JSON.stringify([...new Set([...joinedBefore(), url])].slice(-8))); } catch {}
+    location.href = url + '/control.html#' + (pin ? 'pin=' + encodeURIComponent(pin) : 'again') + mode;
+  }
+  // 🔗 One click: another Reverb in the network holds the program (it has the projector) → a bar offers to work on it.
+  // Shown only on the computer that does NOT show the program; told by the hub when a computer appears (no polling).
+  async function joinBar() {
+    const bar = $('joinBar'); let off = false; try { off = sessionStorage.getItem('betleem.joinBarOff') === '1'; } catch {}
+    if (REMOTE || off) { bar.hidden = true; return; }
+    await ZONE.ready.catch(() => {});
+    const list = await fetch('/api/peers').then(r => r.json()).catch(() => []);
+    let host = null;
+    if (ZONE.chosen) { if (!zoneHas('proiectie')) host = list.find(p => p.zonesKnown && (p.zones || []).includes('proiectie')) || null; }
+    else { const mine = ZONE.me?.cap?.displays || 1; host = list.filter(p => (p.displays || 0) > mine).sort((a, b) => b.displays - a.displays)[0] || null; }   // nothing chosen yet: the one with more screens
+    bar.hidden = !host; if (!host) return;
+    const hint = 'Lucrează împreună cu el: track-urile de aici, versurile și luminile acolo.';
+    bar.innerHTML = `<i data-ic="monitor"></i><span class="t"><b>${esc(host.name)}</b> ține programul și proiecția.<small id="joinSay">${hint}</small></span>
+      <button class="acc" id="joinGo">Conectează</button><button class="icon" id="joinNo" title="Nu acum">✕</button>`;
+    $('joinGo').onclick = () => joinPc(host.url, host.name, (t, bad) => { const el = $('joinSay'); if (!el) return; el.textContent = t || hint; el.classList.toggle('bad', !!bad); });
+    $('joinNo').onclick = () => { bar.hidden = true; try { sessionStorage.setItem('betleem.joinBarOff', '1'); } catch {} };
+  }
+  setTimeout(joinBar, 1500); addEventListener('focus', () => { if (!REMOTE && $('joinBar').hidden) joinBar(); });
+  // …and on the computer that holds the program: „X vrea să se conecteze” with the leader PIN, on its own screen, for a minute
+  async function joinAskShow(name) {
+    if (REMOTE) return;
+    const t = await fetch('/api/this').then(r => r.json()).catch(() => null), pin = t && !t.error ? t.leaderPin : '', el = $('joinAsk');
+    el.innerHTML = `<i data-ic="monitor-smartphone"></i><span class="t"><b>„${esc(name)}”</b> vrea să lucreze pe acest program.<small>${pin ? 'Scrie acolo PIN-ul de lider:' : 'Dă-i PIN-ul de lider (îl vezi în 🖥 „Lucrează de pe mai multe calculatoare…”).'}</small></span>
+      ${pin ? `<b class="pinv">${esc(pin)}</b>` : ''}<button class="icon" id="joinAskNo" title="Închide">✕</button>`;
+    el.hidden = false; $('joinAskNo').onclick = () => { el.hidden = true; }; clearTimeout(joinAskShow.t); joinAskShow.t = setTimeout(() => { el.hidden = true; }, 60000);
   }
   let pcTimer = null;
   const openPcs = () => { $('pcModal').classList.add('show'); menu.classList.remove('show'); zonesUi().then(Z => Z.renderAi($('pcAi'))).catch(() => {}); zonesUi().then(Z => Z.renderMine($('pcZonesMine'), async () => { Z.renderTable($('pcZones'));

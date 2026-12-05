@@ -3301,6 +3301,9 @@ async function handle(req, res) {
       }
     }
     if (p === '/api/hello' && req.method === 'GET') {        // "is there a Betleem at this address?" (asked from another computer's page)
+      const who = String(url.searchParams.get('join') || '').replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(0, 60);
+      // 🔗 „X wants to work on this program”: said once on this computer's own pages, which show the leader PIN to type there
+      if (who && !req.viaDoor && Date.now() - joinAsked > 15000) { joinAsked = Date.now(); tellOperators({ type: 'joinAsk', name: who }); }
       res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
       return res.end(JSON.stringify({ app: 'betleem', name: os.hostname().replace(/\.local$/, ''), church: activeChurch()?.name || '' }));
     }
@@ -4102,8 +4105,10 @@ if (process.env.DISCOVERY !== '0') (async () => {
       try {
         const m = JSON.parse(buf);
         if (m.app !== 'betleem' || m.id === instanceId) return;
+        const fresh = !(Date.now() - (peers.get(m.id)?.seen || 0) < 12000);
         peers.set(m.id, { name: String(m.name).slice(0, 60), church: String(m.church || '').slice(0, 60), address: rinfo.address, port: Number(m.port) || 4545, seen: Date.now(), version: String(m.version || ''),
           test: !!m.test || (Number(m.port) || 4545) !== 4545, ...zones.fromBeat(m) });      // the installed app is always on 4545 (older test copies do not say „test”)
+        if (fresh && shownPeers().has(m.id)) tellOperators({ type: 'peers' });           // 🔗 the pages offer „Conectează la …” as soon as it shows up
         if (UPDATES && newer(m.version, updater.state.ready || VERSION)) updater.fromPeer(`http://${rinfo.address}:${Number(m.port) || 4545}`, String(m.version));
       } catch {}
     });
@@ -4169,10 +4174,13 @@ function zoneSend(zone, msg, except = null) {
   return r.targets;
 }
 const connectedPcs = () => [...wss.clients].map(c => sessions.get(c)?.pc).filter(Boolean);
+/** a short message for the pages of the people who work the program (not the viewers: phones, screens) */
+function tellOperators(o) { const msg = JSON.stringify(o); for (const ws of wss.clients) if (ws.readyState === 1 && sessions.get(ws)?.role !== 'viewer') ws.send(msg); }
+let joinAsked = 0;
 function peerList() {
   const now = Date.now();
   return [...shownPeers().values()].filter(p => now - p.seen < 12000).sort((a, b) => a.name.localeCompare(b.name))
-    .map(p => ({ name: p.name, church: p.church, url: `http://${p.address}:${p.port}` }));
+    .map(p => ({ name: p.name, church: p.church, url: `http://${p.address}:${p.port}`, zones: p.zones || [], zonesKnown: !!p.zonesKnown, displays: p.cap?.displays || 0 }));
 }
 
 
