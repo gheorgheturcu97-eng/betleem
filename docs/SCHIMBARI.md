@@ -1,6 +1,20 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 (seara) · Tema concertului: tablourile se mișcă, planul de lumini, textul animat (încă doar de văzut)
+- **Fundaluri.** **Înainte:** cele 11 tablouri „Lumina a coborât în lume” erau doar poze într-o pagină. **Acum:** sunt
+  bucle video de 10 secunde, fără cusătură, câte una pentru fiecare ecran: „Lumina 01 Noapte - centru / stanga /
+  dreapta.mp4” … „Lumina 11 Val …” (33 de fișiere în Fundaluri, pe Mac mini). Nu sunt puse pe niciun moment: programul
+  concertului rămâne fără fundaluri până se aprobă tema.
+- **Lumini.** **Înainte:** planul în vigoare avea toate barele LED pe aceeași adresă (aceeași culoare peste tot), iar
+  pagina propunerii vorbea de capete mobile și fum, pe care sala nu le are. **Acum:** docs/LUMINI-CONCERT.md are planul
+  pentru concert, pe instalația reală (proiecție pe voal alb, catifea burgund, bare doar R/G/B, halogene, fără fum):
+  trei adrese pentru barele de jos, 24 de scene de salvat în Bank 3–5 și trei mișcări lente (val stânga → dreapta, spre
+  centru, respirație). Bank 1–2 (duminica) rămân neschimbate. Nimic nu e încă programat pe pupitru sau legat în Reverb.
+- **Text animat.** **Înainte:** cuvintele se schimbau doar cu cut / fade / crossfade / dissolve. **Acum:** există modulul
+  `kinetic.js` cu opt feluri de a aduce cuvintele (același limbaj: aceeași curbă, aceeași direcție), dar **nu e legat de
+  niciun ecran**: se vede doar în pagina temei. În sală, duminică, nimic nu e diferit.
+
 ## 2026-12-05 · 2026.12.5.11 · Concertul scris exact ca în document; fără fundaluri și fără lumini
 - **Programul „Concert colinde actualizat” (pe Mac mini, adus prin `Documents/Betleem/adu`, cu copie înainte).**
   **Înainte:** cele 11 cântări aveau versuri și ordini din mai multe surse (ProPresenter, Planning Center, o variantă

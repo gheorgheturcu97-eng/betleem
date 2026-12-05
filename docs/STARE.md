@@ -23,10 +23,18 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
-- Propunerea vizuală a concertului „Lumina a coborât în lume” (5 dec. seara, etapa 1, **încă neaprobată, nimic în
-  aplicație**): 11 tablouri pentru trei ecrane (central + două laterale ca ambianță) și luminile pe ele, arătate pe poza
-  sălii într-o pagină (artefact „Lumina a coborât în lume”). Uneltele: `tools/lumina-concert/` (vezi `CITESTE.md`).
-  Aștept de la proprietar: dacă îi place direcția, mărimea ecranului central, ce corpuri de lumină se comandă separat.
+- Tema vizuală a concertului „Lumina a coborât în lume” (5 dec.; **direcția aprobată de proprietar; în aplicație încă
+  nimic pe ecrane**): 11 tablouri pentru trei ecrane, acum și ca **bucle video** de 10 s fără cusătură („Lumina NN
+  <Nume> - centru / stanga / dreapta.mp4”, 33 de fișiere, puse în `Documents/Betleem/media` pe Mac mini, 1080p urcat din
+  720p); scena cu catifea burgund și voal alb; planul de lumini pe instalația reală (docs/LUMINI-CONCERT.md, Bank 3–5,
+  neprogramat pe pupitru); textul animat (etapa K1 din docs/PLAN.md, Pasul 6+). Pagina: artefactul „Lumina a coborât în
+  lume”. Uneltele: `tools/lumina-concert/` (vezi `CITESTE.md`).
+- Text animat, etapa K1 (2026-12-05, **nelegat de niciun ecran**): `public/kinetic.js` = `PRESETS` (8), `BY_SECTION`,
+  `LEVELS`, `plan(lines, preset, { level, beat, total, max, keywords })` (pur: ce intră pe rând și când; limita de 2,6 s
+  fără tempo, jumătăți de bătaie cu tempo, 60% din durata slide-ului), `wrap` / `unwrap` (rânduri `.kl` > cuvinte `.kw`
+  > litere `.kc`), `enter(el, preset, opts)` și `leave(el)` (Web Animations: opacity, transform, filter; `sweep` = o
+  copie mascată a textului; cuvintele-cheie se fac aurii la orice preset). Test: `test/kinetic.test.js` (doar `plan`).
+  Partea cu DOM e verificată cu Playwright în pagina-artefact, nu încă în `main.html`.
 - Reverb online, 5 dec. seara (publicat pe gh-pages; verificat cu `tools/reverb-online-fals/run.cjs` pe ecran de iPhone,
   cu date inventate; neverificat pe telefonul lui):
   · momente spuse în „Cântări în program”: `spokenMoment(part)` în `outline.js` (hub `public/outline.js` = copie identică

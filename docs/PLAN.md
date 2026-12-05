@@ -644,6 +644,46 @@ Planul complet, din fișierele de date ale ProPresenter 7: **docs/PROPRESENTER.m
 - [ ] 6.10 Tema de plecare din template-urile ProPresenter ale bisericii (aștept fișierele .pro).
 - [ ] 6.8 Import complet din ProPresenter (playlist-uri, props, Looks, mesaje, timere, macro-uri, scene, taste).
 
+### Pasul 6+. Tema concertului: text animat, trei ecrane, mișcare, lumini (cerut pe 2026-12-05)
+Cerut de proprietar („REVERB – Cinematic Kinetic Typography Engine” + „direcție grafică unitară”), pentru concertul din
+20 decembrie, dar făcut ca funcție a aplicației. **Nimic din acestea nu ajunge pe ecranul din sală fără comutatorul din
+⚙ (pornește oprit).** Pagina de văzut: artefactul „Lumina a coborât în lume”.
+
+Hotărâri (din cerere și din ce există deja în aplicație):
+- **Un singur limbaj vizual pe tot programul**, nu stil pe fiecare piesă: același font, aceleași culori (alb cald,
+  auriu champagne, bleumarin), aceeași curbă și direcție la animații. O piesă poate alege doar: cât de mult
+  (discret / normal / amplu), tabloul ei de poveste, cuvintele ei accentuate.
+- **Se extinde ce există, nu se face altceva**: animația textului intră în `swapText` din `main.html` (lângă cut / fade /
+  crossfade / dissolve); tema e un **Look** (db.looks) care primește și `kinetic`, și tablourile pe feluri de secțiune,
+  și luminile; „un aspect pe tot programul” (azi `copyLook`, care copiază) devine **Tema programului** (moștenită:
+  `baza → tema programului → momentul → slide-ul`). Ecranele laterale sunt `ecran.html?s=…` (există): primesc partea lor
+  din tablou și nu arată text.
+- **Sincronizare cinstită**: fără date de timp, animația pornește la schimbarea slide-ului și ține cel mult 2,6 s; cu
+  tempo, cuvintele cad pe jumătăți de bătaie; cu secțiunile de pe track (cue), textul e gata în 60% din durata
+  slide-ului; pe cuvânt / silabă doar dacă track-ul (Ghid, Ableton) aduce timpii cuvintelor. Nu se inventează timpi.
+- Scena (`stage.html`) și telefoanele (`live.html`) rămân fără animație: trupa are nevoie de text imediat.
+- Proiecția e pe voal alb, cu catifea burgund în jur: text mare și gros; tablourile din centru pot avea variante mai
+  luminoase după proba pe voal.
+
+Etape:
+- [x] **K1. Modulul** (2026-12-05, nepus pe ecran): `public/kinetic.js` (8 preseturi, `plan()` pur + `enter()` /
+  `leave()` cu Web Animations, cuvinte-cheie ale temei în auriu la orice preset), test `test/kinetic.test.js`.
+  Demonstrația e în artefact (același cod, pus inline).
+- [ ] **K2. Pe ecranul din sală**: `dd.kin` (numele presetului) și `dd.kinLevel` în `swapText` (textul vechi pleacă cu
+  `leave`, cel nou intră cu `enter`, apoi `fit()`); la fel în `ecran.html`. Comutator în ⚙ Ecrane „Text animat”
+  (oprit la început), alegerea presetului în inspector, lângă „Tranziție”. Test cu Playwright pe `main.html`.
+- [ ] **K3. Tema programului**: Look cu `kinetic: { verse, prechorus, chorus, bridge, outro, … }`, `keywords`,
+  `plates: { <fel de secțiune>: <tablou> }`; `service.look` moștenit de toate momentele; ajustări locale doar în
+  limitele temei. Fișierele „Lumina NN <Nume> - centru / stanga / dreapta.mp4”: ecranul lateral alege singur partea lui
+  (după numele fișierului din centru). Tema „Lumina a coborât în lume” pusă pe programul concertului (prin `adu`).
+- [ ] **K4. Cu muzica**: tempo și MD & Track (bătaia din același ceas ca `lightFx`), durata slide-ului din cue.
+- [ ] **K5. Editorul**: în inspector, pe fiecare secțiune: presetul, cât de mult, cuvintele atinse = accentuate;
+  „copiază pe altă cântare” (se extinde `copyLook`).
+- [ ] **K6. Previzualizarea**: toate cele trei ecrane + text + fundal + culoarea luminilor, piesă după piesă, pentru
+  tot programul (paginile de previzualizare `PREVIEW` există deja în `main.html`).
+- [ ] **K7. Luminile urmează tema**: scena din pupitru pe fel de secțiune (docs/LUMINI-CONCERT.md, Bank 3–5) și jocul în
+  3–4 pași în tempo (azi `lightFx` știe doar două scene care alternează).
+
 ## Pasul 7. Poze
 Decizii:
 - Fotografii încarcă de pe telefon sau tabletă cu linkul lor, la **calitate originală**, direct în folderul

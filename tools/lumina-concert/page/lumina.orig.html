@@ -1,0 +1,330 @@
+<title>Lumina a coborât în lume</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;1,400;1,500&display=swap">
+<style>
+  /* Layout: one dark column, like the hall with the lights down; the pictures run wide, the words stay narrow beside or under them. */
+  :root{
+    color-scheme: dark;
+    --night:#06080f;      /* the hall with the lights off */
+    --panel:#0c111d;      /* a surface lifted out of the dark */
+    --line:rgba(233,182,90,.20);
+    --ink:#f5efe4;        /* warm white, like the words on the screen */
+    --mute:#a39d90;
+    --gold:#e9b65a;       /* the one accent: the light itself */
+    --blue:#7fa2ee;       /* night blue, only as a label for the blue states */
+    --display:'Playfair Display', Georgia, 'Times New Roman', serif;
+    --text:'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  body{background:var(--night);color:var(--ink);font:400 16px/1.6 var(--text);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:28px 72px;display:flex;flex-direction:column;gap:64px}
+  h1,h2,h3,p,figure,ul,ol{margin:0} ul,ol{padding:0;list-style:none}
+  img{display:block;width:100%;height:auto;border-radius:10px;background:#000}
+  .kick{font:600 12px/1.3 var(--text);letter-spacing:.26em;text-transform:uppercase;color:var(--gold)}
+  h1{font:400 italic clamp(40px,8vw,84px)/1.02 var(--display);letter-spacing:-.01em;text-wrap:balance;margin-top:14px}
+  h2{font:500 clamp(26px,4.2vw,38px)/1.15 var(--display);text-wrap:balance}
+  h3{font:600 17px/1.3 var(--text)}
+  .lead{font-size:clamp(17px,2.1vw,20px);line-height:1.55;max-width:62ch;margin-top:20px}
+  .note{color:var(--mute);font-size:14.5px;max-width:66ch}
+  .sec{display:flex;flex-direction:column;gap:22px}
+  .sec > .note{margin-top:-10px}
+  figcaption{color:var(--mute);font-size:13.5px;margin-top:8px}
+
+  /* the rules of the style */
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px 28px}
+  .rules li{border-top:1px solid var(--line);padding-top:12px;min-width:0} .rules b{display:block;color:var(--gold);font-weight:600;margin-bottom:2px}
+
+  /* one state of a song: the hall, the three screens, what the lights do */
+  .state{display:flex;flex-direction:column;gap:14px;padding-top:26px;border-top:1px solid var(--line)}
+  .state header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+  .state .n{font:500 italic 30px/1 var(--display);color:var(--gold);min-width:1.2em}
+  .state h3{font:500 26px/1.1 var(--display)} .state .when{font:600 12px/1.3 var(--text);letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+  .pair{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px 28px;align-items:start}
+  .pair > *{min-width:0}
+  .facts{display:flex;flex-direction:column;gap:12px;font-size:15px}
+  .facts dt{font:600 11.5px/1.3 var(--text);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)} .facts dd{margin:2px 0 0}
+  .facts .ideal{color:var(--mute)}
+  .scr{margin-top:2px}
+  @media (max-width:760px){ .pair{grid-template-columns:minmax(0,1fr)} }
+
+  /* the breathing of the side screens */
+  .pulse{display:flex;align-items:center;gap:10px;background:#000;padding:12px;border-radius:12px}
+  .pulse img{border-radius:6px} .pulse .side{flex:1 1 0;min-width:0} .pulse .mid{flex:1.8 1 0;min-width:0}
+  .pulse.on .side img{animation:breathe 3.8s ease-in-out infinite}
+  @keyframes breathe{0%,100%{filter:brightness(.42)}50%{filter:brightness(1.12)}}
+  @media (prefers-reduced-motion:reduce){ .pulse.on .side img{animation:none;filter:brightness(1.12)} }
+  button{font:600 15px/1 var(--text);color:#1a1204;background:var(--gold);border:0;border-radius:999px;padding:13px 22px;cursor:pointer}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+
+  /* the running order */
+  .act{display:flex;flex-direction:column;gap:2px}
+  .act > h3{font:500 italic 22px/1.2 var(--display);color:var(--gold);margin:14px 0 8px}
+  .mom{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:2px 8px;padding:11px 0;border-top:1px solid rgba(255,255,255,.07)}
+  .mom .i{color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px;padding-top:2px} .mom b{font-weight:600}
+  .mom p{grid-column:2;color:var(--mute);font-size:14.5px} .mom p i{font-style:normal;color:var(--ink)}
+  .mom .talk{font-weight:500;color:var(--mute)}
+
+  /* lights */
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:26px 40px} .two > *{min-width:0}
+  .list{display:flex;flex-direction:column;gap:14px} .list li{padding-left:18px;position:relative} .list li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+  .list b{font-weight:600}
+  .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:560px;font-size:14.5px} th,td{text-align:left;padding:10px 14px;border-top:1px solid rgba(255,255,255,.07);vertical-align:top}
+  thead th{border-top:0;font:600 11.5px/1.3 var(--text);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)} td:first-child{font-weight:600;white-space:nowrap}
+  .ask{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 22px 24px;display:flex;flex-direction:column;gap:14px}
+  .ask ol{display:flex;flex-direction:column;gap:10px;counter-reset:q} .ask ol li{counter-increment:q;padding-left:2em;position:relative} .ask ol li::before{content:counter(q);position:absolute;left:0;top:0;font:500 italic 19px/1.3 var(--display);color:var(--gold)}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="kick">Betleem · Crăciun 2026 · propunere vizuală, etapa 1</p>
+    <h1>Lumina a coborât în lume</h1>
+    <p class="lead">O singură lumină, mereu pe mijlocul scenei. La început e o stea mică, departe. Pe parcursul serii coboară, ajunge la Betleem și la iesle, iar la final umple toate cele trei ecrane. Două culori: auriu pe întuneric și albastru de noapte.</p>
+  </header>
+
+  <figure>
+    <img src="img/sala-slava.jpg" alt="Sala văzută de la pupitru: ecranul central arată o explozie de lumină aurie, cele două ecrane laterale continuă razele, nișele și lemnul sunt luminate auriu" width="2000" height="1033">
+    <figcaption>Refrenul final, pe poza ta cu sala. Ecranul din centru nu e montat încă: l-am desenat de aproximativ 3 m lățime, agățat sus, în fața coloanelor de lemn. Toate cadrele din pagină sunt simulări. Nimic nu e pus în Reverb.</figcaption>
+  </figure>
+
+  <section class="sec">
+    <h2>Cum se leagă totul, de la un capăt la altul</h2>
+    <ul class="rules">
+      <li><b>O singură lumină</b>Fiecare tablou are un singur izvor de lumină, pe axa ecranului central. Restul e întuneric. Asta ține stilul întreg toată seara.</li>
+      <li><b>Două culori</b>Auriu pe negru, peste tot. Albastru de noapte doar cât lumina e încă departe. Fără verde, fără roșu, fără curcubeu.</li>
+      <li><b>Versurile, doar în centru</b>Textul stă în partea liberă a ecranului: lumina sus, cuvintele jos, sau invers. Nu se calcă niciodată.</li>
+      <li><b>Lateralele sunt ambianță</b>Nu poartă text. Continuă tabloul din centru și „respiră” o dată pe măsură la momentele mari. Nu clipesc.</li>
+      <li><b>Luminile urmează ecranul</b>Aceeași culoare ca pe ecran, cu treceri de 2 până la 6 secunde. Tavanul rămâne jos, ca ecranul să aibă contrast.</li>
+    </ul>
+  </section>
+
+  <section class="sec">
+    <h2>O cântare, de la întuneric la lumină</h2>
+    <p class="note">Șapte stări, aceleași la toate cântările. Fiecare secțiune a cântării primește una dintre ele, așa că sala recunoaște drumul chiar dacă tabloul se schimbă. Cuvintele de pe ecrane sunt de probă: colinde vechi și două versete, nu versurile concertului.</p>
+
+    <article class="state">
+      <header><span class="n">1</span><h3>Noapte</h3><span class="when">intro · titlul serii</span></header>
+      <div class="pair">
+        <img src="img/sala-noapte.jpg" alt="Sala aproape în întuneric, tavan albastru închis, pe ecranul central o stea mică și titlul" width="2000" height="1033">
+        <dl class="facts">
+          <div><dt>Ecrane</dt><dd>O stea mică, sus, departe. Lateralele arată doar cerul.</dd></div>
+          <div><dt>Lumini azi</dt><dd>Scena „Albastru” de pe masa ta.</dd></div>
+          <div><dt>Ideal</dt><dd class="ideal">Tavan albastru la 15%, nișele stinse.</dd></div>
+          <img class="scr" src="img/ecrane-noapte.jpg" alt="Cele trei ecrane: lateral, central cu titlul, lateral" width="2000" height="525">
+        </dl>
+      </div>
+    </article>
+
+    <article class="state">
+      <header><span class="n">2</span><h3>Raza</h3><span class="when">strofă</span></header>
+      <div class="pair">
+        <img src="img/sala-raza.jpg" alt="Sala cu tavan albastru și nișe chihlimbarii, pe ecranul central o rază subțire coboară din stea" width="2000" height="1033">
+        <dl class="facts">
+          <div><dt>Ecrane</dt><dd>Din stea coboară o rază subțire. Unde atinge pământul, lumina se face caldă.</dd></div>
+          <div><dt>Lumini azi</dt><dd>„Albastru”.</dd></div>
+          <div><dt>Ideal</dt><dd class="ideal">Tavan albastru 20%, nișele și lemnul pe chihlimbar 20%, ca o lumânare.</dd></div>
+          <img class="scr" src="img/ecrane-raza.jpg" alt="Cele trei ecrane la starea Raza" width="2000" height="525">
+        </dl>
+      </div>
+    </article>
+
+    <article class="state">
+      <header><span class="n">3</span><h3>Cortina</h3><span class="when">pre-refren · creștere</span></header>
+      <div class="pair">
+        <img src="img/sala-cortina.jpg" alt="Sala cu nișele mai aprinse, pe ecran fire verticale de lumină aurie deasupra unei linii de orizont" width="2000" height="1033">
+        <dl class="facts">
+          <div><dt>Ecrane</dt><dd>Lumina cade în fire verticale, dese în centru, rare pe laterale. Versul stă deasupra liniei de lumină.</dd></div>
+          <div><dt>Lumini azi</dt><dd>„Portocaliu”.</dd></div>
+          <div><dt>Ideal</dt><dd class="ideal">Tavan albastru 15%, nișele și lemnul pe chihlimbar 50%.</dd></div>
+          <img class="scr" src="img/ecrane-cortina.jpg" alt="Cele trei ecrane la starea Cortina" width="2000" height="525">
+        </dl>
+      </div>
+    </article>
+
+    <article class="state">
+      <header><span class="n">4</span><h3>Aur</h3><span class="when">refren</span></header>
+      <div class="pair">
+        <img src="img/sala-aur.jpg" alt="Sala luminată auriu, raze late pe ecranul central, două fascicule de pe grindă spre scenă" width="2000" height="1033">
+        <dl class="facts">
+          <div><dt>Ecrane</dt><dd>Lumina se deschide de sus, cu raze late și discuri moi de lumină. Lateralele prind marginile razelor.</dd></div>
+          <div><dt>Lumini azi</dt><dd>„Auriu”.</dd></div>
+          <div><dt>Ideal</dt><dd class="ideal">Tavan auriu doar 15%, nișele și lemnul auriu 70%, capetele mobile alb cald pe scenă.</dd></div>
+          <img class="scr" src="img/ecrane-aur.jpg" alt="Cele trei ecrane la starea Aur" width="2000" height="525">
+        </dl>
+      </div>
+    </article>
+
+    <article class="state">
+      <header><span class="n">5</span><h3>Cer deschis</h3><span class="when">bridge</span></header>
+      <div class="pair">
+        <img src="img/sala-cer.jpg" alt="Sala cu tavan albastru și nișe alb cald, pe ecrane nori întunecați care se dau la o parte, două fascicule drepte de lumină" width="2000" height="1033">
+        <dl class="facts">
+          <div><dt>Ecrane</dt><dd>Norii întunecați se dau la o parte și lumina trece printre ei. E momentul cel mai „de sus” al cântării.</dd></div>
+          <div><dt>Lumini azi</dt><dd>„Alb cald”.</dd></div>
+          <div><dt>Ideal</dt><dd class="ideal">Tavan albastru 20%, nișele alb cald 50%, capetele mobile cu fascicul drept în jos.</dd></div>
+          <img class="scr" src="img/ecrane-cer.jpg" alt="Cele trei ecrane la starea Cer deschis" width="2000" height="525">
+        </dl>
+      </div>
+    </article>
+
+    <article class="state">
+      <header><span class="n">6</span><h3>Slavă</h3><span class="when">refren final</span></header>
+      <div class="pair">
+        <img src="img/sala-slava.jpg" alt="Sala la refrenul final, totul auriu și alb cald" width="2000" height="1033">
+        <dl class="facts">
+          <div><dt>Ecrane</dt><dd>Lumina izbucnește din mijloc și un râu de scântei trece peste toate cele trei ecrane. Singurul moment în care ele sunt un singur tablou.</dd></div>
+          <div><dt>Lumini azi</dt><dd>„Auriu” cu „Alb cald”, schimb lent la două măsuri. Reverb știe deja să alterneze două scene pe tempo.</dd></div>
+          <div><dt>Ideal</dt><dd class="ideal">Tavan auriu 25%, nișele alb cald 80%, lemnul auriu 90%, capetele mobile în evantai.</dd></div>
+          <img class="scr" src="img/ecrane-slava.jpg" alt="Cele trei ecrane la starea Slavă" width="2000" height="525">
+        </dl>
+      </div>
+    </article>
+
+    <article class="state">
+      <header><span class="n">7</span><h3>Pace</h3><span class="when">ending · citire</span></header>
+      <div class="pair">
+        <img src="img/sala-pace.jpg" alt="Sala liniștită, lumină caldă joasă, nișa cu crucea luminată" width="2000" height="1033">
+        <dl class="facts">
+          <div><dt>Ecrane</dt><dd>Lumina a rămas jos, caldă, și cad încet câteva fire de praf auriu. Loc bun pentru un verset.</dd></div>
+          <div><dt>Lumini azi</dt><dd>„Alb cald”.</dd></div>
+          <div><dt>Ideal</dt><dd class="ideal">Tavanul aproape stins, nișele alb cald 25%, lumină pe cruce.</dd></div>
+          <img class="scr" src="img/ecrane-pace.jpg" alt="Cele trei ecrane la starea Pace" width="2000" height="525">
+        </dl>
+      </div>
+    </article>
+  </section>
+
+  <section class="sec">
+    <h2>Cum „respiră” lateralele</h2>
+    <p class="note">La refrenele mari, ecranele laterale cresc și scad o dată pe măsură, pe tempoul cântării. Centrul rămâne neschimbat, ca versurile să se citească. Apasă ca să vezi (aici la 63 de bătăi pe minut).</p>
+    <div class="pulse" id="pulse">
+      <div class="side"><img src="img/slava-st.jpg" alt="Ecranul lateral stâng" width="640" height="360"></div>
+      <div class="mid"><img src="img/slava-c.jpg" alt="Ecranul central, cu versul" width="960" height="540"></div>
+      <div class="side"><img src="img/slava-dr.jpg" alt="Ecranul lateral drept" width="640" height="360"></div>
+    </div>
+    <div class="row"><button id="pulseBtn" type="button" aria-pressed="false">Pornește pulsul</button><span class="note">Fără stroboscop, fără schimbări bruște.</span></div>
+  </section>
+
+  <section class="sec">
+    <h2>Tablourile de poveste</h2>
+    <p class="note">Patru tablouri care apar doar la cântările lor. Sunt făcute din aceeași lumină și aceleași două culori, ca să nu pară din alt film.</p>
+    <article class="state">
+      <header><h3>Betleem</h3><span class="when">Veniți să ne-nchinăm Lui · S-a născut Mesia Împărat</span></header>
+      <div class="pair">
+        <img src="img/sala-betleem.jpg" alt="Sala albastră cu nișe chihlimbarii; pe ecran orașul Betleem noaptea, cu steaua deasupra" width="2000" height="1033">
+        <dl class="facts"><div><dt>Ecrane</dt><dd>Orașul pe deal, noaptea, cu steaua și raza deasupra lui. Pe laterale, dealurile cu câteva lumini în depărtare.</dd></div>
+          <img class="scr" src="img/ecrane-betleem.jpg" alt="Cele trei ecrane la tabloul Betleem" width="2000" height="525"></dl>
+      </div>
+    </article>
+    <article class="state">
+      <header><h3>Ieslea</h3><span class="when">O, cine este acest copil</span></header>
+      <div class="pair">
+        <img src="img/sala-ieslea.jpg" alt="Sala caldă și joasă; pe ecran o lumină aproape de pământ, pe paie" width="2000" height="1033">
+        <dl class="facts"><div><dt>Ecrane</dt><dd>Lumina a ajuns jos de tot: un cuib de lumină pe paie. Lateralele aproape stinse. Cel mai intim moment al serii.</dd></div>
+          <img class="scr" src="img/ecrane-ieslea.jpg" alt="Cele trei ecrane la tabloul Ieslea" width="2000" height="525"></dl>
+      </div>
+    </article>
+    <article class="state">
+      <header><h3>Peste pământ</h3><span class="when">Peste pământ (BBSO)</span></header>
+      <div class="pair">
+        <img src="img/sala-pamant.jpg" alt="Sala cu tavan albastru; pe ecran răsăritul peste marginea pământului, văzut din spațiu" width="2000" height="1033">
+        <dl class="facts"><div><dt>Ecrane</dt><dd>Pământul văzut de departe și lumina care răsare peste marginea lui. Arcul continuă pe laterale.</dd></div>
+          <img class="scr" src="img/ecrane-pamant.jpg" alt="Cele trei ecrane la tabloul Peste pământ" width="2000" height="525"></dl>
+      </div>
+    </article>
+    <article class="state">
+      <header><h3>Val</h3><span class="when">Noel · Lumina lumii (Revers)</span></header>
+      <div class="pair">
+        <img src="img/sala-val.jpg" alt="Sala aurie; pe ecrane o panglică de scântei care curge de la un ecran la altul" width="2000" height="1033">
+        <dl class="facts"><div><dt>Ecrane</dt><dd>O panglică de scântei curge de la un ecran la altul. E tabloul pentru cântările cu ritm: se mișcă, dar rămâne elegant.</dd></div>
+          <img class="scr" src="img/ecrane-val.jpg" alt="Cele trei ecrane la tabloul Val" width="2000" height="525"></dl>
+      </div>
+    </article>
+  </section>
+
+  <section class="sec">
+    <h2>Desfășurătorul, pe programul tău din Reverb</h2>
+    <p class="note">Am luat ordinea și secțiunile din „Concert colinde actualizat”, așa cum sunt acum pe Mac mini. E o primă împărțire, de corectat împreună. Schimbarea singură pe secțiuni merge deocamdată doar unde track-urile au secțiunile marcate: „S-a născut Mesia Împărat” și „Lumina lumii (Revers)”. La restul, tabloul se schimbă odată cu slide-ul.</p>
+
+    <div class="act">
+      <h3>Actul I · întuneric, căutare, speranță</h3>
+      <div class="mom"><span class="i">1</span><b>Veniți să ne-nchinăm Lui (flashmob cu copiii)</b><p>Chorus: <i>Betleem</i> · Verse 1, 2: <i>Noapte</i> · ultimul Chorus: <i>Betleem</i>, cu raza mai puternică</p></div>
+      <div class="mom"><span class="i">2</span><b class="talk">Poezie: copilul bolnav</b><p><i>Noapte</i>, foarte jos. Lateralele stinse.</p></div>
+      <div class="mom"><span class="i">3</span><b class="talk">Ioan 1:1-9 (înregistrat)</b><p><i>Noapte</i>, iar la „lumina luminează în întuneric” apare <i>Raza</i>.</p></div>
+      <div class="mom"><span class="i">4</span><b>Lumina să o urmezi</b><p>Chorus: <i>Raza</i></p></div>
+      <div class="mom"><span class="i">5</span><b class="talk">Monolog: Singurătatea bunicii</b><p><i>Noapte</i>, fără stea. La final se stinge tot (ai deja „Stins” pe ultimul slide).</p></div>
+      <div class="mom"><span class="i">6</span><b>Tu-mi ești Lumina</b><p>Verse 1, 2: <i>Raza</i> · Pre-Chorus 1, 2: <i>Cortina</i> · Chorus: <i>Aur</i></p></div>
+      <div class="mom"><span class="i">7</span><b>Lumina să o urmezi (refrenul cu copiii)</b><p>Chorus: <i>Aur</i></p></div>
+      <div class="mom"><span class="i">8</span><b class="talk">Pantomimă: Everything</b><p><i>Noapte</i>. La momentul eliberării: <i>Cer deschis</i>, dat de mână.</p></div>
+      <div class="mom"><span class="i">9</span><b>Lumina lumii</b><p>Verse 1–4: <i>Raza</i> · Pre-Chorus: <i>Cortina</i> · Chorus 1: <i>Aur</i> · Chorus 2: <i>Cer deschis</i> · Chorus 3: <i>Slavă</i></p></div>
+      <div class="mom"><span class="i">10</span><b class="talk">Monolog scurt: Alex introduce piesa</b><p><i>Noapte</i></p></div>
+      <div class="mom"><span class="i">11</span><b class="talk">Cuvântul s-a făcut trup: predică-dialog</b><p><i>Pace</i>, foarte jos: un fundal liniștit pentru vorbit.</p></div>
+      <div class="mom"><span class="i">12</span><b>Lumina lumii (Revers)</b><p>Intro, Verse 1, 2: <i>Val</i> · Pre-Chorus: <i>Cortina</i> · Chorus: <i>Aur</i> · Instrumental: <i>Val</i>, cu lateralele pulsând · Bridge: <i>Cer deschis</i> · ultimul Chorus: <i>Slavă</i></p></div>
+      <div class="mom"><span class="i">13</span><b>Why God?</b><p>Chorus 1 și Verse 1–3: <i>Noapte</i>, rece, fără auriu · Verse 4: <i>Raza</i>, speranța se întoarce</p></div>
+      <div class="mom"><span class="i">14</span><b class="talk">Monolog 2</b><p><i>Noapte</i></p></div>
+    </div>
+
+    <div class="act">
+      <h3>Actul II · întruparea și Betleemul</h3>
+      <div class="mom"><span class="i">15</span><b>O, cine este acest copil</b><p>Verse 1–3: <i>Ieslea</i> · Chorus: <i>Ieslea</i>, cu lateralele calde</p></div>
+      <div class="mom"><span class="i">16</span><b class="talk">Intervenție</b><p><i>Pace</i></p></div>
+      <div class="mom"><span class="i">17</span><b>Cum o piesă-n premieră</b><p>Verse 1–4: <i>Cortina</i>, blând · Chorus: <i>Aur</i></p></div>
+      <div class="mom"><span class="i">18</span><b>S-a născut Mesia Împărat</b><p>Intro, Verse 1, 2: <i>Betleem</i> · Pre-Chorus: <i>Cortina</i> · Chorus 1: <i>Aur</i> · Bridge: <i>Cer deschis</i> · ultimul Chorus 1: <i>Slavă</i></p></div>
+    </div>
+
+    <div class="act">
+      <h3>Actul III · sărbătoare</h3>
+      <div class="mom"><span class="i">19</span><b>Noel (BBSO)</b><p>Intro, Verse 1, 2: <i>Val</i> · Chorus 1: <i>Aur</i> · Bridge: <i>Cer deschis</i> · Chorus 2: <i>Slavă</i> · Ending: <i>Pace</i></p></div>
+      <div class="mom"><span class="i">20</span><b>Peste pământ (BBSO)</b><p>Verse 1–3: <i>Peste pământ</i>, jos · Chorus: <i>Peste pământ</i>, răsăritul plin</p></div>
+      <div class="mom"><span class="i">21</span><b>Prințul Păcii a venit</b><p>Verse 1, 2: <i>Raza</i>, caldă · Bridge: <i>Cer deschis</i> · Chorus: <i>Aur</i> · Ending: <i>Pace</i> · ultimul Bridge și Chorus: <i>Slavă</i>, apoi <i>Pace</i></p></div>
+      <div class="mom"><span class="i">22</span><b>Noel (reluare)</b><p><i>Slavă</i>, apoi <i>Pace</i></p></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>Luminile: ce aș schimba pe scenă</h2>
+    <div class="two">
+      <ul class="list">
+        <li><b>Tavanul, jos.</b> În pozele tale tavanul e cel mai luminos lucru din sală, mai luminos decât scena. Ținut la 10–25%, ecranul din centru capătă contrast și culoarea nu mai umple toată sala.</li>
+        <li><b>Barele LED, la baza lemnului.</b> Puse pe podea, sub coloanele de paleți, cu lumina în sus. Lemnul prinde relief și devine parte din tablou. Încă una sub ecranul central.</li>
+        <li><b>Capetele mobile, despărțite.</b> Două rămân pe grindă, pentru fețe. Dacă mai sunt două, le-aș pune jos, în spatele trupei, cu fascicul în sus: razele de pe ecran continuă în sală.</li>
+      </ul>
+      <ul class="list">
+        <li><b>Lumină albă caldă pe fețe.</b> Separată de culori și mereu aprinsă cât se cântă. Altfel soliștii rămân siluete în fața unui ecran luminos, și în sală, și la filmare.</li>
+        <li><b>Nișa cu crucea, păstrată.</b> Lumină proprie, alb cald, aprinsă doar la momentele-cheie. La „Prințul Păcii” poate rămâne ultima lumină din sală.</li>
+        <li><b>Fum ușor, dacă aveți.</b> Fasciculele se văd doar prin ceață fină. Fără ea, capetele mobile luminează scena, dar razele nu apar în aer.</li>
+      </ul>
+    </div>
+    <h3>Scenele noi de salvat pe masa de lumini</h3>
+    <p class="note">Azi fiecare scenă de pe masă pune o singură culoare peste tot. Stările de mai sus au nevoie de două: una pe tavan, alta pe nișe și lemn. Șapte scene noi ajung pentru tot concertul. Procentele sunt un punct de plecare, de potrivit în sală.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Scena</th><th>Tavan</th><th>Nișe și lemn</th><th>Capete mobile</th></tr></thead>
+      <tbody>
+        <tr><td>Noapte</td><td>albastru 15%</td><td>stinse</td><td>stinse</td></tr>
+        <tr><td>Rază</td><td>albastru 20%</td><td>chihlimbar 20%</td><td>stinse</td></tr>
+        <tr><td>Cortină</td><td>albastru 15%</td><td>chihlimbar 50%</td><td>stinse</td></tr>
+        <tr><td>Aur</td><td>auriu 15%</td><td>auriu 70%</td><td>alb cald, pe scenă</td></tr>
+        <tr><td>Cer deschis</td><td>albastru 20%</td><td>alb cald 50%</td><td>alb, fascicul drept în jos</td></tr>
+        <tr><td>Slavă</td><td>auriu 25%</td><td>alb cald 80%, lemnul auriu</td><td>alb cald, în evantai</td></tr>
+        <tr><td>Pace</td><td>aproape stins</td><td>alb cald 25%, crucea luminată</td><td>stinse</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="ask">
+    <h2>Ce am nevoie de la tine</h2>
+    <ol>
+      <li><b>Direcția.</b> Îți place stilul? Ce e prea mult, ce e prea puțin, ce tablou nu se potrivește?</li>
+      <li><b>Ecranul central.</b> Ce mărime are și e proiecție sau LED? L-am desenat de 3 m, pe ghicite.</li>
+      <li><b>Corpurile de lumină.</b> Câte capete mobile și câte bare LED aveți și ce pot fi comandate separat (tavan, nișe)?</li>
+      <li><b>Fum.</b> Aveți un aparat de ceață fină sau se poate împrumuta unul?</li>
+    </ol>
+    <p class="note">Dacă zici da: fac din fiecare tablou o buclă video fără cusătură, apoi pun în Reverb al treilea ecran, lateralele fără text și stările legate de secțiunile cântărilor, cu luminile pe aceleași secțiuni. Până atunci nu schimb nimic în program.</p>
+  </section>
+</div>
+
+<script>
+  // the side screens breathe once per bar; the centre stays still so the words can be read
+  const box = document.getElementById('pulse'), btn = document.getElementById('pulseBtn');
+  btn.addEventListener('click', () => { const on = box.classList.toggle('on'); btn.textContent = on ? 'Oprește pulsul' : 'Pornește pulsul'; btn.setAttribute('aria-pressed', on); });
+</script>

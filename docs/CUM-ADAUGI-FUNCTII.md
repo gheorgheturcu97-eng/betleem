@@ -58,6 +58,7 @@ Reguli scurte:
 | Clic = vezi cântarea, ＋ = în program (întreabă la dublură), dublu-clic = redenumești | lista din Cântări | `search()` în `control.html` (`.libpv`, `input.ren`) |
 | „Scena obișnuită” se poate aranja ca o copie | Ecrane → Scenă → Aranjează | `slEdit`, `slCopy` / `slDirty` |
 | Rânduri sau cuvinte doar pentru trupă (`> rând`, `<<cuvinte>>`); rândurile instrumentale se ascund singure de sală | Editor → clic dreapta → „Doar pe scenă” | `isBandLine`, `hallLine`, `toggleBandLines` în `song.ts`; `main.html` |
+| Cum intră cuvintele pe ecran (text animat, tema programului) | încă nicăieri pe ecran (etapa K1); va fi în inspector lângă „Tranziție” și în ⚙ Ecrane | `public/kinetic.js` (`plan` e pur și testat; `enter` / `leave`); se leagă în `swapText` din `main.html`; planul: docs/PLAN.md, Pasul 6+ |
 | Cântări pregătite singure (la import, la scriere, verificare zilnică) | meniul Editare → „Pregătește singur cântările” | `prepBody`, `prepLibrary`, `db.autoPrep` în `server.js` |
 | Momentele scrise ca „cântări” ies din bibliotecă | în fundal | `notASong`, `binNotSongs` |
 | Dubluri după versuri (rămâne cea din Planning Center) | butonul „Dubluri” de sub listă + o dată în fundal | `similarSongs` în `song.ts`; `mergeDuplicates` în `server.js` |
