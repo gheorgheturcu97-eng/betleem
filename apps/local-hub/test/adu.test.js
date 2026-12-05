@@ -46,3 +46,14 @@ test('title + addServices: the service gets a new name, the old program is kept 
   assert.equal(db.plan.services[1].items[0].id, 'old:a'); assert.equal(r.renamed, true);
   assert.throws(() => applyProgram(DB(), { v: 1, serviceId: 'v1', addServices: [{ id: 'x', items: [{ id: 'q', kind: 'song', songId: 'nu' }] }] }), /nu e în bibliotecă/);
 });
+test('tracks: the tracks of a song put back as another library has them; only with files that are here', () => {
+  const db = DB(); db.songs[0].stems = [{ file: 'proba.wav', name: 'Probă', vol: 1 }]; db.songs[0].cues = [{ t: 8, slide: 0, mark: true }]; db.songs[0].trackBpm = 120; db.songs[0].bpm = 120; db.songs[0].beatOffset = 0.498;
+  const tracks = { stems: [{ file: 'stem-s1-01 Click.wav', name: 'Click', vol: 0 }, { file: 'stem-s1-03 Drums.wav', name: 'Drums', vol: 1 }], cues: [{ t: 21.15, slide: 0, mark: true, conf: 0.7 }, { t: 30.38, slide: 1, fix: true }],
+    cueOrder: ['Verse 1', 'Chorus'], trackBpm: 156, bpm: 156, trackBeats: 3 };
+  const r = applyProgram(db, { v: 1, serviceId: 'v1', songs: [{ id: 's1', tracks }], items: [{ id: 'a', set: { arrangement: ['#0'] } }] }, 'acum', f => f !== 'lipsa.wav');
+  const s = db.songs[0];
+  assert.deepEqual(s.stems.map(x => x.name), ['Click', 'Drums']); assert.equal(s.cues.length, 2); assert.equal(s.cues[1].fix, true); assert.deepEqual(s.cueOrder, ['Verse 1', 'Chorus']);
+  assert.equal(s.trackBpm, 156); assert.equal(s.bpm, 156); assert.equal(s.trackBeats, 3); assert.equal(s.beatOffset, undefined); assert.equal(s.body, 'Verse 1:\n[E]unu doi');
+  assert.equal(r.tracks, 1); assert.match(programReport(r), /track-urile puse la 1 cântare/);
+  assert.throws(() => applyProgram(DB(), { v: 1, serviceId: 'v1', songs: [{ id: 's1', tracks: { stems: [{ file: 'lipsa.wav', name: 'X' }] } }] }, 'acum', f => f !== 'lipsa.wav'), /nu sunt pe acest calculator/);
+});

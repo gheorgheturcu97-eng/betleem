@@ -4,20 +4,25 @@
 // backup before and moves the file to adu/facut after.
 //
 //   { v: 1, name, serviceId,
+//     needs: '2026.12.5.8',                                    // optional: the oldest Reverb that understands this file; an older one
+//                                                            // leaves it in the folder (file names ending in .reverb are for those)
 //     title,                                                 // optional: a new name for the service
 //     addServices: [{ id, title, date, items, … }],          // optional: whole services added if their id is not here yet
 //                                                            // (ex. the program as it was before, kept next to the new one)
 //     copyService: { id, title },                            // optional: work on a COPY of serviceId (made once, with this id and
 //                                                            // title); the service itself stays as it is
-//     songs: [{ id, title, body, key, bpm, tags, lights, lightFx }],   // by id: a new song, or only the given fields of an old one
+//     songs: [{ id, title, body, key, bpm, tags, lights, lightFx, tracks }],   // by id: a new song, or only the given fields of an old one
+//                                                              (tracks: { stems, cues, … } = the tracks of that song as another library has them,
+//                                                               ex. put back from a backup; only files that are in media on this computer)
 //                                                              (lights / lightFx: section → scene / pulse; what is set here already stays)
 //     lightScenes: [{ id, name, color, fade, msgs }],          // MIDI light scenes added if their id is not here yet
 //     items: [{ id, set: {…}, unset: ['act'] } | { new: { id, kind, title, … } }] }   // the order of the service
 // Moments of the service that the file does not name stay, after the named ones, in the order they had.
+import { takeTracks } from './trackpull.js';
 const ITEM_KINDS = ['song', 'sermon', 'prayer', 'announcement', 'reading', 'bible', 'media', 'other', 'header'];
 const str = (v, n) => String(v ?? '').slice(0, n);
 
-export function applyProgram(db, patch, now = new Date().toISOString()) {
+export function applyProgram(db, patch, now = new Date().toISOString(), onDisk = () => true) {
   if (!patch || patch.v !== 1) throw new Error('Fișierul nu e un program Reverb (v: 1).');
   let service = (db.plan?.services || []).find(s => s.id === patch.serviceId);
   if (!service) throw new Error('Nu găsesc serviciul din fișier în Planificare.');
@@ -51,6 +56,15 @@ export function applyProgram(db, patch, now = new Date().toISOString()) {
       const add = Object.fromEntries(Object.entries(s[k]).slice(0, 60).map(([l, v]) => [str(l, 40), str(v, 60)]).filter(([l, v]) => l && v));
       if (Object.keys(add).length) song[k] = { ...add, ...(song[k] || {}) };            // a link made by hand on this computer wins
     }
+    if (s.tracks && typeof s.tracks === 'object') {                                       // the tracks of the song, as in another library (a backup)
+      const t = s.tracks, r = takeTracks(song, t, onDisk, now);
+      if (!r.stems && !song.track) throw new Error('Track-urile cântării „' + song.title + '” nu sunt pe acest calculator (lipsesc fișierele din media).');
+      if (Array.isArray(t.cueOrder) || t.cueOrder === null) { if (t.cueOrder) song.cueOrder = t.cueOrder.map(x => str(x, 40)).slice(0, 200); else delete song.cueOrder; }
+      if (!Array.isArray(t.cues)) delete song.cues;
+      for (const k of ['beatOffset', 'trackBeats', 'trackKey', 'trackBpm', 'guide']) if (!(k in t) || t[k] == null) delete song[k];
+      if (!t.origBpm) { const b = Math.round(+t.bpm); if (b >= 30 && b <= 300) song.bpm = b; else delete song.bpm; }
+      out.tracks = (out.tracks || 0) + 1;
+    }
     song.updatedAt = now;
   }
   for (const z of Array.isArray(patch.lightScenes) ? patch.lightScenes.slice(0, 64) : []) {
@@ -82,4 +96,4 @@ export function applyProgram(db, patch, now = new Date().toISOString()) {
 
 /** one line for the operator */
 export const programReport = r => `Am adus „${r.name}”: ${r.added} momente noi, ${r.changed} completate${r.moved ? ', ordinea schimbată' : ''}`
-  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';
+  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';

@@ -4275,13 +4275,14 @@ function freeName(dir, name) {
 // 📥 Documents/Betleem/adu/*.json: a program prepared somewhere else (src/adu.js). Read at start and when a file
 // arrives; a backup of the library first; the file goes to adu/facut (or adu/respins, with the reason next to it).
 const ADU_DIR = path.join(DATA_DIR, 'adu');
-function bringPrograms() {   // „.program” = a file that older versions leave alone
-  let files = []; try { files = fs.readdirSync(ADU_DIR).filter(f => /\.(json|program)$/.test(f) && !f.startsWith('.')).sort(); } catch { return; }   // by name: „1-…” before „2-…”
+function bringPrograms() {   // „.program” / „.reverb” = files that older versions leave alone (they read fewer kinds of files)
+  let files = []; try { files = fs.readdirSync(ADU_DIR).filter(f => /\.(json|program|reverb)$/.test(f) && !f.startsWith('.')).sort(); } catch { return; }   // by name: „1-…” before „2-…”
   for (const f of files) {
     const src = path.join(ADU_DIR, f), to = d => { fs.mkdirSync(path.join(ADU_DIR, d), { recursive: true }); fs.renameSync(src, path.join(ADU_DIR, d, new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + ' ' + f)); };
     try {
       const patch = JSON.parse(fs.readFileSync(src, 'utf8')), copy = structuredClone({ songs: db.songs, plan: db.plan, lights: db.lights });
-      const r = applyProgram(copy, patch);                                              // on a copy first: a refused file changes nothing
+      if (patch.needs && newer(String(patch.needs), VERSION)) continue;                   // made for a newer Reverb: it waits here until this computer is updated
+      const r = applyProgram(copy, patch, undefined, x => fs.existsSync(path.join(MEDIA_DIR, x)));   // on a copy first: a refused file changes nothing
       libraryBackup(); db.songs = copy.songs; db.plan = copy.plan; if (copy.lights) db.lights = copy.lights;
       if (db.service?.planId === r.serviceId) { planToLive(); if (r.renamed) db.service.title = r.name; }
       save(); to('facut'); broadcast(); libSay(programReport(r)); console.log('  📥 ' + programReport(r));
