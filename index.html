@@ -1729,13 +1729,27 @@ Refren:
     if (!$('gOffer').hidden) { const ask = $('gOffer').classList.contains('ask'); t.push(['offer', 'Când pot sluji', ask ? 'completează' : '✓', ask ? 'ask' : '']); }
     if (!$('gLead').hidden) { const L = G.leadInfo || {};
       t.push(['lead', L.asks ? '↩ Cer să iasă' : L.empty ? '⚠ Locuri libere' : 'Fără pauză', [L.asks, L.empty, L.tired].filter(Boolean).join(' · '), L.top ? 'u' + Math.max(2, L.top) : '']); }
+    // 🗓 the first week of the month: a leader asks the team when they can serve this month (on the 1st the server also sends
+    // him „Început de lună”, reverb-notify). One tap opens the phone's share sheet with the message ready; then the chip goes.
+    if (canPlan() && new Date().getDate() <= 7 && (() => { try { return localStorage.getItem('rv.month') !== new Date().toISOString().slice(0, 7); } catch { return true; } })())
+      t.push(['month', 'Cere disponibilitatea', new Date().toLocaleDateString('ro-RO', { month: 'long' }), 'ask']);
     t.reverse();
     if (G.todo && !t.some(x => x[0] === G.todo)) G.todo = '';
     side.dataset.todo = G.todo || '';
     $('gTodo').hidden = !t.length;
     $('gTodo').innerHTML = t.map(([k, n, c, cl]) => `<button data-todo="${k}" class="${cl}${G.todo === k ? ' on' : ''}">${n}${c ? `<small>${esc(String(c))}</small>` : ''}</button>`).join('');
   }
+  async function askMonth() {
+    const luna = new Date().toLocaleDateString('ro-RO', { month: 'long' });
+    const text = `Salut! E început de lună. Vă rog să completați în Reverb „Când pot sluji” pentru ${luna}, ca să pot face programarea: ${location.origin + location.pathname}`;
+    let sent = false;
+    if (navigator.share) { try { await navigator.share({ text }); sent = true; } catch (e) { if (e.name === 'AbortError') return; } }
+    if (!sent) { try { await navigator.clipboard.writeText(text); alert('Am copiat mesajul. Lipește-l în grupul echipei.'); } catch { prompt('Copiază mesajul și trimite-l echipei:', text); } }
+    try { localStorage.setItem('rv.month', new Date().toISOString().slice(0, 7)); } catch {}
+    drawTodo();
+  }
   $('gTodo').onclick = e => { const b = e.target.closest('[data-todo]'); if (!b) return;
+    if (b.dataset.todo === 'month') return askMonth();
     G.todo = G.todo === b.dataset.todo ? '' : b.dataset.todo;
     if (G.todo === 'offer' && !G.offerOpen) { G.offerOpen = true; drawOffer(); }
     drawTodo(); };
