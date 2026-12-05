@@ -40,13 +40,17 @@ const FIX = () => ({
     if (u.startsWith(`http://localhost:${PORT}/`)) return r.continue();
     if (/@supabase\/supabase-js/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, 'fake-supabase.mjs')) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });           // nothing leaves the test
-  await p.addInitScript(f => { window.__FIX = f; Object.defineProperty(navigator, 'standalone', { get: () => true }); try { localStorage.setItem('rv.inst.off', '1'); } catch {} }, FIX());
+  await p.addInitScript(f => { window.__FIX = f; Object.defineProperty(navigator, 'standalone', { get: () => true }); navigator.share = async d => { window.__shared = d.text; }; try { localStorage.setItem('rv.inst.off', '1'); } catch {} }, FIX());
   await p.goto(`http://localhost:${PORT}/index.html`); await p.waitForTimeout(2500);
   const shot = n => p.screenshot({ path: path.join(OUT, n + '.png') });
   const out = {};
   // 1. Planificare: „Zile în care nu pot” is at the top
   out.awayTop = await p.evaluate(() => { const a = document.getElementById('gAwayBox'), l = document.getElementById('gList'); return { visible: !a.hidden && a.getBoundingClientRect().height > 0, beforeList: !!(a.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING), top: Math.round(a.getBoundingClientRect().top), chips: a.querySelectorAll('.chip').length }; });
   await shot('1-planificare-sus');
+  // 1b. the first week of the month: a leader has „Cere disponibilitatea”; a tap shares the message and the chip goes
+  out.month = await p.evaluate(async () => { const b = document.querySelector('#gTodo [data-todo="month"]'); if (!b) return new Date().getDate() <= 7 ? 'LIPSEȘTE' : 'nu e prima săptămână';
+    const label = b.innerText.replace(/\n/g, ' '); b.click(); await new Promise(r => setTimeout(r, 200));
+    return { label, shared: window.__shared, goneAfter: !document.querySelector('#gTodo [data-todo="month"]') }; });
   // 2. the grid: every "no" is a ✕, the red count, a tap on a name
   await p.evaluate(() => document.querySelector('#gView [data-v="grid"]')?.click()); await p.waitForTimeout(500);
   out.grid = await p.evaluate(() => [...document.querySelectorAll('#gGrid tbody tr')].map(tr => tr.cells[0].querySelector('b').textContent + ': ' + [...tr.querySelectorAll('.c')].map(c => c.textContent + (c.classList.contains('no') ? 'ⁿ' : '')).join(' ') + ' | ' + tr.querySelector('td.n').textContent));

@@ -5,11 +5,12 @@
 //   cron : run by pg_cron 3 times a day (migration 20261201090000): `scan` for every church, plus the reminder
 //          "Nu ai răspuns la programare" to whoever has not answered on the day before / the day of the service,
 //          at most once per morning, noon and evening (nag.ts). Works with the phone closed.
+//          On the 1st of the month, in the morning: leaders and coordinators get "Început de lună" (ask the team when they can serve).
 //          Only callable with the `x-reverb-cron` secret, which lives in app_secrets and is read by the database itself.
 // Only people who said "yes" on their phone get anything; nobody else's data is read or sent.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
-import { nagsFor } from './nag.ts';
+import { nagsFor, monthStartSlot, monthName } from './nag.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SECRET = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -36,7 +37,7 @@ const same = (a: string, b: string) => {          // constant-time compare for t
   return d === 0;
 };
 
-type Msg = { person: string; service: string; place: string; title: string; body: string; slot?: string };
+type Msg = { person: string; service: string; place: string; title: string; body: string; slot?: string; tag?: string; ttl?: number };
 
 /** sends each message to the phones of that person (in that church); returns how many pushes went out.
  *  `mark` records it as done (push_sent for "Ai fost programat", push_nag for the reminders). */
@@ -56,7 +57,7 @@ async function deliver(church: string, list: Msg[], mark: (m: Msg) => PromiseLik
     for (const s of mine) {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
-          JSON.stringify({ title: f.title, body: f.body, url: './?tab=vProg', tag: f.slot ? 'rv-nag' : f.service + f.place }), { TTL: f.slot ? 6 * 3600 : 86400 });
+          JSON.stringify({ title: f.title, body: f.body, url: './?tab=vProg', tag: f.tag || (f.slot ? 'rv-nag' : f.service + f.place) }), { TTL: f.ttl || (f.slot ? 6 * 3600 : 86400) });
         sent++;
       } catch (e) {
         // deno-lint-ignore no-explicit-any
@@ -104,6 +105,20 @@ async function nag(church: string, doc: any) {
   return deliver(church, [...one.values()], f => admin.from('push_nag').upsert({ church_id: church, person_id: f.person, slot: f.slot }));
 }
 
+/** 🗓 "Început de lună": on the 1st, in the morning, every leader and coordinator is reminded to ask the team when they can
+ *  serve this month („Când pot sluji”). Once per person (push_nag keeps the slot "YYYY-MM-01#m" for 3 days). */
+async function monthStart(church: string, slot: string) {
+  const { data: lead } = await admin.from('members').select('person_id').eq('church_id', church).in('role', ['leader', 'coordinator']);
+  const persons = [...new Set((lead || []).map(x => x.person_id).filter(Boolean))] as string[];
+  if (!persons.length) return 0;
+  const { data: done } = await admin.from('push_nag').select('person_id').eq('church_id', church).eq('slot', slot);
+  const seen = new Set((done || []).map(d => d.person_id));
+  const luna = monthName();
+  const list: Msg[] = persons.filter(p => !seen.has(p)).map(p => ({ person: p, service: '', place: '', slot, tag: 'rv-month', ttl: 86400, title: 'Început de lună',
+    body: `Amintește-le oamenilor să completeze „Când pot sluji” pentru ${luna}. Apasă: ai mesajul gata de trimis.` }));
+  return deliver(church, list, f => admin.from('push_nag').upsert({ church_id: church, person_id: f.person, slot: f.slot }));
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return out(405, { error: 'Doar POST' });
@@ -115,14 +130,14 @@ Deno.serve(async req => {
       const { cron_secret } = await secrets(['cron_secret']);
       if (!same(req.headers.get('x-reverb-cron') || '', cron_secret || '')) return out(401, { error: 'Nu' });
       const { data: plans } = await admin.from('plans').select('church_id, doc');
-      let placed = 0, reminded = 0;
+      let placed = 0, reminded = 0, monthly = 0; const mslot = monthStartSlot();
       for (const p of plans || []) {
-        try { placed += await scan(p.church_id, p.doc || {}); reminded += await nag(p.church_id, p.doc || {}); }
+        try { placed += await scan(p.church_id, p.doc || {}); reminded += await nag(p.church_id, p.doc || {}); if (mslot) monthly += await monthStart(p.church_id, mslot); }
         catch (e) { console.error('cron', p.church_id, (e as Error).message); }      // one church never stops the others
       }
       // keep the reminder log small: what is older than 3 days is no longer needed
       await admin.from('push_nag').delete().lt('at', new Date(Date.now() - 3 * 864e5).toISOString());
-      return out(200, { churches: plans?.length || 0, placed, reminded });
+      return out(200, { churches: plans?.length || 0, placed, reminded, monthly });
     }
     if (m.action !== 'scan') return out(400, { error: 'Acțiune necunoscută' });
     const church = String(m.church_id || '');

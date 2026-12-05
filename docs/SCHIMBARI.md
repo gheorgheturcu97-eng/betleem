@@ -22,6 +22,12 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ai pus deja pe altcineva, nu s-au păstrat nicăieri: se adună de acum. (Pe calculator, partea asta vine cu următoarea
   actualizare a aplicației.)
 - **„Zile în care nu pot”** era la sfârșitul paginii Planificare; **acum** e sus, înaintea listei de servicii.
+- **Reminder la început de lună (lideri).** **Înainte:** nimic nu-ți amintea să ceri echipei disponibilitatea pe luna
+  nouă. **Acum:** pe 1 ale lunii, dimineața (07:00, cu telefonul închis), liderii și coordonatorii care au notificările
+  pornite primesc „Început de lună: amintește-le oamenilor să completeze „Când pot sluji” pentru <luna>”. În prima
+  săptămână a lunii, sus în Planificare apare butonul **„Cere disponibilitatea · <luna>”**: o apăsare deschide
+  partajarea telefonului cu mesajul gata scris (îl trimiți în grupul echipei), apoi butonul dispare până luna viitoare.
+  Vine pornit pentru toți liderii (o notificare pe lună); nu are încă un comutator de oprire.
 
 ## 2026-12-05 · Fereastra de control nu se mai închide singură la fundaluri video 4K · 2026.12.5.10
 - **Înainte:** în Proiecție, fiecare slide din listă își deschidea propriul video de fundal, la fel fiecare căsuță din

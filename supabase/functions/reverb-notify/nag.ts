@@ -43,3 +43,16 @@ export function nagsFor(doc: any, now: Date = new Date()): Nag[] {
   }
   return out;
 }
+
+/**
+ * 🗓 The monthly reminder for leaders and coordinators: "ask your people when they can serve this month".
+ * It is due on the 1st of the month in the morning (Romania's calendar): then this gives the slot under which it is
+ * recorded (so it goes out once), else ''. The cron runs at 05:00 UTC = 07:00 in winter, 08:00 in summer.
+ */
+export function monthStartSlot(now: Date = new Date()): string {
+  const d = ymd(now);
+  return d.endsWith('-01') && partOfDay(now) === 0 ? `${d}#m` : '';
+}
+/** "decembrie" */
+export const monthName = (now: Date = new Date()): string => new Intl.DateTimeFormat('ro-RO', { timeZone: TZ, month: 'long' }).format(now);
+

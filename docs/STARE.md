@@ -33,6 +33,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     test în `test/plan.test.js`; `autoAssign` îi sare; `adoptPeople` din `reverb-sync.js` îi mută id-ul); `drawGrid()`:
     `cell()`, `hist()`, `person()` (cardul `#gPerson`, `G.gp`), numărul roșu `.x` din coloana Σ.
   · `#gAwayBox` mutat sus în `#vProg` (`.awayrow`).
+  · reminderul de început de lună: `monthStartSlot` / `monthName` în `supabase/functions/reverb-notify/nag.ts` (test în
+    `test/notify-nag.test.js`), `monthStart()` în `index.ts` (funcția publicată, versiunea 3; verificat doar că pornește:
+    acțiunea „key” răspunde 200; prima trimitere reală e pe 1 ianuarie); pe telefon `askMonth()` + butonul `month` din
+    `drawTodo()` (zilele 1–7, `localStorage rv.month`).
   · `tools/reverb-online-fals/`: Reverb online în browser fără cont (`fake-supabase.mjs` în locul bibliotecii, oameni
     inventați); se rulează cu `node tools/reverb-online-fals/run.cjs <folder pentru poze>`.
 - Poze mici pentru fundalurile video (2026.12.5.10, verificat cu Playwright: cel mult UN film deschis deodată în pagina
