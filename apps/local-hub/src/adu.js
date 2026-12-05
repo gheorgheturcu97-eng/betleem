@@ -21,6 +21,7 @@
 //                                                               a look written anew; with lights / lightFx in the same file, only the new ones remain)
 //                                                              (arrangement: the song's own order of sections, for moments without an order of their own)
 //     lightScenes: [{ id, name, color, fade, msgs }],          // MIDI light scenes added if their id is not here yet
+//     mediaFolders: { '<file in media>': '<folder>' },         // Fundaluri: files that are here and have no folder yet go into that folder
 //     items: [{ id, set: {…}, unset: ['act'] } | { new: { id, kind, title, … } }] }   // the order of the service
 // Moments of the service that the file does not name stay, after the named ones, in the order they had.
 import { takeTracks } from './trackpull.js';
@@ -86,6 +87,12 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
       msgs: z.msgs.slice(0, 16).map(m => ({ type: ['cc', 'note', 'pc'].includes(m.type) ? m.type : 'note', ch: Math.max(1, Math.min(16, Math.round(+m.ch) || 1)), n: Math.max(0, Math.min(127, Math.round(+m.n) || 0)), v: Math.max(0, Math.min(127, Math.round(+m.v) || 0)) })) });
     out.scenes = (out.scenes || 0) + 1;
   }
+  if (patch.mediaFolders && typeof patch.mediaFolders === 'object') for (const [f, folder] of Object.entries(patch.mediaFolders).slice(0, 500)) {
+    const name = String(f).split(/[\\/]/).pop(), to = String(folder || '').replace(/[\\/]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    db.mediaFolders ||= {};
+    if (!name || !to || db.mediaFolders[name] || !onDisk(name)) continue;                 // a folder chosen by hand on this computer stays
+    db.mediaFolders[name] = to; out.filed = (out.filed || 0) + 1;
+  }
   const have = new Map((service.items || []).map(it => [it.id, it])), before = (service.items || []).map(it => it.id), next = [], seen = new Set();
   for (const p of Array.isArray(patch.items) ? patch.items.slice(0, 300) : []) {
     let it;
@@ -107,4 +114,4 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
 
 /** one line for the operator */
 export const programReport = r => `Am adus „${r.name}”: ${r.added} momente noi, ${r.changed} completate${r.moved ? ', ordinea schimbată' : ''}`
-  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.cleared ? '; luminile legate de secțiuni scoase' : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';
+  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.cleared ? '; luminile legate de secțiuni scoase' : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.filed ? `; ${r.filed} fundaluri puse în folder` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';

@@ -40,6 +40,12 @@ test('clear: the light links of a song are emptied (all of them), then the new o
   applyProgram(db, { v: 1, serviceId: 'v1', songs: [{ id: 's1', arrangement: [] }] }); assert.equal(db.songs[0].arrangement, undefined);
   const again = applyProgram(db, { v: 1, serviceId: 'v1', songs: [{ id: 's1', clear: ['lightFx'] }] }); assert.equal(again.cleared, undefined, 'nothing left to clear: not reported');
 });
+test('mediaFolders: files that are in media go into the folder; a folder chosen by hand stays; files that are not here are skipped', () => {
+  const db = DB(); db.mediaFolders = { 'a.mp4': 'Al meu' };
+  const r = applyProgram(db, { v: 1, serviceId: 'v1', mediaFolders: { 'a.mp4': 'Concert', 'b - centru.mp4': 'Concert', '../c.mp4': 'Concert', 'lipsa.mp4': 'Concert', 'd.mp4': '' } }, undefined, f => f !== 'lipsa.mp4');
+  assert.deepEqual(db.mediaFolders, { 'a.mp4': 'Al meu', 'b - centru.mp4': 'Concert', 'c.mp4': 'Concert' }); assert.equal(r.filed, 2); assert.match(programReport(r), /2 fundaluri puse în folder/);
+  assert.equal(applyProgram(db, { v: 1, serviceId: 'v1', mediaFolders: { 'b - centru.mp4': 'Altul' } }).filed, undefined);
+});
 test('copyService: a new program next to the old one; the old one is not touched; applied twice = one copy', () => {
   const db = DB(), p = { v: 1, serviceId: 'v1', copyService: { id: 'v2', title: 'Concert actualizat' }, items: [{ id: 'c' }, { id: 'a', set: { background: 'x.mp4' } }] };
   const r = applyProgram(db, p); applyProgram(db, p);

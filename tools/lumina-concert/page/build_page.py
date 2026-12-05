@@ -166,6 +166,7 @@ hero = """  <figure>
   </section>"""
 s = s[:i] + hero + s[j:]
 
+rep('Fără verde, fără roșu, fără curcubeu.', 'Fără verde, fără curcubeu; roșul vine doar din catifeaua scenei.')
 # ---- the seven states: the "ideal" lines spoke of fixtures the hall does not have
 rep('<p class="note">Șapte stări, aceleași la toate cântările.', '<p class="note">Cadrele de mai jos sunt făcute înainte de catifea și voal; tablourile rămân aceleași. Șapte stări, aceleași la toate cântările.')
 rep('Tavan auriu doar 15%, nișele și lemnul auriu 70%, capetele mobile alb cald pe scenă.', 'Scena „Aur”: voalul auriu, catifeaua chihlimbar la 80%, halogenele din față la 70%.')
@@ -280,7 +281,8 @@ const SEC = [
 ];
 const st = { sec: SEC[0], preset: SEC[0].preset, level: 'normal', tempo: false, run: null };
 const vids = (pre, plate) => { for (const [k, sfx] of [['L', 'l'], ['C', 'c'], ['R', 'r']]) { const v = $(pre + k), src = `v/${plate}-${sfx}.mp4`;
-  if (v.dataset.p !== src) { v.dataset.p = src; if (sfx === 'c') v.poster = `v/${plate}-c.jpg`; v.src = src; } v.play().catch(() => {}); } };
+  if (v.dataset.p !== src) { v.dataset.p = src; v.poster = `v/${plate}-${sfx}.jpg`; v.src = src; } v.play().catch(() => {}); } };
+const posters = (pre, plate) => { for (const [k, sfx] of [['L', 'l'], ['C', 'c'], ['R', 'r']]) $(pre + k).poster = `v/${plate}-${sfx}.jpg`; };
 const chip = (box, list, cur, pick) => { box.replaceChildren(...list.map(([id, label]) => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = label; b.setAttribute('aria-pressed', id === cur());
   b.addEventListener('click', () => { pick(id); [...box.children].forEach(x => x.setAttribute('aria-pressed', x === b)); }); return b; })); };
 function play() {
@@ -305,7 +307,7 @@ let seen = false; new IntersectionObserver(es => { if (es.some(e => e.isIntersec
 
 // ---- the eleven plates, moving
 const PLATES = [['noapte', 'Noapte'], ['raza', 'Raza'], ['cortina', 'Cortina'], ['aur', 'Aur'], ['cer-deschis', 'Cer deschis'], ['slava', 'Slavă'], ['pace', 'Pace'], ['betleem', 'Betleem'], ['ieslea', 'Ieslea'], ['peste-pamant', 'Peste pământ'], ['val', 'Val']];
-let mv = 'aur', mvOn = false;
+let mv = 'aur', mvOn = false; posters('mv', mv);
 chip($('mvPick'), PLATES, () => mv, id => { mv = id; mvOn = true; vids('mv', mv); });
 new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && !mvOn) { mvOn = true; vids('mv', mv); } }, { threshold: 0.3 }).observe($('mvC'));
 

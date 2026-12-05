@@ -167,7 +167,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `fs.watch`, pe o copie întâi, cu `libraryBackup()`, apoi `planToLive()` dacă serviciul e deschis. Textele doar pentru
   scenă ale unui moment: `it.texts` cu rânduri `> ` (sala nu le arată, scena da). Din 2026.12.5.11, pe o cântare:
   `clear: ['lights', 'lightFx', 'lightEnd']` (golește întâi legăturile de lumini, apoi pune ce e în fișier) și
-  `arrangement` (ordinea proprie a cântării). Un fișier nu poate schimba ordinile cu numere (`#3`) ale altor programe:
+  `arrangement` (ordinea proprie a cântării). Din versiunea de după 2026.12.5.11 (nepublicată încă), la nivelul
+  fișierului: `mediaFolders: { fișier: folder }` (fundalurile care sunt în media și nu au încă folder intră în el).
+  Un fișier nu poate schimba ordinile cu numere (`#3`) ale altor programe:
   când rescrii blocurile unei cântări, dă ordinea fiecărui moment în același fișier.
 - Concertul din 20 decembrie, cum e scris acum (2026-12-05, verificat pe biblioteca de pe Mac mini): cele 11 cântări
   sunt exact ca în lista de la sfârșitul documentului „CONCERT colinde BB 2026” (cuvinte, secțiuni, ordine), toate

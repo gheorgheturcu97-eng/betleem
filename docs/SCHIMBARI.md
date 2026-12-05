@@ -11,6 +11,9 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   pentru concert, pe instalația reală (proiecție pe voal alb, catifea burgund, bare doar R/G/B, halogene, fără fum):
   trei adrese pentru barele de jos, 24 de scene de salvat în Bank 3–5 și trei mișcări lente (val stânga → dreapta, spre
   centru, respirație). Bank 1–2 (duminica) rămân neschimbate. Nimic nu e încă programat pe pupitru sau legat în Reverb.
+- **Fundaluri în folder, din fișier (vine cu versiunea următoare).** **Înainte:** un program adus din fișier nu putea
+  așeza fundalurile în foldere; cele 33 de bucle stau acum direct în Fundaluri. **Acum:** fișierul poate spune în ce
+  folder intră fiecare fundal (`mediaFolders`); cel pentru „Lumina a coborât în lume” așteaptă deja în `adu`.
 - **Text animat.** **Înainte:** cuvintele se schimbau doar cu cut / fade / crossfade / dissolve. **Acum:** există modulul
   `kinetic.js` cu opt feluri de a aduce cuvintele (același limbaj: aceeași curbă, aceeași direcție), dar **nu e legat de
   niciun ecran**: se vede doar în pagina temei. În sală, duminică, nimic nu e diferit.

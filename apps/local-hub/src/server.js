@@ -4311,10 +4311,10 @@ function bringPrograms() {   // „.program” / „.reverb” = files that olde
   for (const f of files) {
     const src = path.join(ADU_DIR, f), to = d => { fs.mkdirSync(path.join(ADU_DIR, d), { recursive: true }); fs.renameSync(src, path.join(ADU_DIR, d, new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + ' ' + f)); };
     try {
-      const patch = JSON.parse(fs.readFileSync(src, 'utf8')), copy = structuredClone({ songs: db.songs, plan: db.plan, lights: db.lights });
+      const patch = JSON.parse(fs.readFileSync(src, 'utf8')), copy = structuredClone({ songs: db.songs, plan: db.plan, lights: db.lights, mediaFolders: db.mediaFolders });
       if (patch.needs && newer(String(patch.needs), VERSION)) continue;                   // made for a newer Reverb: it waits here until this computer is updated
       const r = applyProgram(copy, patch, undefined, x => fs.existsSync(path.join(MEDIA_DIR, x)));   // on a copy first: a refused file changes nothing
-      libraryBackup(); db.songs = copy.songs; db.plan = copy.plan; if (copy.lights) db.lights = copy.lights;
+      libraryBackup(); db.songs = copy.songs; db.plan = copy.plan; if (copy.lights) db.lights = copy.lights; if (copy.mediaFolders) db.mediaFolders = copy.mediaFolders;
       if (db.service?.planId === r.serviceId) { planToLive(); if (r.renamed) db.service.title = r.name; }
       save(); to('facut'); broadcast(); libSay(programReport(r)); console.log('  📥 ' + programReport(r));
     } catch (e) { logError('program adus: ' + f, e); try { fs.writeFileSync(src + '.eroare.txt', String(e.message || e)); to('respins'); } catch {} libSay('Programul adus „' + f + '” nu s-a putut pune: ' + (e.message || e)); }

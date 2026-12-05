@@ -94,7 +94,7 @@ export function wrap(el, unit = 'word') {
 
 const GOLD = '255, 214, 150';
 /**
- * Brings the words of `el` in. opts: { level, beat, total, keywords, gold: 'r, g, b', onKey } → { plan, cancel(), finished }.
+ * Brings the words of `el` in. opts: { level, beat, total, keywords, gold: "r, g, b" } → { plan, cancel(), finished }.
  * The element keeps its own look (font, size, colour): the animation only adds to it and leaves nothing behind.
  */
 export function enter(el, name, opts = {}) {
