@@ -525,7 +525,7 @@
   .navtabs{margin:0;padding:3px;flex:none} .navtabs button{padding:6px 14px;font-size:13px}
   /* ---------- toast + dialog */
   #toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 20px;border-radius:999px;
-         transition:opacity .2s,transform .2s;z-index:20;max-width:70vw;background:rgba(30,32,40,.7)}
+         transition:opacity .2s,transform .2s;z-index:70;max-width:70vw;background:rgba(30,32,40,.7)}   /* above every window: a message about what you just pressed must be seen */
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #toast.has-btn{pointer-events:auto;display:flex;align-items:center;gap:14px}
   #toast .undo{padding:5px 12px;border-radius:999px;font-weight:600;color:var(--acc);background:rgba(255,255,255,.08);border:0;cursor:pointer}
@@ -1112,6 +1112,8 @@
   .screen .fixscr{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:4;padding:5px 12px;border-radius:999px;border:1px solid}
 
   /* 🧩 the stage layout editor */
+  .pc-say{margin:8px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(255,190,60,.16);border:1px solid rgba(255,190,60,.45);font-size:13px;line-height:1.45;white-space:pre-line}
+  .pc-say.ok{background:rgba(70,200,120,.14);border-color:rgba(70,200,120,.45)}
   #modal{z-index:32}   /* a question asked from inside another window (the stage arranger) must sit above it */
   #slModal .sl-sheet{background:#141518;width:min(1500px,96vw);max-width:none;height:min(900px,94vh);display:flex;flex-direction:column;gap:10px;padding:14px}
   .sl-top{display:flex;gap:8px;align-items:center} .sl-top #slName{font-size:16px;font-weight:600;width:280px} .sl-top .grow{flex:1}
@@ -1811,6 +1813,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div id="pcAi"></div>
   <div class="look-sec">Alte calculatoare cu Reverb în rețea</div>
   <div id="pcList" class="pc-list"></div>
+  <p id="pcSay" class="pc-say" hidden></p>
   <div class="row"><input id="pcAddr" placeholder="sau scrie adresa, ex. 192.168.1.20" class="grow"><button id="pcPull" class="ghost" title="Aduce aici track-urile din programul deschis pe calculatorul de la adresa scrisă">Adu track-urile</button><button id="pcGo">Conectează</button></div>
   <label class="check"><input type="checkbox" id="pcAuto"> Când pornesc Reverb aici, conectează-l singur la calculatorul ales</label>
 </div></div>
@@ -2002,6 +2005,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'church' && !e.ok) toast(e.error);
     if (e.type === 'chords') chordsProgress(e);
     if (e.type === 'md') mdRemote(e);
+    if (e.type === 'mdState') { const was = !!MDR; MDR = e.md?.playing ? { md: e.md, at: performance.now() } : null; if (was && !MDR) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; } ltRun(); }   // 🎚→💡 the tracks play on another computer: the lights here stay on them
     if (e.type === 'macroDone' && !e.ok) toast('' + e.name + ': ' + e.problems.join(' · '));
     if (e.type === 'restarting') toast('Reverb ' + e.version + ' pornește acum. Revin în câteva secunde.');
     if (e.type === 'actionTested') toast((e.ok ? '✓ ' : '⚠ ') + e.result);
@@ -2394,19 +2398,25 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 🎚 the tracks made on another computer (the MD's laptop) come into the program of this one
   async function pullTracksFrom(url, name) {
     url = String(url || '').trim().replace(/\/+$/, ''); if (!url) return toast('Scrie adresa celuilalt calculator'); if (!/^https?:\/\//.test(url)) url = 'http://' + url; if (!/:\d+$/.test(url)) url += ':4545';
-    if (!(await ask(`Aduc aici track-urile din programul deschis pe „${name || url.replace('http://', '')}”?\n\nVin fișierele audio, volumele, secțiunile de pe cronologie, tempo-ul și tonul. Fundalurile, luminile și textele de aici rămân. Înainte se face o copie a bibliotecii.`, [], 'Adu track-urile'))) return;
-    let st; try { st = await api('/api/tracks/pull', { method: 'POST', body: JSON.stringify({ url }) }); } catch (e) { return toast(e.message); }
+    if (!(await ask(`Aduc aici track-urile din programul deschis pe „${name || url.replace('http://', '')}”?\n\nVin fișierele audio, volumele, tempo-ul și tonul. Fundalurile, luminile și textele de aici rămân. Ordinea secțiunilor aranjată aici rămâne și ea; vine cea de acolo doar unde ai marcat secțiunile de mână. Înainte se face o copie a bibliotecii.`, [], 'Adu track-urile'))) return;
+    pcSay('Caut track-urile pe „' + (name || url.replace('http://', '')) + '”…');
+    let st; try { st = await api('/api/tracks/pull', { method: 'POST', body: JSON.stringify({ url }) }); } catch (e) { return pcSay('⚠ ' + e.message); }
     const tick = async () => {
       st = await fetch('/api/tracks/pull').then(r => r.json()).catch(() => st);
-      if (st.running) { toast(`⇩ ${st.done} din ${st.total || '…'} fișiere de la ${st.from}…`); return setTimeout(tick, 2000); }
-      if (!st.report) toast('⚠ ' + (st.error || 'Nu a venit nimic'));
+      if (st.running) { pcSay(st.total ? `⇩ ${st.done} din ${st.total} fișiere de la ${st.from}…` : `Caut track-urile pe „${st.from}”…`); return setTimeout(tick, 1500); }
+      pcSay(st.report ? '✓ ' + st.report : '⚠ ' + (st.error || 'Nu a venit nimic'), !!st.report);
     };
     setTimeout(tick, 700);
   }
+  // what happened with the button just pressed: it stays written in the window (a toast under the window was not seen)
+  function pcSay(t, ok = false) { const el = $('pcSay'); el.textContent = t || ''; el.hidden = !t; el.classList.toggle('ok', ok); if (t) el.scrollIntoView({ block: 'nearest' }); }
+  const PC_NET = 'Nu pot ajunge la el prin rețea.\n1) Pe Mac: Configurări sistem → Intimitate și securitate → Rețea locală → pornește Reverb, apoi repornește Reverb.\n2) Dacă e pornit: Wi-Fi-ul nu lasă calculatoarele să vorbească între ele; leagă-le la același router prin cablu sau pune-le pe hotspotul telefonului.\nMerge oricând și din browser: deschide Safari pe acest calculator și scrie adresa celuilalt.';
   async function joinPc(url) {
     url = url.trim().replace(/\/+$/, ''); if (!/^https?:\/\//.test(url)) url = 'http://' + url; if (!/:\d+$/.test(url)) url += ':4545';
-    const ok = await fetch(url + '/api/hello').then(r => r.json()).then(j => j.app === 'betleem').catch(() => false);
-    if (!ok) return toast('Nu găsesc Reverb la ' + url.replace('http://', '') + '. E deschis? E în aceeași rețea?');
+    pcSay('Caut Reverb la ' + url.replace('http://', '') + '…');
+    const ok = await fetch(url + '/api/hello', { signal: AbortSignal.timeout(6000) }).then(r => r.json()).then(j => j.app === 'betleem').catch(() => false);
+    if (!ok) return pcSay('⚠ Nu găsesc Reverb la ' + url.replace('http://', '') + '. ' + PC_NET);
+    pcSay('');
     const v = await ask('PIN-ul de lider de pe celălalt calculator\n(îl vezi acolo în 🖥)', [{ label: 'PIN', type: 'password' }], 'Conectează');
     if (!v) return;
     try { if ($('pcAuto').checked) localStorage.setItem('betleem.join', url); else localStorage.removeItem('betleem.join'); } catch {}
@@ -4379,7 +4389,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function lvRender() {
     if ($('lightsView').hidden || !S) return;
     const sc = S.lights?.scenes || [], L = S.live, chip = (id, attrs, fx) => { const z = sc.find(x => x.id === id);
-      return `<button class="lv-chip ${z ? 'set' : ''}" ${attrs} style="--lc:${z?.color || '#888'}">${z ? esc(z.name) : '＋ lumină'}${fx ? ' · ' + FX_SHORT[fx] : ''}</button>`; };
+      return `<button class="lv-chip ${z ? 'set' : ''}" ${attrs} style="--lc:${z?.color || '#888'}">${z ? esc(z.name) : '＋ lumină'}${fx ? ' · ' + esc(fxShort(fx)) : ''}</button>`; };
     $('lvNow').textContent = $('ltNow').textContent;
     $('lvList').innerHTML = S.setlist.map((it, i) => { const live = i === L.item, labels = live && it.kind === 'song' ? [...new Set((L.slides || []).map(x => x.label).filter(Boolean))] : [];
       return `<div class="lv-it ${live ? 'live' : ''}"><div class="r"><b>${esc(lvTitle(it))}</b>${chip(it.light, `data-mi="${i}"`)}</div>
@@ -4389,12 +4399,21 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   let LLx = null; import('/lightlane.js').then(m => { LLx = m; });
   /** the menu of a section: its scene and whether it pulses in tempo (the same data the „Lumini” row of MD & Track shows) */
   function ltSectionMenu(x, y, item, label) {
-    const it = S.setlist[item], cur = LLx.forSection(it.lights, label), fx = it.lightFx?.[label] || '', bpm = it.trackBpm || it.bpm || it.origBpm;
+    const it = S.setlist[item], cur = LLx.forSection(it.lights, label), fx = it.lightFx?.[label] || '', bpm = it.trackBpm || it.bpm || it.origBpm, f = LLx.parseFx(fx);
     ctxOpen(x, y, [
-      ...Object.entries(LLx.FX).map(([k, name]) => ({ l: (fx === k ? '● ' : '○ ') + name, dis: !!k && (!bpm || !cur), run: () => send({ type: 'linkLight', item, section: label, fx: k }) })),
+      ...Object.entries(LLx.FX).map(([k, name]) => ({ l: ((f ? !f.partner && LLx.pulseRate(f.rate) === k : k === '') ? '● ' : '○ ') + name, dis: !!k && (!bpm || !cur), run: () => send({ type: 'linkLight', item, section: label, fx: k }) })),
+      { l: (f?.partner ? '● Alternează cu ' + fxShort(fx).slice(2) + ', ' + LLx.RATES[f.rate] : '○ Alternează cu altă culoare') + '…', dis: !bpm || !cur, run: () => ltAltAsk(item, label, cur, f) },
       !bpm ? { l: 'Pentru puls pune BPM-ul cântării', dis: true, run() {} } : null, '-',
       ...(S.lights.scenes || []).map(z => ({ l: (z.id === cur ? '● ' : '○ ') + z.name, run: () => send({ type: 'linkLight', item, section: label, id: z.id }) })),
       cur ? { l: 'Fără scenă la „' + label + '”', run: () => { send({ type: 'linkLight', item, section: label, id: '' }); send({ type: 'linkLight', item, section: label, fx: '' }); } } : null]);
+  }
+  /** ⇄ two colours that change places in tempo, on this section: the room is never dark */
+  async function ltAltAsk(item, label, cur, f) {
+    const sc = (S.lights?.scenes || []).filter(z => z.id !== cur); if (!sc.length) return;
+    const v = await ask(`„${label}”: două culori care se schimbă între ele, în tempo`, [
+      { type: 'select', label: 'A doua culoare', value: f?.partner || sc[0].id, options: sc.map(z => ({ value: z.id, label: z.name })) },
+      { type: 'select', label: 'Se schimbă', value: f?.partner ? f.rate : 'bar2', options: Object.entries(LLx.RATES).map(([value, label]) => ({ value, label })) }], 'Alternează');
+    if (v) send({ type: 'linkLight', item, section: label, fx: v[1] + '>' + v[0] });
   }
   $('lvList').onclick = e => {
     const b = e.target.closest('.lv-chip'); if (!b || !LLx) return;
@@ -4418,8 +4437,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     gameMark(); gameTick();
   }
   function gameStop(restore = true) {
-    clearTimeout(GAME.timer); const was = GAME.mode; GAME.mode = ''; GAME.auto = false; gameMark();
-    if (was && restore && (was === 'pulse') && GAME.base && GAME.sent !== GAME.base) gameSend(GAME.base);
+    clearTimeout(GAME.timer); const was = GAME.mode; GAME.mode = ''; GAME.auto = false; gameMark(); setTimeout(ltRun, 60);
+    const back = was === 'pulse' ? GAME.base : LT.active;                               // the scene that was lit before the game comes back
+    if (was && restore && back && GAME.sent !== back) gameSend(back);
   }
   function gameTick() {
     if (!GAME.mode) return; if (mt.playing || !LT.here) return gameStop(false);
@@ -4440,15 +4460,33 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('ltGameStop').onclick = () => gameStop();
   $('ltRate').onchange = () => { if (GAME.mode && !GAME.auto) gameStart(GAME.mode); };
   { const tapL = tapper(); $('ltTap').onclick = () => { const b = tapL(); if (b) { $('ltBpm').value = Math.round(b); if (GAME.mode) { GAME.t0 = performance.now(); GAME.n = -1; } } }; }
-  /** 🤖 a section that pulses (set here or on the „Lumini” row of MD & Track) pulses by itself when it comes on screen, also without tracks */
-  function gameAuto() {
-    if (!LLx || !S) return; const L = S.live, it = S.setlist[L.item], label = L.pre ? '' : L.slides?.[L.slide]?.label || '';
-    const fx = it?.kind === 'song' && label ? it.lightFx?.[label] || '' : '', bpm = it?.trackBpm || it?.bpm || it?.origBpm;
-    if (fx && bpm && !mt.playing && !L.blank) { if (GAME.auto && GAME.rate === fx) return; $('ltBpm').value = Math.round(bpm); setTimeout(() => { if (!GAME.mode || GAME.auto) gameStart('pulse', { rate: fx, auto: true }); }, 150); }
-    else if (GAME.auto) gameStop();
-    else if (bpm && !GAME.mode && it?.id !== gameAuto.it) $('ltBpm').value = Math.round(bpm);       // the song's tempo, ready for a game
-    gameAuto.it = it?.id;
+  /** 🤖 the section on screen keeps its light game by itself (a pulse, or two colours taking turns): on the clock of the tracks
+   *  when they play on another computer (its position comes about once a second), else on a clock of its own made from the
+   *  song's tempo. One timer, set for the next change; nothing runs when nothing has to change. */
+  let MDR = null;                                    // 🎚 the tracks playing on another computer: { md, at }
+  const gridOf = it => { const bpm = it?.trackBpm || it?.bpm || it?.origBpm; if (!bpm) return null; const beats = it.trackBeats || 4; return { bpm, beats, bar: 60 / bpm * beats, off: it.beatOffset || 0 }; };
+  function ltRun() {
+    clearTimeout(ltRun.timer); if (!LLx || !S || !LT.here || !S.lights?.scenes?.length) return;
+    if (mt.playing || GAME.mode) return;             // the tracks play in this page (they drive the lights), or a game started by hand has them
+    const now = performance.now(); let i, t, label, g, dur = 0, soon = Infinity, from = 0;
+    if (MDR && MDR.md.playing && now - MDR.at < 2600) {
+      const md = MDR.md; t = md.t + (now - MDR.at) / 1000;
+      i = Number.isInteger(md.item) && S.setlist[md.item]?.kind === 'song' ? md.item : S.setlist.findIndex(x => x.kind === 'song' && x.title === md.title);
+      const secs = md.sections || []; let k = -1; secs.forEach((x, n) => { if (x.t <= t + 0.05) k = n; });
+      label = secs[k]?.label || ''; from = secs[k]?.t || 0; g = gridOf(S.setlist[i]); dur = md.dur || 0; soon = Math.min(1.2, secs[k + 1] ? Math.max(0.03, secs[k + 1].t - t) : Infinity);
+    } else {
+      MDR = null;
+      const L = S.live, it = S.setlist[L.item]; i = L.item; label = L.pre ? '' : L.slides?.[L.slide]?.label || '';
+      const fx = it?.kind === 'song' && label ? it.lightFx?.[label] || '' : '';
+      if (!fx || L.blank || !gridOf(it) || it.stems?.length) { ltRun.key = ''; return ltRest(); }   // a song with tracks keeps time only with its tracks
+      const key = i + ':' + label + ':' + fx; if (ltRun.key !== key) { ltRun.key = key; ltRun.t0 = now; }
+      g = { ...gridOf(it), off: 0 }; t = (now - ltRun.t0) / 1000;
+    }
+    const next = Math.min(i >= 0 ? ltTrack(i, t, label, g, dur, from) : Infinity, soon);
+    if (next !== Infinity) ltRun.timer = setTimeout(ltRun, Math.max(40, next * 1000 + 3));
   }
+  /** the tempo of the song on screen, ready for a game started by hand */
+  function ltBpmFill() { const it = S?.setlist?.[S.live.item], bpm = it?.trackBpm || it?.bpm || it?.origBpm; if (bpm && !GAME.mode && it?.id !== ltBpmFill.it) $('ltBpm').value = Math.round(bpm); ltBpmFill.it = it?.id; }
   $('ltScenes').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (!b) return; send({ type: 'lightScene', id: b.dataset.lt });
     if (GAME.two.at(-1) !== b.dataset.lt) GAME.two = [...GAME.two, b.dataset.lt].slice(-2); if (GAME.mode && GAME.mode !== 'pulse' && !GAME.auto) gameStop(false); });
   $('ltScenes').addEventListener('contextmenu', e => {
@@ -4497,13 +4535,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!$('propPanel').hidden) prRender();
     if (!$('lightsView').hidden && $('lightPanel').hidden) lvRender();
     if (!LT.here || !S?.lights?.scenes?.length) return;
-    gameAuto();
+    ltBpmFill(); ltRun();
     const L = S.live, it = S.setlist[L.item], label = L.slides?.[L.slide]?.label || '';
     if (LT.bg && (L.background || '') !== LT.lastBg) { LT.lastBg = L.background || ''; ltFromBg(LT.lastBg); }
     let id = '';
     if (L.light?.at && L.light.at !== LT.lastManual) { LT.lastManual = L.light.at; id = L.light.id; LT.lastKey = L.item + ':' + label; }
     else { const sl = !L.pre && it?.slideLights?.[L.slide], key = L.item + ':' + label + (sl ? ':s' + L.slide : ''); if (key === LT.lastKey) return; LT.lastKey = key;
-      id = sl || (label && it?.lights?.[label]) || (L.slide === 0 || !LT.active ? it?.light : '') || ''; }   // 💡 a scene put on this very slide comes first
+      id = sl || (label && (LLx ? LLx.forSection(it?.lights, label) : it?.lights?.[label])) || (L.slide === 0 || !LT.active ? it?.light : '') || ''; }   // 💡 a scene put on this very slide comes first
     const z = S.lights.scenes.find(x => x.id === id); if (!z || z.id === LT.active) return;
     try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender(); } catch (e) { toast('Lumini: ' + e.message); }
   }
@@ -5382,7 +5420,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function mdTell(force) {
     if (!mt.ch.length || !S) return;
     const it = S.setlist[mtItem], { b, k } = curSection(), g = grid();
-    const md = { title: it?.title || '', key: it?.key || it?.origKey || '', bpm: songBpmNow(), orig: it?.trackBpm || it?.origBpm || 0, playing: mt.playing, click: !!met.playing, t: Math.round(mt.time * 10) / 10, dur: Math.round(mt.duration),
+    const md = { item: mtItem, title: it?.title || '', key: it?.key || it?.origKey || '', bpm: songBpmNow(), orig: it?.trackBpm || it?.origBpm || 0, playing: mt.playing, click: !!met.playing, t: Math.round(mt.time * 10) / 10, dur: Math.round(mt.duration),
       cur: k, sections: b.map(x => ({ label: x.label, t: Math.round(x.start * 10) / 10 })), bar: g ? Math.floor(Math.max(0, mt.time - g.off) / g.bar) + 1 : 0 };
     const sig = JSON.stringify({ ...md, t: 0, bar: 0 });
     if (!force && sig === mdLast && (!mt.playing || Date.now() - mdAt < 1000)) return;
@@ -5557,6 +5595,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // and the lights going out at the end. Shown only when the church has light scenes and the song has tracks.
   let LL = null; import('/lightlane.js').then(m => { LL = m; if (!$('musicView').hidden) renderLane(); });
   const FX_SHORT = { bar: 'puls pe măsură', beat: 'puls pe timp', half: 'puls rapid' };
+  const fxShort = fx => { const f = LL?.parseFx(fx); return !f ? '' : f.partner ? '⇄ ' + (S.lights?.scenes?.find(z => z.id === f.partner)?.name || '?') : FX_SHORT[LL.pulseRate(f.rate)] || ''; };
   function renderLightTags(blocks, pct, inView) {
     const row = $('ltRow'), it = S.setlist[mtItem], sc = S.lights?.scenes || [];
     row.hidden = !LL || !mt.duration || !sc.length || !blocks.length || it?.kind !== 'song';
@@ -5564,8 +5603,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('ltEndB').classList.toggle('on', !!it.lightEnd);
     $('ltTags').innerHTML = blocks.filter(b => inView(b.start, b.end)).map(b => {
       const z = sc.find(x => x.id === LL.forSection(it.lights, b.label)), fx = (it.lightFx?.[b.label] || '');
-      return `<div class="lttag ${z ? 'set' : ''}" data-l="${esc(b.label)}" data-t="${b.start}" style="left:${pct(b.start)}%;width:calc(${Math.max(0.5, pct(b.end) - pct(b.start))}% - 2px);--lc:${z?.color || '#888'}" title="${esc(b.label)}: ${z ? esc(z.name) : 'fără scenă'}${fx ? ' · ' + FX_SHORT[fx] : ''}. Clic = alege.">
-        ${z ? `<i class="dot"></i>${esc(z.name)}` : '＋ lumină'}${fx ? `<small>· ${FX_SHORT[fx]}</small>` : ''}</div>`; }).join('');
+      return `<div class="lttag ${z ? 'set' : ''}" data-l="${esc(b.label)}" data-t="${b.start}" style="left:${pct(b.start)}%;width:calc(${Math.max(0.5, pct(b.end) - pct(b.start))}% - 2px);--lc:${z?.color || '#888'}" title="${esc(b.label)}: ${z ? esc(z.name) : 'fără scenă'}${fx ? ' · ' + esc(fxShort(fx)) : ''}. Clic = alege.">
+        ${z ? `<i class="dot"></i>${esc(z.name)}` : '＋ lumină'}${fx ? `<small>· ${esc(fxShort(fx))}</small>` : ''}</div>`; }).join('');
   }
   $('ltTags').onclick = e => {
     const tag = e.target.closest('.lttag'); if (!tag) return; e.stopPropagation();
@@ -5574,21 +5613,35 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('ltEndB').onclick = e => { e.stopPropagation(); const it = S.setlist[mtItem]; if (!LL.darkScene(S.lights?.scenes)) return toast('Îți trebuie o scenă numită „Stins” (în fila Lumini).');
     send({ type: 'linkLight', item: mtItem, end: !it.lightEnd }); toast(it.lightEnd ? 'La final luminile rămân cum sunt.' : 'La sfârșitul cântării luminile se sting.'); };
   // on the computer with the MIDI cable, while the tracks play: the section's scene, its pulse, the end
-  const ltl = { key: '', n: -1, dark: false, ended: false };
+  const ltl = { key: '', n: -1, dark: false, ended: false, base: null, off: false };
   async function ltSend(z, fade = 0) { if (!z) return; try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, fade); } catch (e) { if (!ltl.said) { ltl.said = 1; toast('Lumini: ' + e.message); } } }
-  function ltLane(t) {
-    if (!LL || !LT.here) return; const it = S.setlist[mtItem], sc = S.lights?.scenes || []; if (!sc.length || it?.kind !== 'song' || !(it.lights || it.lightEnd)) return;
+  /** The lights of a song at second t of its tracks: the scene of the section, its pulse or its two colours taking turns,
+   *  the end. → seconds until it must be asked again (Infinity = only when something else changes). */
+  function ltTrack(i, t, label, g, dur, from = 0) {
+    const it = S.setlist[i], sc = S.lights?.scenes || []; if (!LL || !sc.length || it?.kind !== 'song' || !(it.lights || it.lightEnd)) return Infinity;
+    const t1 = Math.max(t, from);                   // a section is entered a few hundredths early: its game starts at its own first bar
     const dark = LL.darkScene(sc);
-    if (it.lightEnd && dark && t >= LL.endStart(mt.duration, dark)) { if (!ltl.ended) { ltl.ended = true; ltl.dark = false; ltl.key = ''; LT.active = dark.id; ltSend(dark, Math.max(0, mt.duration - t)); ltRender(); } return; }
+    if (it.lightEnd && dark && dur && t >= LL.endStart(dur, dark)) { if (!ltl.ended) { ltl.ended = true; ltl.dark = ltl.off = false; ltl.key = ''; LT.active = dark.id; ltSend(dark, Math.max(0, dur - t)); ltRender(); } return Infinity; }
     ltl.ended = false;
-    const { b, k } = curSection(), label = b[k]?.label || '', z = sc.find(x => x.id === LL.forSection(it.lights, label)); if (!z) return;
-    const key = mtItem + ':' + label + ':' + z.id, p = LL.pulse(t, grid(), (it.lightFx?.[label] || ''));
-    if (key !== ltl.key) { ltl.key = key; ltl.n = p ? p.n : -1; ltl.dark = !!p && !p.on; LT.active = z.id; LT.lastKey = mtItem + ':' + label; ltSend(p && !p.on && dark ? dark : z); ltRender(); return; }
-    if (!p || !dark || p.n === ltl.n) return;
-    ltl.n = p.n; ltl.dark = !p.on; ltSend(p.on ? z : dark);
+    const z = sc.find(x => x.id === LL.forSection(it.lights, label)); if (!z) return Infinity;
+    const fxs = it.lightFx?.[label] || '', f = g ? LL.parseFx(fxs) : null, other = f?.partner ? sc.find(x => x.id === f.partner) : null;
+    const key = i + ':' + label + ':' + z.id + ':' + fxs, first = key !== ltl.key, lit = LT.active === z.id && !ltl.off;   // lit = this scene is on already
+    if (first) { ltl.key = key; ltl.base = z; LT.active = z.id; LT.lastKey = i + ':' + label; }
+    if (other) {                                     // ⇄ two colours taking turns: the room is never dark
+      const a = LL.alt(t1, g, f.rate);
+      if (!a) { if (first) { ltl.off = ltl.dark = false; if (!lit) ltSend(z); ltRender(); } return Infinity; }
+      if (first || a.k !== ltl.n) { ltl.n = a.k; ltl.dark = false; ltl.off = a.k % 2 === 1; if (ltl.off || !(first && lit)) ltSend(ltl.off ? other : z); if (first) ltRender(); }
+      return a.next + (t1 - t);
+    }
+    const rate = f && !f.partner ? LL.pulseRate(f.rate) : '', p = rate && dark ? LL.pulse(t1, g, rate) : null;
+    if (first) { ltl.n = p ? p.n : -1; ltl.dark = ltl.off = !!p && !p.on; if (ltl.dark || !lit) ltSend(ltl.dark ? dark : z); ltRender(); }
+    else if (p && p.n !== ltl.n) { ltl.n = p.n; ltl.dark = ltl.off = !p.on; ltSend(p.on ? z : dark); }
+    return p ? LL.nextIn(t1, g, rate) + (t1 - t) : Infinity;
   }
-  /** paused or stopped in the dark half of a pulse: the section's scene comes back */
-  function ltLaneRest() { if (!ltl.dark || !LL) return; ltl.dark = false; const it = S.setlist[mtItem], z = (S.lights?.scenes || []).find(x => x.id === LL.forSection(it?.lights, ltl.key.split(':')[1])); ltSend(z); }
+  /** the tracks play in this page, and this computer has the MIDI cable */
+  const ltLane = t => { if (!LT.here) return; const { b, k } = curSection(); ltTrack(mtItem, t, b[k]?.label || '', grid(), mt.duration, b[k]?.start || 0); };
+  /** paused, stopped, or the game of the section ended on the dark / on the other colour: the section's own scene comes back */
+  function ltRest() { if (!ltl.off) return; ltl.off = ltl.dark = false; ltSend(ltl.base); }
   function renderSlideTags(cues, pct, inView) {
     const row = $('slRow'), dur = mt.duration, list = cues.filter(c => !c.song && Number.isInteger(c.slide) && mtSlides[c.slide]).slice().sort((a, b) => a.t - b.t);
     row.hidden = !dur || !list.length;
@@ -6185,7 +6238,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   };
   mt.onEnd = () => { setPlay(false); if (learning) finishLearning(); if (ptlRun && !ptlRun.ended && ptlRun.i === mtItem && prefs.ptl) ptlEnded(); };
   // 💡 the pulse never leaves the room dark on pause / stop
-  const ltIdle = () => { if (!mt.playing) { ltLaneRest(); ltl.key = ''; ltl.ended = false; } };
+  const ltIdle = () => { if (!mt.playing) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; setTimeout(ltRun, 80); } };
   const setPlay = on => { ltIdle(); on = on || mt.playing || pad.playing; $('tlPlay').innerHTML = on ? '<i data-ic="pause"></i>' : '<i data-ic="play"></i>'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying()); };
   // ▶ / ❚❚ is for everything that sounds: the tracks and the pad stop together and start together
   // (the pad alone keeps its own ▶ in the mixer; without tracks, ▶ starts just the pad)

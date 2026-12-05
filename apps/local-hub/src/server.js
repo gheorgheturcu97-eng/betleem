@@ -41,7 +41,7 @@ import { createUpdater, newer } from './updater.js';
 import { mergeLibrary, nasReady, readNas, writeNas, mediaPlan } from './naslib.js';
 import { dressProgram } from './dress.js';
 import { applyProgram, programReport } from './adu.js';
-import { matchTracks, filesOf, takeTracks, takeItem, pullReport } from './trackpull.js';
+import { matchTracks, filesOf, takeTracks, takeItem, followsOrder, pullReport, netHelp } from './trackpull.js';
 import { bookName, formatRef, parseRef, refParts, BOOKS } from '../public/bibleref.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -984,7 +984,7 @@ function handleMessage(ws, m) {
         if ('end' in m) { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; if (m.end) song.lightEnd = true; else delete song.lightEnd; }
         else if (m.section && 'fx' in m) {             // 💡 MD & Track: this section pulses in tempo ('bar' | 'beat' | 'half'; '' = it stays lit)
           const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; song.lightFx ||= {};
-          if (['bar', 'beat', 'half'].includes(m.fx)) song.lightFx[String(m.section).slice(0, 40)] = m.fx; else delete song.lightFx[String(m.section)];
+          if (/^(bar4|bar2|bar|beat|half)(>[\w-]{1,60})?$/.test(String(m.fx || ''))) song.lightFx[String(m.section).slice(0, 40)] = String(m.fx); else delete song.lightFx[String(m.section)];   // 'bar' = a pulse · 'bar2>sceneId' = two colours taking turns
           if (!Object.keys(song.lightFx).length) delete song.lightFx; }
         else if (m.section) { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; song.lights ||= {};
           if (m.id) song.lights[String(m.section).slice(0, 40)] = String(m.id); else delete song.lights[String(m.section)]; }
@@ -3948,7 +3948,7 @@ async function pullTracks(peer) {
   const { pipeline } = await import('node:stream/promises'), { Readable } = await import('node:stream');
   try {
     const st = await peerState(peer.url);
-    const { take, missing } = matchTracks(st.setlist, db.songs);
+    const { take, missing } = matchTracks(st.setlist, db.songs, db.setlist);
     if (!take.length) throw new Error('în programul deschis acolo nu sunt cântări cu track-uri' + (missing.length ? ' pe care să le am și aici (' + missing.slice(0, 5).join(', ') + ')' : '') + '. Deschide acolo programul cu track-urile.');
     const files = [...new Set(take.flatMap(t => filesOf(t.their)))].filter(f => MEDIA_EXT.includes(path.extname(f).toLowerCase()));
     trackPull.total = files.length;
@@ -3964,18 +3964,20 @@ async function pullTracks(peer) {
       trackPull.done++;
     }
     libraryBackup();
-    const have = f => fs.existsSync(path.join(MEDIA_DIR, f)), differ = []; let lost = 0;
+    const have = f => fs.existsSync(path.join(MEDIA_DIR, f)), differ = [], kept = []; let lost = 0;
     for (const { their, song } of take) {
-      const r = takeTracks(song, their, have); lost += r.lost;
+      // what was arranged here (ex. the order of the sections from a document) stays, unless the sections there were marked by hand
+      const order = followsOrder(db.setlist.filter(it => it.kind === 'song' && it.songId === song.id), their);
+      const r = takeTracks(song, their, have, undefined, order); lost += r.lost;
       if (!r.stems && !(song.track && have(song.track))) continue;
-      trackPull.songs++;
+      trackPull.songs++; if (!order) kept.push(song.title);
       db.setlist.forEach((it, i) => { if (it.kind !== 'song' || it.songId !== song.id) return;
-        takeItem(it, their); if (their.slideCount && slidesFor(i).length !== their.slideCount) differ.push(song.title); });
+        takeItem(it, their, order); if (order && their.slideCount && slidesFor(i).length !== their.slideCount) differ.push(song.title); });
     }
     save(); syncLiveToPlan();
-    trackPull.report = pullReport({ from: peer.name, songs: trackPull.songs, copied: trackPull.copied, bytes: trackPull.bytes, lost, missing, differ: [...new Set(differ)] });
+    trackPull.report = pullReport({ from: peer.name, songs: trackPull.songs, copied: trackPull.copied, bytes: trackPull.bytes, lost, missing, differ: [...new Set(differ)], kept: [...new Set(kept)] });
     console.log('  🎚 ' + trackPull.report); libSay(trackPull.report);
-  } catch (e) { trackPull.error = 'Nu am putut aduce track-urile de la ' + peer.name + ': ' + (e.message || e); logError('track-uri de la ' + peer.name, e); }
+  } catch (e) { trackPull.error = 'Nu am putut aduce track-urile de la ' + peer.name + ': ' + netHelp(e); logError('track-uri de la ' + peer.name, e); }
   trackPull.running = false; broadcast();
 }
 const DISCOVERY_PORT = 45454, instanceId = crypto.randomUUID();

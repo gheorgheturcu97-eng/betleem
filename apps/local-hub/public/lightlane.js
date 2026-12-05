@@ -58,3 +58,20 @@ export function gameStep(mode, n, { base = '', two = [], colours = [], dark = ''
   if (mode === 'random') { if (!colours.length) return ''; const r = x => (Math.imul(x + 1, 2654435761) >>> 0) % colours.length; let i = r(k); if (colours.length > 1 && colours[i] === prev) i = (i + 1) % colours.length; return colours[i]; }
   return '';
 }
+
+// ⇄ two colours taking turns in tempo (the room is never dark): the effect of a section is 'bar' (pulse, as above) or
+// 'bar2>sceneId' = every two bars the section's colour and that scene change places.
+export const RATES = { bar4: 'la 4 măsuri', bar2: 'la 2 măsuri', bar: 'la fiecare măsură', beat: 'pe fiecare timp', half: 'pe optimi' };
+/** 'bar' → { rate: 'bar', partner: '' } · 'bar2>op192-5' → { rate: 'bar2', partner: 'op192-5' } · anything else → null */
+export function parseFx(v) { const m = /^(bar4|bar2|bar|beat|half)(?:>([\w-]{1,60}))?$/.exec(String(v || '')); return m ? { rate: m[1], partner: m[2] || '' } : null; }
+/** the rate of a pulse with the dark scene: only 'bar', 'beat', 'half' exist there */
+export const pulseRate = rate => rate === 'bar4' || rate === 'bar2' ? 'bar' : rate;
+/** Which of the two colours now (k even = the section's own, odd = the other) and in how many seconds they change.
+ *  null = no tempo, or too fast to send. */
+export function alt(t, g, rate) {
+  if (!g?.bar || !RATES[rate]) return null;
+  const beat = g.bar / (g.beats || 4), u = rate === 'bar4' ? g.bar * 4 : rate === 'bar2' ? g.bar * 2 : rate === 'bar' ? g.bar : rate === 'beat' ? beat : beat / 2;
+  if (u < 0.14) return null;
+  const pos = Math.max(0, t - (g.off || 0)) + 1e-6, k = Math.floor(pos / u);
+  return { k, next: (k + 1) * u - pos + 1e-6 };
+}

@@ -23,8 +23,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
-- „Adu track-urile” (2026.12.5.5, verificat cu două hub-uri de test, nu pe două calculatoare reale): `src/trackpull.js`
-  (`matchTracks`, `filesOf`, `takeTracks`, `takeItem`, `pullReport`; test `test/trackpull.test.js`); în `server.js`
+- „Adu track-urile” (2026.12.5.5; din 2026.12.5.7 ordinea secțiunilor de aici rămâne și erorile se văd în fereastră;
+  verificat cu două hub-uri de test, pe două calculatoare reale s-a oprit la rețea): `src/trackpull.js`
+  (`matchTracks(theirs, songs, program)`, `filesOf`, `takeTracks`, `takeItem`, `byHand`, `followsOrder`, `netHelp`,
+  `pullReport`; test `test/trackpull.test.js`); mesajele din fereastră: `#pcSay` / `pcSay()` în `control.html`; în `server.js`
   `peerState()` (citește programul deschis al celuilalt hub prin `/ws`, ca orice pagină), `pullTracks()` (descarcă din
   `/media` doar ce lipsește sau are altă mărime, `libraryBackup()`, apoi cântările și momentele), ruta `/api/tracks/pull`
   (cu PIN; calculator văzut în rețea sau adresă locală care răspunde la `/api/hello`); în `control.html` butoanele
@@ -119,12 +121,18 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Pagina „Lumini” și jocurile (2026.12.4.33, simulator, MIDI fals): `#lightsView` în `control.html`; `showView('lights')`
   mută `#lightPanel` în `#lvHost` și înapoi (butonul ascuns `#toLights`, apăsat de `rail.js`); `lvRender` (programul cu
   etichete), `ltSectionMenu` (folosit și de rândul din MD & Track); jocurile: `#ltGames`, `GAME`, `gameStart/Stop/Tick`
-  (un singur `setTimeout` până la următoarea schimbare), `gameAuto` (secțiunea cu puls pornește singură); logica pură în
+  (un singur `setTimeout` până la următoarea schimbare); secțiunea cu puls / alternare pornește singură din `ltRun`; logica pură în
   `public/lightlane.js` (`gameStep`, `nextIn`, `colourScenes`).
 - Rândul „Lumini” din MD & Track (2026.12.4.32, simulator, MIDI fals): `public/lightlane.js` (`forSection`, `pulse`,
   `darkScene`, `endStart`; test `test/lightlane.test.js`); în `control.html`: `#ltRow`, `renderLightTags`, `ltLane(t)` (chemat
-  din `mt.onTime`, fără buclă nouă), `ltLaneRest`. Datele stau pe cântare: `song.lights` (existent), `song.lightFx`
-  (secțiune → bar/beat/half), `song.lightEnd`; operația `linkLight` din `server.js` primește `fx` și `end`.
+  din `mt.onTime`, fără buclă nouă). Datele stau pe cântare: `song.lights` (existent), `song.lightFx`
+  (secțiune → `bar4|bar2|bar|beat|half`, sau `ritm>idScenă` = două culori pe rând), `song.lightEnd`; operația `linkLight`
+  din `server.js` primește `fx` și `end`.
+- Luminile în tempo, un singur motor (2026.12.5.7, simulator, MIDI fals, o pagină și două pagini): `ltTrack(i, t, …)`
+  hotărăște scena secțiunii, pulsul sau alternarea (`LL.parseFx`, `LL.alt`, `LL.pulseRate`); îl cheamă `ltLane` (track-urile
+  din această pagină) și `ltRun` (un singur `setTimeout`): ceasul track-urilor care cântă pe alt calculator (`MDR`, din
+  `mdState`, care duce acum și `item`) sau, la cântările fără track-uri, un ceas liber din tempo-ul cântării (`gridOf`).
+  `ltAltAsk` = „Alternează cu altă culoare…” din `ltSectionMenu`; `fxShort` scrie eticheta („⇄ Albastru”).
 - „Automat” la Fundaluri (2026.12.4.29, verificat în simulator): `src/dress.js` (`dressProgram`, `bgSets`, test
   `test/dress.test.js`) alege fundalul cântării și pe cel de pe refren / bridge; operația `dressProgram` din `server.js`
   (în UNDOABLE) le scrie în `it.background` și `it.slideBgs`; butonul `#bDress` din `control.html`.

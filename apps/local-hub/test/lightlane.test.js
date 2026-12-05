@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forSection, pulse, darkScene, endStart, nextIn, gameStep, colourScenes } from '../public/lightlane.js';
+import { forSection, pulse, darkScene, endStart, nextIn, gameStep, colourScenes, parseFx, alt, pulseRate } from '../public/lightlane.js';
 
 const G = { bar: 2, beats: 4, off: 1 };          // 120 BPM, 4/4, bar 1 starts at second 1
 test('forSection: exact label, then the same name without its number', () => {
@@ -37,4 +37,15 @@ test('games: pulse, two colours, rainbow, random', () => {
 test('colourScenes: no dark scene, no „Scenă” / „Sala” / white', () => {
   const sc = [['1', 'Scenă (proiectoare)', '#ffe0a0'], ['2', 'Sala', '#fff0d0'], ['3', 'Roșu', '#ff0000'], ['4', 'Alb cald', '#ffe2b0'], ['5', 'Stins', '#000000'], ['6', 'Albastru', '#0050ff']].map(([id, name, color]) => ({ id, name, color }));
   assert.deepEqual(colourScenes(sc).map(z => z.id), ['3', '6']);
+});
+test('parseFx: a pulse, or two colours taking turns', () => {
+  assert.deepEqual(parseFx('bar'), { rate: 'bar', partner: '' }); assert.deepEqual(parseFx('bar2>op192-5'), { rate: 'bar2', partner: 'op192-5' });
+  assert.equal(parseFx(''), null); assert.equal(parseFx('bar3'), null); assert.equal(parseFx('bar>a b'), null); assert.equal(pulseRate('bar4'), 'bar'); assert.equal(pulseRate('beat'), 'beat');
+});
+test('alt: the colours change on the bar lines of the tracks', () => {
+  assert.equal(alt(0.2, G, 'bar').k, 0);                                    // before bar 1: the section's own colour
+  assert.equal(alt(1.1, G, 'bar').k, 0); assert.equal(alt(3.05, G, 'bar').k, 1); assert.equal(alt(5.01, G, 'bar').k, 2);
+  assert.ok(Math.abs(alt(1.5, G, 'bar').next - 1.5) < 1e-4); assert.equal(alt(8.9, G, 'bar2').k, 1); assert.equal(alt(9.1, G, 'bar2').k, 2); assert.equal(alt(8.9, G, 'bar4').k, 0);
+  assert.equal(alt(1.3, G, 'beat').k, 0); assert.equal(alt(1.6, G, 'beat').k, 1);
+  assert.equal(alt(1, null, 'bar'), null); assert.equal(alt(1, { bar: 0.4, beats: 4, off: 0 }, 'half'), null); assert.equal(alt(1, G, 'x'), null);
 });

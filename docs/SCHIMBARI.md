@@ -1,6 +1,32 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · Lumini care se schimbă des, în tempo; legătura dintre calculatoare spune ce nu merge · 2026.12.5.7
+- **Înainte:** pe o secțiune puteai pune o scenă și un puls (lumina clipea cu „Stins”). Luminile urmau track-urile doar
+  dacă track-urile cântau pe calculatorul cu cablul MIDI; fără track-uri stăteau pe scena secțiunii.
+  **Acum:** o secțiune poate avea **două culori care se schimbă între ele în tempo** (la 4 măsuri, la 2, la fiecare
+  măsură, pe timp, pe optimi): clic pe eticheta secțiunii (rândul Lumini din MD & Track sau pagina Lumini) →
+  „Alternează cu altă culoare…”. Eticheta arată „Auriu · ⇄ Albastru”. Calculatorul cu cablul urmează și track-urile
+  care cântă **pe alt calculator** (laptopul MD-ului). La cântările fără track-uri, secțiunea de pe ecran se schimbă
+  singură după tempo-ul cântării. Jocurile pornite de mână au prioritate și dau lumina înapoi când le oprești.
+  **Verificat doar în simulator, cu MIDI fals; nu pe pupitrul Eurolite.**
+- **Înainte:** în „Lucrează de pe mai multe calculatoare…”, dacă „Conectează” sau „Adu track-urile” nu reușea, mesajul
+  apărea ca notă scurtă **sub fereastră** (nu se vedea) și părea că nu se întâmplă nimic. „Conectează” aștepta la nesfârșit
+  un calculator la care nu se poate ajunge.
+  **Acum:** ce s-a întâmplat rămâne **scris în fereastră**, sub lista calculatoarelor: „Caut…”, „⇩ 3 din 12 fișiere”,
+  „✓ Am adus…” sau motivul, pe înțeles. La „nu pot ajunge la el prin rețea” scrie și ce să încerci: pe Mac, Configurări
+  sistem → Intimitate și securitate → Rețea locală → Reverb; dacă e pornit, Wi-Fi-ul nu lasă calculatoarele să vorbească
+  (cablu în același router sau hotspot); oricând merge din Safari, cu adresa celuilalt calculator. „Conectează” renunță
+  după 6 secunde. Notele scurte apar de acum deasupra oricărei ferestre.
+- **Înainte:** „Adu track-urile” lua de pe celălalt calculator și ordinea secțiunilor, mereu: ordinea aranjată aici (ex.
+  structura din documentul concertului) se pierdea la cântările cu track-uri. Cântarea era căutată după id, apoi după un
+  titlu care apare o singură dată în bibliotecă.
+  **Acum:** ordinea secțiunilor aranjată aici **rămâne**; vine cea de acolo doar dacă aici nu e aranjat nimic, dacă e
+  aceeași, sau dacă acolo secțiunile au fost marcate de mână (atunci vin și semnele de pe cronologie). Raportul spune la
+  ce cântări a rămas ordinea de aici. Cântarea e căutată întâi printre cele din programul deschis aici, după titlul
+  cântării sau al momentului (și după o parte din titlu, dacă se potrivește cu una singură).
+  **Neverificat pe două calculatoare reale: prima încercare (Mac mini → MacBook) s-a oprit la rețea (EHOSTUNREACH).**
+
 ## 2026-12-05 · MD&TRACK: cronologia programului + click „Sec (studio)” · 2026.12.5.6
 - **Înainte:** MD&TRACK arăta o singură cântare pe rând. Durata programului, pauzele dintre cântări și cât a rămas nu se
   vedeau nicăieri; ▶ cânta cântarea aleasă de la început la sfârșit, iar următoarea o porneai tu.

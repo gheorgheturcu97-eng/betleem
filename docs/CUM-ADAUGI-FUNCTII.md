@@ -12,8 +12,8 @@ Proprietarul vrea „să găsesc fiecare comandă în zona ei”. O funcție nou
 | Bara de sus, mijloc (Live) | doar ce se apasă în timpul slujbei: Ecran gol, Ecrane, Comenzi, Numărătoare, Mesaj. **Nu se mută și nu se adaugă nimic aici fără să întrebi.** | `header.top .transport` în `control.html` |
 | Bara de sus, mijloc (MD & Track) | bara cântării: titlu, Ton, ▶, timp, tempo; ia locul comenzilor de proiecție cât ești în MD & Track | `.mbar`, mutată de `showView()`; `body.md-top` |
 | Cronologia din MD & Track | rânduri pe timp: Secțiuni, Slide-uri, Lumini, apoi track-urile; un rând nou = un `.arow` în `#lane` | `renderLane()`; luminile: `public/lightlane.js` |
-| Pagina Lumini | programul cu scena fiecărui moment / secțiuni, scenele mari, „Jocuri” în tempo; e același `#lightPanel` ca fila Lumini din Proiecție | `#lightsView`, `lvRender`, `#ltGames`, `public/lightlane.js` |
-| Mai multe calculatoare | cine ține programul, zonele fiecărui calculator, „Conectează” și „Adu track-urile” de la alt calculator | `#pcModal`, `renderPcs`, `src/trackpull.js`, `src/zones.js` |
+| Pagina Lumini | programul cu scena fiecărui moment / secțiuni, scenele mari, „Jocuri” în tempo; e același `#lightPanel` ca fila Lumini din Proiecție; un efect nou pe secțiune = o valoare nouă în `song.lightFx` citită de `ltTrack` | `#lightsView`, `lvRender`, `#ltGames`, `ltTrack`, `ltRun`, `public/lightlane.js` |
+| Mai multe calculatoare | cine ține programul, zonele fiecărui calculator, „Conectează” și „Adu track-urile” de la alt calculator; ce s-a întâmplat se scrie în fereastră (`pcSay`), nu ca notă scurtă | `#pcModal`, `renderPcs`, `#pcSay`, `src/trackpull.js`, `src/zones.js` |
 | Bara de sus, stânga | logo + numele bisericii, apoi cele 4 module (Planificare, Proiecție, MD & Track, Lumini); la alegere pot sta într-o bară în stânga | `public/rail.js` (`railPlace`) |
 | Program (stânga) | momentele serviciului; ＋ adaugă cântare / predică / rugăciune / anunțuri / altceva | `#pLeft` |
 | Slide-uri (mijloc) | ordinea cântării, aspectul textului, slide-urile | `.slides-panel` |

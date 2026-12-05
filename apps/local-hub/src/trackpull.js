@@ -6,16 +6,22 @@ const base = f => String(f || '').split(/[\\/]/).pop();
 const clamp = (v, a, b) => Math.min(b, Math.max(a, Number(v) || 0));
 const KEYS = /^[A-G][#b]?m?$/;
 
-/** theirs = the setlist of the other hub, as its pages receive it; songs = the library here.
- *  A song is the same by id (both linked to Reverb online), else by its title when the title is only once here.
+/** theirs = the setlist of the other hub, as its pages receive it; songs = the library here; program = the moments of
+ *  the program open here. A song is the same by id (both linked to Reverb online); else by its title: first among the
+ *  songs of the program open here (the title of the song or of its moment), then a title that is only once in the library,
+ *  then a title that is part of exactly one title of this program ("O cine este" → "O, cine este acest copil").
  *  → { take: [{ their, song }], missing: [titles that have tracks there but are not here] } */
-export function matchTracks(theirs, songs) {
-  const byId = new Map((songs || []).map(s => [s.id, s])), byTitle = new Map();
+export function matchTracks(theirs, songs, program = []) {
+  const byId = new Map((songs || []).map(s => [s.id, s])), byTitle = new Map(), here = new Map();
   for (const s of songs || []) { const k = fold(s.title); if (k) byTitle.set(k, byTitle.has(k) ? null : s); }
+  const name = (k, s) => { if (k && s) here.set(k, here.has(k) && here.get(k) !== s ? null : s); };
+  for (const it of program || []) { if (it?.kind !== 'song') continue; const s = byId.get(it.songId); name(fold(it.title), s); name(fold(s?.title), s); }
+  const part = k => { if (k.length < 8) return null;
+    const hit = [...new Set([...here].filter(([t, s]) => s && (t.includes(k) || (t.length >= 8 && k.includes(t)))).map(([, s]) => s))]; return hit.length === 1 ? hit[0] : null; };
   const take = [], missing = [], seen = new Set();
   for (const it of theirs || []) {
     if (it?.kind !== 'song' || !((it.stems || []).length || it.track)) continue;
-    const song = byId.get(it.songId) || byTitle.get(fold(it.title)) || null;
+    const k = fold(it.title), song = byId.get(it.songId) || here.get(k) || byTitle.get(k) || part(k) || null;
     if (!song) { missing.push(String(it.title || '?')); continue; }
     if (seen.has(song.id)) continue;
     seen.add(song.id); take.push({ their: it, song });
@@ -23,19 +29,31 @@ export function matchTracks(theirs, songs) {
   return { take, missing };
 }
 
+/** Sections marked or slides moved by hand on the other computer: the order of the sections there is somebody's work. */
+export const byHand = their => (their?.cues || []).some(c => c && !c.song && (c.lock || c.fix || c.src === 'mana'));
+/** Does the order of the sections come along? Yes when the moment here has no order of its own, when both have the same
+ *  one, or when the sections there were marked by hand. No = what was arranged here stays (ex. the order from a document),
+ *  and the cues made there for another order are not brought (they would point at other slides). */
+export function followsOrder(mine, their) {
+  const own = (mine || []).filter(it => Array.isArray(it.arrangement) && it.arrangement.length);
+  if (!own.length || byHand(their)) return true;
+  return own.every(it => JSON.stringify(it.arrangement) === JSON.stringify(their?.arrangement || null) && (Number(it.maxLines) || 0) === (Number(their?.maxLines) || 0));
+}
+
 /** the audio files a song of the other computer needs */
 export const filesOf = it => [...new Set([...(it?.stems || []).map(x => base(x.file)), base(it?.track)].filter(f => f && !f.startsWith('.')))];
 
 /** The song here takes the tracks of the other computer. have(file) = that file is on this computer now.
- *  → { stems, lost } (tracks taken / tracks whose file did not arrive). Nothing changes when no file arrived. */
-export function takeTracks(song, their, have = () => true, now = new Date().toISOString()) {
+ *  → { stems, lost } (tracks taken / tracks whose file did not arrive). Nothing changes when no file arrived.
+ *  cues = false: the sections on the timeline stay as they are here (see followsOrder). */
+export function takeTracks(song, their, have = () => true, now = new Date().toISOString(), cues = true) {
   const all = (their.stems || []).slice(0, 24).map(x => ({ file: base(x.file), name: String(x.name || '').slice(0, 30),
     vol: clamp(x.vol ?? 1, 0, 1.5), muted: !!x.muted, pan: clamp(x.pan, -1, 1) })).filter(x => x.file);
   const stems = all.filter(x => have(x.file)), track = base(their.track), out = { stems: stems.length, lost: all.length - stems.length };
   if (!stems.length && !(track && have(track))) return out;
   if (stems.length) song.stems = stems;
   if (track && have(track)) song.track = track;
-  if (Array.isArray(their.cues)) {
+  if (cues && Array.isArray(their.cues)) {
     song.cues = their.cues.slice(0, 300).map(c => ({ t: Math.max(0, Math.round(Number(c.t) * 100) / 100), slide: Math.max(0, Math.floor(Number(c.slide) || 0)),
       ...(c.mark ? { mark: true } : {}), ...(c.mark && Number.isFinite(Number(c.conf)) && c.conf !== null ? { conf: clamp(c.conf, 0, 1) } : {}),
       ...(c.mark && /^(ghid|muzica|pauze|ableton|mana|invatat)$/.test(c.src || '') ? { src: c.src } : {}), ...(c.mark && c.lock ? { lock: true } : {}), ...(!c.mark && c.fix ? { fix: true } : {}),
@@ -54,12 +72,25 @@ export function takeTracks(song, their, have = () => true, now = new Date().toIS
 
 /** The moment of the program here follows the moment there in what the tracks depend on: the order of the sections, the
  *  lines per slide, the key and the tempo chosen for this program. Its background, lights and notes stay. */
-export function takeItem(mine, their) {
+export function takeItem(mine, their, order = true) {
   if (!mine || !their) return;
-  if (Array.isArray(their.arrangement) && their.arrangement.length) mine.arrangement = [...their.arrangement]; else if ('arrangement' in mine && their.arrangement === undefined) delete mine.arrangement;
-  if (Number(their.maxLines) > 0) mine.maxLines = Math.round(Number(their.maxLines)); else delete mine.maxLines;
+  if (order) {
+    if (Array.isArray(their.arrangement) && their.arrangement.length) mine.arrangement = [...their.arrangement]; else if ('arrangement' in mine && their.arrangement === undefined) delete mine.arrangement;
+    if (Number(their.maxLines) > 0) mine.maxLines = Math.round(Number(their.maxLines)); else delete mine.maxLines;
+  }
   if (KEYS.test(their.key || '')) mine.key = their.key;
   const b = Math.round(Number(their.bpm)); if (b >= 30 && b <= 300) mine.bpm = b; else delete mine.bpm;
+}
+
+/** A network error said in plain words: what happened and what to try (ex. macOS answers EHOSTUNREACH when the app has
+ *  no "Local network" permission, the same as when the Wi-Fi does not let two computers talk to each other). */
+export function netHelp(e) {
+  const code = String(e?.code || e?.cause?.code || (String(e?.message || e).match(/\bE[A-Z]{4,}\b/) || [''])[0]);
+  if (code === 'ECONNREFUSED') return 'Reverb nu e deschis pe acel calculator (sau tocmai s-a închis).';
+  if (/^(EHOSTUNREACH|EHOSTDOWN|ENETUNREACH|ETIMEDOUT|UND_ERR_CONNECT_TIMEOUT|EADDRNOTAVAIL)$/.test(code) || /timeout|timed out/i.test(String(e?.message || e)))
+    return 'nu pot ajunge la el prin rețea. 1) Pe Mac: Configurări sistem → Intimitate și securitate → Rețea locală → pornește Reverb, apoi repornește Reverb. '
+      + '2) Dacă e pornit: Wi-Fi-ul nu lasă calculatoarele să vorbească între ele; leagă-le la același router prin cablu sau pune-le pe hotspotul telefonului.';
+  return String(e?.message || e);
 }
 
 /** one line for the operator */
@@ -67,6 +98,7 @@ export function pullReport(r) {
   const parts = [`Am adus track-urile la ${r.songs} ${r.songs === 1 ? 'cântare' : 'cântări'} de la ${r.from}` + (r.copied ? ` (${r.copied} fișiere noi, ${Math.round(r.bytes / 1048576)} MB)` : ' (fișierele erau deja aici)')];
   if (r.lost) parts.push(`${r.lost} fișiere nu au venit`);
   if (r.missing?.length) parts.push('nu am găsit aici: ' + r.missing.slice(0, 6).join(', '));
+  if (r.kept?.length) parts.push('ordinea secțiunilor a rămas cea de aici la: ' + r.kept.slice(0, 8).join(', '));
   if (r.differ?.length) parts.push('⚠ slide-uri diferite față de acolo (secțiunile pot fi decalate): ' + r.differ.slice(0, 6).join(', '));
   return parts.join('; ') + '.';
 }
