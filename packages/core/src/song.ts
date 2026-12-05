@@ -654,7 +654,9 @@ export function chordsOnSameSyllables(tmpl: string, lyric: string): string {
 export function fillChords(body: string): { body: string; filled: number } {
   const lines = body.split('\n');
   const hasCh = (l: string) => /\[[A-H][^\]]*\]/.test(l);
-  const lyric = (l: string) => !!stripChords(l).trim();
+  // a band-only line ("Instrumental", "> Ooo") is not sung by the hall: it neither gets chords nor gives them
+  // (with a chord inside the word, "Instru[A]mental" stopped being a band line and showed up on the hall screen)
+  const lyric = (l: string) => !!stripChords(l).trim() && !isBandLine(l);
   type Block = { kind: SectionKind; label: string; rows: number[] };
   const blocks: Block[] = [];
   let cur: Block | null = null, label = '';

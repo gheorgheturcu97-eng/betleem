@@ -11,12 +11,15 @@
 //                                                            // (ex. the program as it was before, kept next to the new one)
 //     copyService: { id, title },                            // optional: work on a COPY of serviceId (made once, with this id and
 //                                                            // title); the service itself stays as it is
-//     songs: [{ id, title, body, key, bpm, tags, lights, lightFx, tracks }],   // by id: a new song, or only the given fields of an old one
+//     songs: [{ id, title, body, key, bpm, tags, lights, lightFx, tracks, clear, arrangement }],   // by id: a new song, or only the given fields of an old one
 //                                                              (tracks: { stems, cues, …, arrangement, replaces } = the tracks of that song as another library has them,
 //                                                               ex. put back from a backup; only files that are in media on this computer)
 //                                                               replaces: [files] = only if the song has exactly these tracks now;
 //                                                               arrangement = the order of the sections of its moments, put back with them)
 //                                                              (lights / lightFx: section → scene / pulse; what is set here already stays)
+//                                                              (clear: ['lights', 'lightFx', 'lightEnd'] = those links of the song are emptied first, all of them:
+//                                                               a look written anew; with lights / lightFx in the same file, only the new ones remain)
+//                                                              (arrangement: the song's own order of sections, for moments without an order of their own)
 //     lightScenes: [{ id, name, color, fade, msgs }],          // MIDI light scenes added if their id is not here yet
 //     items: [{ id, set: {…}, unset: ['act'] } | { new: { id, kind, title, … } }] }   // the order of the service
 // Moments of the service that the file does not name stay, after the named ones, in the order they had.
@@ -54,6 +57,8 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
     if ('key' in s) song.key = str(s.key, 8);
     if ('bpm' in s) { const b = Math.round(+s.bpm); if (b >= 30 && b <= 300) song.bpm = b; }
     if (Array.isArray(s.tags)) song.tags = [...new Set([...(song.tags || []), ...s.tags.map(t => str(t, 40))])];
+    if (Array.isArray(s.clear)) for (const k of s.clear) if (['lights', 'lightFx', 'lightEnd'].includes(k) && k in song) { delete song[k]; out.cleared = (out.cleared || 0) + 1; }
+    if (Array.isArray(s.arrangement)) { if (s.arrangement.length) song.arrangement = s.arrangement.map(x => str(x, 40)).slice(0, 200); else delete song.arrangement; }
     for (const k of ['lights', 'lightFx']) if (s[k] && typeof s[k] === 'object') {
       const add = Object.fromEntries(Object.entries(s[k]).slice(0, 60).map(([l, v]) => [str(l, 40), str(v, 60)]).filter(([l, v]) => l && v));
       if (Object.keys(add).length) song[k] = { ...add, ...(song[k] || {}) };            // a link made by hand on this computer wins
@@ -102,4 +107,4 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
 
 /** one line for the operator */
 export const programReport = r => `Am adus „${r.name}”: ${r.added} momente noi, ${r.changed} completate${r.moved ? ', ordinea schimbată' : ''}`
-  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';
+  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.cleared ? '; luminile legate de secțiuni scoase' : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';

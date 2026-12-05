@@ -1,6 +1,38 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · 2026.12.5.11 · Concertul scris exact ca în document; fără fundaluri și fără lumini
+- **Programul „Concert colinde actualizat” (pe Mac mini, adus prin `Documents/Betleem/adu`, cu copie înainte).**
+  **Înainte:** cele 11 cântări aveau versuri și ordini din mai multe surse (ProPresenter, Planning Center, o variantă
+  mai veche a documentului): Why God începea cu refrenul de două ori și nu ajungea la partea a doua, Noel avea altă
+  împărțire a versurilor, la S-a născut Mesia lipsea pre-refrenul de după strofa 2, la Veniți să ne-nchinăm Lui strofa
+  era în altă traducere; fiecare moment avea fundal, o scenă de lumini și lumini pe secțiuni „în tempo”.
+  **Acum:** fiecare cântare e ca în lista de la sfârșitul documentului „CONCERT colinde BB 2026”: aceleași cuvinte,
+  aceleași secțiuni, aceeași ordine și aceleași repetări (verificat cuvânt cu cuvânt, de program). Diacriticele sunt
+  puse și unde documentul nu le are; răspunsurile corului sunt între paranteze, ca în document. Toate cele 22 de
+  momente sunt fără fundal și fără lumini (fundalul momentului și al slide-urilor, scena momentului, luminile pe
+  slide-uri); luminile legate de secțiunile cântărilor se scot la prima pornire cu 2026.12.5.11 (fișierul așteaptă în
+  `adu`). Ce era înainte e în `library.backup-202612052055.json` și în `cache/concert-acum.json`.
+  - Track-urile au rămas la toate. Secțiunile de pe track: la S-a născut Mesia sunt păstrate (cu cele mutate de mână),
+    iar pre-refrenul nou e pus aproximativ și apare „de verificat”; la Lumina lumii (Revers) nu s-a schimbat nimic; la
+    Why God și Noel erau făcute pe altă ordine, așa că au fost scoase și Reverb le caută din nou când deschizi cântarea
+    în MD & Track.
+  - Unde documentul nu e limpede, am ales așa: Veniți să ne-nchinăm Lui se termină cu refrenul o dată (mai sus în
+    document scrie x2); la Prințul păcii refrenul e de două ori de fiecare dată („/: :/”), strofa 1 are 6 versuri (două
+    sunt scrise de două ori în document) și slide-urile au 3 rânduri (versuri scurte); la Cum o piesă-n premieră nu mai
+    apar repetarea ultimului vers din strofa 2 și „Slavă! Slavă! Slavă!” (nu sunt în document); Noel a rămas în
+    tonalitatea din program (lista finală zice E; schimbarea ar muta și track-ul).
+  - Ordinea momentelor din program nu am atins-o (în program, Why God e după Revers; în lista din document e piesa 3).
+- **Fișierul de program (`adu`) poate goli luminile unei cântări.** **Înainte:** un fișier putea doar adăuga legături
+  secțiune → scenă; ce era deja pus rămânea, deci nu se putea porni de la zero. **Acum:** `clear: ['lights', 'lightFx',
+  'lightEnd']` pe o cântare le golește întâi (toate), apoi pune ce mai e în același fișier; `arrangement` = ordinea
+  proprie a cântării. Raportul spune „luminile legate de secțiuni scoase”.
+- **Rândurile „doar pentru scenă” nu mai primesc acorduri.** **Înainte:** la salvarea din Editor (sau la import) a unei
+  cântări cu acorduri, un rând ca „Instrumental” putea primi un acord în mijlocul cuvântului, nu mai era recunoscut ca
+  rând de scenă și apărea pe ecranul din sală. **Acum:** rândurile doar pentru scenă rămân neatinse (`fillChords`).
+- **Pe calculator, refuzurile rămân ținute minte** (ce era de azi pe telefon): un „nu pot” rămâne la serviciu și după ce
+  pui pe altcineva pe loc, iar „Completează automat” nu îl mai cheamă a doua oară pe cel care a refuzat ziua aceea.
+
 ## 2026-12-05 · Reverb online (telefon): momente spuse, microfonul explicat, ✕ pe matriță, „Zile în care nu pot” sus
 - **Momente, nu doar cântări.** **Înainte:** în „Cântări în program”, ce spuneai sau scriai în câmpul de sus intra doar
   dacă era o cântare din bibliotecă; „predica” sau „îndemn Ghiță” erau aruncate („N-am recunoscut nicio cântare”).

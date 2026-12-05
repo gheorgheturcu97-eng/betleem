@@ -31,6 +31,15 @@ test('lights: section links are added, the ones made by hand stay; new MIDI scen
   assert.deepEqual(db.songs[0].lights, { Chorus: 'mine', 'Verse 1': 'y' }); assert.deepEqual(db.songs[0].lightFx, { Chorus: 'bar' });
   assert.equal(db.lights.scenes.length, 1); assert.equal(db.lights.scenes[0].msgs[0].n, 120); assert.equal(r.scenes, 1);
 });
+test('clear: the light links of a song are emptied (all of them), then the new ones of the same file are set; arrangement = the song\'s own order', () => {
+  const db = DB(); Object.assign(db.songs[0], { lights: { Chorus: 'mine', 'Verse 1': 'old' }, lightFx: { Chorus: 'bar' }, lightEnd: true, arrangement: ['#0', '#0'] });
+  const r = applyProgram(db, { v: 1, serviceId: 'v1', songs: [{ id: 's1', clear: ['lights', 'lightFx', 'lightEnd', 'body', 'stems'], lights: { 'Verse 1': 'new' }, arrangement: ['Verse 1'] }] });
+  assert.deepEqual(db.songs[0].lights, { 'Verse 1': 'new' }); assert.equal(db.songs[0].lightFx, undefined); assert.equal(db.songs[0].lightEnd, undefined);
+  assert.equal(db.songs[0].body, 'Verse 1:\n[E]unu doi', 'only the light links can be cleared'); assert.deepEqual(db.songs[0].arrangement, ['Verse 1']);
+  assert.match(programReport(r), /luminile legate de secțiuni scoase/);
+  applyProgram(db, { v: 1, serviceId: 'v1', songs: [{ id: 's1', arrangement: [] }] }); assert.equal(db.songs[0].arrangement, undefined);
+  const again = applyProgram(db, { v: 1, serviceId: 'v1', songs: [{ id: 's1', clear: ['lightFx'] }] }); assert.equal(again.cleared, undefined, 'nothing left to clear: not reported');
+});
 test('copyService: a new program next to the old one; the old one is not touched; applied twice = one copy', () => {
   const db = DB(), p = { v: 1, serviceId: 'v1', copyService: { id: 'v2', title: 'Concert actualizat' }, items: [{ id: 'c' }, { id: 'a', set: { background: 'x.mp4' } }] };
   const r = applyProgram(db, p); applyProgram(db, p);

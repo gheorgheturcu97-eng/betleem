@@ -157,7 +157,18 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `programReport`; test `test/adu.test.js`); în `server.js` `bringPrograms()` citește `Documents/Betleem/adu/*.json`,
   `*.program` și `*.reverb` (extensii pe care versiunile mai vechi nu le ating) la pornire (după 8 s) și la
   `fs.watch`, pe o copie întâi, cu `libraryBackup()`, apoi `planToLive()` dacă serviciul e deschis. Textele doar pentru
-  scenă ale unui moment: `it.texts` cu rânduri `> ` (sala nu le arată, scena da).
+  scenă ale unui moment: `it.texts` cu rânduri `> ` (sala nu le arată, scena da). Din 2026.12.5.11, pe o cântare:
+  `clear: ['lights', 'lightFx', 'lightEnd']` (golește întâi legăturile de lumini, apoi pune ce e în fișier) și
+  `arrangement` (ordinea proprie a cântării). Un fișier nu poate schimba ordinile cu numere (`#3`) ale altor programe:
+  când rescrii blocurile unei cântări, dă ordinea fiecărui moment în același fișier.
+- Concertul din 20 decembrie, cum e scris acum (2026-12-05, verificat pe biblioteca de pe Mac mini): cele 11 cântări
+  sunt exact ca în lista de la sfârșitul documentului „CONCERT colinde BB 2026” (cuvinte, secțiuni, ordine), toate
+  momentele fără fundal și fără lumini (se scriu din nou, vezi planul de lumini și tema concertului). Uneltele stau pe
+  Mac mini, în `Documents/Betleem/cache/concert/` (nu în repository, fiindcă lucrează cu versurile): `concert.txt`
+  (textul documentului), `gen.mjs` (ia fiecare vers după numărul rândului din document sau din cântarea de acum, când
+  cuvintele sunt aceleași, ca să rămână acordurile; verifică singur „cuvintele = documentul”; scrie fișierele pentru
+  `adu` și `asteptat.json`), `verifica.mjs` (slide-urile din bibliotecă = cele așteptate; cu `--patch`, pe o copie).
+  Starea de dinainte: `cache/concert-acum.json`, `cache/concert-acum2.json`, `library.backup-202612052055.json`.
 - Pagina „Lumini” și jocurile (2026.12.4.33, simulator, MIDI fals): `#lightsView` în `control.html`; `showView('lights')`
   mută `#lightPanel` în `#lvHost` și înapoi (butonul ascuns `#toLights`, apăsat de `rail.js`); `lvRender` (programul cu
   etichete), `ltSectionMenu` (folosit și de rândul din MD & Track); jocurile: `#ltGames`, `GAME`, `gameStart/Stop/Tick`

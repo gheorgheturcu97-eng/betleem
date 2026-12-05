@@ -259,6 +259,10 @@ test('chords on every verse and chorus: the same syllables as the first one', ()
   assert.equal(fillChords('Strofa 1:\nfără acorduri').filled, 0, 'a song without chords is left alone');
   assert.equal(fillChords(r.body).body, r.body, 'running it again changes nothing');
   assert.match(normalizeImported(body), /Strofa 2:\n\[G\]Eu sunt/, 'imports get it too');
+  // a band-only line stays a band-only line: no chord is put inside it (the hall would start to see "Instrumental")
+  const band = fillChords('Strofa 1:\n[G]Tu ești [D]Domnul\n\nInstrumental\n\nStrofa 2:\nEu sunt robul\n> Ooo ooo').body;
+  assert.match(band, /\n\nInstrumental\n\n/); assert.match(band, /\[G\]Eu sunt \[D\]robul\n> Ooo ooo$/);
+  assert.equal(hallLine(band.split('\n')[3]), '', 'still hidden from the hall');
 });
 
 import { chordName, splitInlineLabels } from '../src/song.ts';
