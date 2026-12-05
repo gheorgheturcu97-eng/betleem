@@ -4195,7 +4195,7 @@ function bringPrograms() {
       const patch = JSON.parse(fs.readFileSync(src, 'utf8')), copy = structuredClone({ songs: db.songs, plan: db.plan, lights: db.lights });
       const r = applyProgram(copy, patch);                                              // on a copy first: a refused file changes nothing
       libraryBackup(); db.songs = copy.songs; db.plan = copy.plan; if (copy.lights) db.lights = copy.lights;
-      if (db.service?.planId === patch.serviceId) planToLive();
+      if (db.service?.planId === r.serviceId) planToLive();
       save(); to('facut'); broadcast(); libSay(programReport(r)); console.log('  📥 ' + programReport(r));
     } catch (e) { logError('program adus: ' + f, e); try { fs.writeFileSync(src + '.eroare.txt', String(e.message || e)); to('respins'); } catch {} libSay('Programul adus „' + f + '” nu s-a putut pune: ' + (e.message || e)); }
   }

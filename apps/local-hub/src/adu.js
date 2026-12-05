@@ -4,6 +4,8 @@
 // backup before and moves the file to adu/facut after.
 //
 //   { v: 1, name, serviceId,
+//     copyService: { id, title },                            // optional: work on a COPY of serviceId (made once, with this id and
+//                                                            // title); the service itself stays as it is
 //     songs: [{ id, title, body, key, bpm, tags, lights, lightFx }],   // by id: a new song, or only the given fields of an old one
 //                                                              (lights / lightFx: section → scene / pulse; what is set here already stays)
 //     lightScenes: [{ id, name, color, fade, msgs }],          // MIDI light scenes added if their id is not here yet
@@ -14,8 +16,16 @@ const str = (v, n) => String(v ?? '').slice(0, n);
 
 export function applyProgram(db, patch, now = new Date().toISOString()) {
   if (!patch || patch.v !== 1) throw new Error('Fișierul nu e un program Reverb (v: 1).');
-  const service = (db.plan?.services || []).find(s => s.id === patch.serviceId);
+  let service = (db.plan?.services || []).find(s => s.id === patch.serviceId);
   if (!service) throw new Error('Nu găsesc serviciul din fișier în Planificare.');
+  let pre = '';
+  if (patch.copyService?.id) {                       // a new program next to the old one: its moments get ids of their own
+    const c = patch.copyService; pre = str(c.id, 60) + ':';
+    let copy = db.plan.services.find(s => s.id === c.id);
+    if (!copy) { copy = { ...structuredClone(service), id: str(c.id, 60), title: str(c.title || service.title, 120), items: (service.items || []).map(it => ({ ...structuredClone(it), id: pre + it.id })) };
+      db.plan.services.push(copy); }
+    service = copy;
+  }
   const out = { name: str(patch.name || service.title, 120), songsAdded: 0, songsChanged: 0, added: 0, changed: 0, moved: false };
   for (const s of Array.isArray(patch.songs) ? patch.songs.slice(0, 200) : []) {
     if (!s?.id) throw new Error('O cântare din fișier nu are id.');
@@ -47,7 +57,7 @@ export function applyProgram(db, patch, now = new Date().toISOString()) {
     let it;
     if (p?.new) { if (!p.new.id || have.has(p.new.id)) { it = have.get(p.new.id); if (!it) throw new Error('Un moment nou din fișier nu are id.'); }
       else { it = { minutes: 3, ...structuredClone(p.new) }; out.added++; } }
-    else { it = have.get(p?.id); if (!it) continue;                                   // deleted here meanwhile: it stays deleted
+    else { it = have.get(p?.id) || have.get(pre + p?.id); if (!it) continue;                                   // deleted here meanwhile: it stays deleted
       if (p.set && Object.keys(p.set).length) { Object.assign(it, structuredClone(p.set)); out.changed++; }
       for (const k of p.unset || []) delete it[k]; }
     if (seen.has(it.id)) continue;
@@ -57,7 +67,7 @@ export function applyProgram(db, patch, now = new Date().toISOString()) {
   }
   for (const it of service.items || []) if (!seen.has(it.id)) next.push(it);
   out.moved = next.map(it => it.id).join() !== before.join();
-  service.items = next;
+  service.items = next; out.serviceId = service.id; if (pre) out.name = service.title;
   return out;
 }
 

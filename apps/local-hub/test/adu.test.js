@@ -31,3 +31,10 @@ test('lights: section links are added, the ones made by hand stay; new MIDI scen
   assert.deepEqual(db.songs[0].lights, { Chorus: 'mine', 'Verse 1': 'y' }); assert.deepEqual(db.songs[0].lightFx, { Chorus: 'bar' });
   assert.equal(db.lights.scenes.length, 1); assert.equal(db.lights.scenes[0].msgs[0].n, 120); assert.equal(r.scenes, 1);
 });
+test('copyService: a new program next to the old one; the old one is not touched; applied twice = one copy', () => {
+  const db = DB(), p = { v: 1, serviceId: 'v1', copyService: { id: 'v2', title: 'Concert actualizat' }, items: [{ id: 'c' }, { id: 'a', set: { background: 'x.mp4' } }] };
+  const r = applyProgram(db, p); applyProgram(db, p);
+  assert.equal(db.plan.services.length, 2); assert.deepEqual(db.plan.services[0].items.map(x => x.id), ['a', 'b', 'c']); assert.equal(db.plan.services[0].items[0].background, undefined);
+  assert.deepEqual(db.plan.services[1].items.map(x => x.id), ['v2:c', 'v2:a', 'v2:b']); assert.equal(db.plan.services[1].items[1].background, 'x.mp4');
+  assert.equal(db.plan.services[1].title, 'Concert actualizat'); assert.equal(r.serviceId, 'v2');
+});
