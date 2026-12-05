@@ -23,6 +23,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
+- Copiile de probă (2026.12.5.8, verificat cu două hub-uri de test): un hub pornit în afara aplicației instalate
+  (`DEV_HUB`, adică fără Electron; `DEV_HUB=0/1` îl forțează la teste) trimite `test: true` când se anunță; `shownPeers()`
+  din `server.js` le ascunde în aplicația instalată (și pe cele vechi, după port ≠ 4545), în `/api/peers` și în tabelul de zone.
 - „Adu track-urile” (2026.12.5.5; din 2026.12.5.7 ordinea secțiunilor de aici rămâne și erorile se văd în fereastră;
   verificat cu două hub-uri de test, pe două calculatoare reale s-a oprit la rețea): `src/trackpull.js`
   (`matchTracks(theirs, songs, program)`, `filesOf`, `takeTracks`, `takeItem`, `byHand`, `followsOrder`, `netHelp`,
@@ -114,8 +117,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `tools/fundaluri-concert/` (`shader.html` = lumină, raze, ceață, particule; `scenes.cjs` = câte o scenă pe moment;
   `node render.cjs still|video`). Fișierele `Concert-NN-….mp4` stau doar în `Documents/Betleem/media` de pe Mac mini, nu în
   repository. Așezarea, fundalurile și luminile pe momente au fost aduse prin `Documents/Betleem/adu` (vezi mai jos).
-- Program adus din fișier (2026.12.4.34, verificat în simulator): `src/adu.js` (`applyProgram`, `programReport`; test
-  `test/adu.test.js`); în `server.js` `bringPrograms()` citește `Documents/Betleem/adu/*.json` la pornire (după 8 s) și la
+- Program adus din fișier (2026.12.4.34, verificat în simulator; din 2026.12.5.8 și `tracks` pe o cântare = track-urile
+  puse la loc dintr-o copie, și `needs` = versiunea minimă, fișierul așteaptă în folder): `src/adu.js` (`applyProgram`,
+  `programReport`; test `test/adu.test.js`); în `server.js` `bringPrograms()` citește `Documents/Betleem/adu/*.json`,
+  `*.program` și `*.reverb` (extensii pe care versiunile mai vechi nu le ating) la pornire (după 8 s) și la
   `fs.watch`, pe o copie întâi, cu `libraryBackup()`, apoi `planToLive()` dacă serviciul e deschis. Textele doar pentru
   scenă ale unui moment: `it.texts` cu rânduri `> ` (sala nu le arată, scena da).
 - Pagina „Lumini” și jocurile (2026.12.4.33, simulator, MIDI fals): `#lightsView` în `control.html`; `showView('lights')`

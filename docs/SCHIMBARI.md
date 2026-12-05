@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · Copiile de probă nu mai apar printre calculatoare; track-urile se pot pune la loc dintr-o copie · 2026.12.5.8
+- **Înainte:** orice Reverb pornit în rețea apărea în „Lucrează de pe mai multe calculatoare…”, și copiile de probă
+  pornite din cod pe un laptop (pe alt port), sub numele laptopului. Pe 5 decembrie erau trei astfel de copii lângă
+  Reverb-ul adevărat al MacBook-ului, iar „Adu track-urile” a luat piste de probă de la una dintre ele.
+  **Acum:** aplicația instalată arată doar aplicații instalate (portul 4545). O copie pornită din cod spune că e de
+  probă când se anunță; cele vechi sunt recunoscute după port. Copiile de probă se văd în continuare între ele. De la o
+  copie de probă se mai pot aduce track-uri doar scriind adresa ei de mână.
+- **Înainte:** un fișier adus prin `Documents/Betleem/adu` putea schimba programul, textele și luminile, dar nu
+  track-urile; o versiune mai veche a aplicației îl aplica pe jumătate.
+  **Acum:** fișierul poate pune la loc track-urile unei cântări așa cum erau într-o copie a bibliotecii (doar cu fișiere
+  care sunt deja în `media` pe acel calculator) și poate spune de ce versiune are nevoie (`needs`): un Reverb mai vechi
+  îl lasă în folder până se actualizează. Fișierele de felul acesta au numele terminat în `.reverb`.
+
 ## 2026-12-05 · Lumini care se schimbă des, în tempo; legătura dintre calculatoare spune ce nu merge · 2026.12.5.7
 - **Înainte:** pe o secțiune puteai pune o scenă și un puls (lumina clipea cu „Stins”). Luminile urmau track-urile doar
   dacă track-urile cântau pe calculatorul cu cablul MIDI; fără track-uri stăteau pe scena secțiunii.

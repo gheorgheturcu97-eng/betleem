@@ -3292,7 +3292,7 @@ async function handle(req, res) {
       const o = req.headers.origin, cors = { 'access-control-allow-origin': o && lanOrigin(o) ? o : '*', 'access-control-allow-private-network': 'true', vary: 'origin' };
       if (req.method === 'OPTIONS') { res.writeHead(204, { ...cors, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type' }); return res.end(); }
       const me = { id: instanceId, name: os.hostname().replace(/\.local$/, '') };
-      const all = mergeConnected(zones.list(peers, { ...me, church: activeChurch()?.name || '', url: `http://${lanIPs()[0]?.address || 'localhost'}:${PORT}`, version: VERSION }), connectedPcs());
+      const all = mergeConnected(zones.list(shownPeers(), { ...me, church: activeChurch()?.name || '', url: `http://${lanIPs()[0]?.address || 'localhost'}:${PORT}`, version: VERSION }), connectedPcs());
       if (req.method === 'GET') { res.writeHead(200, { 'content-type': 'application/json', ...cors }); return res.end(JSON.stringify({ this: { ...zones.state(), ...me }, computers: all, who: zones.who(all) })); }
       if (req.method === 'POST') {
         if (!(TRUST_LOCALHOST && localReq(req)) || (o && !lanOrigin(o))) { res.writeHead(403, { 'content-type': 'application/json', ...cors }); return res.end(JSON.stringify({ error: 'Zonele se aleg pe calculatorul respectiv' })); }
@@ -3981,7 +3981,12 @@ async function pullTracks(peer) {
   trackPull.running = false; broadcast();
 }
 const DISCOVERY_PORT = 45454, instanceId = crypto.randomUUID();
-const peers = new Map();                              // id → { name, church, address, port, seen }
+const peers = new Map();                              // id → { name, church, address, port, seen, test }
+// 🧪 A Reverb started outside the installed app (a copy for tests or development: plain node, usually another port) says
+// so when it announces itself. The installed app does not list such copies: on 5 Dec 2026 three test copies left open on
+// the MD's laptop stood in the list under the laptop's name, and the tracks were brought from one of them.
+const DEV_HUB = process.env.DEV_HUB ? process.env.DEV_HUB === '1' : !process.versions.electron;
+const shownPeers = () => DEV_HUB ? peers : new Map([...peers].filter(([, p]) => !p.test));
 const lanIPs = () => Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal);
 
 // 🔗 Reverb online ⇄ Planificarea (src/reverb-sync.js): linked once with a key from the web page; only the program travels
@@ -4097,14 +4102,15 @@ if (process.env.DISCOVERY !== '0') (async () => {
       try {
         const m = JSON.parse(buf);
         if (m.app !== 'betleem' || m.id === instanceId) return;
-        peers.set(m.id, { name: String(m.name).slice(0, 60), church: String(m.church || '').slice(0, 60), address: rinfo.address, port: Number(m.port) || 4545, seen: Date.now(), version: String(m.version || ''), ...zones.fromBeat(m) });
+        peers.set(m.id, { name: String(m.name).slice(0, 60), church: String(m.church || '').slice(0, 60), address: rinfo.address, port: Number(m.port) || 4545, seen: Date.now(), version: String(m.version || ''),
+          test: !!m.test || (Number(m.port) || 4545) !== 4545, ...zones.fromBeat(m) });      // the installed app is always on 4545 (older test copies do not say „test”)
         if (UPDATES && newer(m.version, updater.state.ready || VERSION)) updater.fromPeer(`http://${rinfo.address}:${Number(m.port) || 4545}`, String(m.version));
       } catch {}
     });
     sock.bind(DISCOVERY_PORT, () => {
       try { sock.setBroadcast(true); } catch {}
       const beat = () => {
-        const msg = Buffer.from(JSON.stringify({ app: 'betleem', id: instanceId, name: os.hostname().replace(/\.local$/, ''), church: activeChurch()?.name || '', port: PORT, version: updater.state.ready || VERSION, ...zones.beat() }));
+        const msg = Buffer.from(JSON.stringify({ app: 'betleem', id: instanceId, name: os.hostname().replace(/\.local$/, ''), church: activeChurch()?.name || '', port: PORT, version: updater.state.ready || VERSION, ...(DEV_HUB ? { test: true } : {}), ...zones.beat() }));
         // the broadcast address of every network this computer is on (hotspots do not always pass 255.255.255.255)
         const targets = new Set(['255.255.255.255']);
         for (const i of lanIPs()) {
@@ -4165,7 +4171,7 @@ function zoneSend(zone, msg, except = null) {
 const connectedPcs = () => [...wss.clients].map(c => sessions.get(c)?.pc).filter(Boolean);
 function peerList() {
   const now = Date.now();
-  return [...peers.values()].filter(p => now - p.seen < 12000).sort((a, b) => a.name.localeCompare(b.name))
+  return [...shownPeers().values()].filter(p => now - p.seen < 12000).sort((a, b) => a.name.localeCompare(b.name))
     .map(p => ({ name: p.name, church: p.church, url: `http://${p.address}:${p.port}` }));
 }
 
