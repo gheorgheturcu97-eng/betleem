@@ -47,6 +47,7 @@ test('elapsed and remaining follow the moment on the screens (its tracks when th
 
 test('bars: each song starts at bar 1 on its own grid; the cursor says bar, song time and program time', () => {
   const g = songGrid(PROGRAM[0]);
+  assert.equal(songGrid({ trackBpm: 90, trackBeats: 3 }).beats, 3, 'a 3/4 song counts its own bars');
   assert.deepEqual(barAt(2, g), { bar: 1, beat: 1 });
   assert.deepEqual(barAt(2 + 16 * 2 + 1.0, g), { bar: 17, beat: 3 });
   assert.deepEqual(barAt(0.6, g), { bar: 0, beat: 2 }, 'before bar 1: a count-in');

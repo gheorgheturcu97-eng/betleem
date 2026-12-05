@@ -23,6 +23,7 @@ export const fmtGap = s => (Math.round(s) < 60 ? Math.max(0, Math.round(s)) + ' 
 export function songGrid(it, beats = 4) {
   const bpm = num(it?.trackBpm) || num(it?.bpm) || num(it?.origBpm);
   if (!bpm) return null;
+  beats = Math.round(num(it?.trackBeats)) || beats;          // the bar of its tracks, when the click told it (3/4, 6/8…)
   return { bpm, beats, bar: 60 / bpm * beats, off: +it?.beatOffset || 0 };
 }
 
