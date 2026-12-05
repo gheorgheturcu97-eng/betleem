@@ -23,6 +23,18 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
+- Reverb online, 5 dec. seara (publicat pe gh-pages; verificat cu `tools/reverb-online-fals/run.cjs` pe ecran de iPhone,
+  cu date inventate; neverificat pe telefonul lui):
+  · momente spuse în „Cântări în program”: `spokenMoment(part)` în `outline.js` (hub `public/outline.js` = copie identică
+    în `apps/web/core/outline.js`, test în `test/quick.test.js`); `say()` din `songSheet` ia bucățile cu `spokenParts` și
+    pune cântare sau moment, în ordine.
+  · indiciul microfonului: `voice()` → `hint()` / `dictate(why)` (paragraf `.vhint` sub câmp).
+  · ✕ pe matriță: `applyPlanOp` „assign” ține minte refuzul în `s.no` (în `src/plan.js` și copia `apps/web/core/plan.js`,
+    test în `test/plan.test.js`; `autoAssign` îi sare; `adoptPeople` din `reverb-sync.js` îi mută id-ul); `drawGrid()`:
+    `cell()`, `hist()`, `person()` (cardul `#gPerson`, `G.gp`), numărul roșu `.x` din coloana Σ.
+  · `#gAwayBox` mutat sus în `#vProg` (`.awayrow`).
+  · `tools/reverb-online-fals/`: Reverb online în browser fără cont (`fake-supabase.mjs` în locul bibliotecii, oameni
+    inventați); se rulează cu `node tools/reverb-online-fals/run.cjs <folder pentru poze>`.
 - Poze mici pentru fundalurile video (2026.12.5.10, verificat cu Playwright: cel mult UN film deschis deodată în pagina
   de control; înainte câte unul pe slide și pe căsuță): `posterOf(name)` / `makePoster` / `paintPosters(root, lazy)` în
   `public/control.html` (un film pe rând → JPEG 320×180), ruta `/api/poster?f=` în `src/server.js` (GET 200/204, PUT cu

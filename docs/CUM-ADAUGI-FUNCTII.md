@@ -23,6 +23,7 @@ Proprietarul vrea „să găsesc fiecare comandă în zona ei”. O funcție nou
 | Setări, în 5 grupe | tot ce se reglează o dată: Biserica, Ecrane și aspect, Legături, Echipa, Siguranță | `.set-groups` |
 | Meniul Editare / Vizualizare / Ajutor | comutatoare rare și scurtături | `MENUS` în `control.html` |
 | Telefon | 4 file: Planificare, Proiecție, Muzică, Oameni | `apps/web/index.html` |
+| Telefon: încercat fără cont | pagina cu date inventate, pe ecran de iPhone (pune `?v=` nou la un import din `core/` când îi adaugi un export: telefonul ține fișierul vechi 10 minute) | `tools/reverb-online-fals/run.cjs` |
 
 Există o singură interfață (`html.ui2`, mereu pornită): nu se mai scrie nimic pentru „interfața veche”.
 

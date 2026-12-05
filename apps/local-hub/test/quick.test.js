@@ -175,3 +175,13 @@ test('🔤 the hall text by voice: size (points or %), bigger/smaller, font, col
   runTool(hub, 'set_background', { step: 1 });
   assert.deepEqual(log.map(m => m.patch || m.value), [{ size: 11.1 }, { size: 6.8 }, { dim: 45 }, 'b.mp4', 'b.mp4']);
 });
+
+test('🎤 a spoken piece that is a moment, not a song: „predica”, „îndemn Ghiță” (the phone\'s „Cântări în program” adds them too)', async () => {
+  const { spokenMoment } = await import('../public/outline.js');
+  assert.deepEqual(spokenMoment('predica'), { kind: 'sermon', title: 'Predica', minutes: 30 });
+  assert.deepEqual(spokenMoment('îndemn Ghiță'), { kind: 'other', title: 'Îndemn Ghiță', minutes: 5 });
+  assert.deepEqual(spokenMoment('și o rugăciune'), { kind: 'prayer', title: 'Rugăciune', minutes: 3 });
+  assert.deepEqual(spokenMoment('anunțuri 10 minute'), { kind: 'announcement', title: 'Anunțuri', minutes: 10 });
+  assert.deepEqual(spokenMoment('Indemn fratele Ion.'), { kind: 'other', title: 'Indemn fratele Ion', minutes: 5 }, 'no diacritics, a full stop from the dictation');
+  for (const t of ['Mii de laude', 'Cuvântul Tău', 'Isus, răsplata mea', '']) assert.equal(spokenMoment(t), null, t + ': may be a song, never made a moment by guess');
+});

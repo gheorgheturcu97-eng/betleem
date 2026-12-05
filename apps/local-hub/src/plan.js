@@ -150,8 +150,13 @@ export function applyPlanOp(plan, op) {
       const s = svc(); if (!s) return 'Serviciul nu există';
       const key = `${str(op.position, 40)}#${Number(op.slot) || 0}`;
       if (op.volunteer && s.assignments[key]?.volunteer !== op.volunteer) { const why = cannotServe(plan, s, op.volunteer, key); if (why) return why; }
+      // ✕ kept: someone who said no (or asked to be taken off) and whose place went to another stays written on the service
+      // (s.no), so the people × days grid still shows who could not come that day. Put back in this service → forgotten.
+      const was = s.assignments[key];
+      if (was?.volunteer && was.volunteer !== op.volunteer && ['declined', 'leave'].includes(was.status)) s.no = [...new Set([...(s.no || []), was.volunteer])].slice(-60);
       if (!op.volunteer) delete s.assignments[key];
       else s.assignments[key] = { volunteer: str(op.volunteer, 40), status: STATUS.includes(op.status) ? op.status : 'pending' };
+      if (op.volunteer && s.no?.includes(op.volunteer) && op.status !== 'declined') { s.no = s.no.filter(x => x !== op.volunteer); if (!s.no.length) delete s.no; }
       break;
     }
     case 'saveDepartment': {
@@ -316,6 +321,7 @@ export function applyPlanOp(plan, op) {
     case 'deleteVolunteer': {
       plan.volunteers = plan.volunteers.filter(v => v.id !== op.id);
       for (const s of plan.services) for (const k of Object.keys(s.assignments)) if (s.assignments[k].volunteer === op.id) delete s.assignments[k];
+      for (const s of plan.services) if (s.no) { s.no = s.no.filter(x => x !== op.id); if (!s.no.length) delete s.no; }
       break;
     }
     default: return 'Operație necunoscută';
@@ -363,7 +369,7 @@ export function autoAssign(plan, s, onlyDept = '') {
       const inHere = new Set(Object.values(s.assignments).map(a => a.volunteer));
       // 🗓 who offered himself for this day in this department first; who said this day is not his, never; then the one who served least
       const day = s.date.slice(0, 10), rank = v => ({ yes: 0, '': 1, other: 2 }[offerFor(v, day, d.id, s.id)]);
-      const pick = plan.volunteers.filter(v => v.positions.includes(p.id) && !inHere.has(v.id) && !cannotServe(plan, s, v.id, key) && offerFor(v, day, d.id, s.id) !== 'no')
+      const pick = plan.volunteers.filter(v => v.positions.includes(p.id) && !inHere.has(v.id) && !(s.no || []).includes(v.id) && !cannotServe(plan, s, v.id, key) && offerFor(v, day, d.id, s.id) !== 'no')
         .sort((a, b) => rank(a) - rank(b) || (load[a.id] || 0) - (load[b.id] || 0) || a.name.localeCompare(b.name, 'ro'))[0];
       if (!pick) continue;
       s.assignments[key] = { volunteer: pick.id, status: 'pending', auto: true }; load[pick.id] = (load[pick.id] || 0) + 1; n++;

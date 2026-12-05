@@ -67,6 +67,7 @@ export function adoptPeople(plan, people, newToken) {
     if (v) {
       const old = v.id; v.id = p.id; ids.add(p.id);
       for (const s of plan.services) for (const a of Object.values(s.assignments || {})) if (a.volunteer === old) a.volunteer = p.id;
+      for (const s of plan.services) if (s.no?.includes(old)) s.no = [...new Set(s.no.map(x => x === old ? p.id : x))];
       for (const t of plan.tasks || []) if (t.who === old) t.who = p.id;
     } else {
       const pos = plan.departments.filter(d => (p.departments || []).includes(d.name)).flatMap(d => d.positions.map(x => x.id));

@@ -1,6 +1,28 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · Reverb online (telefon): momente spuse, microfonul explicat, ✕ pe matriță, „Zile în care nu pot” sus
+- **Momente, nu doar cântări.** **Înainte:** în „Cântări în program”, ce spuneai sau scriai în câmpul de sus intra doar
+  dacă era o cântare din bibliotecă; „predica” sau „îndemn Ghiță” erau aruncate („N-am recunoscut nicio cântare”).
+  **Acum:** „Mii de laude în G, apoi îndemn Ghiță, apoi predica” pune toate trei, în ordinea spusă: cântările din
+  bibliotecă, iar momentele cu numele spus (predica, rugăciune, anunțuri, citire, îndemn, mărturie, colectă, botez,
+  cina, poezie, moment…). Un cuvânt scurt de program („rugăciune”) e moment, nu cântarea care începe la fel, decât
+  dacă e exact titlul ei. Ce nu recunoaște rămâne la „N-am găsit”, ca să nu devină moment din greșeală.
+- **Microfonul pe iPhone.** **Înainte:** din iconița de pe ecran, 🎤 deschidea tastatura și scria în câmp, tăiat,
+  „Apasă de pe tastatură, vorbește…”: nu mai spunea CE să apeși (cuvântul dispăruse când am scos emoji din etichete).
+  **Acum:** sub câmp apare, întreg: „Aici Reverb nu poate asculta singur. Apasă **microfonul de pe tastatură** (jos, în
+  colț), spune, apoi apasă „Pune”.” Dispare când încep să vină cuvintele. La fel la „Spune ce să fac” și la structura
+  cântării. (Reverb nu ascultă singur acolo fiindcă recunoașterea din Safari bloca pagina, vezi 3 dec.)
+- **✕ pe matriță („Oameni pe duminici”).** **Înainte:** un refuz se vedea doar până puneai pe altcineva pe loc, apoi
+  dispărea; ziua blocată era o liniuță ștearsă („–”). **Acum:** orice „nu pot” e un ✕ roșu: plin când omul a refuzat
+  (și rămâne și după ce l-ai înlocuit: serviciul ține minte, `s.no`), contur când și-a blocat ziua sau a zis din timp
+  că nu poate. În dreapta, lângă câte zile e pus, apare cu roșu de câte ori a zis că nu poate (ultimele 3 luni și ce
+  urmează). Atingi un nume → sub tabel: „Chemat de 5 ori: 1 ✓ · 1 ? · 3 ✕”, fiecare zi și zilele blocate de el.
+  „Completează automat” nu mai cheamă a doua oară pe cine a refuzat ziua aceea. Refuzurile de dinainte de azi, la care
+  ai pus deja pe altcineva, nu s-au păstrat nicăieri: se adună de acum. (Pe calculator, partea asta vine cu următoarea
+  actualizare a aplicației.)
+- **„Zile în care nu pot”** era la sfârșitul paginii Planificare; **acum** e sus, înaintea listei de servicii.
+
 ## 2026-12-05 · Fereastra de control nu se mai închide singură la fundaluri video 4K · 2026.12.5.10
 - **Înainte:** în Proiecție, fiecare slide din listă își deschidea propriul video de fundal, la fel fiecare căsuță din
   Fundaluri și fiecare căsuță din „Fundal” la detalii (dublu-clic pe o cântare: până la 90 deodată). Cu fundaluri 4K

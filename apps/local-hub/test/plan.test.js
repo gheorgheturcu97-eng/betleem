@@ -124,3 +124,25 @@ test('teamSong keeps the newest song sent to the team', () => {
   assert.equal(applyPlanOp(plan, { op: 'teamSong', id: sv.id, item: 'a', by: 'Ghiță', at: '2026-12-06T08:01:00.000Z' }), null);
   assert.deepEqual(plan.shout, { svc: sv.id, item: 'a', songId: 'x1', title: 'Aleluia', key: 'G', by: 'Ghiță', at: '2026-12-06T08:01:00.000Z' });
 });
+
+test('✕ kept: who said no and was replaced stays written on the service; put back → forgotten; never picked again by „Completează”', () => {
+  const p = defaultPlan();
+  applyPlanOp(p, { op: 'addSundays', count: 2 });
+  const s = p.services[0], pos = p.departments[0].positions[0];
+  for (const n of ['Ana', 'Bogdan', 'Cristi']) applyPlanOp(p, { op: 'saveVolunteer', volunteer: { name: n, positions: [pos.id] } });
+  const [ana, bogdan, cristi] = p.volunteers;
+  applyPlanOp(p, { op: 'assign', id: s.id, position: pos.id, slot: 0, volunteer: ana.id });
+  s.assignments[`${pos.id}#0`].status = 'declined';                                   // Ana answered "Nu pot" (from her phone)
+  applyPlanOp(p, { op: 'assign', id: s.id, position: pos.id, slot: 0, volunteer: bogdan.id });
+  assert.deepEqual(s.no, [ana.id], 'the leader put Bogdan instead: Ana\'s no is kept');
+  s.assignments[`${pos.id}#0`].status = 'leave';                                      // Bogdan had said yes, then asked to be taken off
+  applyPlanOp(p, { op: 'assign', id: s.id, position: pos.id, slot: 0, volunteer: null });
+  assert.deepEqual(s.no, [ana.id, bogdan.id], 'a leave that was approved counts too');
+  applyPlanOp(p, { op: 'autoAssign', id: s.id });
+  assert.equal(s.assignments[`${pos.id}#0`]?.volunteer, cristi.id, 'the automatic fill never asks again someone who said no for that day');
+  applyPlanOp(p, { op: 'assign', id: s.id, position: pos.id, slot: 0, volunteer: ana.id });
+  assert.deepEqual(s.no, [bogdan.id], 'Ana can come after all: put back by the leader, her no is forgotten (Cristi was only waiting: not a no)');
+  applyPlanOp(p, { op: 'deleteVolunteer', id: bogdan.id });
+  assert.equal(s.no, undefined, 'a deleted volunteer leaves no trace');
+  assert.equal(p.services[1].no, undefined, 'other days are not touched');
+});
