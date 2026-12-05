@@ -16,7 +16,8 @@ const FIX = () => ({
     members: [{ church_id: 'c1', user_id: 'u-proba', role: 'coordinator', display_name: 'Lider de Probă', departments: ['Închinare'], leads: ['Închinare'], person_id: 'p0' }],
     churches: [{ id: 'c1', name: 'Biserica de probă', city: '', hub_url: null, logo_url: null, network_id: null }],
     departments: [{ church_id: 'c1', name: 'Închinare', sort: 1 }],
-    songs: [['s1', 'Mii de laude', 'G'], ['s2', 'Rugăciunea mea', 'D'], ['s3', 'Psalmul 8', 'Dm'], ['s4', 'Cuvântul Tău e viu', 'A']].map(([local_id, title, key], i) => ({ id: i + 1, church_id: 'c1', source_id: null, local_id, title, author: '', key })),
+    songs: [['s1', 'Mii de laude', 'G'], ['s2', 'Rugăciunea mea', 'D'], ['s3', 'Psalmul 8', 'Dm'], ['s4', 'Cuvântul Tău e viu', 'A'],
+      ...Array.from({ length: 230 }, (_, i) => ['x' + i, 'Cântare de probă ' + String.fromCharCode(65 + (i % 23)) + String(i).padStart(3, '0'), ['G', 'D', '', 'Em'][i % 4]])].map(([local_id, title, key], i) => ({ id: i + 1, church_id: 'c1', source_id: null, local_id, title, author: '', key })),
     plans: [{ church_id: 'c1', version: 3, doc: {
       departments: [{ id: 'd1', name: 'Închinare', color: '#f5b301', positions: [{ id: 'pv', name: 'Vocal', needed: 2 }, { id: 'pc', name: 'Chitară', needed: 1 }, { id: 'pb', name: 'Bas', needed: 1 }] }],
       volunteers: P.map(([id, name], i) => ({ id, name, phone: '', email: '', positions: [['pv'], ['pv'], ['pc'], ['pb'], ['pv'], ['pv']][i], away: id === 'p0' ? [day(22)] : id === 'p4' ? [day(8), day(40)] : [], maxPerMonth: 0, token: 't' + i })),
@@ -62,6 +63,15 @@ const FIX = () => ({
   await p.evaluate(() => document.querySelector('#gView [data-v="list"]').click()); await p.waitForTimeout(300);
   const opened = await p.evaluate(() => { const b = document.querySelector('[data-songs]'); if (b) { b.click(); return true; } const h = [...document.querySelectorAll('#gList [data-open], #gList .svc, #gList summary, #gList h3')]; return 'fără buton: ' + h.length; });
   await p.waitForTimeout(500); out.sheet = opened;
+  if (await p.$('#spL')) {                                                   // 📜 the whole library scrolls (80 at a time), a search starts again from the top, adding a song keeps the place
+    const rows = () => p.evaluate(() => ({ rows: document.querySelectorAll('#spL .sp').length, more: document.querySelector('#spL .spmore')?.textContent || '', top: Math.round(document.getElementById('spL').scrollTop) }));
+    const down = async () => { await p.evaluate(() => { const L = document.getElementById('spL'); L.scrollTop = L.scrollHeight; }); await p.waitForTimeout(350); };
+    out.list = [await rows()]; await down(); out.list.push(await rows()); await down(); await down(); out.list.push(await rows());
+    const before = await rows(); await p.evaluate(() => [...document.querySelectorAll('#spL .sp [data-add]')].at(-1).click()); await p.waitForTimeout(600);
+    out.listAfterAdd = { before, after: await rows(), ticked: await p.evaluate(() => [...document.querySelectorAll('#spL .sp [data-add]')].at(-1).textContent) };
+    await shot('3b-lista-jos');
+    await p.fill('#spQ', 'psalm'); await p.waitForTimeout(200); out.listSearch = await rows(); await p.fill('#spQ', ''); await p.waitForTimeout(200); out.listCleared = await rows();
+  }
   if (await p.$('#spMic')) {
     await p.click('#spMic'); await p.waitForTimeout(300);
     out.hint = await p.evaluate(() => ({ text: document.querySelector('.vhint')?.innerText, placeholder: document.getElementById('spV').placeholder, focused: document.activeElement?.id }));
@@ -72,6 +82,13 @@ const FIX = () => ({
     out.hintGone = await p.evaluate(() => !document.querySelector('.vhint'));
     await shot('5-pus');
   }
+  // 4. the „Cântări” tab: the whole library is there (200 rows at a time)
+  await p.evaluate(() => { document.getElementById('spX')?.click(); document.querySelector('#tabs [data-tab="vMd"]')?.click(); });
+  await p.waitForTimeout(500); await p.evaluate(() => document.querySelector('[data-seg="vMd"] [data-s="lib"]')?.click()); await p.waitForTimeout(900);
+  const lib = () => p.evaluate(() => ({ rows: document.querySelectorAll('#sList .srow').length, more: document.querySelector('#sList .spmore')?.textContent || '' }));
+  out.library = [{ ...(await lib()), visible: await p.evaluate(() => document.getElementById('sList').getBoundingClientRect().height > 0) }];
+  await p.evaluate(() => { const L = document.getElementById('sList'); (document.querySelector('#sList .spmore') || L.lastElementChild)?.scrollIntoView(); L.scrollTop = L.scrollHeight; }); await p.waitForTimeout(700); out.library.push(await lib());
+  await p.screenshot({ path: path.join(OUT, '6-biblioteca.png') });
   console.log(JSON.stringify(out, null, 1)); console.log('erori:', errs.slice(0, 8).join(' | ') || 'niciuna');
   await b.close(); srv.close(); process.exit(0);
 })();

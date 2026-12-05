@@ -21,6 +21,11 @@ rep("</style>", """
   .new a b{display:block;color:var(--gold);font-weight:600;margin-bottom:2px} .new a span{color:var(--mute);font-size:14.5px}
   .new a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
   .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px} .grid2 > *{min-width:0}
+  .stack{position:relative} .stack img + img{position:absolute;inset:0;height:100%;opacity:0}
+  .stack .s2{animation:sq2 12s ease-in-out infinite} .stack .s3{animation:sq3 12s ease-in-out infinite}
+  @keyframes sq2{0%,15%{opacity:0}32%,76%{opacity:1}93%,100%{opacity:0}}
+  @keyframes sq3{0%,42%{opacity:0}58%,66%{opacity:1}82%,100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){ .stack img + img{animation:none} }
   /* the three screens, moving, with the words on the centre one */
   .ktrip{display:grid;grid-template-columns:1fr 2.1fr 1fr;gap:10px;align-items:center;background:#000;padding:10px;border-radius:12px}
   .ktrip > *{min-width:0}
@@ -91,7 +96,7 @@ hero = """  <figure>
     <div class="grid2">
       <figure><img src="img/scena-noapte.jpg" alt="Noapte: doar voalul e luminat, albastru închis; catifeaua nu se vede" width="1600" height="826" loading="lazy"><figcaption><b>Noapte.</b> Doar bara din centru, bleumarin. Catifeaua dispare în întuneric.</figcaption></figure>
       <figure><img src="img/scena-aur.jpg" alt="Aur: voalul auriu, catifeaua roșu-aurie pe ambele părți" width="1600" height="826" loading="lazy"><figcaption><b>Aur.</b> Toate trei barele. Voalul e auriu, catifeaua arde roșu-auriu.</figcaption></figure>
-      <figure><img src="img/scena-val1.jpg" alt="Val: bara din stânga e cea mai puternică, lumina scade spre dreapta" width="1600" height="826" loading="lazy"><figcaption><b>Val, pasul 1.</b> Lumina e în stânga și pornește spre dreapta.</figcaption></figure>
+      <figure><div class="stack"><img src="img/scena-val1.jpg" alt="Val: lumina de jos trece de la bara din stânga la cea din centru, apoi la cea din dreapta" width="1600" height="826" loading="lazy"><img class="s2" src="img/scena-val2.jpg" alt="" width="1600" height="826" loading="lazy"><img class="s3" src="img/scena-val3.jpg" alt="" width="1600" height="826" loading="lazy"></div><figcaption><b>Val.</b> Lumina trece încet de la stânga la dreapta și înapoi: trei scene, cu trecerea de 3 secunde a pupitrului.</figcaption></figure>
       <figure><img src="img/scena-centru.jpg" alt="Doar centrul: voalul alb cald, lateralele stinse" width="1600" height="826" loading="lazy"><figcaption><b>Doar centrul.</b> Lumina s-a strâns sub ecran: strofă intimă, solist.</figcaption></figure>
     </div>
     <p class="note">Proiecția pe voal e mai moale decât pe un ecran: textul trebuie mai mare și mai gros, iar bara de sub voal stă la cel mult 60% cât sunt versuri pe ecran, ca să nu spele partea de jos a imaginii.</p>

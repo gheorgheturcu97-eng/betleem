@@ -263,6 +263,7 @@
   #songPick{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   #songPick .spq{padding:10px 12px} #songPick .spq input{width:100%;font-size:17px;padding:12px 14px}
   #songPick .spl{flex:1;overflow:auto;padding:0 12px 20px;-webkit-overflow-scrolling:touch}
+  .spmore{display:block;width:100%;margin:10px 0 0;padding:14px;background:none;color:var(--text-3);font-size:14px}
   #songPick .sp{display:flex;width:100%;align-items:center;gap:8px;text-align:left;padding:10px 2px;border-bottom:1px solid var(--line)}
   #songPick .spk{width:auto;flex:none;padding:7px 6px;font-size:15px;border-radius:8px;font-weight:600}
   #songPick .sp button{flex:none;min-width:46px;padding:8px 12px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;font-size:17px}
@@ -1216,16 +1217,26 @@ Refren:
       <label class="photo"><i data-ic="camera"></i> Din poză sau PDF<small>lista de cântări (poză, captură, PDF): le pun în ordine, cu tonul scris lângă ele</small><input type="file" id="spFile" accept="image/*,application/pdf" hidden></label><p class="vmsg" id="spMsg" hidden></p>`}
       <div class="spq"><input id="spQ" type="search" placeholder="Caută: titlu, autor…" autocomplete="off" enterkeyhint="search"></div><div id="spL" class="spl"></div>`;
     document.body.append(box); document.body.style.overflow = 'hidden';
-    const close = () => { box.remove(); document.body.style.overflow = ''; };
+    const close = () => { near.disconnect(); box.remove(); document.body.style.overflow = ''; };
     $('spX').onclick = $('spOk').onclick = close;
-    const draw = () => {
-      const q = fold($('spQ').value).trim(), sv = target(), have = new Set(opt.pick ? [] : (sv?.items || []).filter(x => x.kind === 'song').map(x => x.songId));
-      const hits = (q ? lib.filter(x => fold(x.title + ' ' + (x.author || '')).includes(q)) : lib).slice(0, 80);
-      // 🎹 the key: it starts at the song's own key; pick another before ＋ (the chords are moved when it is shown)
-      const keyPick = x => { const k = x.key || '', minor = /m$/.test(k), list = KEYS.filter(y => y.endsWith('m') === minor), cur = keyWant.get(x.local_id) || k;
-        return `<select class="spk" data-key="${esc(x.local_id)}" aria-label="Tonul">${(k ? list : ['', ...KEYS]).map(y => `<option value="${y}"${y === cur ? ' selected' : ''}>${y || 'ton'}</option>`).join('')}</select>`; };
-      $('spL').innerHTML = hits.map(x => `<div class="sp${have.has(x.local_id) ? ' in' : ''}"><span><b>${esc(x.title)}</b><small>${esc([x.key && 'original ' + x.key, x.author].filter(Boolean).join(' · '))}</small></span>${keyPick(x)}<button data-add="${esc(x.local_id)}">${have.has(x.local_id) ? '✓' : '＋'}</button></div>`).join('')
-        || '<p class="empty">Nu am găsit. Încearcă alt cuvânt din titlu.</p>';
+    // 📜 the whole library scrolls: 80 songs at first, the next 80 are added when the end of the list comes near
+    // (before 2026-12-05 only the first 80 were shown, so past the letter A a song could only be found by searching)
+    const PAGE = 80; let shown = PAGE, hits = [], have = new Set();
+    // 🎹 the key: it starts at the song's own key; pick another before ＋ (the chords are moved when it is shown)
+    const keyPick = x => { const k = x.key || '', minor = /m$/.test(k), list = KEYS.filter(y => y.endsWith('m') === minor), cur = keyWant.get(x.local_id) || k;
+      return `<select class="spk" data-key="${esc(x.local_id)}" aria-label="Tonul">${(k ? list : ['', ...KEYS]).map(y => `<option value="${y}"${y === cur ? ' selected' : ''}>${y || 'ton'}</option>`).join('')}</select>`; };
+    const row = x => `<div class="sp${have.has(x.local_id) ? ' in' : ''}"><span><b>${esc(x.title)}</b><small>${esc([x.key && 'original ' + x.key, x.author].filter(Boolean).join(' · '))}</small></span>${keyPick(x)}<button data-add="${esc(x.local_id)}">${have.has(x.local_id) ? '✓' : '＋'}</button></div>`;
+    const grow = () => { const L = $('spL'); if (!L || hits.length <= shown) return; const from = shown; shown += PAGE;
+      L.querySelector('.spmore')?.remove(); L.insertAdjacentHTML('beforeend', hits.slice(from, shown).map(row).join('')); tail(); };
+    const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) grow(); }, { root: $('spL'), rootMargin: '0px 0px 700px 0px' });
+    const tail = () => { const L = $('spL'); L.querySelector('.spmore')?.remove(); if (hits.length <= shown) return;
+      const m = Object.assign(document.createElement('button'), { className: 'spmore', textContent: `Încă ${hits.length - shown} cântări` }); m.onclick = grow; L.append(m); near.observe(m); };
+    const draw = e => {
+      const q = fold($('spQ').value).trim(), sv = target(), L = $('spL'), top = L.scrollTop, again = !e && L.querySelector('.sp');   // again = redrawn after a song was added: the list stays where it was
+      have = new Set(opt.pick ? [] : (sv?.items || []).filter(x => x.kind === 'song').map(x => x.songId));
+      hits = q ? lib.filter(x => fold(x.title + ' ' + (x.author || '')).includes(q)) : lib; if (!again) shown = PAGE;
+      L.innerHTML = hits.slice(0, shown).map(row).join('') || '<p class="empty">Nu am găsit. Încearcă alt cuvânt din titlu.</p>';
+      tail(); L.scrollTop = again ? top : 0;
     };
     const keyWant = new Map();
     $('spL').onchange = e => { const k = e.target.closest('[data-key]'); if (k) keyWant.set(k.dataset.key, k.value); };
@@ -2439,10 +2450,17 @@ Refren:
     if (!b.dataset.skip) snack(`${data} ${data === 1 ? 'cântare luată' : 'cântări luate'} în ${name}.`);
     songs();
   }
+  // 📜 the whole library scrolls, 200 rows at a time (before 2026-12-05: the first 200, then „scrie mai mult din titlu”)
+  let sShown = 200, sHit = [];
+  const sRow = x => `<div class="srow" data-id="${x.id}"><b>${esc(x.title)}</b><small>${esc(x.key || '')}</small></div>`;
+  const sGrow = () => { if (sHit.length <= sShown) return; const from = sShown; sShown += 200;
+    $('sList').querySelector('.spmore')?.remove(); $('sList').insertAdjacentHTML('beforeend', sHit.slice(from, sShown).map(sRow).join('')); sTail(); };
+  const sNear = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) sGrow(); }, { root: $('sList'), rootMargin: '0px 0px 600px 0px' });   // the list scrolls inside its own box
+  const sTail = () => { $('sList').querySelector('.spmore')?.remove(); if (sHit.length <= sShown) return;
+    const m = Object.assign(document.createElement('button'), { className: 'spmore', textContent: `Încă ${sHit.length - sShown} cântări` }); m.onclick = sGrow; $('sList').append(m); sNear.observe(m); };
   function listSongs() {
-    const q = fold($('sFind').value.trim()), hit = lib.filter(x => !q || fold(x.title + ' ' + (x.author || '')).includes(q));
-    $('sList').innerHTML = hit.slice(0, 200).map(x => `<div class="srow" data-id="${x.id}"><b>${esc(x.title)}</b><small>${esc(x.key || '')}</small></div>`).join('')
-      + (hit.length > 200 ? `<p class="mute">…și încă ${hit.length - 200}. Scrie mai mult din titlu.</p>` : '') || '<p class="mute">Nicio cântare găsită.</p>';
+    const q = fold($('sFind').value.trim()); sHit = lib.filter(x => !q || fold(x.title + ' ' + (x.author || '')).includes(q)); sShown = 200;
+    $('sList').innerHTML = sHit.slice(0, sShown).map(sRow).join('') || '<p class="mute">Nicio cântare găsită.</p>'; sTail();
   }
   $('sFind').oninput = listSongs;
   $('sList').onclick = e => { const r = e.target.closest('.srow'); if (r) openSong(null, null, r.dataset.id); };

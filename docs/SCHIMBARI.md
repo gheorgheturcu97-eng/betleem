@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 (noaptea) · Reverb online: toată biblioteca în listă
+- **„Cântări în program” și Muzică → Bibliotecă.** **Înainte:** lista arăta doar primele 80 de cântări (la Bibliotecă
+  primele 200); restul, adică aproape tot ce trece de litera A, se găsea doar căutând. **Acum:** lista merge până la
+  capăt: când ajungi jos se adaugă singure următoarele (80, respectiv 200), iar jos scrie câte mai sunt. După ce apeși
+  ＋, lista rămâne unde erai (nu mai sare sus). Căutarea merge ca înainte.
+
 ## 2026-12-05 (seara) · Tema concertului: tablourile se mișcă, planul de lumini, textul animat (încă doar de văzut)
 - **Fundaluri.** **Înainte:** cele 11 tablouri „Lumina a coborât în lume” erau doar poze într-o pagină. **Acum:** sunt
   bucle video de 10 secunde, fără cusătură, câte una pentru fiecare ecran: „Lumina 01 Noapte - centru / stanga /
