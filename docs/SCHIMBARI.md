@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-05 · MD & Track: tempo, timpul 1 și măsura luate singure din click
+## 2026-12-05 · MD & Track: tempo, timpul 1 și măsura luate singure din click · 2026.12.5.4
 - **Înainte:** din click-ul adus de tine se lua tempo-ul și măsura 1, dar măsura (2/4, 3/4, 4/4) era cea pusă global sus.
   Fără BPM la cântare, Auto / „Fă Click și Guide” / ghidul vorbit cereau BPM; dacă îl scriai, BPM-ul vechi din bibliotecă
   devenea tempo-ul track-urilor și cel nou le **întindea**. Click-uri lungi (5–6 minute) puteau ieși cu tempo greșit
