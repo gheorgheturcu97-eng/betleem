@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, execFile } from 'node:child_process';
 import * as nodeModule from 'node:module';
-import { WebSocketServer } from 'ws';
+import { WebSocketServer, WebSocket as WsClient } from 'ws';
 import { extractLyrics } from './extract.js';
 import { searchLyrics } from './websearch.js';
 import { addChordsToSongs } from './chords.js';
@@ -40,6 +40,7 @@ import { createUpdater, newer } from './updater.js';
 import { mergeLibrary, nasReady, readNas, writeNas, mediaPlan } from './naslib.js';
 import { dressProgram } from './dress.js';
 import { applyProgram, programReport } from './adu.js';
+import { matchTracks, filesOf, takeTracks, takeItem, pullReport } from './trackpull.js';
 import { bookName, formatRef, parseRef, refParts, BOOKS } from '../public/bibleref.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -3214,6 +3215,20 @@ async function handle(req, res) {
       if (!mediaPull.running) pullMedia(peer);
       return json(res, 200, { ...mediaPull });
     }
+    // 🎚 the tracks of the program open on another Reverb of the network → the songs here (files, mix, sections, tempo, key)
+    if (p === '/api/tracks/pull') {
+      if (req.method === 'GET') return json(res, 200, { ...trackPull });
+      if (req.viaDoor || !checkPin(req)) return json(res, 403, { error: 'Doar pe calculatorul bisericii, cu PIN' });
+      const m = JSON.parse(await body(req, 2000) || '{}'), u = String(m.url || '');
+      let peer = peerList().find(x => x.url === u);
+      if (!peer && /^http:\/\/(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)[\d.]+:\d{2,5}$/.test(u)) {   // typed by hand: an address of the local network that answers as Reverb
+        const h = await fetch(u + '/api/hello', { signal: AbortSignal.timeout(4000) }).then(r => r.json()).catch(() => null);
+        if (h?.app === 'betleem') peer = { name: String(h.name || u.replace('http://', '')).slice(0, 60), url: u };
+      }
+      if (!peer) return json(res, 400, { error: 'Nu văd acel calculator în rețea. E Reverb deschis pe el?' });
+      if (!trackPull.running) pullTracks(peer);
+      return json(res, 200, { ...trackPull });
+    }
     if (p === '/api/update' && req.method === 'GET') return json(res, 200, { ...updater.state, repo: UPDATE_REPO, auto: UPDATES });
     if (p === '/api/update' && req.method === 'POST') {       // "Caută acum"
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
@@ -3908,6 +3923,54 @@ async function pullMedia(peer) {
     }
   } catch (e) { mediaPull.error = 'Nu răspunde ' + peer.name + ' (' + e.message + ')'; }
   mediaPull.running = false; broadcast();
+}
+// 🎚 the tracks made on another Reverb of the church network (the MD's laptop) → the songs here (src/trackpull.js).
+// Read from what that Reverb shows to any page (its open program) and from its /media: it needs no new version there.
+const trackPull = { running: false, from: '', total: 0, done: 0, copied: 0, bytes: 0, songs: 0, error: '', report: '' };
+function peerState(base) {
+  return new Promise((resolve, reject) => {
+    let done = false, ws;
+    const end = (e, v) => { if (done) return; done = true; clearTimeout(t); try { ws?.close(); } catch {} e ? reject(e) : resolve(v); };
+    const t = setTimeout(() => end(new Error('nu răspunde')), 12000);
+    try { ws = new WsClient(base.replace(/^http/, 'ws') + '/ws', { maxPayload: 256 * 1024 * 1024 }); } catch (e) { return end(e); }
+    ws.on('message', raw => { try { const m = JSON.parse(raw); if (m.type === 'hello' && m.state) end(null, m.state); } catch {} });
+    ws.on('error', e => end(e));
+  });
+}
+async function pullTracks(peer) {
+  Object.assign(trackPull, { running: true, from: peer.name, total: 0, done: 0, copied: 0, bytes: 0, songs: 0, error: '', report: '' });
+  const { pipeline } = await import('node:stream/promises'), { Readable } = await import('node:stream');
+  try {
+    const st = await peerState(peer.url);
+    const { take, missing } = matchTracks(st.setlist, db.songs);
+    if (!take.length) throw new Error('în programul deschis acolo nu sunt cântări cu track-uri' + (missing.length ? ' pe care să le am și aici (' + missing.slice(0, 5).join(', ') + ')' : '') + '. Deschide acolo programul cu track-urile.');
+    const files = [...new Set(take.flatMap(t => filesOf(t.their)))].filter(f => MEDIA_EXT.includes(path.extname(f).toLowerCase()));
+    trackPull.total = files.length;
+    for (const f of files) {
+      const dst = path.join(MEDIA_DIR, f), tmp = path.join(MEDIA_DIR, '.' + f + '.part');
+      try {
+        const r = await fetch(peer.url + '/media/' + encodeURIComponent(f));
+        if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
+        const size = Number(r.headers.get('content-length')) || 0, old = fs.existsSync(dst) ? fs.statSync(dst).size : -1;
+        if (size && size === old) await r.body.cancel();                                  // the same file is already here
+        else { await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(tmp)); fs.renameSync(tmp, dst); trackPull.copied++; trackPull.bytes += fs.statSync(dst).size; }
+      } catch (e) { fs.rmSync(tmp, { force: true }); trackPull.error = f + ': ' + e.message; }
+      trackPull.done++;
+    }
+    libraryBackup();
+    const have = f => fs.existsSync(path.join(MEDIA_DIR, f)), differ = []; let lost = 0;
+    for (const { their, song } of take) {
+      const r = takeTracks(song, their, have); lost += r.lost;
+      if (!r.stems && !(song.track && have(song.track))) continue;
+      trackPull.songs++;
+      db.setlist.forEach((it, i) => { if (it.kind !== 'song' || it.songId !== song.id) return;
+        takeItem(it, their); if (their.slideCount && slidesFor(i).length !== their.slideCount) differ.push(song.title); });
+    }
+    save(); syncLiveToPlan();
+    trackPull.report = pullReport({ from: peer.name, songs: trackPull.songs, copied: trackPull.copied, bytes: trackPull.bytes, lost, missing, differ: [...new Set(differ)] });
+    console.log('  🎚 ' + trackPull.report); libSay(trackPull.report);
+  } catch (e) { trackPull.error = 'Nu am putut aduce track-urile de la ' + peer.name + ': ' + (e.message || e); logError('track-uri de la ' + peer.name, e); }
+  trackPull.running = false; broadcast();
 }
 const DISCOVERY_PORT = 45454, instanceId = crypto.randomUUID();
 const peers = new Map();                              // id → { name, church, address, port, seen }

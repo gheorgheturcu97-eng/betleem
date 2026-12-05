@@ -23,6 +23,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
+- „Adu track-urile” (2026.12.5.5, verificat cu două hub-uri de test, nu pe două calculatoare reale): `src/trackpull.js`
+  (`matchTracks`, `filesOf`, `takeTracks`, `takeItem`, `pullReport`; test `test/trackpull.test.js`); în `server.js`
+  `peerState()` (citește programul deschis al celuilalt hub prin `/ws`, ca orice pagină), `pullTracks()` (descarcă din
+  `/media` doar ce lipsește sau are altă mărime, `libraryBackup()`, apoi cântările și momentele), ruta `/api/tracks/pull`
+  (cu PIN; calculator văzut în rețea sau adresă locală care răspunde la `/api/hello`); în `control.html` butoanele
+  `[data-pull]` din `#pcList`, `#pcPull` și `pullTracksFrom()`.
 - Z4 (2026-12-02): în 🖥 „Ce poate duce acest calculator” (monitoare, RAM, ieșiri audio, AI local), cu „Bifează
   propunerea”; „AI-ul local al Asistentului rulează pe …” + „Verifică”. Monitoarele se văd doar în aplicația Reverb
   (în browser apare „?”). Verificat pe hub de test: Ollama de pe acest Mac răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).

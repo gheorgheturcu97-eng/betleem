@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · Track-urile făcute pe alt calculator vin în programul de aici („Adu track-urile”) · 2026.12.5.5
+- **Înainte:** track-urile puse în Reverb pe laptopul MD-ului rămâneau acolo; pe calculatorul bisericii trebuiau puse din nou
+  de mână. Reverb online duce doar programul și textele.
+  **Acum:** în „Lucrează de pe mai multe calculatoare…”, lângă fiecare calculator din rețea, e butonul **„Adu track-urile”**
+  (și lângă adresa scrisă de mână). Aduce din programul deschis acolo, pentru cântările care există și aici: fișierele audio,
+  volumele / mut / pan, secțiunile de pe cronologie (cue), ghidul, tempo-ul, timpul 1, măsura și tonul track-urilor; momentul
+  din programul de aici ia ordinea secțiunilor, rândurile pe slide, tonul și tempo-ul de acolo. **Fundalurile, luminile,
+  textele și versurile de aici rămân.** Înainte se face o copie a bibliotecii. Cântarea se recunoaște după id (calculatoare
+  legate la Reverb online), altfel după titlu. Celălalt calculator nu are nevoie de versiunea nouă.
+  Dacă slide-urile diferă între cele două calculatoare, mesajul de la sfârșit spune la ce cântări (secțiunile pot fi decalate).
+- Fereastra „Mai multe calculatoare” se derulează acum pe ecrane mici (înainte lista de calculatoare ieșea din ecran pe laptop).
+  Verificat cu două hub-uri de test pe același calculator; neverificat între Mac mini și MacBook.
+
 ## 2026-12-05 · MD & Track: tempo, timpul 1 și măsura luate singure din click · 2026.12.5.4
 - **Înainte:** din click-ul adus de tine se lua tempo-ul și măsura 1, dar măsura (2/4, 3/4, 4/4) era cea pusă global sus.
   Fără BPM la cântare, Auto / „Fă Click și Guide” / ghidul vorbit cereau BPM; dacă îl scriai, BPM-ul vechi din bibliotecă
