@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-05 · MD&TRACK: cronologia programului + click „Sec (studio)” · ramura `cronologie-program` (nepublicată)
+## 2026-12-05 · MD&TRACK: cronologia programului + click „Sec (studio)” · 2026.12.5.6
 - **Înainte:** MD&TRACK arăta o singură cântare pe rând. Durata programului, pauzele dintre cântări și cât a rămas nu se
   vedeau nicăieri; ▶ cânta cântarea aleasă de la început la sfârșit, iar următoarea o porneai tu.
   **Acum:** butonul ▦ din bara MD&TRACK (oprit implicit; oprit = totul ca înainte) arată **tot programul pe o axă**:

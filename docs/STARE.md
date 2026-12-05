@@ -297,7 +297,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - 🎧 **☁ Pentru repetiții** (meniul de unelte MD&TRACK; `src/rehearsal.js`, `public/rehearsal.js`, `test/rehearsal.test.js`):
   trimite track-urile cântării comprimate în Reverb online (bucket privat `repetitii`, tabelul `song_audio`, prin
   `reverb-hub` audio*). Doar Mac (afconvert). Urcarea reală de pe calculatorul bisericii: **neverificată**.
-- 🧭 **Cronologia programului** (2026-12-04/05, ramura `cronologie-program`, **nepublicată**; `public/program-timeline.js`,
+- 🧭 **Cronologia programului** (2026-12-04/05, versiunea 2026.12.5.6; `public/program-timeline.js`,
   `test/program-timeline.test.js`): butonul ▦ din bara MD&TRACK, oprit implicit. Tot programul pe o axă (cântările cu
   track-uri, momentele cu minutele planificate, pauzele), riglă de măsuri + riglă de timp, Tot programul / Muzică / Trecut /
   Rămas, selecția; zoom ca în Ableton; tras de bloc = pauza, de margini = tăieri, de colțuri = fade-uri, spre stânga =
@@ -305,7 +305,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `it.tl` (UNDOABLE). ▶ merge prin program doar cu cronologia pornită; „⟲ Bucla de final” se învârte la final până o lași.
   **Crossfade-ul e fade-out urmat de fade-in (o singură cântare în motor), nu suprapunere. Neverificat cu urechea, pe Mac
   mini și pe placa de sunet.**
-- ⏱ Sunetul de click **„Sec (studio)”** (2026-12-05, aceeași ramură): tic de lemn foarte scurt și uscat, accent mai sus
+- ⏱ Sunetul de click **„Sec (studio)”** (2026-12-05, 2026.12.5.6): tic de lemn foarte scurt și uscat, accent mai sus
   pe 1, sintetizat (fără mostre). Neverificat pe placă și în căști.
 
 ## Adăugate pe 22 noiembrie (pașii 3–20)
