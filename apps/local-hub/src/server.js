@@ -4187,8 +4187,8 @@ function freeName(dir, name) {
 // 📥 Documents/Betleem/adu/*.json: a program prepared somewhere else (src/adu.js). Read at start and when a file
 // arrives; a backup of the library first; the file goes to adu/facut (or adu/respins, with the reason next to it).
 const ADU_DIR = path.join(DATA_DIR, 'adu');
-function bringPrograms() {
-  let files = []; try { files = fs.readdirSync(ADU_DIR).filter(f => /\.(json|program)$/.test(f) && !f.startsWith('.')).sort();   // „.program”: a file older versions leave alone } catch { return; }   // by name: „1-…” before „2-…”
+function bringPrograms() {   // „.program” = a file that older versions leave alone
+  let files = []; try { files = fs.readdirSync(ADU_DIR).filter(f => /\.(json|program)$/.test(f) && !f.startsWith('.')).sort(); } catch { return; }   // by name: „1-…” before „2-…”
   for (const f of files) {
     const src = path.join(ADU_DIR, f), to = d => { fs.mkdirSync(path.join(ADU_DIR, d), { recursive: true }); fs.renameSync(src, path.join(ADU_DIR, d, new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + ' ' + f)); };
     try {
