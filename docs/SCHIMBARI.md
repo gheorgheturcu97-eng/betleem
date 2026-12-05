@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · Fereastra de control nu se mai închide singură la fundaluri video 4K · 2026.12.5.10
+- **Înainte:** în Proiecție, fiecare slide din listă își deschidea propriul video de fundal, la fel fiecare căsuță din
+  Fundaluri și fiecare căsuță din „Fundal” la detalii (dublu-clic pe o cântare: până la 90 deodată). Cu fundaluri 4K
+  (cele aduse din ProPresenter), o cântare cu 22 de slide-uri însemna 22 de filme 4K deschise în același timp: fereastra
+  de control rămânea fără memorie, se închidea și revenea singură (de cinci ori pe 5 decembrie, la repetiție). Proiectorul
+  nu s-a oprit, dar operatorul pierdea ecranul câteva secunde.
+  **Acum:** un film de fundal apare în liste ca o **poză mică**, făcută o singură dată (un singur film deschis pe rând,
+  apoi închis) și păstrată de hub în `Documents/Betleem/cache/posters`. Lista de slide-uri, Fundaluri, „Fundal” de la
+  detalii și fundalul estompat din spatele aplicației (și în Planificare) folosesc poza. Culoarea LED „după fundal”
+  citește aceeași poză. Căsuțele video din Fundaluri au un mic semn ▶. Pe ecranul din sală, pe scenă și în
+  previzualizarea „SALĂ” filmul rulează ca înainte. Prima dată când vezi un fundal video nou, poza lui apare după o
+  clipă; după aceea e pe loc, pe orice calculator conectat.
+
 ## 2026-12-05 · „Conectează” dintr-un clic, pe ecranul principal · 2026.12.5.9
 - **Înainte:** ca să lucrezi de pe laptop pe programul calculatorului cu proiectorul treceai prin meniul bisericii →
   „Lucrează de pe mai multe calculatoare…” → rândul potrivit → „Conectează” → PIN-ul (căutat pe celălalt calculator,

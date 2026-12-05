@@ -422,6 +422,9 @@
       box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .12s}
   .bg:hover{transform:translateY(-2px)}
   .bg img,.bg video{width:100%;height:100%;object-fit:cover;display:block}
+  .bg img:not([src]){visibility:hidden}                 /* a film's picture that is still on its way: the dark tile, no broken-image sign */
+  .bg .bg-v{position:absolute;top:6px;left:6px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.6);pointer-events:none}   /* the sign of a film */
+  .bg .bg-v::before{content:"";position:absolute;left:6px;top:4px;border-left:6px solid #fff;border-top:4px solid transparent;border-bottom:4px solid transparent}
   .bg.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(77,124,255,.25)}
   .bg span{position:absolute;left:0;right:0;bottom:0;padding:10px 8px 4px;font-size:11px;background:linear-gradient(transparent,rgba(0,0,0,.75));
       white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -606,7 +609,7 @@
   .slide{padding:9px 11px;min-height:86px;font-size:12.5px;line-height:1.4}
   .slide .lb{font-size:9.5px;margin-bottom:3px}
   .slide .pic{margin:-9px -11px;border-radius:inherit;overflow:hidden;aspect-ratio:16/9;background:#000}
-  .slide .pic img,.slide .pic video{width:100%;height:100%;object-fit:contain;display:block}
+  .slide .pic img,.slide .pic video{width:100%;height:100%;object-fit:contain;display:block} .slide .pic img:not([src]){visibility:hidden}
   .slide:has(.pic){padding:9px 11px;min-height:0}
   .slide:has(.pic) .n{z-index:2;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:6px;color:#fff}
   #slides{gap:8px}
@@ -2049,6 +2052,50 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import('/lights-dmx.js').then(M => { DMX = M.initDmx({ send, toast, esc, state: () => S, role: () => hub.role, sel: () => sel, midiOn }); $('dmxOpen').onclick = () => DMX.open(); }).catch(() => {});
   const api = (url, opt = {}) => fetch(url, { ...opt, headers: { 'x-pin': hub.pin(), ...(opt.headers || {}) } })
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
+  // 🖼 One small picture per video background ("poster"): made once, one film open at a time, then kept by the hub.
+  // The slide list and Fundaluri show pictures. Before, every slide and every tile opened its own <video>: a song with
+  // 22 slides and a 4K background opened 22 films at once and the window ran out of memory (it closed and came back).
+  const isVideoName = n => /\.(mp4|webm|mov|m4v)$/i.test(n || '');
+  const POSTERS = new Map(), POSTER_URL = new Map(); let posterLine = Promise.resolve();
+  async function makePoster(name) {
+    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: '/media/' + encodeURIComponent(name) });
+    try {
+      await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video')); setTimeout(() => no(new Error('timeout')), 12000); });
+      v.currentTime = Math.min(1, (v.duration || 2) / 2);
+      await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 2500); });
+      if (!v.videoWidth) return null;
+      const W = 320, H = 180, c = Object.assign(document.createElement('canvas'), { width: W, height: H }), k = Math.max(W / v.videoWidth, H / v.videoHeight);
+      c.getContext('2d').drawImage(v, (W - v.videoWidth * k) / 2, (H - v.videoHeight * k) / 2, v.videoWidth * k, v.videoHeight * k);
+      return await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.72));
+    } catch { return null; } finally { v.removeAttribute('src'); v.load(); }
+  }
+  /** → Promise<url of the small picture, or ''> */
+  function posterOf(name) {
+    if (!POSTERS.has(name)) POSTERS.set(name, (async () => {
+      const q = '/api/poster?f=' + encodeURIComponent(name);
+      const kept = await fetch(q).then(r => r.status === 200 ? r.blob() : null).catch(() => null);
+      let made = null;
+      if (!kept) { made = await (posterLine = posterLine.then(() => makePoster(name), () => makePoster(name)));   // never two films at once
+        if (!made) { setTimeout(() => POSTERS.delete(name), 60000); return ''; }                                    // a film that did not open: it may try again in a minute
+        fetch(q, { method: 'PUT', headers: { 'x-pin': hub.pin() }, body: made }).catch(() => {}); }
+      const u = URL.createObjectURL(kept || made); POSTER_URL.set(name, u); return u;
+    })());
+    return POSTERS.get(name);
+  }
+  const posterShow = (el, u) => { if (el.tagName === 'IMG') el.src = u; else el.style.setProperty('--bgimg', `url('${u}')`); };
+  /** fills what waits for a poster inside root: thumbs (data-poster → --bgimg) and pictures (img[data-poster]).
+   *  A picture we already have goes in at once; a new one arrives a moment later. */
+  function paintPosters(root = document, lazy = false) {
+    if (lazy) for (const el of posterWait) if (!el.isConnected) { posterSeen.unobserve(el); posterWait.delete(el); }   // tiles drawn again: the old ones are let go
+    root.querySelectorAll('[data-poster]').forEach(el => { const n = el.dataset.poster, u = POSTER_URL.get(n);
+      if (u) return posterShow(el, u);
+      if (lazy) { posterWait.add(el); return posterSeen.observe(el); }           // a long grid: only the tiles you actually see
+      posterOf(n).then(u => { if (u && el.isConnected && el.dataset.poster === n) posterShow(el, u); }); });
+  }
+  const posterWait = new Set(), posterSeen = new IntersectionObserver(es => { for (const x of es) if (x.isIntersecting) { const el = x.target, n = el.dataset.poster;
+    posterSeen.unobserve(el); posterWait.delete(el); posterOf(n).then(u => { if (u && el.isConnected && el.dataset.poster === n) posterShow(el, u); }); } }, { rootMargin: '150px' });
+  /** "/media/film.mp4#t=1" → "film.mp4" (a film in the church's media folder), else '' */
+  const mediaVideo = src => { const m = /^\/media\/([^?#/]+)/.exec(src || ''); let n = ''; try { n = m ? decodeURIComponent(m[1]) : ''; } catch {} return isVideoName(n) ? n : ''; };
   function toast(t, undo) {
     const el = $('toast'); el.textContent = t; el.classList.toggle('has-btn', !!undo);
     if (undo) { const b = document.createElement('button'); b.className = 'undo'; b.textContent = 'Anulează'; b.onclick = () => { undo(); el.classList.remove('show'); }; el.append(b); }
@@ -3897,7 +3944,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       el.ondragleave = () => el.classList.remove('over');
       el.ondrop = e => { e.preventDefault(); el.classList.remove('over'); if (dragFrom >= 0 && dragFrom !== i) send({ type: 'moveItem', item: dragFrom, to: i }); dragFrom = -1; };
     });
-    backdrop(S.live.background);
+    backdrop(S.live.background, posterOf);
     await renderSlides();
     renderGallery();
     if ($('tab-bible').classList.contains('sel') && bib.verses.length) renderVerses();
@@ -3930,7 +3977,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const bgOwn = (sl, i) => it.slideBgs?.[bgKey(sl, i)];
       const bgName0 = it.background || S.live.background || '';
       const bgImgOf = n => n && !/\.(mp4|webm|mov)$/i.test(n) ? `url('/media/${encodeURIComponent(n)}')` : 'none';
-      const bgVidOf = n => n && /\.(mp4|webm|mov)$/i.test(n) ? `<video class="bgv" src="/media/${encodeURIComponent(n)}#t=1" muted preload="metadata"></video>` : '';
+      const bgVidOf = n => isVideoName(n) ? ` data-poster="${esc(n)}"` : '';                    // 🖼 a video background shows as its small picture (see posterOf)
       const look = { ...(S.display?.main || {}), ...(it.display || {}) };
       $('slides').style.setProperty('--slideFont', look.font ? `'${String(look.font).replace(/'/g, '')}', system-ui, sans-serif` : 'inherit');
       const V = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }, H = { left: 'flex-start', center: 'center', right: 'flex-end' };
@@ -3950,10 +3997,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <div class="thumb"><div class="txt empty">Gol · ${esc(it.title || '')}</div></div><div class="foot"><span class="n">▢</span><span class="lb none">Gol (sala nu vede nimic)</span></div></div>` : '';
       $('slides').innerHTML = golHtml + slides.map((sl, i) => `<div class="slide pp ${sel === S.live.item && i === S.live.slide && !S.live.pre ? 'live' : ''} ${cue && !cue.pre && cue.slide === i ? 'cued' : ''} ${i === pickedSlide ? 'picked' : ''}" data-s="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
         ${it.kind === 'song' ? `<span class="tools">
-          <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${/\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="metadata"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}</div>`
-          : `<div class="thumb" style="--bgimg:${bgImgOf(bgOwn(sl, i) ?? bgName0)};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${bgVidOf(bgOwn(sl, i) ?? bgName0)}${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : band(sl) ? `<div class="txt empty" title="Rânduri doar pentru trupă: sala nu le vede, monitorul de scenă da"><small>doar pe scenă</small><br>${band(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
+          <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${mediaVideo(sl.image) ? `<img data-poster="${esc(mediaVideo(sl.image))}" alt="">` : /\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="none"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}</div>`
+          : `<div class="thumb"${bgVidOf(bgOwn(sl, i) ?? bgName0)} style="--bgimg:${bgImgOf(bgOwn(sl, i) ?? bgName0)};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : band(sl) ? `<div class="txt empty" title="Rânduri doar pentru trupă: sala nu le vede, monitorul de scenă da"><small>doar pe scenă</small><br>${band(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
         <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || (sl.image ? '' : 'fără secțiune'))}</span>${it.slideStyles?.[i] ? '<span class="styled" title="Slide cu aspect propriu">Aa</span>' : ''}${bgOwn(sl, i) != null ? `<span class="styled sbg" title="${esc(sl.label || 'Slide-ul')} are fundalul lui (${esc(bgOwn(sl, i) || 'fără fundal')}). Clic: îl scoți."><i data-ic="image"></i></span>` : ''}${it.slideMacros?.[i] ? `<span class="styled mac" title="Comanda ${esc((S.macros || []).find(m => m.id === it.slideMacros[i])?.name || '')} pornește când slide-ul intră pe ecran"><i data-ic="zap"></i></span>` : ''}${(it.slideLayers?.[i] ?? it.layers)?.length ? '<span class="styled" title="Slide cu straturi (ca să le editezi)"><i data-ic="layers"></i></span>' : ''}${it.slideLights?.[i] ? `<span class="styled lt" title="Lumini: când slide-ul intră pe ecran, pornește scena „${esc(lightName(it.slideLights[i]))}” (se vede doar aici, nu pe proiector)"><i data-ic="lightbulb"></i>${esc(lightName(it.slideLights[i]))}</span>` : ''}</div></div>`).join('');
     }
+    paintPosters($('slides'));                                                  // 🖼 video backgrounds: one small picture each, not one film per slide
     // a long verse gets smaller letters, exactly like on the hall screen (down to 2vh)
     document.querySelectorAll('#slides .txt.scr').forEach(t => {
       const base = parseFloat(t.style.fontSize); if (!base) return;
@@ -4606,13 +4654,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try {
       const P = await import('/lights-presets.js'), src = '/media/' + encodeURIComponent(name);
       const c = Object.assign(document.createElement('canvas'), { width: 48, height: 27 }), x = c.getContext('2d', { willReadFrequently: true });
-      if (/\.(mp4|webm|mov|m4v)$/i.test(name)) {
-        const v = Object.assign(document.createElement('video'), { src, muted: true, playsInline: true, preload: 'auto' });
-        await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video')); setTimeout(() => no(new Error('timeout')), 10000); });
-        v.currentTime = Math.min(1, (v.duration || 2) / 2);
-        await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 2000); });
-        x.drawImage(v, 0, 0, 48, 27); v.removeAttribute('src'); v.load();
-      } else { const i = new Image(); i.src = src; await i.decode(); x.drawImage(i, 0, 0, 48, 27); }
+      const pic = isVideoName(name) ? await posterOf(name) : src;                // a film: its small picture (made once, see posterOf)
+      if (!pic) throw new Error('video');
+      { const i = new Image(); i.src = pic; await i.decode(); x.drawImage(i, 0, 0, 48, 27); }
       if (name !== LT.lastBg) return;                                          // the background changed again meanwhile
       const col = P.dominantColor(x.getImageData(0, 0, 48, 27).data);
       const z = col && P.sceneForColor(col.hex, S.lights?.scenes || [], col.bright);
@@ -7355,10 +7399,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!r) return;
     setFolder({ names: [name], folder: String(r[1] || '').trim() || r[0] });
   }
-  let vidSeen = null;                                   // videos load only when their tile is seen (a folder can have a hundred)
-  const lazyVideos = () => { vidSeen?.disconnect();
-    vidSeen = new IntersectionObserver(es => { for (const x of es) if (x.isIntersecting) { x.target.src = x.target.dataset.src; vidSeen.unobserve(x.target); } }, { root: $('gallery'), rootMargin: '200px' });
-    document.querySelectorAll('#gallery video[data-src]').forEach(v => vidSeen.observe(v)); };
+  const lazyVideos = () => paintPosters($('gallery'), true);   // a film's small picture is fetched (or made, once) only when its tile is seen (a folder can have a hundred)
   let bgFilter = 'all';        // Toate / Poze / Video (only what you see here; nothing is changed)
   function renderGallery() {
     if (!S) return;
@@ -7376,7 +7417,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const html = [tile('', 'Fără fundal', '')].concat(shown.filter(inF)
       .filter(m => bgFilter === 'all' || (bgFilter === 'video') === isVid(m)).map(m => {
       const src = '/media/' + encodeURIComponent(m);
-      const inner = /\.(mp4|webm|mov)$/i.test(m) ? `<video data-src="${src}#t=1" muted preload="metadata"></video>` : `<img src="${src}" loading="lazy" alt="">`;
+      const inner = isVid(m) ? `<img data-poster="${esc(m)}" alt=""><i class="bg-v" title="Fundal video"></i>` : `<img src="${src}" loading="lazy" alt="">`;   // 🖼 a film shows as its small picture
       // the backgrounds that come with the app: "fundal-apus-cald.jpg" → "Apus cald", "miscare-aurora.mp4" → "▶ Aurora"
       const nice = m.replace(/\.[^.]+$/, '').replace(/^\d+\s*/, '').replace(/^(fundal|miscare)-/, '').replace(/-/g, ' ');
       const label = (/^miscare-/.test(m) ? '▶ ' : '') + nice.charAt(0).toUpperCase() + nice.slice(1);
@@ -7665,6 +7706,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     esc, send, toast, ask, KIND, A, stripChords, sectionColor, enabled: UI2,
     get S() { return S; }, get sel() { return sel; }, slides: () => lastSlides, media: () => media,
     fonts: () => $('lFont').innerHTML, openSlideEditor: i => openSlideEditor(i, lastSlides), removeSlide,
+    posters: root => paintPosters(root, true),                                   // 🖼 films in the Fundal grid show as small pictures
     songLight: (it, label) => S.songs?.find?.(x => x.id === it.songId)?.lights?.[label] || '',
     openMusic: i => { mSel = i; $('mFollow').checked = false; showView('music'); }, attachTo, openCanva,
     openArrangement: i => { sel = i; render(); const p = document.querySelector('.slides-panel'); p?.classList.remove('ord-off'); $('arrPick')?.focus(); },

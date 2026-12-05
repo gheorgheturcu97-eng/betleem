@@ -23,6 +23,15 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
+- Poze mici pentru fundalurile video (2026.12.5.10, verificat cu Playwright: cel mult UN film deschis deodată în pagina
+  de control; înainte câte unul pe slide și pe căsuță): `posterOf(name)` / `makePoster` / `paintPosters(root, lazy)` în
+  `public/control.html` (un film pe rând → JPEG 320×180), ruta `/api/poster?f=` în `src/server.js` (GET 200/204, PUT cu
+  PIN, doar JPEG ≤ 300 KB, cheie = nume + mărime + dată; fișiere în `cache/posters`), test `test/posters.test.js`.
+  Le folosesc: lista de slide-uri (`data-poster` pe `.thumb` → `--bgimg`), Fundaluri (`img[data-poster]`, încărcate când
+  se văd), grila „Fundal” din `public/inspector.js` (`ctx.posters`), `backdrop(name, posterOf)` din `public/glass.js`
+  (în Planificare ia poza de la hub sau un singur cadru pe canvas) și `ltFromBg` (culoarea LED după fundal).
+  Motivul: rapoartele de cădere de pe Mac mini (`Electron Helper (Renderer)`, memorie epuizată la decodarea H.264) din
+  5 dec. 2026. Neverificat încă pe Mac mini cu fundalurile 4K reale.
 - „Conectează” dintr-un clic (2026.12.5.9, verificat cu două hub-uri de test în browser): bara `#joinBar` (`joinBar()`
   în `control.html`, pe ecranul principal și peste „Ce faci astăzi?”) apare pe calculatorul fără zona Proiecție când
   `/api/peers` (acum cu `zones`, `zonesKnown`, `displays`) arată unul care o are; hub-ul anunță paginile cu mesajul

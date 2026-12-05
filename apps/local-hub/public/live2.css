@@ -232,6 +232,7 @@ html.light .insp .sg button.on{background:#fff}
 .insp .bgs button{padding:0;aspect-ratio:16/9;border-radius:6px;overflow:hidden;display:grid;place-items:center;font-size:11px;box-shadow:0 0 0 .5px var(--sep-2,rgba(255,255,255,.12));transition:transform var(--t1,.15s)}
 .insp .bgs button:hover{transform:scale(1.03)}
 .insp .bgs button img,.insp .bgs button video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.insp .bgs button img:not([src]){visibility:hidden}
 .insp .bgs button.on{box-shadow:0 0 0 2px var(--acc,#4d7cff)}
 .insp .props{display:flex;flex-direction:column;gap:2px}
 .insp .props button{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:transparent;padding:7px 8px;font-size:13px}

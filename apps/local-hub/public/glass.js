@@ -13,8 +13,10 @@ export function applyBrand(b) {
 try { applyBrand(JSON.parse(localStorage.getItem('betleem.brand') || 'null')); } catch {}
 fetch('/api/brand').then(r => r.ok ? r.json() : null).then(applyBrand).catch(() => {});
 // The live background, blurred behind the app; its average colour tints the glass.
+// A film is shown as one still picture and never stays open here: the small picture kept by the hub (/api/poster, made
+// by the control page), or, when there is none yet, one frame drawn on a canvas, after which the film is closed.
 let current = null;
-export function backdrop(name) {
+export function backdrop(name, poster) {
   name = name || '';
   if (name === current) return;
   current = name;
@@ -23,11 +25,7 @@ export function backdrop(name) {
   document.body.classList.toggle('has-bg', !!name);
   if (!name) { el.innerHTML = ''; document.documentElement.style.removeProperty('--tint'); return; }
   const src = '/media/' + encodeURIComponent(name);
-  const video = /\.(mp4|webm|mov)$/i.test(name);
-  // a still picture is enough (a second playing video would cost the computer for nothing)
-  const media = video ? Object.assign(document.createElement('video'), { src, muted: true, preload: 'auto', playsInline: true })
-    : Object.assign(document.createElement('img'), { src, alt: '' });
-  const tint = () => {
+  const tint = media => {
     try {
       const c = Object.assign(document.createElement('canvas'), { width: 16, height: 9 }), x = c.getContext('2d');
       x.drawImage(media, 0, 0, 16, 9);
@@ -37,7 +35,18 @@ export function backdrop(name) {
       document.documentElement.style.setProperty('--tint', [r, g, b].map(v => Math.round(Math.min(255, v / n * k))).join(','));
     } catch {}
   };
-  if (video) media.addEventListener('loadeddata', () => { media.currentTime = Math.min(1, media.duration / 2 || 0); media.addEventListener('seeked', tint, { once: true }); }, { once: true });
-  else media.onload = tint;
-  el.replaceChildren(media);
+  const show = media => { if (name !== current) return; tint(media); el.replaceChildren(media); };
+  const picture = url => { const img = Object.assign(document.createElement('img'), { alt: '' }); img.onload = () => show(img); img.src = url; };
+  if (!/\.(mp4|webm|mov|m4v)$/i.test(name)) return picture(src);
+  const oneFrame = () => {                                                                   // no small picture yet: one frame, then the film is closed
+    const v = Object.assign(document.createElement('video'), { src, muted: true, preload: 'auto', playsInline: true });
+    const done = () => { v.removeAttribute('src'); v.load(); };
+    v.addEventListener('error', done, { once: true });
+    v.addEventListener('loadeddata', () => { v.currentTime = Math.min(1, v.duration / 2 || 0);
+      v.addEventListener('seeked', () => { const c = Object.assign(document.createElement('canvas'), { width: 320, height: 180 });
+        try { c.getContext('2d').drawImage(v, 0, 0, 320, 180); } catch {} done(); show(c); }, { once: true }); }, { once: true });
+  };
+  (poster ? Promise.resolve(poster(name)).catch(() => '')
+    : fetch('/api/poster?f=' + encodeURIComponent(name)).then(r => r.status === 200 ? r.blob() : null).then(b => b ? URL.createObjectURL(b) : '').catch(() => ''))
+    .then(u => { if (name !== current) return; if (u) picture(u); else oneFrame(); });
 }

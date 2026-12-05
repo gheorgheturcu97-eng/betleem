@@ -2922,6 +2922,23 @@ async function handle(req, res) {
       fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name), JSON.stringify({ ...r, savedAt: at.toISOString(), file: name }, null, 2));
       return json(res, 200, { ok: true, file: 'rapoarte/' + name });
     }
+    // 🖼 The small picture of a video background: made once by the first page that needs it, kept here. Every slide in the
+    // list and every tile in Fundaluri shows this picture, not its own copy of the film. (22 slides with a 4K background
+    // were 22 films open at once: the control window ran out of memory and closed, five times on 5 Dec 2026.)
+    if (p === '/api/poster' && (req.method === 'GET' || req.method === 'PUT')) {
+      const f = path.basename(String(url.searchParams.get('f') || '')); let st;
+      try { st = fs.statSync(path.join(MEDIA_DIR, f)); } catch { return json(res, 404, { error: 'Fișierul nu există' }); }
+      const dir = path.join(DATA_DIR, 'cache', 'posters'), cp = path.join(dir, crypto.createHash('sha1').update(f + '|' + st.size + '|' + Math.round(st.mtimeMs)).digest('hex') + '.jpg');
+      if (req.method === 'GET') {
+        try { const b = fs.readFileSync(cp); res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=600' }); return res.end(b); }
+        catch { res.writeHead(204); return res.end(); }                             // not made yet: the page makes it (204, so the console stays clean)
+      }
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const b = await body(req, 400_000, true);
+      if (b.length < 200 || b.length > 300_000 || b[0] !== 0xFF || b[1] !== 0xD8 || b[2] !== 0xFF) return json(res, 400, { error: 'Imagine nevalidă' });   // a small JPEG, nothing else
+      fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(cp, b);
+      return json(res, 200, { ok: true });
+    }
     if (p === '/api/peaks' && (req.method === 'GET' || req.method === 'PUT')) {
       const f = path.basename(String(url.searchParams.get('f') || '')); let st;
       try { st = fs.statSync(path.join(MEDIA_DIR, f)); } catch { return json(res, 404, { error: 'Fișierul nu există' }); }

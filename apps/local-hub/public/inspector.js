@@ -43,11 +43,13 @@ export function createInspector(ctx) {
     const keep = el.querySelector('.body')?.scrollTop || 0;
     const fn = { slide: drawSlide, item: drawItem, bg: drawBg, song: drawSong }[cur.kind];
     if (!fn || fn(S) === false) return close();
+    ctx.posters?.($('inB'));
     $('inB').scrollTop = first ? 0 : keep;
   }
 
   // ---- shared pieces: the backgrounds as pictures, the Props as switches
-  const thumb = n => /\.(mp4|webm|mov)$/i.test(n) ? `<video src="/media/${encodeURIComponent(n)}#t=1" muted preload="metadata"></video>` : `<img loading="lazy" src="/media/${encodeURIComponent(n)}" alt="">`;
+  // 🖼 a film shows as its small picture (ctx.posters fills it in): ninety films opened at once here closed the window
+  const thumb = n => /\.(mp4|webm|mov)$/i.test(n) ? `<img data-poster="${esc(n)}" alt="">` : `<img loading="lazy" src="/media/${encodeURIComponent(n)}" alt="">`;
   const bgGrid = cur => `<div class="bgs">${['', ...(ctx.media() || []).filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m)).slice(0, 90)]
     .map(n => `<button data-bg="${esc(n)}" class="${cur === n ? 'on' : ''}" title="${esc(n || 'Fără fundal')}">${n ? thumb(n) : '<span>Fără</span>'}</button>`).join('')}</div>`;
   const propsList = S => (S.props || []).length ? `<div class="props">${S.props.map(p => `<button data-prop="${esc(p.id)}" class="${p.on ? 'on' : ''}"><i data-ic="layers"></i>${esc(p.name)}<span class="sw"></span></button>`).join('')}</div><small class="hint">Stau peste orice slide până le oprești.</small>`
