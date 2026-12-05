@@ -9,6 +9,7 @@
 
 export const CLICK_SOUNDS = {
   clasic: { name: 'Clasic (bip)', hint: 'bipul de până acum' },
+  sec: { name: 'Sec (studio)', hint: 'tic de lemn foarte scurt și uscat, accent mai sus pe 1: felul de click din studio, făcut de noi' },
   metronom: { name: 'Metronom', hint: 'tic scurt, accent înalt pe 1, ca în studio' },
   lemn: { name: 'Lemn', hint: 'woodblock: cald, se aude bine în căști' },
   shaker: { name: 'Shaker', hint: 'moale, pentru închinare liniștită' },
@@ -60,6 +61,14 @@ export function clickSample(sound, accent, sr = 48000) {
       x = make(0.09); const f = accent ? 1600 : 1000;
       partials(x, sr, 0, [[f, 1, 0.018], [f * 2.4, 0.25, 0.008]], 0.0005);
       noise(x, sr, 0, 0.25, 0.0002, 0.0015, accent ? 7 : 8);
+      break;
+    }
+    case 'sec': {                                      // 🧭 2026-12-05: the dry studio tick. A hard wooden strike: a short bright knock that dies
+      // in a few ms (no ring at all, unlike Lemn), a little body under it and a click of noise on the attack. The 1 is a fifth higher
+      x = make(0.045); const f = accent ? 2350 : 1570;
+      partials(x, sr, 0, [[f, 1, 0.0065], [f * 1.51, 0.55, 0.004], [f * 2.63, 0.22, 0.0022], [f * 0.5, 0.3, 0.005]], 0.0002);
+      const n = new Float32Array(x.length); noise(n, sr, 0, 0.9, 0.0001, 0.0009, accent ? 61 : 62);
+      const nb = biquad(n, sr, 'bp', f * 2, 1.4); for (let i = 0; i < x.length; i++) x[i] += nb[i];
       break;
     }
     case 'lemn': {                                     // woodblock: two quickly damped resonances

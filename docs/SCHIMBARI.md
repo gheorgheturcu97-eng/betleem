@@ -1,6 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · MD&TRACK: cronologia programului + click „Sec (studio)” · ramura `cronologie-program` (nepublicată)
+- **Înainte:** MD&TRACK arăta o singură cântare pe rând. Durata programului, pauzele dintre cântări și cât a rămas nu se
+  vedeau nicăieri; ▶ cânta cântarea aleasă de la început la sfârșit, iar următoarea o porneai tu.
+  **Acum:** butonul ▦ din bara MD&TRACK (oprit implicit; oprit = totul ca înainte) arată **tot programul pe o axă**:
+  cântările cu track-urile și forma de undă, momentele fără track-uri cu minutele lor, pauzele. Sus: Tot programul,
+  Muzică, Trecut, Rămas și totalul selecției (⇧/⌘ clic). Două rigle: măsuri (fiecare cântare de la 1) și timpul
+  programului; cursorul spune „măsura 17.3 · 0:42 în cântare · 12:05 în program”. Zoom cu ciupitul pe trackpad,
+  ⌘ + rotița, tras de riglă, dublu-clic pe bloc; Z = tot programul.
+  Pe cronologie: tras de bloc = pauza dinainte (spre stânga, între două cântări cu track-uri = crossfade), de margini =
+  tăiat începutul / finalul (fișierele rămân întregi), de colțuri = fade-in / fade-out; totul se prinde de bătaie, Alt =
+  liber, Esc = renunți, „Anulează” după fiecare. Clic dreapta: ce se aude în pauză (liniște / pad / nimic), dacă la final
+  se oprește și așteaptă sau trece singură la următoarea, ce secțiune e bucla de final.
+  Cu cronologia pornită, ▶ merge prin program: tăieri și fade-uri, la final așteaptă sau trece singură (după pauză; padul
+  doar dacă e pus în ea), clic pe riglă = de unde pornește. **„⟲ Bucla de final”**: intră la următoarea măsură în bucla de
+  la final și se învârte până o lași, pentru când ieși de pe track sau vrei ceva spontan.
+  La Metronom e un sunet nou, **„Sec (studio)”**: tic de lemn foarte scurt și uscat, accent mai sus pe 1, făcut de noi.
+  **Neverificat cu urechea, pe Mac mini și pe placa bisericii. Crossfade-ul e fade-out urmat de fade-in, nu suprapunere.**
+
 ## 2026-12-05 · Track-urile făcute pe alt calculator vin în programul de aici („Adu track-urile”) · 2026.12.5.5
 - **Înainte:** track-urile puse în Reverb pe laptopul MD-ului rămâneau acolo; pe calculatorul bisericii trebuiau puse din nou
   de mână. Reverb online duce doar programul și textele.
