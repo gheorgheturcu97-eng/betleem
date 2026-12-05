@@ -23,6 +23,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
+- Propunerea vizuală a concertului „Lumina a coborât în lume” (5 dec. seara, etapa 1, **încă neaprobată, nimic în
+  aplicație**): 11 tablouri pentru trei ecrane (central + două laterale ca ambianță) și luminile pe ele, arătate pe poza
+  sălii într-o pagină (artefact „Lumina a coborât în lume”). Uneltele: `tools/lumina-concert/` (vezi `CITESTE.md`).
+  Aștept de la proprietar: dacă îi place direcția, mărimea ecranului central, ce corpuri de lumină se comandă separat.
 - Reverb online, 5 dec. seara (publicat pe gh-pages; verificat cu `tools/reverb-online-fals/run.cjs` pe ecran de iPhone,
   cu date inventate; neverificat pe telefonul lui):
   · momente spuse în „Cântări în program”: `spokenMoment(part)` în `outline.js` (hub `public/outline.js` = copie identică

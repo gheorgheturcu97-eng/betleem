@@ -1,0 +1,328 @@
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script>
+// „Lumina a coborât în lume”: one light on the centre axis, gold on darkness, night blue as the only second colour.
+// One wide picture (48:9) = left screen | centre screen | right screen. p.y in [-1,1], centre screen is |p.x| < 1.778.
+const FS = `#version 300 es
+precision highp float;
+uniform vec2 R; uniform float T; uniform int PLATE; uniform float LEVEL;
+out vec4 O;
+#define TAU 6.28318530718
+const vec3 GOLD = vec3(1.0, 0.70, 0.27), HOT = vec3(1.0, 0.86, 0.60), WHITE = vec3(1.0, 0.965, 0.91), AMBER = vec3(1.0, 0.50, 0.12);
+const vec3 NIGHT = vec3(0.020, 0.045, 0.115), BLUE = vec3(0.26, 0.44, 0.92), ICE = vec3(0.72, 0.84, 1.0);
+
+float h11(float n){ return fract(sin(n*127.1 + 3.7)*43758.5453); }
+float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+vec2  h22(vec2 p){ float n = h21(p); return vec2(n, h21(p + n*31.7 + 17.7)); }
+float n1(float x){ float i = floor(x), f = fract(x); f = f*f*(3. - 2.*f); return mix(h11(i), h11(i + 1.), f); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++){ s += a*n2(p); p = p*2.02 + vec2(13.7, 7.1); a *= .5; } return s; }
+float fbm1(float x){ return .5*n1(x) + .25*n1(x*2.03 + 7.) + .125*n1(x*4.1 + 3.) + .0625*n1(x*8.3 + 11.); }
+
+// a point of light: hot core, soft halo, thin spikes (the long one is vertical: the light comes down)
+vec3 starPt(vec2 p, vec2 c, float s, vec3 col, float spikes){
+  vec2 d = p - c; float r = length(d);
+  float core = exp(-r*r/(s*s*0.00035));
+  float halo = s*0.010/(r + s*0.010); halo *= halo;
+  float wide = exp(-r/(0.42*s))*0.085;
+  float sv = exp(-abs(d.x)/(0.0020*s))*exp(-abs(d.y)/(0.62*s));
+  float sh = exp(-abs(d.y)/(0.0020*s))*exp(-abs(d.x)/(0.34*s));
+  vec2 q = vec2(d.x + d.y, d.x - d.y)*0.7071;
+  float sd = (exp(-abs(q.x)/(0.0016*s))*exp(-abs(q.y)/(0.085*s)) + exp(-abs(q.y)/(0.0016*s))*exp(-abs(q.x)/(0.085*s)))*0.32;
+  return WHITE*core*1.6 + col*(halo*1.25 + wide) + mix(col, WHITE, .65)*(sv*0.95 + sh*0.55 + sd)*spikes;
+}
+// a shaft of light coming straight down from (x0, yTop), slowly widening, with fine streaks in it
+float shaft(vec2 p, float x0, float yTop, float w0, float w1, float len){
+  float t = clamp((yTop - p.y)/len, 0., 1.);
+  float w = mix(w0, w1, pow(t, .8));
+  float d = (p.x - x0)/w;
+  float body = exp(-d*d*1.4) + 0.35*exp(-abs(d)*0.9);
+  float st = 0.72 + 0.28*n1(d*3.3 + 5.1) + 0.10*n1(d*11. + 1.3);
+  return body*st*smoothstep(yTop + 0.02, yTop - 0.08, p.y)*(1. - 0.55*t)/1.35;
+}
+// rays from a point: wide shafts with fine streaks, inside a cone around "straight down"
+float rays(vec2 p, vec2 o, float spread, float freq, float seed, float sharp){
+  vec2 d = p - o; float a = atan(d.x, -d.y);
+  float env = exp(-pow(abs(a)/spread, 2.2));
+  float n = fbm1(a*freq + seed + 0.18*sin(T + seed));
+  float m = n1(a*freq*5.1 + seed*2.3 - 0.4*sin(T*2. + seed));
+  return pow(smoothstep(.32, .80, n), sharp)*(0.5 + 0.5*m)*env;
+}
+// rays in every direction (a burst)
+float burst(vec2 p, vec2 o, float freq, float seed, float sharp){
+  vec2 d = p - o; float a = atan(d.y, d.x);
+  float n = fbm1(a*freq + seed) * 0.6 + 0.4*fbm1(-a*freq*0.37 + seed*3.1 + 20.);
+  float m = n1(a*freq*6.3 + seed*2.3);
+  return pow(smoothstep(.34, .78, n), sharp)*(0.45 + 0.55*m);
+}
+// small sharp grains of light (gold dust); bigger and softer = bokeh
+float dust(vec2 p, float scale, float dens, float size, float seed, vec2 drift){
+  vec2 q = p*scale + drift; vec2 id = floor(q), f = fract(q); float s = 0.;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ vec2 g = vec2(float(i), float(j)), c = id + g;
+    if (h21(c + seed) > dens) continue;
+    vec2 o = h22(c + seed*1.7 + 3.1); float sz = size*(.30 + 1.4*pow(h21(c + 9.2 + seed), 2.));
+    float d = length(g + o - f), tw = .5 + .5*sin(T*floor(1. + 3.*h21(c + 4.4)) + TAU*h21(c + 2.2));
+    s += exp(-d*d/(sz*sz))*(0.35 + 0.65*tw)*(.25 + .75*h21(c + 6.6)); }
+  return s; }
+vec3 bokeh(vec2 p, float scale, float dens, float size, float seed, vec2 drift, vec3 c1, vec3 c2){
+  vec2 q = p*scale + drift; vec2 id = floor(q), f = fract(q); vec3 s = vec3(0.);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){ vec2 g = vec2(float(i), float(j)), c = id + g;
+    if (h21(c + seed) > dens) continue;
+    vec2 o = h22(c + seed*1.7 + 3.1); float sz = size*(.35 + 0.95*h21(c + 9.2 + seed));
+    float d = length(g + o - f)/sz; float tw = .6 + .4*sin(T*floor(1. + 2.*h21(c + 4.4)) + TAU*h21(c + 2.2));
+    float disc = smoothstep(1., .80, d)*(.55 + .45*smoothstep(.45, .98, d));
+    s += mix(c1, c2, h21(c + 5.5 + seed))*disc*tw*(.15 + .85*pow(h21(c + 6.6), 1.5)); }
+  return s; }
+float stars(vec2 p, float dens){ float s = 0.;
+  for (int k = 0; k < 2; k++){ float fk = float(k); vec2 q = p*(26. + fk*31.) + fk*7.3; vec2 id = floor(q); vec2 o = h22(id + fk*3.);
+    float b = pow(h21(id + 4.4 + fk), 11. - fk*4.)*step(h21(id + 1.9), dens);
+    float tw = .65 + .35*sin(T*floor(1. + 4.*h21(id + 8.)) + h21(id)*TAU);
+    float d = length(fract(q) - .15 - .7*o); s += b*tw*exp(-d*d/0.0035)*(1.9 - fk*.8); }
+  return s; }
+
+// ---------------------------------------------------------------- the plates
+// 1 · NOAPTE: almost dark; one star, high, far (intro)
+vec3 pNoapte(vec2 p){
+  vec3 c = mix(vec3(0.010, 0.022, 0.058), vec3(0.002, 0.004, 0.012), smoothstep(-1., 1., p.y));
+  c += vec3(0.020, 0.046, 0.115)*exp(-pow(p.x/3.0, 2.))*smoothstep(0.3, -1., p.y)*(0.45 + 0.55*fbm(p*vec2(.7, 1.5) + 2.));
+  c += ICE*stars(p, 0.55)*0.85;
+  c += starPt(p, vec2(0., .50), 0.50*LEVEL, ICE, 1.);
+  c += HOT*dust(p, 16., .10, .035, 3., vec2(0., T*.2))*0.5*exp(-pow(p.x/3.5, 2.));
+  return c; }
+// 2 · RAZA: the star sends one thin ray down (verse)
+vec3 pRaza(vec2 p){
+  vec3 c = mix(vec3(0.012, 0.026, 0.066), vec3(0.002, 0.004, 0.012), smoothstep(-1., 1., p.y));
+  float sh = shaft(p, 0., .58, 0.010, 0.16, 1.75);
+  float haze = exp(-pow(p.x/2.4, 2.))*smoothstep(0.5, -1., p.y);
+  c += vec3(0.022, 0.052, 0.13)*haze*(0.5 + 0.5*fbm(p*vec2(.7, 1.5) + 2.));
+  c += ICE*stars(p, 0.40)*0.7;
+  c += mix(ICE, HOT, smoothstep(.5, -1., p.y))*sh*0.95*LEVEL;
+  c += GOLD*exp(-pow(p.x/0.55, 2.) - pow((p.y + 1.02)/0.20, 2.))*0.55*LEVEL;                     // where it touches the ground
+  c += starPt(p, vec2(0., .58), 0.62*LEVEL, mix(ICE, HOT, .35), 1.);
+  float near = exp(-pow(p.x/0.5, 2.));
+  c += HOT*dust(p, 22., .20, .045, 5., vec2(0., T*.3))*(0.25 + 1.6*near)*smoothstep(.7, -.2, p.y);
+  c += GOLD*dust(p, 9., .10, .05, 8., vec2(T*.1, T*.2))*0.35*exp(-pow(p.x/3.6, 2.));
+  return c; }
+// 3 · CORTINA: light falls in fine vertical threads over a line of horizon (build)
+vec3 pCortina(vec2 p){
+  vec3 c = vec3(0.004, 0.005, 0.009);
+  float env = exp(-pow(p.x/2.15, 2.));                                                            // dense in the middle, a few threads far out
+  float hy = -0.44;
+  float wide = pow(smoothstep(.30, .85, fbm1(p.x*1.9 + 3. + 0.2*sin(T))), 1.4);                    // soft columns
+  float mid = pow(n1(p.x*13. + 11.), 3.0), thin = pow(n1(p.x*47. + 5.), 7.0);                      // threads inside them
+  float reach = 0.55 + 0.95*fbm1(p.x*3.1 + 40.);                                                   // how far down each one comes
+  float fallY = smoothstep(1.05 - reach*1.5, 1.0, p.y);
+  float k = (wide*(0.55 + 0.9*mid) + thin*0.9*(0.3 + wide))*fallY;
+  float far = pow(n1(p.x*5.3 + 71.), 5.)*smoothstep(-.2, 1., p.y)*0.5;                             // the few threads on the side screens
+  c += mix(GOLD, HOT, smoothstep(-.2, 1., p.y)*.8)*(k*(env + 0.03) + far*(1. - env))*1.25*LEVEL;
+  c += GOLD*exp(-pow(p.x/2.6, 2.))*smoothstep(-.1, 1.3, p.y)*0.20*LEVEL;                          // the glow above
+  float hl = exp(-abs(p.y - hy)/0.005)*exp(-pow(p.x/2.0, 2.)), hg = exp(-abs(p.y - hy)/0.085)*exp(-pow(p.x/1.5, 2.));
+  c += WHITE*hl*1.0*LEVEL + GOLD*hg*0.34*LEVEL;                                                    // the line of light
+  c += HOT*exp(-pow(p.x/0.5, 2.) - pow((p.y - hy)/0.03, 2.))*0.8*LEVEL;
+  c += GOLD*k*env*smoothstep(hy, hy - .5, p.y)*0.0;                                                // below the line: dark
+  c *= 1. - 0.82*smoothstep(hy + 0.02, hy - 0.10, p.y)*(1. - exp(-pow((p.y - hy)/0.05, 2.)));
+  c += HOT*dust(p, 24., .22, .045, 7., vec2(0., -T*.3))*(0.15 + 0.9*env)*smoothstep(hy - .1, .3, p.y)*0.9;
+  c += GOLD*dust(vec2(p.x, (p.y - hy)*2.4), 30., .34, .05, 2., vec2(T*.2, 0.))*exp(-abs(p.y - hy)/0.20)*exp(-pow(p.x/2.8, 2.))*1.0;
+  return c; }
+// 4 · AUR: the light opens from above, gold, with soft discs of light (chorus)
+vec3 pAur(vec2 p){
+  vec3 c = vec3(0.007, 0.004, 0.003);
+  vec2 o = vec2(0., 1.55); float r = length(p - o);
+  float ry = rays(p, o, 0.92, 5.2, 3., 1.35) + 0.55*rays(p, o, 1.20, 11., 9., 2.2);
+  float fall = 1./(1. + r*r*0.42);
+  c += mix(GOLD, HOT, fall)*ry*fall*2.0*LEVEL;
+  c += HOT*exp(-r*r/1.0)*0.9*LEVEL + GOLD*exp(-r/1.05)*0.50*LEVEL;                                // the source, above the frame
+  c += bokeh(p, 3.2, .42, .30, 4., vec2(T*.05, T*.08), GOLD, AMBER)*smoothstep(-.9, .9, p.y)*0.20*LEVEL;
+  c += bokeh(p, 6.5, .40, .26, 8., vec2(-T*.06, T*.1), HOT, GOLD)*smoothstep(-1., .6, p.y)*0.28*LEVEL;
+  c += HOT*dust(p, 26., .26, .05, 6., vec2(0., T*.3))*(0.35 + 1.3*fall);
+  return c; }
+// 5 · CER DESCHIS: dark clouds part and the light pours through (bridge)
+float cloudD(vec2 p){ vec2 q = p*vec2(.40, .78) + vec2(3.1, 1.7); q += 0.36*vec2(fbm(q*1.15 + 4. + T*0.015), fbm(q*1.15 + 9.));
+  return fbm(q*1.30) + 0.20*fbm(q*3.4 + 5.) + 0.09*fbm(q*8.1 + 2.); }
+vec3 pCer(vec2 p){
+  vec2 o = vec2(0., 1.12);
+  float open = exp(-pow(p.x/0.95, 2.) - pow((p.y - 1.05)/0.85, 2.));                                // the opening, top centre
+  float base = cloudD(p) + 0.12*smoothstep(.5, -1., p.y) - 0.035*smoothstep(1.4, 3.2, abs(p.x)) - open*0.70;
+  float dens = smoothstep(.44, .70, base);                                                          // 0 = clear sky, 1 = thick cloud
+  float r = length((p - o)*vec2(.85, 1.)), fall = 1./(1. + r*r*0.55), fallW = 1./(1. + dot((p - o)*vec2(.36, 1.), (p - o)*vec2(.36, 1.))*0.55);   // fallW: the same light, reaching far to the sides
+  vec3 sky = mix(vec3(0.012, 0.026, 0.070), vec3(1.0, 0.80, 0.50), pow(open, 1.25)*0.95) + vec3(0.03, 0.05, 0.10)*fall;
+  float body = fbm(p*vec2(1.3, 2.2) + 11.);                                                         // the folds inside a cloud
+  vec3 shade = vec3(0.008, 0.013, 0.030)*(0.6 + 0.9*body) + vec3(0.11, 0.075, 0.045)*pow(fallW, 1.3)*(0.35 + 1.1*body);
+  float thinEdge = smoothstep(0.0, .14, dens)*smoothstep(.50, .14, dens);                           // thin edges let the light through
+  vec3 c = mix(sky, shade, smoothstep(.0, .50, dens));
+  c += mix(GOLD, WHITE, pow(fall, 2.))*thinEdge*pow(fallW, 1.5)*(0.6 + 0.8*body)*2.3*LEVEL;
+  float ry = rays(p, o, 0.74, 4.4, 5., 1.3) + 0.5*rays(p, o, 0.98, 9.5, 2., 2.1) + 0.55*rays(p, o, 1.42, 6.5, 8., 1.6);
+  c += mix(GOLD, WHITE, .45)*ry*pow(mix(fall, fallW, .55), 1.15)*(1.0 - 0.30*dens)*1.25*LEVEL;
+  c += WHITE*exp(-r*r/0.20)*1.3*LEVEL + HOT*exp(-r/0.55)*0.40*LEVEL;
+  c += HOT*dust(p, 24., .16, .045, 3., vec2(0., T*.3))*fall*1.2;
+  return c; }
+// 6 · SLAVĂ: the fullest moment: a burst in the middle and a river of grains across all three screens (final)
+vec3 pSlava(vec2 p){
+  vec3 c = vec3(0.008, 0.006, 0.006);
+  vec2 o = vec2(0., -0.06), d = p - o; float r = length(d*vec2(.78, 1.));
+  float b = burst(p, o, 3.4, 4., 1.5), b2 = burst(p, o, 9., 11., 2.6);
+  c += mix(GOLD, HOT, exp(-r*1.2))*(b*0.95 + b2*0.55)*exp(-r*0.62)*1.7*LEVEL;
+  c += WHITE*exp(-r*r/0.016)*2.6 + HOT*exp(-r*r/0.20)*0.95*LEVEL + GOLD*exp(-r/1.25)*0.55*LEVEL;
+  float band = exp(-pow(d.y/(0.11 + 0.035*abs(d.x)), 2.));                                          // the river, wider toward the sides
+  c += HOT*exp(-abs(d.y)/0.008)*exp(-abs(d.x)/2.9)*0.9*LEVEL + GOLD*band*exp(-abs(d.x)/3.2)*0.30*LEVEL;
+  c += HOT*dust(vec2(d.x, d.y*1.6), 34., .55, .06, 2., vec2(T*.5, 0.))*band*1.5;
+  c += GOLD*dust(vec2(d.x, d.y*1.3), 15., .50, .07, 6., vec2(-T*.3, 0.))*band*1.2;
+  c += bokeh(p, 4.2, .42, .30, 3., vec2(T*.06, T*.05), GOLD, AMBER)*(0.10 + 0.28*band)*LEVEL;
+  c += HOT*dust(p, 20., .22, .05, 9., vec2(0., T*.25))*(0.25 + exp(-r*0.9));
+  return c; }
+// 7 · PACE: after the light has come: a low warm glow and slow falling grains (ending)
+vec3 pPace(vec2 p){
+  vec3 c = vec3(0.010, 0.008, 0.008);
+  float g = exp(-pow(p.x/2.9, 2.) - pow((p.y + 1.15)/0.95, 2.));
+  c += mix(AMBER, HOT, g)*g*0.95*LEVEL;
+  c += WHITE*exp(-pow(p.x/1.3, 2.) - pow((p.y + 1.1)/0.26, 2.))*0.75*LEVEL;
+  c += GOLD*(0.5 + 0.5*fbm(vec2(p.x*.5 + T*.03, p.y*2.6)))*exp(-pow((p.y + .55)/0.5, 2.))*exp(-pow(p.x/3.6, 2.))*0.12*LEVEL;   // thin layers of mist
+  c += HOT*dust(p, 18., .30, .05, 4., vec2(0., T*.5))*0.9;
+  c += WHITE*dust(p, 9., .22, .055, 8., vec2(T*.05, T*.35))*0.55;
+  c += bokeh(p, 3.6, .30, .28, 6., vec2(0., T*.1), GOLD, HOT)*0.10*LEVEL;
+  return c; }
+// 8 · BETLEEM: the town at night and the star above it (Act II)
+float ridge(float x, float base, float amp, float f, float seed){ return base + amp*(fbm1(x*f + seed) - .5)*2.; }
+float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; return length(pa - ba*clamp(dot(pa, ba)/dot(ba, ba), 0., 1.)); }
+// a row of low flat-roofed houses on the line y0: wider than tall, wall to wall; now and then a dome, a roof room, a tower
+float houses(vec2 p, float y0, float cell, float hmax, float seed, float keep){
+  float x = p.x/cell, i = floor(x), f = fract(x);
+  float on = step(1. - keep, h11(i*1.7 + seed));
+  float hh = hmax*(0.35 + 0.65*h11(i + 9. + seed))*on, w = 0.80 + 0.20*h11(i + 4. + seed);
+  float box = max(step(abs(f - .5), w*.5)*step(p.y, y0 + hh)*on, smoothstep(y0 + .003, y0 - .003, p.y));   // the houses, and the ground they stand on
+  float dome = step(.80, h11(i + 6. + seed))*on*step(length(vec2((f - .5)*cell, (p.y - (y0 + hh))*1.15)), w*cell*0.30);
+  float up = step(.55, h11(i + 21. + seed))*on*step(abs(f - (.30 + .4*h11(i + 2. + seed))), .20)*step(p.y, y0 + hh + hmax*0.34);   // a room on the roof
+  float tower = step(.95, h11(i + 12. + seed))*on*step(abs(f - .5), .12)*step(p.y, y0 + hh + hmax*0.6);
+  return max(max(box, up), max(dome, tower)); }
+float palm(vec2 p, vec2 base, float hgt, float lean, float seed){
+  float d = 1e9; vec2 a = base;
+  for (int i = 1; i <= 4; i++){ float t = float(i)/4.; vec2 b = base + vec2(lean*t*t, hgt*t); d = min(d, seg(p, a, b) - mix(0.020, 0.012, t)*hgt); a = b; }
+  vec2 top = a;
+  for (int k = 0; k < 9; k++){ float fk = float(k), ang = mix(-0.30, 3.44, fk/8.) + (h11(seed + fk) - .5)*0.30;
+    float len = hgt*(0.40 + 0.16*h11(seed + fk*3.1)); vec2 dir = vec2(cos(ang), sin(ang)), a2 = top;
+    for (int j = 1; j <= 5; j++){ float t = float(j)/5.; vec2 b = top + dir*len*t + vec2(0., -len*0.62*t*t);
+      d = min(d, seg(p, a2, b) - mix(0.030, 0.003, t)*hgt*(0.55 + 0.45*sin(t*3.14))); a2 = b; } }
+  return d; }
+vec3 pBetleem(vec2 p){
+  vec3 c = mix(vec3(0.034, 0.085, 0.225), vec3(0.004, 0.010, 0.036), smoothstep(-.50, 1., p.y));
+  c += vec3(0.10, 0.17, 0.34)*exp(-pow(p.x/2.4, 2.))*exp(-pow((p.y + .30)/0.42, 2.))*0.8;          // the sky is lighter over the town
+  c += vec3(0.03, 0.05, 0.11)*fbm(p*vec2(.5, 1.1) + 7.)*smoothstep(-.3, .8, p.y)*0.6;
+  c += ICE*stars(p, 0.9)*smoothstep(-.30, .3, p.y);
+  float sh = shaft(p, 0., .66, 0.008, 0.080, 0.98);
+  c += mix(ICE, HOT, .35)*sh*1.05*LEVEL;
+  c += starPt(p, vec2(0., .66), 0.76*LEVEL, mix(ICE, HOT, .3), 1.);
+  float mound = exp(-pow(p.x/1.05, 2.)), townEnv = exp(-pow(p.x/1.45, 4.));
+  float h1 = ridge(p.x, -.40, .10, .42, 3.);                                                        // far hills
+  float h2 = ridge(p.x, -.66, .05, .8, 11.) + 0.30*mound;                                           // the hill of the town
+  float h3 = ridge(p.x, -.82, .08, 1.1, 23.) - 0.06*exp(-pow(p.x/0.9, 2.));                        // the near slope
+  c = mix(c, vec3(0.024, 0.056, 0.145), smoothstep(h1 + .004, h1 - .004, p.y));
+  c += vec3(0.05, 0.09, 0.19)*exp(-pow((p.y - h2 - .06)/0.10, 2.))*0.40;                           // mist behind the town
+  c += GOLD*exp(-pow(p.x/0.55, 2.) - pow((p.y - h2 - .10)/0.20, 2.))*0.42*LEVEL;                  // warm light where the ray arrives
+  c += HOT*exp(-pow(p.x/0.12, 2.) - pow((p.y - h2 - .05)/0.09, 2.))*0.55*LEVEL;
+  // three terraces of houses up the hill, the farthest in the mist
+  float r1 = houses(p, h2 - 0.010, 0.095, 0.070, 2., (0.95*townEnv)*step(abs(p.x), 1.9));
+  c = mix(c, vec3(0.018, 0.042, 0.112), r1);
+  float r2 = houses(p, h2 - 0.085, 0.112, 0.105, 31., 0.92*townEnv);
+  c = mix(c, vec3(0.012, 0.028, 0.078), r2);
+  float hill2 = smoothstep(h2 - 0.150 + .004, h2 - 0.150 - .004, p.y);
+  float r3 = houses(p, h2 - 0.175, 0.150, 0.125, 57., 0.85*townEnv);
+  c = mix(c, vec3(0.007, 0.016, 0.046), max(hill2, r3));
+  { vec2 g = vec2(p.x/0.030, (p.y - h2)/0.034), id = floor(g), f = fract(g);                         // a few lit windows
+    float win = step(.91, h21(id + 3.))*step(abs(f.x - .5), .13)*step(abs(f.y - .45), .22)*max(r2, r3)*(1. - hill2)*step(h2 - 0.16, p.y);
+    c += mix(AMBER, HOT, h21(id))*win*0.9; }
+  { vec2 g = vec2(p.x/0.045, (p.y + 0.62)/0.030), id = floor(g), f = fract(g);                      // far villages: a few lights on the dark hills
+    float far = step(.965, h21(id + 9.))*exp(-pow((p.y + 0.60)/0.07, 2.))*smoothstep(1.6, 2.4, abs(p.x))*exp(-length(f - .5)*length(f - .5)/0.012);
+    c += AMBER*far*0.8; }
+  float pd = min(palm(p, vec2(1.36, -0.72), 0.44, 0.07, 3.), min(palm(p, vec2(1.56, -0.74), 0.33, -0.05, 7.), palm(p, vec2(-1.50, -0.74), 0.38, -0.06, 12.)));
+  c = mix(c, vec3(0.005, 0.012, 0.036), smoothstep(0.003, -0.002, pd));
+  c = mix(c, vec3(0.003, 0.008, 0.024), smoothstep(h3 + .004, h3 - .004, p.y));
+  c += HOT*dust(p, 20., .10, .04, 4., vec2(0., T*.2))*exp(-pow(p.x/0.6, 2.))*smoothstep(-.5, .5, p.y)*0.9;
+  return c; }
+// 9 · IESLEA: warmth close to the ground: straw catching the light (intimate)
+vec3 pIeslea(vec2 p){
+  vec3 c = vec3(0.010, 0.005, 0.002);
+  vec2 o = vec2(0., -0.70), d = p - o; float r = length(d*vec2(.55, 1.));
+  c += mix(AMBER, HOT, exp(-r*1.8))*exp(-r/0.50)*0.85*LEVEL + WHITE*exp(-r*r/0.022)*1.0*LEVEL;
+  // straw: many thin straight stalks lying across each other in a low heap; those nearest the light shine
+  float s = 0.;
+  for (int i = 0; i < 150; i++){ float fi = float(i);
+    float gx = (h11(fi*1.3 + 1.) + h11(fi*7.9 + 3.) + h11(fi*4.1 + 8.))/3. - .5;                    // more of them in the middle
+    vec2 m = o + vec2(gx*3.0, pow(h11(fi*2.1 + 5.), 1.7)*0.32*(1. - abs(gx)*1.1) - 0.20);
+    float ang = (h11(fi*3.7 + 9.) - .5)*1.3 + sign(gx)*0.30*h11(fi + 40.), len = 0.10 + 0.40*pow(h11(fi*5.3 + 2.), 1.5);
+    vec2 dir = vec2(cos(ang), sin(ang)), a = m - dir*len*.5, b = m + dir*len*.5;
+    vec2 pa = p - a, ba = b - a; float t = clamp(dot(pa, ba)/dot(ba, ba), 0., 1.), dd = length(pa - ba*t);
+    float lit = exp(-length((m - o)*vec2(.62, 1.3))/0.46), th = 0.0000050*(0.5 + h11(fi + 13.));
+    s += exp(-dd*dd/th)*sin(t*3.14159)*(0.18 + 1.9*lit)*(0.35 + 0.65*h11(fi + 77.)); }
+  c += mix(GOLD, HOT, .55)*s*0.9*LEVEL;
+  c += AMBER*exp(-pow(d.x/1.4, 2.) - pow((d.y + 0.10)/0.20, 2.))*0.28*LEVEL;                       // the heap itself, glowing
+  c += ICE*shaft(p, 0., 1.3, 0.04, 0.26, 2.1)*0.15*LEVEL;                                           // a breath of light from above
+  c += HOT*dust(p, 20., .22, .05, 5., vec2(0., -T*.25))*exp(-r/0.9)*1.4;
+  c += bokeh(p, 3.4, .30, .30, 2., vec2(0., -T*.06), AMBER, GOLD)*exp(-r/2.0)*0.14*LEVEL;
+  return c; }
+// 10 · PESTE PĂMÂNT: the earth from far, and the light rising over its edge
+vec3 pPamant(vec2 p){
+  vec3 c = vec3(0.002, 0.004, 0.010) + ICE*stars(p, 0.8)*0.8;
+  float Rr = 7.2; vec2 ce = vec2(0., -0.48 - Rr); float dd = length(p - ce) - Rr;                   // height above the edge
+  vec2 sun = vec2(0., -0.47); float rs = length((p - sun)*vec2(.45, 1.));
+  float atm = exp(-max(dd, 0.)/0.045), atm2 = exp(-max(dd, 0.)/0.22);
+  float warm = exp(-pow(p.x/1.7, 2.));
+  c += mix(BLUE, HOT, warm)*atm*0.95*step(0., dd)*LEVEL + mix(vec3(0.05, 0.11, 0.30), GOLD, warm)*atm2*0.42*step(0., dd)*LEVEL;
+  float ry = burst(p, sun, 3.2, 6., 1.7)*smoothstep(-0.02, 0.25, dd);
+  c += HOT*ry*exp(-rs*1.5)*0.9*LEVEL;
+  c += WHITE*exp(-rs*rs/0.004)*2.4*step(-0.004, dd) + HOT*exp(-rs*rs/0.06)*0.9*step(-0.01, dd)*LEVEL;
+  c += HOT*exp(-abs(p.y - sun.y)/0.006)*exp(-abs(p.x)/1.9)*0.55*step(-0.01, dd)*LEVEL;             // the thin line of the lens
+  // the earth itself: night side, the light slides over it near the edge
+  float inside = smoothstep(0.004, -0.004, dd);
+  vec3 earth = vec3(0.004, 0.010, 0.028) + mix(BLUE, GOLD, warm)*exp(dd/0.05)*0.30*LEVEL + GOLD*exp(dd/0.35)*warm*0.10*LEVEL;
+  earth += vec3(0.03, 0.05, 0.10)*fbm(p*vec2(1.2, 6.) + 3.)*exp(dd/0.5)*0.5;
+  c = mix(c, earth, inside);
+  return c; }
+// 11 · VAL: a ribbon of grains flows across the three screens (celebration, rhythm)
+vec3 pVal(vec2 p){
+  vec3 c = vec3(0.007, 0.005, 0.005);
+  float tot = 0., glow = 0.;
+  for (int j = 0; j < 44; j++){ float fj = float(j)/43., u = fj - .5;
+    float y = 0.34*sin(p.x*0.72 + 0.6 + T) + 0.16*sin(p.x*1.63 + 2.1 - T) - 0.05;
+    float wdt = 0.30*sin(p.x*0.55 + 1.2 + T) + 0.10*sin(p.x*1.9 + 4.);                             // the ribbon twists: its width passes through zero
+    float yy = y + u*wdt + 0.035*sin(p.x*3.1 + fj*9.);
+    float dy = abs(p.y - yy);
+    float sp = pow(n1(p.x*46. + fj*91.7 + T*3.), 7.);                                               // grains along each thread
+    tot += exp(-dy*dy/0.000020)*(0.10 + 2.6*sp);
+    glow += exp(-dy*dy/0.0035); }
+  float edge = exp(-pow(p.x/4.6, 4.));
+  c += HOT*tot*0.34*edge*LEVEL + GOLD*glow*0.016*edge*LEVEL;
+  c += HOT*dust(p, 36., .55, .06, 12., vec2(T*.4, 0.))*clamp(glow*0.05, 0., 1.)*1.2*edge;          // loose grains flying with it
+  c += bokeh(p, 3.6, .40, .30, 7., vec2(T*.08, 0.), GOLD, AMBER)*0.17*LEVEL;
+  c += HOT*dust(p, 22., .22, .05, 3., vec2(T*.3, 0.))*0.75;
+  c += GOLD*exp(-pow(p.x/3.2, 2.) - pow(p.y/0.9, 2.))*0.085*LEVEL;
+  return c; }
+
+void main(){
+  vec2 p = (gl_FragCoord.xy - .5*R)/R.y*2.;
+  vec3 c;
+  if (PLATE == 1) c = pNoapte(p); else if (PLATE == 2) c = pRaza(p); else if (PLATE == 3) c = pCortina(p); else if (PLATE == 4) c = pAur(p);
+  else if (PLATE == 5) c = pCer(p); else if (PLATE == 6) c = pSlava(p); else if (PLATE == 7) c = pPace(p); else if (PLATE == 8) c = pBetleem(p);
+  else if (PLATE == 9) c = pIeslea(p); else if (PLATE == 10) c = pPamant(p); else c = pVal(p);
+  c = 1. - exp(-c*1.55);                                                         // soft shoulder: the hottest light turns white, never flat
+  c = pow(c, vec3(0.92));
+  { float l = dot(c, vec3(.3, .6, .1)), warm = smoothstep(0., .08, c.r - c.b);   // dark gold stays warm (brown-amber), never olive
+    c.g *= 1. - 0.20*warm*(1. - smoothstep(.04, .60, l)); c.b *= 1. - 0.25*warm*(1. - smoothstep(.04, .60, l)); }
+  float a = R.x/R.y; vec2 v = vec2(p.x/a, p.y);
+  c *= 1. - 0.20*pow(abs(v.y), 3.);                                              // a little darker at top and bottom
+  c += (h21(gl_FragCoord.xy + fract(T)*91.7) - .5)*0.014;                        // film grain
+  O = vec4(max(c, 0.), 1.);
+}`;
+const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+const cv = document.getElementById('c'), gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false });
+function sh(t, s){ const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; }
+const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+gl.useProgram(pr); const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+const U = n => gl.getUniformLocation(pr, n);
+window.draw = (plate, w, h, t = 0.6, level = 1) => { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h);
+  gl.uniform2f(U('R'), w, h); gl.uniform1f(U('T'), t); gl.uniform1i(U('PLATE'), plate); gl.uniform1f(U('LEVEL'), level); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); };
+window.grab = (q = .93) => cv.toDataURL('image/jpeg', q).split(',')[1];
+window.grabPng = () => cv.toDataURL('image/png').split(',')[1];
+</script></body></html>
