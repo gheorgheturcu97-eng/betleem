@@ -682,6 +682,7 @@ function snapshot() {
       trackKey: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackKey || '' : undefined,
       trackBpm: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackBpm || 0 : undefined,
       beatOffset: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.beatOffset || 0 : undefined,
+      trackBeats: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackBeats || 0 : undefined,
       origKey: it.kind === 'song' ? (s => s ? core.originalKey(s.key, s.body) : '')(db.songs.find(s => s.id === it.songId)) : undefined,
       slideCount: slidesFor(i).length,
     })),
@@ -1439,7 +1440,9 @@ function handleMessage(ws, m) {
         const it = db.setlist[m.item]; if (!it) break;
         const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId);
         if ('offset' in m && song) song.beatOffset = Math.max(0, Math.round(Number(m.offset) * 1000) / 1000) || 0;   // where the first beat falls in the tracks
-        if ('bpm' in m && song?.stems?.length && !song.trackBpm && (it.bpm || song.bpm)) song.trackBpm = it.bpm || song.bpm;   // the tracks' tempo until now
+        // a song with tracks and no known track tempo: the BPM typed is the tracks' own (before, the library's old BPM became
+        // the tracks' tempo and the new one stretched them)
+        if ('bpm' in m && song?.stems?.length && !song.trackBpm) { const b = Math.round(Number(m.bpm) * 100) / 100; if (b >= 30 && b <= 300) { song.trackBpm = b; song.bpm = Math.round(b); it.bpm = undefined; save(); break; } }
         if ('bpm' in m) {
           const b = Math.round(Number(m.bpm));
           if (song && !song.bpm && b >= 30 && b <= 300) { song.bpm = b; it.bpm = undefined; }   // the first tempo given is the song's own
@@ -1450,7 +1453,11 @@ function handleMessage(ws, m) {
       case 'trackBase': {                            // 🎯 the key / exact tempo / bar 1 of the recorded tracks (detected or told)
         const it = db.setlist[m.item]; const song = it?.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break;
         if ('key' in m) { const k = String(m.key || '').trim(); if (k && !core.KEYS.includes(k)) return reply({ type: 'error', error: 'Ton necunoscut: ' + k }); song.trackKey = k || undefined; }
-        if ('bpm' in m) { const b = Math.round(Number(m.bpm) * 100) / 100; song.trackBpm = b >= 30 && b <= 300 ? b : undefined; if (song.trackBpm && !song.bpm) song.bpm = Math.round(song.trackBpm); }
+        if ('bpm' in m) {                            // the tracks' tempo is the song's tempo: nothing gets stretched by itself
+          const b = Math.round(Number(m.bpm) * 100) / 100; song.trackBpm = b >= 30 && b <= 300 ? b : undefined;
+          if (song.trackBpm) { song.bpm = Math.round(song.trackBpm); if (it.bpm && Math.abs(it.bpm - song.trackBpm) < 0.6) it.bpm = undefined; }
+        }
+        if ('beats' in m) { const n = Number(m.beats); song.trackBeats = [2, 3, 4, 6].includes(n) ? n : undefined; }   // the time signature (2/4, 3/4…)
         if ('offset' in m) song.beatOffset = Math.max(0, Math.round(Number(m.offset) * 1000) / 1000) || 0;
         song.updatedAt = new Date().toISOString(); save(); break;
       }

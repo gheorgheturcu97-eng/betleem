@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · MD & Track: tempo, timpul 1 și măsura luate singure din click
+- **Înainte:** din click-ul adus de tine se lua tempo-ul și măsura 1, dar măsura (2/4, 3/4, 4/4) era cea pusă global sus.
+  Fără BPM la cântare, Auto / „Fă Click și Guide” / ghidul vorbit cereau BPM; dacă îl scriai, BPM-ul vechi din bibliotecă
+  devenea tempo-ul track-urilor și cel nou le **întindea**. Click-uri lungi (5–6 minute) puteau ieși cu tempo greșit
+  (ex. 127,64 în loc de 128).
+  **Acum:** când încarci o cântare cu un track „Click” (sau tobe, dacă nu are click), aplicația ascultă click-ul și ia
+  singură **BPM-ul exact, timpul 1** și **măsura** (accentul de pe timpul 1 dă 2/4, 3/4 sau 4/4; un click fără accent
+  păstrează măsura cântării). Măsura se ține minte **pe cântare** (nu mai schimbă celelalte cântări); schimbarea măsurii de
+  sus, pe o cântare cu track-uri, rămâne la cântarea aceea. Tempo-ul găsit devine BPM-ul cântării, deci track-urile nu se
+  întind. BPM-ul scris la o cântare cu track-uri care nu avea tempo cunoscut = tempo-ul track-urilor (nu le mai întinde).
+  O diferență sub 0,6 BPM (127,9 afișat ca 128) nu mai schimbă viteza. Auto, „Click și Guide” și ghidul vorbit ascultă
+  întâi click-ul înainte să ceară BPM. Importul Ableton (.als) ține minte și măsura.
+  Verificat pe cele 10 click-uri exportate din concert (toate: tempo și măsură corecte) și în teste; neverificat în
+  aplicație pe un track real.
+
 ## 2026-12-05 · Fișierul adus poate redenumi un serviciu și poate păstra alături varianta veche · 2026.12.5.2
 - **Acum:** în fișierul din `Documents/Betleem/adu`, `title` dă serviciului un nume nou, iar `addServices` adaugă (o singură
   dată) servicii întregi, de exemplu programul cum era înainte, păstrat lângă cel nou.

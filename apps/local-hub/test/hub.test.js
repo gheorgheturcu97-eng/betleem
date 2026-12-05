@@ -662,6 +662,11 @@ test('🧱 slide layers follow their slide, 🏷 Props switch on and off, both c
   a.send({ type: 'trackBase', item: i, bpm: 74.63, offset: 2.3, key: 'G' });
   st = (await a.next(m => m.type === 'state' && m.state.setlist[i]?.trackBpm === 74.63)).state;
   assert.equal(st.setlist[i].trackKey, 'G'); assert.equal(st.setlist[i].beatOffset, 2.3);
+  assert.equal(st.setlist[i].origBpm, 75, 'the tracks\' tempo becomes the song\'s: nothing stretches');
+  a.send({ type: 'trackBase', item: i, beats: 3 });
+  st = (await a.next(m => m.type === 'state' && m.state.setlist[i]?.trackBeats === 3)).state;
+  a.send({ type: 'trackBase', item: i, beats: 5 });
+  st = (await a.next(m => m.type === 'state' && m.state.setlist[i]?.trackBeats === 0)).state;
   a.send({ type: 'trackBase', item: i, key: 'H#' });
   await a.next(m => m.type === 'error' && /Ton necunoscut/.test(m.error));
   a.send({ type: 'saveProp', prop: { name: 'Logo', layers: [{ type: 'shape', bg: '#112233' }] } });

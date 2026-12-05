@@ -153,21 +153,34 @@ export function detectBeat(pcm, rate, beatsPerBar = 4) {
   if (!period) return null;
   // exact: least squares of hit time against beat number, three passes, keeping hits that sit on the grid
   let t0 = hits[0][0], used = [];
-  for (let pass = 0; pass < 4; pass++) {
-    used = hits.map(([t, w]) => { const k = Math.round((t - t0) / period); return { k, t, w, r: t - (t0 + k * period) }; }).filter(h => Math.abs(h.r) < period * (pass ? 0.12 : 0.25));
+  // the rough period is only good to 5 ms, so over minutes a hit would land on the wrong beat number: the fit starts on
+  // the first 20 s and widens (60 s, then everything) once the period is exact enough
+  for (let pass = 0; pass < 5; pass++) {
+    const span = [20, 60, 180, Infinity, Infinity][pass];
+    used = hits.filter(([t]) => t - hits[0][0] <= span).map(([t, w]) => { const k = Math.round((t - t0) / period); return { k, t, w, r: t - (t0 + k * period) }; }).filter(h => Math.abs(h.r) < period * (pass ? 0.12 : 0.25));
     if (used.length < 8) return null;
     let sk = 0, st = 0, skk = 0, skt = 0; for (const h of used) { sk += h.k; st += h.t; skk += h.k * h.k; skt += h.k * h.t; }
     const m = used.length, den = m * skk - sk * sk; if (!den) return null;
     period = (m * skt - sk * st) / den; t0 = (st - period * sk) / m;
   }
-  // bar 1: the beat of the bar with the strongest hits (the accent)
-  const kMin = Math.min(...used.map(h => h.k)), acc = new Array(beatsPerBar).fill(0), cnt = new Array(beatsPerBar).fill(0);
-  for (const h of used) { const b = ((h.k - kMin) % beatsPerBar + beatsPerBar) % beatsPerBar; acc[b] += h.w; cnt[b]++; }
-  const avg = acc.map((a, i) => cnt[i] ? a / cnt[i] : 0), down = avg.indexOf(Math.max(...avg));
-  let first = t0 + (kMin + down) * period; while (first - period * beatsPerBar >= -0.02) first -= period * beatsPerBar;
-  const sorted = avg.slice().sort((a, b) => b - a), accent = sorted[1] ? sorted[0] / sorted[1] : 1;
-  return { bpm: Math.round(6000 / period) / 100, offset: Math.round(Math.max(0, first) * 1000) / 1000, beats: beatsPerBar,
-    confidence: Math.round(used.length / hits.length * 100) / 100, accent: Math.round(accent * 100) / 100 };
+  // bar 1: the beat of the bar with the strongest hits (the accent). beatsPerBar 0 = find the meter too: a click with an
+  // accent on 1 has one loud beat in every bar, so the meter is the bar length (2, 3 or 4) where one beat stands out most
+  const kMin = Math.min(...used.map(h => h.k));
+  const barOf = n => {
+    const acc = new Array(n).fill(0), cnt = new Array(n).fill(0);
+    for (const h of used) { const b = ((h.k - kMin) % n + n) % n; acc[b] += h.w; cnt[b]++; }
+    const avg = acc.map((a, i) => cnt[i] ? a / cnt[i] : 0), sorted = avg.slice().sort((a, b) => b - a);
+    return { n, avg, down: avg.indexOf(sorted[0]), accent: sorted[1] ? sorted[0] / sorted[1] : 1 };
+  };
+  let m = barOf(beatsPerBar || 4), meter = false;
+  if (!beatsPerBar) {
+    const best = [2, 3, 4].map(barOf).sort((a, b) => b.accent - a.accent)[0];
+    if (best.accent >= 1.15) { m = best; meter = true; }   // no clear accent (drums, a flat click): keep 4
+  }
+  const nb = m.n;
+  let first = t0 + (kMin + m.down) * period; while (first - period * nb >= -0.02) first -= period * nb;
+  return { bpm: Math.round(6000 / period) / 100, offset: Math.round(Math.max(0, first) * 1000) / 1000, beats: nb, meter,
+    confidence: Math.round(used.length / hits.length * 100) / 100, accent: Math.round(m.accent * 100) / 100 };
 }
 
 export class Metronome {

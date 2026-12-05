@@ -9,7 +9,7 @@ cântării ca versurile de pe ecran. Pe calculator: ușa MD&TRACK (`control.html
 - **Pupitrul:** ton, titlu, ▶ / ❚❚, ⏹, secțiunea anterioară / următoare, măsura, BPM; butonul ♩ (click + tap tempo);
   rigla în măsuri, zoom, clic = cursorul sare, Shift + clic = la măsura următoare; peste 8 track-uri, rânduri compacte.
 - **Track-urile:** fișiere audio sau .zip de multitrack; ⇪ Ableton (.als: markere, tempo, rampe, măsură); tempo și ton
-  pe toate; tonul și tempo-ul înregistrate se țin minte; tempo exact și măsura 1 din click sau tobe;
+  pe toate; tonul și tempo-ul înregistrate se țin minte; tempo exact, timpul 1 și măsura (2/4, 3/4, 4/4, ținută pe cântare) din click sau tobe, singure la încărcare;
   folder comun `Documente/Betleem/trackuri/<cântare>/`.
 - **Secțiunile:** marcaje pe track (lipite de timpi, Alt = liber), aceeași hartă pentru versuri, telefoane și voce;
   „Învață cue-urile”; medley.

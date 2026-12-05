@@ -4593,7 +4593,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // tracks play as recorded: before, the library's key/tempo were used, and a program key from Planning Center or a
     // rounded BPM pitched or stretched the tracks by itself
     const now = it.bpm || it.origBpm || 0, orig = it.trackBpm || now;
-    mt.setRate(orig && now ? now / orig : 1);
+    mt.setRate(orig && now && Math.abs(now - orig) >= 0.6 ? now / orig : 1);   // 127.9 shown as 128 is the same tempo: no stretch
     const base = it.trackKey || '', cur = it.key || it.origKey || '';
     let d = base && cur ? core.keyDistance(base, cur) : 0; if (d > 6) d -= 12;
     mt.setPitch(d);
@@ -4608,9 +4608,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (key) pad.setKey(key);
     const b = songBpmNow(); if (b) met.setBpm(b);
     if (!mdOn()) return;                              // 🖥 Z2: no tracks decoded on a computer without MD&TRACK
-    syncTracks().then(applyTempoKey).then(() => {   // 🎯 once per song with a click track: its exact tempo and bar 1
+    syncTracks().then(applyTempoKey).then(() => {   // 🎯 once per song with a click track: its exact tempo, bar 1 and meter
       const it = S.setlist[mtItem];
-      const beat = it?.kind === 'song' && !it.trackBpm && mt.ch.length && !beatTried.has(it.songId) ? (beatTried.add(it.songId), detectTrackBeat(false)) : null;
+      const meter = it?.trackBeats || prefs.beats || 4; if (it?.kind === 'song' && met.beats !== meter) setBeats(meter, false);
+      const beat = it?.kind === 'song' && (!it.trackBpm || !it.trackBeats) && mt.ch.length && !beatTried.has(it.songId) ? (beatTried.add(it.songId), detectTrackBeat(false)) : null;
       // ✦ a song with tracks and no slides placed yet: Auto starts by itself (only while preparing: MD&TRACK open, nothing playing)
       if (it?.kind === 'song' && mt.ch.length && !(it.cues || []).length && prefs.autoOnLoad !== false && !autoTried.has(it.songId)
           && !$('musicView').hidden && !anyPlaying()) { autoTried.add(it.songId); Promise.resolve(beat).then(() => setTimeout(() => { if (S.setlist[mtItem]?.songId === it.songId && !anyPlaying()) aiAuto(); }, 600)); }
@@ -4772,8 +4773,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 🎚 from the map (or, without one, from the song's order: about 2 bars a line) to two real tracks, Click and Guide
   async function makeGuideTracks() {
     const i = mtItem, it = S.setlist[i]; if (!it || it.kind !== 'song') return;
-    const bpm = +$('bpm').value || songBpmNow(); if (!bpm) return toast('Pune întâi BPM-ul cântării (sus, sau apasă ♩ în ritm)');
-    const names = sectionNames(), beats = met.beats || 4;
+    const bpm = +$('bpm').value || songBpmNow() || (await detectTrackBeat(false))?.bpm; if (!bpm) return toast('Pune întâi BPM-ul cântării (sus, sau apasă ♩ în ritm)');
+    const names = sectionNames(), beats = it.trackBeats || met.beats || 4;
     let marks = vtMarks();
     if (!marks.length) {                                // no map yet: each section ≈ 2 bars for every line of it
       const starts = sectionStarts(mtSlides); let bar = 0;
@@ -4805,7 +4806,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function vtToggle() {
     const v = await vtGet();
     if (v.running) { v.stop(); vtRec = false; $('metTop').classList.remove('on'); renderLane(); return; }
-    const bpm = +$('bpm').value || songBpmNow(); if (!bpm) return toast('Pune întâi BPM-ul cântării (sus, la BPM, sau Tap)');
+    const bpm = +$('bpm').value || songBpmNow() || Math.round((await detectTrackBeat(false))?.bpm || 0); if (!bpm) return toast('Pune întâi BPM-ul cântării (sus, la BPM, sau Tap)');
     met.setBpm(bpm); if (met.playing) met.pause();
     const key = songKeyNow().replace(/m$/, ''); if (key && !pad.playing && prefs.padWithPlay === true) try { await pad.play(key); } catch {}
     await v.start({ marks: vtMarks(), names: sectionNames().map(n => n.label) });
@@ -4840,7 +4841,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // the bar/beat grid of the song now on the tracks (null without a tempo)
   function grid() {
     const it = S?.setlist?.[mtItem], bpm = it?.trackBpm || it?.bpm || it?.origBpm; if (!bpm) return null;   // the grid is in the tracks' time
-    const beats = met.beats || 4; return { bpm, beats, bar: 60 / bpm * beats, off: it.beatOffset || 0 };
+    const beats = it.trackBeats || met.beats || 4; return { bpm, beats, bar: 60 / bpm * beats, off: it.beatOffset || 0 };
   }
   let dotAt = -1;
   /** "12.3" (bar.beat) next to the minutes, when there is a tempo */
@@ -4863,19 +4864,22 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   var beatTried = new Set(), autoTried = new Set();   // (var: used by syncMusic, which may run first)
   async function detectTrackBeat(manual = false) {
     const it = S.setlist[mtItem]; if (!it || !mt.ch.length) return manual && toast('Alege o cântare cu track-uri');
-    const c = mt.ch.find(x => /click|metro|clic/i.test(x.name || x.file)) || (manual && mt.ch.find(x => /drum|tob|perc|kick/i.test(x.name || x.file)));
+    const c = mt.ch.find(x => /click|metro|clic/i.test(x.name || x.file)) || ((manual || !it.trackBpm) && mt.ch.find(x => /drum|tob|perc|kick/i.test(x.name || x.file)));
     if (!c) return manual && toast('Nu găsesc un track de click sau tobe (pune „Click” în numele lui)');
     if (manual) toast('Ascult „' + (c.name || c.file) + '”…');
     try {
       const { detectBeatOff } = await import('/music.js');      // ⚙ etapa 5: the analysis runs in a Worker
       const buf = await fetch('/media/' + encodeURIComponent(c.file)).then(r => r.arrayBuffer());
       const audio = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(buf);
-      const r = await detectBeatOff(audio.getChannelData(0), audio.sampleRate, met.beats || 4);
-      if (!r || r.confidence < 0.5) return manual && toast('Nu am găsit un tempo sigur în „' + (c.name || c.file) + '”');
-      send({ type: 'trackBase', item: mtItem, bpm: r.bpm, offset: r.offset });
-      if (!it.bpm && !it.origBpm) send({ type: 'setBpm', item: mtItem, bpm: Math.round(r.bpm) });
-      toast(`Track-urile: ${r.bpm} BPM, măsura 1 la ${fmt(r.offset)}${r.offset % 1 ? '.' + String(Math.round(r.offset % 1 * 1000)).padStart(3, '0') : ''}`);
-    } catch (e) { if (manual) toast('Nu am putut asculta track-ul: ' + e.message); }
+      // 0 = find the meter too: the accented click (beat 1) gives 2/4, 3/4 or 4/4; a flat click keeps the song's
+      const r = await detectBeatOff(audio.getChannelData(0), audio.sampleRate, 0);
+      if (!r || r.confidence < 0.5) { if (manual) toast('Nu am găsit un tempo sigur în „' + (c.name || c.file) + '”'); return null; }
+      const beats = r.meter ? r.beats : it.trackBeats || met.beats || 4;
+      send({ type: 'trackBase', item: mtItem, bpm: r.bpm, offset: r.offset, ...(r.meter ? { beats } : {}) });
+      if (r.meter) setBeats(beats, false);
+      toast(`Track-urile: ${r.bpm} BPM · ${beats}/4${r.meter ? '' : ' (măsura nu se aude în click)'} · timpul 1 la ${fmt(r.offset)}${r.offset % 1 ? '.' + String(Math.round(r.offset % 1 * 1000)).padStart(3, '0') : ''}`);
+      return { bpm: r.bpm, offset: r.offset, beats };
+    } catch (e) { if (manual) toast('Nu am putut asculta track-ul: ' + e.message); return null; }
   }
   async function askTrackKey() {
     const it = S.setlist[mtItem]; if (!it) return;
@@ -4914,9 +4918,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (mtItem < 0 || S.setlist[mtItem]?.kind !== 'song') return toast('Alege întâi cântarea în MD&TRACK');
     let r; try { r = await api('/api/import/ableton', { method: 'POST', body: f }); if (r.error) throw new Error(r.error); } catch (err) { return toast(err.message); }
-    if (r.bpm) send({ type: 'trackBase', item: mtItem, bpm: r.bpm, offset: 0 });       // the tracks' exact tempo; bar 1 = the start of the set
+    if (r.bpm) send({ type: 'trackBase', item: mtItem, bpm: r.bpm, offset: 0, ...([2, 3, 4, 6].includes(r.beats) ? { beats: r.beats } : {}) });   // the tracks' exact tempo and meter; bar 1 = the start of the set
     if (r.lyrics?.length && await alsLyrics(r)) return;      // a "Versuri" track: every slide where its clip starts
-    if ([2, 3, 4, 6].includes(r.beats)) { met.beats = r.beats; $('beats').value = String(r.beats); prefs.beats = r.beats; savePrefs(); renderDots(); }
+    if ([2, 3, 4, 6].includes(r.beats)) setBeats(r.beats, false);
     const names = sectionNames(), num = x => (String(x).match(/\d+/) || [''])[0], marks = []; let used = -1; const skipped = [];
     for (const m of r.markers) {
       const k = sectionKind(m.name.replace(/^v(\d)/i, 'verse $1')), n = num(m.name);
@@ -6006,7 +6010,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     mtKey = ''; toast(`Am adăugat ${added.length} track-uri la „${it.title}”`);
   };
   // tempo and key
-  $('beats').onchange = e => { met.beats = +e.target.value; prefs.beats = met.beats; savePrefs(); renderDots(); renderLane(); };
+  // the meter: a song with tracks keeps its own (trackBeats); the pref is only the default for songs without one
+  function setBeats(n, user = true) {
+    met.beats = n; $('beats').value = String(n); renderDots(); renderLane();
+    const it = S?.setlist?.[mtItem];
+    if (user) { if (it?.kind === 'song' && mt.ch.length) send({ type: 'trackBase', item: mtItem, beats: n }); else { prefs.beats = n; savePrefs(); } }
+  }
+  $('beats').onchange = e => setBeats(+e.target.value);
   const renderDots = (on = -1) => { $('dots').innerHTML = Array.from({ length: met.beats }, (_, i) => `<i class="${i === on ? 'on' : ''} ${i === 0 ? 'first' : ''}"></i>`).join(''); };
   met.onBeat = b => renderDots(b); renderDots();
   const setBpm = b => {
