@@ -224,6 +224,11 @@
   #songPick .aiout .acts{display:flex;gap:8px;margin-top:12px} #songPick .aiout .acts button{flex:1;padding:12px;font-size:16px}
   .voice button.rec{background:#ff453a;color:#fff;animation:recp 1s ease-in-out infinite} @keyframes recp{50%{opacity:.6}}
   .vmsg{margin:6px 0 0;font-size:13px;color:var(--text-2)}
+  /* „Zile în care nu pot”, at the top of Planificare (2026-12-05): the days and the field on one line, wrapping on a phone */
+  #gAwayBox{margin-bottom:18px} .awayrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center} .awayrow .chips{flex:1 1 100%} .awayrow .chips:empty{display:none}
+  .awayrow input{flex:1 1 140px;min-width:0;max-width:200px} .awayrow button{flex:0 0 auto}
+  .vhint{display:flex;gap:9px;align-items:flex-start;margin:8px 0 0;padding:10px 12px!important;border-radius:12px;background:var(--fill);color:var(--text);font-size:14px;line-height:1.35}
+  .vhint i{flex:none;margin-top:1px;color:var(--acc)} #songPick .vhint{margin:8px 12px 0}
   body[data-tab]:not([data-tab="vProg"]) #gLead,body[data-tab]:not([data-tab="vProg"]) #gOffer{display:none!important}
   .leadCard,.offerCard{margin-top:12px} .leadCard .lh{font-weight:600;margin:4px 0 6px;display:flex;gap:8px;align-items:center} .leadCard .lh small{color:var(--text-3);font-weight:500}
   .lrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)} .lrow>div{flex:1;min-width:0} .lrow small{display:block;color:var(--text-3);font-size:12.5px}
@@ -458,8 +463,16 @@
   .grid .c{display:inline-grid;place-items:center;width:30px;height:24px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer}
   .grid .c.confirmed{background:rgba(50,208,116,.18);color:#7ee3a6} .grid .c.pending{background:rgba(255,179,64,.18);color:#ffb340}
   .grid .c.declined{background:rgba(255,69,58,.18);color:#ff453a} .grid .c.leave{background:rgba(255,179,64,.2);color:#ffb340}
-  .grid .c.can{color:#7ee3a6;font-weight:400} .grid .c.no,.grid .c.none{color:var(--text-3);font-weight:400}
+  .grid .c.can{color:#7ee3a6;font-weight:400} .grid .c.none{color:var(--text-3);font-weight:400}
+  .grid .c.no,.gperson .c.no{color:#ff6961;box-shadow:inset 0 0 0 1px rgba(255,69,58,.42)}      /* said no ahead of time: the same ✕, in outline */
   .grid td.n{color:var(--text-3);font-size:12px} .grid tr.tired td.n{color:#ffb340;font-weight:700}
+  .grid td.n .x{display:block;color:#ff6961;font-weight:700;font-size:11px;margin-top:1px} .grid td[data-gp]{cursor:pointer} .grid tr.sel td:first-child b{color:var(--acc)}
+  .gperson{margin-top:10px;padding:12px 14px;border-radius:var(--r-l,14px);background:var(--surface-solid);font-size:14px}
+  .gperson .gph{display:flex;justify-content:space-between;align-items:center;font-size:16px} .gperson .gph button{padding:4px 10px;background:var(--fill);color:var(--text-2)}
+  .gperson p{margin:6px 0 0;line-height:1.45} .gperson p small{display:block;color:var(--text-3);font-size:12px} .gperson .ok{color:#7ee3a6} .gperson .wt{color:#ffb340} .gperson .nx{color:#ff6961} .gperson .aw{color:var(--text-2);font-size:13px}
+  .gperson ul{list-style:none;margin:8px 0 0;padding:0} .gperson li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)} .gperson li small{flex-basis:100%;color:var(--text-3);font-size:12px;padding-left:38px;margin-top:-4px}
+  .gperson .c{display:inline-grid;place-items:center;flex:none;width:30px;height:24px;border-radius:6px;font-size:13px;font-weight:700}
+  .gperson .c.confirmed{background:rgba(50,208,116,.18);color:#7ee3a6} .gperson .c.pending,.gperson .c.leave{background:rgba(255,179,64,.18);color:#ffb340} .gperson .c.declined{background:rgba(255,69,58,.18);color:#ff453a}
   .gleg{color:var(--text-3);font-size:12.5px;margin:var(--sp-2) 2px 0;line-height:1.5}
   /* 📱 the phone: the cards of the side become a row of small buttons above the list; one opens at a time */
   .todo button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;font-size:13.5px;font-weight:600;background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
@@ -537,6 +550,8 @@
    </aside>
    <div class="zones">
     <div id="vProg">
+      <div id="gAwayBox"><div class="sect"><h2>Zile în care nu pot</h2><small>Liderii nu te pun în ele</small></div>
+        <div class="awayrow"><span class="chips" id="gAway"></span><input id="gAwayDay" type="date" aria-label="Ziua"><button id="gAwayAdd">Adaugă ziua</button></div></div>
       <div class="sect"><h2>Programare</h2><small id="gCount"></small><span class="sp"></span><button id="gNew" class="newbtn" hidden>＋ Serviciu</button></div>
       <div class="composer" id="gTools" hidden>
         <div class="toolbar"><input id="gDate" type="datetime-local" aria-label="Data și ora"><input id="gTitle" placeholder="Numele serviciului" maxlength="80"><button id="gAdd" class="acc">Adaugă</button><button id="gSundays" title="Adaugă următoarele 8 duminici">8 duminici</button><button id="gAuto" title="Pune oamenii pe locurile libere din următoarele 5 săptămâni"><i data-ic="sparkles"></i> Programează echipa</button><button id="gAi" class="acc" title="Spune sau scrie ce să fac: „programul de pe 6 decembrie: pune Întoarce-te, de 2 ori refrenul, pe Eddie la bas”"><i data-ic="mic"></i> Spune ce să fac</button></div>
@@ -547,8 +562,6 @@
       <div class="pseg" id="gView" hidden><button data-v="list" class="on">Servicii</button><button data-v="grid">Oameni pe duminici</button></div>
       <div class="gfilt" id="gFilt"></div>
       <datalist id="songTitles"></datalist><div id="gList"><p class="empty">Se încarcă programul…</p></div><div id="gGrid" hidden></div>
-      <div id="gAwayBox"><div class="sect"><h2>Zile în care nu pot</h2><small>Liderii nu te pun în ele</small></div>
-        <div class="chips" id="gAway"></div><div class="row" style="margin-top:10px;max-width:420px"><input id="gAwayDay" type="date" aria-label="Ziua"><button id="gAwayAdd" style="flex:0 0 auto">Adaugă ziua</button></div></div>
     </div>
 
     <div id="vProj" hidden>
@@ -670,9 +683,9 @@ Refren:
 <script type="module">
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
   import { SUPABASE_URL, SUPABASE_KEY } from './reverb-config.js';
-  import { listedSongs, spokenSongs, spokenStructure, standardLabel, parseSong, arrange, toSlides, transpose, keyDistance, prefersFlats, originalKey, chordLineToHtml, stripChords, sectionColor, KEYS, arrangementIndexes } from './core/song.js';
+  import { listedSongs, spokenSongs, spokenParts, spokenKey, spokenStructure, standardLabel, parseSong, arrange, toSlides, transpose, keyDistance, prefersFlats, originalKey, chordLineToHtml, stripChords, sectionColor, KEYS, arrangementIndexes } from './core/song.js';
   import { fitWhole, unfit } from './core/fit.js';
-  import { spokenOutline } from './core/outline.js';
+  import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
   import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews } from './core/plan.js';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
@@ -1055,7 +1068,14 @@ Refren:
   let listening = null;
   function voice(input, btn, done) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const dictate = () => { btn.classList.remove('rec'); input.focus(); input.placeholder = 'Apasă de pe tastatură, vorbește, apoi „Pune”'; };
+    // The hint stands under the field, in whole words. In the placeholder it was cut short on a phone, and after the emoji were
+    // taken out of the labels it read "Apasă de pe tastatură": it no longer said WHAT to press (2026-12-05).
+    const go = btn.nextElementSibling?.textContent?.trim() || 'Pune';
+    const hint = t => { const row = input.closest('.voice') || input.parentElement; let h = row.nextElementSibling;
+      if (!h?.classList?.contains('vhint')) { h = Object.assign(document.createElement('p'), { className: 'vmsg vhint' }); row.after(h); }
+      h.innerHTML = t; input.addEventListener('input', () => h.remove(), { once: true }); };           // it leaves when the words start coming
+    const dictate = (why = 'Aici Reverb nu poate asculta singur.') => { btn.classList.remove('rec'); input.focus(); input.placeholder = 'Dictează sau scrie aici';
+      hint(`<i data-ic="mic"></i><span>${why} Apasă <b>microfonul de pe tastatură</b> (jos, în colț), spune, apoi apasă „${go}”.</span>`); };
     if (listening) { listening(); return; }                       // a second tap stops it
     if (!SR || navigator.standalone === true) return dictate();
     let r; try { r = new SR(); } catch { return dictate(); }
@@ -1066,7 +1086,7 @@ Refren:
     const guard = setTimeout(() => { try { r.stop(); } catch {} setTimeout(() => { try { r.abort(); } catch {} finish(); }, 2500); }, 30000);
     listening = () => { try { r.stop(); } catch {} setTimeout(() => { try { r.abort(); } catch {} finish(); }, 2500); };
     r.onresult = e => { input.value = [...e.results].map(x => x[0].transcript).join(''); };
-    r.onerror = e => { finish(false); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { dictate(); input.placeholder = 'Microfonul nu e permis aici: apasă de pe tastatură și vorbește'; } else input.focus(); };
+    r.onerror = e => { finish(false); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') dictate('Microfonul nu e permis aici.'); else input.focus(); };
     r.onend = () => finish();
     try { r.start(); } catch { finish(false); dictate(); }
   }
@@ -1192,7 +1212,7 @@ Refren:
     $('songPick')?.remove();
     const box = Object.assign(document.createElement('section'), { id: 'songPick' });
     box.innerHTML = `<div class="stop"><button id="spX" title="Închide">✕</button><span class="t">${esc(opt.title || 'Cântări în program')}</span><button id="spOk" class="on">Gata</button></div>
-      ${opt.pick ? '' : `<div class="voice"><input id="spV" placeholder="Mii de laude în G, apoi Psalmul 8 în re · sau toată duminica: rugăciune, trei cântări de laudă, predica" autocomplete="off" enterkeyhint="go"><button id="spMic" title="Vorbește"><i data-ic="mic"></i></button><button id="spGo" class="acc">Pune</button></div>
+      ${opt.pick ? '' : `<div class="voice"><input id="spV" placeholder="Mii de laude în G, apoi îndemn Ghiță, apoi predica" autocomplete="off" enterkeyhint="go"><button id="spMic" title="Vorbește"><i data-ic="mic"></i></button><button id="spGo" class="acc">Pune</button></div>
       <label class="photo"><i data-ic="camera"></i> Din poză sau PDF<small>lista de cântări (poză, captură, PDF): le pun în ordine, cu tonul scris lângă ele</small><input type="file" id="spFile" accept="image/*,application/pdf" hidden></label><p class="vmsg" id="spMsg" hidden></p>`}
       <div class="spq"><input id="spQ" type="search" placeholder="Caută: titlu, autor…" autocomplete="off" enterkeyhint="search"></div><div id="spL" class="spl"></div>`;
     document.body.append(box); document.body.style.overflow = 'hidden';
@@ -1225,9 +1245,19 @@ Refren:
         $('spMsg').innerHTML = `✓ Structura: ${outline.map(x => esc(x.title)).join(' · ')}<br><small>Cântările sunt deocamdată doar locuri: alege-le din listă (＋) sau spune-le.</small>`;
         $('spV').value = ''; draw(); return;
       }
-      const r = spokenSongs(text, lib.map(x => x.title)), add = r.picks.map(p => { const x = lib[p.index]; return { kind: 'song', title: x.title, songId: x.local_id, key: p.key || x.key || '', minutes: 5 }; });
+      // songs and moments, in the order they were said: „Mii de laude în G, apoi îndemn Ghiță, apoi predica” (2026-12-05: a moment
+      // said here was dropped, only songs went in). A short piece that starts with a word of a service („rugăciune”, „predica”)
+      // is that moment even if a song title happens to begin the same way, unless it is exactly a title.
+      const titles = lib.map(x => x.title), add = [], r = { missed: [] };
+      for (const part of spokenParts(text)) {
+        const pk = spokenSongs('', titles, [part]).picks[0], mo = spokenMoment(part);
+        const exact = pk && fold(titles[pk.index]) === fold(spokenKey(part).rest), short = part.trim().split(/\s+/).length <= 4;
+        if (pk && !(mo && short && !exact)) { const x = lib[pk.index]; add.push({ kind: 'song', title: x.title, songId: x.local_id, key: pk.key || x.key || '', minutes: 5 }); }
+        else if (mo) add.push({ kind: mo.kind, title: mo.title, minutes: mo.minutes });
+        else r.missed.push(part);
+      }
       $('spMsg').hidden = false;
-      if (!add.length) { $('spMsg').textContent = 'N-am recunoscut nicio cântare. Spune titlurile cum sunt în bibliotecă, despărțite prin „apoi”.'; return; }
+      if (!add.length) { $('spMsg').textContent = 'N-am recunoscut nimic. Spune titlurile cum sunt în bibliotecă sau momentele pe nume („predica”, „îndemn Ghiță”), despărțite prin „apoi”.'; return; }
       $('spGo').disabled = true;
       const ok = await change({ op: 'setItems', id: sv.id, items: [...sv.items, ...add] }); $('spGo').disabled = false;
       if (!ok) return;
@@ -1722,23 +1752,44 @@ Refren:
     const svcs = upcoming().filter(s => !s.archived && !(bare(s) && upcoming().some(x => x !== s && x.date.slice(0, 10) === s.date.slice(0, 10) && (!bare(x) || x.date === s.date && x.title === s.title && upcoming().indexOf(x) < upcoming().indexOf(s))))).slice(0, 8), pids = new Set(dep.positions.map(p => p.id));
     const cell = (s, id) => { const e = Object.entries(s.assignments || {}).find(([k, a]) => a.volunteer === id && pids.has(k.split('#')[0]));
       if (e) return { st: e[1].status, pos: dep.positions.find(p => p.id === e[0].split('#')[0])?.name || '' };
-      const v = doc.volunteers.find(x => x.id === id), o = offerFor(v, s.date.slice(0, 10), dep.id, s.id);
-      return { st: (v?.away || []).includes(s.date.slice(0, 10)) || o === 'no' ? 'no' : o === 'yes' ? 'can' : 'none' }; };
+      const v = doc.volunteers.find(x => x.id === id), d = s.date.slice(0, 10), o = offerFor(v, d, dep.id, s.id);
+      // ✕ every "no" is shown: he refused and the place went to someone else (s.no), he blocked the day, or said no in „Când pot sluji”
+      if ((s.no || []).includes(id)) return { st: 'declined', why: 'a zis că nu poate (ai pus pe altcineva)' };
+      if ((v?.away || []).includes(d)) return { st: 'no', why: 'și-a blocat ziua' };
+      return { st: o === 'no' ? 'no' : o === 'yes' ? 'can' : 'none', why: o === 'no' ? 'a zis că nu poate' : '' }; };
+    // 📊 how available each one has been: the last 3 months and everything ahead (not only the days shown above)
+    const since = new Date(Date.now() - 90 * 864e5).toISOString(), span = (doc.services || []).filter(x => !x.archived && x.date >= since && !bare(x));
+    const NO = ['declined', 'leave', 'no'], hist = id => span.map(x => ({ s: x, ...cell(x, id) })).filter(c => c.st !== 'none' && c.st !== 'can');
     const ids = new Set(G.people.filter(p => (p.departments || []).includes(dep.name)).map(p => p.person_id));
     for (const s of svcs) for (const [k, a] of Object.entries(s.assignments || {})) if (pids.has(k.split('#')[0]) && a.volunteer) ids.add(a.volunteer);
     const rows = [...ids].map(id => { const cells = svcs.map(s => cell(s, id)); return { id, cells, n: cells.filter(c => ['confirmed', 'pending', 'leave'].includes(c.st)).length,
+      x: hist(id).filter(c => NO.includes(c.st)).length,
       posn: [...new Set(cells.map(c => c.pos).filter(Boolean))].join(', ') }; }).sort((a, b) => b.n - a.n || pname(a.id).localeCompare(pname(b.id), 'ro'));
     const same = d => svcs.filter(x => x.date.slice(0, 10) === d.slice(0, 10)).length > 1;
     const head = s => `<th data-gs="${s.id}" title="${esc(s.title)}"><b>${day(s.date).getDate()}</b>${same(s.date) ? fmtTime(s.date) : esc(day(s.date).toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</th>`;
-    const SYM = { confirmed: '✓', pending: '?', declined: '✕', leave: '↩', can: '•', no: '–', none: '·' };
-    const TIP = { confirmed: 'confirmat', pending: 'așteaptă răspuns', declined: 'nu poate', leave: 'cere să iasă', can: 's-a oferit', no: 'a zis că nu poate', none: '' };
+    const SYM = { confirmed: '✓', pending: '?', declined: '✕', leave: '↩', can: '•', no: '✕', none: '·' };
+    const TIP = { confirmed: 'confirmat', pending: 'așteaptă răspuns', declined: 'a zis că nu poate', leave: 'cere să iasă', can: 's-a oferit', no: 'a zis că nu poate', none: '' };
+    // 👤 one person, in words (a tap on the name): how often he was asked, what he answered, the days he blocked
+    const dm = iso => day(iso).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }).replace('.', '');
+    if (G.gp && !ids.has(G.gp)) G.gp = '';
+    const person = () => { const id = G.gp, h = hist(id), v = doc.volunteers.find(x => x.id === id), today = new Date().toISOString().slice(0, 10);
+      const asked = h.filter(c => c.pos || c.st === 'declined'), ok = asked.filter(c => c.st === 'confirmed').length, wait = asked.filter(c => c.st === 'pending').length, no = asked.filter(c => NO.includes(c.st)).length;
+      const early = h.filter(c => c.st === 'no'), away = (v?.away || []).filter(d => d >= today).sort();
+      const line = c => `<li><span class="c ${c.st}">${SYM[c.st]}</span><b>${esc(dm(c.s.date))}</b> ${esc(c.s.title || 'Serviciu')}<small>${esc([c.pos, c.why || TIP[c.st]].filter(Boolean).join(' · '))}</small></li>`;
+      return `<div class="gperson" id="gPerson"><div class="gph"><b>${esc(pname(id))}</b><button data-gp="${esc(id)}" title="Închide">✕</button></div>
+        <p>${asked.length ? `Chemat de <b>${asked.length}</b> ${asked.length === 1 ? 'dată' : 'ori'}: <b class="ok">${ok} ✓</b>${wait ? ` · <b class="wt">${wait} ?</b>` : ''} · <b class="nx">${no} ✕</b>` : 'N-a fost chemat încă.'}${early.length ? `<br>A zis din timp că nu poate în <b class="nx">${early.length}</b> ${early.length === 1 ? 'zi cu program' : 'zile cu program'}.` : ''}
+        <small>Ultimele 3 luni și ce urmează.</small></p>
+        ${h.length ? `<ul>${h.slice(-14).map(line).join('')}</ul>` : ''}
+        ${away.length ? `<p class="aw">Zile blocate de el: ${away.slice(0, 12).map(d => esc(dm(d + 'T12:00:00'))).join(', ')}${away.length > 12 ? '…' : ''}</p>` : ''}</div>`; };
     $('gGrid').innerHTML = `<div class="gdeps">${deps.map(d => `<button data-gdep="${d.id}" class="${d.id === dep.id ? 'on' : ''}" style="--lc:${esc(d.color)}">${esc(d.name)}</button>`).join('')}</div>`
-      + (svcs.length ? `<div class="grid"><table><thead><tr><th>Om</th>${svcs.map(head).join('')}<th>Σ</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.n >= 4 && r.n === svcs.length ? 'tired' : ''}"><td><b>${esc(pname(r.id))}</b><small>${esc(r.posn)}</small></td>${r.cells.map((c, i) =>
-        `<td><span class="c ${c.st}" data-gs="${svcs[i].id}" title="${esc([TIP[c.st], c.pos].filter(Boolean).join(' · '))}">${SYM[c.st]}</span></td>`).join('')}<td class="n">${r.n || ''}</td></tr>`).join('')
+      + (svcs.length ? `<div class="grid"><table><thead><tr><th>Om</th>${svcs.map(head).join('')}<th>Σ</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.n >= 4 && r.n === svcs.length ? 'tired' : ''}${r.id === G.gp ? ' sel' : ''}"><td data-gp="${esc(r.id)}"><b>${esc(pname(r.id))}</b><small>${esc(r.posn)}</small></td>${r.cells.map((c, i) =>
+        `<td><span class="c ${c.st}" data-gs="${svcs[i].id}" title="${esc([c.why || TIP[c.st], c.pos].filter(Boolean).join(' · '))}">${SYM[c.st]}</span></td>`).join('')}<td class="n">${r.n || ''}${r.x ? `<small class="x">✕${r.x}</small>` : ''}</td></tr>`).join('')
         || `<tr><td colspan="${svcs.length + 2}" class="mute">Nimeni în ${esc(dep.name)} încă.</td></tr>`}</tbody></table></div>
-        <p class="gleg">✓ confirmat · ? așteaptă · ✕ nu poate · • s-a oferit · – a zis că nu poate. Atinge o zi ca să deschizi serviciul.</p>` : '<p class="empty">Niciun serviciu planificat.</p>');
+        ${G.gp ? person() : ''}
+        <p class="gleg">✓ confirmat · ? așteaptă · ✕ nu poate (a refuzat sau și-a blocat ziua) · • s-a oferit. În dreapta: de câte ori e pus în zilele de sus; cu roșu, de câte ori a zis că nu poate în ultimele 3 luni și în ce urmează. Atinge o zi ca să deschizi serviciul, un nume ca să vezi cât a fost de disponibil.</p>` : '<p class="empty">Niciun serviciu planificat.</p>');
   }
   $('gGrid').onclick = e => { const d = e.target.closest('[data-gdep]'); if (d) { G.gdep = d.dataset.gdep; return drawGrid(); }
+    const gp = e.target.closest('[data-gp]'); if (gp) { G.gp = G.gp === gp.dataset.gp ? '' : gp.dataset.gp; drawGrid(); $('gPerson')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
     const g = e.target.closest('[data-gs]'); if (!g) return; const id = g.dataset.gs;
     G.view = 'list'; G.filt = 'all'; G.open.add(id); G.seg[id] = 't'; drawProgram();
     document.querySelector(`[data-svc="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };

@@ -37,6 +37,24 @@ function byMoments(piece) {
   return out;
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+// 🎤 One piece of a spoken list that is a moment, not a song: „predica”, „îndemn Ghiță”, „rugăciune”, „anunțuri”, „colecta”.
+// It goes into the program named the way it was said. Only a piece that STARTS with a word of a service counts: anything
+// else may be a song title heard wrong, and must be reported as "not found", not turned into a moment by mistake.
+const MOMENT_WORDS = [
+  [/^predic/, 'sermon', 30],
+  [/^rugaciun/, 'prayer', 3],
+  [/^anunt/, 'announcement', 5],
+  [/^(?:citir|lectur|textul biblic|text biblic|verset)/, 'reading', 3],
+  [/^(?:video|clip|filmulet|film)/, 'media', 3],
+  [/^(?:indemn|marturi|colect|darnici|binecuvantare|benedicti|salut|bun venit|intampinare|poezi|botez|cina|sfanta cina|moment|pauza|interventi|monolog|scenet|pantomim|meditati|devotional|invitati|prezentare|dedicare|ora copiilor|studiu|incheiere|deschidere|felicitar|multumiri|apel|chemare la)/, 'other', 5],
+];
+export function spokenMoment(part) {
+  const p = String(part || '').replace(/^(?:(?:și|si|apoi|pune(?:-mi)?|adaugă|adauga|un|o|și un|si un|și o|si o)\s+)+/i, '').trim(), f = fold(p);
+  const k = MOMENT_WORDS.find(([re]) => re.test(f)); if (!k) return null;
+  const mins = +(f.match(/(\d+) (?:de )?min/)?.[1]) || 0;
+  const title = cap(p.replace(/\s+(?:de )?\d+ (?:de )?min\w*.*$/i, '').replace(/[.,;!?]+$/, '').trim()).slice(0, 80);
+  return title ? { kind: k[1], title, minutes: mins || k[2] } : null;
+}
 export function spokenOutline(text) {
   const raw = String(text || '').trim(), L = low(raw), m = L.match(OUTLINE_HEAD);
   if (!m || m[0].length >= raw.length) return null;
