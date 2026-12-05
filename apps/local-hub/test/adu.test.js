@@ -38,3 +38,11 @@ test('copyService: a new program next to the old one; the old one is not touched
   assert.deepEqual(db.plan.services[1].items.map(x => x.id), ['v2:c', 'v2:a', 'v2:b']); assert.equal(db.plan.services[1].items[1].background, 'x.mp4');
   assert.equal(db.plan.services[1].title, 'Concert actualizat'); assert.equal(r.serviceId, 'v2');
 });
+test('title + addServices: the service gets a new name, the old program is kept next to it (added once)', () => {
+  const db = DB(), old = { id: 'old', title: 'Concert (cum era)', date: '2026-12-20', items: [{ id: 'old:a', kind: 'song', songId: 's1', title: 'Unu' }] };
+  const p = { v: 1, serviceId: 'v1', title: 'Concert colinde actualizat', addServices: [old], items: [] };
+  const r = applyProgram(db, p); applyProgram(db, p);
+  assert.equal(db.plan.services.length, 2); assert.equal(db.plan.services[0].title, 'Concert colinde actualizat'); assert.equal(db.plan.services[0].items.length, 3);
+  assert.equal(db.plan.services[1].items[0].id, 'old:a'); assert.equal(r.renamed, true);
+  assert.throws(() => applyProgram(DB(), { v: 1, serviceId: 'v1', addServices: [{ id: 'x', items: [{ id: 'q', kind: 'song', songId: 'nu' }] }] }), /nu e în bibliotecă/);
+});

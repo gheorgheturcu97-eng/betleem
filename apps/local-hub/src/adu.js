@@ -4,6 +4,9 @@
 // backup before and moves the file to adu/facut after.
 //
 //   { v: 1, name, serviceId,
+//     title,                                                 // optional: a new name for the service
+//     addServices: [{ id, title, date, items, … }],          // optional: whole services added if their id is not here yet
+//                                                            // (ex. the program as it was before, kept next to the new one)
 //     copyService: { id, title },                            // optional: work on a COPY of serviceId (made once, with this id and
 //                                                            // title); the service itself stays as it is
 //     songs: [{ id, title, body, key, bpm, tags, lights, lightFx }],   // by id: a new song, or only the given fields of an old one
@@ -18,6 +21,12 @@ export function applyProgram(db, patch, now = new Date().toISOString()) {
   if (!patch || patch.v !== 1) throw new Error('Fișierul nu e un program Reverb (v: 1).');
   let service = (db.plan?.services || []).find(s => s.id === patch.serviceId);
   if (!service) throw new Error('Nu găsesc serviciul din fișier în Planificare.');
+  for (const a of Array.isArray(patch.addServices) ? patch.addServices.slice(0, 5) : []) {
+    if (!a?.id || !Array.isArray(a.items) || db.plan.services.some(s => s.id === a.id)) continue;
+    for (const it of a.items) { if (!it?.id || !ITEM_KINDS.includes(it.kind)) throw new Error('Serviciul adăugat are un moment greșit.');
+      if (it.kind === 'song' && !db.songs.some(x => x.id === it.songId) && !(patch.songs || []).some(x => x.id === it.songId)) throw new Error('Serviciul adăugat cere o cântare care nu e în bibliotecă.'); }
+    db.plan.services.push(structuredClone(a));
+  }
   let pre = '';
   if (patch.copyService?.id) {                       // a new program next to the old one: its moments get ids of their own
     const c = patch.copyService; pre = str(c.id, 60) + ':';
@@ -67,7 +76,7 @@ export function applyProgram(db, patch, now = new Date().toISOString()) {
   }
   for (const it of service.items || []) if (!seen.has(it.id)) next.push(it);
   out.moved = next.map(it => it.id).join() !== before.join();
-  service.items = next; out.serviceId = service.id; if (pre) out.name = service.title;
+  service.items = next; out.serviceId = service.id; if (patch.title && !pre) { service.title = str(patch.title, 120); out.name = service.title; out.renamed = true; } if (pre) out.name = service.title;
   return out;
 }
 

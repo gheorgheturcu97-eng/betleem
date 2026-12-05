@@ -1,6 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-05 · Fișierul adus poate redenumi un serviciu și poate păstra alături varianta veche · 2026.12.5.2
+- **Acum:** în fișierul din `Documents/Betleem/adu`, `title` dă serviciului un nume nou, iar `addServices` adaugă (o singură
+  dată) servicii întregi, de exemplu programul cum era înainte, păstrat lângă cel nou.
+
 ## 2026-12-05 · Programul adus din fișier poate fi un program nou, lângă cel vechi · 2026.12.5.1
 - **Înainte:** fișierul din `Documents/Betleem/adu` schimba serviciul din Planificare pe care îl numea.
   **Acum:** cu `copyService` face **o copie** a serviciului, cu alt nume (ex. „Concert colinde actualizat”), și pune
