@@ -36,5 +36,5 @@ test('🎬 one language: every preset is made of the same few moves; every kind 
   for (const [k, p] of Object.entries(PRESETS)) { assert.ok(p.label && ['line', 'word', 'letter'].includes(p.unit), k); assert.ok(p.fx.every(f => moves.has(f)), k); assert.ok(p.dur <= 1500 && (p.rise || 0) <= 0.2, k + ': nothing abrupt, nothing far'); }
   assert.equal(Object.keys(PRESETS).length, 8);
   for (const kind of ['verse', 'chorus', 'prechorus', 'bridge', 'outro', 'tag', '']) assert.ok(PRESETS[BY_SECTION[kind]], kind);
-  assert.equal(BY_SECTION.intro, ''); assert.deepEqual(Object.keys(LEVELS), ['discret', 'normal', 'amplu']);
+  assert.equal(BY_SECTION.intro, ''); assert.deepEqual(Object.keys(LEVELS), ['discret', 'normal', 'amplu', 'video']);
 });
