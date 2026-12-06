@@ -1,7 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-06 · ✨ Stiluri de concert pentru versuri (6 înfățișări, în ritmul piesei) · 2026.12.6.5
+## 2026-12-06 · ✨ Stiluri de concert: Crep ca un afiș, Lumină mai rărită, + Hârtie, Editorial, Colaj · 2026.12.6.6
+- **Înainte:** Crep era Montserrat gros și lățit; Lumină avea litere subțiri; erau 6 stiluri.
+  **Acum:** **Crep** e ca un afiș: litere înalte și înguste (Bebas Neue), fiecare rând cât tot ecranul, tipar granulat
+  fin și o umbră aurie puțin decalată. **Lumină**: majuscule groase, foarte rărite, un vers = un rând. Trei stiluri noi:
+  **Hârtie** (tot ecranul pânză albă mototolită, text negru gros, ștampilat pe bătaie, accent roșu închis),
+  **Editorial** (serif crem și auriu, între două linii fine, aerisit) și **Colaj** (fâșie de hârtie ruptă pe negru,
+  litere tipărite, cuvântul-cheie uriaș în contur în spate). Literele se măsoară din nou după ce se încarcă fontul.
+
+ (6 înfățișări, în ritmul piesei) · 2026.12.6.5
 - **Înainte:** la Tranziție aveai Tăiere / Stingere / Trecere lină / Dizolvare și „🎬 Text animat” (cuvintele se mișcă,
   fontul rămâne cel al slide-ului). Un `*` în versuri apărea ca atare pe ecran.
   **Acum:** în același meniu (bara rapidă, slide-ul, inspectorul: pe slide, pe piesă sau peste tot) e și grupul

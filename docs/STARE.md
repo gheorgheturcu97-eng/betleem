@@ -30,7 +30,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   neprogramat pe pupitru); textul animat (etapa K1 din docs/PLAN.md, Pasul 6+). Pagina: artefactul „Lumina a coborât în
   lume”. Uneltele: `tools/lumina-concert/` (vezi `CITESTE.md`).
 - ✨ Stiluri de concert (2026-12-06, K2b): la Tranziție, pe lângă „🎬 Text animat” (presetele K1/K2, care păstrează fontul
-  slide-ului), grupul „✨ Stiluri de concert”: `kin:clasic|puls|cinema|ecou|lumina|crep` = `styled(root).show(lines,
+  slide-ului), grupul „✨ Stiluri de concert”: `kin:clasic|puls|cinema|ecou|lumina|crep|hartie|editorial|colaj` = `styled(root).show(lines,
   { style, bpm })` din `public/kinetic.js`, desenat în `#kin` (main.html) din `hallLine(l, true)`; bpm = item.bpm /
   trackBpm / origBpm / 100. `*cuvânt*` = accent (core `noMarks`, scos pe sală/scenă/telefoane când nu e stil de concert).
   `ro()` face ş ţ cu sedilă → ș ț cu virgulă. Pe versete și imagini rămâne trecerea obișnuită.
