@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · ✨ Stiluri de concert pentru versuri (6 înfățișări, în ritmul piesei) · 2026.12.6.5
+- **Înainte:** la Tranziție aveai Tăiere / Stingere / Trecere lină / Dizolvare și „🎬 Text animat” (cuvintele se mișcă,
+  fontul rămâne cel al slide-ului). Un `*` în versuri apărea ca atare pe ecran.
+  **Acum:** în același meniu (bara rapidă, slide-ul, inspectorul: pe slide, pe piesă sau peste tot) e și grupul
+  **„✨ Stiluri de concert”**: **Clasic** (elegant, cuvânt cu cuvânt, accent în italic auriu), **Puls** (modern, rapid,
+  majuscule care sar din mască, cuvântul-cheie subliniat cu auriu), **Cinema** (literă cu literă, apropiere lentă),
+  **Ecou** (cuvântul-cheie uriaș, în contur, în spate), **Lumină** (o rază deschide fiecare rând), **Crep** (gros, lat,
+  cu textură de hârtie; rândurile se „ștampilează” pe bătaie). Viteza vine din BPM-ul cântării; slide-ul vechi pleacă
+  repede și cuvintele noi vin imediat, fără să apară dinainte. Literele românești sunt verificate (ș ț cu virgulă, Î Â).
+  Cuvintele de accentuat se scriu în cântare între stele: `*Lumina*`; pe celelalte ecrane (sală cu alt stil, scenă,
+  telefoane) stelele nu se văd. Fără stele, stilul alege singur un cuvânt-cheie pe slide. Implicit nu se schimbă nimic.
+
 ## 2026-12-06 · 🎬 Text animat pe ecranul din sală (K2) · 2026.12.6.4
 - **Nou:** la Proiecție → Tranziție, grupul „🎬 Text animat”: **Automat (după secțiune)** (strofa calm, pre-refrenul se
   descoperă, refrenul cu lumină aurie, bridge dramatic) sau un singur stil pentru tot (Cinematic, Descoperire, Lumină

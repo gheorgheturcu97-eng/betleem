@@ -85,7 +85,14 @@ export function isBandLine(line: string): boolean {
   return !!chords && chords.split(/\s+/).every(c => CHORD_TOKEN.test(c) || LOWER_CHORD.test(c) || /^\d+$/.test(c));
 }
 /** What the hall sees of a line: the words without chords; nothing for a band-only line. */
-export function hallLine(line: string): string { return isBandLine(line) ? '' : stripChords(line.replace(BAND_PART, ' ')).replace(/\s+([,.;:!?])/g, '$1'); }
+// ✨ "*cuvânt*" / "*mai multe cuvinte*": the words the kinetic text lifts up; every other screen shows them plain
+const MARKS = /\*([^*\n]+?)\*/g;
+export function noMarks(line: string): string { return line.replace(MARKS, '$1'); }
+export function hallLine(line: string, keepMarks = false): string {
+  if (isBandLine(line)) return '';
+  const t = stripChords(line.replace(BAND_PART, ' ')).replace(/\s+([,.;:!?])/g, '$1');
+  return keepMarks ? t : noMarks(t);
+}
 /** Editor: mark / unmark as band-only the lines touched by the selection [from, to). Labels and empty lines stay. */
 export function toggleBandLines(text: string, from: number, to: number): string {
   // some words inside one line: "<<…>>" around them (again, on the same words, takes it off)

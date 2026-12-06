@@ -454,3 +454,12 @@ test('chordLineToHtml: on the stage a line breaks between words, never inside on
     + '<span class="w"><span class="seg j"><b></b><i>Dom</i></span><span class="seg"><b>D</b><i>nul </i></span></span><span class="seg"><b>C</b><i></i></span>');
   assert.equal(h.replace(/<b>[^<]*<\/b>/g, '').replace(/<[^>]+>/g, ''), 'Sfânt, sfânt e Domnul ');
 });
+
+test('✨ *cuvânt*: the kinetic screen keeps the marks, every other screen shows the words plain', async () => {
+  const { hallLine, noMarks } = await import('../src/song.ts');
+  assert.equal(hallLine('[G]Slavă *Împăratului* [D]născut'), 'Slavă Împăratului născut');
+  assert.equal(hallLine('[G]Slavă *Împăratului* [D]născut', true), 'Slavă *Împăratului* născut');
+  assert.equal(hallLine('*Lumina lumii* a venit'), 'Lumina lumii a venit');
+  assert.equal(noMarks('[C]*Domnul* e aici'), '[C]Domnul e aici', 'chords stay for the stage');
+  assert.equal(noMarks('Refren *'), 'Refren *', 'a lone star is not a mark');
+});

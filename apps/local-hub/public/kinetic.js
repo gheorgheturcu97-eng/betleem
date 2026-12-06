@@ -138,3 +138,148 @@ export function enter(el, name, opts = {}) {
 export function leave(el, { dur = 480 } = {}) {
   return el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(.18em)' }], { duration: dur, easing: 'ease-in', fill: 'forwards' });
 }
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// ✨ Stiluri de concert (K2b, 2026-12-06): a whole look, not only a move — font, emphasis and motion together, for the
+// concert „Să fie lumină”. Chosen per song (or per slide) at Tranziție → „✨ Clasic … ✨ Crep” ('kin:clasic' … 'kin:crep').
+// They draw in their own layer (#kin in main.html) from the slide's lines as the hall sees them, in the song's tempo:
+// the old slide leaves fast, the new words come in on the beat (no karaoke: nothing is shown before it arrives).
+// Stressed words: "*cuvânt*" in the song (hallLine(l, true) keeps the marks); without marks, one key word per slide.
+//   const k = styled(el); k.show(lines, { style: 'clasic', bpm: 100 });
+export const STYLES = {
+  clasic: 'Clasic – elegant, cuvânt cu cuvânt din lumină',
+  puls: 'Puls – modern, rapid, rândurile sar din mască',
+  cinema: 'Cinema – mare, literă cu literă, apropiere lentă',
+  ecou: 'Ecou – cuvântul cheie uriaș, în contur, în spate',
+  lumina: 'Lumină – o linie de lumină se deschide în rând',
+  crep: 'Crep – gros, lat, cu textură de hârtie, rândurile se ștampilează',
+};
+// the values of „Tranziția → Felul”: 'kin:clasic' … 'kin:crep'
+export const KIN = Object.keys(STYLES).map(k => ['kin:' + k, '✨ ' + STYLES[k].split(' – ')[0]]);
+const KEY = /^(lumin|domn|doamn|isus|hristos|împăr|mesia|slav|glori|noel|pace|păci|dumnezeu|copil|rege|stea|cer|iubir|mântui|osana|aleluia|fiu|sfânt|har|viaț|bucuri|născut|nascut|închin|izbăvit|atotputernic|trăi)/i;
+const SMALL = /^(și|in|în|pe|de|la|a|o|un|cu|ne|te|îl|el|e|ce|din|să|că|ca|nu|al|ai|mi|ți|l|s|n|eu|tu)$/i;
+const css = `
+.kin{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.kin .ks{z-index:1}
+.kin .ks{position:absolute;left:5%;right:5%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff}
+.kin .kl{display:block;max-width:100%;text-wrap:balance;word-spacing:.05em}   /* balance: no word left alone on a line */
+.kin .kw{display:inline-block;white-space:nowrap;will-change:transform,opacity,filter}
+.kin .kc{display:inline-block;white-space:pre}
+/* clasic */
+.kin.clasic .ks{gap:.12em;font-family:Raleway,Inter,sans-serif;font-weight:300;letter-spacing:.02em;text-shadow:0 .05em .4em rgba(0,0,0,.5)}
+.kin.clasic .kw.sm{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;color:#efdcb8;letter-spacing:0}
+.kin.clasic .kw.em{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;font-size:1.28em;letter-spacing:0;color:#ffe6b5;
+  text-shadow:0 0 .45em rgba(255,196,110,.55),0 0 1.3em rgba(255,170,80,.3)}
+/* puls */
+.kin.puls .ks{gap:.04em;font-family:Montserrat,Inter,sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;line-height:1}
+.kin.puls .kl{overflow:hidden;padding:.12em .1em .06em}   /* room above for Î Â, below for Ș Ț */
+.kin.puls .kw{position:relative;z-index:0}
+.kin.puls .kw.em{color:#120d06;padding:0 .12em}
+.kin.puls .kw.em::before{content:'';position:absolute;inset:.04em 0 .02em;background:linear-gradient(90deg,#ffcf7a,#ffe9b8);z-index:-1;transform:scaleX(var(--hl,0));transform-origin:left;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+/* cinema */
+.kin.cinema .ks{gap:.02em;font-family:Inter,sans-serif;font-weight:600;letter-spacing:-.025em;line-height:1.08;text-shadow:0 .04em .5em rgba(0,0,0,.45)}
+.kin.cinema .kw.em{color:#ffe3ad}
+/* ecou */
+.kin.ecou .ks{gap:.1em;font-family:Montserrat,Inter,sans-serif;font-weight:600;letter-spacing:.01em;line-height:1.12;text-shadow:0 .05em .5em rgba(0,0,0,.6)}
+.kin.ecou .kw.em{color:#ffd896}
+.kin .kbig{position:absolute;left:50%;top:50%;white-space:nowrap;font-family:Montserrat,Inter,sans-serif;font-weight:900;text-transform:uppercase;
+  font-size:4.2em;letter-spacing:.02em;color:transparent;-webkit-text-stroke:.018em rgba(255,214,150,.55);opacity:0}
+/* lumina */
+.kin.lumina .ks{gap:.22em;font-family:Figtree,Inter,sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.16em;line-height:1.1;text-shadow:0 0 .6em rgba(255,210,150,.25)}
+.kin.lumina .kl{position:relative}
+.kin.lumina .kw.em{font-weight:800;color:#ffe5b0;letter-spacing:.1em}
+.kin .kray{position:absolute;left:-6%;right:-6%;top:50%;height:.05em;margin-top:-.025em;background:linear-gradient(90deg,transparent,#ffd99a 30%,#fff 50%,#ffd99a 70%,transparent);
+  box-shadow:0 0 .4em #ffcf80;transform:scaleX(0);opacity:0}
+/* crep: thick, wide, worn like crumpled paper */
+.kin.crep .ks{gap:.02em;font-family:Montserrat,Inter,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:.015em;line-height:.98;color:#f3ede2;
+  filter:url(#kin-rough) drop-shadow(0 .04em .25em rgba(0,0,0,.55))}
+.kin.crep .kl{transform:scaleX(1.14)}
+.kin.crep .kw{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.38' numOctaves='4' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -2.6 0 0 0 2.15'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -3.2 0 0 0 2.55'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");-webkit-mask-size:6em;mask-size:6em}
+.kin.crep .kw.em{color:#f1c777}
+`;
+// Romanian: ş ţ written with a cedilla (old keyboards) become ș ț with a comma, the correct letters, which every font here has
+export const ro = s => String(s).replace(/ş/g, 'ș').replace(/Ş/g, 'Ș').replace(/ţ/g, 'ț').replace(/Ţ/g, 'Ț');
+export function styled(root) {
+  if (!document.getElementById('kin-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'kin-css', textContent: css }));
+  if (!document.getElementById('kin-svg')) document.body.insertAdjacentHTML('beforeend', '<svg id="kin-svg" width="0" height="0" style="position:absolute"><filter id="kin-rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></svg>');
+  const box = Object.assign(document.createElement('div'), { className: 'kin', lang: 'ro' }); root.append(box);   // lang=ro: correct capitals (î → Î)
+  let cur = null, curStyle = '', anims = [];
+  const A = (el, kf, o) => { const a = el.animate(kf, { fill: 'both', ...o }); anims.push(a); return a; };
+  function words(lines) {
+    // *marked* words; without marks, one key word per slide (the first that matches), or none
+    const marked = lines.some(l => /\*[^*]+\*/.test(l));
+    let auto = !marked;
+    return lines.map(l => {
+      const out = []; let em = false;
+      for (const raw of l.split(/\s+/).filter(Boolean)) {
+        let w = raw, e = em;
+        if (w.startsWith('*')) { e = true; em = true; w = w.slice(1); }
+        if (w.endsWith('*')) { em = false; w = w.slice(0, -1); }
+        if (!w) continue;
+        const bare = w.replace(/[^\p{L}-]/gu, '');
+        if (auto && KEY.test(bare)) { e = true; auto = false; }
+        out.push({ w, em: e, sm: !e && SMALL.test(bare) });
+      }
+      return out;
+    });
+  }
+  function leave(el, style) {
+    if (!el) return;
+    const ws = [...el.querySelectorAll('.kw')], big = el.querySelector('.kbig');
+    const done = () => el.remove();
+    if (style === 'puls') ws.forEach((w, i) => w.animate([{ transform: 'none' }, { transform: 'translateY(-115%)' }], { duration: 220, delay: Math.min(i * 10, 60), easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' }));
+    else if (style === 'cinema') el.animate([{ opacity: 1, filter: 'blur(0)', transform: 'translateY(-50%) scale(1.05)' }, { opacity: 0, filter: 'blur(.25em)', transform: 'translateY(-50%) scale(1.12)' }], { duration: 420, easing: 'ease-in', fill: 'forwards' });
+    else if (style === 'lumina') el.querySelectorAll('.kl').forEach(l => l.animate([{ clipPath: 'inset(0 0 0 0)', opacity: 1 }, { clipPath: 'inset(50% 0 50% 0)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }));
+    else ws.forEach((w, i) => w.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(.2em)', transform: 'translateY(-.3em)' }], { duration: 300, delay: Math.min(i * 8, 60), easing: 'ease-in', fill: 'forwards' }));
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, delay: 200, fill: 'forwards' });   // never two slides on top of each other
+    setTimeout(done, 520);
+  }
+  function show(lines, o = {}) {
+    const style = STYLES[o.style] ? o.style : 'clasic', beat = 60 / (o.bpm || 100) * 1000;
+    anims = [];
+    leave(cur, curStyle);
+    box.querySelectorAll('.kbig').forEach(b => { b.getAnimations().forEach(a => a.cancel()); b.animate([{ opacity: .9, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.25)' }], { duration: 500, fill: 'forwards' }); setTimeout(() => b.remove(), 520); });
+    lines = (lines || []).map(l => ro(l).trim()).filter(Boolean);
+    box.className = 'kin ' + style; curStyle = style;
+    if (!lines.length) { cur = null; return; }
+    const el = Object.assign(document.createElement('div'), { className: 'ks' }); cur = el;
+    const W = words(lines); let n = 0; const all = [];
+    for (const line of W) {
+      const ln = Object.assign(document.createElement('div'), { className: 'kl' });
+      for (const t of line) {
+        const s = Object.assign(document.createElement('span'), { className: 'kw' + (t.em ? ' em' : '') + (t.sm ? ' sm' : '') });
+        if (style === 'cinema') for (const ch of t.w) s.append(Object.assign(document.createElement('span'), { className: 'kc', textContent: ch }));
+        else s.textContent = t.w;
+        if (ln.childNodes.length) ln.append(' ');
+        ln.append(s); all.push({ s, t, i: n++ });
+      }
+      if (style === 'lumina') ln.append(Object.assign(document.createElement('i'), { className: 'kray' }));
+      el.append(ln);
+    }
+    const emw = W.flat().filter(t => t.em).map(t => t.w.replace(/[.,!?;:]+$/, '')).join(' ');
+    if (style === 'ecou' && emw) box.append(Object.assign(document.createElement('div'), { className: 'kbig', textContent: emw }));
+    const big = box.lastElementChild?.classList.contains('kbig') ? box.lastElementChild : null;
+    box.append(el);
+    if (big) el.before(big);
+    // too many words: smaller letters until it fits (88% of the height, 90% of the width)
+    for (let f = 1; f > .35 && (el.scrollHeight > box.clientHeight * .88 || el.scrollWidth > box.clientWidth * .9); f -= .04) el.style.fontSize = f.toFixed(2) + 'em';
+    if (big) { big.style.fontSize = ''; for (let f = 4.2; f > 1.5 && big.scrollWidth > box.clientWidth * 1.1; f -= .2) big.style.fontSize = f.toFixed(1) + 'em'; }
+    const gap = style === 'lumina' ? 360 : 260;     // the old one leaves first, the new one starts right after: no waiting
+    const step = { crep: beat / 2, clasic: beat / 3, puls: beat / 6, cinema: beat / 4, ecou: beat / 4, lumina: beat / 3 }[style];
+    if (style === 'clasic') all.forEach(({ s, i }) => A(s, [{ opacity: 0, filter: 'blur(.25em)', transform: 'translateY(.3em)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 700, delay: gap + i * step, easing: 'cubic-bezier(.2,.7,.2,1)' }));
+    if (style === 'puls') all.forEach(({ s, t, i }) => { A(s, [{ transform: 'translateY(115%) rotate(4deg)' }, { transform: 'none' }], { duration: 520, delay: gap + i * step, easing: 'cubic-bezier(.16,1,.3,1)' });
+      if (t.em) setTimeout(() => s.style.setProperty('--hl', 1), gap + i * step + 280); });
+    if (style === 'puls' && o.bpm) A(el, [{ transform: 'translateY(-50%) scale(1)' }, { transform: 'translateY(-50%) scale(1.018)', offset: .12 }, { transform: 'translateY(-50%) scale(1)' }], { duration: beat, iterations: Infinity, delay: gap });
+    if (style === 'cinema') { let c = 0; all.forEach(({ s, i }) => [...s.children].forEach(ch => A(ch, [{ opacity: 0, transform: 'translateY(.25em)', filter: 'blur(.12em)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 520, delay: gap + i * step * .55 + (c++) * 14, easing: 'cubic-bezier(.2,.7,.2,1)' })));
+      A(el, [{ transform: 'translateY(-50%) scale(1)' }, { transform: 'translateY(-50%) scale(1.05)' }], { duration: 12000, delay: gap, easing: 'linear' }); }
+    if (style === 'ecou') { all.forEach(({ s, i }) => A(s, [{ opacity: 0, transform: 'translateY(.5em)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: gap + i * step, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+      if (big) { A(big, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.92)' }, { opacity: .9, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 1400, delay: gap, easing: 'cubic-bezier(.2,.7,.2,1)' });
+        A(big, [{ marginLeft: '-.4em' }, { marginLeft: '.4em' }], { duration: 14000, delay: gap, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); } }
+    if (style === 'crep') [...el.children].forEach((ln, k) => A(ln, [{ opacity: 0, transform: 'scaleX(1.14) scale(1.35)', filter: 'blur(.08em)' }, { opacity: 1, transform: 'scaleX(1.14) scale(.97)', filter: 'blur(0)', offset: .55 }, { opacity: 1, transform: 'scaleX(1.14) scale(1)' }],
+      { duration: 380, delay: gap + k * beat, easing: 'cubic-bezier(.3,0,.2,1)' }));   // each line lands like a stamp, one per beat
+    if (style === 'lumina') [...el.children].forEach((ln, k) => { const d = gap + k * beat * .75, ray = ln.querySelector('.kray');
+      A(ray, [{ transform: 'scaleX(0)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1, offset: .45 }, { transform: 'scaleX(1.05)', opacity: 0 }], { duration: 900, delay: d, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      A(ln, [{ clipPath: 'inset(50% 0 50% 0)', filter: 'brightness(2.2)' }, { clipPath: 'inset(0 0 0 0)', filter: 'brightness(1)' }], { duration: 700, delay: d + 250, easing: 'cubic-bezier(.2,.7,.2,1)' }); });
+  }
+  return { show, clear: () => show([]) };
+}

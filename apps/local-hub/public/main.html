@@ -13,6 +13,7 @@
   .txt{position:fixed;inset:6vh 6vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
         font-weight:700;font-size:6.2vh;line-height:1.3;text-shadow:0 .3vh 1.2vh rgba(0,0,0,.8);transition:opacity .25s}
   .txt.hide{opacity:0}
+  #kin{position:fixed;inset:0;pointer-events:none}   /* ✨ the kinetic words (kinetic.js), instead of #text */
   .txt.ghost{pointer-events:none;z-index:1}          /* the old words while they leave (fade / crossfade / dissolve) */
   /* Bible: the verse, its reference, and a second language under it */
   .txt .v2.en{font-style:italic;font-size:.7em}
@@ -49,7 +50,7 @@
   html.alpha,html.alpha body{background:transparent!important}
   html.alpha #bg,html.alpha #shade,html.alpha #black,html.alpha #pic{display:none!important}
   html.no-bg #bg,html.no-bg #shade{display:none} html.no-props #props{display:none} html.no-msg #msg{display:none!important}
-  html.no-count #count{display:none!important} html.no-logo #logo{display:none!important} html.no-text #text{display:none}
+  html.no-count #count{display:none!important} html.no-logo #logo{display:none!important} html.no-text #text{display:none} html.no-text #kin{display:none}
   html.lobby #lyUnder,html.lobby #lyOver{display:none}
   .welcome b{display:block;font-size:1.6em;letter-spacing:-.01em} .welcome small{display:block;font-size:.5em;font-weight:500;opacity:.8;margin-top:.6em}
 </style>
@@ -58,6 +59,7 @@
 <div id="bg"></div><div id="shade"></div><video id="cam" muted playsinline autoplay></video>
 <div id="lyUnder" class="ly-box"></div>
 <div id="text" class="txt"></div>
+<div id="kin"></div>
 <div id="pic"></div>
 <div id="lyOver" class="ly-box"></div>
 <div id="props" class="ly-box"></div>
@@ -231,6 +233,17 @@
     g.animate(out, { duration: half, easing: ease, fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
     t.animate(inn, { duration: half, delay: type === 'fade' ? half : 0, easing: ease, fill: 'backwards' });
   }
+  // ✨ kinetic words: Tranziția = „✨ Clasic / Puls / Cinema / Ecou / Lumină / Crep” on a song slide (not a Bible verse, not a picture)
+  let Kin = null, kinKey = '';
+  function kin(lines, d, bpm) {
+    Kin ||= K.styled($('kin'));
+    const k = $('kin').style, b = d.box;
+    Object.assign(k, b ? { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' } : { inset: '0', left: '', top: '', width: '', height: '' });
+    k.fontSize = ((d.size || 6.2) * 1.35).toFixed(2) + 'vh';
+    const key = lines ? d.tr + '|' + lines.join('\n') : '';
+    if (key === kinKey) return; kinKey = key;
+    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm });
+  }
   const picTr = d => !d.tr || d.tr === 'cut' ? null : { type: 'fade', dur: Number.isFinite(+d.trDur) ? +d.trDur : TR_DEF };
   const outHub = connect(s => {
     S = s; if (s.now) skew = s.now - Date.now();
@@ -257,9 +270,12 @@
         + `<div class="bref">${esc(slide.label)} · ${esc(slide.bible)}${slide.second?.bible ? ' / ' + esc(slide.second.bible) : ''}</div>`
       : lines(slide) + (slide.second ? `<div class="v2 en">${lines(slide.second)}</div>` : '');   // 🌐 a song with its English under it
     video(L);
-    $('text').classList.toggle('hide', L.blank || L.noText || !html);
+    const kinOn = !!K?.STYLES[(dd.tr || '').slice(4)] && /^kin:/.test(dd.tr) && !!slide && !slide.bible && !slide.image;   // ✨ a concert style (kin:clasic…)
+    if (kinOn || kinKey) kin(kinOn && !L.blank && !L.noText ? slide.lines.map(l => hallLine(l, true)).filter(Boolean) : null, dd, item?.bpm || item?.trackBpm || item?.origBpm || 100);
+    $('text').classList.toggle('hide', L.blank || L.noText || !html || kinOn);
     curLabel = slide?.bible ? 'verse' : slide?.label || '';
-    if (!L.blank && !L.noText) { if (html !== lastHtml) swapText(html, dd); else fit(); }
+    if (kinOn) lastHtml = null;                       // back to plain words later: they come in fresh
+    else if (!L.blank && !L.noText) { if (html !== lastHtml) swapText(html, dd); else fit(); }
     $('black').classList.toggle('on', !!L.blank);
     // 🧱 the slide's own layers (a slide's, else the whole song's) and 🏷 the Props that are switched on
     const lys = L.blank || L.pre || L.item < 0 ? [] : item?.slideLayers?.[L.slide] ?? item?.layers ?? [];

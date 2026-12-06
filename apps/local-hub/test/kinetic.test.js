@@ -38,3 +38,10 @@ test('🎬 one language: every preset is made of the same few moves; every kind 
   for (const kind of ['verse', 'chorus', 'prechorus', 'bridge', 'outro', 'tag', '']) assert.ok(PRESETS[BY_SECTION[kind]], kind);
   assert.equal(BY_SECTION.intro, ''); assert.deepEqual(Object.keys(LEVELS), ['discret', 'normal', 'amplu', 'video']);
 });
+test('✨ concert styles: six looks for Tranziție, Romanian letters made right', async () => {
+  const { STYLES, KIN, ro } = await import('../public/kinetic.js');
+  assert.deepEqual(Object.keys(STYLES), ['clasic', 'puls', 'cinema', 'ecou', 'lumina', 'crep']);
+  assert.deepEqual(KIN.map(k => k[0]), ['kin:clasic', 'kin:puls', 'kin:cinema', 'kin:ecou', 'kin:lumina', 'kin:crep']);
+  assert.equal(KIN[5][1], '✨ Crep');
+  assert.equal(ro('Ţara îşi înalţă ŞI'), 'Țara își înalță ȘI', 'ş ţ with a cedilla become ș ț with a comma');
+});

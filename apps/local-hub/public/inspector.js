@@ -4,9 +4,12 @@
 // auto-advance), a background, a song from the library. Every change goes on the screens at once and ⌘Z undoes it.
 // It only sends the commands the hub already knows; nothing here is a second copy of a feature.
 import { KEYS } from '/core/song.js';
+import { KIN, PRESETS } from '/kinetic.js';
 
 const SECTIONS = ['Verse 1', 'Verse 2', 'Verse 3', 'Verse 4', 'Pre-Chorus', 'Chorus', 'Chorus 2', 'Bridge', 'Tag', 'Intro', 'Interlude', 'Ending'];
-const TR = [['cut', 'Tăiere'], ['fade', 'Stingere'], ['crossfade', 'Trecere lină'], ['dissolve', 'Dizolvare']];
+const TR = [['cut', 'Tăiere'], ['fade', 'Stingere'], ['crossfade', 'Trecere lină'], ['dissolve', 'Dizolvare'],
+  ['kin', '🎬 Text animat (după secțiune)'], ...Object.entries(PRESETS).map(([k, p]) => ['kin:' + k, '🎬 ' + p.label]),   // 🎬 the words move, the look stays
+  ...KIN];   // ✨ concert styles: font + motion, in the song's tempo (kinetic.js)
 
 /** 💡 every light scene: the MIDI ones (sent by the computer with the cable) and the DMX ones (sent by the hub) */
 const allLights = S => [...(S.lights?.scenes || []), ...(S.dmx?.scenes || []).map(x => ({ id: x.id, name: 'DMX · ' + x.name }))];

@@ -4,7 +4,7 @@
 // Pozițiile sunt în % din ecran, literele în cqh (1 = 1% din înălțimea ecranului), ca să arate la fel pe orice ecran.
 
 import { esc, fillMessage } from '/client.js';
-import { chordLineToHtml, sectionColor, guessKey, stripChords } from '/core/song.js';
+import { chordLineToHtml, sectionColor, guessKey, stripChords, noMarks } from '/core/song.js';
 
 export const TYPES = {
   now:       { name: 'Versurile acum',        icon: '🎤', size: 6,   w: 94, h: 50 },
@@ -76,7 +76,7 @@ const hms = s => { s = Math.abs(Math.round(s)); const h = Math.floor(s / 3600), 
 const isVideo = src => /\.(mp4|webm|mov)$/i.test(src);
 // 🎸 the stage settings apply to every arrangement too: chords hidden in one click, 🔢 their numbers in the key
 let OPT = { chords: true, key: '' };
-const lines = (sl, chords) => sl.bible ? sl.lines.map(esc).join('<br>') : sl.lines.map(l => `<div class="line">${chords && OPT.chords ? chordLineToHtml(l, esc, OPT.key, true) : `<span class="ly nc">${esc(stripChords(l))}</span>`}</div>`).join('');
+const lines = (sl, chords) => sl.bible ? sl.lines.map(esc).join('<br>') : sl.lines.map(noMarks).map(l => `<div class="line">${chords && OPT.chords ? chordLineToHtml(l, esc, OPT.key, true) : `<span class="ly nc">${esc(stripChords(l))}</span>`}</div>`).join('');
 const slideHtml = (sl, e) => !sl ? '' : sl.image
   ? (isVideo(sl.image) ? `<video class="media" src="${esc(sl.image)}" muted autoplay loop playsinline></video>` : `<img class="media" src="${esc(sl.image)}" alt="">`)
   : (e.labels !== false && sl.label ? `<div class="lab" style="--lc:${sectionColor(sl.label)}">${esc(sl.label)}${sl.bible ? ' · ' + esc(sl.bible) : ''}</div>` : '') + lines(sl, e.chords !== false)

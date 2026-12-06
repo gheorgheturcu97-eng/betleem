@@ -72,7 +72,7 @@
 <div id="blank">ECRAN NEGRU</div>
 <script type="module">
   import { connect, esc, stayAwake, outputEvents, fillMessage } from '/client.js';
-  import { chordLineToHtml, sectionColor, guessKey, stripChords } from '/core/song.js';
+  import { chordLineToHtml, sectionColor, guessKey, stripChords, noMarks } from '/core/song.js';
   import { renderStage } from '/stagelayout.js';
   // 🧩 the stage arranged by the church (Ecrane → Scenă → Aranjări); none chosen = the usual stage below
   let lay = null, lx = null;
@@ -119,7 +119,7 @@
   setInterval(() => { tick(); svcTick(); }, 500);
   // 🎸 the chords can be hidden in one click (D.chords false), 🔢 and shown with their number in the key: "G (1)"
   let numKey = '';
-  const line = l => `<div class="line">${D.chords === false ? `<span class="ly nc">${esc(stripChords(l))}</span>` : chordLineToHtml(l, esc, numKey, true)}</div>`;
+  const line = l => (l = noMarks(l), `<div class="line">${D.chords === false ? `<span class="ly nc">${esc(stripChords(l))}</span>` : chordLineToHtml(l, esc, numKey, true)}</div>`);
   const render = sl => !sl ? '' : sl.image
     ? (isVideo(sl.image) ? `<video src="${esc(sl.image)}" muted autoplay loop playsinline></video>` : `<img src="${esc(sl.image)}" alt="">`)
     : (sl.label ? `<div class="label" style="--lc:${sectionColor(sl.label)}">${esc(sl.label)}${sl.bible ? ' · ' + esc(sl.bible) : ''}</div>` : '') +

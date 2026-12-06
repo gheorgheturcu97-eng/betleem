@@ -134,7 +134,7 @@
 <script type="module">
   import { connect, esc, stayAwake } from '/client.js';
   import { fitWhole, unfit } from '/fit.js';
-  import { stripChords, chordLineToHtml, sectionColor, originalKey, keyDistance, toSlides, arrange, parseSong, transpose, prefersFlats } from '/core/song.js';
+  import { stripChords, noMarks, chordLineToHtml, sectionColor, originalKey, keyDistance, toSlides, arrange, parseSong, transpose, prefersFlats } from '/core/song.js';
   const $ = id => document.getElementById(id);
   try { if (localStorage.getItem('m.who')) $('whoBack').hidden = false; } catch {}
   // musicians open this with ?v=chords (from the QR code in Live): chords, the program, and any song of it
@@ -293,7 +293,7 @@
     let last = null;
     $('lyrics').innerHTML = slides.map((sl, i) => {
       const head = sl.label && sl.label !== last ? `<div class="label" style="color:${sectionColor(sl.label)}">${esc(sl.label)}</div>` : ''; last = sl.label;
-      const body = sl.image ? (/\.(mp4|webm|mov)$/i.test(sl.image) ? '▶ video' : `<img src="${esc(sl.image)}" alt="" style="width:100%;border-radius:8px">`) : sl.lines.map(l => chords ? `<div class="line">${chordLineToHtml(l, esc)}</div>` : `<div>${esc(stripChords(l))}</div>`).join('');
+      const body = sl.image ? (/\.(mp4|webm|mov)$/i.test(sl.image) ? '▶ video' : `<img src="${esc(sl.image)}" alt="" style="width:100%;border-radius:8px">`) : sl.lines.map(noMarks).map(l => chords ? `<div class="line">${chordLineToHtml(l, esc)}</div>` : `<div>${esc(stripChords(l))}</div>`).join('');
       return `${head}<div class="slide ${i === cur || cur < 0 ? 'now' : ''}" data-i="${i}" data-fit-keep>${body}</div>`;
     }).join('') || `<p style="color:var(--mute)">Nimic pe ecran acum. Deschide <b>Program</b> și alege o cântare.</p>`;
     // not following the screen: the whole song fitted on the phone (no scrolling while you sing or play)

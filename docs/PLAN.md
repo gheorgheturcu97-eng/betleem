@@ -672,6 +672,10 @@ Etape:
 - [ ] **K2 ✅ (2026-12-06, Tranziție → Text animat). Pe ecranul din sală**: `dd.kin` (numele presetului) și `dd.kinLevel` în `swapText` (textul vechi pleacă cu
   `leave`, cel nou intră cu `enter`, apoi `fit()`); la fel în `ecran.html`. Comutator în ⚙ Ecrane „Text animat”
   (oprit la început), alegerea presetului în inspector, lângă „Tranziție”. Test cu Playwright pe `main.html`.
+- [x] **K2b. ✨ Stiluri de concert** (2026-12-06): 6 înfățișări întregi (font + accent + mișcare), în ritmul piesei:
+  Clasic, Puls, Cinema, Ecou, Lumină, Crep (`styled()` + `STYLES` în `kinetic.js`, stratul `#kin` din `main.html`,
+  `tr: 'kin:clasic'…`). Cuvinte accentuate cu `*cuvânt*` în cântare (celelalte ecrane le arată simplu: `noMarks`).
+  De făcut: propunerea pe fiecare piesă a concertului, gândurile pe ecranele laterale.
 - [ ] **K3. Tema programului**: Look cu `kinetic: { verse, prechorus, chorus, bridge, outro, … }`, `keywords`,
   `plates: { <fel de secțiune>: <tablou> }`; `service.look` moștenit de toate momentele; ajustări locale doar în
   limitele temei. Fișierele „Lumina NN <Nume> - centru / stanga / dreapta.mp4”: ecranul lateral alege singur partea lui
