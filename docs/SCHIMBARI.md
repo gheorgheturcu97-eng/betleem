@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · Teste: testul Z3 de zone nu mai pică la întâmplare
+- **Înainte:** testul Z3 (zone + MD&TRACK) aștepta pauze fixe (de ex. 200 ms după ce se închide pagina) pe portul fix
+  4583. Când Mac-ul era ocupat, pica uneori și oprea publicarea unei actualizări (s-a întâmplat la 2026.12.5.6).
+  **Acum:** testul așteaptă exact ce trebuie să vină (până la câteva secunde) și folosește un port ales la întâmplare.
+  A trecut de 20 de ori din 20 cu alte două suite de teste pornite în paralel, și durează ~0,5 s în loc de ~8 s.
+  Doar testul s-a schimbat; aplicația e la fel.
+
 ## 2026-12-06 · ✨ Stiluri de concert: Crep ca un afiș, Lumină mai rărită, + Hârtie, Editorial, Colaj · 2026.12.6.6
 - **Înainte:** Crep era Montserrat gros și lățit; Lumină avea litere subțiri; erau 6 stiluri.
   **Acum:** **Crep** e ca un afiș: litere înalte și înguste (Bebas Neue), fiecare rând cât tot ecranul, tipar granulat

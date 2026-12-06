@@ -92,27 +92,37 @@ test('🖥 Z3: cine face comanda: zona, apoi „poate duce”, apoi aici cu aver
 });
 
 test('🖥 Z3: pe hub, comanda MD&TRACK de pe telefon ajunge doar la calculatorul cu zona; fără el, aici cu avertisment', async () => {
-  const dir = tmp(), PORT = 4583;
+  // no fixed sleeps (2026-12-05): on a busy Mac 200 ms were sometimes not enough for the hub to notice a closed page, and the
+  // test failed (it stopped two publishes). Each step now waits for what it expects, up to a generous limit; a random port
+  // lets two test runs go at once.
+  const dir = tmp(), PORT = 45000 + Math.floor(Math.random() * 10000);
   const hub = spawn(process.execPath, ['src/server.js'], { env: { ...process.env, DATA_DIR: dir, PORT: String(PORT), PIN: '1', LEADER_PIN: '2', TRUST_LOCALHOST: '1', DISCOVERY: '0', REVERB_SYNC: '0', SEND_SERVER: '0' }, stdio: 'ignore' });
   const open = () => new Promise((ok, bad) => { const ws = new WebSocket(`ws://localhost:${PORT}/ws`); ws.got = []; ws.on('message', d => { const m = JSON.parse(d); if (!m.state) ws.got.push(m); }); ws.on('open', () => ok(ws)); ws.on('error', bad); });
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  /** waits until cond() is true (checked every 25 ms), at most `ms`; returns whether it became true */
+  const until = async (cond, ms = 5000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await cond()) return true; await wait(25); } return !!(await cond()); };
+  const zones = () => fetch(`http://localhost:${PORT}/api/zones`).then(r => r.json(), () => ({ computers: [] }));
+  const macbookOn = async () => (await zones()).computers.some(c => c.name === 'MacBook' && c.joined && c.online);
+  const mdOf = w => w.got.filter(m => m.type === 'md');
   try {
-    let up = false; for (let k = 0; k < 40 && !up; k++) { await wait(150); up = await fetch(`http://localhost:${PORT}/api/zones`).then(r => r.ok, () => false); }
-    assert.ok(up, 'hub-ul a pornit');
+    assert.ok(await until(() => fetch(`http://localhost:${PORT}/api/zones`).then(r => r.ok, () => false), 15000), 'hub-ul a pornit');
     const md = await open(), plan = await open(), tel = await open();
     md.send(JSON.stringify({ type: 'iam', computer: 'mb', name: 'MacBook', zones: ['md'] }));
     plan.send(JSON.stringify({ type: 'iam', computer: 'mm', name: 'Mac mini', zones: ['proiectie'] }));
-    await wait(200);
-    tel.send(JSON.stringify({ type: 'md', cmd: 'play' })); await wait(300);
-    assert.deepEqual(md.got.filter(m => m.type === 'md'), [{ type: 'md', cmd: 'play', now: false, to: 'zone' }]);
-    assert.equal(plan.got.filter(m => m.type === 'md').length, 0, 'calculatorul fără zonă nu primește nimic');
-    tel.send(JSON.stringify({ type: 'md', cmd: 'bpm', value: 71.834, reset: true })); tel.send(JSON.stringify({ type: 'md', cmd: 'bpm', value: 9999 })); await wait(300);
+    assert.ok(await until(macbookOn), 'în 🖥 apare și calculatorul conectat, fără UDP');
+    await until(async () => (await zones()).computers.some(c => c.name === 'Mac mini' && c.joined));
+    tel.send(JSON.stringify({ type: 'md', cmd: 'play' }));
+    await until(() => mdOf(md).length >= 1); await wait(100);   // (a message the other page should not get: a moment more to show it does not come)
+    assert.deepEqual(mdOf(md), [{ type: 'md', cmd: 'play', now: false, to: 'zone' }]);
+    assert.equal(mdOf(plan).length, 0, 'calculatorul fără zonă nu primește nimic');
+    tel.send(JSON.stringify({ type: 'md', cmd: 'bpm', value: 71.834, reset: true })); tel.send(JSON.stringify({ type: 'md', cmd: 'bpm', value: 9999 }));
+    await until(() => md.got.filter(m => m.cmd === 'bpm').length >= 2);
     assert.deepEqual(md.got.filter(m => m.cmd === 'bpm'), [{ type: 'md', cmd: 'bpm', now: false, value: 71.83, reset: true, to: 'zone' }, { type: 'md', cmd: 'bpm', now: false, to: 'zone' }], '♩ tempo-ul de pe telefon trece, cel greșit nu');
-    const d = await fetch(`http://localhost:${PORT}/api/zones`).then(r => r.json());
-    assert.ok(d.computers.some(c => c.name === 'MacBook' && c.joined && c.online), 'în 🖥 apare și calculatorul conectat, fără UDP');
-    md.close(); await wait(200);
-    tel.send(JSON.stringify({ type: 'md', cmd: 'stop' })); await wait(300);
-    assert.deepEqual(plan.got.filter(m => m.type === 'md'), [{ type: 'md', cmd: 'stop', now: false, wake: true }], 'nimeni nu are MD&TRACK: se face aici');
+    md.close();
+    assert.ok(await until(async () => !(await macbookOn())), 'hub-ul vede că pagina MD&TRACK s-a închis');
+    tel.send(JSON.stringify({ type: 'md', cmd: 'stop' }));
+    await until(() => mdOf(plan).length >= 1 && plan.got.some(m => m.type === 'toast'));
+    assert.deepEqual(mdOf(plan), [{ type: 'md', cmd: 'stop', now: false, wake: true }], 'nimeni nu are MD&TRACK: se face aici');
     assert.ok(plan.got.some(m => m.type === 'toast' && /Niciun calculator cu MD&TRACK/.test(m.text)), 'cu avertisment');
     for (const w of [plan, tel]) w.close();
   } finally { hub.kill(); }
