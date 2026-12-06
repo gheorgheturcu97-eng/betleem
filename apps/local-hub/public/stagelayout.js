@@ -55,7 +55,7 @@ export const CSS = `
 .sl .lab{font-size:.5em;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.25em;color:var(--lc,#f5b301)} .sl .lab .up{color:#8a8f95;margin-right:.6em}
 .sl .num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .sl.t1{background:#f5d90a!important;color:#111!important} .sl.t2{background:#ff8c1a!important;color:#111!important} .sl.t3{background:#e5243b!important;color:#fff!important}
-.sl .media{width:100%;height:100%;object-fit:contain;display:block} .sl iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+.sl .media{width:100%;height:100%;object-fit:contain;display:block} .sl-full{position:absolute;inset:0;z-index:40;background:#000} .sl-full .media{width:100%;height:100%;object-fit:contain;display:block} .sl iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
 .sl .sec{margin-top:.5em;padding-top:.4em;border-top:1px solid rgba(255,255,255,.2);font-size:.75em;opacity:.8}
 .sl .prog{display:flex;gap:1.6em;white-space:nowrap;align-items:baseline} .sl .prog small{opacity:.6;font-size:.8em;margin-left:.4em} .sl .prog span+span::before{content:"›";opacity:.4;margin-right:1.2em}
 .sl .cols{columns:2;column-gap:1.4em} .sl .blk{break-inside:avoid;margin-bottom:.5em} .sl .blk.on{background:rgba(245,179,1,.14);border-radius:.3em;box-shadow:0 0 0 .25em rgba(245,179,1,.14)}
@@ -139,18 +139,28 @@ export function renderStage(box, layout, x) {
   ensureCss();
   box.classList.add('sl-box'); box.style.background = layout?.bg || '#0b0b0d';
   const els = layout?.els || [], keep = new Set(els.map(e => e.id));
+  // 🖼 a presentation slide (the sermon's pictures) fills the whole stage screen; the clocks and the message stay on top
+  const cur = x.L && !x.L.pre ? (x.slides || [])[x.L.slide] : null, full = !x.edit && !!cur?.image && layout?.fullSlides !== false;
+  let fs = box.querySelector(':scope>.sl-full');
+  if (full) {
+    if (!fs) { fs = document.createElement('div'); fs.className = 'sl-full'; box.append(fs); }
+    if (fs.dataset.src !== cur.image) { fs.dataset.src = cur.image; fs.innerHTML = isVideo(cur.image) ? `<video class="media" src="${esc(cur.image)}" muted autoplay loop playsinline></video>` : `<img class="media" src="${esc(cur.image)}" alt="">`; }
+    fs.hidden = false;
+  } else if (fs) fs.hidden = true;
+  const onTop = ['clock', 'timer', 'service', 'countdown', 'message'];
   for (const el of [...box.querySelectorAll(':scope>.sl')]) if (!keep.has(el.dataset.id)) el.remove();
   els.forEach((e, i) => {
     let el = box.querySelector(`:scope>.sl[data-id="${e.id}"]`);
     if (!el) { el = document.createElement('div'); el.className = 'sl'; el.dataset.id = e.id; el.innerHTML = '<div class="in"></div><i class="h"></i>'; box.append(el); }
     const c = content(e, x);
     el.className = 'sl' + (e.align === 'center' ? ' c' : e.align === 'right' ? ' r' : '') + (c.cls ? ' ' + c.cls : '') + (x.selected === e.id ? ' sel' : '');
-    Object.assign(el.style, { left: e.x + '%', top: e.y + '%', width: e.w + '%', height: e.h + '%', color: e.color || '#fff', zIndex: i + 1,
+    Object.assign(el.style, { left: e.x + '%', top: e.y + '%', width: e.w + '%', height: e.h + '%', color: e.color || '#fff', zIndex: full && onTop.includes(e.type) ? 50 + i : i + 1,
       background: e.bg ? hex2rgba(e.bg, e.bgAlpha ?? 1) : 'transparent', justifyContent: { top: 'flex-start', bottom: 'flex-end' }[e.valign] || 'center',
-      display: c.hide ? 'none' : 'flex', fontWeight: e.bold === false ? 400 : ['clock', 'timer', 'service', 'countdown'].includes(e.type) ? 700 : 500 });
+      display: c.hide || (full && !onTop.includes(e.type)) ? 'none' : 'flex', fontWeight: e.bold === false ? 400 : ['clock', 'timer', 'service', 'countdown'].includes(e.type) ? 700 : 500 });
     const inn = el.firstChild;
     if (c.mirror) { if (!inn.querySelector('iframe')) inn.innerHTML = '<iframe src="/main.html?mirror=1" title="Sala"></iframe>'; inn.style.height = '100%'; return; }
     if (inn.dataset.h !== c.html) { inn.dataset.h = c.html; inn.innerHTML = c.html; inn.dataset.fit = ''; }
+    inn.style.height = /class="media"/.test(c.html) ? '100%' : '';                 // a picture fits its box instead of spilling out of it
     // the letters get smaller until everything fits in its box (never bigger than what was chosen)
     const key = c.html.length + ':' + e.size + ':' + e.w + ':' + e.h + ':' + box.clientHeight;
     if (inn.dataset.fit === key || c.hide) return;

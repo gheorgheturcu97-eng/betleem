@@ -5,6 +5,9 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Înainte:** un cuvânt cu acord la mijloc („neînce·tat”) se rupea în două, cu spațiu în el, și literele cu acord săreau
   mai jos de rând. **Acum:** cuvântul rămâne întreg; dacă acordul e mai lat decât silaba, o liniuță subțire leagă cele
   două bucăți. Rândul se rupe doar între cuvinte. (`chordLineToHtml(…, words)` în song.ts, cu test; stage.html, stagelayout.js)
+- **Înainte:** la predică, slide-ul cu poză stătea într-o casetă mică a aranjării, tăiat sus și peste titlu.
+  **Acum:** un slide cu poză (prezentarea predicatorului) umple tot ecranul de scenă; ceasul, timpul și mesajul rămân
+  deasupra. La cântări aranjarea rămâne cum e. (`renderStage` în stagelayout.js, `.sl-full`)
 - **Nou:** aranjarea „Ecran mic: versuri cât încap” (titlu + timp sus, versurile și următorul pe tot ecranul).
   Telefoanele și foaia tipărită rămân ca înainte.
 
