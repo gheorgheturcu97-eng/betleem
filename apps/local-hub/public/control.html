@@ -1291,7 +1291,7 @@
       <div class="screens glass" id="screens">
         <div class="scr-vis seg mini" id="scrVis" title="Ce ecrane vezi aici (nu schimbă nimic pe ecranele reale)"><button data-v="both">Ambele</button><button data-v="main">Sală</button><button data-v="stage">Scenă</button></div>
         <div class="screen"><iframe src="/main.html" title="Sală" tabindex="-1"></iframe>
-          <span class="cap"><i></i>SALĂ</span><select class="mon" id="monMain" hidden title="Pe ce monitor apare Sala (numele din setările calculatorului)"></select><button class="mini fixscr" id="fixMain" hidden><i data-ic="triangle-alert"></i> Repară</button><button class="open" id="bMain" title="Deschide pe proiector">Proiector ↗</button></div>
+          <span class="cap"><i></i>SALĂ</span><select class="mon" id="monMain" hidden title="Pe ce monitor apare Sala (numele din setările calculatorului)"></select><button class="mini fixscr" id="fixMain" hidden><i data-ic="triangle-alert"></i> Repară</button><button class="mini" id="bFix" title="Culoarea proiectorului: dacă albul iese verzui sau roz, îl corectezi aici"><i data-ic="palette"></i></button><button class="open" id="bMain" title="Deschide pe proiector">Proiector ↗</button></div>
         <div class="screen"><iframe src="/stage.html" title="Scenă" tabindex="-1"></iframe>
           <span class="cap"><i></i>SCENĂ</span><select class="mon" id="monStage" hidden title="Pe ce monitor apare Scena (numele din setările calculatorului)"></select><button class="mini fixscr" id="fixStage" hidden><i data-ic="triangle-alert"></i> Repară</button><button class="open" id="bStage" title="Deschide pe monitorul de scenă">Scenă ↗</button></div>
       </div>
@@ -2048,6 +2048,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'undone') toast(e.ok ? (e.what === 'undo' ? 'Anulat: ' : 'Refăcut: ') + (e.name || 'ultima schimbare') : (e.what === 'undo' ? 'Nu mai am ce anula' : 'Nu mai am ce reface'));
   });
   const send = o => hub.send(o);
+  window.send = send; Object.defineProperty(window, 'rvS', { get: () => S });   // for the small panels at the end of the page (🎨 projector colour)
   let DMX = null;                                     // 💡 Lumini DMX: the window „⚙ Instalația DMX” lives in public/lights-dmx.js
   import('/lights-dmx.js').then(M => { DMX = M.initDmx({ send, toast, esc, state: () => S, role: () => hub.role, sel: () => sel, midiOn }); $('dmxOpen').onclick = () => DMX.open(); }).catch(() => {});
   const api = (url, opt = {}) => fetch(url, { ...opt, headers: { 'x-pin': hub.pin(), ...(opt.headers || {}) } })
@@ -7855,5 +7856,26 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <div class="sl-stagewrap"><div class="sl-stage" id="slStage"></div><p class="hint">Trage elementele; colțul albastru le face mai mari. Liniile roz = aliniat. Săgețile mută fin, Delete șterge.</p></div>
     <aside class="sl-insp" id="slInsp"></aside>
   </div></div></div>
+<div id="fixPop" class="card" hidden style="position:fixed;z-index:60;width:300px;padding:14px 16px;border-radius:14px;background:var(--surface-solid,#1c1c20);box-shadow:0 18px 50px rgba(0,0,0,.5)">
+  <b style="display:block;margin-bottom:4px">Culoarea proiectorului</b>
+  <small style="display:block;color:var(--text-2,#aaa);margin-bottom:10px">Dacă albul iese verzui, coboară Verde. Se vede doar în sală, nu pe ecranul tău.</small>
+  <label class="fixrow">Roșu <input type="range" id="fixR" min="30" max="130" value="100"><span id="fixRV">100%</span></label>
+  <label class="fixrow">Verde <input type="range" id="fixG" min="30" max="130" value="100"><span id="fixGV">100%</span></label>
+  <label class="fixrow">Albastru <input type="range" id="fixB" min="30" max="130" value="100"><span id="fixBV">100%</span></label>
+  <div style="display:flex;gap:8px;margin-top:10px"><span style="flex:1"></span><button id="fixReset">Resetează</button><button id="fixClose" class="acc">Gata</button></div>
+</div>
+<style>.fixrow{display:grid;grid-template-columns:64px 1fr 44px;align-items:center;gap:8px;margin:6px 0;font-size:13px}.fixrow span{text-align:right;font-variant-numeric:tabular-nums}</style>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), pop = $('fixPop');
+  const cur = () => ({ r: +$('fixR').value, g: +$('fixG').value, b: +$('fixB').value });
+  const show = f => { for (const k of ['R', 'G', 'B']) { const v = f?.[k.toLowerCase()] ?? 100; $('fix' + k).value = v; $('fix' + k + 'V').textContent = v + '%'; } };
+  let t = 0; const push = () => { clearTimeout(t); t = setTimeout(() => window.send?.({ type: 'colorFix', ...cur() }), 60); };
+  for (const k of ['R', 'G', 'B']) $('fix' + k).oninput = e => { $('fix' + k + 'V').textContent = e.target.value + '%'; push(); };
+  $('bFix').onclick = e => { e.stopPropagation(); show(window.rvS?.display?.main?.fix); const r = $('bFix').getBoundingClientRect(); pop.style.left = Math.max(8, Math.min(innerWidth - 316, r.left - 140)) + 'px'; pop.style.top = (r.bottom + 8) + 'px'; pop.hidden = !pop.hidden; };
+  $('fixReset').onclick = () => { show(null); window.send?.({ type: 'colorFix', r: 100, g: 100, b: 100 }); };
+  $('fixClose').onclick = () => { pop.hidden = true; };
+})();
+</script>
 </body>
 </html>

@@ -1178,6 +1178,11 @@ function handleMessage(ws, m) {
         if (m.id && (db.looks || []).some(z => z.id === m.id)) it.look = m.id; else delete it.look;
         save(); break;
       }
+      case 'colorFix': {                             // 🎨 colour correction of the hall picture, for a projector whose colours drifted (one per computer)
+        const f = {}; for (const k of ['r', 'g', 'b']) { const v = Number(m[k]); f[k] = Number.isFinite(v) ? Math.min(130, Math.max(30, Math.round(v))) : 100; }
+        if (f.r === 100 && f.g === 100 && f.b === 100) delete db.display.main.fix; else db.display.main.fix = f;
+        save(); break;
+      }
       case 'display': {                              // look of the main / stage screen
         const screen = m.screen === 'stage' ? 'stage' : 'main';
         Object.assign(db.display[screen], cleanDisplay(screen, m.patch));

@@ -106,6 +106,17 @@
   document.ondblclick = () => document.documentElement.requestFullscreen?.();
   // look of the text: general settings, a song may override them
   const V = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }, H = { left: 'flex-start', center: 'center', right: 'flex-end' };
+  // 🎨 colour correction for a projector whose colours drifted (green white): scales red / green / blue of the whole picture
+  function colorFix(f) {
+    const on = f && (f.r !== 100 || f.g !== 100 || f.b !== 100), html = document.documentElement;
+    if (!on) { html.style.filter = ''; return; }
+    let svg = document.getElementById('rvFixSvg');
+    if (!svg) { svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'rvFixSvg'; svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
+      svg.innerHTML = '<filter id="rvFix" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"/></filter>'; document.body.append(svg); }
+    const v = `${f.r / 100} 0 0 0 0  0 ${f.g / 100} 0 0 0  0 0 ${f.b / 100} 0 0  0 0 0 1 0`, mx = svg.querySelector('feColorMatrix');
+    if (mx.getAttribute('values') !== v) mx.setAttribute('values', v);
+    html.style.filter = 'url(#rvFix)';
+  }
   function style(d) {
     const t = $('text').style;
     t.fontFamily = `"${d.font}", "Segoe UI", Arial, sans-serif`;
@@ -208,6 +219,7 @@
     S = s; if (s.now) skew = s.now - Date.now();
     screenSetup(s);
     const L = s.live, item = s.setlist[L.item];
+    colorFix(s.display?.main?.fix);
     const base = SCR?.look ? { ...s.display?.main, ...((s.looks || []).find(l => l.id === SCR.look)?.main || {}) } : s.display?.main;
     const dd = s.display ? { ...base, ...(item?.display || {}), ...(item?.slideStyles?.[L.slide] || {}) } : {};
     if (SCR?.kind === 'lobby') { if (s.display) style(base); tick(); renderLayers($('props'), (s.props || []).filter(p => p.on).flatMap(p => p.layers.map(l => ({ ...l, id: p.id + '-' + l.id }))), { animate: true }); return lobby(s); }

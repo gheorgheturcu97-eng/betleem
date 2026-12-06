@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · 🎨 Culoarea proiectorului (Peștera: albul ieșea verde) · 2026.12.6.1
+- **Nou:** butonul 🎨 lângă „SALĂ” deschide „Culoarea proiectorului”: Roșu / Verde / Albastru (30–130%) și Resetează.
+  Corectează doar imaginea din sală (tot ecranul: text, fundaluri, filme), nu ecranul operatorului. Pornit doar dacă
+  muți un cursor; implicit totul la 100% = ca înainte. (`colorFix` în server.js → `display.main.fix`; `colorFix()` în main.html)
+
 ## 2026-12-06 · Ecranul de scenă: cuvintele nu se mai rup, acordurile stau pe silabă · nepublicat încă
 - **Înainte:** un cuvânt cu acord la mijloc („neînce·tat”) se rupea în două, cu spațiu în el, și literele cu acord săreau
   mai jos de rând. **Acum:** cuvântul rămâne întreg; dacă acordul e mai lat decât silaba, o liniuță subțire leagă cele
