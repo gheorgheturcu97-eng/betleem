@@ -52,3 +52,17 @@ export function proposeFromPauses(times, names, { grid = null, duration = Infini
   return proposeSections(times.slice(0, names.length).map((t, i) => ({ t, kind: 'x', n: i, word: '' })), { grid, duration, label: h => names[h.n] || '' })
     .map(s => ({ ...s, conf: Math.min(s.conf, 0.45), why: [...s.why, 'numele din ordinea cântării, nu din ghid'], use: !!s.label }));
 }
+
+/**
+ * The guide was understood only at the start (Whisper missed the later announcements): the rest of the song is filled
+ * from the guide's pauses, with the names that come next in the song's order. Nothing the voice found is moved.
+ * props: from proposeSections · pauses: seconds where the guide speaks · names: the song's order (arrangement)
+ */
+export function fillGaps(props, pauses, names, { grid = null, duration = Infinity } = {}) {
+  const got = props.filter(p => p.label), last = got.length ? Math.max(...got.map(p => p.t)) : 0;
+  if (!names?.length || !Number.isFinite(duration) || last >= duration * 0.7) return props;
+  let k = 0; for (const p of got) { const j = names.indexOf(p.label, k); if (j >= 0) k = j + 1; }   // where we are in the order
+  const rest = names.slice(k), times = (pauses || []).filter(t => t > last + 6 && t < duration - 2);
+  if (!rest.length || !times.length) return props;
+  return [...props, ...proposeFromPauses(times, rest, { grid, duration })].sort((a, b) => a.t - b.t);
+}

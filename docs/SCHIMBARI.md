@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · 🧩 Scena „pro” + aranjările din ProPresenter · 🎚 Auto marchează toată cântarea · 2026.12.6.3
+- **Nou (Scenă → Aranjează):** fiecare element are acum Font, Mărime „cât încap în casetă” (literele cresc și scad
+  singure), MAJUSCULE, Chenar (grosime + culoare), Colțuri, Rotire (90°/180°/270°), Opacitate, poziție și mărime exacte în
+  %. Elemente noi: **Secțiunea următoare**, **Dreptunghi (culoare)**; Secțiunea poate avea fundal în culoarea ei; Numărul
+  slide-ului poate arăta câte au mai rămas sau totalul.
+- **Nou:** butonul **„Din ProPresenter”** (lângă Aranjează) aduce aranjările de scenă din ProPresenter ca aranjări noi
+  („… (ProPresenter)”); cele de aici rămân. Verificat pe cele 7 ale bisericii (Configuration/Stage).
+- **Înainte:** Auto (secțiuni + slide-uri) punea doar ce înțelegea din ghidul vorbit; dacă Whisper prindea doar primele
+  anunțuri (Why God: Intro, Verse 1), restul cântării rămânea gol. **Acum:** când vocea a găsit ceva și s-a oprit înainte
+  de 70% din cântare, restul se completează din pauzele ghidului, cu numele în ordinea cântării (siguranță mică, le vezi
+  în propunere înainte să salvezi). (`fillGaps` în cue-map.js, cu test)
+
 ## 2026-12-06 · 📁 Media: Anunțuri, Predici, Motion pe categorii · 2026.12.6.2
 - **Înainte:** rândul de foldere apărea doar dacă exista vreun folder; un singur nivel; toate filmele stăteau în Fundaluri.
   **Acum:** rândul de foldere e mereu acolo, cu **Anunțuri** și **Predici** (poze doar pentru un slide, nu apar printre

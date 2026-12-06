@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { fields } from './propresenter.js';
+import { fields, rtfToText } from './propresenter.js';
 
 const all = (b, n, wt = 2) => { try { return fields(b).filter(f => f.n === n && f.wt === wt).map(f => f.v); } catch { return []; } };
 const one = (b, n) => (b ? all(b, n)[0] : undefined);
@@ -153,6 +153,49 @@ export function readMediaConfig(dirs) {
 }
 
 /** Where ProPresenter keeps its settings on this computer, plus a copy the leader made in Documents/Betleem/import-propresenter. */
+// 🧩 Stage (Configuration/Stage): StageLayoutDocument: layouts 2 → Layout: name 2, slide 3 → Slide: elements 1, background
+//   color 5, size 6 {w 1, h 2}. Element: graphics 1 (name 2, bounds 3 {origin 1 {x 1, y 2}, size 2 {w 1, h 2}}, rotation 4,
+//   opacity 5, fill 9 {color 1, enable 4}, stroke 10 {width 2, color 3, enable 4}, text 13 {attributes 3 {font 1 {name 1,
+//   size 2}, color 3, paragraph 6 {alignment 1}}, rtf 5, vertical 6, scale 7}), what it shows 6 (by its field number:
+//   10 slide text {1 = next}, 15/16 slide group {1 = next}, 4 clock, 3 timer, 11 stage message, 18 playlist item {1 = next},
+//   22 slide count {1 remaining, 2 total}, 6 an output screen {name 2}; slide text {2 = notes}). Colour: r 1, g 2, b 3, a 4 (floats 0..1).
+const hex = c => c ? '#' + [1, 2, 3].map(k => Math.round(Math.max(0, Math.min(1, flt(c, k))) * 255).toString(16).padStart(2, '0')).join('') : '';
+export function readStageLayouts(buf, rtfToText = r => r) {
+  const out = [];
+  for (const lay of all(buf, 2)) {
+    const name = str(lay, 2), slide = one(lay, 3); if (!name || !slide) continue;
+    const size = one(slide, 6), W = dbl(size, 1) || 1920, H = dbl(size, 2) || 1080;
+    const els = [];
+    for (const el of all(slide, 1)) {
+      const g = one(el, 1); if (!g) continue;
+      const b = one(g, 3), o = one(b, 1), z = one(b, 2), t = one(g, 13), at = t && one(t, 3), font = at && one(at, 1);
+      const fill = one(g, 9), stroke = one(g, 10);
+      const links = all(el, 6).map(l => { const f = fields(l)[0]; return f ? { k: f.n, next: f.wt === 2 ? int(f.v, 1) : 0, notes: f.wt === 2 ? int(f.v, 2) : 0 } : null; }).filter(Boolean);
+      const lk = links[0]?.k, nx = links[0]?.next;
+      const type = lk === 10 ? (links[0].notes ? 'notes' : nx ? 'next' : 'now') : lk === 6 ? 'mirror' : lk === 15 || lk === 16 ? (nx ? 'nextgroup' : 'group') : lk === 4 ? 'clock' : lk === 3 ? 'timer'
+        : lk === 11 ? 'message' : lk === 18 ? (nx ? 'program' : 'title') : lk === 22 ? 'slideno' : '';
+      const text = t ? rtfToText(str(t, 5)).trim() : '';
+      const kind = type || (text ? 'text' : int(fill, 4) ? 'box' : '');
+      if (!kind || int(g, 16)) continue;                                      // nothing to show, or hidden
+      const pct = (v, of) => Math.round(v / of * 1000) / 10, x = dbl(o, 1), y = dbl(o, 2), w = dbl(z, 1), h = dbl(z, 2);
+      const e = { type: kind, x: pct(x, W), y: pct(y, H), w: pct(w, W), h: pct(h, H), size: Math.round((dbl(font, 2) || 60) / H * 1000) / 10,
+        color: hex(at && one(at, 3)) || '#ffffff', align: ['left', 'right', 'center', 'center'][int(one(at, 6), 1)] || 'center',
+        valign: ['top', 'middle', 'bottom'][int(t, 6)] || 'middle', font: str(font, 1).replace(/MT$/, '').replace(/[-_](Bold|Regular)$/i, ''), bold: /Bold|Black|Heavy/i.test(str(font, 1)) };
+      if (int(fill, 4)) { e.bg = hex(one(fill, 1)); e.bgAlpha = Math.round(flt(one(fill, 1), 4) * 100) / 100 || 1; }
+      if (int(stroke, 4)) { e.border = Math.round(dbl(stroke, 2) / H * 1000) / 10 || 0.3; e.borderColor = hex(one(stroke, 3)); }
+      const rot = Math.round(dbl(g, 4)); if (rot) e.rot = ((rot % 360) + 360) % 360;
+      const op = dbl(g, 5); if (op && op < 1) e.opacity = Math.round(op * 100) / 100;
+      if (int(t, 7) === 3) e.fit = 'fill';                                     // "scale font up and down": letters as big as the box
+      if (kind === 'text') e.text = text.slice(0, 200);
+      if (kind === 'program') { e.count = 1; e.labels = false; }
+      if (kind === 'slideno') { const v = int(all(el, 6)[0] && one(all(el, 6)[0], 22), 1); if (v === 1) e.remain = true; else if (v === 2) e.total = true; }
+      els.push(e);
+    }
+    out.push({ name: name.slice(0, 60), bg: hex(one(slide, 5)) || '#000000', els: els.reverse() });   // ProPresenter: the first is on top; here the last is
+  }
+  return out;
+}
+
 export function configFolders(dataDir) {
   const h = os.homedir();
   return [path.join(dataDir, 'import-propresenter'), path.join(h, 'Library/Application Support/RenewedVision/ProPresenter'),
@@ -161,7 +204,7 @@ export function configFolders(dataDir) {
 
 /** Every file that may be one of the documents above (by its name), found in the folders (not too deep, not the media). */
 export function findConfig(dirs) {
-  const found = { macros: [], messages: [], timers: [], playlists: [] };
+  const found = { macros: [], messages: [], timers: [], playlists: [], stage: [] };
   const look = (d, depth) => {
     let list = []; try { list = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
     for (const e of list) {
@@ -171,6 +214,7 @@ export function findConfig(dirs) {
       let size = 0; try { size = fs.statSync(f).size; } catch {}
       if (!size || size > 30e6) continue;
       if (/^Macros/i.test(e.name)) found.macros.push(f);
+      else if (/^Stage$/i.test(e.name)) found.stage.push(f);
       else if (/^Messages/i.test(e.name)) found.messages.push(f);
       else if (/^Timers/i.test(e.name)) found.timers.push(f);
       // Playlists/Library = the programs. Playlists/Media and Playlists/Audio are the bins of backgrounds, videos and music
@@ -184,8 +228,8 @@ export function findConfig(dirs) {
 
 /** Everything found, read; what could not be read is counted, never thrown. */
 export function readConfig(dirs) {
-  const f = findConfig(dirs), out = { macros: [], messages: [], timers: [], playlists: [], files: 0, bad: 0 };
+  const f = findConfig(dirs), out = { macros: [], messages: [], timers: [], playlists: [], stage: [], files: 0, bad: 0 };
   const read = (list, fn, into) => { for (const file of list) { out.files++; try { const r = fn(fs.readFileSync(file)); if (r.length) out[into].push(...r); else out.bad++; } catch { out.bad++; } } };
-  read(f.macros, readMacros, 'macros'); read(f.messages, readMessages, 'messages'); read(f.timers, readTimers, 'timers'); read(f.playlists, readPlaylists, 'playlists');
+  read(f.macros, readMacros, 'macros'); read(f.messages, readMessages, 'messages'); read(f.timers, readTimers, 'timers'); read(f.playlists, readPlaylists, 'playlists'); read(f.stage, b => readStageLayouts(b, rtfToText), 'stage');
   return out;
 }

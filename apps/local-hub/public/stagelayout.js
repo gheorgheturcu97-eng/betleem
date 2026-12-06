@@ -17,11 +17,13 @@ export const TYPES = {
   message:   { name: 'Mesajul pentru scenă',   icon: '💬', size: 4.5, w: 94, h: 10, color: '#000000', bg: '#f5b301' },
   title:     { name: 'Titlul și tonul',        icon: '🏷', size: 3.6, w: 60, h: 8 },
   group:     { name: 'Secțiunea (V1, C…)',     icon: '🟧', size: 4,   w: 22, h: 8 },
+  nextgroup: { name: 'Secțiunea următoare',    icon: '🟦', size: 4,   w: 22, h: 8, color: '#9aa0a6' },
   slideno:   { name: 'Numărul slide-ului',     icon: '#',  size: 3.6, w: 14, h: 8, color: '#9aa0a6' },
   program:   { name: 'Programul care urmează', icon: '📋', size: 3,   w: 94, h: 8, color: '#c9ced6' },
   notes:     { name: 'Notițele',               icon: '📝', size: 3.4, w: 46, h: 30, color: '#ffd60a' },
   text:      { name: 'Text scris de tine',     icon: '✏️', size: 4,   w: 40, h: 10 },
   mirror:    { name: 'Ecranul din sală',       icon: '🪞', size: 0,   w: 32, h: 30 },
+  box:       { name: 'Dreptunghi (culoare)',   icon: '▭', size: 0,   w: 100, h: 10, bg: '#323841' },
 };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -120,8 +122,13 @@ function content(e, x) {
     }
     case 'message': { const m = S?.live?.message && S.live.messageTo !== 'main' ? fillMessage(S.live.message, S) : ''; return { html: m ? esc(m) : ph('Mesajul pentru scenă'), hide: !m && !edit }; }
     case 'title': return { html: L?.item === -2 ? `<b>${esc(L.title || 'Biblia')}</b>` : item ? `<b>${esc(item.title || KIND[item.kind] || '')}</b>${item.key ? ' · ton ' + esc(item.key) : ''}${item.leader ? ' · ' + esc(item.leader) : ''}` : ph('Titlul · ton G') };
-    case 'group': { const lb = sl?.label || ''; return { html: lb ? `<b style="color:${sectionColor(lb)}">${esc(lb)}</b>` : ph('Refren') }; }
-    case 'slideno': return { html: L && slides.length ? `<span class="num">${L.pre ? 'Gol' : `${L.slide + 1} / ${slides.length}`}</span>` : ph('3 / 8') };
+    case 'group': case 'nextgroup': {
+      const s2 = e.type === 'group' ? sl : L ? slides[L.pre ? 0 : L.slide + 1] : null, lb = s2?.label || '';
+      if (!lb) return { html: ph(e.type === 'group' ? 'Refren' : 'Strofa 2') };
+      return e.secBg ? { html: `<b>${esc(lb)}</b>`, bg: sectionColor(lb) } : { html: `<b style="color:${sectionColor(lb)}">${esc(lb)}</b>` };
+    }
+    case 'box': return { html: '' };
+    case 'slideno': return { html: L && slides.length ? `<span class="num">${L.pre ? 'Gol' : e.remain ? `${slides.length - L.slide - 1}` : e.total ? `${slides.length}` : `${L.slide + 1} / ${slides.length}`}</span>` : ph(e.remain ? '5' : '3 / 8') };
     case 'program': {
       const ahead = (S?.setlist || []).slice((L?.item ?? -1) + 1, (L?.item ?? -1) + 1 + (e.count || 3));
       return { html: ahead.length ? `<div class="prog">${e.labels !== false ? '<span style="opacity:.6;font-size:.8em;text-transform:uppercase">În program</span>' : ''}${ahead.map(y => `<span><b>${esc(y.title || KIND[y.kind] || '')}</b><small>${[y.key ? 'ton ' + y.key : '', y.minutes ? y.minutes + ' min' : ''].filter(Boolean).map(esc).join(' · ')}</small></span>`).join('')}</div>` : ph('În program: …') };
@@ -155,18 +162,20 @@ export function renderStage(box, layout, x) {
     const c = content(e, x);
     el.className = 'sl' + (e.align === 'center' ? ' c' : e.align === 'right' ? ' r' : '') + (c.cls ? ' ' + c.cls : '') + (x.selected === e.id ? ' sel' : '');
     Object.assign(el.style, { left: e.x + '%', top: e.y + '%', width: e.w + '%', height: e.h + '%', color: e.color || '#fff', zIndex: full && onTop.includes(e.type) ? 50 + i : i + 1,
-      background: e.bg ? hex2rgba(e.bg, e.bgAlpha ?? 1) : 'transparent', justifyContent: { top: 'flex-start', bottom: 'flex-end' }[e.valign] || 'center',
+      background: c.bg ? c.bg : e.bg ? hex2rgba(e.bg, e.bgAlpha ?? 1) : 'transparent', justifyContent: { top: 'flex-start', bottom: 'flex-end' }[e.valign] || 'center',
+      fontFamily: e.font ? `"${e.font}", var(--sl-font)` : '', opacity: e.opacity ?? '', transform: e.rot ? `rotate(${e.rot}deg)` : '',
+      border: e.border ? `${e.border}cqh solid ${e.borderColor || '#ffffff'}` : '', borderRadius: e.radius != null ? e.radius + 'cqh' : '', textTransform: e.upper ? 'uppercase' : '',
       display: c.hide || (full && !onTop.includes(e.type)) ? 'none' : 'flex', fontWeight: e.bold === false ? 400 : ['clock', 'timer', 'service', 'countdown'].includes(e.type) ? 700 : 500 });
     const inn = el.firstChild;
     if (c.mirror) { if (!inn.querySelector('iframe')) inn.innerHTML = '<iframe src="/main.html?mirror=1" title="Sala"></iframe>'; inn.style.height = '100%'; return; }
     if (inn.dataset.h !== c.html) { inn.dataset.h = c.html; inn.innerHTML = c.html; inn.dataset.fit = ''; }
     inn.style.height = /class="media"/.test(c.html) ? '100%' : '';                 // a picture fits its box instead of spilling out of it
     // the letters get smaller until everything fits in its box (never bigger than what was chosen)
-    const key = c.html.length + ':' + e.size + ':' + e.w + ':' + e.h + ':' + box.clientHeight;
+    const key = c.html.length + ':' + e.size + ':' + e.w + ':' + e.h + ':' + box.clientHeight + ':' + (e.fit || '') + ':' + (e.font || '');
     if (inn.dataset.fit === key || c.hide) return;
     inn.dataset.fit = key;
     const H = box.clientHeight || 1080;
-    let px = e.size * H / 100; inn.style.fontSize = px + 'px';
+    let px = e.fit === 'fill' ? Math.max(e.size * H / 100, el.clientHeight) : e.size * H / 100; inn.style.fontSize = px + 'px';   // 'fill': as big as the box lets
     for (let k = 0; k < 40 && (inn.scrollHeight > el.clientHeight + 1 || inn.scrollWidth > el.clientWidth + 1) && px > 6; k++) { px *= 0.92; inn.style.fontSize = px + 'px'; }
   });
 }

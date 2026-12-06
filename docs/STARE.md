@@ -207,6 +207,13 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Propuneri în meniul Ajutor. Planul și deciziile: sidebar cu 4 module + Asistent + Setări (macheta aprobată ca direcție),
   apoi telefonul (ramura `telefon-nou`). Pasul 3 securitate: decis = nume `<biserica>.reverbw.com` (DNS la Hostinger,
   API `PUT/DELETE /api/dns/v1/zones/{domain}`) + certificat propriu pe hub, telefonul vorbește direct pe Wi-Fi; încă nescris.
+- **🧩 Scena pro + import ProPresenter (2026-12-06, 2026.12.6.3; verificat cu Playwright pe Stage-ul real al bisericii):**
+  elementele din `stagelayout.js` au `font, fit:'fill', upper, border, borderColor, radius, rot, opacity, secBg, remain, total`
+  (salvate de `cleanStageLayout`); tipuri noi `nextgroup`, `box`. `readStageLayouts` în `src/ppconfig.js` citește
+  Configuration/Stage (legături: 10 text slide {1 următorul, 2 notițe}, 15/16 secțiunea, 4 ceas, 3 timer, 11 mesaj,
+  18 playlist, 22 număr slide-uri, 6 ecran de ieșire → mirror); `POST /api/import/propresenter-config {only:'stage'}` și
+  butonul „Din ProPresenter”. Test: `test/ppstage.test.js`.
+- **🎚 Auto completează restul cântării (2026-12-06):** `fillGaps` în `public/cue-map.js`, folosit în `aiCues` (control.html).
 - **📁 Subfoldere, Anunțuri / Predici, motion pe categorii (2026-12-06, 2026.12.6.2; verificat cu Playwright):** un folder
   poate avea un nivel de subfoldere („Motion/Cathedral”, `cleanFolder` în `src/mediasort.js`). Sub rândul de foldere apare
   rândul subfolderelor (Toate + fiecare). **Anunțuri** și **Predici** sunt mereu în rând (pozele pentru un slide, nu

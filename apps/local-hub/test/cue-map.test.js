@@ -1,7 +1,7 @@
 // MD&TRACK etapa 6 (2026-12-02): the guide's cues → sections on the bars, with a confidence, confirmed by a person.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { proposeSections, proposeFromPauses } from '../public/cue-map.js';
+import { proposeSections, proposeFromPauses, fillGaps } from '../public/cue-map.js';
 globalThis.window ??= {};                            // voice.js looks for the browser's speech recognition at load
 const { cuesFromWords } = await import('../public/voice.js');
 
@@ -87,4 +87,14 @@ test('every piece of the guide is a row: an announcement not understood is shown
   assert.deepEqual(h.map(x => [x.kind, x.t]), [['strofa', 2], ['?', 20]]);
   const [p] = proposeSections([h[1]], { grid: G, duration: 60, label: () => '' });
   assert.equal(p.use, false); assert.match(p.why.join(' '), /„Thursday”: nu știu ce secțiune anunță/);
+});
+
+test('fillGaps: the guide understood only at the start → the rest from its pauses, in the song order', () => {
+  const props = [{ t: 2, label: 'Intro', conf: 0.9, why: [], use: true }, { t: 24, label: 'Verse 1', conf: 0.9, why: [], use: true }];
+  const names = ['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Chorus', 'Bridge'];
+  const out = fillGaps(props, [2, 24, 26, 60, 95, 130, 170, 200], names, { duration: 240 });
+  assert.deepEqual(out.map(p => p.label), ['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Chorus', 'Bridge']);
+  const ts = out.slice(2).map(p => p.t); assert.ok(ts[0] > 24 && ts.every((t, i) => !i || t > ts[i - 1]));   // after the voice's cues, in order
+  assert.ok(out.slice(2).every(p => p.conf <= 0.45));
+  assert.equal(fillGaps(props.concat([{ t: 200, label: 'Bridge', why: [] }]), [230], names, { duration: 240 }).length, 3);   // already covered: unchanged
 });

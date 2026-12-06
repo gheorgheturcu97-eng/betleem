@@ -1853,7 +1853,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="row"><button id="lookOpen" class="mini">Deschide pe ecran ↗</button><span class="grow"></span><button id="lTimerReset" class="mini stage-only" title="Timer-ul pornește din nou pentru ce e acum pe ecran">⟲ Timer de la zero</button></div>
   <div class="look-sec stage-only"><i data-ic="blocks"></i> Aranjarea scenei</div>
   <div class="row stage-only" style="gap:6px;flex-wrap:wrap"><select id="slSel" title="Cum arată ecranul de scenă" style="flex:1;min-width:150px"></select>
-    <button id="slEdit" class="mini" title="Pune elementele unde vrei, ca în ProPresenter"><i data-ic="pencil"></i> Aranjează</button><button id="slNew" class="mini" title="O aranjare nouă, pornind de la un model">＋ Nouă</button></div>
+    <button id="slEdit" class="mini" title="Pune elementele unde vrei, ca în ProPresenter"><i data-ic="pencil"></i> Aranjează</button><button id="slPP" class="mini" title="Aduce aranjările de scenă din ProPresenter-ul de pe acest calculator, ca aranjări noi (cele de aici rămân)"><i data-ic="download"></i> Din ProPresenter</button><button id="slNew" class="mini" title="O aranjare nouă, pornind de la un model">＋ Nouă</button></div>
   <div class="look-sec stage-only">Ce apare pe scenă</div>
   <div class="checks stage-only">
     <label class="check" title="Pe ecranul de scenă apare exact ce vede sala (ceasul și timerul rămân sus)"><input type="checkbox" id="lMirror"> <i data-ic="flip-horizontal-2"></i> Arată ecranul din sală</label>
@@ -3171,6 +3171,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const l = v[0] === 'gol' ? { id: crypto.randomUUID(), name: 'Aranjarea mea', bg: '#0b0b0d', els: [] } : { ...tpl[+v[0]], id: crypto.randomUUID() };
     slOpen(l);
   };
+  $('slPP').onclick = async () => {
+    try { const x = await api('/api/import/propresenter-config', { method: 'POST', body: JSON.stringify({ only: 'stage' }) });
+      toast(x.stage ? `🧩 ${x.stage} aranjări de scenă aduse din ProPresenter (le alegi din listă)` : 'Nu am găsit aranjări noi de scenă în ProPresenter (cele cu același nume sunt deja aici).'); }
+    catch (e) { toast(e.message); }
+  };
   $('slEdit').onclick = async () => {
     const l = (S.stageLayouts || []).find(x => x.id === S.stageLayoutOn); if (l) return slOpen(l);
     // „Scena obișnuită” cannot be changed itself: we open a copy that looks like it (what is ticked under „Ce apare pe scenă”)
@@ -3204,22 +3209,35 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function slInsp(e) {
     const box = $('slInsp');
     if (!e) { box.innerHTML = '<div class="cap2">Element</div><p class="hint">Apasă pe un element ca să-l schimbi, sau adaugă unul din stânga.</p>'; return; }
-    const T = SL.TYPES[e.type], has = k => ({ chords: ['now', 'next', 'chart'], labels: ['now', 'next', 'program'], seconds: ['clock'], text: ['text'], count: ['program'] })[k].includes(e.type);
+    const T = SL.TYPES[e.type], has = k => ({ chords: ['now', 'next', 'chart'], labels: ['now', 'next', 'program'], seconds: ['clock'], text: ['text'], count: ['program'], secBg: ['group', 'nextgroup'], remain: ['slideno'] })[k].includes(e.type);
+    const fonts = ['', ...[...$('lFont').options].map(o => o.value).filter(Boolean)], noText = e.type === 'box' || e.type === 'mirror';
+    const num = (k, v, min, max, step = 0.5) => `<input type="number" data-k="${k}" data-n="1" min="${min}" max="${max}" step="${step}" value="${v}" style="width:64px">`;
     const opt = (v, l, c) => `<option value="${v}" ${String(c) === String(v) ? 'selected' : ''}>${l}</option>`;
     box.innerHTML = `<div class="cap2">${T.icon} ${esc(T.name)}</div>
-      ${e.type === 'mirror' ? '' : `<div class="lf"><span>Litere</span><input type="range" data-k="size" data-n="1" min="1" max="30" step="0.2" value="${e.size}"><b>${e.size}</b></div>
+      ${noText ? '' : `<div class="lf"><span>Font</span><select data-k="font">${fonts.map(f => opt(f, f || 'ca scena', e.font || '')).join('')}</select></div>
+      <div class="lf"><span>Litere</span><input type="range" data-k="size" data-n="1" min="1" max="30" step="0.2" value="${e.size}"><b>${e.size}</b></div>
+      <div class="lf"><span>Mărime</span><select data-k="fit">${opt('', 'cât am ales (micșorează dacă nu încape)', e.fit || '')}${opt('fill', 'cât încap în casetă (cresc și scad singure)', e.fit || '')}</select></div>
+      <label class="check"><input type="checkbox" data-k="upper" ${e.upper ? 'checked' : ''}> MAJUSCULE</label>`}
+      ${e.type === 'mirror' ? '' : `
       <div class="lf"><span>Culoare</span><input type="color" data-k="color" value="${e.color}"></div>
       <div class="lf"><span>Aliniere</span><select data-k="align">${opt('left', 'stânga', e.align)}${opt('center', 'centru', e.align)}${opt('right', 'dreapta', e.align)}</select></div>
       <div class="lf"><span>Pe verticală</span><select data-k="valign">${opt('top', 'sus', e.valign)}${opt('middle', 'mijloc', e.valign)}${opt('bottom', 'jos', e.valign)}</select></div>
       <div class="lf"><span>Fundal</span><input type="checkbox" data-k="bgOn" ${e.bg ? 'checked' : ''}><input type="color" data-k="bg" value="${e.bg || '#1b1d22'}"></div>
       ${e.bg ? `<div class="lf"><span>Transparență</span><input type="range" data-k="bgAlpha" data-n="1" min="0" max="1" step="0.05" value="${e.bgAlpha ?? 1}"></div>` : ''}
-      <label class="check"><input type="checkbox" data-k="bold" ${e.bold !== false ? 'checked' : ''}> Litere groase</label>`}
+      ${noText ? '' : `<label class="check"><input type="checkbox" data-k="bold" ${e.bold !== false ? 'checked' : ''}> Litere groase</label>`}
+      <div class="lf"><span>Chenar</span>${num('border', e.border || 0, 0, 5, 0.1)}<input type="color" data-k="borderColor" value="${e.borderColor || '#ffffff'}"></div>
+      <div class="lf"><span>Colțuri</span>${num('radius', e.radius ?? 1, 0, 20, 0.5)}</div>`}
+      <div class="lf"><span>Rotire</span><select data-k="rot" data-n="1">${[0, 90, 180, 270].map(r => opt(r, r ? r + '°' : 'dreaptă', e.rot || 0)).join('')}</select></div>
+      <div class="lf"><span>Opacitate</span><input type="range" data-k="opacity" data-n="1" min="0.1" max="1" step="0.05" value="${e.opacity ?? 1}"></div>
+      ${has('secBg') ? `<label class="check"><input type="checkbox" data-k="secBg" ${e.secBg ? 'checked' : ''}> Fundal în culoarea secțiunii</label>` : ''}
+      ${has('remain') ? `<label class="check"><input type="checkbox" data-k="remain" ${e.remain ? 'checked' : ''}> Câte slide-uri au mai rămas (nu „3 / 8”)</label>` : ''}
       ${has('chords') ? `<label class="check"><input type="checkbox" data-k="chords" ${e.chords !== false ? 'checked' : ''}> Cu acorduri</label>` : ''}
       ${has('labels') ? `<label class="check"><input type="checkbox" data-k="labels" ${e.labels !== false ? 'checked' : ''}> Cu eticheta (Strofa, Urmează…)</label>` : ''}
       ${has('seconds') ? `<label class="check"><input type="checkbox" data-k="seconds" ${e.seconds ? 'checked' : ''}> Cu secunde</label>` : ''}
       ${has('count') ? `<div class="lf"><span>Câte momente</span><input type="number" data-k="count" data-n="1" min="1" max="8" value="${e.count || 3}"></div>` : ''}
       ${has('text') ? `<textarea data-k="text">${esc(e.text || '')}</textarea>` : ''}
-      <div class="lf"><span>Poziție</span><small>${Math.round(e.x)}%, ${Math.round(e.y)}% · ${Math.round(e.w)}×${Math.round(e.h)}%</small></div>
+      <div class="lf"><span>Poziție %</span>${num('x', e.x, -50, 100)}${num('y', e.y, -50, 100)}</div>
+      <div class="lf"><span>Mărime %</span>${num('w', e.w, 2, 100)}${num('h', e.h, 2, 100)}</div>
       <div class="row2"><button data-a="dup">⧉ Dublează</button><button data-a="front">⬆ Deasupra</button><button data-a="back"><i data-ic="download"></i> Dedesubt</button><button data-a="del"><i data-ic="trash-2"></i> Șterge</button></div>`;
   }
   $('slInsp').oninput = $('slInsp').onchange = ev => { const el = ev.target, k = el.dataset.k; if (!k || !slEd?.el) return;
@@ -5249,6 +5267,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         } });
         how = 'din ce spune ghidul';
       } catch (e) { say('' + e.message + ' Folosesc pauzele din ghid.'); }
+      // 🧩 the guide understood only at the start (6 Dec 2026, Why God: Intro + Verse 1, then nothing): the rest of the song
+      // from the guide's pauses, the names in the song's order. Only when the voice found something and stopped early.
+      if (props.some(p => p.label) && Math.max(...props.filter(p => p.label).map(p => p.t)) < mt.duration * 0.7) {
+        bursts ||= await V.speechBursts(url(cueTrack)).catch(() => null);
+        const names = it.arrangement?.length ? it.arrangement : song.arrangement?.length ? song.arrangement : parsed.filter(x => x.label).map(x => x.label);
+        const n0 = props.length; props = CM.fillGaps(props, bursts?.times || [], names, { grid: gr, duration: mt.duration });
+        if (props.length > n0) how += ' + pauzele ghidului pentru restul cântării';
+      }
       if (then) { say(''); return then({ props, how, parsed, core, song, gr, i }); }   // the voice fixes the rest
       if (!props.some(p => p.label)) {                 // no words: the places from the pauses, the names from the song's order
         bursts ||= await V.speechBursts(url(cueTrack));
@@ -7558,7 +7584,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (r[1]) {
       try {
         const x = await api('/api/import/propresenter-config', { method: 'POST', body: '{}' });
-        await ask(`Din ProPresenter: ${x.macros} comenzi ⚡, ${x.messages} mesaje 💬, ${x.timers} timere ⏱, ${x.playlists} programe (în Planificare → Arhivă, „ProPresenter · …”).`
+        await ask(`Din ProPresenter: ${x.macros} comenzi ⚡, ${x.messages} mesaje 💬, ${x.timers} timere ⏱, ${x.playlists} programe (în Planificare → Arhivă, „ProPresenter · …”), ${x.stage || 0} aranjări de scenă 🧩 (Scenă → Aranjează).`
           + (x.skipped ? `\n\n${x.skipped} pași din comenzi n-au avut încă un echivalent aici (de ex. media, scene de scenă, DMX) și i-am lăsat deoparte.` : '')
           + (x.bad ? `\n${x.bad} fișiere nu le-am putut citi.` : ''), [], 'Am înțeles');
       } catch (e) { toast(e.message); }

@@ -210,7 +210,7 @@ function cleanLook(x, old = {}) {
   return l;
 }
 // 🧩 Scena aranjată cum vrei (stage layouts): elemente puse oriunde; null = scena obișnuită (neschimbată)
-const STAGE_TYPES = ['now', 'next', 'chart', 'clock', 'timer', 'service', 'countdown', 'message', 'title', 'group', 'slideno', 'program', 'notes', 'text', 'mirror'];
+const STAGE_TYPES = ['now', 'next', 'chart', 'clock', 'timer', 'service', 'countdown', 'message', 'title', 'group', 'nextgroup', 'slideno', 'program', 'notes', 'text', 'mirror', 'box'];
 function cleanStageLayout(l) {
   const n = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
   const col = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d;
@@ -218,11 +218,16 @@ function cleanStageLayout(l) {
     id: String(l?.id || crypto.randomUUID()).slice(0, 40), name: String(l?.name || 'Aranjare').slice(0, 40), bg: col(l?.bg, '#0b0b0d'),
     els: (Array.isArray(l?.els) ? l.els : []).filter(e => STAGE_TYPES.includes(e?.type)).slice(0, 30).map(e => ({
       id: String(e.id || crypto.randomUUID()).slice(0, 20), type: e.type,
-      x: n(e.x, 0, 100, 0), y: n(e.y, 0, 100, 0), w: n(e.w, 2, 100, 30), h: n(e.h, 2, 100, 10), size: n(e.size, 0, 40, 4),
+      x: n(e.x, -50, 100, 0), y: n(e.y, -50, 100, 0), w: n(e.w, 2, 100, 30), h: n(e.h, 2, 100, 10), size: n(e.size, 0, 40, 4),
       color: col(e.color, '#ffffff'), bg: col(e.bg, ''), bgAlpha: n(e.bgAlpha, 0, 1, 1),
       align: ['left', 'center', 'right'].includes(e.align) ? e.align : 'left', valign: ['top', 'middle', 'bottom'].includes(e.valign) ? e.valign : 'middle',
       chords: e.chords !== false, labels: e.labels !== false, bold: e.bold !== false, seconds: !!e.seconds,
       ...(e.type === 'text' ? { text: String(e.text || '').slice(0, 500) } : {}), ...(e.type === 'program' ? { count: Math.round(n(e.count, 1, 8, 3)) } : {}),
+      // 🧩 pro: font, letters as big as the box, capitals, border, corners, rotation, transparency, section colour, slides left
+      ...(typeof e.font === 'string' && e.font ? { font: e.font.slice(0, 60).replace(/[^\w\s-]/g, '') } : {}), ...(e.fit === 'fill' ? { fit: 'fill' } : {}),
+      ...(e.upper ? { upper: true } : {}), ...(n(e.border, 0, 5, 0) ? { border: n(e.border, 0, 5, 0), borderColor: col(e.borderColor, '#ffffff') } : {}),
+      ...(e.radius != null && e.radius !== '' ? { radius: n(e.radius, 0, 20, 1) } : {}), ...([90, 180, 270].includes(Number(e.rot)) ? { rot: Number(e.rot) } : {}),
+      ...(n(e.opacity, 0.1, 1, 1) < 1 ? { opacity: n(e.opacity, 0.1, 1, 1) } : {}), ...(e.secBg ? { secBg: true } : {}), ...(e.remain ? { remain: true } : {}), ...(e.total ? { total: true } : {}),
     })),
   };
 }
@@ -2470,7 +2475,11 @@ function projectionCheck() {
 /** ⇪ What ProPresenter had (src/ppconfig.js), put where it belongs here; what already exists by name is not doubled. */
 function importProConfig(c) {
   const same = (list, n) => (list || []).find(x => (x.name || x.title || '').trim().toLowerCase() === String(n || '').trim().toLowerCase());
-  const rep = { timers: 0, messages: 0, macros: 0, playlists: 0, skipped: 0, files: c.files, bad: c.bad };
+  const rep = { timers: 0, messages: 0, macros: 0, playlists: 0, stage: 0, skipped: 0, files: c.files, bad: c.bad };
+  db.stageLayouts ||= [];                              // 🧩 the stage layouts, as new arrangements (the ones already here stay)
+  for (const l of c.stage || []) { const name = l.name.slice(0, 24).trim() + ' (ProPresenter)';
+    if (!l.els.length || db.stageLayouts.some(x => x.name === name.slice(0, 40)) || db.stageLayouts.length >= 30) continue;
+    db.stageLayouts.push(cleanStageLayout({ ...l, id: crypto.randomUUID(), name: name.slice(0, 40) })); rep.stage++; }
   db.timers ||= []; db.messages ||= []; db.macros ||= [];
   for (const t of c.timers) if (!same(db.timers, t.name) && db.timers.length < 20) { db.timers.push({ id: crypto.randomUUID(), name: t.name.slice(0, 30), kind: t.kind, minutes: t.minutes || 5, at: t.at || '10:00' }); rep.timers++; }
   for (const m of c.messages) if (!same(db.messages, m.title) && db.messages.length < 40) { db.messages.push({ id: crypto.randomUUID(), name: m.title.slice(0, 40), text: messageText(m).slice(0, 200), to: 'both' }); rep.messages++; }
@@ -3645,7 +3654,9 @@ async function handle(req, res) {
       if (!checkLeader(req)) return json(res, 401, { error: 'Doar liderul poate importa din ProPresenter' });
       const dirs = configFolders(DATA_DIR);
       if (!dirs.length) return json(res, 404, { error: 'Nu găsesc ProPresenter pe acest calculator. Pune o copie a folderului lui în Documente/Betleem/import-propresenter.' });
-      return json(res, 200, importProConfig(readConfig(dirs)));
+      const want = JSON.parse(await body(req, 1000) || '{}'), c = readConfig(dirs);
+      if (want.only === 'stage') { c.macros = []; c.messages = []; c.timers = []; c.playlists = []; }   // 🧩 only the stage layouts
+      return json(res, 200, importProConfig(c));
     }
     if (p === '/api/program/link-songs' && req.method === 'POST') {          // 🔗 the songs written only as titles → the library / the internet
       if (!checkLeader(req)) return json(res, 403, { error: 'Doar liderul poate schimba programul' });
