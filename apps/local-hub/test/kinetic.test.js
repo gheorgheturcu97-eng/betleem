@@ -46,3 +46,8 @@ test('✨ concert styles: six looks for Tranziție, Romanian letters made right'
   assert.equal(KIN[5][1], '✨ Crep');
   assert.equal(ro('Ţara îşi înalţă ŞI'), 'Țara își înalță ȘI', 'ş ţ with a cedilla become ș ț with a comma');
 });
+test('✨ concert styles: *marks* close before punctuation, open after a quote', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../public/kinetic.js', import.meta.url), 'utf8');
+  const open = new RegExp(src.match(/if \(\/(\^\[„"“\(\]\*\\\*)\/\.test\(w\)\)/)[1]), close = /\*[.,!?;:…"”)]*$/;
+  assert.ok(open.test('„*Lumina')); assert.ok(close.test('ce*,')); assert.ok(close.test('Lumina*')); assert.ok(!close.test('Lumina'));
+});

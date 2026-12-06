@@ -233,8 +233,8 @@ export function styled(root) {
       const out = []; let em = false;
       for (const raw of l.split(/\s+/).filter(Boolean)) {
         let w = raw, e = em;
-        if (w.startsWith('*')) { e = true; em = true; w = w.slice(1); }
-        if (w.endsWith('*')) { em = false; w = w.slice(0, -1); }
+        if (/^[„"“(]*\*/.test(w)) { e = true; em = true; w = w.replace('*', ''); }
+        if (/\*[.,!?;:…"”)]*$/.test(w)) { em = false; w = w.replace(/\*([.,!?;:…"”)]*)$/, '$1'); }   // "*De ce*," closes too
         if (!w) continue;
         const bare = w.replace(/[^\p{L}-]/gu, '');
         if (auto && KEY.test(bare)) { e = true; auto = false; }
@@ -299,12 +299,14 @@ export function styled(root) {
     const fitAll = () => {
       // 🪧 crep: every line as wide as the screen (short lines get bigger), like a poster
       if (POSTER) KL().forEach(ln => { ln.style.fontSize = '1em'; const w = ln.offsetWidth || 1;
-        ln.style.fontSize = Math.min(2.4, Math.max(.8, el.clientWidth * .92 / w)).toFixed(3) + 'em'; });
+        ln.style.fontSize = Math.min(4, Math.max(.8, el.clientWidth * .92 / w)).toFixed(3) + 'em'; });
       // too many words: smaller letters until it fits (88% of the height, 90% of the width)
       for (let f = 1; f > .35 && (el.scrollHeight > box.clientHeight * .88 || wide() > box.clientWidth * .9); f -= .04) el.style.fontSize = f.toFixed(2) + 'em';
       if (big) { big.style.fontSize = ''; for (let f = 4.2; f > 1.5 && big.scrollWidth > box.clientWidth * 1.1; f -= .2) big.style.fontSize = f.toFixed(1) + 'em'; }
     };
-    fitAll(); document.fonts?.ready.then(() => { if (cur === el) { el.style.fontSize = ''; fitAll(); } });   // measured again once the font is in
+    fitAll();
+    const cs = getComputedStyle(el), want = `${cs.fontStyle} ${cs.fontWeight} 1em ${cs.fontFamily}`;   // measured again once this style's font is in
+    if (document.fonts && !document.fonts.check(want, lines.join(' '))) Promise.all([document.fonts.load(want, lines.join(' ')), document.fonts.ready]).then(() => { if (cur === el) { el.style.fontSize = ''; fitAll(); } }, () => {});
     const gap = style === 'lumina' ? 360 : 260;     // the old one leaves first, the new one starts right after: no waiting
     const step = { hartie: beat / 2, editorial: beat / 2.5, colaj: beat / 2, crep: beat / 2, clasic: beat / 3, puls: beat / 6, cinema: beat / 4, ecou: beat / 4, lumina: beat / 3 }[style];
     if (style === 'clasic') all.forEach(({ s, i }) => A(s, [{ opacity: 0, filter: 'blur(.25em)', transform: 'translateY(.3em)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 700, delay: gap + i * step, easing: 'cubic-bezier(.2,.7,.2,1)' }));

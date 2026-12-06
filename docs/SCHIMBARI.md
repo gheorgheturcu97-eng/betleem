@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · ✨ Stiluri de concert: afișele mai mari, accentul înainte de virgulă · 2026.12.6.7
+- **Înainte:** la Crep / Hârtie / Colaj un rând scurt creștea cel mult de 2,4 ori; dacă fontul se încărca după prima
+  măsurare, rândurile rămâneau mici. `*De ce*,` (stea urmată de virgulă) nu închidea accentul: tot restul ieșea colorat.
+  **Acum:** rândurile scurte se fac cât tot ecranul (cât încap pe înălțime), se măsoară din nou după fontul stilului, iar
+  accentul se închide și înainte de , . ! ? și se deschide și după ghilimele.
+
 ## 2026-12-06 · Teste: testul Z3 de zone nu mai pică la întâmplare
 - **Înainte:** testul Z3 (zone + MD&TRACK) aștepta pauze fixe (de ex. 200 ms după ce se închide pagina) pe portul fix
   4583. Când Mac-ul era ocupat, pica uneori și oprea publicarea unei actualizări (s-a întâmplat la 2026.12.5.6).
