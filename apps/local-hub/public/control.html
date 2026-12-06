@@ -997,7 +997,8 @@
   /* 📁 folders of backgrounds (Motion, Anunțuri, Countdowns…): chips above the pictures; 📁 on a picture moves it */
   .bgfolders{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px} .bgfolders::-webkit-scrollbar{display:none}
   .bgfolders button{flex:none;min-height:0;padding:5px 11px;font-size:12.5px;border-radius:999px;white-space:nowrap} .bgfolders button small{opacity:.6;margin-left:5px}
-  .bgfolders button.sel{background:var(--acc);color:var(--acc-ink);border-color:transparent}
+  .bgfolders button.sel{background:var(--acc);color:var(--acc-ink);border-color:transparent} .bgfolders.sub{padding-top:0} .bgfolders.sub button{font-size:12px;padding:4px 10px} .bgfolders .sort{margin-left:auto}
+  .bgempty{grid-column:1/-1;padding:14px;color:var(--text-2);font-size:13px;line-height:1.45}
   #gallery .bg .bg-f{position:absolute;top:5px;left:5px;width:24px;height:24px;padding:0!important;border-radius:50%!important;font-size:11px;min-height:0;
     background:rgba(0,0,0,.65)!important;color:#fff!important;border:0!important;opacity:0;transition:opacity .15s} #gallery .bg:hover .bg-f{opacity:1}
   #gallery .bg{position:relative} #gallery .bg .bg-x{position:absolute;top:5px;right:5px;width:24px;height:24px;padding:0!important;border-radius:50%!important;font-size:11px;
@@ -1344,7 +1345,7 @@
           <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*,audio/*" multiple hidden></label>
           <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
         </div>
-        <div id="bgFolders" class="bgfolders" hidden></div>
+        <div id="bgFolders" class="bgfolders" hidden></div><div id="bgSub" class="bgfolders sub" hidden></div>
         <div id="gallery"></div>
         <div id="audioPanel" hidden>
           <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul legat la mixer"><input type="checkbox" id="auHere"> Muzica se aude de pe acest calculator</label>
@@ -7385,18 +7386,28 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     renderGallery();
   }
   const folderNames = () => [...new Set(media.map(m => bgFolders[m]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ro'));
+  // 📁 folders have one level of subfolders ("Motion/Cathedral"); Anunțuri and Predici are always there: pictures for a slide, not backgrounds
+  const SPECIAL_F = ['Anunțuri', 'Predici'];
+  const rootsOf = names => [...SPECIAL_F, ...[...new Set(names.map(f => f.split('/')[0]))].filter(r => !SPECIAL_F.includes(r))];
+  const under = (f, at) => !!f && (f === at || f.startsWith(at + '/'));
   const setFolder = async body => { try { bgFolders = (await api('/api/media/folder', { method: 'POST', body: JSON.stringify(body) })).folders || {}; } catch (e) { toast(e.message); } renderGallery(); };
-  $('bgFolders').onclick = async e => {
+  $('bgFolders').onclick = $('bgSub').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.sort !== undefined) {            // 🎬 films with no folder → Motion/<pack>
+      const loose = media.filter(m => /\.(mp4|webm|mov|m4v)$/i.test(m) && !bgFolders[m] && !/^miscare-/.test(m)).length;
+      if (!(await ask('Pun cele ' + loose + ' filme fără folder în „Motion”, pe categorii (după numele pachetului)? Ce e deja într-un folder rămâne unde e. Le poți muta oricând înapoi.', [], 'Aranjează'))) return;
+      try { const r = await api('/api/media/sort-motion', { method: 'POST', body: '{}' }); bgFolders = r.folders || {}; bgFolder = 'Motion'; toast('🎬 ' + r.moved + ' filme puse pe categorii în Motion'); } catch (err) { toast(err.message); }
+      return renderGallery();
+    }
     if (b.dataset.ren !== undefined) { const r = await ask('Numele folderului „' + bgFolder + '”', [{ label: 'Nume nou (gol = scoate fundalurile din folder, nu le șterge)', value: bgFolder }], 'Salvează'); if (!r) return;
       const to = String(r[0] || '').trim(); await setFolder({ rename: bgFolder, to }); bgFolder = to; return renderGallery(); }
     bgFolder = b.dataset.fd || ''; renderGallery();
   };
   async function moveToFolder(name) {
-    const names = folderNames(), cur = bgFolders[name] || '';
+    const names = folderNames(), cur = bgFolders[name] || '', all = [...new Set([...SPECIAL_F, ...names])];
     const r = await ask('În ce folder pun „' + name.replace(/\.[^.]+$/, '') + '”?', [
-      { label: 'Folder', type: 'select', value: cur, options: [{ value: '', label: 'Fundaluri (fără folder)' }, ...names.map(n => ({ value: n, label: n }))] },
-      { label: 'sau un folder nou', placeholder: 'de ex. Anunțuri, Motion, PowerPoint' }], 'Mută');
+      { label: 'Folder', type: 'select', value: cur, options: [{ value: '', label: 'Fundaluri (fără folder)' }, ...all.map(n => ({ value: n, label: n.replace('/', ' › ') + (SPECIAL_F.includes(n) ? ' (nu e fundal, doar pentru un slide)' : '') }))] },
+      { label: 'sau un folder nou (un subfolder: Motion/Crăciun)', placeholder: 'de ex. Motion/Crăciun, PowerPoint' }], 'Mută');
     if (!r) return;
     setFolder({ names: [name], folder: String(r[1] || '').trim() || r[0] });
   }
@@ -7406,16 +7417,25 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!S) return;
     if (media === null) return loadMedia();
     const cur = S.live.background, pinned = S.setlist[sel]?.background || '';
-    const names = folderNames(); if (bgFolder && !names.includes(bgFolder)) bgFolder = '';
-    const inF = m => (names.includes(bgFolders[m]) ? bgFolders[m] : '') === bgFolder, shown = media.filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m));
-    $('bgFolders').hidden = !names.length;
-    const chips = `<button data-fd="" class="${bgFolder ? 'ghost' : 'sel'}">Fundaluri<small>${shown.filter(m => !names.includes(bgFolders[m])).length}</small></button>`
-      + names.map(n => `<button data-fd="${esc(n)}" class="${bgFolder === n ? 'sel' : 'ghost'}"><i data-ic="folder"></i>${esc(n)}<small>${shown.filter(m => bgFolders[m] === n).length}</small></button>`).join('')
-      + (bgFolder ? '<button data-ren class="ghost" title="Schimbă numele folderului"><i data-ic="pencil"></i></button>' : '');
+    const names = folderNames(), roots = rootsOf(names);
+    if (bgFolder && !roots.includes(bgFolder) && !names.includes(bgFolder)) bgFolder = '';
+    const shown = media.filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m));
+    const inF = m => bgFolder ? under(bgFolders[m], bgFolder) : !bgFolders[m];        // a folder shows its subfolders too
+    const root = bgFolder.split('/')[0], subs = names.filter(n => n.startsWith(root + '/'));
+    const loose = shown.filter(m => /\.(mp4|webm|mov|m4v)$/i.test(m) && !bgFolders[m] && !/^miscare-/.test(m)).length;
+    $('bgFolders').hidden = false;
+    const chips = `<button data-fd="" class="${bgFolder ? 'ghost' : 'sel'}">Fundaluri<small>${shown.filter(m => !bgFolders[m]).length}</small></button>`
+      + roots.map(n => `<button data-fd="${esc(n)}" class="${root === n ? 'sel' : 'ghost'}"><i data-ic="${SPECIAL_F.includes(n) ? (n === 'Predici' ? 'book-open' : 'megaphone') : 'folder'}"></i>${esc(n)}<small>${shown.filter(m => under(bgFolders[m], n)).length}</small></button>`).join('')
+      + (bgFolder && !SPECIAL_F.includes(bgFolder) ? '<button data-ren class="ghost" title="Schimbă numele folderului"><i data-ic="pencil"></i></button>' : '')
+      + (!bgFolder && loose >= 4 ? `<button data-sort class="ghost sort" title="Pune filmele fără folder în Motion, pe categorii"><i data-ic="sparkles"></i>Aranjează ${loose} filme</button>` : '');
     if ($('bgFolders').dataset.html !== chips) { $('bgFolders').innerHTML = chips; $('bgFolders').dataset.html = chips; }
+    const sub = subs.length ? `<button data-fd="${esc(root)}" class="${bgFolder === root ? 'sel' : 'ghost'}">Toate</button>`
+      + subs.map(n => `<button data-fd="${esc(n)}" class="${bgFolder === n ? 'sel' : 'ghost'}">${esc(n.slice(root.length + 1))}<small>${shown.filter(m => bgFolders[m] === n).length}</small></button>`).join('') : '';
+    $('bgSub').hidden = !sub; if ($('bgSub').dataset.html !== sub) { $('bgSub').innerHTML = sub; $('bgSub').dataset.html = sub; }
     const tile = (name, label, inner) => `<div class="bg ${name === cur ? 'on' : ''}" data-n="${esc(name)}" title="${esc(label)}">${inner}${name && name === pinned ? '<b class="pin">📌</b>' : ''}<span>${esc(label)}</span>${name ? '<button class="bg-f" title="Mută în alt folder"><i data-ic="folder"></i></button><button class="bg-x" title="Mută în Coș (se poate anula)">✕</button>' : ''}</div>`;
     const isVid = m => /\.(mp4|webm|mov)$/i.test(m);
-    const html = [tile('', 'Fără fundal', '')].concat(shown.filter(inF)
+    const empty = bgFolder && !shown.some(inF) ? [`<div class="bgempty">${SPECIAL_F.includes(bgFolder) ? `Aici stau pozele pentru ${bgFolder === 'Predici' ? 'predici' : 'anunțuri'}: nu apar printre fundaluri. Le aduci cu <b>+</b> (încarcă aici) sau cu butonul 📁 de pe o poză.` : 'Folderul e gol.'}</div>`] : [];
+    const html = [tile('', 'Fără fundal', '')].concat(empty, shown.filter(inF)
       .filter(m => bgFilter === 'all' || (bgFilter === 'video') === isVid(m)).map(m => {
       const src = '/media/' + encodeURIComponent(m);
       const inner = isVid(m) ? `<img data-poster="${esc(m)}" alt=""><i class="bg-v" title="Fundal video"></i>` : `<img src="${src}" loading="lazy" alt="">`;   // 🖼 a film shows as its small picture

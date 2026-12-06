@@ -5,6 +5,7 @@
 //
 //   PIN=1234 PORT=4545 npm start
 
+import { cleanFolder, sortMotion, renameFolder } from './mediasort.js';
 import { planWithOllama } from './planai-hub.js';
 import { analyzePptx, pdfPageCount, fontFamilyName, pptxText } from './showcheck.js';
 import http from 'node:http';
@@ -2504,7 +2505,7 @@ function importProConfig(c) {
 // 🖼 ⇪ ProPresenter's media bins → our Fundaluri, each list as a folder (db.mediaFolders: file → folder). The files are
 // cloned (no extra space on a Mac's APFS; a plain copy elsewhere), one at a time, without blocking the live screens.
 let ppMedia = { running: false, done: 0, total: 0, copied: 0, had: 0, missing: 0, folders: 0, error: '' };
-const cleanFolder = n => String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+// cleanFolder (one level of subfolders: "Motion/Cathedral") comes from mediasort.js
 async function importProMedia(lists) {
   if (ppMedia.running) return;
   const jobs = [];
@@ -3181,10 +3182,15 @@ async function handle(req, res) {
       return json(res, 200, files);
     }
     if (p === '/api/media/folders' && req.method === 'GET') return json(res, 200, { folders: db.mediaFolders || {}, import: ppMedia });
+    if (p === '/api/media/sort-motion' && req.method === 'POST') {        // 📁 films with no folder → Motion/<pack> (what is already in a folder stays)
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      db.mediaFolders ||= {}; const moved = sortMotion(fs.readdirSync(MEDIA_DIR), db.mediaFolders);
+      Object.assign(db.mediaFolders, moved); save(); return json(res, 200, { folders: db.mediaFolders, moved: Object.keys(moved).length });
+    }
     if (p === '/api/media/folder' && req.method === 'POST') {             // 📁 put backgrounds in a folder ('' = out of it), or rename a folder
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const m = JSON.parse(await body(req, 200_000) || '{}'); db.mediaFolders ||= {};
-      if (m.rename) { const to = cleanFolder(m.to); for (const [k, v] of Object.entries(db.mediaFolders)) if (v === m.rename) { if (to) db.mediaFolders[k] = to; else delete db.mediaFolders[k]; } }
+      if (m.rename) renameFolder(db.mediaFolders, m.rename, m.to);              // its subfolders follow
       else { const f = cleanFolder(m.folder);
         for (const n of (Array.isArray(m.names) ? m.names : []).slice(0, 2000).map(x => path.basename(String(x)))) { if (f) db.mediaFolders[n] = f; else delete db.mediaFolders[n]; } }
       save(); return json(res, 200, { folders: db.mediaFolders });

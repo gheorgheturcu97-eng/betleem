@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · 📁 Media: Anunțuri, Predici, Motion pe categorii · 2026.12.6.2
+- **Înainte:** rândul de foldere apărea doar dacă exista vreun folder; un singur nivel; toate filmele stăteau în Fundaluri.
+  **Acum:** rândul de foldere e mereu acolo, cu **Anunțuri** și **Predici** (poze doar pentru un slide, nu apar printre
+  fundaluri). Foldere cu subfoldere („Motion › Cathedral”). Butonul **„Aranjează N filme”** pune filmele fără folder în
+  Motion, pe categorii după pachet; nimic nu se mută singur, doar la apăsare. Fundaluri (fără folder) arată ca înainte.
+
 ## 2026-12-06 · 🎨 Culoarea proiectorului (Peștera: albul ieșea verde) · 2026.12.6.1
 - **Nou:** butonul 🎨 lângă „SALĂ” deschide „Culoarea proiectorului”: Roșu / Verde / Albastru (30–130%) și Resetează.
   Corectează doar imaginea din sală (tot ecranul: text, fundaluri, filme), nu ecranul operatorului. Pornit doar dacă
