@@ -320,5 +320,13 @@ new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && !mvOn) { 
 $('rigPick').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; $('rig').dataset.m = b.dataset.m; [...$('rigPick').children].forEach(x => x.setAttribute('aria-pressed', x === b)); });
 </script>"""
 s = s[:i] + script + s[j:]
+# only the plates whose small films exist (a plate still rendering is left out until the next build)
+import json as _j
+_all = [['noapte', 'Noapte'], ['raza', 'Raza'], ['cortina', 'Cortina'], ['aur', 'Aur'], ['cer-deschis', 'Cer deschis'], ['slava', 'Slavă'], ['pace', 'Pace'], ['betleem', 'Betleem'], ['ieslea', 'Ieslea'], ['peste-pamant', 'Peste pământ'], ['val', 'Val']]
+_have = [x for x in _all if all(os.path.exists(f'{D}/v/{x[0]}-{k}.mp4') for k in 'clr')]
+_old = "const PLATES = [['noapte', 'Noapte'], ['raza', 'Raza'], ['cortina', 'Cortina'], ['aur', 'Aur'], ['cer-deschis', 'Cer deschis'], ['slava', 'Slavă'], ['pace', 'Pace'], ['betleem', 'Betleem'], ['ieslea', 'Ieslea'], ['peste-pamant', 'Peste pământ'], ['val', 'Val']];"
+assert _old in s
+s = s.replace(_old, 'const PLATES = ' + _j.dumps(_have, ensure_ascii=False) + ';')
+print('tablouri în pagină:', len(_have))
 open(f'{D}/lumina.html', 'w', encoding='utf8').write(s)
 print('pagina', len(s), 'octeți')
