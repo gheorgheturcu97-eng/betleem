@@ -6,7 +6,7 @@ const PL = { noapte: [1, 'Noapte', 2], raza: [2, 'Raza', 2], cortina: [3, 'Corti
 const name = process.argv[2], secs = +process.argv[3] || 10, fps = +process.argv[4] || 30, H = +process.argv[5] || 720, W = Math.round(H*16/9)*3, n = Math.round(secs*fps);
 const only = process.argv[6] ? +process.argv[6] : 0;          // only = number of frames (a timing test)
 (async () => {
-  const [k, label, turns] = PL[name], dir = path.join(__dirname, 'out/loop'); fs.mkdirSync(dir, { recursive: true });
+  const [k, label, turns0] = PL[name], turns = turns0 * (+process.env.MOT || 1), dir = path.join(__dirname, 'out/loop'); fs.mkdirSync(dir, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   const p = await b.newPage({ viewport: { width: 800, height: 400 } }); p.on('pageerror', e => { console.error('ERR', e.message); process.exit(1); });
   await p.goto('file://' + path.join(__dirname, 'plates.html'));
