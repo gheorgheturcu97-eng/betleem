@@ -6,6 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { StemCore } from '../public/stem-worklet.js';
+import { freePort } from './free-port.js';
+const PORT = await freePort();   // never a fixed port: two test runs at once must not meet
 
 const SR = 48000, N = 128;
 test('🔁 a section loops: at its end the song goes back to its start, crossfaded, and says so', () => {
@@ -26,10 +28,10 @@ test('〰 the hub keeps waveform peaks on disk, keyed by the file (a changed fil
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bnc-pk-'));
   fs.mkdirSync(path.join(dir, 'media')); fs.writeFileSync(path.join(dir, 'media', 'bas.wav'), Buffer.alloc(1000));
   fs.writeFileSync(path.join(dir, 'library.json'), JSON.stringify({ songs: [], setlist: [] }));
-  const hub = spawn(process.execPath, ['src/server.js'], { env: { ...process.env, DATA_DIR: dir, PORT: '4575', PIN: '1', LEADER_PIN: '2' }, stdio: 'ignore' });
-  const U = 'http://localhost:4575/api/peaks?f=bas.wav';
+  const hub = spawn(process.execPath, ['src/server.js'], { env: { ...process.env, DATA_DIR: dir, PORT: `${PORT}`, PIN: '1', LEADER_PIN: '2' }, stdio: 'ignore' });
+  const U = `http://localhost:${PORT}/api/peaks?f=bas.wav`;
   try {
-    let r = null; for (let k = 0; k < 40 && !r; k++) { await new Promise(ok => setTimeout(ok, 150)); r = await fetch(U).catch(() => null); }
+    let r = null; for (let k = 0; k < 100 && !r; k++) { await new Promise(ok => setTimeout(ok, 150)); r = await fetch(U).catch(() => null); }
     assert.equal(r.status, 404, 'nothing cached yet');
     const pk = Float32Array.from([0.1, 0.5, 0.25]);
     assert.equal((await fetch(U, { method: 'PUT', body: pk.buffer })).status, 401, 'writing needs the PIN');
@@ -39,9 +41,9 @@ test('〰 the hub keeps waveform peaks on disk, keyed by the file (a changed fil
     assert.deepEqual([...back], [...pk]);
     fs.writeFileSync(path.join(dir, 'media', 'bas.wav'), Buffer.alloc(2000));
     assert.equal((await fetch(U)).status, 404, 'a changed file: the old peaks are not used');
-    assert.equal((await fetch('http://localhost:4575/api/peaks?f=../library.json')).status, 404, 'only files in media/');
+    assert.equal((await fetch(`http://localhost:${PORT}/api/peaks?f=../library.json`)).status, 404, 'only files in media/');
     // 🩺 etapa 13: the check's report kept in rapoarte/
-    const R = 'http://localhost:4575/api/md-report';
+    const R = `http://localhost:${PORT}/api/md-report`;
     assert.equal((await fetch(R, { method: 'POST', body: '{}' })).status, 401, 'saving needs the PIN');
     assert.equal((await fetch(R, { method: 'POST', body: '[1]', headers: { 'x-pin': '1' } })).status, 400);
     const sv = await (await fetch(R, { method: 'POST', body: JSON.stringify({ minutes: 121, glitch: { glitches: 0 } }), headers: { 'x-pin': '1' } })).json();

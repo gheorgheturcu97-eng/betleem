@@ -6,6 +6,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createZones, cleanZones, lanOrigin, ZONES, pickTargets, cleanIam, mergeConnected } from '../src/zones.js';
 import WebSocket from 'ws';
+import { freePort } from './free-port.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-zone-'));
 const fakeOs = { cpus: () => new Array(8).fill({}), totalmem: () => 16 * 2 ** 30, loadavg: () => [2, 0, 0] };
@@ -53,12 +54,12 @@ test('🖥 zone: doar paginile din rețeaua bisericii pot schimba zonele', () =>
 });
 
 test('🖥 zone: /api/zones pe hub (citire de oriunde, scriere doar pe acest calculator)', async () => {
-  const dir = tmp(), PORT = 4583;
+  const dir = tmp(), PORT = await freePort();
   const hub = spawn(process.execPath, ['src/server.js'], { env: { ...process.env, DATA_DIR: dir, PORT: String(PORT), PIN: '1', LEADER_PIN: '2', TRUST_LOCALHOST: '1', DISCOVERY: '0', REVERB_SYNC: '0', SEND_SERVER: '0' }, stdio: 'ignore' });
   const base = `http://localhost:${PORT}/api/zones`;
   try {
     let d = null;
-    for (let k = 0; k < 40 && !d; k++) { await new Promise(r => setTimeout(r, 150)); d = await fetch(base).then(r => r.json()).catch(() => null); }
+    for (let k = 0; k < 100 && !d; k++) { await new Promise(r => setTimeout(r, 150)); d = await fetch(base).then(r => r.json()).catch(() => null); }
     assert.ok(d, 'hub-ul a pornit');
     assert.equal(d.this.chosen, false); assert.equal(d.computers.length, 1); assert.deepEqual(d.who.md.has.length, 1);
     const pre = await fetch(base, { method: 'OPTIONS', headers: { origin: 'http://192.168.1.5:4545' } });
@@ -95,7 +96,7 @@ test('🖥 Z3: pe hub, comanda MD&TRACK de pe telefon ajunge doar la calculatoru
   // no fixed sleeps (2026-12-05): on a busy Mac 200 ms were sometimes not enough for the hub to notice a closed page, and the
   // test failed (it stopped two publishes). Each step now waits for what it expects, up to a generous limit; a random port
   // lets two test runs go at once.
-  const dir = tmp(), PORT = 45000 + Math.floor(Math.random() * 10000);
+  const dir = tmp(), PORT = await freePort();
   const hub = spawn(process.execPath, ['src/server.js'], { env: { ...process.env, DATA_DIR: dir, PORT: String(PORT), PIN: '1', LEADER_PIN: '2', TRUST_LOCALHOST: '1', DISCOVERY: '0', REVERB_SYNC: '0', SEND_SERVER: '0' }, stdio: 'ignore' });
   const open = () => new Promise((ok, bad) => { const ws = new WebSocket(`ws://localhost:${PORT}/ws`); ws.got = []; ws.on('message', d => { const m = JSON.parse(d); if (!m.state) ws.got.push(m); }); ws.on('open', () => ok(ws)); ws.on('error', bad); });
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -143,15 +144,16 @@ test('🖥 Z4: propunerea din capacitate (tu decizi): monitoare, RAM, ieșiri au
 test('🖥 Z4: „Verifică” AI-ul local la adresa aleasă (răspunde / nu răspunde)', async () => {
   const http = await import('node:http');
   const fake = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ models: [{ name: 'qwen2.5:7b' }] })); });
-  await new Promise(r => fake.listen(4586, '127.0.0.1', r));
-  const dir = tmp(), PORT = 4583;
+  await new Promise(r => fake.listen(0, '127.0.0.1', r));
+  const AI = fake.address().port, DEAD = await freePort();   // DEAD: a port where nothing answers
+  const dir = tmp(), PORT = await freePort();
   const hub = spawn(process.execPath, ['src/server.js'], { env: { ...process.env, DATA_DIR: dir, PORT: String(PORT), PIN: '1', LEADER_PIN: '2', TRUST_LOCALHOST: '1', DISCOVERY: '0', REVERB_SYNC: '0', SEND_SERVER: '0' }, stdio: 'ignore' });
   const base = `http://localhost:${PORT}`;
   try {
-    let up = false; for (let k = 0; k < 40 && !up; k++) { await new Promise(r => setTimeout(r, 150)); up = await fetch(base + '/api/zones').then(r => r.ok, () => false); }
-    await fetch(base + '/api/ai/settings', { method: 'POST', body: JSON.stringify({ ollamaUrl: 'http://127.0.0.1:4586' }) });
-    assert.deepEqual(await fetch(base + '/api/zones/ollama').then(r => r.json()), { ok: true, url: 'http://127.0.0.1:4586', models: ['qwen2.5:7b'] });
-    await fetch(base + '/api/ai/settings', { method: 'POST', body: JSON.stringify({ ollamaUrl: 'http://127.0.0.1:4587/' }) });
-    assert.deepEqual(await fetch(base + '/api/zones/ollama').then(r => r.json()), { ok: false, url: 'http://127.0.0.1:4587' });
+    let up = false; for (let k = 0; k < 100 && !up; k++) { await new Promise(r => setTimeout(r, 150)); up = await fetch(base + '/api/zones').then(r => r.ok, () => false); }
+    await fetch(base + '/api/ai/settings', { method: 'POST', body: JSON.stringify({ ollamaUrl: `http://127.0.0.1:${AI}` }) });
+    assert.deepEqual(await fetch(base + '/api/zones/ollama').then(r => r.json()), { ok: true, url: `http://127.0.0.1:${AI}`, models: ['qwen2.5:7b'] });
+    await fetch(base + '/api/ai/settings', { method: 'POST', body: JSON.stringify({ ollamaUrl: `http://127.0.0.1:${DEAD}/` }) });
+    assert.deepEqual(await fetch(base + '/api/zones/ollama').then(r => r.json()), { ok: false, url: `http://127.0.0.1:${DEAD}` });
   } finally { hub.kill(); fake.close(); }
 });

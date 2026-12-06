@@ -5,15 +5,17 @@ import os from 'node:os';
 import path from 'node:path';
 import WebSocket from 'ws';
 import { extractLyrics } from '../src/extract.js';
+import { freePort } from './free-port.js';
+const PORT = await freePort();   // never a fixed port: two test runs at once must not meet
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bnc-'));
-process.env.DATA_DIR = dir; process.env.PORT = '4599'; process.env.PIN = '1111'; process.env.LEADER_PIN = '2222';
+process.env.DATA_DIR = dir; process.env.PORT = `${PORT}`; process.env.PIN = '1111'; process.env.LEADER_PIN = '2222';
 let server;
 before(async () => { ({ server } = await import('../src/server.js')); await new Promise(r => server.listening ? r() : server.once('listening', r)); });
 after(() => { server.close(); for (const c of server._wss?.clients ?? []) c.terminate(); });
 
 function client() {
-  const ws = new WebSocket('ws://localhost:4599/ws');
+  const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
   const queue = []; let waiters = [];
   ws.on('message', d => { const m = JSON.parse(d); const w = waiters.find(w => w.f(m)); if (w) { waiters = waiters.filter(x => x !== w); w.r(m); } else queue.push(m); });
   const next = f => { const i = queue.findIndex(f); if (i >= 0) return Promise.resolve(queue.splice(i, 1)[0]); return new Promise(r => waiters.push({ f, r })); };
@@ -38,9 +40,9 @@ test('roles, song save, setlist, live sync', async () => {
 
   a.send({ type: 'login', pin: '2222' });
   assert.equal((await a.next(m => m.type === 'login')).role, 'leader');
-  const songs = await fetch('http://localhost:4599/api/songs?q=mare').then(r => r.json());
+  const songs = await fetch(`http://localhost:${PORT}/api/songs?q=mare`).then(r => r.json());
   assert.equal(songs.length, 1);
-  const full = await fetch('http://localhost:4599/api/songs/' + songs[0].id).then(r => r.json());
+  const full = await fetch(`http://localhost:${PORT}/api/songs/` + songs[0].id).then(r => r.json());
   assert.equal(full.body.split('\n')[1], '[G]Mare e [D]Domnul', 'chords-over-lyrics converted on save');
 
   a.send({ type: 'addItem', kind: 'song', songId: songs[0].id, key: 'A' });
@@ -55,12 +57,12 @@ test('roles, song save, setlist, live sync', async () => {
 });
 
 test('import endpoint requires PIN', async () => {
-  const r = await fetch('http://localhost:4599/api/import-url', { method: 'POST', body: JSON.stringify({ url: 'https://example.com' }) });
+  const r = await fetch(`http://localhost:${PORT}/api/import-url`, { method: 'POST', body: JSON.stringify({ url: 'https://example.com' }) });
   assert.equal(r.status, 401);
 });
 
 test('path traversal blocked', async () => {
-  const r = await fetch('http://localhost:4599/media/..%2F..%2Fpackage.json');
+  const r = await fetch(`http://localhost:${PORT}/media/..%2F..%2Fpackage.json`);
   assert.equal(r.status, 404);
 });
 
@@ -107,13 +109,13 @@ test('editSlide fixes words and keeps chords on them', async () => {
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Slide test', body: 'Strofa 1:\n[G]Mare e [D]Domnul\n[C]Sfânt e Numele' } });
   await a.next(m => m.type === 'state');
-  const id = (await fetch('http://localhost:4599/api/songs?q=slide test').then(r => r.json()))[0].id;
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=slide test`).then(r => r.json()))[0].id;
   a.send({ type: 'addItem', kind: 'song', songId: id });
   const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
   const item = st.state.setlist.findIndex(i => i.songId === id);
   a.send({ type: 'editSlide', item, slide: 0, text: 'Mare e Domnul nostru\nSfânt e Numele Lui' });
   await a.next(m => m.type === 'state');
-  const song = await fetch('http://localhost:4599/api/songs/' + id).then(r => r.json());
+  const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
   assert.equal(song.body, 'Strofa 1:\n[G]Mare e [D]Domnul nostru\n[C]Sfânt e Numele Lui');
   a.ws.close();
 });
@@ -123,7 +125,7 @@ test('🪄 a song written in the Editor is prepared by itself (capital letters) 
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Pregatire test', body: 'Verse 1:\nmare e Domnul\n> doar trupa\nINSTRUMENTAL: |Bm---|F#m---|' } });
   await a.next(m => m.type === 'state');
-  const get = q => fetch('http://localhost:4599/api/songs?q=' + q).then(r => r.json()).then(l => fetch('http://localhost:4599/api/songs/' + l[0].id)).then(r => r.json());
+  const get = q => fetch(`http://localhost:${PORT}/api/songs?q=` + q).then(r => r.json()).then(l => fetch(`http://localhost:${PORT}/api/songs/` + l[0].id)).then(r => r.json());
   const song = await get('pregatire test');
   assert.equal(song.body, 'Verse 1:\nMare e Domnul\n> Doar trupa\nINSTRUMENTAL: |Bm---|F#m---|');
   a.send({ type: 'setAutoPrep', on: false });
@@ -140,7 +142,7 @@ test('👯 the same song under two titles becomes one: the one in the program st
   const words = ['Dublura unu are patru rânduri', 'Al doilea rând al dublurii', 'Al treilea rând, tot al ei', 'Și ultimul rând de probă'];
   a.send({ type: 'saveSong', song: { title: 'Dublura cu acorduri', key: 'G', body: 'Verse 1:\n' + words.map(w => '[G]' + w).join('\n') } }); await a.next(m => m.type === 'state');
   a.send({ type: 'saveSong', song: { title: 'Dublura din program', body: 'Verse 1:\n' + words.join('\n') } }); await a.next(m => m.type === 'state');
-  const list = q => fetch('http://localhost:4599/api/songs?q=' + q).then(r => r.json());
+  const list = q => fetch(`http://localhost:${PORT}/api/songs?q=` + q).then(r => r.json());
   const keepId = (await list('dublura din program'))[0].id;
   a.send({ type: 'addItem', kind: 'song', songId: keepId }); await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === keepId));
   a.send({ type: 'mergeDuplicates', count: true });
@@ -148,7 +150,7 @@ test('👯 the same song under two titles becomes one: the one in the program st
   a.send({ type: 'mergeDuplicates' });
   const r = await a.next(m => m.type === 'duplicates' && !m.count); assert.equal(r.removed, 1);
   const left = await list('dublura'); assert.deepEqual(left.map(x => x.title), ['Dublura din program']);
-  const song = await fetch('http://localhost:4599/api/songs/' + keepId).then(r => r.json());
+  const song = await fetch(`http://localhost:${PORT}/api/songs/` + keepId).then(r => r.json());
   assert.match(song.body, /\[G\]Dublura unu/); assert.equal(song.key, 'G');
   assert.ok(fs.readdirSync(path.join(dir, 'cos')).some(f => f.startsWith('dubluri-unite-')));
   a.ws.close();
@@ -158,14 +160,14 @@ test('🧩 a verse cut in two with a blank line in the Editor keeps both halves 
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Jumatati test', body: 'Verse 1:\nUnu unu\nDoi doi\nTrei trei\nPatru patru\n\nChorus:\nCinci cinci' } }); await a.next(m => m.type === 'state');
-  const id = (await fetch('http://localhost:4599/api/songs?q=jumatati test').then(r => r.json()))[0].id;
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=jumatati test`).then(r => r.json()))[0].id;
   a.send({ type: 'addItem', kind: 'song', songId: id });
   const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
   const item = st.state.setlist.findIndex(i => i.songId === id);
   a.send({ type: 'arrangement', item, value: ['#0', '#1', '#0'], maxLines: 4 }); await a.next(m => m.type === 'state');
-  const words = async () => (await fetch('http://localhost:4599/api/slides/' + item).then(r => r.json())).map(x => x.lines.join('/'));
+  const words = async () => (await fetch(`http://localhost:${PORT}/api/slides/` + item).then(r => r.json())).map(x => x.lines.join('/'));
   assert.deepEqual(await words(), ['Unu unu/Doi doi/Trei trei/Patru patru', 'Cinci cinci', 'Unu unu/Doi doi/Trei trei/Patru patru']);
-  const song = await fetch('http://localhost:4599/api/songs/' + id).then(r => r.json());
+  const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
   a.send({ type: 'saveSong', song: { ...song, body: 'Verse 1:\nUnu unu\nDoi doi\n\nVerse 1:\nTrei trei\nPatru patru\n\nChorus:\nCinci cinci' } }); await a.next(m => m.type === 'state');
   assert.deepEqual(await words(), ['Unu unu/Doi doi', 'Trei trei/Patru patru', 'Cinci cinci', 'Unu unu/Doi doi', 'Trei trei/Patru patru']);
   a.ws.close();
@@ -176,15 +178,15 @@ test('breakSlide: only the chosen slide is cut in two; the slides around it stay
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Rupere test', body: 'Verse 1:\nUnu unu\nDoi doi\nTrei trei\nPatru patru\nCinci cinci\nSase sase' } });
   await a.next(m => m.type === 'state');
-  const id = (await fetch('http://localhost:4599/api/songs?q=rupere test').then(r => r.json()))[0].id;
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=rupere test`).then(r => r.json()))[0].id;
   a.send({ type: 'addItem', kind: 'song', songId: id });
   const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
   const item = st.state.setlist.findIndex(i => i.songId === id);
   a.send({ type: 'arrangement', item, value: null, maxLines: 2 }); await a.next(m => m.type === 'state');
   a.send({ type: 'breakSlide', item, slide: 1, line: 1 });
   await a.next(m => m.type === 'broken');
-  const slides = await fetch('http://localhost:4599/api/slides/' + item).then(r => r.ok ? r.json() : null).catch(() => null);
-  const song = await fetch('http://localhost:4599/api/songs/' + id).then(r => r.json());
+  const slides = await fetch(`http://localhost:${PORT}/api/slides/` + item).then(r => r.ok ? r.json() : null).catch(() => null);
+  const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
   assert.match(song.body, /Unu unu\nDoi doi\n\nVerse 1:\nTrei trei\n\nVerse 1:\nPatru patru\n\nVerse 1:\nCinci cinci\nSase sase/);
   a.ws.close();
 });
@@ -194,8 +196,8 @@ test('✂ reflow from the Editor: a section cut at a row, joined back, the arran
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Reflow test', body: 'Verse 1:\nUnu\nDoi\nTrei\n\nChorus:\nPatru', arrangement: ['#0', '#1', '#0'] } });
   await a.next(m => m.type === 'state');
-  const id = (await fetch('http://localhost:4599/api/songs?q=reflow test').then(r => r.json()))[0].id;
-  const get = () => fetch('http://localhost:4599/api/songs/' + id).then(r => r.json());
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=reflow test`).then(r => r.json()))[0].id;
+  const get = () => fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
   a.send({ type: 'reflow', songId: id, section: 0, line: 2 }); await a.next(m => m.type === 'reflowed');
   let song = await get();
   assert.equal(song.body, 'Verse 1:\nUnu\nDoi\n\nVerse 1:\nTrei\n\nChorus:\nPatru');
@@ -216,13 +218,13 @@ test('pasteSlides: a slide copied from one song goes after a slide of another; t
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Lipire țintă', body: 'Strofa 1:\nUnu unu\n\nRefren:\nDoi doi' } });
   await a.next(m => m.type === 'state');
-  const id = (await fetch('http://localhost:4599/api/songs?q=lipire tinta').then(r => r.json()))[0].id;
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=lipire tinta`).then(r => r.json()))[0].id;
   a.send({ type: 'addItem', kind: 'song', songId: id });
   const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
   const item = st.state.setlist.findIndex(i => i.songId === id);
   a.send({ type: 'pasteSlides', item, after: 0, slides: [{ label: 'Bridge', lines: ['[G]Din altă cântare'] }, { label: 'Refren', lines: ['Doi doi'] }] });
   await a.next(m => m.type === 'pasted');
-  const song = await fetch('http://localhost:4599/api/songs/' + id).then(r => r.json());
+  const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
   assert.match(song.body, /Bridge:\n\[G\]Din altă cântare/);
   assert.deepEqual(song.arrangement, ['Strofa 1', 'Refren'], 'the library order does not change');
   const s2 = await a.next(m => m.type === 'state');
@@ -233,9 +235,9 @@ test('pasteSlides: a slide copied from one song goes after a slide of another; t
 test('programs: several in Live, synced with Planning; undo removal; search without diacritics', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
-  const songs = await fetch('http://localhost:4599/api/songs?q=domnu mar').then(r => r.json());
+  const songs = await fetch(`http://localhost:${PORT}/api/songs?q=domnu mar`).then(r => r.json());
   assert.equal(songs[0].title, 'Mare e Domnul', 'words in any order, start of words');
-  assert.equal((await fetch('http://localhost:4599/api/songs?q=aleluia').then(r => r.json())).length, 1, 'searches lyrics too');
+  assert.equal((await fetch(`http://localhost:${PORT}/api/songs?q=aleluia`).then(r => r.json())).length, 1, 'searches lyrics too');
 
   a.send({ type: 'newProgram', title: 'Crăciun', date: '2026-12-25T08:00:00Z' });
   let st = (await a.next(m => m.type === 'state' && m.state.service.title === 'Crăciun')).state;
@@ -253,7 +255,7 @@ test('programs: several in Live, synced with Planning; undo removal; search with
   st = (await a.next(m => m.type === 'state' && m.state.setlist[0]?.id === removed.id)).state;
   assert.equal(st.setlist[0].id, removed.id, 'undo puts it back in the same place');
 
-  const plan = await fetch('http://localhost:4599/api/plan', { headers: { 'x-pin': '2222' } }).then(r => r.json());
+  const plan = await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } }).then(r => r.json());
   assert.equal(plan.services.find(s => s.id === xmas).items.length, 2, 'Live edits saved into the planned program');
 
   const other = st.programs.find(p => p.id !== xmas);
@@ -263,7 +265,7 @@ test('programs: several in Live, synced with Planning; undo removal; search with
   st = (await a.next(m => m.type === 'state' && m.state.service.planId === xmas)).state;
   assert.equal(st.setlist.length, 2, 'back to Crăciun with its songs');
 
-  await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' },
+  await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' },
     body: JSON.stringify({ op: 'setItems', id: xmas, items: [{ kind: 'sermon', title: 'Predică', minutes: 30 }] }) });
   st = (await a.next(m => m.type === 'state' && m.state.setlist.length === 1)).state;
   assert.equal(st.setlist[0].kind, 'sermon', 'changes in Planning show up in Live');
@@ -278,23 +280,23 @@ test('Planning Center songs and plans go into the library and the programs', asy
     { pcoId: 's3', title: 'Goală', body: '' },
   ]);
   assert.deepEqual(r, { added: 1, chords: 0, skipped: 1, replaced: 0 });
-  const songs = await fetch('http://localhost:4599/api/songs?q=cantare pco').then(x => x.json());
-  const full = await fetch('http://localhost:4599/api/songs/' + songs[0].id).then(x => x.json());
+  const songs = await fetch(`http://localhost:${PORT}/api/songs?q=cantare pco`).then(x => x.json());
+  const full = await fetch(`http://localhost:${PORT}/api/songs/` + songs[0].id).then(x => x.json());
   assert.deepEqual(full.arrangement, ['Verse 1', 'Chorus', 'Chorus'], 'order kept, unknown sections dropped');
   assert.equal(mergePcoSongs([{ pcoId: 's1', title: 'Cântare din PCO', body: '[G]x' }]).added, 0, 'no duplicates on a second import');
   // "Planning Center has the right version": its words and chords replace ours, ours is kept in song.before
   const fixed = mergePcoSongs([{ pcoId: 's2', title: 'Mare e Domnul', key: 'A', body: 'VERSE 1\n[A]Mare e [E]Domnul cel corect' }], { prefer: true });
   assert.equal(fixed.replaced, 1);
-  const mare = (await fetch('http://localhost:4599/api/songs?q=mare e domnul').then(x => x.json()))[0];
-  const m2 = await fetch('http://localhost:4599/api/songs/' + mare.id).then(x => x.json());
+  const mare = (await fetch(`http://localhost:${PORT}/api/songs?q=mare e domnul`).then(x => x.json()))[0];
+  const m2 = await fetch(`http://localhost:${PORT}/api/songs/` + mare.id).then(x => x.json());
   assert.match(m2.body, /cel corect/); assert.equal(m2.key, 'A'); assert.ok(m2.before?.body, 'the old version is kept');
   // a second church's account: the same song is not overwritten, new songs come in
   mergePcoSongs([{ pcoId: 's2', title: 'Mare e Domnul', body: 'VERSE 1\n[A]Mare e [E]Domnul cel corect' }], { prefer: true, account: 'acct-a' });
   const r2 = mergePcoSongs([{ pcoId: 's9', title: 'Mare e Domnul', body: 'VERSE 1\n[C]Alt text din alt cont' }, { pcoId: 's10', title: 'Doar în contul doi', body: '[D]Unu' }], { prefer: true, account: 'acct-b' });
   assert.equal(r2.replaced, 0, 'account B does not overwrite account A');
-  const m3 = await fetch('http://localhost:4599/api/songs/' + mare.id).then(x => x.json());
+  const m3 = await fetch(`http://localhost:${PORT}/api/songs/` + mare.id).then(x => x.json());
   assert.match(m3.body, /cel corect/);
-  assert.equal((await fetch('http://localhost:4599/api/songs?q=doar in contul doi').then(x => x.json())).length, 1);
+  assert.equal((await fetch(`http://localhost:${PORT}/api/songs?q=doar in contul doi`).then(x => x.json())).length, 1);
   // the same song in the library under a numbered / longer title, and twice: replaced once, the copy joins it
   const { sameSongs } = await import('../src/server.js');
   mergePcoSongs([{ title: '1. Este-un vânt ce-adie', body: 'Strofa 1\nEste-un vânt ce-adie lin peste noi\nDuhul Sfânt coboară' }]);
@@ -302,14 +304,14 @@ test('Planning Center songs and plans go into the library and the programs', asy
   assert.equal(again.added, 0, 'the same song under a slightly different title is not added twice');
   const r3 = mergePcoSongs([{ pcoId: 'v1', title: 'Este-un vânt ce-adie', key: 'D', body: 'VERSE 1\n[D]Este-un vânt ce-adie lin peste noi\n[G]Duhul Sfânt coboară' }], { prefer: true });
   assert.equal(r3.replaced, 1);
-  const vant = await fetch('http://localhost:4599/api/songs?q=este-un vant').then(x => x.json());
+  const vant = await fetch(`http://localhost:${PORT}/api/songs?q=este-un vant`).then(x => x.json());
   assert.equal(vant.length, 1); assert.equal(vant[0].title, 'Este-un vânt ce-adie');
   assert.equal(sameSongs({ title: 'Psalmul 23' }, 'Domnul este Păstorul meu').length, 0, 'no loose match without the same words');
   const p = mergePcoPlans([{ pcoId: 'p1', title: 'Crăciun PCO', date: '2027-12-25T10:00:00Z',
     items: [{ type: 'song', songId: 's1', key: 'A', seconds: 300, title: '' }, { type: 'item', title: 'Predică', seconds: 2100 }] }]);
   assert.deepEqual(p, { added: 1, updated: 0 });
   assert.deepEqual(mergePcoPlans([{ pcoId: 'p1', title: 'Crăciun PCO', date: '2027-12-25T10:00:00Z', items: [] }]), { added: 0, updated: 1 });
-  const res = await fetch('http://localhost:4599/api/pco/settings', { headers: { 'x-pin': '1111' } });
+  const res = await fetch(`http://localhost:${PORT}/api/pco/settings`, { headers: { 'x-pin': '1111' } });
   assert.equal(res.status, 401, 'operators cannot see the Planning Center connection');
 });
 
@@ -358,17 +360,17 @@ test('presentations: pages are slides; the stage timer starts when an item goes 
   a.send({ type: 'display', screen: 'main', patch: { tr: 'kin:puls' } });
   const kin = await a.next(m => m.type === 'state' && /^kin:/.test(m.state.display.main.tr));
   assert.equal(kin.state.display.main.tr, 'kin:puls', '✨ the kinetic styles are kept, an unknown one is not');
-  const r = await fetch('http://localhost:4599/api/convert?name=x.pptx', { method: 'POST', body: 'x' });
+  const r = await fetch(`http://localhost:${PORT}/api/convert?name=x.pptx`, { method: 'POST', body: 'x' });
   assert.equal(r.status, 401, 'converting needs the PIN');
   a.ws.close();
 });
 
 test('Bible: versions, a passage on screen in two languages, a passage in the program', async () => {
-  const list = await fetch('http://localhost:4599/api/bibles').then(r => r.json());
+  const list = await fetch(`http://localhost:${PORT}/api/bibles`).then(r => r.json());
   assert.deepEqual(list.map(b => b.id).sort(), ['kjv', 'vdc', 'web']);
-  const ch = await fetch('http://localhost:4599/api/bible?v=vdc&b=42&c=3').then(r => r.json());
+  const ch = await fetch(`http://localhost:${PORT}/api/bible?v=vdc&b=42&c=3`).then(r => r.json());
   assert.equal(ch.name, 'Ioan'); assert.match(ch.verses[15], /atât de mult a iubit Dumnezeu lumea/);
-  const hits = await fetch('http://localhost:4599/api/bible/search?v=vdc&q=' + encodeURIComponent('pastorul meu')).then(r => r.json());
+  const hits = await fetch(`http://localhost:${PORT}/api/bible/search?v=vdc&q=` + encodeURIComponent('pastorul meu')).then(r => r.json());
   assert.ok(hits.some(h => h.ref === 'Psalmii 23:1'));
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '1111' }); await a.next(m => m.type === 'login');
@@ -389,25 +391,25 @@ test('Bible: versions, a passage on screen in two languages, a passage in the pr
 });
 
 test('several computers: hello for others, PINs only on this computer', async () => {
-  const h = await fetch('http://localhost:4599/api/hello');
+  const h = await fetch(`http://localhost:${PORT}/api/hello`);
   assert.equal(h.headers.get('access-control-allow-origin'), '*');
   assert.equal((await h.json()).app, 'betleem');
-  assert.equal((await fetch('http://localhost:4599/api/this')).status, 403, 'PINs are not given out');
-  assert.ok(Array.isArray(await fetch('http://localhost:4599/api/peers').then(r => r.json())));
+  assert.equal((await fetch(`http://localhost:${PORT}/api/this`)).status, 403, 'PINs are not given out');
+  assert.ok(Array.isArray(await fetch(`http://localhost:${PORT}/api/peers`).then(r => r.json())));
 });
 
 test('📥 Primite: a phone sends with the QR code, the file becomes a background', async () => {
-  const bad = await fetch('http://localhost:4599/api/send?t=wrong&name=a.jpg', { method: 'POST', body: 'x' });
+  const bad = await fetch(`http://localhost:${PORT}/api/send?t=wrong&name=a.jpg`, { method: 'POST', body: 'x' });
   assert.equal(bad.status, 403);
-  const box = await fetch('http://localhost:4599/api/inbox', { headers: { 'x-pin': '1111' } }).then(r => r.json());
-  const ok = await fetch(`http://localhost:4599/api/send?t=${box.token}&name=${encodeURIComponent('poză din telefon.jpg')}`, { method: 'POST', body: Buffer.from([0xff, 0xd8, 0xff, 1, 2, 3]) }).then(r => r.json());
+  const box = await fetch(`http://localhost:${PORT}/api/inbox`, { headers: { 'x-pin': '1111' } }).then(r => r.json());
+  const ok = await fetch(`http://localhost:${PORT}/api/send?t=${box.token}&name=${encodeURIComponent('poză din telefon.jpg')}`, { method: 'POST', body: Buffer.from([0xff, 0xd8, 0xff, 1, 2, 3]) }).then(r => r.json());
   assert.ok(ok.ok);
-  assert.equal((await fetch(`http://localhost:4599/api/send?t=${box.token}&name=virus.exe`, { method: 'POST', body: 'x' })).status, 400);
-  const after = await fetch('http://localhost:4599/api/inbox', { headers: { 'x-pin': '1111' } }).then(r => r.json());
+  assert.equal((await fetch(`http://localhost:${PORT}/api/send?t=${box.token}&name=virus.exe`, { method: 'POST', body: 'x' })).status, 400);
+  const after = await fetch(`http://localhost:${PORT}/api/inbox`, { headers: { 'x-pin': '1111' } }).then(r => r.json());
   assert.ok(after.files.some(f => f.name === ok.name));
-  const t = await fetch('http://localhost:4599/api/inbox/take', { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify({ name: ok.name }) }).then(r => r.json());
+  const t = await fetch(`http://localhost:${PORT}/api/inbox/take`, { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify({ name: ok.name }) }).then(r => r.json());
   assert.ok(t.media);
-  assert.equal((await fetch('http://localhost:4599/media/' + encodeURIComponent(t.media))).status, 200);
+  assert.equal((await fetch(`http://localhost:${PORT}/media/` + encodeURIComponent(t.media))).status, 200);
 });
 
 test('presenter: text off, clear all, countdown, message only on stage, slides that change by themselves', async () => {
@@ -435,10 +437,10 @@ test('presenter: text off, clear all, countdown, message only on stage, slides t
 });
 
 test('from the internet only the send page and the upload exist', async () => {
-  assert.equal((await fetch('http://127.0.0.1:4600/send.html')).status, 200);
-  for (const p of ['/control.html', '/api/songs', '/api/inbox', '/media/x.jpg', '/api/this']) assert.equal((await fetch('http://127.0.0.1:4600' + p)).status, 404, p);
-  assert.equal((await fetch('http://127.0.0.1:4600/api/send?t=nu&name=a.jpg', { method: 'POST', body: 'x' })).status, 403);
-  const t = await fetch('http://localhost:4599/api/tunnel').then(r => r.json());
+  assert.equal((await fetch(`http://127.0.0.1:${PORT + 1}/send.html`)).status, 200);
+  for (const p of ['/control.html', '/api/songs', '/api/inbox', '/media/x.jpg', '/api/this']) assert.equal((await fetch(`http://127.0.0.1:${PORT + 1}` + p)).status, 404, p);
+  assert.equal((await fetch(`http://127.0.0.1:${PORT + 1}/api/send?t=nu&name=a.jpg`, { method: 'POST', body: 'x' })).status, 403);
+  const t = await fetch(`http://localhost:${PORT}/api/tunnel`).then(r => r.json());
   assert.equal(typeof t.available, 'boolean'); assert.equal(t.running, false);
 });
 
@@ -453,7 +455,7 @@ test('service timer starts with the first item on Live; a presentation can be at
   a.send({ type: 'serviceTimer', minutes: 45 });
   st = (await a.next(m => m.type === 'state' && m.state.service.timerMinutes === 45)).state;
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-  await fetch('http://localhost:4599/api/media?name=pres-t-001.png', { method: 'POST', headers: { 'x-pin': '2222' }, body: png });
+  await fetch(`http://localhost:${PORT}/api/media?name=pres-t-001.png`, { method: 'POST', headers: { 'x-pin': '2222' }, body: png });
   a.send({ type: 'updateItem', item: 0, patch: { slides: ['/media/pres-t-001.png'] } });
   st = (await a.next(m => m.type === 'state' && m.state.setlist[0]?.slideCount === 1)).state;
   assert.equal(st.setlist[0].kind, 'sermon', 'still the sermon, now with slides');
@@ -466,15 +468,15 @@ test('service timer starts with the first item on Live; a presentation can be at
   a.ws.close();
   // Canva: credentials stay on the computer; the login address carries a PKCE challenge
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
-  let c = await fetch('http://localhost:4599/api/canva/status', { headers: L }).then(r => r.json());
-  assert.equal(c.configured, false); assert.match(c.redirect, /^http:\/\/127\.0\.0\.1:4599\/api\/canva\/callback$/);
-  c = await fetch('http://localhost:4599/api/canva/settings', { method: 'POST', headers: L, body: JSON.stringify({ clientId: 'OC-abc', clientSecret: 'shh' }) }).then(r => r.json());
+  let c = await fetch(`http://localhost:${PORT}/api/canva/status`, { headers: L }).then(r => r.json());
+  assert.equal(c.configured, false); assert.equal(c.redirect, `http://127.0.0.1:${PORT}/api/canva/callback`);
+  c = await fetch(`http://localhost:${PORT}/api/canva/settings`, { method: 'POST', headers: L, body: JSON.stringify({ clientId: 'OC-abc', clientSecret: 'shh' }) }).then(r => r.json());
   assert.equal(c.configured, true); assert.equal(c.connected, false); assert.ok(!JSON.stringify(c).includes('shh'), 'the secret never goes back out');
-  const { url } = await fetch('http://localhost:4599/api/canva/login', { headers: L }).then(r => r.json());
+  const { url } = await fetch(`http://localhost:${PORT}/api/canva/login`, { headers: L }).then(r => r.json());
   const u = new URL(url);
   assert.equal(u.origin + u.pathname, 'https://www.canva.com/api/oauth/authorize');
   assert.equal(u.searchParams.get('code_challenge_method'), 'S256'); assert.ok(u.searchParams.get('code_challenge').length >= 43);
-  const op = await fetch('http://localhost:4599/api/canva/settings', { method: 'POST', headers: { 'x-pin': '1111' }, body: '{}' });
+  const op = await fetch(`http://localhost:${PORT}/api/canva/settings`, { method: 'POST', headers: { 'x-pin': '1111' }, body: '{}' });
   assert.equal(op.status, 401, 'only the leader connects Canva');
 });
 
@@ -482,10 +484,10 @@ test('the assistant builds a planned service in Planificare (not the screens)', 
   const { planHub } = await import('../src/server.js');
   const { runTool } = await import('../src/ai.js');
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
-  let P = await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'AI test', date: '2027-03-07T10:00:00.000Z' }) }).then(r => r.json());
+  let P = await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'AI test', date: '2027-03-07T10:00:00.000Z' }) }).then(r => r.json());
   const s = P.services.find(x => x.title === 'AI test');
   const h = planHub(s.id);
-  const song = (await fetch('http://localhost:4599/api/songs').then(r => r.json()))[0];
+  const song = (await fetch(`http://localhost:${PORT}/api/songs`).then(r => r.json()))[0];
   assert.ok(runTool(h, 'add_song_to_program', { song_id: song.id, key: 'A' }).ok);
   assert.ok(runTool(h, 'add_item_to_program', { kind: 'sermon', title: 'Predica', minutes: 35 }).ok);
   assert.ok(runTool(h, 'set_item', { position: 2, leader: 'Pastorul' }).ok);
@@ -496,7 +498,7 @@ test('the assistant builds a planned service in Planificare (not the screens)', 
   assert.equal(st.program[0].leader, 'Pastorul'); assert.equal(st.program[1].key, 'A');
   assert.match(runTool(h, 'set_background', { name: 'x.jpg' }).error, /Live/);
   assert.ok(Array.isArray(runTool(h, 'song_usage', { days: 30 })));
-  P = await fetch('http://localhost:4599/api/plan', { headers: L }).then(r => r.json());
+  P = await fetch(`http://localhost:${PORT}/api/plan`, { headers: L }).then(r => r.json());
   assert.equal(P.services.find(x => x.id === s.id).items.length, 2, 'saved in the plan');
 });
 
@@ -504,9 +506,9 @@ test('the assistant puts real songs in the program, never just titles', async ()
   const { planHub } = await import('../src/server.js');
   const { runTool } = await import('../src/ai.js');
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
-  const P = await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'AI cântări', date: '2027-03-14T10:00:00.000Z' }) }).then(r => r.json());
+  const P = await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'AI cântări', date: '2027-03-14T10:00:00.000Z' }) }).then(r => r.json());
   const h = planHub(P.services.find(x => x.title === 'AI cântări').id);
-  const songs = await fetch('http://localhost:4599/api/songs').then(r => r.json());
+  const songs = await fetch(`http://localhost:${PORT}/api/songs`).then(r => r.json());
   const a = songs[0], b = songs[1];
   const loose = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const r = runTool(h, 'add_songs', { titles: [loose(a.title), b.title + ' (în D)', 'O cântare care nu există deloc xyz'], keys: ['', 'D'] });
@@ -521,24 +523,24 @@ test('the assistant puts real songs in the program, never just titles', async ()
 
 test('feedback is kept with a proposal (or kept anyway when no AI answers)', async () => {
   const H = { 'x-pin': '1111', 'content-type': 'application/json' };
-  const f = await fetch('http://localhost:4599/api/feedback', { method: 'POST', headers: H, body: JSON.stringify({ text: 'Vreau numele track-ului mai mare', where: 'MD&TRACK' }) }).then(r => r.json());
+  const f = await fetch(`http://localhost:${PORT}/api/feedback`, { method: 'POST', headers: H, body: JSON.stringify({ text: 'Vreau numele track-ului mai mare', where: 'MD&TRACK' }) }).then(r => r.json());
   assert.ok(f.id); assert.equal(f.status, 'noua');
-  await fetch('http://localhost:4599/api/feedback', { method: 'POST', headers: H, body: JSON.stringify({ id: f.id, status: 'de-facut' }) });
-  const list = await fetch('http://localhost:4599/api/feedback', { headers: H }).then(r => r.json());
+  await fetch(`http://localhost:${PORT}/api/feedback`, { method: 'POST', headers: H, body: JSON.stringify({ id: f.id, status: 'de-facut' }) });
+  const list = await fetch(`http://localhost:${PORT}/api/feedback`, { headers: H }).then(r => r.json());
   assert.equal(list[0].status, 'de-facut');
   assert.match(fs.readFileSync(path.join(dir, 'propuneri.md'), 'utf8'), /numele track-ului mai mare/);
 });
 
 test('🎤 the preacher moves only the sermon slides, and the operator can take them back; the office QR has no personal data', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
-  const P = await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Predicator test', date: new Date(Date.now() + 86400000).toISOString() }) }).then(r => r.json());
+  const P = await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Predicator test', date: new Date(Date.now() + 86400000).toISOString() }) }).then(r => r.json());
   const s = P.services.find(x => x.title === 'Predicator test');
-  await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'setItems', id: s.id, items: [
+  await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'setItems', id: s.id, items: [
     { kind: 'prayer', title: 'Rugăciune', minutes: 3 },
     { kind: 'sermon', title: 'Predica', minutes: 30, notes: 'Ioan 3:16 la slide 2', slides: ['/media/p1.png', '/media/p2.png', '/media/p3.png'] },
     { kind: 'announcement', title: 'Anunțuri', minutes: 2 }] }) });
-  await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'updateService', id: s.id, status: 'published' }) });
-  await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'goLive', id: s.id }) });
+  await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'updateService', id: s.id, status: 'published' }) });
+  await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'goLive', id: s.id }) });
   const pin = JSON.parse(fs.readFileSync(path.join(dir, 'library.json'), 'utf8')).preacherPin;
   assert.match(pin, /^\d{4}$/);
 
@@ -563,21 +565,21 @@ test('🎤 the preacher moves only the sermon slides, and the operator can take 
   assert.match((await pr.next(m => m.type === 'error')).error, /Regia a preluat/);
   op.send({ type: 'preacher', off: false });
 
-  const nx = await fetch('http://localhost:4599/api/next').then(r => r.json());   // no PIN
+  const nx = await fetch(`http://localhost:${PORT}/api/next`).then(r => r.json());   // no PIN
   assert.equal(nx.service.title, 'Predicator test');
   assert.ok(!JSON.stringify(nx).includes('phone') && !('assignments' in nx.service));
-  const plan = await fetch('http://localhost:4599/api/plan', { headers: L }).then(r => r.json());
+  const plan = await fetch(`http://localhost:${PORT}/api/plan`, { headers: L }).then(r => r.json());
   assert.equal(plan.services.find(x => x.id === s.id).items[1].notes, 'Ioan 3:16 la slide 2', 'plan notes survive the live program');
   pr.ws.close(); op.ws.close();
 });
 
 test('🙋 volunteers: personal link, confirm, blocked days and monthly limit; 🗓 leaders: meetings and tasks', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' }, O = { 'x-pin': '1111' };
-  const api = o => fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify(o) }).then(async r => ({ ok: r.ok, ...(await r.json()) }));
+  const api = o => fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify(o) }).then(async r => ({ ok: r.ok, ...(await r.json()) }));
   let P = await api({ op: 'saveVolunteer', volunteer: { name: 'Ana Pop', phone: '0722 111 222', positions: [], maxPerMonth: 1, leader: true } });
   const ana = P.volunteers.find(v => v.name === 'Ana Pop');
   assert.ok(ana.token.length >= 20, 'every volunteer gets a personal link');
-  const asOp = await fetch('http://localhost:4599/api/plan', { headers: O }).then(r => r.json());
+  const asOp = await fetch(`http://localhost:${PORT}/api/plan`, { headers: O }).then(r => r.json());
   assert.ok(!asOp.volunteers.some(v => v.token), 'only leaders see the links');
   const pos = P.departments[0].positions[0].id;
   P = await api({ op: 'addService', title: 'Lim A', date: '2027-05-02T07:00:00.000Z' });
@@ -588,7 +590,7 @@ test('🙋 volunteers: personal link, confirm, blocked days and monthly limit; �
   assert.match(lim.error, /maxim 1 dată pe lună/, 'the monthly limit is kept');
 
   // her own page
-  const eu = (body) => fetch('http://localhost:4599/api/eu?t=' + ana.token, body ? { method: 'POST', body: JSON.stringify(body) } : {}).then(r => r.json());
+  const eu = (body) => fetch(`http://localhost:${PORT}/api/eu?t=` + ana.token, body ? { method: 'POST', body: JSON.stringify(body) } : {}).then(r => r.json());
   let me = await eu();
   assert.equal(me.name, 'Ana Pop'); assert.equal(me.serve[0].title, 'Lim A'); assert.ok(!('phone' in me));
   me = await eu({ action: 'answer', service: A.id, key: me.serve[0].key, status: 'confirmed' });
@@ -598,7 +600,7 @@ test('🙋 volunteers: personal link, confirm, blocked days and monthly limit; �
   const C = P.services.find(s => s.title === 'Lim C');
   assert.match((await api({ op: 'assign', id: C.id, position: pos, slot: 0, volunteer: ana.id })).error, /a blocat ziua/);
   assert.ok((await api({ op: 'assign', id: B.id, position: pos, slot: 0, volunteer: ana.id })).services, 'limit 2 now allows the second Sunday');
-  assert.equal((await fetch('http://localhost:4599/api/eu?t=wrongwrongwrongwrongwrong')).status, 404);
+  assert.equal((await fetch(`http://localhost:${PORT}/api/eu?t=wrongwrongwrongwrongwrong`)).status, 404);
 
   // the leaders' meeting and a task she sees and ticks on her page
   P = await api({ op: 'saveMeeting', meeting: { title: 'Marți', date: new Date(Date.now() + 2 * 864e5).toISOString(), agenda: [{ text: 'Colinde' }] } });
@@ -610,7 +612,7 @@ test('🙋 volunteers: personal link, confirm, blocked days and monthly limit; �
   assert.equal(me.tasks[0].done, true);
   const old = ana.token;
   P = await api({ op: 'newLink', volunteer: ana.id });
-  assert.equal((await fetch('http://localhost:4599/api/eu?t=' + old)).status, 404, 'a new link cancels the old one');
+  assert.equal((await fetch(`http://localhost:${PORT}/api/eu?t=` + old)).status, 404, 'a new link cancels the old one');
 
   // the assistant puts things on the agenda and gives tasks by name
   const { runTool } = await import('../src/ai.js');
@@ -631,7 +633,7 @@ test('💡 light scenes and 🎧 the guide map are kept, and linked to the progr
   assert.deepEqual(z.msgs, [{ type: 'cc', ch: 1, n: 7, v: 127 }, { type: 'cc', ch: 16, n: 0, v: 1 }], 'values are kept inside MIDI limits');
   a.send({ type: 'saveSong', song: { title: 'Ghid test', key: 'D', body: 'Strofa 1:\nUnu\n\nRefren:\nDoi' } });
   await a.next(m => m.type === 'state');
-  const songs = await fetch('http://localhost:4599/api/songs?q=Ghid test').then(r => r.json());
+  const songs = await fetch(`http://localhost:${PORT}/api/songs?q=Ghid test`).then(r => r.json());
   a.send({ type: 'addItem', kind: 'song', songId: songs[0].id });
   st = (await a.next(m => m.type === 'state' && m.state.setlist.some(x => x.songId === songs[0].id))).state;
   const i = st.setlist.findIndex(x => x.songId === songs[0].id);
@@ -649,7 +651,7 @@ test('🧱 slide layers follow their slide, 🏷 Props switch on and off, both c
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Straturi test', body: 'Strofa 1:\nUnu\n\nStrofa 2:\nDoi\n\nStrofa 3:\nTrei' } });
   await a.next(m => m.type === 'state');
-  const songs = await fetch('http://localhost:4599/api/songs?q=Straturi test').then(r => r.json());
+  const songs = await fetch(`http://localhost:${PORT}/api/songs?q=Straturi test`).then(r => r.json());
   a.send({ type: 'addItem', kind: 'song', songId: songs[0].id });
   let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(x => x.songId === songs[0].id))).state;
   const i = st.setlist.findIndex(x => x.songId === songs[0].id);
@@ -692,10 +694,10 @@ test('🎤 sung words from another song are found in the library (a medley on th
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Tu ești vrednic Domnul meu', body: 'Strofa 1:\nÎngerii și sfinții se închină\n\nBridge:\nTu meriți toată gloria\nTu meriți toată cinstea și lauda' } });
   await a.next(m => m.type === 'state');
-  const r = await fetch('http://localhost:4599/api/songs/match', { method: 'POST', headers: { 'x-pin': '2222' }, body: JSON.stringify({ text: 'tu meriti toata gloria tu meriti toata cinstea si lauda' }) }).then(x => x.json());
+  const r = await fetch(`http://localhost:${PORT}/api/songs/match`, { method: 'POST', headers: { 'x-pin': '2222' }, body: JSON.stringify({ text: 'tu meriti toata gloria tu meriti toata cinstea si lauda' }) }).then(x => x.json());
   assert.equal(r[0]?.title, 'Tu ești vrednic Domnul meu'); assert.deepEqual(r[0].sections, ['Bridge']);
   const cues = [{ t: 10, slide: 0, mark: true }, { t: 60, slide: 0, mark: true, song: 'x123', label: 'Tu ești vrednic' }];
-  a.send({ type: 'addItem', kind: 'song', songId: (await fetch('http://localhost:4599/api/songs?q=vrednic').then(x => x.json()))[0].id });
+  a.send({ type: 'addItem', kind: 'song', songId: (await fetch(`http://localhost:${PORT}/api/songs?q=vrednic`).then(x => x.json()))[0].id });
   const st = (await a.next(m => m.type === 'state' && m.state.setlist.length)).state;
   a.send({ type: 'setCues', item: st.setlist.length - 1, cues });
   const st2 = (await a.next(m => m.type === 'state' && m.state.setlist.at(-1).cues?.length === 2)).state;
@@ -705,7 +707,7 @@ test('🎤 sung words from another song are found in the library (a medley on th
 
 test('✦ fair team auto-fill, 📣 pastor messages and 📎 the preacher sends his own presentation', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
-  const api = o => fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify(o) }).then(r => r.json());
+  const api = o => fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify(o) }).then(r => r.json());
   let P = await api({ op: 'addService', title: 'Auto', date: '2027-06-06T07:00:00.000Z' });
   const prog = P.departments.find(d => d.name === 'Program'), pred = prog.positions.find(p => p.name === 'Predicator');
   P = await api({ op: 'saveVolunteer', volunteer: { name: 'Pastor Ion', phone: '0700', positions: [pred.id] } });
@@ -716,26 +718,26 @@ test('✦ fair team auto-fill, 📣 pastor messages and 📎 the preacher sends 
   const s2 = P.services.find(s => s.id === sv.id), ion = P.volunteers.find(v => v.name === 'Pastor Ion');
   assert.equal(s2.assignments[pred.id + '#0'].volunteer, ion.id, 'the free one is chosen, the one who blocked the day is not');
   P = await api({ op: 'saveMessage', message: { text: 'Mulțumesc pentru slujire!', from: 'Păstorul', to: 'service', ref: sv.id } });
-  const me = await fetch('http://localhost:4599/api/eu?t=' + ion.token).then(r => r.json());
+  const me = await fetch(`http://localhost:${PORT}/api/eu?t=` + ion.token).then(r => r.json());
   assert.equal(me.messages[0].text, 'Mulțumesc pentru slujire!');
   const mine = me.serve.find(x => x.service === sv.id); assert.ok(mine.preach);
-  const up = await fetch(`http://localhost:4599/api/eu?t=${ion.token}&service=${sv.id}&upload=Predica.pdf`, { method: 'POST', body: Buffer.from('%PDF-1.4 test') }).then(r => r.json());
+  const up = await fetch(`http://localhost:${PORT}/api/eu?t=${ion.token}&service=${sv.id}&upload=Predica.pdf`, { method: 'POST', body: Buffer.from('%PDF-1.4 test') }).then(r => r.json());
   assert.equal(up.ok, true);
-  P = await fetch('http://localhost:4599/api/plan', { headers: L }).then(r => r.json());
+  P = await fetch(`http://localhost:${PORT}/api/plan`, { headers: L }).then(r => r.json());
   assert.equal(P.services.find(s => s.id === sv.id).items[0].incoming.from, 'Pastor Ion');
   const other = P.volunteers.find(v => v.name === 'Pastor Vasile');
-  assert.equal((await fetch(`http://localhost:4599/api/eu?t=${other.token}&service=${sv.id}&upload=x.pdf`, { method: 'POST', body: 'x' })).status, 403, 'only the preacher of that service');
+  assert.equal((await fetch(`http://localhost:${PORT}/api/eu?t=${other.token}&service=${sv.id}&upload=x.pdf`, { method: 'POST', body: 'x' })).status, 403, 'only the preacher of that service');
 });
 
 test('✦ the assistant merges a part of another song after a position, in the same key', async () => {
   const { planHub } = await import('../src/server.js');
   const { runTool } = await import('../src/ai.js');
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
-  const P = await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Îmbinare', date: '2027-07-04T07:00:00.000Z' }) }).then(r => r.json());
+  const P = await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Îmbinare', date: '2027-07-04T07:00:00.000Z' }) }).then(r => r.json());
   const h = planHub(P.services.find(x => x.title === 'Îmbinare').id);
   h.run({ type: 'saveSong', song: { title: 'Tu ești vrednic test', key: 'D', body: 'Strofa 1:\nTu ești vrednic\n\nRefren:\nVrednic e Mielul' } });
   h.run({ type: 'saveSong', song: { title: 'Domnul miracolelor test', key: 'G', body: 'Strofa 1:\nEști Domnul\n\nRefren:\nDomnul miracolelor\n\nBridge:\nNimic nu-i greu' } });
-  const songs = await fetch('http://localhost:4599/api/songs').then(r => r.json());
+  const songs = await fetch(`http://localhost:${PORT}/api/songs`).then(r => r.json());
   const withChorus = ['Tu ești vrednic test', 'Domnul miracolelor test'].map(t => songs.find(x => x.title === t));
   runTool(h, 'add_songs', { titles: [withChorus[0].title, songs.find(x => !withChorus.includes(x)).title], keys: ['E'] });
   const r = runTool(h, 'add_part_of_song', { title: withChorus[1].title, sections: ['chorus'], after: 1 });
@@ -764,7 +766,7 @@ test('🔗 songs written only as titles in the program are linked to the library
 test('📄 a songbook PDF in the assistant: the hub finds the songs itself (titles, keys), not a lyric line, and puts them in order', async () => {
   const { planHub, songsInDoc } = await import('../src/server.js');
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
-  const P = await fetch('http://localhost:4599/api/plan', { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Crăciunul tinerilor', date: '2027-12-11T16:00:00.000Z' }) }).then(r => r.json());
+  const P = await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Crăciunul tinerilor', date: '2027-12-11T16:00:00.000Z' }) }).then(r => r.json());
   const id = P.services.find(x => x.title === 'Crăciunul tinerilor').id, h = planHub(id);
   h.run({ type: 'saveSong', song: { title: 'Lumina lumii PDF', key: 'C', body: 'Strofa 1:\nÎn noaptea sfântă a venit\nLumina lumii s-a născut în iesle\nCerul cântă bucuros' } });
   h.run({ type: 'saveSong', song: { title: 'Cerul cântă bucuros', key: 'D', body: 'Strofa 1:\nAlt cântec cu alte cuvinte\nNimic comun aici' } });
@@ -774,30 +776,30 @@ test('📄 a songbook PDF in the assistant: the hub finds the songs itself (titl
   const r = songsInDoc(pdf);
   assert.deepEqual(r.found.map(f => f.title + ' ' + f.key), ['Lumina lumii PDF E', 'O, ce noapte PDF G'], 'a lyric line that is another title is not taken');
   assert.deepEqual(r.missing, ['Cântec nou necunoscut']);
-  const res = await fetch('http://localhost:4599/api/ai/chat', { method: 'POST', headers: { 'x-pin': '1111', 'content-type': 'application/json' },
+  const res = await fetch(`http://localhost:${PORT}/api/ai/chat`, { method: 'POST', headers: { 'x-pin': '1111', 'content-type': 'application/json' },
     body: JSON.stringify({ serviceId: id, history: [{ role: 'user', content: 'acestea\n\n[Fișier: Songbook.pdf]\n' + pdf }] }) }).then(x => x.json());
   assert.match(res.reply, /Am pus în program 2 cântări/); assert.match(res.reply, /Cântec nou necunoscut/);
-  const svc = (await fetch('http://localhost:4599/api/plan', { headers: L }).then(x => x.json())).services.find(x => x.id === id);
+  const svc = (await fetch(`http://localhost:${PORT}/api/plan`, { headers: L }).then(x => x.json())).services.find(x => x.id === id);
   assert.deepEqual(svc.items.map(i => i.key), ['E', 'G']);
 });
 
 test('🎨 the church layer (colour, modules switched off) is kept apart and only leaders change it', async () => {
-  assert.equal((await fetch('http://localhost:4599/api/brand', { method: 'POST', body: '{"off":["md"]}' })).status, 403);
-  const b = await fetch('http://localhost:4599/api/brand', { method: 'POST', headers: { 'x-pin': '2222' }, body: JSON.stringify({ accent: '#2e86ff', off: ['md', 'lumini', 'nope'] }) }).then(r => r.json());
+  assert.equal((await fetch(`http://localhost:${PORT}/api/brand`, { method: 'POST', body: '{"off":["md"]}' })).status, 403);
+  const b = await fetch(`http://localhost:${PORT}/api/brand`, { method: 'POST', headers: { 'x-pin': '2222' }, body: JSON.stringify({ accent: '#2e86ff', off: ['md', 'lumini', 'nope'] }) }).then(r => r.json());
   assert.deepEqual(b, { accent: '#2e86ff', off: ['md', 'lumini'] });
-  assert.deepEqual(await fetch('http://localhost:4599/api/brand').then(r => r.json()), b);
+  assert.deepEqual(await fetch(`http://localhost:${PORT}/api/brand`).then(r => r.json()), b);
   assert.ok(fs.existsSync(path.join(dir, 'personalizare.json')));
 });
 
 test('📅 the year plan imports goals, activities and the coming Sundays, twice without doubling', async () => {
   const data = JSON.parse(fs.readFileSync(new URL('./fixtures-plan-anual.json', import.meta.url), 'utf8'));
-  const ch = await fetch('http://localhost:4599/api/plan/year/churches?name=Biserica Râul Vieții', { headers: { 'x-pin': '2222' } }).then(r => r.json());
+  const ch = await fetch(`http://localhost:${PORT}/api/plan/year/churches?name=Biserica Râul Vieții`, { headers: { 'x-pin': '2222' } }).then(r => r.json());
   assert.equal(ch.churches.find(c => c.id === ch.suggested)?.name, 'Râul Vieții', 'the church is found by its name');
   const active = ch.churches.find(c => c.active).id;
-  const go = () => fetch('http://localhost:4599/api/plan/year', { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' }, body: JSON.stringify({ data, churchId: active, vision: true, logo: 'raul-vietii', tz: 'Europe/Bucharest' }) }).then(r => r.json());
+  const go = () => fetch(`http://localhost:${PORT}/api/plan/year`, { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' }, body: JSON.stringify({ data, churchId: active, vision: true, logo: 'raul-vietii', tz: 'Europe/Bucharest' }) }).then(r => r.json());
   const r1 = await go(); assert.equal(r1.ok, true); assert.equal(r1.goals, 10); assert.equal(r1.tasks, 15);
   const r2 = await go(); assert.equal(r2.goals, 10); assert.equal(r2.tasks, 15); assert.equal(r2.created, 0, 'a second import updates, it does not double');
-  const P = await fetch('http://localhost:4599/api/plan', { headers: { 'x-pin': '2222' } }).then(r => r.json());
+  const P = await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } }).then(r => r.json());
   assert.equal(P.year.theme, 'Restaurarea'); assert.equal(P.year.periods.length, 3);
   const g = P.goals.find(x => x.code === 'OBJ-1.4'); assert.equal(g.target, null, 'unknown targets stay "de stabilit"');
   assert.equal(P.tasks.find(x => x.code === 'ACT-1.01').done, true);
@@ -814,15 +816,15 @@ test('📅 the year plan imports goals, activities and the coming Sundays, twice
 
 test('📅 the year plan of another church goes to that church, not to the one open now', async () => {
   const data = JSON.parse(fs.readFileSync(new URL('./fixtures-plan-anual.json', import.meta.url), 'utf8'));
-  const before = await fetch('http://localhost:4599/api/plan', { headers: { 'x-pin': '2222' } }).then(r => r.json());
-  const r = await fetch('http://localhost:4599/api/plan/year', { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' },
-    body: JSON.stringify({ data, churchId: (await fetch('http://localhost:4599/api/plan/year/churches?name=Biserica Râul Vieții', { headers: { 'x-pin': '2222' } }).then(r => r.json())).suggested, vision: true, logo: 'raul-vietii', tz: 'Europe/Bucharest' }) }).then(r => r.json());
+  const before = await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } }).then(r => r.json());
+  const r = await fetch(`http://localhost:${PORT}/api/plan/year`, { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' },
+    body: JSON.stringify({ data, churchId: (await fetch(`http://localhost:${PORT}/api/plan/year/churches?name=Biserica Râul Vieții`, { headers: { 'x-pin': '2222' } }).then(r => r.json())).suggested, vision: true, logo: 'raul-vietii', tz: 'Europe/Bucharest' }) }).then(r => r.json());
   assert.equal(r.other, true); assert.equal(r.church, 'Râul Vieții');
-  const n = await fetch('http://localhost:4599/api/plan/year', { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' }, body: JSON.stringify({ data, newChurch: 'Biserică nouă de test' }) }).then(r => r.json());
+  const n = await fetch(`http://localhost:${PORT}/api/plan/year`, { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' }, body: JSON.stringify({ data, newChurch: 'Biserică nouă de test' }) }).then(r => r.json());
   assert.equal(n.church, 'Biserică nouă de test'); assert.equal(n.other, true);
-  const after = await fetch('http://localhost:4599/api/plan', { headers: { 'x-pin': '2222' } }).then(r => r.json());
+  const after = await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } }).then(r => r.json());
   assert.equal(after.services.length, before.services.length, 'the open church did not get the other church\'s Sundays');
-  const ch = await fetch('http://localhost:4599/api/plan/year/churches?name=Biserica Râul Vieții Peștera', { headers: { 'x-pin': '2222' } }).then(r => r.json());
+  const ch = await fetch(`http://localhost:${PORT}/api/plan/year/churches?name=Biserica Râul Vieții Peștera`, { headers: { 'x-pin': '2222' } }).then(r => r.json());
   assert.equal(ch.churches.find(c => c.id === ch.suggested)?.name, 'Râul Vieții', 'next time it is found by name');
 });
 
@@ -878,28 +880,28 @@ test('🎭 Looks: seeded, applied in one click, saved from the screen, a program
 
 test('📦 links for other churches: only the leader makes them, a wrong link is refused, a good one shows the package', async () => {
   const H = { 'content-type': 'application/json', 'x-pin': '2222' };
-  assert.equal((await fetch('http://localhost:4599/api/shares', { headers: { 'x-pin': '1111' } })).status, 403, 'an operator cannot');
-  const j = await fetch('http://localhost:4599/api/shares', { method: 'POST', headers: H, body: JSON.stringify({ new: true, name: 'Ionuț · Peștera', days: 3 }) }).then(r => r.json());
+  assert.equal((await fetch(`http://localhost:${PORT}/api/shares`, { headers: { 'x-pin': '1111' } })).status, 403, 'an operator cannot');
+  const j = await fetch(`http://localhost:${PORT}/api/shares`, { method: 'POST', headers: H, body: JSON.stringify({ new: true, name: 'Ionuț · Peștera', days: 3 }) }).then(r => r.json());
   const sh = j.shares.find(x => x.name === 'Ionuț · Peștera'); assert.ok(sh?.token?.length >= 20);
-  assert.equal((await fetch('http://localhost:4599/api/descarca?t=gresit-gresit-gresit-gresit')).status, 404);
-  const info = await fetch('http://localhost:4599/api/descarca?t=' + sh.token).then(r => r.json());
+  assert.equal((await fetch(`http://localhost:${PORT}/api/descarca?t=gresit-gresit-gresit-gresit`)).status, 404);
+  const info = await fetch(`http://localhost:${PORT}/api/descarca?t=` + sh.token).then(r => r.json());
   assert.equal(info.name, 'Ionuț · Peștera');
-  const st = await fetch('http://localhost:4599/api/descarca/Betleem-Mac.zip?t=' + sh.token);
+  const st = await fetch(`http://localhost:${PORT}/api/descarca/Betleem-Mac.zip?t=` + sh.token);
   assert.equal(st.status, 503, 'no package outside the Mac app: it says it is being prepared'); await st.text();
-  const state = await fetch('http://localhost:4599/api/state').then(r => r.ok ? r.text() : '').catch(() => '');
+  const state = await fetch(`http://localhost:${PORT}/api/state`).then(r => r.ok ? r.text() : '').catch(() => '');
   assert.ok(!state.includes(sh.token), 'the token is never broadcast');
-  await fetch('http://localhost:4599/api/shares', { method: 'POST', headers: H, body: JSON.stringify({ off: sh.id }) });
-  assert.equal((await fetch('http://localhost:4599/api/descarca?t=' + sh.token)).status, 404, 'cancelled');
+  await fetch(`http://localhost:${PORT}/api/shares`, { method: 'POST', headers: H, body: JSON.stringify({ off: sh.id }) });
+  assert.equal((await fetch(`http://localhost:${PORT}/api/descarca?t=` + sh.token)).status, 404, 'cancelled');
 });
 
 test('📥 songs from another Betleem: only songs are taken, the ones already here are skipped', async () => {
   const lib = { songs: [{ id: 'x1', title: 'Cântare din alt Betleem', key: 'G', body: 'Strofa 1:\n[G]Prima linie nouă aici\nA doua linie', tags: ['Colinde'] },
     { id: 'x2', title: 'Cântare din alt Betleem', body: 'Strofa 1:\nAltceva' }], people: [{ name: 'Nu se ia', phone: '0700' }] };
-  const r = await fetch('http://localhost:4599/api/import/betleem', { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify(lib) }).then(r => r.json());
+  const r = await fetch(`http://localhost:${PORT}/api/import/betleem`, { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify(lib) }).then(r => r.json());
   assert.equal(r.added.length, 1); assert.equal(r.same.length, 1, 'same name: skipped');
-  const again = await fetch('http://localhost:4599/api/import/betleem', { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify(lib) }).then(r => r.json());
+  const again = await fetch(`http://localhost:${PORT}/api/import/betleem`, { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify(lib) }).then(r => r.json());
   assert.equal(again.added.length, 0, 'never doubled');
-  assert.equal((await fetch('http://localhost:4599/api/import/betleem', { method: 'POST', body: '{}' })).status, 403);
+  assert.equal((await fetch(`http://localhost:${PORT}/api/import/betleem`, { method: 'POST', body: '{}' })).status, 403);
 });
 
 test('one click shows a slide only on the stage; the double-click (go) takes it to the hall; a song starts on its empty slide', async () => {
@@ -907,7 +909,7 @@ test('one click shows a slide only on the stage; the double-click (go) takes it 
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   a.send({ type: 'saveSong', song: { title: 'Gol test', body: 'Verse 1:\nUnu\nDoi\n\nChorus:\nTrei\nPatru' } });
   await a.next(m => m.type === 'state');
-  const id = (await fetch('http://localhost:4599/api/songs?q=gol test').then(r => r.json()))[0].id;
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=gol test`).then(r => r.json()))[0].id;
   a.send({ type: 'addItem', kind: 'song', songId: id });
   let st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
   const item = st.state.setlist.findIndex(i => i.songId === id);
@@ -925,7 +927,7 @@ test('one click shows a slide only on the stage; the double-click (go) takes it 
   assert.equal(st.state.live.slide, 0);
   a.send({ type: 'prev' });
   st = await a.next(m => m.type === 'state' && m.state.live.pre);
-  const sl = await fetch('http://localhost:4599/api/slides/' + item).then(r => r.json());
+  const sl = await fetch(`http://localhost:${PORT}/api/slides/` + item).then(r => r.json());
   assert.equal(sl.length, 2);
   a.ws.close();
 });
@@ -962,8 +964,8 @@ test('✨ the whole library: a capital letter on every line and 2 lines per slid
   const r = await a.next(m => m.type === 'libraryTidied');
   assert.ok(r.caps >= 1); assert.equal(r.lines, 2);
   const st = await a.next(m => m.type === 'state' && m.state.linesDefault === 2);
-  const song = (await fetch('http://localhost:4599/api/songs?q=litere test').then(r => r.json()))[0];
-  const full = await fetch('http://localhost:4599/api/songs/' + song.id).then(r => r.json());
+  const song = (await fetch(`http://localhost:${PORT}/api/songs?q=litere test`).then(r => r.json()))[0];
+  const full = await fetch(`http://localhost:${PORT}/api/songs/` + song.id).then(r => r.json());
   assert.match(full.body, /\nUnu doi trei\nPatru cinci\nȘase șapte/);
   a.ws.close();
 });
@@ -1024,7 +1026,7 @@ test('🖥 more screens: only the leader adds them; a stream screen is transpare
   const st = await a.next(m => m.type === 'state' && m.state.screens?.some(x => x.id === 'st'));
   const x = st.state.screens.find(z => z.id === 'st');
   assert.equal(x.transparent, true); assert.equal(x.show.background, false); assert.equal(x.lobbySec, 60);
-  const page = await fetch('http://localhost:4599/ecran.html?s=st').then(r => r.text());
+  const page = await fetch(`http://localhost:${PORT}/ecran.html?s=st`).then(r => r.text());
   assert.match(page, /outputEvents\(SID/);
   a.send({ type: 'deleteScreen', id: 'st' }); await a.next(m => m.type === 'state' && !m.state.screens.length);
   a.ws.close();
@@ -1076,7 +1078,7 @@ test('📝 a presentation as words: editable text slides with notes; the notes a
   const live = await a.next(m => m.type === 'state' && m.state.live.item === i);
   assert.deepEqual(live.state.live.slides.map(x => x.lines), [['Ioan 15', 'Eu sunt Vița'], ['Rămâneți în Mine']]);
   assert.equal(live.state.live.slides[0].notes, 'Începe cu rugăciunea');
-  const r = await fetch('http://localhost:4599/api/pptx-text', { method: 'POST', headers: { 'x-pin': '2222' }, body: fs.readFileSync(new URL('./fixtures/predica.pptx', import.meta.url)) }).then(r => r.json());
+  const r = await fetch(`http://localhost:${PORT}/api/pptx-text`, { method: 'POST', headers: { 'x-pin': '2222' }, body: fs.readFileSync(new URL('./fixtures/predica.pptx', import.meta.url)) }).then(r => r.json());
   assert.equal(r.slides[0].notes.split('\n')[0], 'Începe cu rugăciunea');
   a.send({ type: 'removeItem', item: i }); a.ws.close();
 });
@@ -1099,18 +1101,18 @@ test('🎨 one look for the whole program: copied from a moment to every moment,
 });
 
 test('⇪ ProPresenter settings: only the leader imports them, and a missing ProPresenter is said plainly', async () => {
-  const r1 = await fetch('http://localhost:4599/api/import/propresenter-config', { method: 'POST', headers: { 'x-pin': '1111' }, body: '{}' });
+  const r1 = await fetch(`http://localhost:${PORT}/api/import/propresenter-config`, { method: 'POST', headers: { 'x-pin': '1111' }, body: '{}' });
   assert.equal(r1.status, 401);
-  const r2 = await fetch('http://localhost:4599/api/import/propresenter-config', { method: 'POST', headers: { 'x-pin': '2222' }, body: '{}' });
+  const r2 = await fetch(`http://localhost:${PORT}/api/import/propresenter-config`, { method: 'POST', headers: { 'x-pin': '2222' }, body: '{}' });
   assert.ok([200, 404].includes(r2.status));
 });
 
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
-  const sec = await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());
-  assert.equal(sec.doorOpen, true); assert.equal(sec.doorPort, 4600);
+  const sec = await fetch(`http://localhost:${PORT}/api/security`, { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());
+  assert.equal(sec.doorOpen, true); assert.equal(sec.doorPort, PORT + 1);
   await new Promise(r => setTimeout(r, 200));
-  const D = 'http://127.0.0.1:4600';
+  const D = `http://127.0.0.1:${PORT + 1}`;
   for (const pth of ['/control.html', '/planning.html', '/api/plan', '/api/this', '/api/songs', '/api/security', '/main.html', '/live.html', '/media/x.png', '/api/backup', '/api/eu-x', '/planning.html?x'])
     assert.equal((await fetch(D + pth, { headers: { 'x-pin': '2222' } })).status, 404, pth + ' must not exist behind the door');
   assert.equal((await fetch(D + '/eu.html')).status, 200);
@@ -1123,9 +1125,9 @@ test('🔒 the public door shows only the volunteer pages, and PIN guessing gets
   let last;
   for (let i = 0; i < 6; i++) last = await fetch(D + '/api/eu?t=' + 'x'.repeat(24), { headers: { 'x-forwarded-for': '203.0.113.9' } });
   assert.equal(last.status, 429);
-  assert.equal((await fetch('http://localhost:4599/api/security', { method: 'POST', headers: L, body: JSON.stringify({ door: false }) }).then(r => r.json())).doorOpen, false);
+  assert.equal((await fetch(`http://localhost:${PORT}/api/security`, { method: 'POST', headers: L, body: JSON.stringify({ door: false }) }).then(r => r.json())).doorOpen, false);
   // guessing PINs on the network: after 5 wrong tries even the right PIN waits
-  for (let i = 0; i < 5; i++) await fetch('http://localhost:4599/api/plan', { headers: { 'x-pin': '000' + i } });
-  assert.equal((await fetch('http://localhost:4599/api/plan', { headers: { 'x-pin': '2222' } })).status, 401);
+  for (let i = 0; i < 5; i++) await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '000' + i } });
+  assert.equal((await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } })).status, 401);
 });
 

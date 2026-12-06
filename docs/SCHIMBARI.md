@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · Teste: hub-urile de test nu se mai încurcă între ele când rulează două seturi de teste odată
+- **Înainte:** șase fișiere de teste porneau un hub pe un port fix (4575, 4583, 4588, 4593, 4599, 4605). Când două
+  sesiuni rulau testele în același timp (de ex. una publica și alta verifica), al doilea hub nu putea porni, iar
+  testul vorbea cu hub-ul celeilalte rulări. Picau la întâmplare: „Verifică AI-ul local”, formele de undă din
+  MD&TRACK, și o dată o rulare a rămas agățată.
+  **Acum:** fiecare hub de test primește un port liber ales la întâmplare (par, cu cel de după liber pentru ușa de
+  trimis), iar testele așteaptă pornirea hub-ului până la 15 s în loc de 6 s. Doar testele s-au schimbat; aplicația e
+  la fel.
+
 ## 2026-12-07 · 🖥 „Deschide pe ecran” deschide mereu ceva · 2026.12.7.8
 - **Înainte:** dacă Scena (sau Sala) nu avea un monitor al ei (de exemplu acasă, doar cu laptopul, sau doar cu
   proiectorul pentru sală), butonul „Deschide pe ecran” nu deschidea nimic; apărea doar un mesaj jos, ușor de ratat.
