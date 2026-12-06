@@ -444,21 +444,40 @@ export function chordNumber(chord: string, key: string): string {
 /**
  * Render one line as HTML with chords placed above the syllables (stage / music stand).
  * key: also the number of each chord in that key, in brackets ("G (1)"); "" or none = only the chords.
+ * words: (the stage) the line breaks only between words, never inside one: the pieces of a word that has a chord in its
+ *   middle stay together in a <span class="w">, and a piece the word goes on after has the class "j" (the page draws a
+ *   thin dash there when the chord is wider than the syllable, instead of an empty gap inside the word).
  */
-export function chordLineToHtml(line: string, escape: (s: string) => string, key = ''): string {
+export function chordLineToHtml(line: string, escape: (s: string) => string, key = '', words = false): string {
   line = line.replace(BAND_MARK, '').replace(BAND_PART, '$1');
   if (!/\[/.test(line)) return `<span class="ly">${escape(line)}</span>`;
   const parts = line.split(/(\[[^\]]*\])/);
   const ch = (c: string) => { const n = key ? chordNumber(c, key) : ''; return escape(c) + (n ? ` <small class="nn">(${escape(n)})</small>` : ''); };
-  let html = '';
+  const segs: { c: string; t: string; bare?: boolean }[] = [];   // bare = a chord with no words under it
   let pending = '';
   for (const p of parts) {
-    if (/^\[.*\]$/.test(p)) { if (pending) html += `<span class="seg"><b>${ch(pending)}</b><i></i></span>`; pending = p.slice(1, -1); continue; }
+    if (/^\[.*\]$/.test(p)) { if (pending) segs.push({ c: pending, t: '', bare: true }); pending = p.slice(1, -1); continue; }
     if (!p && !pending) continue;
-    html += `<span class="seg"><b>${ch(pending)}</b><i>${escape(p) || '&nbsp;'}</i></span>`;
+    segs.push({ c: pending, t: p });
     pending = '';
   }
-  if (pending) html += `<span class="seg"><b>${ch(pending)}</b><i></i></span>`;
+  if (pending) segs.push({ c: pending, t: '', bare: true });
+  if (!words) return segs.map(s => `<span class="seg"><b>${ch(s.c)}</b><i>${s.bare ? '' : escape(s.t) || '&nbsp;'}</i></span>`).join('');
+  // one piece = a word (or a part of it) with the spaces after it; the chord sits on the first piece of its text
+  const pieces: { c: string; t: string }[] = [];
+  for (const s of segs) {
+    const m = s.t.match(/\S+\s*|\s+/g) || [''];
+    m.forEach((t, i) => pieces.push({ c: i ? '' : s.c, t }));
+  }
+  let html = '';
+  for (let i = 0; i < pieces.length;) {
+    let j = i;                                             // the word goes on while no piece ends or starts with a space
+    while (j + 1 < pieces.length && pieces[j].t && !/\s$/.test(pieces[j].t) && pieces[j + 1].t && !/^\s/.test(pieces[j + 1].t)) j++;
+    const one = (k: number) => `<span class="seg${k < j ? ' j' : ''}"><b>${ch(pieces[k].c)}</b><i>${escape(pieces[k].t)}</i></span>`;
+    let g = ''; for (let k = i; k <= j; k++) g += one(k);
+    html += j > i ? `<span class="w">${g}</span>` : g;
+    i = j + 1;
+  }
   return html;
 }
 

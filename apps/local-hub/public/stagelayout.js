@@ -38,6 +38,7 @@ export function templates() {
   return [
     L('Trupa: versuri + următorul', [['title', 3, 2, 52, 8], ['slideno', 56, 2, 12, 8], ['timer', 68, 2, 14, 8, { size: 5 }], ['clock', 83, 2, 14, 8, { size: 5 }],
       ['now', 3, 12, 94, 52], ['next', 3, 65, 94, 22], ['program', 3, 89, 94, 9]]),
+    L('Ecran mic: versuri cât încap', [['title', 0, 0, 80, 6, { size: 4 }], ['timer', 80, 0, 20, 6, { size: 4 }], ['now', 0, 6, 100, 62, { size: 30, align: 'center', valign: 'middle' }], ['next', 0, 68, 100, 32, { size: 30, align: 'center', valign: 'middle', color: '#4d96e0' }]]),
     L('Doar versuri mari', [['now', 3, 4, 94, 84, { size: 8, align: 'center', valign: 'middle', chords: false }], ['clock', 80, 89, 18, 9, { size: 4.5 }]]),
     L('Muzicieni: acorduri', [['chart', 2, 11, 60, 87, { size: 2.8 }], ['title', 2, 2, 60, 8], ['now', 64, 11, 34, 46, { size: 4 }], ['next', 64, 58, 34, 22, { size: 3 }], ['clock', 64, 82, 16, 14, { size: 5 }], ['timer', 81, 82, 17, 14, { size: 5 }]]),
     L('Predicator', [['now', 3, 4, 60, 60, { size: 5 }], ['notes', 3, 66, 60, 30], ['clock', 66, 4, 31, 22, { size: 11 }], ['timer', 66, 28, 31, 22, { size: 11 }], ['message', 66, 52, 31, 20, { size: 4 }], ['next', 66, 74, 31, 22, { size: 3 }]]),
@@ -50,7 +51,7 @@ export const CSS = `
 .sl{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding:.6cqh 1cqw;line-height:1.15;border-radius:1cqh}
 .sl .in{width:100%} .sl.c{text-align:center} .sl.r{text-align:right}
 .sl.c .line{justify-content:center} .sl.r .line{justify-content:flex-end}
-.sl .line{display:flex;flex-wrap:wrap;margin-bottom:.3em} .sl .seg{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;display:inline-flex;flex-direction:column;white-space:pre} .sl .seg b{color:var(--chord,#f5b301);font-size:.7em;min-height:1em;font-weight:700} .sl .seg i{font-style:normal} .sl .seg b .nn{font-size:.72em;font-weight:600;opacity:.8} .sl .ly{white-space:pre} .sl .ly.nc{white-space:normal}
+.sl .line{display:flex;flex-wrap:wrap;align-items:flex-end;margin-bottom:.14em} .sl .w{display:inline-flex;align-items:flex-end;white-space:nowrap} .sl .seg{text-align:left} .sl .seg.j i{display:flex} .sl .seg.j i::after{content:"";flex:1;height:.07em;background:currentColor;opacity:.45;align-self:center} .sl .seg{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;display:inline-flex;flex-direction:column;white-space:pre} .sl .seg b{color:var(--chord,#f5b301);font-size:.7em;height:1.2em;line-height:1.2em;font-weight:700} .sl .seg i{font-style:normal} .sl .seg b .nn{font-size:.72em;font-weight:600;opacity:.8} .sl .ly{white-space:pre-wrap} .sl .ly.nc{white-space:normal}
 .sl .lab{font-size:.5em;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.25em;color:var(--lc,#f5b301)} .sl .lab .up{color:#8a8f95;margin-right:.6em}
 .sl .num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .sl.t1{background:#f5d90a!important;color:#111!important} .sl.t2{background:#ff8c1a!important;color:#111!important} .sl.t3{background:#e5243b!important;color:#fff!important}
@@ -73,7 +74,7 @@ const hms = s => { s = Math.abs(Math.round(s)); const h = Math.floor(s / 3600), 
 const isVideo = src => /\.(mp4|webm|mov)$/i.test(src);
 // 🎸 the stage settings apply to every arrangement too: chords hidden in one click, 🔢 their numbers in the key
 let OPT = { chords: true, key: '' };
-const lines = (sl, chords) => sl.bible ? sl.lines.map(esc).join('<br>') : sl.lines.map(l => `<div class="line">${chords && OPT.chords ? chordLineToHtml(l, esc, OPT.key) : `<span class="ly nc">${esc(stripChords(l))}</span>`}</div>`).join('');
+const lines = (sl, chords) => sl.bible ? sl.lines.map(esc).join('<br>') : sl.lines.map(l => `<div class="line">${chords && OPT.chords ? chordLineToHtml(l, esc, OPT.key, true) : `<span class="ly nc">${esc(stripChords(l))}</span>`}</div>`).join('');
 const slideHtml = (sl, e) => !sl ? '' : sl.image
   ? (isVideo(sl.image) ? `<video class="media" src="${esc(sl.image)}" muted autoplay loop playsinline></video>` : `<img class="media" src="${esc(sl.image)}" alt="">`)
   : (e.labels !== false && sl.label ? `<div class="lab" style="--lc:${sectionColor(sl.label)}">${esc(sl.label)}${sl.bible ? ' · ' + esc(sl.bible) : ''}</div>` : '') + lines(sl, e.chords !== false)

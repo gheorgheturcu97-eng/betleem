@@ -444,3 +444,13 @@ test('lyricCues: lines from the Ableton "Versuri" track go to the slides in orde
   assert.deepEqual(r.map(c => [c.t, c.slide]), [[0, 0], [10, 1], [30, 2], [40, 3], [50.12, 4]]);
   assert.deepEqual(lyricCues(slides, []), []);
 });
+
+test('chordLineToHtml: on the stage a line breaks between words, never inside one', () => {
+  const id = (s: string) => s;
+  const old = chordHtml('[G]Sfânt, sfânt e [D]Domnul', id);
+  assert.equal(old, '<span class="seg"><b>G</b><i>Sfânt, sfânt e </i></span><span class="seg"><b>D</b><i>Domnul</i></span>');   // phones and paper: as before
+  const h = chordHtml('[G]Sfânt, sfânt e Dom[D]nul [C]', id, '', true);
+  assert.equal(h, '<span class="seg"><b>G</b><i>Sfânt, </i></span><span class="seg"><b></b><i>sfânt </i></span><span class="seg"><b></b><i>e </i></span>'
+    + '<span class="w"><span class="seg j"><b></b><i>Dom</i></span><span class="seg"><b>D</b><i>nul </i></span></span><span class="seg"><b>C</b><i></i></span>');
+  assert.equal(h.replace(/<b>[^<]*<\/b>/g, '').replace(/<[^>]+>/g, ''), 'Sfânt, sfânt e Domnul ');
+});

@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · Ecranul de scenă: cuvintele nu se mai rup, acordurile stau pe silabă · nepublicat încă
+- **Înainte:** un cuvânt cu acord la mijloc („neînce·tat”) se rupea în două, cu spațiu în el, și literele cu acord săreau
+  mai jos de rând. **Acum:** cuvântul rămâne întreg; dacă acordul e mai lat decât silaba, o liniuță subțire leagă cele
+  două bucăți. Rândul se rupe doar între cuvinte. (`chordLineToHtml(…, words)` în song.ts, cu test; stage.html, stagelayout.js)
+- **Nou:** aranjarea „Ecran mic: versuri cât încap” (titlu + timp sus, versurile și următorul pe tot ecranul).
+  Telefoanele și foaia tipărită rămân ca înainte.
+
 ## 2026-12-05 (noaptea) · Reverb online: toată biblioteca în listă
 - **„Cântări în program” și Muzică → Bibliotecă.** **Înainte:** lista arăta doar primele 80 de cântări (la Bibliotecă
   primele 200); restul, adică aproape tot ce trece de litera A, se găsea doar căutând. **Acum:** lista merge până la
