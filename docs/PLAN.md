@@ -669,7 +669,7 @@ Etape:
 - [x] **K1. Modulul** (2026-12-05, nepus pe ecran): `public/kinetic.js` (8 preseturi, `plan()` pur + `enter()` /
   `leave()` cu Web Animations, cuvinte-cheie ale temei în auriu la orice preset), test `test/kinetic.test.js`.
   Demonstrația e în artefact (același cod, pus inline).
-- [ ] **K2. Pe ecranul din sală**: `dd.kin` (numele presetului) și `dd.kinLevel` în `swapText` (textul vechi pleacă cu
+- [ ] **K2 ✅ (2026-12-06, Tranziție → Text animat). Pe ecranul din sală**: `dd.kin` (numele presetului) și `dd.kinLevel` în `swapText` (textul vechi pleacă cu
   `leave`, cel nou intră cu `enter`, apoi `fit()`); la fel în `ecran.html`. Comutator în ⚙ Ecrane „Text animat”
   (oprit la început), alegerea presetului în inspector, lângă „Tranziție”. Test cu Playwright pe `main.html`.
 - [ ] **K3. Tema programului**: Look cu `kinetic: { verse, prechorus, chorus, bridge, outro, … }`, `keywords`,

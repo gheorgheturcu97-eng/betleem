@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-06 · 🎬 Text animat pe ecranul din sală (K2) · 2026.12.6.4
+- **Nou:** la Proiecție → Tranziție, grupul „🎬 Text animat”: **Automat (după secțiune)** (strofa calm, pre-refrenul se
+  descoperă, refrenul cu lumină aurie, bridge dramatic) sau un singur stil pentru tot (Cinematic, Descoperire, Lumină
+  aurie, Refren amplu, Literă cu literă, Dramatic, Respirație). Cuvintele vechi pleacă cu un mic blur, cele noi vin cuvânt
+  cu cuvânt, ca într-un video de versuri. Implicit rămâne Tăiere (ca înainte); nimic nu se schimbă până nu alegi.
+  (`kinetic()` în main.html, nivelul `LEVELS.video` în kinetic.js; `tr: 'kin' | 'kin:NUME'` în cleanDisplay)
+
 ## 2026-12-06 · 🧩 Scena „pro” + aranjările din ProPresenter · 🎚 Auto marchează toată cântarea · 2026.12.6.3
 - **Nou (Scenă → Aranjează):** fiecare element are acum Font, Mărime „cât încap în casetă” (literele cresc și scad
   singure), MAJUSCULE, Chenar (grosime + culoare), Colțuri, Rotire (90°/180°/270°), Opacitate, poziție și mărime exacte în

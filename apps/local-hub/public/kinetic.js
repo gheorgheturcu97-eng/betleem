@@ -6,7 +6,7 @@
 
 export const EASE = 'cubic-bezier(.2,.7,.2,1)';
 /** how much of every move: the same preset, quieter or wider (a local choice that cannot leave the program's look) */
-export const LEVELS = { discret: 0.6, normal: 1, amplu: 1.4 };
+export const LEVELS = { discret: 0.6, normal: 1, amplu: 1.4, video: 2.6 };   // video: the hall, seen from the back row (6 Dec 2026: „nu se vede”)
 /** unit: what comes in one after another · fx: the moves · dur: one unit (ms) · gap: between units · rise: how far it
  *  settles (em) · blur (em) · scale: where it starts · out: how the old words leave */
 export const PRESETS = {

@@ -200,10 +200,27 @@
   // how the words change: cut (as before), fade (out, then in), crossfade (both at once), dissolve (soft blur)
   const TR_DEF = 500;
   let lastHtml = null;
+  // 🎬 Text animat (K2): the words come in as in a lyric video (kinetic.js). 'kin' = the style chosen by the section
+  // (strofa calm, refrenul cu lumină aurie, bridge dramatic…), 'kin:NAME' = one style for everything. Bible verses come calm.
+  let kinRun = null, curLabel = '', K = null;
+  import('/kinetic.js').then(m => { K = m; }).catch(() => {});
+  const secKind = l => { l = String(l || '').toLowerCase(); return /pre/.test(l) ? 'prechorus' : /chorus|refren|cor\b/.test(l) ? 'chorus' : /bridge|punte/.test(l) ? 'bridge'
+    : /outro|final|ending/.test(l) ? 'outro' : /tag/.test(l) ? 'tag' : /intro/.test(l) ? 'intro' : 'verse'; };
+  function kinetic(t, html, type, had) {
+    if (had && !t.classList.contains('hide')) { const g = t.cloneNode(true); g.removeAttribute('id'); g.classList.add('ghost'); g.style.transition = 'none'; t.after(g);
+      (K ? K.leave(g, { dur: 320 }) : g.animate([{ opacity: 1 }, { opacity: 0 }], 320)).finished.then(() => g.remove(), () => g.remove()); }
+    t.innerHTML = html; fit();
+    if (!K || !html) return;
+    const name = type.includes(':') ? type.split(':')[1] : (K.BY_SECTION[secKind(curLabel)] || 'CINEMATIC_MINIMAL');
+    const go = () => { t.style.opacity = ''; try { kinRun = K.enter(t, name, { level: K.LEVELS.video }); } catch {} };
+    if (had) { t.style.opacity = '0'; const at = html; setTimeout(() => lastHtml === at && go(), 240); } else go();   // the old words go first
+  }
   function swapText(html, d) {
     const t = $('text'), type = d.tr || 'cut', dur = Math.max(0, Math.min(3000, Number.isFinite(+d.trDur) ? +d.trDur : TR_DEF));
     document.querySelectorAll('.txt.ghost').forEach(g => g.remove()); t.getAnimations().forEach(a => a.cancel());
     const had = lastHtml; lastHtml = html;
+    kinRun?.cancel(); kinRun = null;
+    if (type.startsWith('kin')) return kinetic(t, html, type, had);
     if (type === 'cut' || !dur || !had || t.classList.contains('hide')) { t.innerHTML = html; fit(); return; }
     const g = t.cloneNode(true); g.removeAttribute('id'); g.classList.add('ghost'); g.style.transition = 'none';
     t.after(g); t.innerHTML = html; fit();
@@ -241,6 +258,7 @@
       : lines(slide) + (slide.second ? `<div class="v2 en">${lines(slide.second)}</div>` : '');   // 🌐 a song with its English under it
     video(L);
     $('text').classList.toggle('hide', L.blank || L.noText || !html);
+    curLabel = slide?.bible ? 'verse' : slide?.label || '';
     if (!L.blank && !L.noText) { if (html !== lastHtml) swapText(html, dd); else fit(); }
     $('black').classList.toggle('on', !!L.blank);
     // 🧱 the slide's own layers (a slide's, else the whole song's) and 🏷 the Props that are switched on

@@ -1327,7 +1327,7 @@
             <button data-q="upper" id="qUpper" title="MAJUSCULE">AA</button>
             <button data-q="oneLine" id="qOneLine" title="Un rând din cântare = un singur rând pe ecran (literele se micșorează, nu se rupe rândul în două)"><i data-ic="move-horizontal"></i> 1 rând</button>
             <button data-q="collect" id="qCollect" title="Cântarea de la colectă: versurile sus, cu majuscule, și codul QR mare dedesubt. Doar la cântarea aleasă din acest program; încă un clic o face la loc."><i data-ic="hand-heart"></i> Colectă</button>
-            <span class="ql" title="Cum se schimbă versurile pe ecranul din sală (pe un slide anume: dublu-clic pe slide → Tranziție)"><small>Tranziție</small><select id="qTr"><option value="cut">Tăiere</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option></select><select id="qTrDur"><option value="250">0,25 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></span>
+            <span class="ql" title="Cum se schimbă versurile pe ecranul din sală (pe un slide anume: dublu-clic pe slide → Tranziție)"><small>Tranziție</small><select id="qTr"><option value="cut">Tăiere</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option><optgroup label="🎬 Text animat"><option value="kin">Automat (după secțiune)</option><option value="kin:CINEMATIC_MINIMAL">Cinematic</option><option value="kin:HEAVENLY_REVEAL">Descoperire</option><option value="kin:GOLDEN_LIGHT">Lumină aurie</option><option value="kin:EPIC_CHORUS">Refren amplu</option><option value="kin:TYPEWRITER_ELEGANT">Literă cu literă</option><option value="kin:DRAMATIC_BRIDGE">Dramatic</option><option value="kin:BREATHING_PULSE">Respirație</option></optgroup></select><select id="qTrDur"><option value="250">0,25 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></span>
             <span class="ql stq" title="Ce vede trupa pe ecranul de scenă (pentru toate cântările)"><small>Scenă</small><button id="stChords" title="Acordurile pe ecranul de scenă: apasă ca să le scoți / pui (pentru toate cântările)"><i data-ic="guitar"></i> Acorduri</button><button id="stNums" title="Numerele acordurilor în tonul cântării, în paranteză: G (1), C (4), D (5)"><i data-ic="list-ordered"></i> 1·4·5</button></span>
             <button data-q="more" title="Toate setările ecranelor (culori, umbră, scenă…)"><i data-ic="settings"></i></button>
           </div>
@@ -2622,7 +2622,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('qRows').textContent = it?.kind === 'song' ? (it.maxLines || S.linesDefault || 4) : '–';
     if (!$('qFont').options.length) $('qFont').innerHTML = $('lFont').innerHTML;
     $('qFont').value = d.font; $('qUpper').classList.toggle('on', !!d.upper); $('qOneLine').classList.toggle('on', !!d.oneLine); $('qCollect').classList.toggle('on', !!S.setlist[sel]?.collect);
-    $('qTr').value = d.tr || 'cut'; $('qTrDur').value = String(d.trDur ?? 500); $('qTrDur').disabled = !d.tr || d.tr === 'cut';
+    $('qTr').value = d.tr || 'cut'; $('qTrDur').value = String(d.trDur ?? 500); $('qTrDur').disabled = !d.tr || d.tr === 'cut' || d.tr.startsWith('kin');
     $('qPos').innerHTML = '<i data-ic="move-vertical"></i> ' + { top: 'sus', middle: 'mijloc', bottom: 'jos' }[d.valign || 'middle'];
   }
   $('qLook').addEventListener('click', e => {
