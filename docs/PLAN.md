@@ -114,7 +114,10 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
   - Punctul 9 (început 2026-12-07): rânduri sub fiecare bloc, pe aceeași axă.
     - [x] Pasul 1 (2026-12-07): **curba de volum a programului** (`it.tl.vol`, pe moment; „〰 Volum”; `Multitrack.setEnv`). Publicată în 2026.12.7.9.
     - [x] Pasul 2 (2026-12-07): **curba de volum pe fiecare track** (`stem.env` pe cântare, secunde de track; „〰 Volum: track-uri”; `Multitrack.stemEnvAt`, la fiecare cadru cât cântă). Publicată în 2026.12.7.12.
-    - [ ] Pasul 3: track de ghid adăugat sau înregistrat, ca rând sub cântare (ține cont de `docs/CLICK-GUIDE-AUTO.md`).
+    - [x] Pasul 3 (2026-12-07): **ghidul înregistrat sau adăugat ca rând sub cântare**:
+      - „🎙 Ghid” pe bloc și în clic dreapta: înregistrare cu microfonul MD, cu reînregistrare de la cursor (doar bucata nouă), fișier de ghid, sau Click + Guide automat (cel din `CLICK-GUIDE-AUTO.md`, nu un motor nou);
+      - fișierele: `public/guide-rec.js`, `public/rec-worklet.js`, testul `test/guide-rec.test.js`;
+      - încă nepublicat. **Neverificat cu un microfon adevărat** (doar cu microfonul simulat al Chrome).
     - [ ] Pasul 4: mutat și tăiat bucăți de audio (schimbă felul în care e salvată cântarea: întâi aprobarea proprietarului).
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 

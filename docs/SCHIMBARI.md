@@ -1,6 +1,29 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · MD&TRACK: ghidul înregistrat sau adăugat pe cronologie (punctul 9, pasul 3)
+- **Înainte:** ghidul vorbit al unei cântări se putea face doar automat (Click + Guide, din hartă sau din înregistrare)
+  sau încărcat ca fișier din mixer („＋ Track-uri”). Directorul muzical nu își putea înregistra propria voce peste cântare.
+  **Acum:** pe cronologie, o cântare cu track-uri și fără ghid are pe bloc „🎙 Ghid”. Același meniu e și în clic dreapta
+  pe cântare. Din el poți:
+  - **🎙 Înregistrez ghidul cu microfonul:** cântarea pornește de la cursor, fără numărătoare. Spui cue-urile în
+    microfonul MD (cel ales în Rutare; altfel microfonul obișnuit). Spațiu = gata, Esc = renunți. Spațiul nu schimbă
+    slide-ul cât se înregistrează.
+    - Vocea e pusă pe timpul cântării după ceasul audio, nu după când a ajuns în pagină.
+    - Devine un track nou, „Guide (voce)”, ca un rând sub cântare. Celelalte ghiduri trec pe mut.
+    - „Anulează” o scoate.
+  - **🎙 Reînregistrez de la cursor:** înlocuiește doar bucata peste care vorbești, cu treceri de 10 ms. Restul ghidului
+    rămâne.
+  - **📄 Pun un fișier de ghid…**
+  - **✦ Click + Guide**, cele automate care existau.
+
+  Ce nu se schimbă:
+  - Nimic nu pornește fără să alegi din meniu. Fișierul vechi rămâne în media.
+  - Motorul de redare e același.
+  - Viteza trebuie să fie 100 %. O săritură în cântare oprește înregistrarea acolo.
+  - **Neverificat cu un microfon adevărat și pe placa de sunet a bisericii:** întârzierea microfonului e cea raportată
+    de browser.
+
 ## 2026-12-07 · ✨ Fundaluri vii: șase scene care urmează cântarea și barele LED · 2026.12.7.15
 - **Înainte:** Studio fundal viu avea o singură scenă (Lumină divină). Era la fel de aprinsă toată cântarea și nu
   știa nimic de luminile din sală.

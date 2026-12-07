@@ -314,6 +314,8 @@
   .ptl-top #ptlVamp.on{background:var(--acc);color:#fff} .ptl-top #ptlVamp:disabled{opacity:.45}
   .pb .pv{position:absolute;bottom:0;height:4px;background:repeating-linear-gradient(90deg,var(--acc) 0 6px,transparent 6px 9px);opacity:.75;z-index:2;pointer-events:none}
   .pb .pv.on{height:6px;opacity:1}
+  .pb .pg{position:absolute;top:4px;font-style:normal;font-size:10.5px;line-height:15px;padding:0 6px;border-radius:8px;background:color-mix(in srgb,var(--fg) 13%,transparent);color:var(--fg);z-index:4;cursor:pointer;opacity:.72;white-space:nowrap} .pb .pg:hover{opacity:1}
+  .pb.rec{box-shadow:inset 0 0 0 2px var(--red)} .pb .prec{position:absolute;right:8px;top:4px;font-style:normal;font-size:10.5px;font-weight:700;color:var(--red);z-index:4;animation:prec 1s steps(2) infinite} @keyframes prec{50%{opacity:.35}}
   .pb .pa{position:absolute;right:9px;top:4px;font-style:normal;font-size:11px;font-weight:700;color:var(--acc);z-index:3;pointer-events:none}
   .ptl-head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);pointer-events:none}
   #mTl.on{color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
@@ -1577,7 +1579,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
           <div class="ptl-rb" id="ptlRb" title="Măsurile fiecărei cântări: fiecare începe la 1, pe tempo-ul și primul timp al track-urilor ei"></div>
           <div class="ptl-rt" id="ptlRt" title="Timpul de la începutul programului"></div>
           <div class="ptl-blocks" id="ptlBlocks"></div><div id="ptlGaps"></div>
-          <div class="ptl-stems"><canvas id="ptlCv"></canvas></div><svg class="ptl-env" id="ptlEnv"></svg>
+          <div class="ptl-stems"><canvas id="ptlCv"></canvas></div><svg class="ptl-env" id="ptlEnv"></svg><input type="file" id="ptlGuideFile" accept="audio/*" hidden>
           <div class="ptl-head" id="ptlHead" hidden></div><div class="ptl-pos" id="ptlPos" hidden></div><div class="ptl-line" id="ptlLine" hidden></div>
         </div>
       </div>
@@ -6058,10 +6060,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       // (in a crossfade only its own part, before the next one comes in, carries its name: the two never write over each other)
       const own = (Math.min(b.end, B[B.indexOf(b) + 1]?.start ?? b.end) - b.start) * pps;
       const inset = b.start < v.a ? Math.min((v.a - b.start) * pps, Math.max(0, own - 80)) : 0, shown = Math.min(px, own) - inset;
-      return `<div class="pb ${b.music ? 'song' : 'moment'} ${b.planned ? 'planned' : ''} ${b.i ? 'mv' : ''} ${b.i === cur ? 'on' : ''} ${b.i === lv ? 'live' : ''} ${ptlSel.has(b.i) ? 'sel' : ''}" data-i="${b.i}"
+      // 🎙 point 9 step 3: a song with tracks and no guide row gets „🎙 Ghid” (its menu); the song being recorded shows ● REC
+      const gchip = grec?.i === b.i ? '<i class="prec">● REC</i>' : tracks && GR && px > 90 && !stemsOf(it).some(GR.isGuideStem)
+        ? `<i class="pg" data-g="${b.i}" style="right:${b.after === 'continua' ? 26 : 8}px" title="Cântarea n-are ghid: clic = îl înregistrezi cu microfonul MD, pui un fișier sau faci Click + Guide din înregistrare">🎙 Ghid</i>` : '';
+      return `<div class="pb ${grec?.i === b.i ? 'rec' : ''} ${b.music ? 'song' : 'moment'} ${b.planned ? 'planned' : ''} ${b.i ? 'mv' : ''} ${b.i === cur ? 'on' : ''} ${b.i === lv ? 'live' : ''} ${ptlSel.has(b.i) ? 'sel' : ''}" data-i="${b.i}"
         style="left:${pct(b.start)}%;width:${Math.max(0.2, pct(b.end) - pct(b.start))}%;--pc:${b.music ? songColor(it) : 'var(--mute)'}${inset ? `;padding-left:${inset + 7}px` : ''}" title="${esc(tip)}">
         ${shown > 26 ? `<b>${esc(it.title || KIND[it.kind])}</b>` : ''}${shown > 60 ? `<small>${esc(meta)}</small><small>${when}</small>` : ''}
-        ${secs.filter((x, k) => vis(b.start + x.t, b.start + (secs[k + 1]?.t ?? b.len))).map(x => { const k = secs.indexOf(x), wPx = ((secs[k + 1]?.t ?? b.len) - x.t) * pps; return `<i class="pm" style="left:${x.t / Math.max(0.01, b.len) * 100}%;--sc:${sectionColor(x.label)};max-width:${Math.max(2, wPx - 2)}px" title="${esc(x.label || 'secțiune')} · la ${PT.fmtDur(x.t)} în cântare">${wPx > 22 ? esc(wPx > 90 ? x.label || abbr(x.label) : abbr(x.label)) : ''}</i>`; }).join('')}${tools}${vband}${b.after === 'continua' && px > 40 ? '<i class="pa" title="Trece singură la următoarea">↦</i>' : ''}</div>`;
+        ${secs.filter((x, k) => vis(b.start + x.t, b.start + (secs[k + 1]?.t ?? b.len))).map(x => { const k = secs.indexOf(x), wPx = ((secs[k + 1]?.t ?? b.len) - x.t) * pps; return `<i class="pm" style="left:${x.t / Math.max(0.01, b.len) * 100}%;--sc:${sectionColor(x.label)};max-width:${Math.max(2, wPx - 2)}px" title="${esc(x.label || 'secțiune')} · la ${PT.fmtDur(x.t)} în cântare">${wPx > 22 ? esc(wPx > 90 ? x.label || abbr(x.label) : abbr(x.label)) : ''}</i>`; }).join('')}${tools}${vband}${b.after === 'continua' && px > 40 ? '<i class="pa" title="Trece singură la următoarea">↦</i>' : ''}${gchip}</div>`;
     }).join('');
     $('ptlGaps').innerHTML = B.filter(b => (b.gap >= 0.5 || b.xfade > 0) && vis(Math.min(b.start, b.start - b.gap), b.start + b.xfade)).map(b => {
       const name = esc(S.setlist[b.i].title || ''), txt = PT.gapText(b, null);
@@ -6391,6 +6396,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       b.music && !b.planned ? { l: (b.after !== 'continua' ? '✓ ' : '') + 'La final se oprește și așteaptă', run: () => set({ after: '' }, `${name} se oprește la final și așteaptă ▶`) } : null,
       b.music && !b.planned ? { l: (b.after === 'continua' ? '✓ ' : '') + 'La final trece singură la următoarea', run: () => set({ after: 'continua' }, `${name} trece singură la următoarea (doar spre o cântare cu track-uri)`) } : null,
       ...(b.music && !b.planned ? ptlVampItems(it, b, set, name) : []),
+      ...ptlGuideItems(i, b),
       { l: 'Zoom pe el', run: () => ptlSetView(PT.fitTo(b.start - Math.max(0, b.gap), b.end, ptlTotal())) },
     ]);
   });
@@ -6404,6 +6410,97 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { l: (!cur ? '✓ ' : '') + 'Bucla de final automată (ultima secțiune sau ultimele 4 măsuri)', run: () => set({ vamp: null }, `Bucla de final a lui ${name}: automată`) },
     ];
   }
+
+  // ---- 🎙 point 9, step 3: the guide as a row under the song (public/guide-rec.js). A song with tracks and no guide shows
+  // „🎙 Ghid” on its block; its menu (and the block's right-click menu): record the guide with the MD mic while the song
+  // plays (from the cursor, no count-in; a take over a recorded guide replaces only that part), put a guide file, or
+  // the automatic Click + Guide that exists (from the recording / from the song's map). Nothing runs until chosen.
+  var GR = null, grec = null, grFileFor = -1;            // var: renderPtl may run before this line
+  import('/guide-rec.js').then(m => { GR = m; if (!$('ptl').hidden) renderPtl(); });
+  /** the song i chosen and its tracks loaded here (as a click on it in the list) */
+  async function ptlLoad(i) {
+    if (mtItem === i && musicItemIndex() === i) return true;
+    if (mt.playing) { toast('Oprește întâi track-urile'); return false; }
+    ptlCancelWait(); mSel = i; $('mFollow').checked = false; ptlCur = -1; syncMusic(); await syncTracks().catch(() => {});
+    return mtItem === i;
+  }
+  function ptlGuideItems(i, b) {
+    const it = S.setlist[i]; if (!GR || it?.kind !== 'song') return [];
+    if (grec) return ['-', { l: '■ Gata cu înregistrarea ghidului (Spațiu)', run: () => grecStop() }, { l: 'Renunț la înregistrare (Esc)', run: () => grecStop(true) }];
+    const st = stemsOf(it), g = st.findIndex(GR.isGuideStem), vg = st.findIndex(GR.isVoiceGuide), tracks = b.music && !b.planned;
+    return ['-',
+      tracks ? { l: vg >= 0 ? '🎙 Reînregistrez ghidul de la cursor (restul rămâne)' : '🎙 Înregistrez ghidul cu microfonul', run: () => grecStart(i, vg) } : null,
+      tracks && vg >= 0 ? { l: '🎙 Înregistrez alt ghid, de la zero', run: () => grecStart(i, -1) } : null,
+      { l: '📄 Pun un fișier de ghid…', run: () => { grFileFor = i; $('ptlGuideFile').click(); } },
+      tracks && g < 0 ? { l: '✦ Fac Click + Guide din înregistrare (tempo și secțiuni ascultate)', run: async () => { if (await ptlLoad(i)) buildAroundRecording(); } } : null,
+      !tracks ? { l: '✦ Fac Click + Guide din harta cântării', run: async () => { if (await ptlLoad(i)) makeGuideTracks(); } } : null,
+    ];
+  }
+  $('ptlBlocks').addEventListener('pointerdown', e => {   // „🎙 Ghid” on a block: its menu (not a drag of the block)
+    const c = e.target.closest('.pg'); if (!c) return;
+    e.stopPropagation(); e.preventDefault();
+    const i = +c.dataset.g, b = ptlBlocks.find(x => x.i === i); if (!b) return;
+    const r = c.getBoundingClientRect(); ctxOpen(r.left, r.bottom + 2, ptlGuideItems(i, b).filter(x => x && x !== '-'));
+  }, true);
+  $('ptlGuideFile').onchange = async e => {
+    const f = e.target.files[0], i = grFileFor; e.target.value = ''; grFileFor = -1;
+    if (!f || i < 0 || !(await ptlLoad(i))) return;
+    addStems([GR.isGuideStem({ name: f.name }) ? f : new File([f], 'Guide ' + f.name, { type: f.type })]);
+  };
+  async function grecStart(i, punch) {
+    if (grec) return;
+    if (!(await ptlLoad(i))) return;
+    if (!mt.ch.length || !mt.ctx) return toast('Cântarea n-are track-uri încărcate aici');
+    if ((mt.rate || 1) !== 1) return toast('Pune viteza la 100 % ca să înregistrezi ghidul (se pune pe track-uri, la timpul lor)');
+    if (mt.playing) { mt.pause(); setPlay(false); }
+    if (loopSec) setLoopSec(null);
+    let take;
+    try { take = await GR.startTake(mt.ctx, { deviceId: prefs.mdIn || '', channel: prefs.mdIn ? prefs.mdCh || 1 : 1 }); }
+    catch (e) { return toast('Nu pot asculta microfonul: ' + (e.message || e.name)); }
+    const it = S.setlist[i];
+    grec = { i, songId: it.songId, title: it.title || '', punch: punch >= 0 ? stemsOf(it)[punch]?.file : null, take, pairs: [], t0: performance.now(), until: null };
+    // ▶ from the cursor, without a count-in (the take is placed by the song's own clock)
+    if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: it.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); }
+    const fin = ptlBeforePlay(); mt.stemEnvAt(mt.time); lastCue = -2; await mt.play(0); ptlAfterPlay(fin); setPlay(true);
+    if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, it.beatOffset || 0, trackTempo()); }
+    grec.timer = setInterval(grecTick, 200); grecTick(); renderPtl();
+  }
+  function grecTick() {
+    const r = grec; if (!r || r.stopping) return;
+    if (!mt.playing) return grecStop();               // ❚❚ / Spațiu, ⏹, the end of the song: the take is done
+    const c = mt.ctx.currentTime, t = mt.time, off = GR.clockOffset(r.pairs);
+    if (off != null && r.pairs.length >= 3 && Math.abs(t - c - off) > 0.25) { r.until = c - 0.3; toast('Ai sărit în cântare: am oprit înregistrarea acolo'); return grecStop(); }
+    r.pairs.push([c, t]);
+    const lv = r.take.level(), secs = (performance.now() - r.t0) / 1000;
+    const meter = lv < 0.002 ? (secs > 3 ? 'nu aud microfonul' : '…') : '▮'.repeat(Math.max(1, Math.min(8, Math.round(Math.sqrt(lv) * 9))));
+    say2(`● Înregistrez ghidul pe „${r.title}” · ${fmt(secs)} · ${meter} · Spațiu = gata · Esc = renunț`);
+  }
+  async function grecStop(cancel = false) {
+    const r = grec; if (!r || r.stopping) return; r.stopping = true; clearInterval(r.timer); say2('');
+    if (mt.playing) { mt.pause(); setPlay(false); }
+    if (cancel) { r.take.cancel(); grec = null; renderPtl(); return toast('Am renunțat la înregistrare: ghidul a rămas cum era'); }
+    const sr = mt.ctx.sampleRate, chunks = (await r.take.stop()).filter(ch => r.until == null || ch.frame / sr < r.until);
+    grec = null; renderPtl();
+    const i = S.setlist[r.i]?.songId === r.songId ? r.i : S.setlist.findIndex(x => x.songId === r.songId), it = S.setlist[i];
+    const off = GR.clockOffset(r.pairs); if (!it || off == null) return toast('Prea scurt: n-am pus nimic');
+    let base = null; const punch = r.punch ? stemsOf(it).findIndex(x => x.file === r.punch) : -1;
+    if (punch >= 0) {
+      try { base = (await mt.ctx.decodeAudioData(await (await fetch('/media/' + encodeURIComponent(r.punch))).arrayBuffer())).getChannelData(0); }
+      catch { return toast('Nu pot citi ghidul de dinainte: n-am schimbat nimic'); }
+    }
+    const p = GR.placeTake({ chunks, sr, offset: off, inLat: r.take.inLat, len: mt.duration, base });
+    if (!p || p.peak < 0.003) return toast('N-am auzit nimic pe microfon, deci n-am pus nimic. Microfonul MD se alege în Rutare.');
+    toast('Salvez ghidul…');
+    const name = `stem-${it.songId.slice(0, 8)}-ghid-voce-${Date.now().toString(36)}.wav`;
+    try {
+      const res = await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: new Blob([GR.wavBytes(p.data, sr)], { type: 'audio/wav' }) });
+      const { stems, muted } = GR.stemsWithTake(stemsOf(S.setlist[i]), res.name || name, { punch });
+      send({ type: 'setStems', item: i, stems }); mtKey = '';
+      toast(punch >= 0 ? `Ghidul „${it.title}”: am înlocuit ${fmt(p.a)}–${fmt(p.b)}, restul a rămas` : `Ghidul „${it.title}” e pus ca track („${GR.VOICE_NAME}”)${muted.length ? '; pe mut: ' + muted.join(', ') : ''}`, () => send({ type: 'undo' }));
+    } catch (e) { toast('Nu am putut salva ghidul: ' + e.message); }
+  }
+  // while recording: Space = done (not the next slide), Esc = drop the take (not the screens off)
+  addEventListener('keydown', e => { if (!grec || (e.key !== 'Escape' && e.key !== ' ') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return; e.preventDefault(); e.stopImmediatePropagation(); grecStop(e.key === 'Escape'); }, true);
 
   // ---- step 4: playing through the program (only with the timeline on, on this computer; off = ▶ works exactly as before).
   // One song sounds at a time: its trims and fades apply, at its end it waits (default) or, if set, the next song starts by

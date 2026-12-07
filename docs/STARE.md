@@ -422,6 +422,24 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   lui. Stă pe cântare în `stem.env` (secunde de track, 0–1 din nivelul din mixer), merge cu cântarea în orice program
   și **se aude și cu cronologia oprită** (e aranjamentul cântării); fără puncte nu se schimbă nimic. `setStems` o
   păstrează (curățată cu `cleanVol`); mixerul nu o pierde când salvează. **Neverificat cu urechea și pe placa de sunet.**
+- 🎙 **Ghidul înregistrat sau adăugat pe cronologie** (2026-12-07, punctul 9 pasul 3, nepublicat): pe blocul unei cântări
+  cu track-uri și fără ghid apare „🎙 Ghid”; același meniu e în clic dreapta. Ce face:
+  - **Înregistrarea:** microfonul MD (`prefs.mdIn` / `mdCh`) în același `AudioContext` cu motorul (`rec-worklet.js`).
+    Locul pe cântare = cadrul ceasului audio + decalajul ceas→cântare (mediana perechilor luate la 200 ms) − întârzierea
+    microfonului (`getSettings().latency`).
+  - **Track-ul nou:** `placeTake` îl face cât cântarea, WAV mono 16 biți, `stem-<id>-ghid-voce-<t>.wav`, cu numele
+    „Guide (voce)”; celelalte ghiduri trec pe mut.
+  - **Reînregistrarea:** peste un ghid înregistrat aici înlocuiește doar bucata nouă (treceri de 10 ms).
+  - **Taste:** Spațiu = gata (nu schimbă slide-ul), Esc = renunță.
+  - **Când se oprește singură:** la o săritură în cântare.
+  - **Când nu pornește:** la viteză diferită de 100 %.
+  - **Fără microfonul MD:** microfonul obișnuit.
+  - **Celelalte opțiuni din meniu:** fișier de ghid (`addStems`), Click + Guide automat (`buildAroundRecording` /
+    `makeGuideTracks`).
+
+  Verificat pe hub-ul de test cu microfonul simulat al Chrome: bipurile au căzut la 0,49–4,0 s din 60 s; reînregistrarea
+  0:00–0:02; Esc nu schimbă nimic; 1280 / 1920, zi și noapte, fără erori. **Neverificat cu un microfon adevărat și pe
+  placa de sunet.**
 - ⏱ Sunetul de click **„Sec (studio)”** (2026-12-05, 2026.12.5.6): tic de lemn foarte scurt și uscat, accent mai sus
   pe 1, sintetizat (fără mostre). Neverificat pe placă și în căști.
 
