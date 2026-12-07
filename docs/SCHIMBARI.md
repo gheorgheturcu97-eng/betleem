@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-07 · MD&TRACK: bucăți pe track-uri — muți, tai, scoți, repeți (punctul 9, pasul 4)
+## 2026-12-07 · MD&TRACK: bucăți pe track-uri — muți, tai, scoți, repeți (punctul 9, pasul 4) · 2026.12.7.17
 - **Înainte:** un track se putea doar tăia la începutul și la finalul cântării de pe cronologie, sau se putea pune pe mut.
   Ca să scoți un pasaj, să muți o intrare sau să repeți un refren trebuia să editezi fișierul în alt program.
   **Acum:** butonul **„✂ Bucăți”** din bara cronologiei arată fiecare track al cântării ca un rând de bucăți:

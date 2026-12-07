@@ -422,7 +422,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   lui. Stă pe cântare în `stem.env` (secunde de track, 0–1 din nivelul din mixer), merge cu cântarea în orice program
   și **se aude și cu cronologia oprită** (e aranjamentul cântării); fără puncte nu se schimbă nimic. `setStems` o
   păstrează (curățată cu `cleanVol`); mixerul nu o pierde când salvează. **Neverificat cu urechea și pe placa de sunet.**
-- ✂ **Bucăți pe track-uri** (2026-12-07, punctul 9 pasul 4): „✂ Bucăți” în bara cronologiei (oprit implicit, ținut minte
+- ✂ **Bucăți pe track-uri** (2026-12-07, punctul 9 pasul 4, versiunea 2026.12.7.17): „✂ Bucăți” în bara cronologiei (oprit implicit, ținut minte
   pe calculator; nu e pornit odată cu „〰 Volum”). Fiecare track al unei cântări e un rând de bucăți (`public/clips.js`):
   - **Ce faci cu mouse-ul:** tras = mutat (pe bătaie, Alt = liber); marginile = scurtat; dublu-clic = tăiat (recunoscut
     după timp și loc); Delete = scoasă.

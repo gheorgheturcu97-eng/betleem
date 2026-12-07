@@ -122,7 +122,7 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
       - ce faci: muți, scurtezi, tai, scoți, repeți bucăți; readuci track-ul întreg;
       - cum se ține: `stem.src` = originalul neatins, `stem.clips` = `[{ at, a, b }]`, `stem.file` = WAV-ul făcut din bucăți (motorul neschimbat);
       - fișierele: `public/clips.js`, testele `test/clips.test.js` și în `hub.test.js`;
-      - **neverificat cu urechea.**
+      - publicat în 2026.12.7.17; **neverificat cu urechea.**
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 
 **Primul patch (2026-12-02): sunetul click-ului la alegere.** `public/click-sounds.js` generează sunetele (fără fișiere,
