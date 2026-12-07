@@ -1,12 +1,23 @@
 // Shared browser client: connects to the hub, reconnects automatically,
 // keeps the latest state and lets pages send commands.
+// 🧾 errors of the page go to erori.log on the computer (7 Dec 2026): a page that breaks at church is seen, not guessed.
+// Only the error text and the file:line of the code, never what is on the screen; at most 10 per page load.
+const pageErrors = []; let errSent = 0, errWs = null;
+function flushErrors() { while (errWs?.readyState === 1 && pageErrors.length && errSent < 10) { errSent++; errWs.send(JSON.stringify({ type: 'clientError', ...pageErrors.shift() })); } }
+if (typeof window !== 'undefined' && !window.__rvErr) {
+  window.__rvErr = 1;
+  const add = (msg, at) => { if (pageErrors.length + errSent >= 10) return; pageErrors.push({ page: location.pathname, msg: String(msg || '').slice(0, 300), at: String(at || '').slice(0, 200) }); flushErrors(); };
+  window.addEventListener('error', e => { if (e.target === window || !e.target?.tagName) add(e.message, (e.filename || '').replace(location.origin, '') + ':' + e.lineno); }, true);
+  window.addEventListener('unhandledrejection', e => { const r = e.reason; if (/AbortError|NotAllowedError|NotSupportedError|Failed to fetch|NetworkError/i.test(String(r?.name || r))) return; add('promisiune: ' + (r?.message || r), (r?.stack || '').split('\n')[1]?.trim()); });
+}
+
 export function connect(onState, onEvent = () => {}) {
   let ws, state = null, role = 'viewer', retry = 500;
   const pin = () => { try { return localStorage.getItem('bnc-pin') || ''; } catch { return ''; } };
 
   function open() {
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-    ws.onopen = () => { retry = 500; onEvent({ type: 'online' }); if (pin()) ws.send(JSON.stringify({ type: 'login', pin: pin() })); };
+    ws.onopen = () => { retry = 500; errWs = ws; flushErrors(); onEvent({ type: 'online' }); if (pin()) ws.send(JSON.stringify({ type: 'login', pin: pin() })); };
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
       if (m.state) { state = m.state; onState(state); }

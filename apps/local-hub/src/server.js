@@ -20,6 +20,7 @@ import { WebSocketServer, WebSocket as WsClient } from 'ws';
 import { extractLyrics } from './extract.js';
 import { searchLyrics } from './websearch.js';
 import { addChordsToSongs, findChords } from './chords.js';
+import { tidyCopies } from './tidy.js';
 import * as propres from './propresenter.js';
 import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } from './macros.js';
 import { createProApi } from './ppapi.js';
@@ -861,7 +862,13 @@ function handleMessage(ws, m) {
       const n = v => Math.round(Math.max(0, Math.min(20000, Number(v) || 0)));
       if (m.w) s.size = { w: n(m.w), h: n(m.h), sw: n(m.sw), sh: n(m.sh) };      // 🖥 the window vs its monitor: a half-covered projector shows here
       broadcast(); } return; }
-    if (m.type === 'pageOk') { trialOk(); return; }           // ↩ a control page started on this version (any role: it works)
+    if (m.type === 'pageOk') { trialOk(); return; }
+    if (m.type === 'clientError') {                     // 🧾 a page's own error, into erori.log (at most 10 per connection)
+      const sess = sessions.get(ws); if (sess) { sess.errs = (sess.errs || 0) + 1; if (sess.errs > 10) return; }
+      const err = new Error(String(m.msg || '').slice(0, 300) + (m.at ? ' @ ' + String(m.at).slice(0, 200) : '')); err.stack = err.message;   // the page's place, not the hub's
+      logError('pagina ' + String(m.page || '').slice(0, 40), err);
+      return;
+    }           // ↩ a control page started on this version (any role: it works)
     if (m.type === 'closeScreen') {
       if (!need(ws, 'operator')) return;
       for (const [c, s] of sessions) if (s.screen === m.kind && c.readyState === 1) c.send(JSON.stringify({ type: 'closeScreen', kind: m.kind }));
@@ -2486,6 +2493,9 @@ async function careRun({ only = null, force = false } = {}) {
     const has = (id, k) => keep.some(i => i.id === id && i.kind === k);
     const fresh = []; let keys = 0, auto = [];
     if (!only) try { prepLibrary(); } catch (e) { logError('îngrijire: pregătire', e); }
+    if (!only && deep && Date.now() - (db.tidyAt || 0) > 20 * 3600e3) {   // 🧹 once a day: old library copies packed (src/tidy.js)
+      try { const t = tidyCopies(DATA_DIR); db.tidyAt = Date.now(); if (t.packed) console.log(`🧹 ${t.packed} copii vechi ale bibliotecii împachetate (${Math.round(t.freed / 1048576)} MB eliberați)`); } catch (e) { logError('îngrijire: copiile vechi', e); }
+    }
     for (const x of songs) {
       if (!careHasChords(x.body)) continue;
       const d = core.detectKey(x.body);
