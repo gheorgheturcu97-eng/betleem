@@ -3831,7 +3831,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try { t = await fetch('/api/this').then(r => r.ok ? r.json() : null); if (t?.urls?.length) base = t.urls[0]; } catch {}
     const { default: qrcode } = await import('/vendor/qrcode.js');
     const draw = (el, link) => { const q = qrcode(0, 'M'); q.addData(link); q.make(); $(el).innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
-    draw('phQrApp', 'https://gheorgheturcu97-eng.github.io/betleem/'); draw('phQr4', base + '/m.html'); $('phAddr').innerHTML = 'Sau scrie în browser: <b>' + esc(base) + '/m.html</b>' + (/localhost|127\.0\.0\.1/.test(base) ? '<br>Calculatorul nu pare conectat la Wi-Fi.' : '');
+    draw('phQrApp', 'https://app.reverbw.com/'); draw('phQr4', base + '/m.html'); $('phAddr').innerHTML = 'Sau scrie în browser: <b>' + esc(base) + '/m.html</b>' + (/localhost|127\.0\.0\.1/.test(base) ? '<br>Calculatorul nu pare conectat la Wi-Fi.' : '');
     $('phTeamPin').textContent = t?.pin ? 'Echipă ' + t.pin : ''; $('phTeamPin').hidden = !t?.pin;
     $('phLeadPin').textContent = t?.leaderPin ? 'Lider ' + t.leaderPin : ''; $('phLeadPin').hidden = !t?.leaderPin;
     $('phPred').hidden = !t?.preacherPin;
