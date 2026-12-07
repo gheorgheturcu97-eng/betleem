@@ -553,6 +553,7 @@
   .pv{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--stroke);container-type:size}
   .pv #pvBg,.pv #pvBg>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .pv #pvShade{position:absolute;inset:0}
   #pvBox{position:absolute;display:flex;flex-direction:column;outline:1.5px dashed rgba(77,124,255,.85);cursor:move;touch-action:none}
+  #pvKin{position:absolute;pointer-events:none} .pv.kinon #pvText{color:transparent!important;text-shadow:none!important} .pv.kinon #pvText:focus{color:inherit} .pv.kinon:has(#pvText:focus) #pvKin{visibility:hidden}   /* ✨ the concert style drawn on the preview; typing shows the plain words */
   #pvBox .h{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:6px;background:var(--acc);cursor:nwse-resize}
   #pvText{white-space:pre-wrap;pointer-events:auto;outline:none;cursor:text;min-height:1em}
   #pvBox .mv{position:absolute;left:-9px;top:-9px;width:20px;height:20px;border-radius:6px;background:var(--acc);color:#111;font-style:normal;font-size:12px;display:grid;place-items:center;cursor:move}
@@ -1929,8 +1930,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <div class="seg mini" id="sedScope"><button data-s="slide" class="sel">Doar acest slide</button><button data-s="song">Toată cântarea</button><button data-s="all">Toate cântările</button></div></div>
   <div class="sed-body">
     <div class="sed-left">
-      <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta">✥</i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
-      <div class="row" style="align-items:center"><span class="hint grow">Scrie direct pe slide. ✥ mută caseta, colțul o mărește. Se salvează singur când închizi.</span><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><i data-ic="scissors"></i> Rupe aici</button><button id="sedBoxReset" class="ghost"><i data-ic="undo-2"></i> Caseta pe tot ecranul</button></div>
+      <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvKin"></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta">✥</i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
+      <div class="row" style="align-items:center"><span class="hint grow">Scrie direct pe slide. ✥ mută caseta, colțul o mărește. Se salvează singur când închizi.</span><button id="sedKinPlay" class="ghost" hidden title="Arată din nou cum intră versurile în stilul ales">▶ Vezi stilul</button><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><i data-ic="scissors"></i> Rupe aici</button><button id="sedBoxReset" class="ghost"><i data-ic="undo-2"></i> Caseta pe tot ecranul</button></div>
       <textarea id="sedText" spellcheck="false" hidden></textarea>
     </div>
     <div class="sed-right">
@@ -6886,7 +6887,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     document.querySelectorAll('#sedScope button').forEach(b => b.classList.toggle('sel', b.dataset.s === ed.scope));
     paintBackground($('pvBg'), it.background || S.live.background);
     ed.layers0 = structuredClone(it.slideLayers?.[i] ?? it.layers ?? []); LE.set(ed.layers0);
-    $('sedModal').classList.add('show'); fillSlideEditor();
+    $('sedModal').classList.add('show'); pvKKey = ''; fillSlideEditor();
   }
   function renderSecs() {
     const cur = $('sedSec').value.trim();
@@ -6917,6 +6918,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       textShadow: d.shadow !== false ? '0 .3cqh 1.2cqh rgba(0,0,0,.85)' : 'none' });
     if (document.activeElement !== $('pvText')) $('pvText').textContent = $('sedText').value;
     $('pvShade').style.background = `rgba(0,0,0,${(d.dim ?? 35) / 100})`;
+    pvKin(d, b);
+  }
+  // ✨ a concert style (Tranziție = kin:…) is drawn here exactly like on the hall screen, so it can be seen without a projector
+  let pvK = null, pvKKey = '';
+  async function pvKin(d, b, again) {
+    const style = /^kin:(.+)$/.exec(d.tr || '')?.[1] || '';
+    const K = style ? await import('/kinetic.js').catch(() => null) : null, on = !!K?.STYLES[style];
+    $('pv').classList.toggle('kinon', on); $('sedKinPlay').hidden = !on;
+    if (!on) { if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
+    pvK ||= K.styled($('pvKin'));
+    Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
+    const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + lines.join('\n');
+    if (key === pvKKey && !again) return; pvKKey = key;
+    const it = ed?.it; pvK.show(lines, { style, bpm: it?.bpm || it?.trackBpm || it?.origBpm || 100 });
   }
   let stLast = { k: '', at: 0 };
   const setSt = patch => {                           // the lyrics look is in the same ↶ / ↷ history as the layers
@@ -6957,6 +6972,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('sDim').oninput = e => setSt({ dim: +e.target.value });
   $('sShadow').onchange = e => setSt({ shadow: e.target.checked });
   $('sTr').onchange = e => setSt({ tr: e.target.value });
+  $('sedKinPlay').onclick = () => ed && pvKin(ed.st, ed.st.box || FULL_BOX, true);
   $('sTrDur').onchange = e => setSt({ trDur: +e.target.value });
   document.querySelectorAll('#sAlign button').forEach(b => b.onclick = () => setSt({ align: b.dataset.v }));
   document.querySelectorAll('#sValign button').forEach(b => b.onclick = () => setSt({ valign: b.dataset.v }));

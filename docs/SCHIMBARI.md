@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · ✨ Stilul de concert se vede și în editorul de slide
+- **Înainte:** în editorul de slide (dublu-clic pe slide), cu Tranziția pe un stil ✨ (Editorial, Crep…), previzualizarea
+  arăta textul simplu (Montserrat); stilul se vedea doar pe ecranul din sală, deci fără proiector nu știai cum arată.
+  **Acum:** previzualizarea din editor desenează stilul exact ca sala (fontul, accentul, liniile, hârtia, mișcarea în
+  ritmul piesei); schimbi stilul din meniu și se vede pe loc. „▶ Vezi stilul” îl arată încă o dată. Când dai clic să
+  scrii, revine textul simplu ca să-l poți edita.
+
 ## 2026-12-07 · 🧭 Ghidul aplicației (calculator + telefon) · 2026.12.7.1
 - **Înainte:** nu exista un ghid; o biserică nouă deschidea aplicația fără să știe unde e fiecare lucru.
   **Acum:** la prima deschidere (instalare nouă, fără program) apare „Bun venit în Reverb”: ideea aplicației în 4 zone,
