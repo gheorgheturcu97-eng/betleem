@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 (noaptea) · ✨ Fundaluri premium · 2026.12.7.23
+- **Înainte:** fundalurile din aplicație erau poze generate simplu (pete de culoare neclare), iar buclele „Lumina” erau
+  făcute la 540p și mărite, deci se vedeau moi pe proiector.
+  **Acum:** un set nou de 10 fundaluri premium, desenate la 1920×1080 (lumină peste fond întunecat, ca versurile albe să
+  se citească mereu): Zori aurii, Cer de noapte, Lumina din sus, Violet regal, Smarald, Ceață albastră, Roșu cărămiziu,
+  Liniște (predică), Crăciun stele, Sărbătoare. Stau în dosarul nou **Premium** din Fundaluri; nimic vechi nu se mută.
+  Buclele în mișcare ale acestor fundaluri sunt făcute la 1080p nativ și se copiază separat (sunt prea mari pentru actualizare).
+- **Înainte:** un fundal pus pe o cântare deja pe ecran, din aranjament, apărea abia la slide-ul următor.
+  **Acum:** apare imediat.
+
 ## 2026-12-07 (noaptea) · 📄 Raportul CCLI numără și ce a fost pe ecran · 2026.12.7.23
 - **Înainte:** raportul CCLI (Planificare) număra doar cântările din serviciile făcute în Planificare.
   **Acum:** numără și ce a fost cu adevărat pe ecranul din sală (o cântare arătată = o dată pe zi), deci e corect și când
