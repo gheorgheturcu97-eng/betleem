@@ -21,6 +21,7 @@ import { extractLyrics } from './extract.js';
 import { searchLyrics } from './websearch.js';
 import { addChordsToSongs, findChords } from './chords.js';
 import { tidyCopies } from './tidy.js';
+import { syncMedia } from './mediasync.js';
 import * as propres from './propresenter.js';
 import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } from './macros.js';
 import { createProApi } from './ppapi.js';
@@ -3647,7 +3648,7 @@ async function handle(req, res) {
         const m = JSON.parse(await body(req, 2000) || '{}');
         if (m.off) return json(res, 200, reverb.unlink());
         if (m.key) { const k = String(m.key).trim(); if (!/^[A-Za-z0-9_-]{24,80}$/.test(k)) return json(res, 400, { error: 'Cheia nu arată bine. Copiaz-o din nou din Reverb online.' });
-          await reverb.link(k, activeChurch().id); }
+          await reverb.link(k, activeChurch().id); setTimeout(mediaSyncNow, 20e3).unref?.(); }   // 🖼 the pictures soon after linking
         else await reverb.syncNow();
       }
       return json(res, 200, reverb.status());
@@ -4434,6 +4435,22 @@ var reverb = createReverbSync({
   log: m => console.log(m),
 });
 if (process.env.REVERB_SYNC !== '0') reverb.start();
+// 🖼 R3: the background pictures, the same on every computer of the church (src/mediasync.js), every 15 minutes
+const mediaSync = { running: false, at: 0, up: 0, down: 0, conflicts: [], error: '' };
+async function mediaSyncNow() {
+  if (mediaSync.running || process.env.REVERB_SYNC === '0' || !reverb.status().linked) return;
+  mediaSync.running = true;
+  try {
+    const skip = new Set([...(db.bundledBg || []), ...(db.removedBg || [])]);
+    fs.mkdirSync(path.join(DATA_DIR, 'cache'), { recursive: true });
+    const r = await syncMedia({ mediaDir: MEDIA_DIR, cacheFile: path.join(DATA_DIR, 'cache', 'poze-sincronizate.json'), call: (a, x) => reverb.call(a, x), skip, log: m => logError('poze', new Error(m)) });
+    Object.assign(mediaSync, r, { at: Date.now() });
+    if (r.up || r.down) console.log(`🖼 poze: ${r.up} trimise, ${r.down} primite${r.conflicts.length ? `, ${r.conflicts.length} cu același nume dar altă poză` : ''}`);
+    if (r.down) { broadcast(); careSend({ note: `🖼 Au venit ${r.down} ${r.down === 1 ? 'poză' : 'poze'} de pe celălalt calculator al bisericii (Fundaluri).` }); }
+  } catch (e) { mediaSync.error = e.offline ? '' : e.message; if (!e.offline) logError('poze: sincronizarea', e); }
+  finally { mediaSync.running = false; }
+}
+setTimeout(mediaSyncNow, 90e3).unref?.(); setInterval(mediaSyncNow, 15 * 60e3).unref?.();
 if (process.env.DISCOVERY !== '0') (async () => {
   try {
     const dgram = await import('node:dgram');

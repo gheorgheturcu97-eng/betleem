@@ -106,6 +106,48 @@ Deno.serve(async req => {
         return out(200, { ok: r.ok && j.ok === true, status: r.status });
       } catch (e) { return out(200, { ok: false, error: String((e as Error)?.name || e).slice(0, 80) }); }
     }
+    // 🖼 R3 (8 Dec): the background pictures, the same on every computer of the church (private bucket „media”).
+    //   mediaList {}                      : what is online (name, sha256, bytes)
+    //   mediaPut  {name, sha256, bytes}   : a signed upload link, or {exists} when the same picture is already there
+    //   mediaDone {name, sha256, bytes}   : the picture is uploaded → its row
+    //   mediaGet  {names}                 : signed links to download (1 hour), at most 40
+    if (String(m.action || '').startsWith('media')) {
+      const MB = 'media', QUOTA = 400 * 1024 * 1024, EXT = /\.(jpe?g|png|webp|gif|viu)$/i;
+      if (m.action === 'mediaList') {
+        const { data } = await admin.from('media_files').select('name, sha256, bytes, updated_at').eq('church_id', church).limit(5000);
+        return out(200, { files: data || [] });
+      }
+      if (m.action === 'mediaGet') {
+        const names = (Array.isArray(m.names) ? m.names : []).slice(0, 40).map((x: unknown) => String(x).slice(0, 200));
+        const { data } = await admin.from('media_files').select('name, path, sha256').eq('church_id', church).in('name', names);
+        const links = [];
+        for (const r of data || []) { const { data: u } = await admin.storage.from(MB).createSignedUrl(r.path, 3600); if (u?.signedUrl) links.push({ name: r.name, sha256: r.sha256, url: u.signedUrl }); }
+        return out(200, { links });
+      }
+      const name = String(m.name || '').trim(), sha = String(m.sha256 || ''), bytes = Number(m.bytes) || 0;
+      if (!name || name.length > 200 || /[\/\\]|^\./.test(name) || !EXT.test(name) || !/^[0-9a-f]{64}$/.test(sha) || bytes <= 0 || bytes > 6291456)
+        return out(400, { error: 'Date greșite pentru poză' });
+      const filePath = `${church}/${sha}${(name.match(EXT)?.[0] || '').toLowerCase()}`;
+      if (m.action === 'mediaPut') {
+        const { data: same } = await admin.from('media_files').select('name').eq('church_id', church).eq('path', filePath).limit(1);
+        if (same?.length) {                                            // the same picture is already online (maybe under another name)
+          await admin.from('media_files').upsert({ church_id: church, name, sha256: sha, bytes, path: filePath, updated_at: new Date().toISOString() });
+          return out(200, { exists: true });
+        }
+        const { data: all } = await admin.from('media_files').select('bytes').eq('church_id', church);
+        if ((all || []).reduce((t, r) => t + Number(r.bytes || 0), 0) + bytes > QUOTA) return out(413, { error: 'Spațiul pentru poze e plin (400 MB).' });
+        const { data: up, error } = await admin.storage.from(MB).createSignedUploadUrl(filePath, { upsert: true });
+        if (error || !up) throw new Error(error?.message || 'upload url');
+        return out(200, { url: up.signedUrl });
+      }
+      if (m.action === 'mediaDone') {
+        const { data: files } = await admin.storage.from(MB).list(church, { search: filePath.slice(church.length + 1) });
+        if (!(files || []).some(x => `${church}/${x.name}` === filePath)) return out(400, { error: 'Poza n-a ajuns în Reverb online.' });
+        const { error } = await admin.from('media_files').upsert({ church_id: church, name, sha256: sha, bytes, path: filePath, updated_at: new Date().toISOString() });
+        if (error) throw new Error(error.message);
+        return out(200, { ok: true });
+      }
+    }
     if (m.action === 'settingsPull') {
       const { data } = await admin.from('church_settings').select('doc, version').eq('church_id', church).maybeSingle();
       return out(200, { doc: data?.doc || null, version: data?.version || 0, main: !!dev.main, name: dev.name });
