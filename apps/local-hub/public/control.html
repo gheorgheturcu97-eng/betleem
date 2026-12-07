@@ -8205,14 +8205,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function careNews(e) {
     for (const x of e.auto || []) toast(`🎸 Am pus acordurile pe toată „${x.title}” (găsite pe internet)`, () => send({ type: 'careUndo', id: x.id }), 'Anulează', 9000);
     if (e.fresh > 0 && !(e.auto || []).length) {
-      const c = n => n + (n === 1 ? ' cântare' : ' cântări'), p = [e.chords && `acorduri pentru ${c(e.chords)}`, e.spread && `acorduri pe toate strofele la ${c(e.spread)}`, e.key && `tonul de corectat la ${c(e.key)}`, e.dup && `${e.dup} dubluri`].filter(Boolean).join(', ');
+      const c = n => n + (n === 1 ? ' cântare' : ' cântări'), p = [e.chords && `acorduri pentru ${c(e.chords)}`, e.spread && `acorduri pe toate strofele la ${c(e.spread)}`, e.key && `tonul de corectat la ${c(e.key)}`, e.fix && `diacritice și greșeli la ${c(e.fix)}`, e.dup && `${e.dup} dubluri`].filter(Boolean).join(', ');
       toast(`🪄 Am pregătit pentru bibliotecă: ${p}.`, () => send({ type: 'careList' }), 'Vezi și aplică', 12000);
     }
   }
   async function careShow(e) {
     if (!e.items?.length) return toast(e.running ? 'Verific biblioteca acum…' : '🪄 Biblioteca e în ordine: nimic de aplicat. Restul îl fac singur.');
     const lab = x => x.kind === 'chords' ? `🎸 Acorduri pe toată „${x.title}”${x.key ? ' · ' + x.key : ''}` : x.kind === 'spread' ? `🎸 Acordurile pe toate strofele: „${x.title}”`
-      : x.kind === 'key' ? `🎼 Tonul „${x.title}”: ${x.from} → ${x.to} (după acorduri)` : `👯 ${x.n} cântări salvate de două ori (se unesc, cele în plus merg în coș)`;
+      : x.kind === 'key' ? `🎼 Tonul „${x.title}”: ${x.from} → ${x.to} (după acorduri)` : x.kind === 'fix' ? `✍️ Diacritice și greșeli: „${x.title}” (${x.n} ${x.n === 1 ? 'rând' : 'rânduri'})` : `👯 ${x.n} cântări salvate de două ori (se unesc, cele în plus merg în coș)`;
     const list = e.items.slice(0, 60), more = e.items.length - list.length;
     const r = await ask(`🪄 Am pregătit ${e.items.length === 1 ? 'o îmbunătățire' : e.items.length + ' îmbunătățiri'} pentru bibliotecă. Bifează ce aplic${more > 0 ? ` (primele 60; restul data viitoare)` : ''}:`,
       list.map(x => ({ type: 'checkbox', label: lab(x), value: true })), 'Aplică ce e bifat');

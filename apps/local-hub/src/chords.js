@@ -34,7 +34,9 @@ function firstLine(body) {
 }
 
 /** Try to find chords for one song. Returns { body, key, url, match, chords } or null. */
-export async function findChords(song, core, { fetchImpl = fetch, maxSheets = 5, extraSheets = null } = {}) {
+export async function findChords(song, core, { fetchImpl = fetch, maxSheets = 5, extraSheets = null, deep = false } = {}) {
+  // deep (the quiet hours of the week): more sheets, and the other sites searched by the first line too
+  if (deep) maxSheets = Math.max(maxSheets, 10);
   const queries = [[song.title, 'titlu'], [firstLine(song.body), 'continut']].filter(q => q[0]);
   const links = [];
   for (const [q, by] of queries) {
@@ -56,10 +58,14 @@ export async function findChords(song, core, { fetchImpl = fetch, maxSheets = 5,
   }
   if ((!best || best.match < MIN_MATCH) && extraSheets) {          // not on Resurse Creștine: other sites with chords
     try {
-      for (const x of (await extraSheets(song.title)).slice(0, maxSheets)) {
-        if (!/\[[A-G]/.test(x.body)) continue;
-        const r = core.applyChords(song.body, x.body);
-        if (!best || r.match > best.match || (r.match === best.match && r.chords > best.chords)) best = { ...r, url: x.url };
+      const qs = [song.title, deep && firstLine(song.body)].filter(Boolean);
+      for (const q of qs) {
+        for (const x of (await extraSheets(q)).slice(0, maxSheets)) {
+          if (!/\[[A-G]/.test(x.body)) continue;
+          const r = core.applyChords(song.body, x.body);
+          if (!best || r.match > best.match || (r.match === best.match && r.chords > best.chords)) best = { ...r, url: x.url };
+        }
+        if (best && best.match >= 0.85) break;
       }
     } catch {}
   }

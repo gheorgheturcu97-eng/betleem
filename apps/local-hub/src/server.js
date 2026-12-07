@@ -1411,7 +1411,7 @@ function handleMessage(ws, m) {
         if (m.type === 'careDismiss') { careDismiss(sel); return reply({ type: 'careDone', dismissed: true, ...careSummary() }); }
         return reply({ type: 'careDone', ...careApply(sel), ...careSummary() });
       }
-      case 'careNow': { if (!need(ws, 'leader')) return; careRun(); reply({ type: 'care', ...careSummary(), running: true }); break; }
+      case 'careNow': { if (!need(ws, 'leader')) return; careRun({ force: true }); reply({ type: 'care', ...careSummary(), running: true }); break; }
       case 'careUndo': {
         const x = db.songs.find(y => y.id === m.id), u = careUndo.get(m.id); if (!x || !u) break;
         x.body = u.body; x.key = u.key; x.careNo = [...new Set([...(x.careNo || []), 'chords'])]; x.updatedAt = new Date().toISOString(); careUndo.delete(m.id); save(); break;
@@ -2419,6 +2419,31 @@ async function runChordsJob(list) {
   } finally { chordsJob.running = false; }
 }
 
+async function aiFixBody(text) {                           // diacritics, spelling, hyphens: line by line, chords back on their words
+  const lines = String(text).split('\n'), idx = [];
+  lines.forEach((l, i) => { const t = core.stripChords(l).trim(); if (t && !core.isChordLine(t) && !/^\{/.test(t) && !/:\s*$/.test(t)) idx.push(i); });
+  if (!idx.length) return { body: text, changed: 0 };
+  const ask = idx.map((i, k) => `${k + 1}| ${core.stripChords(lines[i]).trim()}`).join('\n');
+  let answer;
+  {
+    answer = await askAI(aiSettings, 'Corectezi versuri de cântări creștine în limba română. Pui diacriticele corecte (ă, â, î, ș, ț), corectezi greșelile de scriere și cratima (s-a, într-o, m-ai), majuscula la începutul rândului și la numele lui Dumnezeu (Isus, Domnul, Tu/Ție când e despre El). NU schimbi cuvintele, ordinea lor, rima sau sensul; nu adaugi și nu scoți rânduri. Primești rânduri numerotate „N| text”. Răspunzi DOAR cu aceleași rânduri, în același format „N| text”, fără alte explicații.', ask);
+  }
+  const fixed = new Map();
+  for (const m of String(answer).matchAll(/^\s*(\d+)\s*\|\s?(.*)$/gm)) fixed.set(+m[1], m[2].trim());
+  const norm = w => core.normWord(w), words = t => t.split(/\s+/).map(norm).filter(Boolean);
+  let changed = 0; const out = lines.slice();
+  idx.forEach((i, k) => {
+    const old = core.stripChords(lines[i]).trim(), neu = fixed.get(k + 1);
+    if (!neu || neu === old) return;
+    const a = words(old), b = words(neu);                       // the same words (diacritics apart), give or take one
+    const same = a.filter(w => b.includes(w)).length;
+    if (Math.abs(a.length - b.length) > 1 || same < Math.max(1, a.length - 1)) return;
+    const lead = lines[i].match(/^\s*/)[0];
+    out[i] = /\[[A-H]/.test(lines[i]) ? core.applyChords(lead + neu, lines[i]).body : lead + neu;   // chords back on their words
+    changed++;
+  });
+  return { body: out.join('\n'), changed };
+}
 // 🪄 THE LIBRARY CARETAKER (7 Dec 2026, asked by the owner: „n-am nevoie de comenzi, el trebuie să le facă singur”).
 // In the background, never while the hall is busy, a few minutes after start, every 6 hours and soon after a song is written:
 //  · what is safe happens by itself: the songs are prepared (prepLibrary: site marks, capital letters, names),
@@ -2427,18 +2452,28 @@ async function runChordsJob(list) {
 //  · the rest waits in one list, „Aplică” / „Lasă”: chords found for older songs, chords spread to every verse,
 //    a key whose major/minor disagrees with the chords (G minor written, G major played), songs saved twice.
 // Nothing in today's program is changed by itself. A copy of the library is kept before applying.
+// 🕘 When the church uses this computer (the owner, 7 Dec): Thursday from 16:30, all Saturday (rehearsals), Sunday
+// until 13:00. Outside those hours the heavy work runs (the deep chord search, the AI spelling check). Changeable in
+// library.json → careBusy: [{ day: 0-6 (0 = Sunday), from: 'HH:MM', to: 'HH:MM' }].
+const CARE_BUSY = [{ day: 4, from: '16:30', to: '24:00' }, { day: 6, from: '00:00', to: '24:00' }, { day: 0, from: '00:00', to: '13:00' }];
+function careFreeTime(d = new Date()) {
+  const min = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); }, now = d.getHours() * 60 + d.getMinutes();
+  return !(Array.isArray(db.careBusy) ? db.careBusy : CARE_BUSY).some(b => b.day === d.getDay() && now >= min(b.from) && now < min(b.to));
+}
 const careHash = t => crypto.createHash('sha1').update(String(t || '')).digest('hex').slice(0, 12);
 const careHasChords = b => /\[[A-H][^\]]*\]/.test(b || '');
 const careUndo = new Map();                                  // songId → body before an automatic change (this run of the app)
 let careBusy = false, careSoonT = null; const careSoonIds = new Set();
 function careSummary() {
   const it = db.care?.items || [], c = k => it.filter(x => x.kind === k).length;
-  return { n: it.length, at: db.care?.at || 0, running: careBusy, chords: c('chords'), spread: c('spread'), key: c('key'), dup: it.find(x => x.kind === 'dup')?.n || 0 };
+  return { n: it.length, at: db.care?.at || 0, running: careBusy, chords: c('chords'), spread: c('spread'), key: c('key'), fix: c('fix'), dup: it.find(x => x.kind === 'dup')?.n || 0, free: careFreeTime() };
 }
 function careSend(o) { const msg = JSON.stringify({ type: 'care', ...careSummary(), ...o }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg); }
 async function careOnline() { try { const r = await fetch('https://www.resursecrestine.ro/', { method: 'HEAD', signal: AbortSignal.timeout(6000) }); return r.status < 500; } catch { return false; } }
-async function careRun({ only = null } = {}) {
+async function careRun({ only = null, force = false } = {}) {
   if (careBusy || chordsJob.running || !autoPrepOn()) return;
+  const deep = careFreeTime();
+  if (!only && !deep && !force) return;                      // church hours: only the songs just written (careSoon) or „Verifică acum”
   const hallBusy = () => !live.blank && live.item >= 0 && Date.now() - liveChangedAt < 120e3;
   if (hallBusy()) { setTimeout(() => careRun({ only }), 5 * 60e3).unref?.(); return; }   // something is on the hall screen right now: later
   careBusy = true;
@@ -2468,18 +2503,34 @@ async function careRun({ only = null } = {}) {
     // chords from the internet: the newest songs first, at most 30 a run, a song that found nothing is tried again after a month
     const month = 30 * 864e5, recent = x => Date.now() - Date.parse(x.createdAt || x.updatedAt || 0) < 2 * 864e5;
     const todo = songs.filter(x => !careHasChords(x.body) && !no(x, 'chords') && !has(x.id, 'chords') && !(x.chordsTried && Date.now() - Date.parse(x.chordsTried) < month))
-      .sort((a, b) => Date.parse(b.updatedAt || b.createdAt || 0) - Date.parse(a.updatedAt || a.createdAt || 0)).slice(0, only ? 10 : 30);
+      .sort((a, b) => Date.parse(b.updatedAt || b.createdAt || 0) - Date.parse(a.updatedAt || a.createdAt || 0)).slice(0, only ? 10 : deep ? 150 : 30);
     if (todo.length && await careOnline()) {
       const extraSheets = q => searchLyrics(q, { chords: true, normalize: core.normalizeImported, limit: 4 }).then(r => r.filter(x => x.hasChords));
       for (const x of todo) {
         if (hallBusy()) break;                                       // the hall started: stop, the rest next time
-        let r = null; try { r = await findChords(x, core, { extraSheets }); } catch {}
+        if (!only && !force && !careFreeTime()) break;            // church hours began: the rest next time
+        let r = null; try { r = await findChords(x, core, { extraSheets, deep }); } catch {}
         if (!r) { x.chordsTried = new Date().toISOString(); continue; }
         const key = core.detectKey(r.body).key || r.key;
         if (recent(x) && !open.has(x.id)) {                          // just written: on the whole song now, with ↶
           careUndo.set(x.id, { body: x.body, key: x.key });
           x.body = r.body; if (!x.key) x.key = key; x.chordsSource = r.url; x.updatedAt = new Date().toISOString(); auto.push(x);
         } else fresh.push({ kind: 'chords', id: x.id, title: x.title, body: r.body, key, url: r.url, base: careHash(x.body) });
+      }
+      save();
+    }
+    // ✍️ the spelling (diacritics, typos, hyphens) with the AI, only in the quiet hours: Romanian songs written without
+    // diacritics first, then the rest once; at most 40 a run (Ollama on this Mac is slow, and nothing else needs it then)
+    if (deep && !only) {
+      const ro = b => /\b(și|si|în|in|Doamne|Domnul|Isus|eu|tu|ne|cu|că|ca|de|pe)\b/i.test(b), letters = b => core.stripChords(b).replace(/[^a-zăâîșşțţ]/gi, '').length;
+      const diac = b => /[ăâîșşțţ]/i.test(b), need = x => ro(x.body) && letters(x.body) > 60 && !x.aiChecked && !no(x, 'fix') && !has(x.id, 'fix') && !open.has(x.id);
+      const list = db.songs.filter(need).sort((a, b) => diac(a.body) - diac(b.body)).slice(0, 40);
+      for (const x of list) {
+        if (!careFreeTime() || hallBusy()) break;
+        const base = careHash(x.body); let r;
+        try { r = await aiFixBody(x.body); } catch (e) { console.log('🪄 corectura cu AI nu merge acum:', e.message); break; }   // no AI here: try another day
+        x.aiChecked = new Date().toISOString();
+        if (r.changed && careHash(x.body) === base) fresh.push({ kind: 'fix', id: x.id, title: x.title, body: r.body, n: r.changed, base });
       }
       save();
     }
@@ -2516,7 +2567,7 @@ function careDismiss(sel) {                                  // „Lasă”: not
   for (const it of pick) { const x = it.id && db.songs.find(y => y.id === it.id); if (x) x.careNo = [...new Set([...(x.careNo || []), it.kind])]; }
   db.care.items = items.filter(i => !pick.includes(i)); save(); broadcast();
 }
-setTimeout(() => careRun(), 4 * 60e3).unref?.(); setInterval(() => careRun(), 6 * 3600e3).unref?.();
+setTimeout(() => careRun(), 4 * 60e3).unref?.(); setInterval(() => careRun(), 3600e3).unref?.();   // every hour, but only in the quiet hours
 
 // Once (2026.11.23.5, again in .7 for half-converted lines and bars): songs saved with chord letters as lines of words ("f", "Eb f Db Ab", "Intro: Ab Db") or with
 // "Pre: …" / "R: …" in front of the words are cleaned like a new import, so the hall shows only the words.
@@ -3099,29 +3150,7 @@ async function handle(req, res) {
     if (p === '/api/songs/fix' && req.method === 'POST') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const { body: text = '' } = JSON.parse((await body(req, 200_000)) || '{}');
-      const lines = String(text).split('\n'), idx = [];
-      lines.forEach((l, i) => { const t = core.stripChords(l).trim(); if (t && !core.isChordLine(t) && !/^\{/.test(t) && !/:\s*$/.test(t)) idx.push(i); });
-      if (!idx.length) return json(res, 200, { body: text, changed: 0 });
-      const ask = idx.map((i, k) => `${k + 1}| ${core.stripChords(lines[i]).trim()}`).join('\n');
-      let answer;
-      try {
-        answer = await askAI(aiSettings, 'Corectezi versuri de cântări creștine în limba română. Pui diacriticele corecte (ă, â, î, ș, ț), corectezi greșelile de scriere și cratima (s-a, într-o, m-ai), majuscula la începutul rândului și la numele lui Dumnezeu (Isus, Domnul, Tu/Ție când e despre El). NU schimbi cuvintele, ordinea lor, rima sau sensul; nu adaugi și nu scoți rânduri. Primești rânduri numerotate „N| text”. Răspunzi DOAR cu aceleași rânduri, în același format „N| text”, fără alte explicații.', ask);
-      } catch (e) { return json(res, 503, { error: e.message }); }
-      const fixed = new Map();
-      for (const m of String(answer).matchAll(/^\s*(\d+)\s*\|\s?(.*)$/gm)) fixed.set(+m[1], m[2].trim());
-      const norm = w => core.normWord(w), words = t => t.split(/\s+/).map(norm).filter(Boolean);
-      let changed = 0; const out = lines.slice();
-      idx.forEach((i, k) => {
-        const old = core.stripChords(lines[i]).trim(), neu = fixed.get(k + 1);
-        if (!neu || neu === old) return;
-        const a = words(old), b = words(neu);                       // the same words (diacritics apart), give or take one
-        const same = a.filter(w => b.includes(w)).length;
-        if (Math.abs(a.length - b.length) > 1 || same < Math.max(1, a.length - 1)) return;
-        const lead = lines[i].match(/^\s*/)[0];
-        out[i] = /\[[A-H]/.test(lines[i]) ? core.applyChords(lead + neu, lines[i]).body : lead + neu;   // chords back on their words
-        changed++;
-      });
-      return json(res, 200, { body: out.join('\n'), changed });
+      try { return json(res, 200, await aiFixBody(text)); } catch (e) { return json(res, 503, { error: e.message }); }
     }
     // 🎤 sung words that are not from this song: which song (and which sections) of the library are they?
     if (p === '/api/songs/match' && req.method === 'POST') {

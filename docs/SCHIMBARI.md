@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🕘 Îngrijirea grea a bibliotecii rulează în orele libere ale bisericii · 2026.12.7.21
+- **Înainte:** îngrijitorul bibliotecii rula la 6 ore, oricând, cu căutare de acorduri scurtă (30 de cântări), iar
+  corectura de diacritice se făcea doar din butonul din Editor.
+  **Acum:** verifică în fiecare oră, dar munca grea o face doar când biserica nu folosește calculatorul: nu joi de la
+  16:30, nu sâmbătă, nu duminică până la 13:00 (se poate schimba în library.json → careBusy). Atunci:
+  · caută acorduri adânc: până la 150 de cântări pe tură, mai multe foi de acorduri, și pe alte site-uri după titlu și
+    după primul vers;
+  · ✍️ corectează cu AI diacriticele, greșelile și cratima (întâi cântările scrise fără diacritice, 40 pe tură) și le pune
+    în lista „Vezi și aplică”. Fiecare cântare e verificată o dată.
+  În orele bisericii face doar cântările scrise chiar atunci și ce ceri cu „Verifică acum”. Butonul din Editor rămâne.
+  (`careFreeTime`, `CARE_BUSY`, `aiFixBody` în server.js; `deep` în chords.js)
+
 ## 2026-12-07 · 🕯 Monologul și poezia nu se mai aprind din greșeală · 2026.12.7.20
 - **Înainte:** la un monolog sau o poezie, orice etichetă de pe slide schimba fundalul viu. Un nume („BUNICA”, „JOSH”)
   îl ducea la jumătate, iar „FINAL” îl aprindea la maximum. La monologul bunicii, de exemplu, fundalul exploda exact
