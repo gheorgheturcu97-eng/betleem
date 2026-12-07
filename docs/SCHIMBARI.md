@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · ✨ „Hârtie”: literele creponate, fără foaia albă · 2026.12.7.6
+- **Înainte:** stilul ✨ Hârtie punea o foaie albă mototolită peste fundal (nici nu acoperea tot ecranul, se vedea
+  fundalul pe margini), cu literele negre pe ea.
+  **Acum:** nu mai e foaie albă. Literele însele sunt din hârtie mototolită (creponate: albe, cu cute și umbră),
+  direct pe fundalul piesei. Cuvântul accentuat iese roșiatic. (`kinetic.js`, stilul `hartie`)
+
 ## 2026-12-07 · ⏭ Track-urile merg mai departe în cântarea următoare (ca în Ableton) · 2026.12.7.5
 - **Înainte:** pe track-uri vedeai doar cântarea încărcată. La altă cântare treceai din lista din stânga sau din
   programul de sus, iar cu două degete spre dreapta te opreai la sfârșitul piesei.

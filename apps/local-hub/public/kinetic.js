@@ -153,7 +153,7 @@ export const STYLES = {
   ecou: 'Ecou – cuvântul cheie uriaș, în contur, în spate',
   lumina: 'Lumină – o linie de lumină se deschide în rând',
   crep: 'Crep – afiș: litere înalte și înguste, fiecare rând cât tot ecranul, tipar granulat, se ștampilează pe bătaie',
-  hartie: 'Hârtie – pânză albă mototolită, text negru gros, litere imperfecte de tipar',
+  hartie: 'Hârtie – litere groase din hârtie mototolită (creponată), pe fundalul piesei',
   editorial: 'Editorial – serif elegant, crem și auriu, aerisit, între două linii fine',
   colaj: 'Colaj – fâșie de hârtie ruptă, litere tipărite, cuvântul uriaș în spate',
 };
@@ -199,11 +199,12 @@ const css = `
 .kin.crep .kw{text-shadow:.045em .035em 0 rgba(232,176,92,.8);padding:.22em .02em .14em;margin:-.22em -.02em -.14em}   /* the grain mask covers Î Â above and Ș Ț below */
 .kin.crep .kw{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -1.5 0 0 0 1.62'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -1.5 0 0 0 1.62'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");-webkit-mask-size:5em;mask-size:5em}   /* fine print grain */
 .kin.crep .kw.em{color:#f1c777;text-shadow:.045em .035em 0 rgba(255,244,225,.5)}
-/* hartie: crumpled white cloth over the whole screen, black ink, a little uneven */
+/* hartie: the letters themselves are crumpled paper (creponat), over the song's own background; no white sheet */
 .kin .kpaper{position:absolute;inset:0;background:#e9e4da url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080'><filter id='p' x='0' y='0' width='100%' height='100%'><feTurbulence type='turbulence' baseFrequency='.0022 .0034' numOctaves='6' seed='11'/><feDiffuseLighting lighting-color='%23f4efe6' surfaceScale='11'><feDistantLight azimuth='225' elevation='34'/></feDiffuseLighting></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>") center/cover no-repeat;opacity:0}
-.kin.hartie .ks{gap:0;font-family:Montserrat,Inter,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:-.015em;line-height:.92;color:#141210;mix-blend-mode:multiply;filter:url(#kin-rough)}
-.kin.hartie .kw{-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='3'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -1.1 0 0 0 1.45'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='3'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -1.1 0 0 0 1.45'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>");-webkit-mask-size:4em;mask-size:4em;padding:.22em .02em .14em;margin:-.22em -.02em -.14em}
-.kin.hartie .kw.em{color:#7e1d13}
+.kin.hartie .ks{gap:0;font-family:Montserrat,Inter,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:-.015em;line-height:1;color:#f3eee4;filter:url(#kin-rough) drop-shadow(0 .035em .05em rgba(0,0,0,.55)) drop-shadow(0 .06em .35em rgba(0,0,0,.45))}
+.kin.hartie .kw{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='p' x='0' y='0' width='100%' height='100%'><feTurbulence type='turbulence' baseFrequency='.009 .013' numOctaves='5' seed='11' stitchTiles='stitch'/><feDiffuseLighting lighting-color='%23ffffff' surfaceScale='7'><feDistantLight azimuth='235' elevation='38'/></feDiffuseLighting></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>") 0 0/9em auto;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.kin.hartie .kw{-webkit-mask-image:none;mask-image:none}
+.kin.hartie .kw.em{background-color:#b8463a;background-blend-mode:multiply}
 /* editorial: a quiet page — serif, cream and gold, air around it */
 .kin.editorial .ks{gap:.16em;font-family:'Playfair Display',Lora,serif;font-weight:400;letter-spacing:.005em;line-height:1.18;color:#f2e9d8;text-shadow:0 .04em .5em rgba(0,0,0,.55)}
 .kin.editorial .kw.em{font-style:italic}
@@ -263,9 +264,8 @@ export function styled(root) {
     box.className = 'kin ' + style; curStyle = style;
     // 📄 the crumpled cloth stays while the song stays in „Hârtie”; it goes when the style changes or the words go
     const paper = box.querySelector('.kpaper');
-    if (style === 'hartie' && lines.length && !paper) box.prepend(Object.assign(document.createElement('div'), { className: 'kpaper' }));
-    if (style === 'hartie' && lines.length && !paper) box.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, fill: 'forwards' });
-    if ((style !== 'hartie' || !lines.length) && paper) { paper.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); setTimeout(() => paper.remove(), 520); }
+    // (2026-12-07: no white sheet any more — the owner wanted only the letters creponate, over the song's background)
+    if (paper) { paper.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); setTimeout(() => paper.remove(), 520); }
     if (!lines.length) { cur = null; return; }
     const el = Object.assign(document.createElement('div'), { className: 'ks' }); cur = el;
     const W = words(lines); let n = 0; const all = [];
