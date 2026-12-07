@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-08 · Click + Guide: cue-urile pe timpul 1 unde se schimbă muzica (regulile din Ableton, 6.7)
+- **Înainte:** „Click + Guide pe o înregistrare” punea fiecare secțiune pe măsura cea mai apropiată de locul unde
+  intră vocea. Anacruzele („Lumina să | o urmezi”) trăgeau secțiunea cu o măsură mai devreme, iar un marcaj la mijlocul
+  măsurii putea cădea pe oricare parte.
+  **Acum:** `public/cue-rules.js` mută fiecare secțiune după regulile învățate în Ableton pe cântările profesionale
+  (64 din 84 de cue-uri nimerite acolo, față de 20): anacruza ține de măsura următoare, marcajul la mijloc merge pe
+  linia următoare, secțiunile cad pe perechi de 2 măsuri de la prima măsură cu muzică, câștigă locul unde formația se
+  schimbă, două secțiuni la mai puțin de 2 măsuri se strâng într-una. Mesajul de la final spune ce a mutat. Regulile
+  sunt în `docs/CLICK-GUIDE-AUTO.md` 6.7, iar asistentul le are în instrucțiuni (corectează marcajele și spune ce a
+  mutat). Rămân pentru A4/A5: croma în noutate, Instrumental, refrenul anunțat din nou, repetările aliniate timp cu
+  timp (măsurile de 2/4) și Outro. Neverificat pe cântările reale și cu urechea.
+
 ## 2026-12-08 · 👥 Planning Center: și oamenii, singur la 30 de minute · 2026.12.8.3
 - **Înainte:** din Planning Center veneau cântările și programele, doar când apăsai „Importă”; cine slujește trebuia
   pus a doua oară în Reverb.

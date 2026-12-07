@@ -218,6 +218,61 @@ Ordinea care există (ghid vorbit → voce + versuri → structura din muzică),
 pun pe **linii de măsură**. Numele vin din ordinea cântării (`song.ts`), traduse în vocile din `ghid/`. Secțiunile
 blocate (`lock`) nu se mută.
 
+### 6.7 Unde pune cue-urile (regulile învățate)
+Învățate în Ableton (2026-12-08) pe track-urile profesionale ale celor 7 cântări din 8.2: **64 din 84** de cue-uri
+cad la mai puțin de o treime de măsură de ale profesionistului; marcajele proprietarului, așa cum erau, nimereau 20.
+Marcajul primit (ordinea cântării, ghidul vorbit, versurile din Whisper) arată de obicei **unde intră vocea**, nu unde
+începe secțiunea. Se corectează după muzică. Pozițiile sunt în măsuri de la măsura 1 (măsura k începe la k).
+
+**Intrările:** harta formației (secțiunile în ordine, cu marcajul aproximativ), stem-urile (Vocals, Drums, Bass,
+restul; altfel mixul), cuvintele Whisper cu timpi, grila (6.3–6.5). Pe fiecare măsură: croma medie (bas + armonie),
+nivelul formației L (percentila 90 a dB pe ferestre de 50 ms; liniștea de dinainte tăiată la mediana − 24 dB) și
+„se cântă” (0/1). **Noutatea** la linia k = 4 măsuri înainte față de 4 după:
+`8·(1 − cos croma) + |Δ nivel| / 6 + |Δ cântat|`.
+
+Regulile, în ordinea în care se aplică:
+- **R1. Timpul 1 real, nu anacruza.** Un vers al cărui prim cuvânt începe după 45 % din măsură e anacruză (până la
+  3 timpi, ex. „Lumina să | o urmezi”) și ține de măsura următoare.
+- **R5. Măsura pentru marcajul x.** Candidații `floor(x − 0.5)` … `floor(x + 1.6)`; scorul: noutatea, + 0,5 dacă un
+  vers începe acolo după o respirație de cel puțin 0,8 timpi, − 0,3·|k − x|, + 0,3 dacă `k − prima măsură de muzică`
+  e par. Secțiunile cad pe **perechi de 2 măsuri** de la prima măsură cu muzică: regula cea mai puternică găsită.
+- **R6. Marcaj la mijlocul măsurii** (15–85 %): secțiunea e pe linia următoare, scorul mai primește
+  − 1,5·|k − ceil(x)|. Pe linia de măsură nu se aplică.
+- **R7. Prima măsură de muzică:** primul cadru de 50 ms peste maximul − 30 dB; `floor`, + 1 dacă fracțiunea > 0,5.
+- **R4. Intro** doar cu cel puțin 2 măsuri de muzică înainte de primul vers (altfel numărătoarea e intro-ul); începe
+  la prima măsură de muzică.
+- **R2. Instrumental / Interlude:** pe următoarea linie de 8 măsuri de la începutul secțiunii dinainte, după ce se
+  oprește cântatul.
+- **R3. Secțiuni lungi** (≥ 16 măsuri până la următoarea), din 8 în 8: refrenul se anunță din nou doar dacă se repetă
+  (≥ 50 % din cuvintele primelor 4 măsuri revin, sau croma vocii pe timpi, 4 măsuri, are cosinusul mediu ≥ 0,95);
+  aceeași secțiune din nou dacă are ≥ 24 de măsuri și formația sare cu ≥ 5 dB pe linia de 8; Instrumental dacă după
+  4 măsuri cântate urmează 4 fără voce.
+- **R9. Repetările se aliniază timp cu timp.** Vector de 24 pe timp (croma vocii + croma armoniei, fiecare
+  normalizată, totul / √2). Verse 2 față de Verse 1; Chorus, All In, Last Time față de primul Chorus. Șablonul =
+  primele 4 măsuri ale primei apariții, căutat pe timpi între − 1 și + 1,5 măsuri; se mută dacă similaritatea medie
+  e ≥ 0,90 (sau ≥ 0,85 doar pe voce) și cu ≥ 0,02 peste poziția de acum. Așa se găsesc **măsurile de 2/4**: în
+  Noel, după refrenul 1 muzica se mută cu o jumătate de măsură, iar click-ul rămâne pe 4/4 (cue-urile cad pe 3).
+- **R10. Outro nemarcat** (după ultimul refren nu e Outro sau Tag): lungimea refrenului = de la primul refren la
+  secțiunea de după el; dacă de la sfârșitul ultimului refren până la Ending rămân ≥ 3 măsuri, Outro e pe măsura
+  (± 1) cu cea mai mare noutate pe 2 măsuri.
+- **R8. Ending:** ultima măsură înainte ca nivelul formației să scadă cu peste 6 dB, căutat de la ultima secțiune + 2;
+  pe grila principală.
+- **La final:** o secțiune la mai puțin de 2 măsuri după cea dinainte se scoate.
+
+**Ce NU a mers** (fiecare sub 75 %, nu se mai încearcă): schimbarea notei la bas, acordul de tonică, lovitura de tobă
+pe 1 (și pentru 2/4), Viterbi pe perechile de 2 măsuri, o pondere mai mare pentru perechi.
+
+**Verificarea (local, 8.2):** `Cues.wav` e doar cheie, nu se copiază: fiecare frază ține o măsură și secțiunea începe
+unde se termină fraza; toleranța 0,3 măsuri. Ținta: cel puțin rezultatul din Ableton, **64 / 84** (Lumina o vom
+urma 7/14, Lumina lumii 8/9, Să răsune 7/9, Mesia 9/12, Noel 11/12, Peste pământ 8/12, Prințul păcii 14/16). 84/84
+nu e realist: cheia are dubluri (aceeași frază numărată de două ori) și câteva alegeri de gust (Mesia: Verse 1 cu 4
+măsuri înaintea vocii).
+
+**În cod acum** (`public/cue-rules.js`, teste în `test/cue-rules.test.js`): R1, R4, R5, R6, R7, R8, sfârșitul, cu
+noutatea din nivel și cântat (croma când există); „Click + Guide pe o înregistrare” le aplică și spune ce a mutat.
+**Rămân:** croma (bas + armonie) în noutate, R2, R3, R9 (are nevoie de croma vocii pe timpi, din stem-ul Vocals)
+și R10: la A4 (R9, odată cu măsurile de 2/4) și A5 (restul, pe drumul de la încărcare).
+
 ---
 
 ## 7. Ce NU se face
@@ -274,10 +329,11 @@ Până nu spune el „sună bine”, în STARE rămâne **neverificat cu urechea
   (5.6). Încă fără detectare automată: se poate scrie de mână și vine din .als. Prompt: „Etapa A2 …”
 - **A3. Analiza** 6.1–6.4 (bătăi + tempo cu schimbări) în Worker, cu cache; click-ul din pachet ca scurtătură (5.2).
   Prompt: „Etapa A3 … verifică pe cântările din 8.2.”
-- **A4. Timpul 1 și măsura** (6.5), cu măsura neregulată din „Să răsune cântări” ca test real. Prompt: „Etapa A4 …”
+- **A4. Timpul 1 și măsura** (6.5), cu măsura neregulată din „Să răsune cântări” ca test real. Tot aici R9 din 6.7
+  (repetările aliniate timp cu timp: măsurile de 2/4, ca în Noel). Prompt: „Etapa A4 …”
 - **A5. Totul la încărcare:** după import, un mesaj discret „Fac Click și Guide? (1–3 min)” → analiza → propunerea
   (5.4) → randarea (5.5) + pre-roll. O setare „Fă-le singur la încărcare” (oprită implicit). Unealta AI
-  `guide_from_recording` folosește același drum. Prompt: „Etapa A5 …”
+  `guide_from_recording` folosește același drum, iar cue-urile se pun după 6.7 (toate regulile; ținta 64/84 din 8.2). Prompt: „Etapa A5 …”
 - **A6. Validarea:** 8.2 pe toate 7, apoi 8.3 cu proprietarul; reglaje la praguri.
 
 Sunday safety: până la A5, nimic nu se schimbă pentru o cântare care are deja track-uri și nu apasă nimeni butonul.

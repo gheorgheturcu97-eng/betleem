@@ -5614,9 +5614,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         const first = words(stripChords((mtSlides[starts[p]]?.lines || []).join(' '))).slice(0, 6); if (!first.length) return;
         for (let c = from; c < chunks.length; c++) {
           const w = new Set(words(chunks[c].text + ' ' + (chunks[c + 1]?.text || ''))), hit = first.filter(x => w.has(x)).length / first.length;
-          if (hit >= 0.5) { const b = Math.max(0, Math.round((chunks[c].start - det.offset) / bar)); if (!marks.length || b > marks.at(-1).bar) marks.push({ bar: b, p }); from = c + 1; break; }
+          if (hit >= 0.5) { const x = Math.max(0, (chunks[c].start - det.offset) / bar), b = Math.round(x); if (!marks.length || b > marks.at(-1).bar) marks.push({ bar: b, x, line: x, p }); from = c + 1; break; }
         }
       });
+      // ⏱ 6.7: the voice comes in after the section starts: each mark goes to the real 1 after the music (pickups, mid-bar
+      // marks, pairs of 2 bars from the first music bar, where the band changes); the toast says what moved
+      let moved = [];
+      if (marks.length) try {
+        const CR = await import('/cue-rules.js'), n = Math.ceil((audio.duration - det.offset) / bar) + 1, bt = Array.from({ length: n + 1 }, (_, k) => det.offset + k * bar);
+        const L = CR.barLevels(audio.getChannelData(0), audio.sampleRate, bt), sung = L.bars.map((_, k) => chunks.some(c => c.start < bt[k + 1] && (c.end ?? c.start + 4) > bt[k]));
+        const r = CR.placeCues(marks, { level: L.bars, sung, frames: L.frames, barOf: t => (t - det.offset) / bar });
+        marks.splice(0, marks.length, ...r.marks.map(m => ({ bar: m.bar, p: m.p }))); moved = r.moved;
+      } catch (e) { console.warn('cue-rules', e); marks.forEach(m => { delete m.x; delete m.line; }); }
       // 🎤 words sung on the recording that are not from this song (a medley: the bridge of another song): find that song,
       // put that part in the program right after this one, and let the tracks switch the lyrics to it and back
       const own = new Set(words(song.body)), groups = [];
@@ -5650,7 +5659,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       send({ type: 'trackBase', item: i, bpm: det.bpm, offset: det.offset, ...(det.map ? { map: det.map } : {}) });
       if (marks.length) setTimeout(() => saveMarks(marks.map(m => ({ t: det.offset + m.bar * bar, p: m.p }))), 1500);
       say('');
-      toast(`Gata: ${det.bpm} BPM, măsura 1 la ${fmt(det.offset)}, ${marks.length} din ${names.length} secțiuni găsite în versuri${foreign.length ? '; în plus: ' + foreign.map(f => f.sections.join('+') + ' din „' + f.title + '”').join(', ') + ' (pus în program după cântare)' : ''}. Click și Guide sunt lângă înregistrare; mută secțiunile dacă trebuie, apoi din nou.`);
+      toast(`Gata: ${det.bpm} BPM, măsura 1 la ${fmt(det.offset)}, ${marks.length} din ${names.length} secțiuni găsite în versuri${moved.length ? ' (mutate după muzică: ' + moved.map(m => `${names.find(q => q.p === m.p)?.label || '?'} pe m. ${m.to + 1}, vocea intra la ${Math.round(m.from * 10) / 10 + 1}`).join('; ') + ')' : ''}${foreign.length ? '; în plus: ' + foreign.map(f => f.sections.join('+') + ' din „' + f.title + '”').join(', ') + ' (pus în program după cântare)' : ''}. Click și Guide sunt lângă înregistrare; mută secțiunile dacă trebuie, apoi din nou.`);
     } catch (e) { say(''); toast('Nu am reușit: ' + e.message); }
   }
   $('aiBuild').onclick = () => { $('mToolsPop').classList.remove('show'); buildAroundRecording(); };

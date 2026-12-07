@@ -486,6 +486,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     - Folosită de `detectTrackBeat` (când track-ul e Click) și `buildAroundRecording` (calea veche rămâne de rezervă).
     - Teste: `test/click-guide-auto.test.js`. Cele 7 cântări ale concertului: tempo corect; bătăile din muzică 100 % la
       ±15 ms de click; măsura 1 bună la 5 din 7.
+  - **Cue-urile după muzică (2026-12-08, 6.7):** `public/cue-rules.js` (R1, R4–R8 și strângerea la final) în „Click +
+    Guide pe o înregistrare”; regulile și în instrucțiunile asistentului. Încă fără croma, R2, R3, R9, R10 (A4/A5).
+    Neverificat pe cele 7 cântări (ținta 64/84 din Ableton).
   - **Neverificat cu urechea.** A4–A6 nefăcute.
 - ⏱ Sunetul de click **„Sec (studio)”** (2026-12-05, 2026.12.5.6): tic de lemn foarte scurt și uscat, accent mai sus
   pe 1, sintetizat (fără mostre). Neverificat pe placă și în căști.

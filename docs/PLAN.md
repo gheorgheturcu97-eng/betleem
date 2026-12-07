@@ -130,8 +130,10 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
     riglă, setlist (5.6), importul .als.
   - [x] A3 (2026-12-07): analiza bătăilor și a tempoului cu schimbări (`public/beat-map.js`), în Worker, cu cache; click-ul
     din pachet ca scurtătură. Pe cele 7 cântări: tempo corect, bătăile 100 % la ±15 ms; măsura 1 bună la 5 din 7 (A4).
-  - [ ] A4: măsura și primul timp (HMM).
-  - [ ] A5: propunerea la import, `#cuePop`, pre-roll.
+  - [x] 6.7 (2026-12-08): cue-urile pe timpul 1 unde se schimbă muzica, partea 1 (`public/cue-rules.js`: R1, R4–R8);
+    regulile în asistent.
+  - [ ] A4: măsura și primul timp (HMM), plus R9 din 6.7 (repetările timp cu timp, măsurile de 2/4).
+  - [ ] A5: propunerea la import, `#cuePop`, pre-roll; restul din 6.7 (croma, R2, R3, R10), ținta 64/84.
   - [ ] A6: validarea pe cele 7 cântări din 8.2, apoi cu proprietarul.
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 
