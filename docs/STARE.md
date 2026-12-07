@@ -615,6 +615,17 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Betleem ▾ → Caută actualizări o forțează.
 - Publicare: `node scripts/publish-update.mjs <cheia privată>`.
 
+## 🚦 Siguranța actualizărilor (noaptea de 7 dec., etapa 1 din audit) — verificat local
+- Poarta: `tools/smoke/pages.mjs` pornește un hub de probă + cele 10 pagini în Chromium fără ecran (plus ușile MD,
+  Lumini, Asistent); orice eroare = cod 1. Legată de `scripts/publish-update.mjs` (fără Playwright: avertisment, cod 2).
+- Proba versiunii: `updater.onTrial/markGood/rollback` (`update/bun.json`, `update/rau.json`, `update/hub-stricat`);
+  server: `trialPageOpened` la GET /control.html, `pageOk` din control.html (orice rol) → bună; 90 s fără → înapoi + repornire.
+- Erorile paginilor: `public/client.js` → mesajul `clientError` → `erori.log` (10 pe conexiune).
+- Copiile vechi: `src/tidy.js` (10 rămân, restul .json.gz), o dată pe zi din `careRun`, în orele libere.
+- „✓ Duminica e gata?” (`projectionCheck`) verifică și track-urile; vine singur (`checkNews`) când slujba e în < 36 h.
+- Raport CCLI: + `db.shown` (ce a fost în sală, o dată pe zi). Fundaluri premium: `backgrounds/fundal-premium-*.jpg`,
+  dosarul „Premium”; buclele 1080p: `tools/fundaluri-concert/premium.cjs video` (nu intră în actualizări, se copiază).
+
 ## Securitate (vezi docs/SECURITATE.md)
 - Pe rețeaua bisericii, cu PIN-uri pe roluri (vizualizare, operator, lider, predicator). Ce intră pe calculatorul
   însuși e de încredere; cererile din internet nu sunt niciodată tratate așa (`localReq`, `req.viaDoor`).

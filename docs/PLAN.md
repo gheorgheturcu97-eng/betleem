@@ -369,6 +369,15 @@ Concluzii:
 - [x] Bun venit + pas cu pas, pe calculator (Ajutor → 🧭) și telefon (butonul Ghid). Se poate sări. `public/tour.js`.
 - [ ] Mai târziu: pași pentru MD&TRACK și Planificare pe calculator (deschid ușa lor înainte de pas).
 
+## Maturizarea (auditul din 7 dec.: docs în artifact „Reverb – auditul codului și planul de maturizare”)
+- [x] Etapa 1 (noaptea de 7 dec.): poarta de publicare, întoarcerea automată, erorile în erori.log, copiile vechi.
+- [x] Din etapa 2: verificarea dinaintea slujbei (cu track-uri, singură), cântările-titlu din program, CCLI după ecran,
+      fundaluri premium.
+- [ ] Etapa 2 rest: marcajele Auto pentru piesele noi în orele libere (cere încărcarea piesei în motor: de gândit).
+- [ ] Mutarea slide-urilor de pe telefon fără link: trece prin internet → întâi pasul de securitate (conturi + roluri
+      pe zone, comenzi semnate prin funcția reverb-hub), apoi telefonul trimite, hub-ul ascultă.
+- [ ] Etapa 4: `control.html` împărțit pe zone (după Crăciun). Etapa 5–6 ca în raport.
+
 ## Pasul R. Echipa la distanță: același Reverb pe mai multe calculatoare (cerut 2026-12-07)
 Ce vrea: orice schimbă el acasă (laptop) apare pe Mac mini și invers; coordonatorii pe zona lor; un ucenic primește
 rapid „MD” și vede track-urile și marcările lui. Totul prin Reverb online (calculatorul iese spre internet, nu se
