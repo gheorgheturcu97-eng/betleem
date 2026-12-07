@@ -2388,7 +2388,9 @@ async function runPcoImport({ songs, plans, only = null, openId = null, prefer =
     }
     if (plans) {
       pcoEvent({ running: true, step: 'programe', done: 0, total: 0 });
-      const list = await pco.fetchPlans(pcoS(), pcoS().typeIds || [], { only });
+      let types = pcoS().typeIds || [];
+      if (!types.length && !only) types = (await pco.serviceTypes(pcoS())).map(t => t.id).slice(0, 6);   // none chosen yet: all of them (8 Dec)
+      const list = await pco.fetchPlans(pcoS(), types, { only });
       // songs used in these plans but not imported yet come along too
       const missing = [...new Set(list.flatMap(p => p.items.filter(i => i.type === 'song' && i.songId && !db.songs.some(s => s.pcoId === i.songId)).map(i => i.songId)))];
       if (missing.length) {
@@ -2418,11 +2420,12 @@ async function runPcoImport({ songs, plans, only = null, openId = null, prefer =
 // so the scheduling is done once, there. Not while something is on the hall screen; off with pco.auto = false.
 setInterval(() => {
   try {
-    const c = pcoS(); if (!c.appId || !c.secret || !(c.typeIds || []).length || c.auto === false || pcoJob.running) return;
+    const c = pcoS(); if (!c.appId || !c.secret || c.auto === false || pcoJob.running) return;
     if (!live.blank && live.item >= 0 && Date.now() - liveChangedAt < 600e3) return;
     runPcoImport({ songs: false, plans: true });
   } catch (e) { logError('Planning Center automat', e); }
 }, 30 * 60e3).unref?.();
+setTimeout(() => { try { const c = pcoS(); if (c.appId && c.secret && c.auto !== false && !pcoJob.running) runPcoImport({ songs: false, plans: true }); } catch {} }, 5 * 60e3).unref?.();
 
 const chordsJob = { running: false, stop: false };
 function chordsEvent(o) {
