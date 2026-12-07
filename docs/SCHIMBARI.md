@@ -1,6 +1,25 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🪄 Biblioteca se îngrijește singură (fără comenzi) · 2026.12.7.14
+- **Înainte:** în Unelte erau 5 comenzi de apăsat de mână: Unește dublurile, Pregătește toată biblioteca, Curăță
+  etichetele, Nume standard, Caută acorduri pentru toată biblioteca. Tonul unei cântări se lua după primul acord
+  (o piesă în Sol care începe pe Mi minor, sau are un Sol minor trecător, ieșea „Em” / „Gm”).
+  **Acum:** le face singură, în fundal (la 4 minute după pornire, apoi la 6 ore, și la jumătate de minut după ce
+  scrii o cântare), niciodată cât e ceva pe ecranul din sală:
+  · pregătirea (semnele de pe site-uri, literă mare, nume) se face singură, ca până acum;
+  · o cântare scrisă acum (ultimele 2 zile) fără acorduri: le caută pe internet (Resurse Creștine și alte site-uri, după
+    titlu și primul vers) și le pune pe toată piesa, cu mesaj și „Anulează”;
+  · restul așteaptă într-o listă: mesajul „🪄 Am pregătit pentru bibliotecă: … · Vezi și aplică”. Bifezi și
+    „Aplică ce e bifat” (o copie a bibliotecii se păstrează); ce debifezi nu mai e propus. În listă: acorduri găsite
+    pentru cântări mai vechi, acordurile pe toate strofele, tonul greșit major/minor, dublurile;
+  · tonul se citește din toate acordurile (I, IV, V, cu ce începe și cu ce se termină piesa); o cântare fără ton îl
+    primește singură.
+  În Unelte au rămas doar „🪄 Biblioteca se îngrijește singură · N de aplicat…” și „Verifică acum”. Oprit din
+  Setări → „Îngrijește singur biblioteca”. Ce e în programul deschis nu se schimbă singur.
+  (`careRun`, `careApply`, `careSoon` în server.js; `detectKey` în song.ts; `careNews`, `careShow` în control.html)
+  Căutarea de acorduri pe internet nu a putut fi încercată aici (fără internet în mediul de test).
+
 ## 2026-12-07 · 🖼 Fundalurile umplu tot panoul · 2026.12.7.13
 - **Înainte:** când panoul de fundaluri era mărit (pozele pe mai multe rânduri), pozele aveau lățime fixă și în
   dreapta rămânea un spațiu gol.

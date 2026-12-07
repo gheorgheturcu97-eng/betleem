@@ -132,7 +132,7 @@ test('applyChords puts website chords on our own lyrics', async () => {
   assert.equal(lines[0], 'Strofa 3:', 'labels untouched');
   assert.ok(r.match > 0.8 && r.match < 1, 'match ratio ' + r.match);
   assert.equal(r.chords, 10);
-  assert.equal(guessKey(r.body), 'F');
+  assert.equal(guessKey(r.body), 'C', 'F C Am G … C: the key from all the chords (G is not in F), not the first chord');
 });
 
 test('applyChords does not touch lines that already have chords', async () => {
@@ -462,4 +462,19 @@ test('✨ *cuvânt*: the kinetic screen keeps the marks, every other screen show
   assert.equal(hallLine('*Lumina lumii* a venit'), 'Lumina lumii a venit');
   assert.equal(noMarks('[C]*Domnul* e aici'), '[C]Domnul e aici', 'chords stay for the stage');
   assert.equal(noMarks('Refren *'), 'Refren *', 'a lone star is not a mark');
+});
+
+test('🎼 detectKey: the key from all the chords, not the first one', async () => {
+  const { detectKey, guessKey } = await import('../src/song.ts');
+  // starts on Em, but G C D everywhere and ends on G: G major
+  assert.equal(detectKey('[Em]a b [C]c d [G]e f [D]g\n[Em]a [C]b [G]c [D]d\n[C]x [D]y [G]z').key, 'G');
+  // a G song with one Gm passing chord is still G, not Gm (the bug the owner saw)
+  assert.equal(guessKey('[Gm]a [C]b [G]c [D]d [G]e [C]f [D]g [G]h'), 'G');
+  // really minor: Am Dm E Am
+  assert.equal(detectKey('[Am]a [Dm]b [E]c [Am]d [F]e [G]f [Am]g').key, 'Am');
+  // relative minor that ends on its tonic
+  assert.equal(detectKey('[Em]a [Am]b [B7]c [Em]d [C]e [D]f [Em]g').key, 'Em');
+  assert.equal(detectKey('[D]a [G]b [A]c [Bm]d [G]e [A]f [D]g').key, 'D');
+  assert.equal(detectKey('fără acorduri').key, '');
+  assert.ok(detectKey('[C]a [F]b [G]c [C]d').sure > 0.2);
 });

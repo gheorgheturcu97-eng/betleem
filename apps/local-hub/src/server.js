@@ -19,7 +19,7 @@ import * as nodeModule from 'node:module';
 import { WebSocketServer, WebSocket as WsClient } from 'ws';
 import { extractLyrics } from './extract.js';
 import { searchLyrics } from './websearch.js';
-import { addChordsToSongs } from './chords.js';
+import { addChordsToSongs, findChords } from './chords.js';
 import * as propres from './propresenter.js';
 import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } from './macros.js';
 import { createProApi } from './ppapi.js';
@@ -663,6 +663,7 @@ function snapshot() {
     screenSize: Object.fromEntries([...sessions.values()].filter(s => s.screen && s.size).map(s => [s.screen, s.size])),   // what the screen window really shows
     linesDefault: db.linesDefault || 4,                             // lines per slide for songs without their own choice
     autoPrep: db.autoPrep !== false,                                // 🪄 songs are prepared by themselves (import, Editor, background check)
+    care: careSummary(),                                            // 🪄 the library caretaker: what waits for „Aplică”
     labelStd: db.labelStd || '',                                   // 'en' = Verse / Chorus / Bridge     // 🖥 is the projector / stage window open right now
     service: db.service,
     display: db.display,
@@ -1400,6 +1401,18 @@ function handleMessage(ws, m) {
         song.updatedAt = new Date().toISOString(); save(); break;
       }
       case 'setAutoPrep': { if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba asta.' }); db.autoPrep = !!m.on; save(); if (m.on) setTimeout(prepLibrary, 5000).unref?.(); break; }
+      case 'careList': reply({ type: 'careList', items: (db.care?.items || []).map((x, i) => ({ i, kind: x.kind, title: x.title || '', from: x.from, to: x.to, key: x.key, n: x.n, url: x.url })), ...careSummary() }); break;
+      case 'careApply': case 'careDismiss': {
+        if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba biblioteca.' });
+        const sel = Array.isArray(m.sel) ? m.sel.map(Number).filter(Number.isInteger) : null;
+        if (m.type === 'careDismiss') { careDismiss(sel); return reply({ type: 'careDone', dismissed: true, ...careSummary() }); }
+        return reply({ type: 'careDone', ...careApply(sel), ...careSummary() });
+      }
+      case 'careNow': { if (!need(ws, 'leader')) return; careRun(); reply({ type: 'care', ...careSummary(), running: true }); break; }
+      case 'careUndo': {
+        const x = db.songs.find(y => y.id === m.id), u = careUndo.get(m.id); if (!x || !u) break;
+        x.body = u.body; x.key = u.key; x.careNo = [...new Set([...(x.careNo || []), 'chords'])]; x.updatedAt = new Date().toISOString(); careUndo.delete(m.id); save(); break;
+      }
       case 'mergeDuplicates': {                      // 👯 by hand, from the button under the song list (also what the open program uses)
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba toată biblioteca.' });
         const r = m.count ? { count: true, removed: (() => { const p = core.similarSongs(db.songs.map(x => x.body), 0.85); return new Set(p.map(x => x[1])).size; })() } : mergeDuplicates();
@@ -1641,11 +1654,12 @@ function handleMessage(ws, m) {
             eachOrder(existing, o => core.remapArrangement(o, a, b));
           }
           Object.assign(existing, data);
+          if (!careHasChords(existing.body)) careSoon(existing.id);   // 🪄 no chords: look for them by itself
         }
         else {
           const order = core.autoArrangement(data.body);                 // chorus written once: sing it after every verse
           const created = { id: crypto.randomUUID(), ...data, ...(order ? { arrangement: order } : {}), createdAt: new Date().toISOString() };
-          db.songs.push(created);
+          db.songs.push(created); if (!careHasChords(created.body)) careSoon(created.id);
           if (m.addToProgram && need(ws, 'leader')) db.setlist.push({ id: crypto.randomUUID(), kind: 'song', songId: created.id, title: '', key: created.key || '', minutes: 5, notes: [] });
         }
         save(); break;
@@ -2396,6 +2410,105 @@ async function runChordsJob(list) {
   } finally { chordsJob.running = false; }
 }
 
+// 🪄 THE LIBRARY CARETAKER (7 Dec 2026, asked by the owner: „n-am nevoie de comenzi, el trebuie să le facă singur”).
+// In the background, never while the hall is busy, a few minutes after start, every 6 hours and soon after a song is written:
+//  · what is safe happens by itself: the songs are prepared (prepLibrary: site marks, capital letters, names),
+//    a song without a key gets the one its chords say, and a song written in the last 2 days gets its chords
+//    from the internet at once, on the whole song (↶ in the message undoes it);
+//  · the rest waits in one list, „Aplică” / „Lasă”: chords found for older songs, chords spread to every verse,
+//    a key whose major/minor disagrees with the chords (G minor written, G major played), songs saved twice.
+// Nothing in today's program is changed by itself. A copy of the library is kept before applying.
+const careHash = t => crypto.createHash('sha1').update(String(t || '')).digest('hex').slice(0, 12);
+const careHasChords = b => /\[[A-H][^\]]*\]/.test(b || '');
+const careUndo = new Map();                                  // songId → body before an automatic change (this run of the app)
+let careBusy = false, careSoonT = null; const careSoonIds = new Set();
+function careSummary() {
+  const it = db.care?.items || [], c = k => it.filter(x => x.kind === k).length;
+  return { n: it.length, at: db.care?.at || 0, running: careBusy, chords: c('chords'), spread: c('spread'), key: c('key'), dup: it.find(x => x.kind === 'dup')?.n || 0 };
+}
+function careSend(o) { const msg = JSON.stringify({ type: 'care', ...careSummary(), ...o }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg); }
+async function careOnline() { try { const r = await fetch('https://www.resursecrestine.ro/', { method: 'HEAD', signal: AbortSignal.timeout(6000) }); return r.status < 500; } catch { return false; } }
+async function careRun({ only = null } = {}) {
+  if (careBusy || chordsJob.running || !autoPrepOn()) return;
+  const hallBusy = () => !live.blank && live.item >= 0 && Date.now() - liveChangedAt < 120e3;
+  if (hallBusy()) { setTimeout(() => careRun({ only }), 5 * 60e3).unref?.(); return; }   // something is on the hall screen right now: later
+  careBusy = true;
+  try {
+    const open = new Set((db.setlist || []).filter(i => i.kind === 'song').map(i => i.songId));
+    const songs = (db.songs || []).filter(x => (only ? only.has(x.id) : true));
+    const no = (x, k) => (x.careNo || []).includes(k);
+    const keep = (db.care?.items || []).filter(i => i.kind !== 'dup' && db.songs.some(x => x.id === i.id && careHash(x.body) === i.base));
+    const has = (id, k) => keep.some(i => i.id === id && i.kind === k);
+    const fresh = []; let keys = 0, auto = [];
+    if (!only) try { prepLibrary(); } catch (e) { logError('îngrijire: pregătire', e); }
+    for (const x of songs) {
+      if (!careHasChords(x.body)) continue;
+      const d = core.detectKey(x.body);
+      if (!x.key && d.key) { x.key = d.key; keys++; continue; }   // only metadata: no key yet → the one the chords say
+      const root = k => String(k || '').replace(/m$/, '');
+      if (x.key && d.key && d.sure >= 0.2 && root(x.key) === root(d.key) && x.key !== d.key && !no(x, 'key') && !has(x.id, 'key'))
+        fresh.push({ kind: 'key', id: x.id, title: x.title, from: x.key, to: d.key, base: careHash(x.body) });
+      if (core.fillChords && !no(x, 'spread') && !has(x.id, 'spread')) {
+        try { const r = core.fillChords(x.body); if (r.filled) fresh.push({ kind: 'spread', id: x.id, title: x.title, body: r.body, base: careHash(x.body) }); } catch {}
+      }
+    }
+    if (keys) save();
+    const prevDup = db.care?.items?.find(i => i.kind === 'dup')?.n || 0;
+    let dup = only ? prevDup : 0;
+    if (!only) try { dup = new Set(core.similarSongs(db.songs.map(x => x.body), 0.85).map(p => p[1])).size; } catch {}
+    // chords from the internet: the newest songs first, at most 30 a run, a song that found nothing is tried again after a month
+    const month = 30 * 864e5, recent = x => Date.now() - Date.parse(x.createdAt || x.updatedAt || 0) < 2 * 864e5;
+    const todo = songs.filter(x => !careHasChords(x.body) && !no(x, 'chords') && !has(x.id, 'chords') && !(x.chordsTried && Date.now() - Date.parse(x.chordsTried) < month))
+      .sort((a, b) => Date.parse(b.updatedAt || b.createdAt || 0) - Date.parse(a.updatedAt || a.createdAt || 0)).slice(0, only ? 10 : 30);
+    if (todo.length && await careOnline()) {
+      const extraSheets = q => searchLyrics(q, { chords: true, normalize: core.normalizeImported, limit: 4 }).then(r => r.filter(x => x.hasChords));
+      for (const x of todo) {
+        if (hallBusy()) break;                                       // the hall started: stop, the rest next time
+        let r = null; try { r = await findChords(x, core, { extraSheets }); } catch {}
+        if (!r) { x.chordsTried = new Date().toISOString(); continue; }
+        const key = core.detectKey(r.body).key || r.key;
+        if (recent(x) && !open.has(x.id)) {                          // just written: on the whole song now, with ↶
+          careUndo.set(x.id, { body: x.body, key: x.key });
+          x.body = r.body; if (!x.key) x.key = key; x.chordsSource = r.url; x.updatedAt = new Date().toISOString(); auto.push(x);
+        } else fresh.push({ kind: 'chords', id: x.id, title: x.title, body: r.body, key, url: r.url, base: careHash(x.body) });
+      }
+      save();
+    }
+    const items = [...keep, ...fresh];
+    if (dup) items.push({ kind: 'dup', n: dup });
+    db.care = { at: Date.now(), items: items.slice(0, 400) }; save(); broadcast();
+    const newOnes = fresh.length + (dup && dup !== prevDup ? 1 : 0);
+    careSend({ fresh: newOnes, auto: auto.map(x => ({ id: x.id, title: x.title })), keys });
+    if (fresh.length || auto.length || keys) console.log(`🪄 îngrijire: ${auto.length} cu acorduri puse singur, ${keys} tonuri, ${fresh.length} de aplicat, ${dup} dubluri`);
+  } catch (e) { logError('îngrijirea bibliotecii', e); }
+  finally { careBusy = false; }
+}
+function careSoon(id) {                                      // a song was written or saved without chords: look for them in half a minute
+  if (!id || !autoPrepOn()) return; careSoonIds.add(id); clearTimeout(careSoonT);
+  careSoonT = setTimeout(() => { const ids = new Set(careSoonIds); careSoonIds.clear(); careRun({ only: ids }); }, 30e3); careSoonT.unref?.();
+}
+function careApply(sel) {                                    // sel: list of item indexes, or null = everything
+  const items = db.care?.items || [], pick = sel ? items.filter((_, i) => sel.includes(i)) : items;
+  if (!pick.length) return { applied: 0 };
+  try { libraryBackup(); } catch { return { applied: 0, error: 'Nu am putut face copia bibliotecii, deci nu am schimbat nimic.' }; }
+  let applied = 0, merged = 0; const now = new Date().toISOString();
+  for (const it of pick) {
+    if (it.kind === 'dup') { try { merged = mergeDuplicates().removed || 0; applied++; } catch {} continue; }
+    const x = db.songs.find(y => y.id === it.id); if (!x || careHash(x.body) !== it.base) continue;   // changed since: left alone
+    if (it.kind === 'key') x.key = it.to;
+    else { x.body = it.body; if (it.kind === 'chords') { if (!x.key) x.key = it.key; x.chordsSource = it.url; } }
+    x.updatedAt = now; applied++;
+  }
+  db.care.items = items.filter(i => !pick.includes(i)); save(); broadcast();
+  return { applied, merged };
+}
+function careDismiss(sel) {                                  // „Lasă”: not proposed again for that song
+  const items = db.care?.items || [], pick = sel ? items.filter((_, i) => sel.includes(i)) : items;
+  for (const it of pick) { const x = it.id && db.songs.find(y => y.id === it.id); if (x) x.careNo = [...new Set([...(x.careNo || []), it.kind])]; }
+  db.care.items = items.filter(i => !pick.includes(i)); save(); broadcast();
+}
+setTimeout(() => careRun(), 4 * 60e3).unref?.(); setInterval(() => careRun(), 6 * 3600e3).unref?.();
+
 // Once (2026.11.23.5, again in .7 for half-converted lines and bars): songs saved with chord letters as lines of words ("f", "Eb f Db Ab", "Intro: Ab Db") or with
 // "Pre: …" / "R: …" in front of the words are cleaned like a new import, so the hall shows only the words.
 // A copy of the library is kept first; a song whose sections changed loses its custom order (it gets the automatic one).
@@ -2854,7 +2967,7 @@ async function handle(req, res) {
       const same = db.songs.find(x => x.title.trim().toLowerCase() === String(s.title).trim().toLowerCase() && x.source && x.source === s.source);
       const song = same || { id: crypto.randomUUID(), title: String(s.title).trim().slice(0, 120), author: '', key: core.readMeta(bodyText).key || '',
         body: bodyText, source: String(s.source || ''), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
-      if (!same) { db.songs.push(song); save(); broadcast(); }
+      if (!same) { db.songs.push(song); save(); broadcast(); if (!careHasChords(song.body)) careSoon(song.id); }
       return json(res, 200, { id: song.id, title: song.title, key: song.key });
     }
     if (p === '/api/search-lyrics' && req.method === 'GET') {

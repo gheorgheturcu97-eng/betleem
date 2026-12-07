@@ -559,8 +559,48 @@ export const KEYS = ['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab'
   'Cm', 'C#m', 'Dm', 'D#m', 'Ebm', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'Bbm', 'Bm'];
 
 export function guessKey(body: string): string {
-  const m = body.match(/\[([A-G][b#]?)(m(?!aj))?/);
-  return m ? m[1] + (m[2] ? 'm' : '') : '';
+  return detectKey(body).key;
+}
+
+/**
+ * The key of a song from all its chords, not from the first one (a song in G often starts on Em, and a song in G
+ * written with Gm somewhere was read as G minor). Every key gets points for the chords that belong to it (I, IV and V
+ * the most), the first and the last chord count extra for their tonic, and a chord out of the key costs. Between a
+ * major key and its relative minor (G / Em), the tonic that is played more and ends the song wins.
+ * `sure` (0..1) says how clearly the best key beats the next one.
+ */
+export function detectKey(body: string): { key: string; sure: number } {
+  const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const chords: { r: number; m: boolean; d: boolean }[] = [];
+  for (const x of String(body || '').matchAll(/\[([A-H])([b#]?)([^\]\/]*)(?:\/[^\]]*)?\]/g)) {
+    let r = PC[x[1] === 'H' ? 'B' : x[1]]; if (r === undefined) continue;
+    if (x[2] === '#') r = (r + 1) % 12; else if (x[2] === 'b') r = (r + 11) % 12;
+    const q = x[3] || '';
+    const dim = /^(dim|o|m7b5|ø)/.test(q), minor = !dim && /^m(?!aj)/.test(q);
+    chords.push({ r, m: minor, d: dim });
+  }
+  if (!chords.length) return { key: '', sure: 0 };
+  // degree → [minor?, weight] for a major key; the minor key uses the same chords seen from its own tonic
+  const MAJ: [number, boolean, number][] = [[0, false, 3], [5, false, 2], [7, false, 2.2], [9, true, 1.2], [2, true, 1], [4, true, 0.8], [10, false, 0.4], [4, false, 0.4], [2, false, 0.4]];
+  const MIN: [number, boolean, number][] = [[0, true, 3], [5, true, 2], [7, true, 1.4], [7, false, 1.6], [3, false, 1.2], [8, false, 1], [10, false, 1], [5, false, 0.3]];
+  const first = chords[0], last = chords[chords.length - 1];
+  const scores: { key: string; s: number }[] = [];
+  for (let t = 0; t < 12; t++) for (const minor of [false, true]) {
+    const table = minor ? MIN : MAJ; let s = 0;
+    for (const c of chords) {
+      if (c.d) { if (((c.r - t + 12) % 12) === (minor ? 2 : 11)) s += 0.5; continue; }
+      const hit = table.find(([deg, m]) => (t + deg) % 12 === c.r && m === c.m);
+      s += hit ? hit[2] : -1.2;
+    }
+    const n = chords.length, tonic = (c: { r: number; m: boolean }) => c.r === t && c.m === minor;
+    if (tonic(last)) s += 1.5 + n * 0.08;
+    if (tonic(first)) s += 1 + n * 0.05;
+    scores.push({ key: NAMES[t] + (minor ? 'm' : ''), s: s / n });
+  }
+  scores.sort((a, b) => b.s - a.s);
+  const [a, b] = scores, sure = Math.max(0, Math.min(1, (a.s - b.s) / Math.max(0.3, Math.abs(a.s))));
+  return { key: a.key, sure: Math.round(sure * 100) / 100 };
 }
 
 /**

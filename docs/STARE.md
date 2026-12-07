@@ -8,6 +8,12 @@ La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?m
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).
 Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
+## 🪄 Îngrijitorul bibliotecii (`careRun` în server.js) — verificat local (ton, listă, aplicare); acordurile de pe net neverificate
+- Rulează la 4 min după pornire, la 6 h și la 30 s după `saveSong` / POST /api/songs fără acorduri; nu cât e ceva în sală.
+- Singur: `prepLibrary`, ton gol ← `detectKey`, acorduri pe cântările din ultimele 2 zile (`careUndo`). În `db.care.items`
+  (Aplică / Lasă → `song.careNo`): `chords`, `spread`, `key` (major/minor greșit), `dup`. Mesaje WS: care, careList,
+  careApply, careDismiss, careNow, careUndo. Unelte → „🪄 Biblioteca se îngrijește singură”.
+
 ## 🧭 Ghidul aplicației (`public/tour.js`, copiat în `apps/web/tour.js`) — verificat cu Playwright (calculator + telefon)
 - `RvTour.start({welcome, steps, key})`: ecran de bun venit (ideea + 4 zone, „Arată-mi unde e totul” / „Sar peste”),
   apoi pași cu evidențiere; pașii al căror loc nu se vede sunt săriți. `RvTour.done/forget(key)`.
