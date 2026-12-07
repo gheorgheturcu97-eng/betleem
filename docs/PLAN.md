@@ -117,7 +117,7 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
     - [x] Pasul 3 (2026-12-07): **ghidul înregistrat sau adăugat ca rând sub cântare**:
       - „🎙 Ghid” pe bloc și în clic dreapta: înregistrare cu microfonul MD, cu reînregistrare de la cursor (doar bucata nouă), fișier de ghid, sau Click + Guide automat (cel din `CLICK-GUIDE-AUTO.md`, nu un motor nou);
       - fișierele: `public/guide-rec.js`, `public/rec-worklet.js`, testul `test/guide-rec.test.js`;
-      - încă nepublicat. **Neverificat cu un microfon adevărat** (doar cu microfonul simulat al Chrome).
+      - publicat în 2026.12.7.16. **Neverificat cu un microfon adevărat** (doar cu microfonul simulat al Chrome).
     - [ ] Pasul 4: mutat și tăiat bucăți de audio (schimbă felul în care e salvată cântarea: întâi aprobarea proprietarului).
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 

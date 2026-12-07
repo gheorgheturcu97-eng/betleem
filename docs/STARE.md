@@ -422,7 +422,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   lui. Stă pe cântare în `stem.env` (secunde de track, 0–1 din nivelul din mixer), merge cu cântarea în orice program
   și **se aude și cu cronologia oprită** (e aranjamentul cântării); fără puncte nu se schimbă nimic. `setStems` o
   păstrează (curățată cu `cleanVol`); mixerul nu o pierde când salvează. **Neverificat cu urechea și pe placa de sunet.**
-- 🎙 **Ghidul înregistrat sau adăugat pe cronologie** (2026-12-07, punctul 9 pasul 3, nepublicat): pe blocul unei cântări
+- 🎙 **Ghidul înregistrat sau adăugat pe cronologie** (2026-12-07, punctul 9 pasul 3, versiunea 2026.12.7.16): pe blocul unei cântări
   cu track-uri și fără ghid apare „🎙 Ghid”; același meniu e în clic dreapta. Ce face:
   - **Înregistrarea:** microfonul MD (`prefs.mdIn` / `mdCh`) în același `AudioContext` cu motorul (`rec-worklet.js`).
     Locul pe cântare = cadrul ceasului audio + decalajul ceas→cântare (mediana perechilor luate la 200 ms) − întârzierea

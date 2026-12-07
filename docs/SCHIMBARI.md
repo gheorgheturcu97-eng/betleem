@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-07 · MD&TRACK: ghidul înregistrat sau adăugat pe cronologie (punctul 9, pasul 3)
+## 2026-12-07 · MD&TRACK: ghidul înregistrat sau adăugat pe cronologie (punctul 9, pasul 3) · 2026.12.7.16
 - **Înainte:** ghidul vorbit al unei cântări se putea face doar automat (Click + Guide, din hartă sau din înregistrare)
   sau încărcat ca fișier din mixer („＋ Track-uri”). Directorul muzical nu își putea înregistra propria voce peste cântare.
   **Acum:** pe cronologie, o cântare cu track-uri și fără ghid are pe bloc „🎙 Ghid”. Același meniu e și în clic dreapta
