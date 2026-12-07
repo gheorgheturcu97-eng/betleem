@@ -1,4 +1,5 @@
 import { keepClips } from '../public/clips.js';
+import { cleanMap } from '../public/click-guide.js';
 // 🎚 Track-urile făcute pe alt Reverb din rețeaua bisericii (laptopul MD-ului) aduse pe acest calculator: fișierele audio,
 // mixul, secțiunile de pe cronologie (cue), tempo-ul și tonul. Pur: ce se ia și cum se schimbă o cântare; hub-ul descarcă
 // fișierele și salvează. Ce are cântarea aici în rest (versuri, fundaluri, lumini, texte) nu se atinge.
@@ -67,6 +68,7 @@ export function takeTracks(song, their, have = () => true, now = new Date().toIS
   const ob = Math.round(Number(their.origBpm)); if (ob >= 30 && ob <= 300) song.bpm = ob;
   if (KEYS.test(their.trackKey || '')) song.trackKey = their.trackKey;
   if (Number(their.beatOffset) > 0) song.beatOffset = Math.round(Number(their.beatOffset) * 1000) / 1000; else if ('beatOffset' in their) delete song.beatOffset;
+  { const mp = cleanMap(their.trackMap); if (mp) song.trackMap = mp; else if ('trackMap' in their) delete song.trackMap; }   // ⏱ the tempo / meter map comes too
   if ([2, 3, 4, 6].includes(Number(their.trackBeats))) song.trackBeats = Number(their.trackBeats);
   song.updatedAt = now;
   return out;

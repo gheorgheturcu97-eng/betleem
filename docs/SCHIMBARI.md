@@ -1,6 +1,31 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · Click + Guide automat: click-ul și ghidul noi (A1) și harta de tempo (A2)
+- **Înainte:** Click + Guide (din harta cântării sau dintr-o înregistrare) bătea pătrimi la tempo fix, cu sunetul ales
+  în mixer, și spunea numele secțiunii cu o măsură înainte. Click-ul de pe track-uri știa doar un tempo și o măsură
+  pentru toată cântarea; o măsură de 2/4 strica accentul de după ea. Rigla număra măsuri egale.
+  **Acum:**
+  - **Click-ul și ghidul făcute de aplicație** (`public/click-guide.js`) urmează regulile din `docs/CLICK-GUIDE-AUTO.md`:
+    - sunetul nou **„Profesional”** (−5 dBFS, sus pe 1);
+    - până la 104 BPM bate optimi, peste 104 pătrimi; în 6/8 accentul cade pe 1 și pe 4;
+    - ghidul spune numele pe 1 din măsura dinainte, apoi „2, 3, 4” (două măsuri când măsura e mai scurtă de 1,4 s);
+    - un nume lung acoperă numerele de sub el; vocile sunt aduse la −14 dBFS;
+    - fișierele se numesc „… - 00 Click (Reverb).wav” și „… - 00 Guide (Reverb).wav”, ca să nu se confunde cu cele
+      din pachet; cele vechi făcute de aplicație („… - Click.wav”) sunt înlocuite.
+  - **Harta de tempo a cântării** (`song.trackMap`):
+    - schimbări de tempo (sărituri și treceri treptate) și măsuri diferite (2/4, 7/8 într-o cântare de 4/4);
+    - vine singură din importul Ableton (.als), când setul are schimbări de tempo;
+    - cu hartă, click-ul din motor pune accentul pe 1-ul fiecărei măsuri, iar rigla, ora „măsura.timp” și lipirea
+      secțiunilor urmează harta;
+    - pe rândul cântării: BPM-ul hărții, **„⚠ 127 (era 128)”** când diferă de bibliotecă, măsura dacă nu e 4/4,
+      ↝ pentru schimbări de tempo, ⌇ pentru schimbări de măsură (cu „unde” la mouse).
+  - Fără hartă, totul merge ca înainte.
+
+  Verificat pe hub-ul de test cu o hartă de mână (90 → 120 la măsura 17, o măsură de 2/4 la 9): rigla, avertismentul,
+  track-urile făcute în pagină; fără erori. **Neverificat cu urechea și pe placa bisericii.** Etapele A3–A6 (analiza
+  automată a tempoului și a măsurii, propunerea la import) **nu sunt făcute**.
+
 ## 2026-12-07 · MD&TRACK: bucăți pe track-uri — muți, tai, scoți, repeți (punctul 9, pasul 4) · 2026.12.7.17
 - **Înainte:** un track se putea doar tăia la începutul și la finalul cântării de pe cronologie, sau se putea pune pe mut.
   Ca să scoți un pasaj, să muți o intrare sau să repeți un refren trebuia să editezi fișierul în alt program.

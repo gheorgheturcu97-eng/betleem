@@ -29,32 +29,31 @@ export function voiceParts(key, voices) {
 }
 
 /**
- * 🎚 Make real tracks from the map: a Click and a spoken Guide (count-in, then each section announced a bar before),
- * as WAV files, so a song without bought tracks gets them in a minute and everything in MD&TRACK works for it
- * (sections on the tracks, the phone, the jumps). Bar 1 starts after one count-in bar.
+ * 🎚 Make real tracks from the map: a Click and a spoken Guide, as WAV files, so a song without bought tracks gets them
+ * in a minute and everything in MD&TRACK works for it (sections on the tracks, the phone, the jumps).
+ * ⏱ Click + Guide automat (docs/CLICK-GUIDE-AUTO.md, A1): the sounds and the timing come from click-guide.js — the
+ * „Profesional” click (eighths under 105 BPM, UP on the bar's 1 above), the section's name on 1 of the bar before,
+ * then „2, 3, 4”; with a song map (map) the tempo changes and odd bars are followed. marks[].bar is 0-based from offset.
+ * Without a recording, bar 1 starts after a pre-roll of one bar (two when a bar is shorter than 1.4 s).
  */
-export async function renderGuide({ marks, names, bpm, beats = 4, voices, bars, offset, duration, rate = 44100, sound = 'clasic' }) {
-  // offset = where bar 1 starts (a recording: its first downbeat; without one: after a count-in bar)
-  const beat = 60 / bpm, bar = beat * beats; offset ??= bar;
-  const total = duration || offset + bars * bar + 1.5, len = Math.ceil(total * rate);
-  const click = new OfflineAudioContext(1, len, rate), guide = new OfflineAudioContext(1, len, rate);
-  const { clickSamples } = await import('./click-sounds.js'), smp = clickSamples(sound, rate);
-  const toBuf = x => { const d = click.createBuffer(1, x.length, rate); d.copyToChannel(x, 0); return d; }, hit = { A: toBuf(smp.a), B: toBuf(smp.b) };
-  for (let k = -Math.floor(offset / beat + 1e-6); offset + k * beat < total - 0.05; k++) {   // the click, from the first beat that fits
-    const t = offset + k * beat; if (t < 0) continue;
-    const acc = ((k % beats) + beats) % beats === 0 && beats > 1, s = click.createBufferSource();
-    s.buffer = acc ? hit.A : hit.B; s.connect(click.destination); s.start(t);   // ⏱ the sound chosen for the click (click-sounds.js)
+export async function renderGuide({ marks, names, bpm, beats = 4, voices, bars, offset, duration, rate = 44100, sound = 'profesional', map = null }) {
+  const CG = await import('./click-guide.js');
+  const beat = 60 / bpm, bar = beat * beats; offset ??= bar < 1.4 ? 2 * bar : bar;
+  const grid = CG.makeGrid(map ? { ...map, offset: map.offset ?? offset } : { bpm, beats, offset });
+  const total = duration || grid.time(grid.barStart((bars || 8) + 1)) + 1.5;
+  const sections = marks.filter(m => m.bar >= 0 && names[m.p]).map(m => ({ bar: m.bar + 1, name: names[m.p] }));
+  const vs = {}, ac = new OfflineAudioContext(1, 1, rate);
+  for (const u of Object.values(voices || {})) {           // the church's recordings („Chorus.wav”, „3.wav”), mono at rate
+    const key = CG.voiceFileKey(decodeURIComponent(String(u).split('/').pop())); if (vs[key]) continue;
+    try { const b = await ac.decodeAudioData(await (await fetch(u)).arrayBuffer());
+      const r = b.sampleRate === rate ? b : await (async () => { const o = new OfflineAudioContext(1, Math.ceil(b.duration * rate), rate), s = o.createBufferSource(); s.buffer = b; s.connect(o.destination); s.start(); return o.startRendering(); })();
+      vs[key] = CG.prepVoice(r.getChannelData(0)); } catch {}
   }
-  const buf = {};
-  for (const [k, u] of Object.entries(voices)) { try { buf[k] = await guide.decodeAudioData(await (await fetch(u)).arrayBuffer()); } catch {} }
-  const say = (key, t) => { if (t < 0) return; for (const k of voiceParts(key, buf)) { const b = buf[k]; if (!b) continue; const s = guide.createBufferSource(); s.buffer = b; s.connect(guide.destination); s.start(t); t += b.duration * 0.92; } };
-  if (offset >= bar - 0.05) for (let j = 0; j < beats; j++) say('n' + (j + 1), offset - bar + j * beat);   // count-in, when there is room before bar 1
-  for (const m of marks) if (m.bar > 0) say(guideKey(names[m.p]), offset + (m.bar - 1) * bar);           // a bar before each section
-  const [c, g] = await Promise.all([click.startRendering(), guide.startRendering()]);
-  return { click: wav(c), guide: wav(g), offset, bar, duration: total };
+  const r = CG.renderTracks({ grid, sections, voices: vs, duration: total, rate, sound });
+  return { click: wav(r.click, rate), guide: wav(r.guide, rate), offset, bar, duration: total, words: r.words };
 }
-function wav(audio) {                                  // 16-bit mono WAV
-  const d = audio.getChannelData(0), n = d.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), r = audio.sampleRate;
+function wav(d, r) {                                    // 16-bit mono WAV
+  const n = d.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
   const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
   v.setUint32(24, r, true); v.setUint32(28, r * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);

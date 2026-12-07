@@ -52,3 +52,10 @@ test('count-in at a faster tempo and from mid-bar keeps the song grid', () => {
   const gaps = h.slice(1).map((x, i) => x - h[i]);
   for (const g of gaps) assert.ok(Math.abs(g - SR * 0.4) <= 1, 'every beat 0.4 s of output apart: ' + gaps);
 });
+
+test('⏱ A2: with a song map (grid + pos) a 2/4 bar gets its accent on its own 1', () => {
+  const grid = Array.from({ length: 12 }, (_, k) => k * SR / 2), pos = [0, 1, 2, 3, 0, 1, 0, 1, 2, 3, 0, 1];   // 4/4, 2/4, 4/4
+  const k = core({ grid, pos }); k.playing = true;
+  const h = hits(run(k, SR * 5.6).click).map(x => x[1] === 0.5 ? 'U' : 'd').join('');
+  assert.equal(h.slice(0, 12), 'UdddUdUdddUd');
+});

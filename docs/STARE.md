@@ -461,6 +461,22 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Verificat pe hub-ul de test cu microfonul simulat al Chrome: bipurile au căzut la 0,49–4,0 s din 60 s; reînregistrarea
   0:00–0:02; Esc nu schimbă nimic; 1280 / 1920, zi și noapte, fără erori. **Neverificat cu un microfon adevărat și pe
   placa de sunet.**
+- ⏱ **Click + Guide automat, A1 și A2** (2026-12-07; `docs/CLICK-GUIDE-AUTO.md`):
+  - **Modelul:** `public/click-guide.js`:
+    - harta: `cleanMap`, `makeGrid`;
+    - click-ul: `clickPlan`, cu pragul de 104 BPM;
+    - ghidul: `guidePlan`, `voiceName`, `prepVoice`, `renderTracks`;
+    - setlist-ul: `mapBadge` (5.6); importul Ableton: `mapFromAls`.
+  - **Sunetul:** „Profesional” în `click-sounds.js`.
+  - **Track-urile făcute:** `renderGuide` (guide.js) folosește modelul în `makeGuideTracks` și `buildAroundRecording`.
+    Fișierele au „(Reverb)” în nume.
+  - **Harta:** `song.trackMap` vine prin `trackBase` cu `map` (server; `was` = tempo-ul din bibliotecă) și ajunge în
+    starea setlist-ului și în `trackpull`.
+  - **Motorul:** `clickCfg` primește `grid` și `pos` (locul fiecărui timp în măsură), iar `StemCore.renderClick`
+    accentuează după `pos`.
+  - **Pagina:** rigla, `timeHtml`, `snapT` și punctele de timp urmează harta.
+  - **Teste:** `test/click-guide.test.js` și testul cu 2/4 din `click-stage3`.
+  - **Neverificat cu urechea.** A3–A6 nefăcute.
 - ⏱ Sunetul de click **„Sec (studio)”** (2026-12-05, 2026.12.5.6): tic de lemn foarte scurt și uscat, accent mai sus
   pe 1, sintetizat (fără mostre). Neverificat pe placă și în căști.
 

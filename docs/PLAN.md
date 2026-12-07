@@ -48,14 +48,14 @@ Mac mini. Ce schimbă sunetul vine oprit („Motor nou (probă)”) până trece
 - [x] E2b Motor cu un singur ceas (`StemEngine` + `stem-worklet.js`), oprit implicit („Motor nou (probă)”). MacBook M1 Pro 16 GB. Neverificat pe placă.
 - [x] E2c Încărcarea următoarei cântări în avans; waveform din motor (fără a doua decodare). (etapa 2, 2026-12-02)
 - [x] E3 Click în motorul nou (pe eșantion, grid pentru harta de tempo). Harta din Ableton se leagă în E4.
-- [ ] E4 Song Map (`songmap.js`): bară/beat, încredere, sursă, blocat; cue-urile vechi convertite.
-- [ ] E5 Arrangement Workspace: snap bară/beat, loop pe secțiune, undo/redo, split/merge secțiuni, grupuri de track-uri.
-- [ ] E6 Analiza într-un Worker, cu cache pe disc (peaks, BPM, structură); ghid + cue → propunere cu încredere, confirmată de om.
-- [ ] E7 Versurile urmează Song Map-ul.
-- [ ] E8 Biblioteca de pe NAS: index, scanare incrementală, potrivire titlu/BPM/ton/durată.
-- [ ] E9 Comenzi vocale: cuvânt-declanșator, aliasuri, microfonul MD de pe placă.
-- [ ] E10 MIDI: intrări, MIDI Learn pentru transport/secțiuni/click/loop.
-- [ ] E11 Rutare cu bus-uri și grupuri; validare pe aparatura reală.
+- [x] E4 Song Map (`songmap.js`): bară/beat, încredere, sursă, blocat; cue-urile vechi convertite. ✅ acoperit de auditul din 2026-12-02 (punctele 4, 8–12).
+- [x] E5 Arrangement Workspace: snap bară/beat, loop pe secțiune, undo/redo, split/merge secțiuni, grupuri de track-uri. ✅ acoperit de auditul din 2026-12-02 (punctele 4, 8–12).
+- [x] E6 Analiza într-un Worker, cu cache pe disc (peaks, BPM, structură); ghid + cue → propunere cu încredere, confirmată de om. ✅ acoperit de auditul din 2026-12-02 (punctele 4, 8–12).
+- [x] E7 Versurile urmează Song Map-ul. ✅ acoperit de auditul din 2026-12-02 (punctele 4, 8–12).
+- [x] E8 Biblioteca de pe NAS: index, scanare incrementală, potrivire titlu/BPM/ton/durată. ✅ acoperit de auditul din 2026-12-02 (punctele 4, 8–12).
+- [x] E9 Comenzi vocale: cuvânt-declanșator, aliasuri, microfonul MD de pe placă. ✅ acoperit de auditul din 2026-12-02 (punctele 4, 8–12).
+- [x] E10 MIDI: intrări, MIDI Learn pentru transport/secțiuni/click/loop. ✅ acoperit de auditul din 2026-12-02 (punctele 4, 8–12).
+- [x] E11 Rutare cu bus-uri și grupuri ✅ (auditul din 2026-12-02). Rămâne: validare pe aparatura reală, la biserică.
 
 #### Auditul din 2026-12-02: MD&TRACK spre un spațiu de arrangement de worship (nu o clonă de Ableton)
 Construiește peste auditul din noiembrie (`docs/MD-AUDIT-DAW.md`), care rămâne valabil. Aici: ce s-a schimbat de atunci,
@@ -123,6 +123,15 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
       - cum se ține: `stem.src` = originalul neatins, `stem.clips` = `[{ at, a, b }]`, `stem.file` = WAV-ul făcut din bucăți (motorul neschimbat);
       - fișierele: `public/clips.js`, testele `test/clips.test.js` și în `hub.test.js`;
       - publicat în 2026.12.7.17; **neverificat cu urechea.**
+- [ ] (17) **Click + Guide automat** (`docs/CLICK-GUIDE-AUTO.md`, început 2026-12-07):
+  - [x] A1 (2026-12-07): modelul de click și ghid (`public/click-guide.js`, sunetul „Profesional”), folosit de ambele
+    butoane Click + Guide; fișierele „00 Click (Reverb).wav” / „00 Guide (Reverb).wav”.
+  - [x] A2 (2026-12-07): harta de tempo și de măsuri (`song.trackMap`): server, motor (accent pe măsura din hartă),
+    riglă, setlist (5.6), importul .als.
+  - [ ] A3: analiza bătăilor și a tempoului cu schimbări, în Worker, cu cache; click-ul din pachet ca scurtătură.
+  - [ ] A4: măsura și primul timp (HMM).
+  - [ ] A5: propunerea la import, `#cuePop`, pre-roll.
+  - [ ] A6: validarea pe cele 7 cântări din 8.2, apoi cu proprietarul.
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 
 **Primul patch (2026-12-02): sunetul click-ului la alegere.** `public/click-sounds.js` generează sunetele (fără fișiere,

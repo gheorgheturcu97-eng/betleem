@@ -2056,6 +2056,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
   import * as AR from '/audio-routes.js';
   import { CLICK_SOUNDS } from '/click-sounds.js';
+  import * as CG from '/click-guide.js';
   import { stripChords, hallLine, isBandLine, toggleBandLines, sectionColor, fillChords, sectionKind } from '/core/song.js';
   import { LayerEditor, renderLayers, sameLayers, newLayer } from '/layers.js';
   import { createInspector } from '/inspector.js';
@@ -4970,7 +4971,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function renderMusic() {
     const i = musicItemIndex(), it = S.setlist[i];
     const listHtml = S.setlist.map((x, j) => x.kind !== 'song' ? '' : `<div class="it" data-i="${j}">
-      <div class="row1"><b>${esc(x.title)}</b><small>${esc([x.key || x.origKey, (x.bpm || x.origBpm) ? (x.bpm || x.origBpm) + ' BPM' : '', stemsOf(x).length ? '♫' + (x.cues?.length ? ' cue' : '') : ''].filter(Boolean).join(' · '))}</small></div>
+      <div class="row1"><b>${esc(x.title)}</b><small title="${esc(CG.mapBadge(x.trackMap, x.origBpm).tip)}">${esc([x.key || x.origKey, x.trackMap ? CG.mapBadge(x.trackMap, x.origBpm).text : (x.bpm || x.origBpm) ? (x.bpm || x.origBpm) + ' BPM' : '', stemsOf(x).length ? '♫' + (x.cues?.length ? ' cue' : '') : ''].filter(Boolean).join(' · '))}</small></div>
       <div class="struct" data-s="${j}"></div></div>`).join('') || '<div class="empty">Programul nu are cântări.</div>';
     if ($('mList').dataset.html !== listHtml + (S.setlist.map(x => (x.arrangement || []).join() + x.rev).join('|'))) {
       // the list is built again only when a song or its order changed (not when another one is chosen), and it stays
@@ -5135,11 +5136,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     toast('Fac track-urile Click și Guide…');
     try {
       const v = await vtGet(), { renderGuide } = await import('/guide.js');
-      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm, beats, voices: v.voices, bars, sound: met.sound });
+      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm, beats, voices: v.voices, bars, map: it.trackMap || null });
       const base = (it.title || 'cantare').normalize('NFD').replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'cantare';
       const up = async (blob, name) => { const res = await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob }); return res.name || name; };
-      const fc = await up(r.click, base + ' - Click.wav'), fg = await up(r.guide, base + ' - Guide.wav');
-      const old = (it.stems || []).filter(x => x.file !== fc && x.file !== fg);
+      const fc = await up(r.click, base + ' - 00 Click (Reverb).wav'), fg = await up(r.guide, base + ' - 00 Guide (Reverb).wav');   // ⏱ „(Reverb)”: never a pack's own file
+      const old = (it.stems || []).filter(x => x.file !== fc && x.file !== fg && x.file !== base + ' - Click.wav' && x.file !== base + ' - Guide.wav');
       send({ type: 'setStems', item: i, stems: [...old, { file: fc, name: 'Click', vol: 1 }, { file: fg, name: 'Guide', vol: 1 }] });
       send({ type: 'trackBase', item: i, bpm, offset: r.offset });
       if (!marks.length || !vtMarks().length) vtSave(marks.map(({ bar, p }) => ({ bar, p })));
@@ -5190,19 +5191,35 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // the bar/beat grid of the song now on the tracks (null without a tempo)
   function grid() {
     const it = S?.setlist?.[mtItem], bpm = it?.trackBpm || it?.bpm || it?.origBpm; if (!bpm) return null;   // the grid is in the tracks' time
-    const beats = it.trackBeats || met.beats || 4; return { bpm, beats, bar: 60 / bpm * beats, off: it.beatOffset || 0 };
+    const beats = it.trackBeats || met.beats || 4, mg = mapGrid(it); return { bpm, beats, bar: 60 / bpm * beats, off: it.beatOffset || 0, mg };
+  }
+  // ⏱ A2: the song map (song.trackMap: tempo changes, ramps, odd bars) as a grid; kept until the map changes
+  let mgCache = { key: '', g: null };
+  function mapGrid(it) {
+    const m = it?.trackMap; if (!m) return null;
+    const key = JSON.stringify(m); if (mgCache.key !== key) mgCache = { key, g: CG.makeGrid(m) }; return mgCache.g;
+  }
+  /** the engine click on the map: each beat's time (s) and its place in its bar (0 = the 1); null without a map */
+  function mapClick(it) {
+    const g = mapGrid(it); if (!g) return { grid: null, pos: null };
+    const end = (mt.duration || 900) + 2, grid = [], pos = [];
+    for (let k = 0; k < 40000; k++) { const t = g.time(k); if (t > end) break; grid.push(t); pos.push(g.barAt(k).pos); }
+    return { grid, pos };
   }
   let dotAt = -1;
   /** "12.3" (bar.beat) next to the minutes, when there is a tempo */
   function timeHtml(t, dur) {
     const g = grid();
     if (!g) return `<b>${clock(t)}</b><small>${clock(dur)}</small>`;
+    if (g.mg) { const k = Math.max(0, g.mg.beatAt(t)), a = g.mg.barAt(Math.floor(k + 1e-6)); return `<b>${Math.max(1, a.bar)}.${a.pos + 1}</b><small>${clock(t)} / ${clock(dur)}</small>`; }
     const beat = Math.max(0, t - g.off) / (g.bar / g.beats), bar = Math.floor(beat / g.beats) + 1, b = Math.floor(beat % g.beats) + 1;
     return `<b>${bar}.${b}</b><small>${clock(t)} / ${clock(dur)}</small>`;
   }
   /** a section start lands on the nearest beat (on the bar, when it is within a beat of it); Alt = exactly where you clicked */
   function snapT(t, e) {
     const g = grid(); if (!g || e?.altKey) return t;
+    if (g.mg) { const k = g.mg.beatAt(t), a = g.mg.barAt(Math.round(k)), b0 = g.mg.barStart(a.bar), near = Math.abs(k - b0) <= 0.75 ? b0 : Math.abs(k - (b0 + a.beats)) <= 0.75 ? b0 + a.beats : Math.round(k);
+      return Math.max(0, Math.round(g.mg.time(near) * 1000) / 1000); }
     const beat = g.bar / g.beats, k = Math.round((t - g.off) / beat), barK = Math.round((t - g.off) / g.bar);
     const onBar = g.off + barK * g.bar, onBeat = g.off + k * beat;
     return Math.max(0, Math.round((Math.abs(t - onBar) <= beat * 0.75 ? onBar : onBeat) * 1000) / 1000);
@@ -5267,7 +5284,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     if (mtItem < 0 || S.setlist[mtItem]?.kind !== 'song') return toast('Alege întâi cântarea în MD&TRACK');
     let r; try { r = await api('/api/import/ableton', { method: 'POST', body: f }); if (r.error) throw new Error(r.error); } catch (err) { return toast(err.message); }
-    if (r.bpm) send({ type: 'trackBase', item: mtItem, bpm: r.bpm, offset: 0, ...([2, 3, 4, 6].includes(r.beats) ? { beats: r.beats } : {}) });   // the tracks' exact tempo and meter; bar 1 = the start of the set
+    if (r.bpm) send({ type: 'trackBase', item: mtItem, bpm: r.bpm, offset: 0, ...([2, 3, 4, 6].includes(r.beats) ? { beats: r.beats } : {}), map: CG.mapFromAls(r) });   // ⏱ A2: tempo changes → the song map (none = cleared)   // the tracks' exact tempo and meter; bar 1 = the start of the set
     if (r.lyrics?.length && await alsLyrics(r)) return;      // a "Versuri" track: every slide where its clip starts
     if ([2, 3, 4, 6].includes(r.beats)) setBeats(r.beats, false);
     const names = sectionNames(), num = x => (String(x).match(/\d+/) || [''])[0], marks = []; let used = -1; const skipped = [];
@@ -5579,11 +5596,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       }
       say('3/3 Fac track-urile Click și Guide…');
       const v = await vtGet(), { renderGuide } = await import('/guide.js');
-      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm: det.bpm, beats, voices: v.voices, offset: det.offset, duration: audio.duration, sound: met.sound });
+      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm: det.bpm, beats, voices: v.voices, offset: det.offset, duration: audio.duration });
       const base = (it.title || 'cantare').normalize('NFD').replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'cantare';
       const up = async (blob, name) => (await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob })).name || name;
-      const fc = await up(r.click, base + ' - Click.wav'), fg = await up(r.guide, base + ' - Guide.wav');
-      const keep = (it.stems || []).filter(x => x.file !== fc && x.file !== fg);
+      const fc = await up(r.click, base + ' - 00 Click (Reverb).wav'), fg = await up(r.guide, base + ' - 00 Guide (Reverb).wav');   // ⏱ „(Reverb)”: never a pack's own file
+      const keep = (it.stems || []).filter(x => x.file !== fc && x.file !== fg && x.file !== base + ' - Click.wav' && x.file !== base + ' - Guide.wav');
       send({ type: 'setStems', item: i, stems: [...keep, { file: fc, name: 'Click', vol: 1 }, { file: fg, name: 'Guide', vol: 1 }] });
       send({ type: 'trackBase', item: i, bpm: det.bpm, offset: det.offset });
       if (marks.length) setTimeout(() => saveMarks(marks.map(m => ({ t: det.offset + m.bar * bar, p: m.p }))), 1500);
@@ -5938,7 +5955,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     renderSlideTags(cues, pct, inView); renderLightTags(blocks, pct, inView);
     // 🎛 like Ableton's arrangement: with a tempo the ruler counts bars (1, 5, 9…) and a light grid marks every bar
     const g = grid();
-    if (g && dur) {
+    if (g?.mg && dur) {                                // ⏱ A2: the ruler on the song map (bars of their own length)
+      const mg = g.mg, w = $('blocks').clientWidth || 800, n0 = Math.max(1, mg.barAt(Math.floor(mg.beatAt(v.a))).bar), n1 = mg.barAt(Math.ceil(mg.beatAt(v.b))).bar + 1;
+      const pxBar = w * (mg.time(mg.barStart(n0 + 1)) - mg.time(mg.barStart(n0))) / (v.b - v.a), step = [1, 2, 4, 8, 16, 32, 64].find(x => x * pxBar >= 34) || 64;
+      const out = []; for (let n = n0; n <= n1 && out.length < 400; n++) if ((n - 1) % step === 0) out.push(`<span style="left:${pct(mg.time(mg.barStart(n)))}%">${n}</span>`);
+      $('ruler').innerHTML = out.join('');
+      const m = S.setlist[mtItem]?.trackMap, t0 = m.tempo;
+      $('ruler').title = `Măsuri pe harta cântării: ${t0.map(x => Math.round(x.bpm)).filter((x, k, a) => !k || x !== a[k - 1]).join(' → ')} BPM${m.meter.length > 1 ? ' · măsura se schimbă' : ''}. Secțiunile se lipesc de timpi (Alt = fără lipire).`;
+    } else if (g && dur) {
       const w = $('blocks').clientWidth || 800, pxBar = w * g.bar / (v.b - v.a), step = [1, 2, 4, 8, 16, 32, 64].find(x => x * pxBar >= 34) || 64;
       const k0 = Math.max(0, Math.floor((v.a - g.off) / g.bar / step)), k1 = Math.ceil((v.b - g.off) / g.bar / step);
       const beatLbl = pxBar >= 160;                   // zoomed in: the beats get numbers too (5.2, 5.3…)
@@ -6633,7 +6657,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const it = S.setlist[i];
     grec = { i, songId: it.songId, title: it.title || '', punch: punch >= 0 ? stemsOf(it)[punch]?.file : null, take, pairs: [], t0: performance.now(), until: null };
     // ▶ from the cursor, without a count-in (the take is placed by the song's own clock)
-    if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: it.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); }
+    if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: it.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts(), ...mapClick(S.setlist[mtItem]) }); }
     const fin = ptlBeforePlay(); mt.stemEnvAt(mt.time); lastCue = -2; await mt.play(0); ptlAfterPlay(fin); setPlay(true);
     if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, it.beatOffset || 0, trackTempo()); }
     grec.timer = setInterval(grecTick, 200); grecTick(); renderPtl();
@@ -6733,7 +6757,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const w = ptlWait; if (!w) return; ptlWait = null; clearTimeout(w.timer); say2('');
     if (musicItemIndex() !== w.next || mtItem !== w.next || !mt.ch.length) { if (w.pad) { pad.pause(); renderMixer(); } return toast('Am oprit: s-a ales altă cântare între timp'); }
     const fin = ptlBeforePlay(); mt.stemEnvAt(mt.time);
-    if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); }
+    if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts(), ...mapClick(S.setlist[mtItem]) }); }
     lastCue = -2; await mt.play(0); ptlAfterPlay(fin); setPlay(true);
     if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo()); }
     if (w.pad && pad.playing) { pad.pause(); renderMixer(); }   // the pad put in the gap goes out as the song comes in
@@ -6908,7 +6932,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     setHead(t); $('tlTime').innerHTML = timeHtml(t, mt.duration); if (prefs.ptl) ptlPosition(t);
     if (mt.playing && V?.b && (t > V.b || t < V.a)) setView(t - (V.b - V.a) * 0.05, t + (V.b - V.a) * 0.95);   // zoomed in: the view follows the song
     const g = grid();                                  // the beat dots follow the tracks, even with the click off
-    if (g && mt.playing && !met.playing) { const b = Math.floor(Math.max(0, t - g.off) / (g.bar / g.beats)) % g.beats; if (b !== dotAt) { dotAt = b; renderDots(b); } }
+    if (g && mt.playing && !met.playing) { const b = g.mg ? g.mg.barAt(Math.floor(g.mg.beatAt(t) + 1e-6)).pos : Math.floor(Math.max(0, t - g.off) / (g.bar / g.beats)) % g.beats; if (b !== dotAt) { dotAt = b; renderDots(b); } }
     if (mt.playing) { markSection(); ltLane(t); } if (!$('musicView').hidden) meters();
   };
   mt.onEnd = () => { setPlay(false); if (learning) finishLearning(); if (ptlRun && !ptlRun.ended && ptlRun.i === mtItem && prefs.ptl) ptlEnded(); };
@@ -6925,7 +6949,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (key && prefs.padWithPlay === true) { try { await pad.play(key); renderMixer(); } catch {} }   // the pad starts with ▶ only if „Cu ▶” is ticked in the mixer
     // ⏱ etapa 3: the click's grid goes to the engine before ▶, so the count-in counts on the song's own beats
     let count = 0;
-    if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); count = met.countBars; }
+    if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts(), ...mapClick(S.setlist[mtItem]) }); count = met.countBars; }
     const fin = ptlBeforePlay(); mt.stemEnvAt(mt.time);                       // 🧭 the program's trims and fades (timeline on); off: nothing changes
     lastCue = -2; await mt.play(count); ptlAfterPlay(fin); setPlay(true);
     if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo()); }   // a running (or paused) click locks onto the tracks

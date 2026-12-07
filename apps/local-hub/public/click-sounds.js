@@ -9,6 +9,7 @@
 
 export const CLICK_SOUNDS = {
   clasic: { name: 'Clasic (bip)', hint: 'bipul de până acum' },
+  profesional: { name: 'Profesional', hint: 'tic de 12 ms, sus și jos la o octavă: modelul din multitrack-urile făcute profesionist (Click + Guide automat)' },
   sec: { name: 'Sec (studio)', hint: 'tic de lemn foarte scurt și uscat, accent mai sus pe 1: felul de click din studio, făcut de noi' },
   metronom: { name: 'Metronom', hint: 'tic scurt, accent înalt pe 1, ca în studio' },
   lemn: { name: 'Lemn', hint: 'woodblock: cald, se aude bine în căști' },
@@ -53,7 +54,7 @@ function normalise(x, peak) {
 
 /** One hit of `sound` (accent = the beat on 1), as mono samples at `sr`. Peaks: accent 0.5, other beats 0.32 (like before). */
 export function clickSample(sound, accent, sr = 48000) {
-  const id = clickSoundName(sound), peak = accent ? 0.5 : 0.32;
+  const id = clickSoundName(sound), peak = id === 'profesional' ? 10 ** (-5 / 20) : accent ? 0.5 : 0.32;
   const make = s => new Float32Array(Math.round(s * sr));
   let x;
   switch (id) {
@@ -61,6 +62,12 @@ export function clickSample(sound, accent, sr = 48000) {
       x = make(0.09); const f = accent ? 1600 : 1000;
       partials(x, sr, 0, [[f, 1, 0.018], [f * 2.4, 0.25, 0.008]], 0.0005);
       noise(x, sr, 0, 0.25, 0.0002, 0.0015, accent ? 7 : 8);
+      break;
+    }
+    case 'profesional': {                              // ⏱ CLICK-GUIDE-AUTO 3.1, measured: ~12 ms, UP 880 Hz / DOWN an octave lower,
+      // a sine + a partial at 2.01×, attack at once, ~3.5 ms exponential decay, peak −5 dBFS (both the same level)
+      x = make(0.012); const f = accent ? 880 : 440;
+      for (let i = 0; i < x.length; i++) { const t = i / sr, e = Math.exp(-t / 0.0035); x[i] = e * (Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(2 * Math.PI * f * 2.01 * t)); }
       break;
     }
     case 'sec': {                                      // 🧭 2026-12-05: the dry studio tick. A hard wooden strike: a short bright knock that dies

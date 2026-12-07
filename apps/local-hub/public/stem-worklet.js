@@ -26,7 +26,8 @@ export class StemCore {
   // so the last count-in beat leads exactly into the music.
   setClick(c) {
     // c.a / c.b: the samples of the chosen sound (click-sounds.js) for the accent and the other beats; none = the square beep
-    this.click = c ? { on: !!c.on, off: c.off || 0, spf: c.spf || this.sr / 2, beats: c.beats || 4, grid: c.grid || null, k: 0,
+    // c.pos (with a grid): each beat's place in its bar, so a 2/4 or 7/8 bar in the song gets its accent on its own 1 (⏱ A2)
+    this.click = c ? { on: !!c.on, off: c.off || 0, spf: c.spf || this.sr / 2, beats: c.beats || 4, grid: c.grid || null, pos: c.grid && c.pos ? c.pos : null, k: 0,
       a: c.a || null, b: c.b || null, sub: Math.max(1, Math.min(4, Math.round(c.sub || 1))), accent: c.accent !== false,
       until: c.until == null || c.until < 0 ? Infinity : c.until } : { on: false };
     this.voices = []; this.clickSync();
@@ -57,7 +58,7 @@ export class StemCore {
     for (let i = 0; i < n; i++) {
       const p = this.pos + i * this.speed;
       for (let t; (t = this.tickAt(c.k)) <= p;) {
-        const j = c.k++, b = Math.floor(j / c.sub), f = j - b * c.sub, bar = ((b % c.beats) + c.beats) % c.beats;
+        const j = c.k++, b = Math.floor(j / c.sub), f = j - b * c.sub, bar = c.pos && b >= 0 && b < c.pos.length ? c.pos[b] : ((b % c.beats) + c.beats) % c.beats;
         const audible = count ? t >= from - 1e-6 : c.on && j >= 0 && j < limit;
         if (!audible) continue;
         const accent = !f && bar === 0 && c.accent && c.beats > 1, smp = accent ? c.a : c.b;
@@ -182,7 +183,7 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
         else if (m.t === 'seek') { k.seek(m.to * sampleRate, m.fade); if (k.pre > 0) k.countIn(0); }
         else if (m.t === 'speed') k.speed = Math.min(2, Math.max(0.5, m.v || 1));
         else if (m.t === 'jump') k.jumps.push({ at: m.at * sampleRate, to: m.to * sampleRate, id: m.id });
-        else if (m.t === 'click') k.setClick(m.spb ? { on: m.on, off: m.off * sampleRate, spf: m.spb * sampleRate, beats: m.beats, grid: m.grid ? m.grid.map(x => x * sampleRate) : null, a: m.a, b: m.b, sub: m.sub, accent: m.accent, until: m.until } : null);
+        else if (m.t === 'click') k.setClick(m.spb ? { on: m.on, off: m.off * sampleRate, spf: m.spb * sampleRate, beats: m.beats, grid: m.grid ? m.grid.map(x => x * sampleRate) : null, pos: m.pos || null, a: m.a, b: m.b, sub: m.sub, accent: m.accent, until: m.until } : null);
         else if (m.t === 'loop') k.loop = m.a != null && m.b > m.a ? { a: m.a * sampleRate, b: m.b * sampleRate } : null;
         else if (m.t === 'cancel') k.jumps = m.id == null ? [] : k.jumps.filter(x => x.id !== m.id);
         this.say();

@@ -34,7 +34,8 @@ import { quickRoute, isYes, isNo } from './quick.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
-import { keepClips } from '../public/clips.js';                                // ✂ a track cut in clips: its original (src) and the clips            // 🧭 the program's timeline: gaps, trims, fades of a moment
+import { keepClips } from '../public/clips.js';
+import { cleanMap } from '../public/click-guide.js';                           // ⏱ Click + Guide automat A2: the song's tempo + meter map                                // ✂ a track cut in clips: its original (src) and the clips            // 🧭 the program's timeline: gaps, trims, fades of a moment
 import { createRehearsal, sectionMap } from './rehearsal.js';
 import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
 import * as pco from './pco.js';
@@ -693,6 +694,7 @@ function snapshot() {
       trackBpm: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackBpm || 0 : undefined,
       beatOffset: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.beatOffset || 0 : undefined,
       trackBeats: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackBeats || 0 : undefined,
+      trackMap: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackMap || undefined : undefined,   // ⏱ A2: tempo / meter changes (none = one tempo, as before)
       trackSecs: it.kind === 'song' ? stemSecs(db.songs.find(s => s.id === it.songId)) || undefined : undefined,   // 🧭 how long its tracks are (the program's timeline)
       origKey: it.kind === 'song' ? (s => s ? core.originalKey(s.key, s.body) : '')(db.songs.find(s => s.id === it.songId)) : undefined,
       slideCount: slidesFor(i).length,
@@ -1485,6 +1487,7 @@ function handleMessage(ws, m) {
       }
       case 'trackBase': {                            // 🎯 the key / exact tempo / bar 1 of the recorded tracks (detected or told)
         const it = db.setlist[m.item]; const song = it?.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break;
+        const was = song.trackMap?.was || song.bpm;   // ⏱ the library's tempo, for „⚠ 127 (era 128)”
         if ('key' in m) { const k = String(m.key || '').trim(); if (k && !core.KEYS.includes(k)) return reply({ type: 'error', error: 'Ton necunoscut: ' + k }); song.trackKey = k || undefined; }
         if ('bpm' in m) {                            // the tracks' tempo is the song's tempo: nothing gets stretched by itself
           const b = Math.round(Number(m.bpm) * 100) / 100; song.trackBpm = b >= 30 && b <= 300 ? b : undefined;
@@ -1492,6 +1495,10 @@ function handleMessage(ws, m) {
         }
         if ('beats' in m) { const n = Number(m.beats); song.trackBeats = [2, 3, 4, 6].includes(n) ? n : undefined; }   // the time signature (2/4, 3/4…)
         if ('offset' in m) song.beatOffset = Math.max(0, Math.round(Number(m.offset) * 1000) / 1000) || 0;
+        if ('map' in m) {                            // ⏱ A2: tempo changes (jumps, ramps) and meter changes; its first segment IS trackBpm / trackBeats / beatOffset
+          const mp = cleanMap(m.map); if (mp && was && Math.abs(was - mp.tempo[0].bpm) >= 0.5) mp.was = was; else if (mp) delete mp.was; song.trackMap = mp || undefined;
+          if (mp) { song.trackBpm = mp.tempo[0].bpm; song.bpm = Math.round(mp.tempo[0].bpm); if ([2, 3, 4, 6].includes(mp.meter[0].beats)) song.trackBeats = mp.meter[0].beats; song.beatOffset = mp.offset; }
+        }
         song.updatedAt = new Date().toISOString(); save(); break;
       }
       case 'setKey': {                               // key for this program; chords on the stage follow it

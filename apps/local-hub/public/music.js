@@ -259,7 +259,7 @@ export class Metronome {
     if (track.clickOn) {                             // Motor nou: the click is made by the engine itself, on the stems' clock
       this.engine = track;
       const { a, b } = this.samples();
-      track.clickOn({ offset, bpm: trackBpm || this.bpm / (track.rate || 1), beats: this.beats, grid, out: this.out, vol: this.vol, a, b, ...this.opts(), onBeat: b => this.playing && this.onBeat(b) });
+      track.clickOn({ offset, bpm: trackBpm || this.bpm / (track.rate || 1), beats: this.beats, ...(grid ? { grid } : {}), out: this.out, vol: this.vol, a, b, ...this.opts(), onBeat: b => this.playing && this.onBeat(b) });
       return;
     }
     let lastBeat = null, anchor = null;
@@ -685,6 +685,8 @@ export class StemEngine extends Multitrack {
   async seekSmooth(t) { this.seek(t, false, true); }
   /** ⏱ the click from the engine: beats from `offset` at `bpm` (the tracks' own tempo), or a beat grid (tempo map) */
   clickOn(c) {
+    // ⏱ A2: a song map given with clickCfg (grid + pos) stays when the click is turned on without one
+    if (!('grid' in c) && this._cfg?.grid) c = { ...c, grid: this._cfg.grid, pos: this._cfg.pos };
     this._click = c; this._cfg = c; if (!this.node) return;
     if (!this.clickGain) this.clickGain = this.ctx.createGain();
     this.clickGain.gain.value = c.vol ?? 0.7;
@@ -695,7 +697,7 @@ export class StemEngine extends Multitrack {
   postClick(on) {
     const c = this._cfg; if (!this.node) return;
     if (!c?.bpm) return this.node.port.postMessage({ t: 'click', on: false });
-    this.node.port.postMessage({ t: 'click', on, off: c.offset || 0, spb: 60 / c.bpm, beats: c.beats || 4, grid: c.grid || null, a: c.a || null, b: c.b || null,
+    this.node.port.postMessage({ t: 'click', on, off: c.offset || 0, spb: 60 / c.bpm, beats: c.beats || 4, grid: c.grid || null, pos: c.grid ? c.pos || null : null, a: c.a || null, b: c.b || null,
       sub: c.sub || 1, accent: c.accent !== false, until: c.until ?? -1 });
   }
   /** the click's grid and options without turning it on (the count-in needs them even when the click is off) */
