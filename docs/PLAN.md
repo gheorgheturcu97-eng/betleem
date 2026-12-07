@@ -128,7 +128,8 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
     butoane Click + Guide; fișierele „00 Click (Reverb).wav” / „00 Guide (Reverb).wav”.
   - [x] A2 (2026-12-07, publicat în 2026.12.7.18): harta de tempo și de măsuri (`song.trackMap`): server, motor (accent pe măsura din hartă),
     riglă, setlist (5.6), importul .als.
-  - [ ] A3: analiza bătăilor și a tempoului cu schimbări, în Worker, cu cache; click-ul din pachet ca scurtătură.
+  - [x] A3 (2026-12-07): analiza bătăilor și a tempoului cu schimbări (`public/beat-map.js`), în Worker, cu cache; click-ul
+    din pachet ca scurtătură. Pe cele 7 cântări: tempo corect, bătăile 100 % la ±15 ms; măsura 1 bună la 5 din 7 (A4).
   - [ ] A4: măsura și primul timp (HMM).
   - [ ] A5: propunerea la import, `#cuePop`, pre-roll.
   - [ ] A6: validarea pe cele 7 cântări din 8.2, apoi cu proprietarul.

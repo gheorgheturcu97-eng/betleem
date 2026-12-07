@@ -477,7 +477,16 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     accentuează după `pos`.
   - **Pagina:** rigla, `timeHtml`, `snapT` și punctele de timp urmează harta.
   - **Teste:** `test/click-guide.test.js` și testul cu 2/4 din `click-stage3`.
-  - **Neverificat cu urechea.** A3–A6 nefăcute.
+  - **A3 (2026-12-07): harta din sunet.** `public/beat-map.js`:
+    - din click-ul pachetului: `clickTicks`, `accentOf`, `clickMap`;
+    - din muzică: `onsetCurve`, `localTempo`, `trackBeats`, `robustLine`, `alignShift` (`ALIGN_BIAS` 2,5 ms), `analyzeMix`;
+    - harta: `tempoSegments`, `segmentsToMap` (locul schimbării ales după muzică), `polishRamps`.
+    - Rulează în `stem-prep.worker.js` (op `clickmap` / `mixmap`), prin `beatMapOff` din music.js (cache în
+      localStorage, după numele și lungimea fișierului).
+    - Folosită de `detectTrackBeat` (când track-ul e Click) și `buildAroundRecording` (calea veche rămâne de rezervă).
+    - Teste: `test/click-guide-auto.test.js`. Cele 7 cântări ale concertului: tempo corect; bătăile din muzică 100 % la
+      ±15 ms de click; măsura 1 bună la 5 din 7.
+  - **Neverificat cu urechea.** A4–A6 nefăcute.
 - ⏱ Sunetul de click **„Sec (studio)”** (2026-12-05, 2026.12.5.6): tic de lemn foarte scurt și uscat, accent mai sus
   pe 1, sintetizat (fără mostre). Neverificat pe placă și în căști.
 

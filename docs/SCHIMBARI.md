@@ -1,6 +1,38 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · Click + Guide automat: tempo-ul și bătăile din sunet (A3)
+- **Înainte:** „Tempo exact din track-ul de click” găsea un singur tempo pentru toată cântarea. Dacă tempo-ul se
+  schimba, rămânea doar primul. „Click + Guide pe o înregistrare” afla tempo-ul din muzică tot ca un singur număr, cu
+  un singur loc pentru măsura 1.
+  **Acum:** `public/beat-map.js` (cod propriu) face harta cântării din sunet:
+  - **Din click-ul din pachet** (cea mai sigură sursă):
+    - găsește fiecare tic exact pe eșantion;
+    - recunoaște click-ul pe optimi cu „sus” pe pătrimi (cântările lente);
+    - găsește saltul sau trecerea treptată de tempo (de exemplu 90 → 120 la măsura 17).
+    Harta se pune pe cântare. Click-ul din pachet nu se înlocuiește și nu se generează altul.
+  - **Din muzică** (o înregistrare sau stem-urile, fără Click și Cues):
+    - caută atacurile, tempo-ul și bătăile;
+    - o singură dreaptă prin bătăile auzite; bătăile pierdute în părțile liniștite nu mai inventează schimbări de tempo;
+    - o schimbare se acceptă doar unde bătăile chiar țin alt tempo, apoi grila se potrivește la milisecundă;
+    - analiza rulează în fundal și se ține minte pe calculator: același fișier nu se ascultă de două ori.
+
+  Verificat pe cele 7 cântări ale concertului, analizate fără Click și Cues și comparate cu click-ul lor:
+
+  | Cântarea | Tempo găsit | Bătăile la ±15 ms de click | Măsura 1 |
+  |---|---|---|---|
+  | Lumina lumii | 156 (6/8) | 100 % | bună |
+  | Lumina o vom urma | 127 | 100 % | bună |
+  | Noel | 90 | 100 % | bună |
+  | Peste pământ | 125 | 100 % | bună |
+  | Prințul păcii a venit | 104 | 100 % | cu un timp alături |
+  | S-a născut Mesia | 83 | 100 % | bună |
+  | Să răsune cântări | 160 (6/8) | 100 % | cu un timp alături |
+
+  Din click, toate 7 au tempo-ul exact. **Măsura 1 din muzică e deocamdată doar o ghicire** (2 din 7 greșite): asta e
+  etapa A4. Pe sunete făcute în test, salturile și rampele se găsesc pe bătaia lor. **Neverificat pe înregistrări live
+  și cu urechea.**
+
 ## 2026-12-07 · 🕘 Îngrijirea grea a bibliotecii rulează în orele libere ale bisericii · 2026.12.7.21
 - **Înainte:** îngrijitorul bibliotecii rula la 6 ore, oricând, cu căutare de acorduri scurtă (30 de cântări), iar
   corectura de diacritice se făcea doar din butonul din Editor.

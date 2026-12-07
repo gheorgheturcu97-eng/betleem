@@ -5228,6 +5228,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const laneTime = e => snapT(laneTimeRaw(e), e);
   // 🎯 exact tempo and bar 1 from the click (or drums) track: the click and the grid then stay on the tracks to the end
   var beatTried = new Set(), autoTried = new Set();   // (var: used by syncMusic, which may run first)
+  /** ⏱ A3: what the library knows, to choose double / half: the tempo in counting units (6/8 at 78 → 156) and the meter */
+  function mapHint(it) {
+    const beats = it?.trackBeats || met.beats || 4, b = +$('bpm').value || it?.bpm || it?.origBpm || 0;
+    return { bpm: b && [6, 9, 12].includes(beats) && b < 110 ? b * 2 : b, beats };
+  }
   async function detectTrackBeat(manual = false) {
     const it = S.setlist[mtItem]; if (!it || !mt.ch.length) return manual && toast('Alege o cântare cu track-uri');
     const c = mt.ch.find(x => /click|metro|clic/i.test(x.name || x.file)) || ((manual || !it.trackBpm) && mt.ch.find(x => /drum|tob|perc|kick/i.test(x.name || x.file)));
@@ -5237,6 +5242,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const { detectBeatOff } = await import('/music.js');      // ⚙ etapa 5: the analysis runs in a Worker
       const buf = await fetch('/media/' + encodeURIComponent(c.file)).then(r => r.arrayBuffer());
       const audio = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(buf);
+      if (/click|metro|clic/i.test(c.name || c.file)) {    // ⏱ A3 (5.2): the pack's own Click gives the whole map, tempo changes too
+        const { beatMapOff } = await import('/music.js'), m = await beatMapOff('click', audio.getChannelData(0), audio.sampleRate, mapHint(it), c.file + ':' + audio.length);
+        if (m?.map && m.conf >= 0.8) {
+          const mp = m.map, beats = mp.meter[0].beats, chg = mp.tempo.length > 1 ? ' · tempo-ul se schimbă (' + CG.mapBadge(mp).tip.replace(/^Tempo: /, '') + ')' : '';
+          send({ type: 'trackBase', item: mtItem, map: mp }); if ([2, 3, 4, 6].includes(beats)) setBeats(beats, false);
+          toast(`Track-urile (din click): ${mp.tempo[0].bpm} BPM · ${beats}/${mp.meter[0].unit} · timpul 1 la ${fmt(mp.offset)}${mp.offset % 1 ? '.' + String(Math.round(mp.offset % 1 * 1000)).padStart(3, '0') : ''}${chg}`);
+          return { bpm: mp.tempo[0].bpm, offset: mp.offset, beats, map: mp };
+        }
+      }
       // 0 = find the meter too: the accented click (beat 1) gives 2/4, 3/4 or 4/4; a flat click keeps the song's
       const r = await detectBeatOff(audio.getChannelData(0), audio.sampleRate, 0);
       if (!r || r.confidence < 0.5) { if (manual) toast('Nu am găsit un tempo sigur în „' + (c.name || c.file) + '”'); return null; }
@@ -5548,14 +5562,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const { detectBeatOff } = await import('/music.js');      // ⚙ etapa 5: the analysis runs in a Worker
       const raw = await fetch('/media/' + encodeURIComponent(rec.file)).then(r => r.arrayBuffer());
       const audio = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(raw), beats = met.beats || 4;
+      // ⏱ A3: the map from the music itself (beats, tempo changes; bar 1 only a guess until A4); the old way if it is not sure
+      let det = null;
+      { const { beatMapOff } = await import('/music.js'), m = await beatMapOff('mix', audio.getChannelData(0), audio.sampleRate, mapHint(it), rec.file + ':' + audio.length);
+        if (m?.map && m.conf >= 0.5) det = { bpm: m.map.tempo[0].bpm, offset: m.map.offset, confidence: m.conf, map: m.map }; }
+      if (!det) {
       const low = await (async () => { const ac = new OfflineAudioContext(1, audio.length, audio.sampleRate), src = ac.createBufferSource(), f = ac.createBiquadFilter();
         src.buffer = audio; f.type = 'lowpass'; f.frequency.value = 160; src.connect(f).connect(ac.destination); src.start(); return ac.startRendering(); })();
       const cands = (await Promise.all([detectBeatOff(low.getChannelData(0), low.sampleRate, beats), detectBeatOff(audio.getChannelData(0), audio.sampleRate, beats)])).filter(Boolean).sort((a, b) => b.confidence - a.confidence);
-      let det = cands[0], told = +$('bpm').value || songBpmNow();
+      det = cands[0]; const told = +$('bpm').value || songBpmNow();
       if (det && told) { for (const k of [2, 0.5]) if (Math.abs(det.bpm * k - told) < Math.abs(det.bpm - told) && Math.abs(det.bpm * k - told) < 4) det = { ...det, bpm: Math.round(det.bpm * k * 100) / 100 }; }   // half / double tempo
       if (!det || det.confidence < 0.3) {
         if (!told) { say(''); return toast('Nu am găsit tempo-ul sigur. Pune BPM-ul (apasă ♩ în ritm) și încearcă din nou.'); }
         det = { bpm: told, offset: it.beatOffset || 0 };
+      }
       }
       say('2/3 Ascult versurile ca să găsesc secțiunile (poate dura 1–3 minute)…');
       const V = await import('/voice.js'), url = '/media/' + encodeURIComponent(rec.file), song = await getSong(it);
@@ -5596,13 +5616,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       }
       say('3/3 Fac track-urile Click și Guide…');
       const v = await vtGet(), { renderGuide } = await import('/guide.js');
-      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm: det.bpm, beats, voices: v.voices, offset: det.offset, duration: audio.duration });
+      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm: det.bpm, beats, voices: v.voices, offset: det.offset, duration: audio.duration, map: det.map || null });
       const base = (it.title || 'cantare').normalize('NFD').replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'cantare';
       const up = async (blob, name) => (await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob })).name || name;
       const fc = await up(r.click, base + ' - 00 Click (Reverb).wav'), fg = await up(r.guide, base + ' - 00 Guide (Reverb).wav');   // ⏱ „(Reverb)”: never a pack's own file
       const keep = (it.stems || []).filter(x => x.file !== fc && x.file !== fg && x.file !== base + ' - Click.wav' && x.file !== base + ' - Guide.wav');
       send({ type: 'setStems', item: i, stems: [...keep, { file: fc, name: 'Click', vol: 1 }, { file: fg, name: 'Guide', vol: 1 }] });
-      send({ type: 'trackBase', item: i, bpm: det.bpm, offset: det.offset });
+      send({ type: 'trackBase', item: i, bpm: det.bpm, offset: det.offset, ...(det.map ? { map: det.map } : {}) });
       if (marks.length) setTimeout(() => saveMarks(marks.map(m => ({ t: det.offset + m.bar * bar, p: m.p }))), 1500);
       say('');
       toast(`Gata: ${det.bpm} BPM, măsura 1 la ${fmt(det.offset)}, ${marks.length} din ${names.length} secțiuni găsite în versuri${foreign.length ? '; în plus: ' + foreign.map(f => f.sections.join('+') + ' din „' + f.title + '”').join(', ') + ' (pus în program după cântare)' : ''}. Click și Guide sunt lângă înregistrare; mută secțiunile dacă trebuie, apoi din nou.`);

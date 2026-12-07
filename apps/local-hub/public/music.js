@@ -568,6 +568,21 @@ export async function detectBeatOff(pcm, rate, beatsPerBar = 4) {
   return r.error ? detectBeat(pcm, rate, beatsPerBar) : r.data;
 }
 
+/**
+ * ⏱ A3: the song map from audio, in the Worker (beat-map.js). kind 'click' = the pack's Click track, 'mix' = a recording or
+ * the music. Kept in this computer's memory by `key` (file name + length): the same file is not listened to twice.
+ */
+export async function beatMapOff(kind, pcm, rate, hint = {}, key = '') {
+  const ck = key && 'bm1:' + kind + ':' + key + ':' + (hint.bpm || '') + ':' + (hint.beats || '');
+  if (ck) { try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c) return c; } catch {} }
+  const own = pcm.slice(), r = await prep(kind === 'click' ? 'clickmap' : 'mixmap', { pcm: own, rate, hint }, [own.buffer]);
+  let data = r.error ? null : r.data;
+  if (r.error) { const B = await import('./beat-map.js'); data = kind === 'click' ? B.clickMap(pcm, rate, hint) : B.analyzeMix(pcm, rate, hint); }
+  if (data) data = { map: data.map, conf: data.conf, why: data.why, downConf: data.downConf };   // the beat list stays out of the cache
+  if (ck && data) { try { localStorage.setItem(ck, JSON.stringify(data)); } catch {} }
+  return data;
+}
+
 export class StemEngine extends Multitrack {
   init() {
     if (this.ctx) return; super.init();
