@@ -150,6 +150,9 @@ test('the timeline settings survive the program being edited in Planificare (onl
   const [a, b] = cleanItems([{ kind: 'song', songId: 'x', tl: { gap: -4, trimA: 2.5, fill: 'pad', padKey: 'F#m', evil: { x: 1 }, after: '<script>', vamp: { a: 10, b: 20, x: 'no' } } }, { kind: 'prayer', tl: {} }]);
   assert.deepEqual(a.tl, { gap: -4, trimA: 2.5, fill: 'pad', padKey: 'F#m', vamp: { a: 10, b: 20 } });
   assert.equal(b.tl, undefined);
+  const [c, d] = cleanItems([{ kind: 'song', tl: { vol: [[0, 1], [12.5, 0.4]] } }, { kind: 'song', tl: { vol: [[0, 2]], trimA: 1 } }]);
+  assert.deepEqual(c.tl, { vol: [[0, 1], [12.5, 0.4]] }, 'the volume line goes with the program');
+  assert.deepEqual(d.tl, { trimA: 1 }, 'a broken line is dropped, the rest stays');
 });
 
 test('playing through the program: where a song starts and stops, when it fades, what comes after it', async () => {
@@ -179,4 +182,46 @@ test('playing through the program: where a song starts and stops, when it fades,
   assert.deepEqual(vampOf(b[0]), { a: 182, b: 190, how: '4 măsuri' }, 'bar lines every 2 s: the end (190) is one');
   assert.deepEqual(vampOf(layout([{ ...A, tl: { trimB: 11 } }])[0]), { a: 180, b: 188, how: '4 măsuri' }, 'end at 189: the bar line before it (188)');
   assert.deepEqual(vampOf(layout([{ kind: 'song', trackSecs: 30 }])[0]), { a: 22, b: 30, how: '8 s' });
+});
+
+// ---- point 9, step 1: the program's volume line under a song
+import { cleanTl as cleanTl9, cleanVol, envAt, addVolPoint, moveVolPoint, removeVolPoint, snapVolTime, volText, MAX_VOL_POINTS, layout as layout9 } from '../public/program-timeline.js';
+
+test('〰 the volume line: cleaned (sorted, 0..1, at most 32 points); 100 % everywhere = no line', () => {
+  assert.deepEqual(cleanVol([[10, 0.5], [2, 1.7], ['x', 1], [5, -1], null]), [[2, 1], [5, 0], [10, 0.5]]);
+  assert.equal(cleanVol([[1, 1], [9, 1]]), undefined, 'a line that changes nothing is not kept');
+  assert.equal(cleanVol('rău'), undefined);
+  assert.equal(cleanVol(Array.from({ length: 50 }, (_, k) => [k, 0.5])).length, MAX_VOL_POINTS);
+  assert.deepEqual(cleanTl9({ fadeIn: 2, vol: [[4, 0.3]] }), { fadeIn: 2, vol: [[4, 0.3]] });
+  assert.deepEqual(cleanVol([[3, 1], [3, 0.2]]), [[3, 1], [3, 0.2]], 'two points at the same time keep their order (a jump)');
+  const b = layout9([{ kind: 'song', trackSecs: 60, tl: { vol: [[0, 1], [10, 0.5]] } }])[0];
+  assert.deepEqual(b.vol, [[0, 1], [10, 0.5]], 'the block carries its line');
+});
+
+test('〰 the level at a time: straight lines between points, flat at the ends, a jump at a double point', () => {
+  const v = [[10, 1], [20, 0.5], [30, 0.5], [30, 0.1]];
+  assert.equal(envAt(null, 5), 1, 'no line = 100 %');
+  assert.equal(envAt(v, 0), 1, 'before the first point: its level');
+  assert.equal(envAt(v, 15), 0.75);
+  assert.equal(envAt(v, 25), 0.5);
+  assert.equal(envAt(v, 30), 0.1, 'at the jump: the new level');
+  assert.equal(envAt(v, 99), 0.1, 'after the last point: its level');
+});
+
+test('〰 points: added on the line, moved between neighbours and inside the song, taken away', () => {
+  let { vol, k } = addVolPoint([[0, 1], [20, 0.5]], 10);
+  assert.deepEqual(vol, [[0, 1], [10, 0.75], [20, 0.5]]); assert.equal(k, 1, 'a click on the line: a point where the line already is');
+  ({ vol, k } = addVolPoint(vol, 30, 0.2)); assert.equal(k, 3); assert.deepEqual(vol.at(-1), [30, 0.2]);
+  assert.deepEqual(moveVolPoint(vol, 1, 50, 2), [[0, 1], [20, 1], [20, 0.5], [30, 0.2]], 'not past the next point, not above 100 %');
+  assert.deepEqual(moveVolPoint(vol, 3, 99, -1, 40)[3], [40, 0], 'not past the end of the song, not below 0');
+  assert.deepEqual(removeVolPoint(vol, 1), [[0, 1], [20, 0.5], [30, 0.2]]);
+  assert.equal(addVolPoint(Array.from({ length: 32 }, (_, j) => [j, 0.5]), 40).k, -1, 'at most 32 points');
+});
+
+test('〰 a point lands on the beat of the song (Alt = free); the level in words', () => {
+  const b = layout9([{ kind: 'song', trackSecs: 120, trackBpm: 120, beatOffset: 1, tl: { trimA: 0.3 } }])[0];  // beats every 0.5 s from 1 s
+  assert.equal(snapVolTime(2.08, b), 2.2, '2.38 s on the tracks → the beat at 2.5 s = 2.2 s in the block (it starts 0.3 s in)');
+  assert.equal(snapVolTime(2.08, b, { alt: true }), 2.08);
+  assert.equal(snapVolTime(500, b), b.len, 'never past the end');
+  assert.equal(volText(1), '100 % · 0 dB'); assert.equal(volText(0.5), '50 % · −6,0 dB'); assert.equal(volText(0), '0 % · liniște');
 });

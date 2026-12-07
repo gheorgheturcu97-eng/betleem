@@ -70,6 +70,7 @@ export function cleanTl(tl) {
   // the end loop (vamp): a part of the tracks (track seconds) the song can circle in until it is let go
   const va = clampN(tl.vamp?.a, 0, 3600), vb = clampN(tl.vamp?.b, 0, 3600);
   if (tl.vamp && vb > va + 0.2) out.vamp = { a: va, b: vb };
+  const vol = cleanVol(tl.vol); if (vol) out.vol = vol;
   return Object.keys(out).length ? out : undefined;
 }
 /** tl with some fields changed (0 / '' / null clears one), cleaned — what a drag or the menu sends to the hub */
@@ -94,7 +95,7 @@ export function layout(items, { beats = 4 } = {}) {
     const fadeIn = Math.min(num(tl.fadeIn), L.len), fadeOut = Math.min(num(tl.fadeOut), L.len - fadeIn);
     const b = { i, kind: it?.kind || 'other', title: it?.title || '', start, len: L.len, end: t, gap, xfade: Math.max(0, -gap),
       fadeIn, fadeOut, fill: FILLS.includes(tl.fill) ? tl.fill : 'liniste', padKey: typeof tl.padKey === 'string' ? tl.padKey : '',
-      after: tl.after === 'continua' ? 'continua' : 'asteapta', vamp: tl.vamp || null, planned: L.planned,
+      after: tl.after === 'continua' ? 'continua' : 'asteapta', vamp: tl.vamp || null, vol: cleanVol(tl.vol) || null, planned: L.planned,
       music, grid: music ? songGrid(it, beats) : null, rate: L.rate, trimA: L.trimA, trimB: L.trimB, secs: L.secs, key: it?.key || '' };
     prev = b;
     return b;
@@ -289,4 +290,58 @@ export function vampOf(b, sections = []) {
     if (lastBar - g.bar * 4 >= start) return { a: lastBar - g.bar * 4, b: lastBar, how: '4 măsuri' };
   }
   return { a: Math.max(start, end - 8), b: end, how: '8 s' };
+}
+
+// ---- point 9, step 1: the program's volume line under a song (an automation line, as in an arrangement). Points
+// [t, g]: t = seconds from the start of the block (program time, so they stay where they are on the timeline when the
+// start is trimmed), g = 0..1 of the mixer's level (never louder than the mixer). Between two points the level goes in a
+// straight line; before the first and after the last it stays flat; two points at the same t = a jump. No points = 100 %.
+export const MAX_VOL_POINTS = 32;
+/** tl.vol, cleaned: at most 32 points, sorted by time, numbers rounded; a line that is 100 % everywhere is no line */
+export function cleanVol(vol) {
+  if (!Array.isArray(vol)) return undefined;
+  const pts = vol.filter(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))
+    .map(p => [Math.min(3600, Math.max(0, Math.round(+p[0] * 100) / 100)), Math.min(1, Math.max(0, Math.round(+p[1] * 1000) / 1000))])
+    .map((p, k) => [...p, k]).sort((x, y) => x[0] - y[0] || x[2] - y[2]).map(p => [p[0], p[1]]).slice(0, MAX_VOL_POINTS);
+  return pts.length && pts.some(p => p[1] < 1) ? pts : undefined;
+}
+/** the level at t (block seconds): 1 without points */
+export function envAt(vol, t) {
+  if (!vol?.length) return 1;
+  if (t < vol[0][0]) return vol[0][1];
+  for (let k = vol.length - 1; k >= 0; k--) {
+    if (vol[k][0] <= t) {                              // the last point at or before t (after a jump: the new level)
+      const n = vol[k + 1]; if (!n || n[0] <= vol[k][0]) return vol[k][1];
+      return vol[k][1] + (vol[k + 1][1] - vol[k][1]) * (t - vol[k][0]) / (n[0] - vol[k][0]);
+    }
+  }
+  return vol[vol.length - 1][1];
+}
+/** a new point at t (it lands on the line where it is clicked unless g is given); returns { vol, k } (k = its index) */
+export function addVolPoint(vol, t, g = null) {
+  const pts = (vol || []).map(p => [...p]), lvl = g ?? envAt(pts, t);
+  let k = pts.findIndex(p => p[0] > t); if (k < 0) k = pts.length;
+  if (pts.length >= MAX_VOL_POINTS) return { vol: pts, k: -1 };
+  pts.splice(k, 0, [Math.max(0, Math.round(t * 100) / 100), Math.min(1, Math.max(0, Math.round(lvl * 1000) / 1000))]);
+  return { vol: pts, k };
+}
+/** point k moved to (t, g): it stays between its neighbours (it may sit on them: a jump) and inside the block */
+export function moveVolPoint(vol, k, t, g, len = Infinity) {
+  const pts = (vol || []).map(p => [...p]); if (!pts[k]) return pts;
+  const lo = pts[k - 1]?.[0] ?? 0, hi = Math.min(pts[k + 1]?.[0] ?? Infinity, len);
+  pts[k] = [Math.round(Math.min(hi, Math.max(lo, t)) * 100) / 100, Math.round(Math.min(1, Math.max(0, g)) * 1000) / 1000];
+  return pts;
+}
+export const removeVolPoint = (vol, k) => (vol || []).filter((_, j) => j !== k).map(p => [...p]);
+/** t (block seconds) on the nearest beat of the song (its tracks' grid), or as it is without a grid or with Alt */
+export function snapVolTime(t, b, { alt = false } = {}) {
+  const g = b?.grid; if (alt || !g?.bar || !g.beats) return Math.max(0, Math.min(b?.len ?? t, t));
+  const beat = g.bar / g.beats, tr = toTrack(t, b), k = Math.round((tr - g.off) / beat);
+  return Math.max(0, Math.min(b.len, fromTrack(g.off + k * beat, b)));
+}
+/** the level in words: „70 % · −3,1 dB”, „0 % · liniște” */
+export function volText(g) {
+  if (!(g > 0.0005)) return '0 % · liniște';
+  const db = 20 * Math.log10(g);
+  return `${Math.round(g * 100)} % · ${Math.abs(db) < 0.05 ? '0 dB' : (db < 0 ? '−' : '+') + Math.abs(db).toFixed(1).replace('.', ',') + ' dB'}`;
 }

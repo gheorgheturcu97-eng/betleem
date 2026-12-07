@@ -418,7 +418,7 @@ export class Multitrack {
     const anySolo = this.ch.some(c => c.solo);
     for (const c of this.ch) {
       const on = !c.muted && (!anySolo || c.solo);
-      c.gain.gain.setTargetAtTime(on ? c.vol * (this.fadeLevel ?? 1) : 0, this.ctx.currentTime, 0.02);
+      c.gain.gain.setTargetAtTime(on ? c.vol * (this.fadeLevel ?? 1) * (this.envLevel ?? 1) : 0, this.ctx.currentTime, 0.02);
       c.pan.pan.value = c.panValue || 0;
     }
     this.master.gain.setTargetAtTime(this.vol, this.ctx.currentTime, 0.02);
@@ -428,11 +428,24 @@ export class Multitrack {
     this.fadeLevel = Math.max(0, Math.min(1, level));
     if (!this.ctx) return;
     const t = this.ctx.currentTime, anySolo = this.ch.some(c => c.solo);
+    this.fadeUntil = secs > 0.02 ? t + secs : 0; this.envDue = false;
     for (const c of this.ch) {
-      const g = c.gain.gain, to = !c.muted && (!anySolo || c.solo) ? c.vol * this.fadeLevel : 0;
+      const g = c.gain.gain, to = !c.muted && (!anySolo || c.solo) ? c.vol * this.fadeLevel * (this.envLevel ?? 1) : 0;
       g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
       if (secs > 0.02) g.linearRampToValueAtTime(to, t + secs); else g.setTargetAtTime(to, t, 0.01);
     }
+  }
+  /** 〰 the program's volume line (only with the timeline on): one more level on the tracks, next to the fade's. During a
+   * fade's ramp it waits (the ramp would be cut) and is put on at the next call after the ramp. null / 1 = as without it. */
+  setEnv(level) {
+    const lv = level == null ? 1 : Math.max(0, Math.min(1, level));
+    if (Math.abs((this.envLevel ?? 1) - lv) < 0.004 && !this.envDue) return;
+    this.envLevel = lv;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime; if (t < (this.fadeUntil || 0)) { this.envDue = true; return; }
+    this.envDue = false;
+    const anySolo = this.ch.some(c => c.solo);
+    for (const c of this.ch) c.gain.gain.setTargetAtTime(!c.muted && (!anySolo || c.solo) ? c.vol * (this.fadeLevel ?? 1) * lv : 0, t, 0.03);
   }
   async play() {
     if (!this.ch.length) return;

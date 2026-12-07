@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · MD&TRACK: curba de volum pe cronologie (punctul 9, pasul 1)
+- **Înainte:** pe cronologie puteai face fade-in și fade-out la capetele unei cântări, dar nu puteai coborî volumul la
+  mijloc (de ex. mai încet sub o rugăciune peste muzică, apoi iar tare la refren) decât cu mâna pe fader, în timp real.
+  **Acum:** butonul **„〰 Volum”** din bara cronologiei. Pornit: clic pe track-urile unei cântări pune un punct pe
+  curba de volum (și chiar pe linie), îl tragi (sus = tare, jos = încet; se prinde pe bătaie, Alt = liber), dublu-clic
+  îl scoate; clic dreapta pe cântare = „Fără curba de volum”. Sub cursor scrie nivelul („28 % · −11,1 dB la 0:42”).
+  Curba ține de momentul din program (se sincronizează între calculatoare, ⌘Z o anulează), nu urcă niciodată peste
+  nivelul din mixer și se înmulțește cu fade-urile. **Se aude doar cu cronologia pornită**; oprită, MD&TRACK merge
+  exact ca înainte. Tot aici: textul de sub cursor din bara cronologiei nu mai rupe bara pe două rânduri (cronologia
+  sărea câțiva pixeli în jos în timp ce trăgeai). **Neverificat cu urechea și pe placa de sunet.**
+
 ## 2026-12-07 · Teste: `npm test` nu se mai agață la final (publicarea nu mai rămâne blocată)
 - **Înainte:** uneori (cam 1 din 30 de rulări, mai des când Mac-ul era ocupat) un fișier de teste, de obicei
   `beat.test.js`, trecea toate testele și apoi nu se mai închidea niciodată: 0% procesor, ore întregi. Publicarea

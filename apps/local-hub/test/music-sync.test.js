@@ -24,3 +24,27 @@ test('back in step: the speed returns to the tempo', () => {
   mt.keepInStep();
   assert.equal(mt.ch[1].el.playbackRate, 1);
 });
+
+// 〰 the program's volume line on the tracks (point 9, step 1): one more level next to the fade's
+function gainStub() {
+  const g = { value: 1, calls: [] };
+  g.setTargetAtTime = (v, t) => { g.calls.push(['target', +v.toFixed(3), t]); g.value = v; };
+  g.cancelScheduledValues = () => g.calls.push(['cancel']);
+  g.setValueAtTime = v => { g.value = v; };
+  g.linearRampToValueAtTime = (v, t) => { g.calls.push(['ramp', +v.toFixed(3), t]); g.value = v; };
+  return g;
+}
+test('〰 the volume line: tracks × the line × the fade; it waits while a fade ramps; off = as before', () => {
+  const mt = new Multitrack(); const ctx = { currentTime: 10 }; mt.ctx = ctx;
+  mt.ch = [{ vol: 0.8, gain: { gain: gainStub() } }, { vol: 0.5, muted: true, gain: { gain: gainStub() } }];
+  const g0 = mt.ch[0].gain.gain, g1 = mt.ch[1].gain.gain;
+  mt.setEnv(null); assert.equal(g0.calls.length, 0, 'without a line nothing is touched (Sunday as before)');
+  mt.setEnv(0.5); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0.4], '0.8 × 50 %');
+  assert.deepEqual(g1.calls.at(-1).slice(0, 2), ['target', 0], 'a muted track stays silent');
+  const n = g0.calls.length; mt.setEnv(0.501); assert.equal(g0.calls.length, n, 'a tiny change: nothing sent (no work every frame)');
+  mt.fadeTracks(0, 2); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['ramp', 0], 'the fade-out ramps to 0');
+  ctx.currentTime = 11; mt.setEnv(0.2); assert.equal(g0.calls.at(-1)[0], 'ramp', 'during the ramp the line waits (the ramp is not cut)');
+  ctx.currentTime = 12.5; mt.setEnv(0.2); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0], 'after the ramp: put on (still faded out: 0)');
+  mt.fadeTracks(1, 0); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0.16], 'back up: 0.8 × 20 %');
+  mt.setEnv(null); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0.8], 'the line off: the mixer level again');
+});
