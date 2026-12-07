@@ -22,6 +22,7 @@ import { searchLyrics } from './websearch.js';
 import { addChordsToSongs, findChords } from './chords.js';
 import { tidyCopies } from './tidy.js';
 import { syncMedia } from './mediasync.js';
+import { mergeTeams } from './pco-team.js';
 import * as propres from './propresenter.js';
 import { cleanMacro, cleanAction, runMacro, sendOut, dueMacros, liveTriggers } from './macros.js';
 import { createProApi } from './ppapi.js';
@@ -2358,15 +2359,23 @@ export function mergePcoPlans(plans) {
     let svc = db.plan.services.find(s => s.pcoId === p.pcoId);
     if (!svc) { svc = { id: crypto.randomUUID(), status: 'draft', items: [], assignments: {}, pcoId: p.pcoId }; db.plan.services.push(svc); added++; } else updated++;
     svc.title = String(p.title).slice(0, 80); svc.date = new Date(p.date).toISOString();
+    // the moments already here keep their id and what Reverb added to them (background, arrangement, notes…);
+    // only what Planning Center says changes: order, key, length (8 Dec: the sync now runs by itself, often)
+    const was = [...(svc.items || [])], take = pred => { const i = was.findIndex(pred); return i < 0 ? null : was.splice(i, 1)[0]; };
     svc.items = p.items.map(it => {
       const song = it.type === 'song' && db.songs.find(s => s.pcoId === it.songId);
-      const minutes = Math.max(1, Math.round(it.seconds / 60)) || 5;
-      return song ? { id: crypto.randomUUID(), kind: 'song', songId: song.id, key: it.key || '', minutes: it.seconds ? minutes : 5, title: '' }
-        : { id: crypto.randomUUID(), kind: it.type === 'song' ? 'other' : pco.itemKind(it.title), title: it.title.slice(0, 80), minutes: it.seconds ? minutes : 5 };
+      const minutes = it.seconds ? Math.max(1, Math.round(it.seconds / 60)) : 5;
+      const fresh = song ? { kind: 'song', songId: song.id, key: it.key || '', minutes, title: '' }
+        : { kind: it.type === 'song' ? 'other' : pco.itemKind(it.title), title: it.title.slice(0, 80), minutes };
+      const old = take(x => song ? x.kind === 'song' && x.songId === song.id : x.kind !== 'song' && x.title === fresh.title);
+      return old ? Object.assign(old, { key: fresh.key || old.key, minutes: fresh.minutes }) : { id: crypto.randomUUID(), ...fresh };
     });
   }
+  // 👥 who serves where, from Planning Center (src/pco-team.js)
+  const teams = mergeTeams(db.plan, plans.filter(p => p.date).map(p => ({ svc: db.plan.services.find(s => s.pcoId === p.pcoId), team: p.team })));
+  if (teams.places) Object.assign(mergePcoPlans, { lastTeams: teams });
   db.plan.services.sort((a, b) => a.date.localeCompare(b.date));
-  return { added, updated };
+  return { added, updated, people: teams.people, places: teams.places };
 }
 
 async function runPcoImport({ songs, plans, only = null, openId = null, prefer = false }) {
@@ -2404,6 +2413,16 @@ async function runPcoImport({ songs, plans, only = null, openId = null, prefer =
   } catch (e) { pcoEvent({ finished: true, error: e.message }); }
   finally { pcoJob.running = false; }
 }
+
+// 🔁 Planning Center by itself (8 Dec): every 30 minutes the upcoming plans, their songs and who serves come over,
+// so the scheduling is done once, there. Not while something is on the hall screen; off with pco.auto = false.
+setInterval(() => {
+  try {
+    const c = pcoS(); if (!c.appId || !c.secret || !(c.typeIds || []).length || c.auto === false || pcoJob.running) return;
+    if (!live.blank && live.item >= 0 && Date.now() - liveChangedAt < 600e3) return;
+    runPcoImport({ songs: false, plans: true });
+  } catch (e) { logError('Planning Center automat', e); }
+}, 30 * 60e3).unref?.();
 
 const chordsJob = { running: false, stop: false };
 function chordsEvent(o) {

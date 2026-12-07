@@ -309,8 +309,8 @@ test('Planning Center songs and plans go into the library and the programs', asy
   assert.equal(sameSongs({ title: 'Psalmul 23' }, 'Domnul este Păstorul meu').length, 0, 'no loose match without the same words');
   const p = mergePcoPlans([{ pcoId: 'p1', title: 'Crăciun PCO', date: '2027-12-25T10:00:00Z',
     items: [{ type: 'song', songId: 's1', key: 'A', seconds: 300, title: '' }, { type: 'item', title: 'Predică', seconds: 2100 }] }]);
-  assert.deepEqual(p, { added: 1, updated: 0 });
-  assert.deepEqual(mergePcoPlans([{ pcoId: 'p1', title: 'Crăciun PCO', date: '2027-12-25T10:00:00Z', items: [] }]), { added: 0, updated: 1 });
+  assert.deepEqual(p, { added: 1, updated: 0, people: 0, places: 0 });
+  assert.deepEqual(mergePcoPlans([{ pcoId: 'p1', title: 'Crăciun PCO', date: '2027-12-25T10:00:00Z', items: [] }]), { added: 0, updated: 1, people: 0, places: 0 });
   const res = await fetch(`http://localhost:${PORT}/api/pco/settings`, { headers: { 'x-pin': '1111' } });
   assert.equal(res.status, 401, 'operators cannot see the Planning Center connection');
 });

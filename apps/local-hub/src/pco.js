@@ -90,7 +90,20 @@ export async function fetchPlan(creds, typeId, plan, opt = {}) {
       seconds: Number(it.attributes.length) || 0,
       songId: it.relationships?.song?.data?.id || '',
     })).filter(it => it.type !== 'header'),
+    team: opt.team === false ? null : await fetchPlanTeam(creds, typeId, p.id, opt).catch(() => null),   // 👥 null = could not read it (left as it was)
   };
+}
+
+/** 👥 Who serves in one plan (8 Dec 2026): name, team, position and the answer (C confirmed, U not yet, D declined).
+ *  Only names and the Planning Center person id: never phones or e-mails. */
+export async function fetchPlanTeam(creds, typeId, planId, opt = {}) {
+  const { data, included } = await pcoGet(creds, withPerPage(`/service_types/${typeId}/plans/${planId}/team_members?include=team`), { ...opt, max: 400 });
+  const teams = new Map(included.filter(x => x.type === 'Team').map(x => [x.id, x.attributes?.name || '']));
+  return data.map(m => ({
+    personId: m.relationships?.person?.data?.id || '', name: String(m.attributes?.name || '').trim(),
+    team: teams.get(m.relationships?.team?.data?.id) || '', position: String(m.attributes?.team_position_name || '').trim(),
+    status: { C: 'confirmed', D: 'declined', U: 'pending' }[m.attributes?.status] || 'pending',
+  })).filter(m => m.name && m.team);
 }
 
 /** Upcoming plans of the chosen service types (or only the chosen plans: [{ typeId, id }]). */

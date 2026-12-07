@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-08 · 👥 Planning Center: și oamenii, singur la 30 de minute · 2026.12.8.3
+- **Înainte:** din Planning Center veneau cântările și programele, doar când apăsai „Importă”; cine slujește trebuia
+  pus a doua oară în Reverb.
+  **Acum:** la fiecare 30 de minute (nu cât e ceva pe ecranul din sală) vin singure programele următoare, cântările lor
+  și **cine slujește**: echipele devin departamente, pozițiile devin locuri, oamenii apar cu numele și cu răspunsul lor
+  din Planning Center (confirmat / încă nu / refuzat). Programarea o faci o singură dată, în Planning Center; de acolo
+  ajunge în Reverb pe calculator și în Reverb online pe telefoane. Numerele de telefon rămân în Planning Center.
+  Programele făcute direct în Reverb nu sunt atinse. La o nouă sincronizare momentele deja aduse își păstrează ce le-ai
+  adăugat în Reverb (fundal, aranjament, notițe); se schimbă doar ordinea, tonul și durata.
+  (`fetchPlanTeam` în pco.js, `src/pco-team.js`, `mergePcoPlans` și ceasul de 30 de minute în server.js)
+
 ## 2026-12-08 · 🖼 Pozele la fel pe toate calculatoarele + curățenia prezentărilor vechi · 2026.12.8.2
 - **Înainte:** între MacBook și calculatorul bisericii se potriveau programul, cântările și aspectul, dar nu și fișierele:
   o poză de fundal pusă pe un calculator lipsea pe celălalt.
