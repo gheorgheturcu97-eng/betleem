@@ -431,6 +431,9 @@
   .bg-head .btn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 12px}
   #gallery{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;min-height:0}
   .bg-panel.tall #gallery{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;align-content:flex-start}
+  /* tall: the pictures share the whole width (no dead space on the right, 7 Dec); the zoom slider sets their smallest size */
+  .bg-panel.tall #gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--bgW,128px),1fr));grid-auto-rows:max-content;align-content:start}
+  .bg-panel.tall #gallery > .bg{width:auto} .bg-panel.tall #gallery > :not(.bg){grid-column:1/-1}
   .bg{position:relative;flex:none;width:var(--bgW,128px);aspect-ratio:16/9;border-radius:12px;overflow:hidden;cursor:pointer;border:2px solid transparent;background:#000;
       box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .12s}
   .bg:hover{transform:translateY(-2px)}

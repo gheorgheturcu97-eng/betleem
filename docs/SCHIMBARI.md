@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🖼 Fundalurile umplu tot panoul · 2026.12.7.12
+- **Înainte:** când panoul de fundaluri era mărit (pozele pe mai multe rânduri), pozele aveau lățime fixă și în
+  dreapta rămânea un spațiu gol.
+  **Acum:** pozele se întind pe toată lățimea panoului; zoom-ul alege cât de mici pot fi, nu lasă loc mort.
+
 ## 2026-12-07 · MD&TRACK: curba de volum pe fiecare track (punctul 9, pasul 2) · 2026.12.7.12
 - **Înainte:** un track avea un singur volum, cel din mixer, pe toată cântarea. Ca să cobori doar pad-ul în strofa 2
   sau tobele la un pasaj liniștit, trebuia să muți faderul cu mâna, în timp real, de fiecare dată.
