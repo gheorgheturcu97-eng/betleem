@@ -312,7 +312,7 @@ export function styled(root) {
     if (style === 'clasic') all.forEach(({ s, i }) => A(s, [{ opacity: 0, filter: 'blur(.25em)', transform: 'translateY(.3em)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 700, delay: gap + i * step, easing: 'cubic-bezier(.2,.7,.2,1)' }));
     if (style === 'puls') all.forEach(({ s, t, i }) => { A(s, [{ transform: 'translateY(115%) rotate(4deg)' }, { transform: 'none' }], { duration: 520, delay: gap + i * step, easing: 'cubic-bezier(.16,1,.3,1)' });
       if (t.em) setTimeout(() => s.style.setProperty('--hl', 1), gap + i * step + 280); });
-    if (style === 'puls' && o.bpm) A(el, [{ transform: 'translateY(-50%) scale(1)' }, { transform: 'translateY(-50%) scale(1.018)', offset: .12 }, { transform: 'translateY(-50%) scale(1)' }], { duration: beat, iterations: Infinity, delay: gap });
+    // no pulse on every beat after the words are in: it tires the eyes (owner, 2026-12-07)
     if (style === 'cinema') { let c = 0; all.forEach(({ s, i }) => [...s.children].forEach(ch => A(ch, [{ opacity: 0, transform: 'translateY(.25em)', filter: 'blur(.12em)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 520, delay: gap + i * step * .55 + (c++) * 14, easing: 'cubic-bezier(.2,.7,.2,1)' })));
       A(el, [{ transform: 'translateY(-50%) scale(1)' }, { transform: 'translateY(-50%) scale(1.05)' }], { duration: 12000, delay: gap, easing: 'linear' }); }
     if (style === 'ecou') { all.forEach(({ s, i }) => A(s, [{ opacity: 0, transform: 'translateY(.5em)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: gap + i * step, easing: 'cubic-bezier(.2,.8,.2,1)' }));

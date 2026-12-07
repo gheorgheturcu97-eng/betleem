@@ -9,6 +9,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   scrii, revine textul simplu ca să-l poți edita.
   Și secundele de lângă Tranziție nu mai sunt blocate la un stil ✨: devin viteza lui — Rapid (×2), Ritmul piesei
   (0,5 s, ca înainte), Lent (½), Foarte lent (¼) — în editor și pe ecranul din sală.
+  La **Puls**, textul nu mai „respiră” pe fiecare bătaie după ce a intrat (obosea ochii): cuvintele sar în ritm, apoi stau.
 
 ## 2026-12-07 · 🧭 Ghidul aplicației (calculator + telefon) · 2026.12.7.1
 - **Înainte:** nu exista un ghid; o biserică nouă deschidea aplicația fără să știe unde e fiecare lucru.
