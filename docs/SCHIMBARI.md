@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · Teste: `npm test` nu se mai agață la final (publicarea nu mai rămâne blocată)
+- **Înainte:** uneori (cam 1 din 30 de rulări, mai des când Mac-ul era ocupat) un fișier de teste, de obicei
+  `beat.test.js`, trecea toate testele și apoi nu se mai închidea niciodată: 0% procesor, ore întregi. Publicarea
+  aștepta după el la nesfârșit; oprit de mână, fișierul apărea ✖ și publicarea se oprea. Cauza e în Node 26 (V8),
+  nu în codul nostru: la `--test-force-exit` firul principal se închide și așteaptă firele de fundal, iar un fir
+  care compila cod în fundal (Sparkplug) aștepta ca firul principal să curețe memoria — se așteaptă unul pe altul.
+  **Acum:** `npm test` pornește cu `--no-concurrent-sparkplug` (codul se compilează pe firul principal, deci nu mai
+  are cine să aștepte). Încercat: fără ea 2 agățate din 72 de rulări, cu ea 0 din 120. Doar testele se schimbă;
+  aplicația și Reverb pe calculatoare rulează exact ca înainte.
+
 ## 2026-12-06 · Teste: hub-urile de test nu se mai încurcă între ele când rulează două seturi de teste odată
 - **Înainte:** șase fișiere de teste porneau un hub pe un port fix (4575, 4583, 4588, 4593, 4599, 4605). Când două
   sesiuni rulau testele în același timp (de ex. una publica și alta verifica), al doilea hub nu putea porni, iar

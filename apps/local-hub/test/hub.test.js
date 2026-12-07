@@ -939,7 +939,7 @@ test('⏭ continuity: after the last slide of a song, „next” goes straight t
   const ids = [];
   for (const t of ['Cont unu', 'Cont doi']) {
     a.send({ type: 'saveSong', song: { title: t, body: 'Verse 1:\nUnu\nDoi\n\nChorus:\nTrei\nPatru' } }); await a.next(m => m.type === 'state');
-    ids.push((await fetch('http://localhost:4599/api/songs?q=' + encodeURIComponent(t)).then(r => r.json()))[0].id);
+    ids.push((await fetch(`http://localhost:${PORT}/api/songs?q=` + encodeURIComponent(t)).then(r => r.json()))[0].id);
   }
   a.send({ type: 'addItem', kind: 'song', songId: ids[0] }); await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === ids[0]));
   a.send({ type: 'addItem', kind: 'song', songId: ids[1] });
@@ -1040,7 +1040,7 @@ test('🖥 side screens (Laterale): the hall background without the lyrics; „o
   const x = st.state.screens.find(z => z.id === 'lat');
   assert.equal(x.kind, 'side'); assert.equal(x.show.text, false, 'no lyrics'); assert.equal(x.show.background, true); assert.equal(x.transparent, false);
   assert.deepEqual(st.state.screenOnIds, [], 'not on any monitor yet');
-  const r = await fetch('http://localhost:4599/api/displays', { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify({ extra: 'lat', id: 1 }) }).then(r => r.json());
+  const r = await fetch(`http://localhost:${PORT}/api/displays`, { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify({ extra: 'lat', id: 1 }) }).then(r => r.json());
   assert.equal(r.inApp, false, 'without the app nothing opens');
   a.send({ type: 'deleteScreen', id: 'lat' }); await a.next(m => m.type === 'state' && !m.state.screens.some(z => z.id === 'lat'));
   a.ws.close();

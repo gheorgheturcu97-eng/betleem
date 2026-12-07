@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test --test-force-exit test/*.test.js"
+    "test": "node --no-concurrent-sparkplug --test --test-force-exit test/*.test.js"
   },
   "dependencies": {
     "ws": "^8.18.0"
