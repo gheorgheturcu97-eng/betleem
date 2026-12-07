@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🖼 Dosarele din Fundaluri nu mai sunt acoperite de poze · 2026.12.7.11
+- **Înainte:** când panoul de fundaluri era scund, rândurile de dosare („Fundaluri 140”, „Lumina a coborât în lume 33”)
+  se striveau până la câțiva pixeli și pozele treceau peste ele.
+  **Acum:** rândurile de dosare au mereu înălțimea lor; doar pozele de dedesubt se micșorează și se derulează.
+
 ## 2026-12-07 · ✨ Fundal viu „Lumină divină” + Studio fundal viu (4K, desenat pe loc) · 2026.12.7.10
 - **Înainte:** fundalurile erau doar poze sau filme. Un film 4K nu se putea regla (lumina, viteza, particulele erau
   cum le-a făcut cine l-a randat) și ocupa zeci de MB pe fiecare calculator.
