@@ -2338,6 +2338,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { l: 'Ecran complet', run: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() },
     ]],
     ['Ajutor', [
+      { l: '🧭 Ghidul aplicației (pas cu pas)', run: () => rvGuide(true) },
       { l: 'Caută o comandă…', k: 'Mod+K', run: () => openPalette() },
       { l: 'Scurtături de tastatură', run: () => $('bKeys').click() },
       { l: 'Propuneri și păreri pentru aplicație', run: () => $('setModal').querySelector('[data-s="ideas"]').click() },
@@ -7943,6 +7944,40 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('fixReset').onclick = () => { show(null); window.send?.({ type: 'colorFix', r: 100, g: 100, b: 100 }); };
   $('fixClose').onclick = () => { pop.hidden = true; };
 })();
+</script>
+<script src="/tour.js"></script>
+<script>
+// 🧭 Ghidul: the idea of Reverb and a walk through the places of Proiecție. It opens by itself only on a new install
+// (nothing in the program yet, never seen here); always from Ajutor → Ghidul aplicației.
+window.rvGuide = (fromMenu) => {
+  const door = document.querySelector('#doors:not([hidden]) .door[data-m="proiectez"]');
+  RvTour.start({ key: 'rv.tour.desktop',
+    welcome: { title: 'Bun venit în Reverb', go: 'Arată-mi pas cu pas', skip: fromMenu ? 'Închide' : 'Sar peste, mă descurc',
+      html: `<p class="sub">O singură aplicație pentru tot serviciul: programul, versurile pe ecrane, muzica și luminile. Merge și fără internet.</p>
+      <p>Ideea e simplă: <b>programul serviciului e în stânga</b>, <b>slide-urile momentului ales în mijloc</b>, <b>ce vede sala și scena sus</b>,
+      iar <b>cântările, Biblia și fundalurile</b> le iei din dreapta și de jos. Apeși pe un slide și e pe ecran.</p>
+      <div class="z"><div><b>🗓 Planificare</b><small>serviciile, cine slujește, ce cântări; și de pe telefon, din Reverb online</small></div>
+      <div><b>▶ Proiecție</b><small>versuri, Biblia, anunțuri, prezentarea predicii, fundaluri</small></div>
+      <div><b>🎛 MD&TRACK</b><small>track-uri, click, ton, tempo; versurile merg singure după track</small></div>
+      <div><b>💡 Lumini</b><small>scene pe secțiuni, legate de pupitrul DMX</small></div></div>
+      <p class="sub" style="margin:0">Ghidul durează un minut. Îl găsești oricând în <b>Ajutor → Ghidul aplicației</b>.</p>`,
+      before: () => { if (door) { door.click(); return new Promise(r => setTimeout(r, 700)); } } },
+    steps: [
+      { sel: '#modeChip', title: 'Ce faci azi', text: 'Aici schimbi zona: Planificare, Proiecție, MD&TRACK sau Lumini. Fiecare zonă arată doar butoanele ei.' },
+      { sel: '#setlist', title: 'Programul serviciului', text: 'Momentele în ordine: cântări, rugăciuni, citiri, anunțuri, predica. Apasă un moment ca să-i vezi slide-urile. Le tragi ca să schimbi ordinea.' },
+      { sel: '#slides', title: 'Slide-urile', text: 'Apasă un slide și e pe ecran. Săgețile sau telecomanda trec la următorul. Culoarea de sub slide arată secțiunea (strofă, refren, bridge).' },
+      { sel: '#screens', title: 'Ce vede sala și scena', text: 'Sus vezi exact ce e pe proiector (SALĂ) și pe monitorul muzicienilor (SCENĂ). Aici alegi monitorul fiecăruia și, cu 🎨, corectezi culoarea proiectorului.' },
+      { sel: '#bOff', title: 'Ecran gol', text: 'Dacă ceva nu e bine, apasă aici (sau Esc): ecranele se golesc. Apeși iar și revine ce era.' },
+      { sel: '#qTr', title: 'Cum se schimbă versurile', text: 'Tăiere, dizolvare sau 🎬 Text animat: cuvintele intră ca într-un video de versuri, după secțiune.' },
+      { sel: '#pRight', title: 'Cântări, Biblia, Internet', text: 'Cauți o cântare după titlu sau un vers și o pui în program. La Biblia scrii „Ioan 3:16”. Dacă nu o ai, o cauți pe internet.' },
+      { sel: '#bgPanel', title: 'Fundaluri și media', text: 'Fundalurile, filmele (Motion) și pozele. Folderele Anunțuri și Predici țin pozele care nu sunt fundaluri. Apasă un fundal: îl pune pe ecran.' },
+      { sel: '#bMore', title: 'Mai mult', text: 'Logo, numărătoare inversă, telefoanele (QR), asistentul și alte unelte mai rare.' },
+      { sel: '#bSettings', title: 'Setări', text: 'Reverb online (programul de pe telefon, laptopul de acasă), Planning Center, Canva, biserica și calculatorul.' },
+      { sel: '#churchBtn', title: 'Biserica și actualizările', text: 'Numele bisericii, schimbi biserica, cauți actualizări. Ctrl/⌘+K caută orice comandă după nume.' },
+      { title: 'Gata!', text: 'Asta e tot ce trebuie pentru duminică. Ghidul îl găsești oricând în Ajutor → Ghidul aplicației.' },
+    ] });
+};
+setTimeout(() => { try { const S = window.rvS; if (!RvTour.done('rv.tour.desktop') && S && !(S.setlist || []).length && !(S.plan?.services || []).length) rvGuide(false); } catch {} }, 2500);
 </script>
 </body>
 </html>

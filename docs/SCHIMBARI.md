@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🧭 Ghidul aplicației (calculator + telefon) · 2026.12.7.1
+- **Înainte:** nu exista un ghid; o biserică nouă deschidea aplicația fără să știe unde e fiecare lucru.
+  **Acum:** la prima deschidere (instalare nouă, fără program) apare „Bun venit în Reverb”: ideea aplicației în 4 zone,
+  apoi **Arată-mi unde e totul** (pas cu pas, evidențiază fiecare buton) sau **Sar peste**. Pe calculator se redeschide
+  din **Ajutor → 🧭 Ghidul aplicației**; pe telefon din butonul **Ghid** de sus (apare singur o dată, la prima intrare).
+  Bisericile care au deja program nu îl văd singur. Esc / săgeți / Enter merg și ele.
+  (`public/tour.js` = `apps/web/tour.js`, `rvGuide` în control.html și apps/web/index.html)
+
 ## 2026-12-07 · 🔁 Același Reverb pe mai multe calculatoare (Pasul R1 + R2) · 2026.12.7.1
 - **Înainte:** o biserică avea un singur calculator legat de Reverb online; o cheie nouă (de ex. pentru laptop) o oprea
   pe cea a Mac mini-ului. Doar programul și cântările se sincronizau.

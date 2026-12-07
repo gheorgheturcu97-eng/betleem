@@ -8,6 +8,13 @@ La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?m
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).
 Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
+## 🧭 Ghidul aplicației (`public/tour.js`, copiat în `apps/web/tour.js`) — verificat cu Playwright (calculator + telefon)
+- `RvTour.start({welcome, steps, key})`: ecran de bun venit (ideea + 4 zone, „Arată-mi unde e totul” / „Sar peste”),
+  apoi pași cu evidențiere; pașii al căror loc nu se vede sunt săriți. `RvTour.done/forget(key)`.
+- Calculator: `rvGuide` la sfârșitul control.html; Ajutor → 🧭 Ghidul aplicației; singur doar dacă lista și planul sunt goale.
+- Telefon: `rvGuide` în apps/web/index.html, butonul „Ghid” sus; singur la prima intrare (`rv.tour.phone`).
+  Pornește de pe Planificare. Test: `tools/reverb-online-fals/run.cjs` (capturi `9-ghid-*`).
+
 ## 🖥 Zonele calculatoarelor (`src/zones.js`, `public/zones.js`, `test/zones.test.js`; Pasul 2++ în PLAN)
 - Z1 (2026-12-02): în 🖥 (Mai multe calculatoare) fiecare calculator își bifează zonele: Planificare, Proiecție,
   MD&TRACK, Lumini, plus „poate duce ca rezervă”. Se țin minte în `Documents/Betleem/zone.json` (nu în settings.json, pe

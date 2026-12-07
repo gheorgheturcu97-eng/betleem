@@ -344,6 +344,10 @@ Concluzii:
 
 > Prompt: „Pasul 2++ din docs/PLAN.md, faza Z<n>. Răspunsurile mele: …”
 
+## Ghidul aplicației (cerut 2026-12-07)
+- [x] Bun venit + pas cu pas, pe calculator (Ajutor → 🧭) și telefon (butonul Ghid). Se poate sări. `public/tour.js`.
+- [ ] Mai târziu: pași pentru MD&TRACK și Planificare pe calculator (deschid ușa lor înainte de pas).
+
 ## Pasul R. Echipa la distanță: același Reverb pe mai multe calculatoare (cerut 2026-12-07)
 Ce vrea: orice schimbă el acasă (laptop) apare pe Mac mini și invers; coordonatorii pe zona lor; un ucenic primește
 rapid „MD” și vede track-urile și marcările lui. Totul prin Reverb online (calculatorul iese spre internet, nu se

@@ -509,7 +509,7 @@
 </head>
 <body>
 <main>
-  <header><img class="brand" src="wordmark.svg" alt="Reverb"><span class="sp"></span><button id="out" class="ghost" hidden>Ieși</button></header>
+  <header><img class="brand" src="wordmark.svg" alt="Reverb"><span class="sp"></span><button id="help" class="ghost" hidden title="Ghidul aplicației: unde găsești totul">Ghid</button><button id="out" class="ghost" hidden>Ieși</button></header>
 
   <section id="vWait">Se încarcă…</section>
 
@@ -725,7 +725,8 @@ Refren:
   async function load() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return show('vDoor');
-    me = session.user; $('out').hidden = false;
+    me = session.user; $('out').hidden = false; $('help').hidden = false;
+    setTimeout(() => { if (window.RvTour && !RvTour.done('rv.tour.phone')) rvGuide(false); }, 2500);
     const { data: ms } = await sb.from('members').select('church_id, role, display_name, departments, leads').eq('user_id', me.id);
     const ids = (ms || []).map(m => m.church_id);
     const { data: cs } = ids.length ? await sb.from('churches').select('id, name, city, hub_url, logo_url, network_id').in('id', ids) : { data: [] };
@@ -2940,6 +2941,30 @@ Refren:
   $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') show('vDoor'); });
   load();
+</script>
+<script src="tour.js"></script>
+<script>
+// 🧭 Ghidul pe telefon: ce e Reverb online și unde găsești totul. Se deschide singur la prima intrare; oricând din „Ghid”.
+window.rvGuide = fromMenu => RvTour.start({ key: 'rv.tour.phone',
+  welcome: { title: 'Bun venit în Reverb', go: 'Arată-mi unde e totul', skip: fromMenu ? 'Închide' : 'Sar peste',
+    before: () => { document.querySelector('#tabs [data-tab="vProg"]')?.click(); scrollTo(0, 0); return new Promise(r => setTimeout(r, 500)); },
+    html: `<p class="sub">Aplicația echipei de slujire a bisericii: programul, cântările, repetițiile și echipa, pe telefon.</p>
+    <p>Tot ce faci aici ajunge singur pe calculatorul bisericii: un serviciu pregătit acasă e gata duminică.</p>
+    <div class="z"><div><b>🗓 Planificare</b><small>serviciile, unde slujești, zilele în care nu poți</small></div>
+    <div><b>▶ Proiecție</b><small>pregătești momentele; în biserică muți slide-urile</small></div>
+    <div><b>🎛 Muzică</b><small>cântările, tonul, repetițiile cu track-uri</small></div>
+    <div><b>👥 Oameni</b><small>echipa și linkurile (liderii)</small></div></div>` },
+  steps: [
+    { sel: '#myChurches:not(:empty)', title: 'Biserica ta', text: 'Dacă slujești în mai multe biserici, aici o alegi pe cea la care lucrezi.' },
+    { sel: '#gMineCard', title: 'Unde slujești', text: 'Serviciile în care ești pus. Apeși „Pot” sau „Nu pot”, ca liderul să știe din timp.' },
+    { sel: '#gAwayBox', title: 'Zile în care nu poți', text: 'Pune o zi aici și liderii nu te mai pun în ea.' },
+    { sel: '#gFilt', title: 'Programul serviciilor', text: 'Toate serviciile, în ordine. Apeși unul ca să vezi momentele, cântările și echipa.' },
+    { sel: '#tabs [data-tab="vProj"]', title: 'Proiecție', text: 'Pregătești versurile, versetele și anunțurile. În biserică, de aici muți slide-urile de pe telefon.' },
+    { sel: '#tabs [data-tab="vMd"]', title: 'Muzică', text: 'Biblioteca de cântări cu acorduri, tonul fiecăruia și repetițiile cu track-uri.' },
+    { sel: '#tabs [data-tab="vPeople"]:not([hidden])', title: 'Oameni', text: 'Echipa bisericii: cine ce face, linkurile personale, rolurile.' },
+    { sel: '#help', title: 'Ghidul, oricând', text: 'Apeși „Ghid” când vrei să revezi unde e fiecare lucru.' },
+  ] });
+document.getElementById('help').onclick = () => rvGuide(true);
 </script>
 </body>
 </html>

@@ -41,7 +41,7 @@ const FIX = () => ({
     if (u.startsWith(`http://localhost:${PORT}/`)) return r.continue();
     if (/@supabase\/supabase-js/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, 'fake-supabase.mjs')) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }); });           // nothing leaves the test
-  await p.addInitScript(f => { window.__FIX = f; Object.defineProperty(navigator, 'standalone', { get: () => true }); navigator.share = async d => { window.__shared = d.text; }; try { localStorage.setItem('rv.inst.off', '1'); } catch {} }, FIX());
+  await p.addInitScript(f => { window.__FIX = f; Object.defineProperty(navigator, 'standalone', { get: () => true }); navigator.share = async d => { window.__shared = d.text; }; try { localStorage.setItem('rv.inst.off', '1'); localStorage.setItem('rv.tour.phone', '1'); } catch {} }, FIX());
   await p.goto(`http://localhost:${PORT}/index.html`); await p.waitForTimeout(2500);
   const shot = n => p.screenshot({ path: path.join(OUT, n + '.png') });
   const out = {};
@@ -89,6 +89,10 @@ const FIX = () => ({
   out.library = [{ ...(await lib()), visible: await p.evaluate(() => document.getElementById('sList').getBoundingClientRect().height > 0) }];
   await p.evaluate(() => { const L = document.getElementById('sList'); (document.querySelector('#sList .spmore') || L.lastElementChild)?.scrollIntoView(); L.scrollTop = L.scrollHeight; }); await p.waitForTimeout(700); out.library.push(await lib());
   await p.screenshot({ path: path.join(OUT, '6-biblioteca.png') });
-  console.log(JSON.stringify(out, null, 1)); console.log('erori:', errs.slice(0, 8).join(' | ') || 'niciuna');
+  // 🧭 the guide: opened from „Ghid”, welcome + every step on screen
+  await p.evaluate(() => scrollTo(0, 0)); await p.locator('#help').click(); await p.waitForTimeout(500); await shot('9-ghid-0');
+  await p.locator('.rvt-wel [data-go]').click(); await p.waitForTimeout(1200); out.guideTab = await p.evaluate(() => document.body.dataset.tab + ' steps-visible:' + ['#gMineCard', '#gAwayBox', '#gFilt'].map(q => { const e = document.querySelector(q); const r = e?.getBoundingClientRect(); return q + '=' + (e ? Math.round(r.height) + '@' + Math.round(r.top) : 'none'); }).join(','));
+  out.guide = 0; for (let k = 1; k <= 10 && await p.locator('.rvt-card').count(); k++) { await shot('9-ghid-' + k); out.guide++; await p.locator('.rvt-card [data-n]').click(); await p.waitForTimeout(450); }
+    console.log(JSON.stringify(out, null, 1)); console.log('erori:', errs.slice(0, 8).join(' | ') || 'niciuna');
   await b.close(); srv.close(); process.exit(0);
 })();
