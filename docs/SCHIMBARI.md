@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🧭 Linia roșie din „Tot programul” se oprește la pauză · 2026.12.7.8
+- **Înainte:** linia roșie (unde e programul acum) mergea după ceas cât timp piesa era pe ecran, chiar dacă track-urile
+  erau puse pe pauză.
+  **Acum:** cât timp piesa de pe ecran are track-urile încărcate, linia roșie (și Trecut / Rămas) stă unde sunt
+  track-urile: la ❚❚ se oprește, la ▶ merge mai departe. Fără track-uri (sau după ■), merge după ceas ca înainte.
+
 ## 2026-12-07 · 🖥 Ecranele: colțuri drepte, iar Reverb rămâne în față · 2026.12.7.7
 - **Înainte:** pe Mac, ferestrele ecranelor (sală, scenă, laterale) aveau colțurile rotunjite ca orice fereastră macOS,
   așa că în colțuri se vedea desktopul de dedesubt. Când deschideai un ecran pe alt monitor, Reverb trecea în spate și
