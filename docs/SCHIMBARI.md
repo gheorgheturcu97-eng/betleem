@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · ⏭ Track-urile merg mai departe în cântarea următoare (ca în Ableton) · 2026.12.7.5
+- **Înainte:** pe track-uri vedeai doar cântarea încărcată. La altă cântare treceai din lista din stânga sau din
+  programul de sus, iar cu două degete spre dreapta te opreai la sfârșitul piesei.
+  **Acum:** la sfârșitul cântării, dacă tragi mai departe cu două degete spre dreapta, apare „Urmează: <cântarea>”
+  (se umple cât tragi), iar încă puțin o deschide; spre stânga, cântarea de dinainte. Eticheta se poate și apăsa.
+  Dacă ciupești în afară (micșorezi) când se vede deja toată cântarea, se deschide sus **Tot programul**: toate
+  piesele grupate, de la distanță; clic pe una o deschide jos. Cât timp merg track-urile nu sare (spune „Oprește întâi”).
+  (`laneOver`, `goSong`, `edgeTab` în control.html)
+
 ## 2026-12-07 · ⏱ Pauza oprește și click-ul · 2026.12.7.4
 - **Înainte:** la ❚❚ (sau ■) pe track-uri, click-ul (metronomul) mergea mai departe singur.
   **Acum:** ❚❚ și ■ opresc și click-ul. Butonul ♩ rămâne aprins („pregătit”), iar la următorul ▶ click-ul pornește

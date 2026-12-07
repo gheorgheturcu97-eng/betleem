@@ -318,7 +318,12 @@
   .arrange .ruler{position:absolute;left:0;right:0;top:2px;height:14px;font-size:10px;color:var(--faint)} .arrange .ruler span{position:absolute;transform:translateX(-50%)}
   .arrange .blocks{position:absolute;left:0;right:0;top:18px;bottom:4px;overflow:hidden}
   .arrange .tc{overflow:hidden} .arrange .ruler{overflow:hidden} .arrange .marklines{overflow:hidden}
-  .arrange .playhead.out{display:none} .vzoom{position:absolute;right:6px;top:2px;z-index:3;height:18px;padding:0 7px;border-radius:6px;font-size:10.5px;background:rgba(255,255,255,.08)}
+  .arrange .playhead.out{display:none}
+  .lane-edge{position:absolute;right:6px;top:50%;transform:translateY(-50%) translateX(calc(var(--f,0) * -14px));z-index:4;max-width:200px;padding:8px 12px;border-radius:12px;
+    background:linear-gradient(90deg,#4f6bff calc(var(--f,0) * 100%),rgba(24,27,38,.94) 0) !important;color:#fff !important;font-size:12px;text-align:left;line-height:1.25;
+    box-shadow:0 4px 18px rgba(0,0,0,.45);border:1px solid rgba(120,145,255,.6)}
+  .lane-edge b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lane-edge.left{right:auto;left:156px;transform:translateY(-50%) translateX(calc(var(--f,0) * 14px))} .vzoom{position:absolute;right:6px;top:2px;z-index:3;height:18px;padding:0 7px;border-radius:6px;font-size:10.5px;background:rgba(255,255,255,.08)}
   .arrange .blk{top:0;bottom:0;border-radius:6px;padding:3px 7px}
   .tracks{flex:1;overflow-y:auto;min-height:0;display:flex;flex-direction:column}
   .trk{flex:none;height:clamp(56px,calc((100% - 0px) / var(--n,3)),92px);border-bottom:1px solid rgba(255,255,255,.06)}
@@ -5899,6 +5904,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('tlTime').innerHTML = timeHtml(mt.time, dur);
     setHead(mt.time);
     if ($('vzoom')) $('vzoom').hidden = !(V?.b && V.b - V.a < dur - 0.5);
+    if (typeof edgeTab === 'function' && !overPx) edgeTab();
   }
   addEventListener('resize', () => { if (!$('musicView').hidden) { $('tracks').dataset.key = ''; renderLane(); renderPtl(); } });
   // 🧭 the program's timeline (2026-12-04, step 1: see it): the whole service on one axis, above the one-song lane. Off by
@@ -6332,11 +6338,48 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.ctrlKey || e.metaKey) {                     // pinch (macOS sends it as Ctrl + wheel)
       e.preventDefault(); const k = Math.exp(e.deltaY * 0.012), len = (v.b - v.a) * k;
       setView(at - f * len, at - f * len + len);
+      if (k > 1 && !V.b) laneOver(e.deltaY * 2, 'far');   // pinching out past the whole song = the whole program, from far away
     } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) {
-      e.preventDefault(); const dx = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / r.width * (v.b - v.a);
-      if (V.b) setView(v.a + dx, v.b + dx);
+      e.preventDefault(); const px = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, dx = px / r.width * (v.b - v.a), d = mt.duration;
+      if ((px > 0 && v.b >= d - 0.05) || (px < 0 && v.a <= 0.05)) laneOver(px);   // already at the edge: pulling on goes to the next / previous song
+      else if (V.b) setView(v.a + dx, v.b + dx);
     }
   }, { passive: false });
+  // ⏭ like Ableton: the tracks go on into the next song. At the end of the song, pulling on (two fingers) shows
+  // „Urmează: …” at the edge, and a bit more opens that song; at the start, the previous one. The tab can also be clicked.
+  function songNear(dir) {
+    const L = S?.setlist || [], i0 = musicItemIndex();
+    for (let i = i0 + dir; i >= 0 && i < L.length; i += dir) if (L[i]?.kind === 'song') return i;
+    return -1;
+  }
+  let overPx = 0, overDir = 0, overT = 0;
+  function laneOver(px, mode) {
+    clearTimeout(overT); overT = setTimeout(() => { overPx = 0; overDir = 0; edgeTab(); }, 450);
+    if (mode === 'far') {
+      overPx += Math.abs(px); if (overPx < 260) return;
+      overPx = 0; if (!prefs.ptl) { prefs.ptl = true; savePrefs(); ptlKey = ''; renderPtl(); toast('Tot programul, de la distanță (sus). Clic pe o cântare de acolo o deschide aici, de aproape.'); }
+      $('ptl').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
+    }
+    const dir = px > 0 ? 1 : -1; if (dir !== overDir) { overDir = dir; overPx = 0; }
+    overPx += Math.abs(px); edgeTab(Math.min(1, overPx / 320));
+    if (overPx >= 320) { overPx = 0; overDir = 0; goSong(dir); }
+  }
+  function goSong(dir) {
+    const i = songNear(dir); edgeTab();
+    if (i < 0) return toast(dir > 0 ? 'Asta e ultima cântare din program' : 'Asta e prima cântare din program');
+    if (mt.playing) return toast('Oprește întâi track-urile (❚❚), apoi treci la cântarea ' + (dir > 0 ? 'următoare' : 'de dinainte'));
+    mSel = i; $('mFollow').checked = false; V.a = 0; V.b = 0; syncMusic(); renderMusic();
+  }
+  function edgeTab(f = 0) {                           // the tab at the edge of the lane: „Urmează: …” / „← Înainte: …”
+    let t = $('laneEdge'); if (!t) { $('lane').insertAdjacentHTML('beforeend', '<button class="lane-edge" id="laneEdge" hidden></button>'); t = $('laneEdge');
+      t.onclick = e => { e.stopPropagation(); goSong(+t.dataset.dir); }; }
+    const v = view(), d = mt.duration || 0, atEnd = d && V.b && v.b >= d - 0.05, dir = overDir || (atEnd ? 1 : 0), i = dir ? songNear(dir) : -1;
+    if (!d || i < 0 || (!f && !atEnd)) { t.hidden = true; return; }
+    t.hidden = false; t.dataset.dir = dir; t.classList.toggle('left', dir < 0); t.style.setProperty('--f', f);
+    const nm = document.createElement('b'); nm.textContent = (S.setlist[i].title || '') + (dir > 0 ? ' →' : '');
+    t.replaceChildren(dir > 0 ? 'Urmează' : '← Înainte', nm);
+    t.title = 'Trage în continuare cu două degete (sau clic) ca să deschizi cântarea' + (mt.playing ? ' (după ce oprești track-urile)' : '');
+  }
   $('lane').querySelector('.arow.head .tc').insertAdjacentHTML('beforeend', '<button class="vzoom" id="vzoom" hidden title="Arată toată cântarea (sau ciupește cu două degete pe trackpad)">⤢ toată</button>');
   $('vzoom').onclick = e => { e.stopPropagation(); setView(0, mt.duration); };
   $('lane').onclick = e => {

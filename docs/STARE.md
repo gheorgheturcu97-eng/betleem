@@ -379,6 +379,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Testele SQL se pot rula local: Postgres 17 + PostgREST din Homebrew, peste o imitație mică a Supabase (auth, storage, cron).
 
 ## MD&TRACK (`public/control.html`, `public/music.js`, `public/pitch-worklet.js`, `public/voice.js`)
+- ⏭ Pe track-uri: tras cu două degete dincolo de capăt = „Urmează: …” → cântarea următoare / de dinainte; ciupit în afară pe toată cântarea = Tot programul sus (`laneOver`, `goSong`, `edgeTab`). Verificat cu Playwright. ⏱ ❚❚/■ opresc și click-ul (`metHold`).
 - Bara de sus: ton, titlu, play/pauză, secțiunea anterioară și următoare, măsura, BPM, click.
 - Mixer digital: fadere cu numele dedesubt, mute, solo, pan, **rutare pe ieșirile plăcii de sunet**, track nou,
   click și pad pe ieșiri separate (neverificat pe placă reală).
