@@ -344,6 +344,25 @@ Concluzii:
 
 > Prompt: „Pasul 2++ din docs/PLAN.md, faza Z<n>. Răspunsurile mele: …”
 
+## Pasul R. Echipa la distanță: același Reverb pe mai multe calculatoare (cerut 2026-12-07)
+Ce vrea: orice schimbă el acasă (laptop) apare pe Mac mini și invers; coordonatorii pe zona lor; un ucenic primește
+rapid „MD” și vede track-urile și marcările lui. Totul prin Reverb online (calculatorul iese spre internet, nu se
+deschide nimic în router). Ce există: Planificarea și cântările se sincronizează deja în ambele sensuri (`reverb-sync.js`,
+`reverb-hub`, `merge3`), cheie pe calculator (`hub_devices`, mai multe pe biserică); în aceeași rețea: aduce media și
+track-uri de la alt Reverb (`pullMedia`, `pullTracks`, „Conectează la …”).
+- [ ] R1 Mai multe calculatoare pe aceeași biserică: listă „Calculatoare legate” (nume, ultima dată văzut); doar
+  calculatorul principal (Mac mini) își trimite adresa pentru telefoane (`hello` scrie azi `hub_url` de la oricine).
+- [ ] R2 Stratul de aspect sincronizat: `display`, `looks`, `stageLayouts`, `mediaFolders`, scenele de lumini, macro-urile,
+  ca un document al bisericii (tabel `church_settings`, `settingsPull/Push`, `merge3` pe chei). Schimbările care vin în
+  timpul unui moment live se aplică după el (Sunday safety). Fiecare schimbare cu backup, ca la „adu”.
+- [ ] R3 Media: lista + folderele se sincronizează; pozele mici (≤ 5 MB) urcă în Reverb online; filmele mari (motion 4K,
+  15–25 MB fiecare, sute) nu încap gratuit online (1 GB): se aduc automat din rețea când calculatoarele se văd, apoi de pe
+  NAS (etapa 6).
+- [ ] R4 MD&TRACK: marcările, secțiunile, rutarea și setările pe cântare se sincronizează (există `songMaps`); WAV-urile ca
+  la R3 (rețea / NAS); varianta comprimată pentru repetiții există deja.
+- [ ] R5 Roluri pe zone: „dă-i MD / Proiecție / Lumini / Planificare” unei persoane din 👥 Oameni; calculatorul ei vede și
+  schimbă doar zona dată; retragere cu un clic.
+
 ## Pasul 3. Temelia: securitate și server (OBLIGATORIU înainte de orice acces din afară)
 Decizii:
 - **Nimic deschis în router.** Calculatoarele și NAS-urile bisericilor (Betleem, Peștera…) se leagă printr-o rețea
