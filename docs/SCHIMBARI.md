@@ -7,6 +7,8 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   **Acum:** previzualizarea din editor desenează stilul exact ca sala (fontul, accentul, liniile, hârtia, mișcarea în
   ritmul piesei); schimbi stilul din meniu și se vede pe loc. „▶ Vezi stilul” îl arată încă o dată. Când dai clic să
   scrii, revine textul simplu ca să-l poți edita.
+  Și secundele de lângă Tranziție nu mai sunt blocate la un stil ✨: devin viteza lui — Rapid (×2), Ritmul piesei
+  (0,5 s, ca înainte), Lent (½), Foarte lent (¼) — în editor, pe sală și pe ecranul de scenă.
 
 ## 2026-12-07 · 🧭 Ghidul aplicației (calculator + telefon) · 2026.12.7.1
 - **Înainte:** nu exista un ghid; o biserică nouă deschidea aplicația fără să știe unde e fiecare lucru.

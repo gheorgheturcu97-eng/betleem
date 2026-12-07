@@ -240,9 +240,10 @@
     const k = $('kin').style, b = d.box;
     Object.assign(k, b ? { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' } : { inset: '0', left: '', top: '', width: '', height: '' });
     k.fontSize = ((d.size || 6.2) * 1.35).toFixed(2) + 'vh';
-    const key = lines ? d.tr + '|' + lines.join('\n') : '';
+    const sp = Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ the seconds set the speed: 0,5 s = the song's tempo, 1 s = half as fast
+    const key = lines ? d.tr + '|' + sp + '|' + lines.join('\n') : '';
     if (key === kinKey) return; kinKey = key;
-    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm });
+    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm: bpm * sp });
   }
   const picTr = d => !d.tr || d.tr === 'cut' ? null : { type: 'fade', dur: Number.isFinite(+d.trDur) ? +d.trDur : TR_DEF };
   const outHub = connect(s => {

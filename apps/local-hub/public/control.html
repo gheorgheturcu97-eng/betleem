@@ -6903,7 +6903,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('sFont').value = d.font; $('sSize').value = d.size; $('sSizeV').textContent = (+d.size).toFixed(1);
     $('sWeight').value = String(d.weight || 700); $('sColor').value = d.color; $('sItalic').checked = !!d.italic; $('sUpper').checked = !!d.upper;
     $('sLine').value = d.lineHeight || 1.3; $('sLineV').textContent = (+(d.lineHeight || 1.3)).toFixed(2);
-    $('sTr').value = d.tr || 'cut'; $('sTrDur').value = String(d.trDur ?? 500); $('sTrDur').disabled = !d.tr || d.tr === 'cut' || /^kin:/.test(d.tr);   // ✨ kinetic: the song's tempo sets the speed
+    $('sTr').value = d.tr || 'cut'; $('sTrDur').value = String(d.trDur ?? 500); $('sTrDur').disabled = !d.tr || d.tr === 'cut';
+    const kinTr = /^kin:/.test(d.tr || ''), KS = { 250: 'Rapid (×2)', 500: 'Ritmul piesei', 1000: 'Lent (½)', 2000: 'Foarte lent (¼)' };   // ✨ for a concert style the seconds are its speed
+    [...$('sTrDur').options].forEach(o => o.textContent = kinTr ? KS[o.value] : (+o.value / 1000).toString().replace('.', ',') + ' s');   // ✨ kinetic: the song's tempo sets the speed
     $('sDim').value = d.dim ?? 35; $('sDimV').textContent = (d.dim ?? 35) + '%'; $('sShadow').checked = d.shadow !== false;
     document.querySelectorAll('#sAlign button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.align));
     document.querySelectorAll('#sValign button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.valign));
@@ -6922,6 +6924,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   // ✨ a concert style (Tranziție = kin:…) is drawn here exactly like on the hall screen, so it can be seen without a projector
   let pvK = null, pvKKey = '';
+  const kinSpeed = d => Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ 0,5 s = the song's tempo; 1 s = half as fast…
   async function pvKin(d, b, again) {
     const style = /^kin:(.+)$/.exec(d.tr || '')?.[1] || '';
     const K = style ? await import('/kinetic.js').catch(() => null) : null, on = !!K?.STYLES[style];
@@ -6929,9 +6932,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!on) { if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
     pvK ||= K.styled($('pvKin'));
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
-    const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + lines.join('\n');
+    const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + lines.join('\n');
     if (key === pvKKey && !again) return; pvKKey = key;
-    const it = ed?.it; pvK.show(lines, { style, bpm: it?.bpm || it?.trackBpm || it?.origBpm || 100 });
+    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d) });
   }
   let stLast = { k: '', at: 0 };
   const setSt = patch => {                           // the lyrics look is in the same ↶ / ↷ history as the layers
