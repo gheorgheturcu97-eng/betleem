@@ -29,6 +29,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   720p); scena cu catifea burgund și voal alb; planul de lumini pe instalația reală (docs/LUMINI-CONCERT.md, Bank 3–5,
   neprogramat pe pupitru); textul animat (etapa K1 din docs/PLAN.md, Pasul 6+). Pagina: artefactul „Lumina a coborât în
   lume”. Uneltele: `tools/lumina-concert/` (vezi `CITESTE.md`).
+- ⏭ Continuitate (2026-12-07): în `control.html` `renderSlides` adaugă după ultimul slide „Urmează” cu slide-urile momentului următor (`.nextup`, clic = `go` pe el); `sel` urmează `live.item` când ecranul trece mai departe. În `server.js` `next`: piesă → piesă sare peste slide-ul gol (`live.pre`). Test în hub.test.js.
 - ✨ Stiluri de concert (2026-12-06, K2b): la Tranziție, pe lângă „🎬 Text animat” (presetele K1/K2, care păstrează fontul
   slide-ului), grupul „✨ Stiluri de concert”: `kin:clasic|puls|cinema|ecou|lumina|crep|hartie|editorial|colaj` = `styled(root).show(lines,
   { style, bpm })` din `public/kinetic.js`, desenat în `#kin` (main.html) din `hallLine(l, true)`; bpm = item.bpm /

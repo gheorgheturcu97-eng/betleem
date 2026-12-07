@@ -952,7 +952,7 @@ function handleMessage(ws, m) {
         else if (live.item !== -2) {                 // jump to neighbouring item (a passage from the Bible tab stays alone)
           const item = clamp(live.item + dir, 0, db.setlist.length - 1);
           if (item !== live.item) { applyItemBackground(item); live.item = item; live.slide = dir > 0 ? 0 : Math.max(0, slidesFor(item).length - 1);
-            live.pre = dir > 0 && isSong(item); }                                    // a new song starts on its empty slide
+            live.pre = dir > 0 && isSong(item) && !(isSong(item - 1) && !live.pre); }   // a new song starts on its empty slide; ⏭ right after another song it goes straight to its first verse
         }
         live.blank = false; live.logo = false;
         break;

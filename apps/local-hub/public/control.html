@@ -370,6 +370,8 @@
   .lib .ch{color:var(--acc);font-size:12px;margin-left:4px}
   #arrRow select{width:auto;border-radius:999px;padding:7px 10px}
   #slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--slideW,210px),1fr));gap:10px}
+  #slides .nextsep{margin-top:8px;padding:8px 2px 2px;border-top:1px dashed rgba(255,255,255,.22);font-size:13px;color:var(--mut,#9aa0a6)} #slides .nextsep b{color:var(--fg,#fff)}
+  #slides .slide.nextup{opacity:.62} #slides .slide.nextup:hover{opacity:1}
   .zoom{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px} .zoom input{width:90px;padding:0;accent-color:var(--acc)}
   .slide{border-left:4px solid var(--sc,var(--stroke))}
   .slide .lb{display:inline-block;padding:1px 8px;border-radius:999px;color:#111!important;background:var(--sc,#8f96a3)}
@@ -2009,7 +2011,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         .catch(() => setTimeout(() => toast('Calculatorul principal nu răspunde: lucrezi pe acesta. (în meniul bisericii)'), 1200));
     }
   }
-  const hub = connect(s => { S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item; render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {} }, e => {
+  const hub = connect(s => { const was = S?.live?.item; S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item;
+    else if (sel >= 0 && was === sel && s.live.item >= 0 && s.live.item !== sel) { sel = s.live.item; pickedSlide = -1; pickedMany.clear(); }   // ⏭ the screen went on to the next moment: its slides come with it
+    render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {} }, e => {
     if (e.type === 'online' || e.type === 'offline') $('dot').classList.toggle('on', e.type === 'online');
     if (e.type === 'online') sayIam();
     if (e.role) {
@@ -3970,6 +3974,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if ($('tab-bible').classList.contains('sel') && bib.verses.length) renderVerses();
   }
 
+  let slidesDraw = 0;
   async function renderSlides() {
     const it = S.setlist[sel];
     $('arrRow').style.display = it && it.kind === 'song' ? 'contents' : 'none';
@@ -4021,6 +4026,22 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
           : `<div class="thumb"${bgVidOf(bgOwn(sl, i) ?? bgName0)} style="--bgimg:${bgImgOf(bgOwn(sl, i) ?? bgName0)};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : band(sl) ? `<div class="txt empty" title="Rânduri doar pentru trupă: sala nu le vede, monitorul de scenă da"><small>doar pe scenă</small><br>${band(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
         <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || (sl.image ? '' : 'fără secțiune'))}</span>${it.slideStyles?.[i] ? '<span class="styled" title="Slide cu aspect propriu">Aa</span>' : ''}${bgOwn(sl, i) != null ? `<span class="styled sbg" title="${esc(sl.label || 'Slide-ul')} are fundalul lui (${esc(bgOwn(sl, i) || 'fără fundal')}). Clic: îl scoți."><i data-ic="image"></i></span>` : ''}${it.slideMacros?.[i] ? `<span class="styled mac" title="Comanda ${esc((S.macros || []).find(m => m.id === it.slideMacros[i])?.name || '')} pornește când slide-ul intră pe ecran"><i data-ic="zap"></i></span>` : ''}${(it.slideLayers?.[i] ?? it.layers)?.length ? '<span class="styled" title="Slide cu straturi (ca să le editezi)"><i data-ic="layers"></i></span>' : ''}${it.slideLights?.[i] ? `<span class="styled lt" title="Lumini: când slide-ul intră pe ecran, pornește scena „${esc(lightName(it.slideLights[i]))}” (se vede doar aici, nu pe proiector)"><i data-ic="lightbulb"></i>${esc(lightName(it.slideLights[i]))}</span>` : ''}</div></div>`).join('');
     }
+    // ⏭ continuity: right after the last slide, the next moment's slides (one click = on screen, the list follows)
+    const nx = S.setlist[sel + 1];
+    const mine = ++slidesDraw;
+    if (nx && slides.length) {
+      const ns = await previewSlides(nx).catch(() => []), nxBg = nx.background || '';
+      if (mine !== slidesDraw || S.setlist[sel + 1] !== nx) return;            // the list was drawn again meanwhile
+      const ntxt = sl => sl.lines.map(l => esc(sl.bible ? stripChords(l) : hallLine(l))).filter(Boolean).join('<br>');
+      $('slides').insertAdjacentHTML('beforeend', `<div class="nextsep" style="grid-column:1/-1">⏭ Urmează: <b>${esc(nx.title || KIND[nx.kind] || '')}</b></div>`
+        + (ns.length ? ns : [{ label: KIND[nx.kind] || '', lines: [nx.title || ''] }]).map((sl, i) => `<div class="slide pp nextup" data-ns="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
+        <div class="thumb" style="--bgimg:${sl.image ? `url('${esc(sl.image)}')` : nxBg && !/\.(mp4|webm|mov)$/i.test(nxBg) ? `url('/media/${encodeURIComponent(nxBg)}')` : 'none'}"><div class="txt">${ntxt(sl) || esc(sl.label || '')}</div></div>
+        <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || '')}</span></div></div>`).join(''));
+      document.querySelectorAll('#slides .nextup').forEach(el => el.onclick = () => {
+        const to = sel + 1; sel = to; pickedSlide = -1; pickedMany.clear(); screensUp();
+        send({ type: 'go', item: to, slide: ns.length ? +el.dataset.ns : 0 });
+      });
+    }
     paintPosters($('slides'));                                                  // 🖼 video backgrounds: one small picture each, not one film per slide
     // a long verse gets smaller letters, exactly like on the hall screen (down to 2vh)
     document.querySelectorAll('#slides .txt.scr').forEach(t => {
@@ -4029,7 +4050,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       for (let v = base; v > 2 * 0.5625 && (t.scrollHeight > t.clientHeight + 1 || (one && t.scrollWidth > t.clientWidth + 1)); v -= 0.1125) t.style.fontSize = v.toFixed(3) + 'cqw';
     });
     // ✥ drag a slide onto another one: it moves there (only in this program; ⌘Z undoes)
-    if (it.kind === 'song') document.querySelectorAll('#slides .slide:not(.gol)').forEach(el => {
+    if (it.kind === 'song') document.querySelectorAll('#slides .slide:not(.gol):not(.nextup)').forEach(el => {
       el.draggable = true;
       el.ondragstart = e => { e.dataTransfer.setData('text/x-slide', el.dataset.s); e.dataTransfer.effectAllowed = 'move'; el.classList.add('dragging'); };
       el.ondragend = () => { el.classList.remove('dragging'); document.querySelectorAll('#slides .drop-before,#slides .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after')); };
@@ -4057,7 +4078,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // ▢ the empty slide before the song: one click shows the song on the stage, a double-click empties the hall too
     const gol = document.querySelector('#slides .slide.gol');
     if (gol) gol.onclick = () => { send({ type: 'go', item: sel, slide: 0, pre: true }); screensUp(); };
-    document.querySelectorAll('#slides .slide:not(.gol)').forEach(el => el.onclick = async e => {
+    document.querySelectorAll('#slides .slide:not(.gol):not(.nextup)').forEach(el => el.onclick = async e => {
       const t = e.target.closest('button')?.dataset.t, i = +el.dataset.s;
       if (e.target.closest('.sbg') && slides[i]) { e.stopPropagation(); send({ type: 'slideBg', item: sel, key: bgKey(slides[i], i), value: null });
         return toast('Fundalul secțiunii scos (rămâne fundalul cântării)', () => send({ type: 'undo' })); }

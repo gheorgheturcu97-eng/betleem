@@ -1,7 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-06 · ✨ Stiluri de concert: afișele mai mari, accentul înainte de virgulă · 2026.12.6.7
+## 2026-12-07 · ⏭ Continuitate între piese
+- **Înainte:** la ultimul slide al unei piese, lista de slide-uri se oprea acolo; săgeata → ducea pe slide-ul gol al
+  piesei următoare (încă o apăsare până la primul vers), iar lista rămânea pe piesa veche.
+  **Acum:** sub ultimul slide apare „⏭ Urmează: <piesa următoare>” cu slide-urile ei (un clic = pe ecran, lista trece pe
+  ea). Când ecranul trece la momentul următor, lista vine după el. De la o piesă direct la altă piesă, → duce drept pe
+  primul vers (fără slide-ul gol); după predică / anunțuri, piesa începe tot pe slide-ul gol. ← găsește și acum golul.
+
+## 2026-12-06 · ✨ Stiluri de concert: afișele mai mari, accentul înainte de virgulă · 2026.12.7.1
 - **Înainte:** la Crep / Hârtie / Colaj un rând scurt creștea cel mult de 2,4 ori; dacă fontul se încărca după prima
   măsurare, rândurile rămâneau mici. `*De ce*,` (stea urmată de virgulă) nu închidea accentul: tot restul ieșea colorat.
   **Acum:** rândurile scurte se fac cât tot ecranul (cât încap pe înălțime), se măsoară din nou după fontul stilului, iar

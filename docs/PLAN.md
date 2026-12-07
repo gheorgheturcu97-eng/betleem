@@ -672,6 +672,7 @@ Etape:
 - [ ] **K2 ✅ (2026-12-06, Tranziție → Text animat). Pe ecranul din sală**: `dd.kin` (numele presetului) și `dd.kinLevel` în `swapText` (textul vechi pleacă cu
   `leave`, cel nou intră cu `enter`, apoi `fit()`); la fel în `ecran.html`. Comutator în ⚙ Ecrane „Text animat”
   (oprit la început), alegerea presetului în inspector, lângă „Tranziție”. Test cu Playwright pe `main.html`.
+- [x] **⏭ Continuitate între piese** (2026-12-07): „Urmează” sub ultimul slide, lista urmează ecranul, piesă → piesă fără slide gol.
 - [x] **K2b. ✨ Stiluri de concert** (2026-12-06): 6 înfățișări întregi (font + accent + mișcare), în ritmul piesei:
   Clasic, Puls, Cinema, Ecou, Lumină, Crep, Hârtie, Editorial, Colaj (`styled()` + `STYLES` în `kinetic.js`, stratul `#kin` din `main.html`,
   `tr: 'kin:clasic'…`). Cuvinte accentuate cu `*cuvânt*` în cântare (celelalte ecrane le arată simplu: `noMarks`).
