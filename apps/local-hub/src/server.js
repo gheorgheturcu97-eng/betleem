@@ -1422,7 +1422,7 @@ function handleMessage(ws, m) {
         song.updatedAt = new Date().toISOString(); save(); break;
       }
       case 'setAutoPrep': { if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba asta.' }); db.autoPrep = !!m.on; save(); if (m.on) setTimeout(prepLibrary, 5000).unref?.(); break; }
-      case 'careList': reply({ type: 'careList', items: (db.care?.items || []).map((x, i) => ({ i, kind: x.kind, title: x.title || '', from: x.from, to: x.to, key: x.key, n: x.n, url: x.url })), ...careSummary() }); break;
+      case 'careList': reply({ type: 'careList', items: (db.care?.items || []).map((x, i) => ({ i, kind: x.kind, title: x.title || '', from: x.from, to: x.to, key: x.key, n: x.n, url: x.url, mb: x.mb, names: x.names })), ...careSummary() }); break;
       case 'careApply': case 'careDismiss': {
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba biblioteca.' });
         const sel = Array.isArray(m.sel) ? m.sel.map(Number).filter(Number.isInteger) : null;
@@ -2484,7 +2484,7 @@ const careUndo = new Map();                                  // songId → body 
 let careBusy = false, careSoonT = null; const careSoonIds = new Set();
 function careSummary() {
   const it = db.care?.items || [], c = k => it.filter(x => x.kind === k).length;
-  return { n: it.length, at: db.care?.at || 0, running: careBusy, chords: c('chords'), spread: c('spread'), key: c('key'), fix: c('fix'), program: it.find(x => x.kind === 'program')?.n || 0, dup: it.find(x => x.kind === 'dup')?.n || 0, free: careFreeTime() };
+  return { n: it.length, at: db.care?.at || 0, running: careBusy, chords: c('chords'), spread: c('spread'), key: c('key'), fix: c('fix'), program: it.find(x => x.kind === 'program')?.n || 0, oldpres: it.find(x => x.kind === 'oldpres')?.n || 0, bin: it.find(x => x.kind === 'bin')?.n || 0, dup: it.find(x => x.kind === 'dup')?.n || 0, free: careFreeTime() };
 }
 function careSend(o) { const msg = JSON.stringify({ type: 'care', ...careSummary(), ...o }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg); }
 async function careOnline() { try { const r = await fetch('https://www.resursecrestine.ro/', { method: 'HEAD', signal: AbortSignal.timeout(6000) }); return r.status < 500; } catch { return false; } }
@@ -2499,7 +2499,7 @@ async function careRun({ only = null, force = false } = {}) {
     const open = new Set((db.setlist || []).filter(i => i.kind === 'song').map(i => i.songId));
     const songs = (db.songs || []).filter(x => (only ? only.has(x.id) : true));
     const no = (x, k) => (x.careNo || []).includes(k);
-    const keep = (db.care?.items || []).filter(i => i.kind === 'program' || (i.kind !== 'dup' && db.songs.some(x => x.id === i.id && careHash(x.body) === i.base)));
+    const keep = (db.care?.items || []).filter(i => ['program', 'oldpres', 'bin'].includes(i.kind) && only || (i.kind !== 'dup' && db.songs.some(x => x.id === i.id && careHash(x.body) === i.base)));
     const has = (id, k) => keep.some(i => i.id === id && i.kind === k);
     const fresh = []; let keys = 0, auto = [];
     if (!only) try { prepLibrary(); } catch (e) { logError('îngrijire: pregătire', e); }
@@ -2555,9 +2555,30 @@ async function careRun({ only = null, force = false } = {}) {
       }
       save();
     }
+    const extra = [];
+    // 🧹 presentations imported for one Sunday (pres-…jpg) that no program, plan or Look uses any more, untouched for
+    // 30 days: proposed to the bin (Coș), the whole presentation together; and the bin emptied of what sits there over
+    // 30 days. Both only with „Aplică” (8 Dec, „sunt unele ppt doar pentru duminică”). Tracks and backgrounds: never.
+    if (deep && !only) try {
+      const used = JSON.stringify([db.setlist, db.plan, db.churchData, db.looks, db.display, db.props, db.macros, db.stageLayouts, db.timers]);
+      const groups = new Map(), old = Date.now() - 30 * 864e5;
+      for (const f of fs.readdirSync(MEDIA_DIR)) {
+        const m = f.match(/^(pres-.+)-\d+\.(jpe?g|png|webp)$/i); if (!m) continue;
+        let st; try { st = fs.statSync(path.join(MEDIA_DIR, f)); } catch { continue; }
+        const g = groups.get(m[1]) || { files: [], bytes: 0, newest: 0, used: false };
+        g.files.push(f); g.bytes += st.size; g.newest = Math.max(g.newest, st.mtimeMs); g.used ||= used.includes(m[1]); groups.set(m[1], g);
+      }
+      const unused = [...groups.entries()].filter(([, g]) => !g.used && g.newest < old);
+      if (unused.length) extra.push({ kind: 'oldpres', n: unused.length, files: unused.flatMap(([, g]) => g.files), mb: Math.round(unused.reduce((t, [, g]) => t + g.bytes, 0) / 1048576 * 10) / 10,
+        names: unused.slice(0, 6).map(([k]) => k.replace(/^pres-/, '').replace(/-[a-z0-9]{6,9}$/, '').replace(/[-_]+/g, ' ')) });
+      const BIN = path.join(DATA_DIR, 'cos'), binOld = [];
+      try { for (const f of fs.readdirSync(BIN)) { try { const st = fs.statSync(path.join(BIN, f)); if (st.isFile() && st.mtimeMs < old && Date.now() - st.ctimeMs > 30 * 864e5) binOld.push([f, st.size]); } catch {} } } catch {}
+      if (binOld.length) extra.push({ kind: 'bin', n: binOld.length, files: binOld.map(x => x[0]), mb: Math.round(binOld.reduce((t, x) => t + x[1], 0) / 1048576 * 10) / 10 });
+    } catch (e) { logError('îngrijire: prezentări vechi', e); }
     // 📋 the open program: moments written only as a song title (from Planning Center, a document…) get their song
     const titled = (db.setlist || []).filter(songLike).length;
-    const items = [...keep.filter(i => i.kind !== 'program'), ...fresh];
+    const items = [...keep.filter(i => !['program', 'oldpres', 'bin'].includes(i.kind)), ...fresh];
+    for (const x of extra) { items.push(x); const was = (db.care?.items || []).find(k => k.kind === x.kind); if (!was || was.n !== x.n) fresh.push({ kind: x.kind }); }
     if (titled) { items.push({ kind: 'program', n: titled }); if (!keep.some(i => i.kind === 'program' && i.n === titled)) fresh.push({ kind: 'program' }); }
     if (dup) items.push({ kind: 'dup', n: dup });
     db.care = { at: Date.now(), items: items.slice(0, 400) }; save(); broadcast();
@@ -2578,6 +2599,13 @@ function careApply(sel) {                                    // sel: list of ite
   let applied = 0, merged = 0; const now = new Date().toISOString();
   for (const it of pick) {
     if (it.kind === 'dup') { try { merged = mergeDuplicates().removed || 0; applied++; } catch {} continue; }
+    if (it.kind === 'oldpres' || it.kind === 'bin') {         // 🧹 to the bin (undo: Coș), or the bin emptied (the user said so)
+      const BIN = path.join(DATA_DIR, 'cos'); fs.mkdirSync(BIN, { recursive: true });
+      for (const f of it.files || []) { const n = path.basename(String(f)); try {
+        if (it.kind === 'oldpres') { if (fs.existsSync(path.join(MEDIA_DIR, n))) fs.renameSync(path.join(MEDIA_DIR, n), path.join(BIN, n)); }
+        else if (fs.existsSync(path.join(BIN, n))) fs.rmSync(path.join(BIN, n)); } catch {} }
+      applied++; continue;
+    }
     if (it.kind === 'program') { applied++; linkProgramSongs({ web: true }).then(r => careSend({ note: '📋 ' + songsReport(r) })).catch(e => logError('îngrijire: programul', e)); continue; }
     const x = db.songs.find(y => y.id === it.id); if (!x || careHash(x.body) !== it.base) continue;   // changed since: left alone
     if (it.kind === 'key') x.key = it.to;

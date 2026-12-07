@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-08 · 🖼 Pozele la fel pe toate calculatoarele + curățenia prezentărilor vechi · 2026.12.8.2
+- **Înainte:** între MacBook și calculatorul bisericii se potriveau programul, cântările și aspectul, dar nu și fișierele:
+  o poză de fundal pusă pe un calculator lipsea pe celălalt.
+  **Acum:** pozele de fundal (.jpg .png .webp .gif și fundalurile vii .viu, până la 6 MB) se potrivesc singure prin
+  Reverb online, la 15 minute, de oriunde (fără Tailscale): ce lipsește vine, ce e nou pleacă. Nimic nu se suprascrie
+  (același nume cu altă poză: rămân amândouă, fiecare pe calculatorul ei) și nimic nu se șterge pe celălalt calculator;
+  o poză ștearsă aici nu mai revine. Filmele și track-urile rămân pe calculator (prea mari pentru spațiul online).
+  (`src/mediasync.js`, bucket privat „media”, acțiunile media* din reverb-hub v10)
+- **Înainte:** prezentările importate pentru o singură duminică (PowerPoint, PDF) rămâneau pentru totdeauna în media.
+  **Acum:** în lista 🪄 apar prezentările pe care nu le mai folosește niciun program, plan sau Look de o lună:
+  „Aplică” le mută în Coș (se pot readuce). Și fișierele din Coș mai vechi de o lună: „Aplică” golește coșul.
+  Fundalurile și track-urile nu sunt atinse niciodată.
+
 ## 2026-12-08 · 🩺 Ușa de acasă se păzește și se repară singură · 2026.12.8.1
 - **Înainte:** dacă Tailscale Funnel se oprea, Tailscale se deloga, Mac-ul adormea sau se redenumea, ușa de acasă
   rămânea închisă până observa cineva.

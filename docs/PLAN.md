@@ -389,7 +389,8 @@ track-uri de la alt Reverb (`pullMedia`, `pullTracks`, „Conectează la …”)
 - [x] R2 (2026-12-07; neverificat cap-coadă cu două calculatoare reale) Stratul de aspect sincronizat: `display`, `looks`, `stageLayouts`, `mediaFolders`, scenele de lumini, macro-urile,
   ca un document al bisericii (tabel `church_settings`, `settingsPull/Push`, `merge3` pe chei). Schimbările care vin în
   timpul unui moment live se aplică după el (Sunday safety). Fiecare schimbare cu backup, ca la „adu”.
-- [ ] R3 Media: lista + folderele se sincronizează; pozele mici (≤ 5 MB) urcă în Reverb online; filmele mari (motion 4K,
+- [x] R3a (2026-12-08) Pozele prin Reverb online (`src/mediasync.js`). [ ] R3b filmele: pe Wi-Fi-ul bisericii sau spațiul reverbw.com.
+- [ ] R3 Media (rest): lista + folderele se sincronizează; pozele mici (≤ 5 MB) urcă în Reverb online; filmele mari (motion 4K,
   15–25 MB fiecare, sute) nu încap gratuit online (1 GB): se aduc automat din rețea când calculatoarele se văd, apoi de pe
   NAS (etapa 6).
 - [ ] R4 MD&TRACK: marcările, secțiunile, rutarea și setările pe cântare se sincronizează (există `songMaps`); WAV-urile ca
