@@ -1,6 +1,43 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · ✨ Fundaluri vii: șase scene care urmează cântarea și barele LED · 2026.12.7.15
+- **Înainte:** Studio fundal viu avea o singură scenă (Lumină divină). Era la fel de aprinsă toată cântarea și nu
+  știa nimic de luminile din sală.
+  **Acum:** sunt **șase scene**, toate cu aceeași semnătură: negru adânc și lumină aurie.
+  Toate spun povestea Întrupării: Lumina coboară în lume.
+  1. **Lumina cerească:** Lumină divină de până acum. La momentul mare, raza ajunge până jos și luminează pământul.
+     Cele două presete vechi au rămas neschimbate.
+  2. **Lumea de mătase:** satin negru în valuri, cu o lumină care trece peste falduri.
+  3. **Steaua Betleemului:** cer de noapte, nori și o stea care crește. Raza ei coboară pe un staul mic, la orizont,
+     cu o lumină caldă în ușă.
+  4. **Particule fără sfârșit:** panglici de praf auriu care, la momentul mare, se dau în lături ca o cortină în
+     jurul unei lumini.
+  5. **Crucea de lumină:** crucea se desenează din lumină, încet, deasupra norilor. Versurile stau jos.
+  6. **Sărbătoarea:** explozii de scântei aurii cu dâre și o rază de lumină.
+
+  **Nu toate efectele deodată:** fiecare scenă e liniștită în strofe și își are momentul mare în refren și la final.
+  Scena citește asta singură din eticheta slide-ului de pe ecran. Înainte de cântare sau cu ecranul gol e aproape
+  întuneric.
+
+  **Barele LED:** când pornește o scenă de lumini cu culoare (Roșu, Albastru…), fundalul se luminează de jos, ca
+  materialul, în aceeași culoare. Când barele pulsează pe o secțiune („puls pe timp”) sau schimbă două culori,
+  fundalul face la fel, în același tempo. „Stins”, „Scenă” și „Sala” nu colorează nimic.
+
+  **Studio:** alegi scena și reglezi:
+  - Intensitate (cât de mare e momentul), Moment, Forța luminii, Viteza, Particule, Adâncime, Blur, Contrast,
+    Luminozitate, Zona versurilor și Bare LED (cât colorează);
+  - unde stau versurile: centru sau jos;
+  - unde e sursa de lumină: o tragi cu mouse-ul pe imagine, iar dublu-clic o pune la loc.
+
+  Previzualizarea buclei are pauză, derulare și **Reia**: vezi reluarea, iar crucea se desenează din nou. Butoanele
+  **Probă** (Liniște / Strofă / Refren / Final) și **Bare LED** (o culoare, cu sau fără puls) arată cum va fi în
+  concert, fără să atingă ecranele. Cele 6 scene vin gata făcute la Fundaluri (miscare-1… miscare-6).
+
+  **Neverificat:** pe Mac mini, pe proiectorul Epson și cu barele LED reale. Pulsul fundalului numără de la începutul
+  secțiunii, nu de pe track-uri, deci poate să nu cadă perfect pe bătaia barelor.
+  (`public/viu.js`: `KINDS`, `shaderOf`, `sectionEnergy`, `stageOf`, `ledAt`, `mount().live/force/pause/seek/replay`;
+  `main.html` și `client.js` dau starea fundalului; Studio în control.html.)
 ## 2026-12-07 · 🪄 Biblioteca se îngrijește singură (fără comenzi) · 2026.12.7.14
 - **Înainte:** în Unelte erau 5 comenzi de apăsat de mână: Unește dublurile, Pregătește toată biblioteca, Curăță
   etichetele, Nume standard, Caută acorduri pentru toată biblioteca. Tonul unei cântări se lua după primul acord

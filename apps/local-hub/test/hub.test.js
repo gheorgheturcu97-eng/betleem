@@ -1111,6 +1111,7 @@ test('✨ fundal viu: presetul .viu (JSON mic) intră printre fundaluri, ecranel
   const U = `http://localhost:${PORT}`, H = { 'x-pin': '2222' };
   const list0 = await fetch(U + '/api/media').then(r => r.json());
   assert.ok(list0.includes('miscare-lumina-divina.viu') && list0.includes('miscare-lumina-divina-centru-liber.viu'), 'the two built-in presets are in the media folder');
+  assert.ok(['1-lumina-cereasca', '6-sarbatoarea', '5-crucea-de-lumina'].every(n => list0.includes(`miscare-${n}.viu`)), 'the six scenes come with the app too');
   const bad = await fetch(U + '/api/media?name=rau.viu', { method: 'POST', headers: H, body: 'nu e json' });
   assert.equal(bad.status, 400, 'not JSON: refused');
   const big = await fetch(U + '/api/media?name=mare.viu', { method: 'POST', headers: H, body: JSON.stringify({ x: 'a'.repeat(20000) }) });
@@ -1135,6 +1136,40 @@ test('✨ viu.js: orice preset devine unul curat (limite, culoare, efecte)', asy
   const d = V.cleanPreset(JSON.parse(fs.readFileSync(new URL('../backgrounds/miscare-lumina-divina-centru-liber.viu', import.meta.url), 'utf8')));
   assert.equal(d.center, 'liber'); assert.ok(d.clean >= 0.85, 'the free-centre preset keeps the lyrics area calm');
   assert.equal(V.LOOP, 15);
+  assert.equal(d.sections, false, 'a first-version preset keeps its old look: no sections');
+  // the six scenes: each bundled preset is one of them, and a scene that does not exist becomes Lumina cerească
+  const six = ['1-lumina-cereasca', '2-lumea-de-matase', '3-steaua-betleemului', '4-particule', '5-crucea-de-lumina', '6-sarbatoarea']
+    .map(n => V.cleanPreset(JSON.parse(fs.readFileSync(new URL(`../backgrounds/miscare-${n}.viu`, import.meta.url), 'utf8'))).kind);
+  assert.deepEqual(six, Object.keys(V.KINDS));
+  assert.equal(V.cleanPreset({ kind: 'nimic' }).kind, 'divina');
+  const c = V.cleanPreset({ kind: 'cruce', textPos: 'jos', depth: 9, blur: -1, contrast: 5, srcX: 0.3, moment: 2, led: 'x' });
+  assert.equal(c.textPos, 'jos'); assert.equal(c.depth, 2); assert.equal(c.blur, 0); assert.equal(c.contrast, 1.6); assert.equal(c.moment, 1); assert.equal(c.led, V.DEFAULTS.led);
+  assert.deepEqual(V.sourceOf(c), [0.3, 0.07], 'the light moved sideways, its height stays the scene\'s');
+  assert.deepEqual(V.sourceOf(V.cleanPreset({ center: 'liber' })), [0, 0.62]);
+  for (const k of Object.keys(V.KINDS)) assert.match(V.shaderOf(k), /vec3 scene\(vec2 p\)/);
+});
+
+test('✨ viu.js: liniște în strofe, momentul mare la refren și final; fundalul ia culoarea și pulsul barelor LED', async () => {
+  const V = await import('../public/viu.js');
+  assert.ok(V.sectionEnergy('Verse 1') < V.sectionEnergy('Chorus') && V.sectionEnergy('Chorus') < V.sectionEnergy('Final'));
+  assert.equal(V.sectionEnergy('Strofa 2'), V.sectionEnergy('Verse'));
+  assert.ok(V.sectionEnergy('Pre-Chorus') < V.sectionEnergy('Refren')); assert.ok(V.sectionEnergy('Intro') < 0.2);
+  const scenes = [{ id: 'r', name: 'Roșu', color: '#ff0000' }, { id: 'b', name: 'Albastru', color: '#0040ff' }, { id: 'z', name: 'Stins', color: '#333333' }, { id: 's', name: 'Scenă (proiectoare)', color: '#fff3c4' }];
+  const song = { kind: 'song', lights: { Chorus: 'r', 'Verse 1': 's' }, lightFx: { Chorus: 'beat' }, bpm: 120 };
+  const S = live => ({ lights: { scenes }, setlist: [song], live: { item: 0, slide: 0, slides: [{ label: 'Verse 1' }, { label: 'Chorus' }], ...live } });
+  const mem = {};
+  let st = V.stageOf(S({}), mem, 0);
+  assert.equal(st.energy, V.sectionEnergy('Verse 1')); assert.equal(V.ledAt(st, 0).a, 0, 'only the stage projectors: the cloth is not coloured');
+  st = V.stageOf(S({ slide: 1 }), mem, 1000);
+  assert.equal(st.scene.id, 'r'); assert.equal(st.rate, 'beat'); assert.equal(st.t0, 1000, 'the pulses count from the start of the section');
+  const on = V.ledAt(st, 0.1), off = V.ledAt(st, 0.4);   // 120 bpm: a beat is 0.5 s, lit for the first half
+  assert.deepEqual(on.rgb, [1, 0, 0]); assert.equal(on.a, 1); assert.ok(off.a < 0.2, 'the bars go dark on the second half of the beat: the background too');
+  assert.equal(V.ledAt(st, 0.4, false).a, 1, '„Lumina respiră” off: the background does not blink');
+  st = V.stageOf(S({ slide: 1, light: { id: 'b', at: Date.now() + 5000 } }), mem, 2000);
+  assert.equal(st.scene.id, 'b', 'a scene pressed by hand after the section started wins');
+  assert.equal(V.stageOf(S({ blank: true }), {}, 0).energy, 0.12);
+  st = V.stageOf({ lights: { scenes }, setlist: [{ kind: 'song', lights: { Chorus: 'z' } }], live: { item: 0, slide: 0, slides: [{ label: 'Chorus' }] } }, {}, 0);
+  assert.equal(V.ledAt(st, 0).a, 0, 'the dark scene: no colour');
 });
 
 test('〰 a track keeps its own volume line on the song (cleaned; a broken one is dropped); undo takes it back', async () => {

@@ -1,15 +1,29 @@
 // ✨ Fundal viu: a background drawn live on the graphics card, at the screen's own resolution (4K on a 4K screen).
-// „Lumină divină”: a very strong golden light above the centre, volumetric rays that open slowly, silk veils dancing
-// around the light, smoke drifting, golden particles coming towards you out of the light. Everything moves on one loop
-// (15 s at speed 1) that has no seam. A preset is a small .viu file (JSON) in the media folder: it syncs like any
-// background, and the operator changes it in Studio fundal viu (control page).
+// Six scenes, one look: deep black and golden light.
+//   divina      Lumina cerească: a strong light above, rays that open, silk veils dancing round it, smoke, sparks
+//   matase      Lumea de mătase: black satin in waves, a light travelling across its folds
+//   stea        Steaua Betleemului: night sky, clouds, a star that grows, a far horizon
+//   particule   Particule fără sfârșit: ribbons of golden dust; at the big moment they part like curtains round a light
+//   cruce       Crucea de lumină: a cross drawn by light, little by little, above dark clouds
+//   sarbatoare  Sărbătoarea: bursts of golden sparks with trails, a lens flare
+// Not everything at once: every scene is quiet in the verses and has its own big moment in the chorus / the end
+// („Moment”, or by itself from the section on screen). The LED bars of the church light the cloth from below in their
+// colour, and the background takes the same colour at the same moment (and pulses with them when they pulse).
+// Everything moves on one loop (15 s at speed 1) that has no seam. A preset is a small .viu file (JSON) in the media
+// folder: it syncs like any background, and the operator changes it in Studio fundal viu (control page).
 // Stability first: 30 frames a second at most, the drawing size drops by itself if the computer cannot keep up,
 // nothing is drawn while the window is hidden, and a screen without WebGL simply stays black under the lyrics.
 
+import { forSection, parseFx, pulseRate, pulse, alt, darkScene } from './lightlane.js';
+
 export const LOOP = 15;                                   // seconds of one loop at speed 1
+export const KINDS = { divina: 'Lumina cerească', matase: 'Lumea de mătase', stea: 'Steaua Betleemului', particule: 'Particule fără sfârșit', cruce: 'Crucea de lumină', sarbatoare: 'Sărbătoarea' };
+// where the light sits in each scene (x: −0.89 left … 0.89 right on 16:9, y: −0.5 bottom … 0.5 top)
+const KIND_SRC = { divina: [0, 0.40], matase: [-0.7, 0.35], stea: [0.28, 0.30], particule: [0, 0.02], cruce: [0, 0.07], sarbatoare: [0.35, 0.28] };
 export const DEFAULTS = Object.freeze({
-  kind: 'divina', light: 1, speed: 1, particles: 1, brightness: 1, clean: 0.6, center: 'luminos', palette: 'aur',
-  rays: true, veils: true, smoke: true, sparks: true, pulse: true, quality: 'auto',
+  kind: 'divina', intensity: 1, speed: 1, light: 1, particles: 1, depth: 1, blur: 0, contrast: 1, brightness: 1, clean: 0.6,
+  textPos: 'centru', srcX: null, srcY: null, center: 'luminos', palette: 'aur',
+  rays: true, veils: true, smoke: true, sparks: true, pulse: true, sections: true, moment: 0.7, led: 0.6, quality: 'auto',
 });
 // colours: deep black under, warm gold, champagne, soft amber, warm white
 export const PALETTES = {
@@ -21,28 +35,82 @@ export const PALETTES = {
 };
 export const PALETTE_NAMES = { aur: 'Auriu', sampanie: 'Șampanie', albastru: 'Albastru', violet: 'Violet', rosu: 'Roșu cald' };
 
-const num = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-/** Any object (a .viu file, the studio's controls) → a clean preset. */
+const num = (v, lo, hi, d) => { if (v === null || v === undefined || v === '') return d; v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+/** Any object (a .viu file, the studio's controls) → a clean preset. Old presets (only kind 'divina', center) stay as they were. */
 export function cleanPreset(o = {}) {
   const d = DEFAULTS, b = (v, def) => typeof v === 'boolean' ? v : def;
+  const kind = KINDS[o.kind] ? o.kind : 'divina';
   return {
-    kind: 'divina', v: 1,
-    light: num(o.light, 0, 2, d.light), speed: num(o.speed, 0.1, 3, d.speed), particles: num(o.particles, 0, 3, d.particles),
-    brightness: num(o.brightness, 0.2, 2, d.brightness), clean: num(o.clean, 0, 1, d.clean),
+    kind, v: 2,
+    intensity: num(o.intensity, 0, 2, d.intensity), speed: num(o.speed, 0.1, 3, d.speed), light: num(o.light, 0, 2, d.light),
+    particles: num(o.particles, 0, 3, d.particles), depth: num(o.depth, 0.3, 2, d.depth), blur: num(o.blur, 0, 1, d.blur),
+    contrast: num(o.contrast, 0.6, 1.6, d.contrast), brightness: num(o.brightness, 0.2, 2, d.brightness), clean: num(o.clean, 0, 1, d.clean),
+    textPos: o.textPos === 'jos' ? 'jos' : 'centru', srcX: num(o.srcX, -1, 1, null), srcY: num(o.srcY, -0.5, 0.8, null),
     center: o.center === 'liber' ? 'liber' : 'luminos', palette: PALETTES[o.palette] ? o.palette : d.palette,
     rays: b(o.rays, d.rays), veils: b(o.veils, d.veils), smoke: b(o.smoke, d.smoke), sparks: b(o.sparks, d.sparks), pulse: b(o.pulse, d.pulse),
+    // the first presets (v 1) stay as they were: no sections
+    sections: b(o.sections, o.v === 1 ? false : d.sections), moment: num(o.moment, 0, 1, d.moment), led: num(o.led, 0, 1, d.led),
     quality: ['auto', '4k', '1080', 'eco'].includes(o.quality) ? o.quality : d.quality,
   };
 }
+/** where the light is: the preset's own place, else the scene's („centru liber” lifts the light of Lumina cerească above the top edge) */
+export function sourceOf(P) {
+  const [x, y] = KIND_SRC[P.kind] || KIND_SRC.divina;
+  return [P.srcX ?? x, P.srcY ?? (P.kind === 'divina' && P.center === 'liber' ? 0.62 : y)];
+}
 
+// ── the show: how big the moment is for a section, and what the LED bars do now ────────────────────────────────────
+const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+/** 0 = silence … 1 = the big moment. Verses are calm, the chorus is light, the end explodes. */
+export function sectionEnergy(label) {
+  const l = fold(label); if (!l) return 0.5;
+  if (/^pre[\s-]?(chorus|refren)/.test(l)) return 0.55;
+  if (/^(intro|inceput|outro|incheiere)/.test(l)) return 0.15;
+  if (/^(verse|vers|strof|v\d)/.test(l)) return 0.3;
+  if (/^(bridge|punte|pod|interlude|interludiu|instrumental|solo)/.test(l)) return 0.6;
+  if (/^(chorus|refren|cor\b|c\d)/.test(l)) return 0.85;
+  if (/^(final|tag|ending|end\b|coda|ultim)/.test(l)) return 1;
+  return 0.5;
+}
+/** What is on stage now, from the app's state: the section's energy and the light scene of the LED bars (the same
+ *  links the lights follow: the slide's scene, the section's, the moment's, or one pressed by hand).
+ *  mem remembers when the section started (the pulses count from there). */
+export function stageOf(S, mem = {}, now = 0) {
+  const L = S?.live || {}, it = S?.setlist?.[L.item], sc = S?.lights?.scenes || [];
+  const song = it?.kind === 'song', label = it && !L.pre && !L.blank ? L.slides?.[L.slide]?.label || '' : '';
+  const energy = L.blank || !it ? 0.12 : L.pre ? 0.2 : song && label ? sectionEnergy(label) : null;
+  const autoId = (it && !L.pre && it.slideLights?.[L.slide]) || (song ? forSection(it.lights, label) : '') || it?.light || '';
+  const key = (L.item ?? '') + ':' + label + ':' + autoId;
+  if (mem.key !== key) { mem.key = key; mem.t0 = now; mem.at = Date.now(); }
+  const id = L.light?.id && (!autoId || L.light.at > mem.at) ? L.light.id : autoId;
+  const z = sc.find(x => x.id === id) || null;
+  const f = song && label && z && id === autoId ? parseFx(it.lightFx?.[label]) : null;
+  const bpm = it?.trackBpm || it?.bpm || it?.origBpm, beats = it?.trackBeats || 4;
+  return { energy, scene: z, other: f?.partner ? sc.find(x => x.id === f.partner) || null : null, rate: f?.rate || '',
+    g: bpm ? { bar: 60 / bpm * beats, beats, off: 0 } : null, t0: mem.t0 ?? now, dark: darkScene(sc) };
+}
+const hexRgb = h => /^#[0-9a-f]{6}$/i.test(h || '') ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) : [0, 0, 0];
+/** The LED bars at second t of the section: their colour and how much they light the cloth (0 = off). */
+export function ledAt(st, t, follow = true) {
+  if (!st?.scene) return { rgb: [0, 0, 0], a: 0 };
+  let z = st.scene, on = true;
+  if (follow && st.other) { const a = alt(t, st.g, st.rate); if (a && a.k % 2) z = st.other; }
+  else if (follow && st.rate) { const p = pulse(t, st.g, pulseRate(st.rate)); if (p && !p.on) on = false; }
+  if ((st.dark && z.id === st.dark.id) || /^(scen[ăa]|sala)(?![a-zăâîșț])/i.test(String(z.name || '').trim())) return { rgb: [0, 0, 0], a: 0 };   // dark, or only the stage projectors
+  const rgb = hexRgb(z.color), sat = Math.max(...rgb) - Math.min(...rgb);
+  return { rgb, a: (sat < 0.25 ? 0.3 : 1) * (on ? 1 : 0.12) };
+}
+
+// ── the drawing ───────────────────────────────────────────────────────────────────────────────────────────────────
 const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
-const FS = `#version 300 es
+const HEAD = `#version 300 es
 precision highp float;
-uniform vec2 R; uniform float PH, uLight, uBright, uDens, uClean, uPulse, uRays, uVeils, uSmoke, uParts, uSeed;
-uniform vec2 uSrc; uniform vec3 uGold, uChamp, uAmber, uWhite;
+uniform vec2 R, uSrc; uniform float PH, uLight, uBright, uDens, uDepth, uContrast, uClean, uTextY, uEnergy, uPulse, uRays, uVeils, uSmoke, uParts, uSeed, uLedA, uReveal;
+uniform vec3 uGold, uChamp, uAmber, uWhite, uLed;
 out vec4 outc;
 const float TAU = 6.2831853;
+float th, E; vec3 gN;
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
@@ -51,135 +119,363 @@ float n3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.0-2.0*f);
              mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x), mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fbm(vec3 p, int o){ float a=.5, s=0.0; for(int i=0;i<6;i++){ if(i>=o) break; s+=a*n3(p); p=p*2.03+vec3(17.1,9.2,3.7); a*=.5; } return s; }
 // a field that moves and comes back exactly to where it was after one loop: it slides along a small circle in noise space
-float fl(vec2 p, float r, float sd, int o){ float th=TAU*PH+sd; return fbm(vec3(p + r*vec2(cos(th), sin(th)), sd + r*.8*sin(th)), o); }
+float fl(vec2 p, float r, float sd, int o){ float t=TAU*PH+sd; return fbm(vec3(p + r*vec2(cos(t), sin(t)), sd + r*.8*sin(t)), o); }
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
-// silk: a warped field around the light, turning back and forth (a dance, not a spin)
-float silk(vec2 p){
-  vec2 d = p - uSrc; float r = length(d);
-  d = rot(0.55*sin(TAU*PH + r*2.2) + r*0.9) * d;
-  vec2 q = d*vec2(0.9, 1.25);
-  float wx = fl(q*0.8 + vec2(1.7, 9.2), .35, uSeed+21.0, 2), wy = fl(q*0.8 + vec2(8.3, 2.8), .35, uSeed+29.0, 2);
-  return fl(q*0.9 + 2.4*vec2(wx, wy), .25, uSeed+37.0, 2);
+float sdBox(vec2 p, vec2 b){ vec2 d=abs(p)-b; return length(max(d,0.0))+min(max(d.x,d.y),0.0); }
+float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-8),0.0,1.0); return length(pa-ba*h); }
+// rays opening downwards from a light (open = how wide)
+float raysDown(vec2 d, float open, float sd){
+  float ang=atan(d.x,-d.y), dist=length(d);
+  float rn=fl(vec2(ang*5.5,0.0),.9,uSeed+sd,4), rn2=fl(vec2(ang*17.0,3.0),.6,uSeed+sd+4.0,3);
+  float r=pow(clamp(rn*1.45-.25,0.0,1.0),3.0)*3.4 + pow(clamp(rn2*1.35-.25,0.0,1.0),4.0)*2.2;
+  return r*smoothstep(1.25*open,0.05,abs(ang))*exp(-dist*1.25);
 }
-void main(){
-  vec2 p = (gl_FragCoord.xy - 0.5*R)/R.y;
-  float th = TAU*PH;
-  float pulse = 1.0 + uPulse*0.09*sin(th);                         // the light breathes, slowly (once a loop)
-  float open = 0.80 + 0.20*(0.5 - 0.5*cos(th));                    // the rays open little by little, then close back
-  vec2 d = p - uSrc; float dist = length(d), ang = atan(d.x, -d.y);
-
-  // ── rays
-  float rn = fl(vec2(ang*5.5, 0.0), .9, uSeed+3.0, 4), rn2 = fl(vec2(ang*17.0, 3.0), .6, uSeed+7.0, 3);
-  float ray = pow(clamp(rn*1.45-.25, 0.0, 1.0), 3.0)*3.4 + pow(clamp(rn2*1.35-.25, 0.0, 1.0), 4.0)*2.2;
-  ray *= smoothstep(1.25*open, 0.05, abs(ang)) * exp(-dist*1.25) * uRays;
-  float shaft = exp(-ang*ang/(0.004*open)) * exp(-dist*1.4) * 0.5 * uRays;
-  float light = (ray + shaft) * pulse * uLight;
-  float core = (exp(-dist*16.0)*1.5 + exp(-dist*4.5)*0.28 + exp(-abs(d.y)*160.0)*exp(-abs(d.x)*3.0)*0.18) * pulse * uLight;
-
-  // ── smoke / haze lit by the light
-  float hz = fl(p*2.2 + vec2(0.0, -0.2), .5, uSeed+11.0, 5);
-  float haze = pow(clamp(hz*1.5-.35, 0.0, 1.0), 2.0) * uSmoke;
-  float hz2 = fl(p*0.9 + vec2(4.0, 1.0), .3, uSeed+15.0, 4);
-  float drift = pow(clamp(hz2*1.6-.45, 0.0, 1.0), 2.0) * uSmoke;
-
-  // ── silk veils: fine threads of even width, a translucent sheet behind each
-  float veil = 0.0;
-  if (uVeils > 0.0) {
-    float f = silk(p), e = 0.0015;
-    float gl = max(length(vec2(silk(p + vec2(e, 0.0)) - f, silk(p + vec2(0.0, e)) - f)/e), 1e-3);
-    float fr = fract(f*13.0), sd = fr/(13.0*gl);
-    for (int k = 0; k < 5; k++) { float o = sd - 0.0045*float(k)*(1.0+0.5*float(k)); veil += exp(-o*o/(0.0017*0.0017)) * (1.0-0.17*float(k)); }
-    veil = veil*1.3 + exp(-sd*10.0)*0.42;
-    veil *= smoothstep(0.10, 0.55, gl) * smoothstep(0.30, 0.56, fl(p*1.3 + vec2(5.1, 2.7), .4, uSeed+51.0, 3));
-    veil *= smoothstep(0.06, 0.22, dist) * exp(-dist*0.9) * uVeils;
-  }
-
-  // ── particles coming out of the light, towards you (layers that grow and fade: no seam)
-  float parts = 0.0, bok = 0.0;
-  if (uParts > 0.0) for (int L = 0; L < 4; L++) {
-    float f = fract(PH*2.0 + float(L)*0.25);
-    float sc = 0.55*exp2(f*2.2);
-    float fade = smoothstep(0.0, 0.22, f) * smoothstep(1.0, 0.72, f);
-    vec2 q = (p - uSrc)/sc + vec2(0.0, 0.02*sin(th + float(L)));
-    float cs = 0.055; vec2 g = q/cs, id0 = floor(g);
-    for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) {
-      vec2 id = id0 + vec2(ox, oy), h = h22(id + float(L)*37.0 + uSeed);
-      if (h12(id*1.37 + float(L)*5.1 + uSeed) > 0.16*uDens) continue;
-      vec2 pos = id + 0.15 + 0.7*h;
-      float dd = length(g - pos)*cs*sc, sz = (0.0009 + 0.0015*h.y)*sc;
-      float tw = 0.6 + 0.4*sin(TAU*(PH*float(2 + int(h.x*4.0)) + h.x*3.0));
-      parts += (exp(-dd*dd/(sz*sz)) + exp(-dd/(sz*4.5))*0.22) * tw * fade * (0.5 + h.x);
-      float br = sz*5.0; bok += smoothstep(br, br*0.7, dd) * smoothstep(0.55, 0.9, f) * fade * 0.10 * h.y;   // the closest ones, out of focus
+// rays all round a light (no seam: the angle is read on a circle)
+float raysAll(vec2 d, float sd){
+  vec2 u=normalize(d+1e-5);
+  float rn=fl(u*2.6,.7,uSeed+sd,4), rn2=fl(u*7.5+3.0,.5,uSeed+sd+4.0,3);
+  return pow(clamp(rn*1.45-.25,0.0,1.0),3.0)*2.4 + pow(clamp(rn2*1.35-.25,0.0,1.0),4.0)*1.6;
+}
+// golden sparks coming out of a light, towards you (layers that grow and fade: no seam). → (points, out-of-focus ones)
+vec2 sparks(vec2 p, vec2 src, float dens){
+  float parts=0.0, bok=0.0; if (dens<=0.001) return vec2(0.0);
+  for (int L=0; L<4; L++){
+    float f=fract(PH*2.0+float(L)*0.25);
+    float sc=0.55*exp2(f*2.2*uDepth);
+    float fade=smoothstep(0.0,0.22,f)*smoothstep(1.0,0.72,f);
+    vec2 q=(p-src)/sc + vec2(0.0,0.02*sin(th+float(L)));
+    float cs=0.055; vec2 g=q/cs, id0=floor(g);
+    for (int oy=-1; oy<=1; oy++) for (int ox=-1; ox<=1; ox++){
+      vec2 id=id0+vec2(ox,oy), h=h22(id+float(L)*37.0+uSeed);
+      if (h12(id*1.37+float(L)*5.1+uSeed) > 0.16*dens) continue;
+      vec2 pos=id+0.15+0.7*h;
+      float dd=length(g-pos)*cs*sc, sz=(0.0009+0.0015*h.y)*sc;
+      float tw=0.6+0.4*sin(TAU*(PH*float(2+int(h.x*4.0))+h.x*3.0));
+      parts+=(exp(-dd*dd/(sz*sz))+exp(-dd/(sz*4.5))*0.22)*tw*fade*(0.5+h.x);
+      float br=sz*5.0; bok+=smoothstep(br,br*0.7,dd)*smoothstep(0.55,0.9,f)*fade*0.10*h.y;
     }
   }
-  parts *= uParts; bok *= uParts;
+  return vec2(parts,bok);
+}
+`;
 
-  // ── together
-  vec3 col = mix(uGold, uWhite, clamp(light*0.35, 0.0, 1.0)) * light * (0.32 + haze*1.7);
-  col += uGold*light*drift*0.6 + uAmber*(haze*0.025 + drift*0.03);
-  col += uWhite*core;
-  col += uChamp * veil * (0.16 + light*1.8 + exp(-dist*1.2)*0.5);
-  vec3 spc = mix(uAmber, uWhite, 0.25);
-  col += spc * parts * (0.35 + light*2.0 + exp(-dist*1.3)*0.8) + mix(uAmber, uGold, 0.5) * bok;
+const SCENES = {
+// 01 · Lumina cerească (the first „Lumină divină”, unchanged in its look; the moment opens the rays and brings the sparks)
+divina: `
+float silk(vec2 p){
+  vec2 d=p-uSrc; float r=length(d);
+  d=rot(0.55*sin(th+r*2.2)+r*0.9)*d;
+  vec2 q=d*vec2(0.9,1.25);
+  float wx=fl(q*0.8+vec2(1.7,9.2),.35,uSeed+21.0,2), wy=fl(q*0.8+vec2(8.3,2.8),.35,uSeed+29.0,2);
+  return fl(q*0.9+2.4*vec2(wx,wy),.25,uSeed+37.0,2);
+}
+vec3 scene(vec2 p){
+  float pulse=1.0+uPulse*0.09*sin(th);
+  float open=mix(0.6,1.08,E)*(0.80+0.20*(0.5-0.5*cos(th)));
+  vec2 d=p-uSrc; float dist=length(d), ang=atan(d.x,-d.y);
+  float lk=(0.45+0.75*E)*uLight;
+  float ray=raysDown(d,open,3.0)*uRays;
+  float shaft=exp(-ang*ang/(0.004*open))*exp(-dist*1.4)*0.5*uRays;
+  float light=(ray+shaft)*pulse*lk;
+  float core=(exp(-dist*16.0)*1.5+exp(-dist*4.5)*0.28+exp(-abs(d.y)*160.0)*exp(-abs(d.x)*3.0)*0.18)*pulse*uLight*(0.7+0.4*E);
+  float hz=fl(p*2.2+vec2(0.0,-0.2),.5,uSeed+11.0,5), haze=pow(clamp(hz*1.5-.35,0.0,1.0),2.0)*uSmoke;
+  float hz2=fl(p*0.9+vec2(4.0,1.0),.3,uSeed+15.0,4), drift=pow(clamp(hz2*1.6-.45,0.0,1.0),2.0)*uSmoke;
+  float veil=0.0;
+  if (uVeils>0.0){
+    float f=silk(p), e=0.0015;
+    float gl=max(length(vec2(silk(p+vec2(e,0.0))-f, silk(p+vec2(0.0,e))-f)/e),1e-3);
+    float fr=fract(f*13.0), sd=fr/(13.0*gl);
+    for (int k=0;k<5;k++){ float o=sd-0.0045*float(k)*(1.0+0.5*float(k)); veil+=exp(-o*o/(0.0017*0.0017))*(1.0-0.17*float(k)); }
+    veil=veil*1.3+exp(-sd*10.0)*0.42;
+    veil*=smoothstep(0.10,0.55,gl)*smoothstep(0.30,0.56,fl(p*1.3+vec2(5.1,2.7),.4,uSeed+51.0,3));
+    veil*=smoothstep(0.06,0.22,dist)*exp(-dist*0.9)*uVeils;
+  }
+  vec2 sp=sparks(p,uSrc,uDens*(0.35+0.9*E))*uParts;
+  vec3 col=mix(uGold,uWhite,clamp(light*0.35,0.0,1.0))*light*(0.32+haze*1.7);
+  col+=uGold*light*drift*0.6+uAmber*(haze*0.025+drift*0.03);
+  col+=uWhite*core;
+  col+=uChamp*veil*(0.16+light*1.8+exp(-dist*1.2)*0.5);
+  col+=mix(uAmber,uWhite,0.25)*sp.x*(0.35+light*2.0+exp(-dist*1.3)*0.8)+mix(uAmber,uGold,0.5)*sp.y;
+  // the Light comes down into the world: at the big moment the shaft reaches the ground and lights it, a warm pool below
+  float reach=smoothstep(0.35,1.0,E);
+  col+=mix(uGold,uWhite,0.3)*exp(-abs(p.x-uSrc.x)*(70.0-40.0*reach))*smoothstep(uSrc.y,-0.5,p.y)*step(p.y,uSrc.y)*0.10*reach*uLight*uRays;
+  col+=mix(uAmber,uGold,0.6)*exp(-pow((p.x-uSrc.x)/0.45,2.0)-pow((p.y+0.5)/0.09,2.0))*0.55*reach*uLight;
+  return col;
+}`,
+// 02 · Lumea de mătase: black satin in slow waves and creases; one light runs over its folds (further at the moment)
+matase: `
+float H(vec2 q){
+  vec2 r=rot(0.55)*q;                                                    // long folds running across, a little diagonal
+  float w=fl(q*0.7,.3,uSeed+61.0,2);
+  float x=r.x*3.4+2.2*w+0.35*sin(r.y*1.5+th);
+  float h=0.09*sin(x+th)+0.05*sin(x*2.03+r.y*0.9-th+1.3);
+  h+=0.022*sin(r.x*9.0+3.0*w+2.0*th+r.y*2.0);
+  h-=0.010*abs(fl(q*2.6+vec2(3.0,1.0),.2,uSeed+67.0,3)*2.0-1.0);       // creases
+  return h*(0.6+0.5*uDepth);
+}
+vec3 scene(vec2 p){
+  float e=0.003, h=H(p), hx=H(p+vec2(e,0.0))-h, hy=H(p+vec2(0.0,e))-h;
+  vec3 n=normalize(vec3(-hx/e*2.6,-hy/e*2.6,1.0)); gN=n;
+  vec2 lp=uSrc+vec2(0.30*sin(th),0.10*cos(th))*(0.35+0.65*E);        // the light travels along the cloth
+  vec2 tl=lp-p; float dist=length(tl), att=1.0/(1.0+dist*dist*1.6);
+  vec3 L=normalize(vec3(tl/max(dist,1e-3)*0.92,0.38)), Hh=normalize(L+vec3(0.0,0.0,1.0));   // a low light: it grazes the folds
+  float k=uLight*(0.5+0.8*E)*(1.0+uPulse*0.05*sin(th));
+  float dif=max(dot(n,L),0.0), nh=max(dot(n,Hh),0.0);
+  float spec=pow(nh,70.0)*2.2+pow(nh,12.0)*0.30;
+  float rim=pow(1.0-max(n.z,0.0),2.0);
+  vec3 col=uAmber*0.008*(0.6+h*3.0);
+  col+=uGold*pow(dif,1.5)*att*0.55*k + mix(uGold,uChamp,0.6)*spec*att*k*1.7 + uChamp*rim*att*0.25*k;
+  float hz=fl(p*1.8,.4,uSeed+71.0,4);
+  col+=uGold*pow(clamp(hz*1.5-.4,0.0,1.0),2.0)*att*0.12*uSmoke*k;
+  col+=uGold*raysDown(p-lp,0.7,5.0)*0.05*uRays*k*E;
+  vec2 sp=sparks(p,lp,uDens*0.15)*uParts;
+  col+=mix(uAmber,uWhite,0.3)*sp.x*(0.25+att*1.4)*0.6+uAmber*sp.y*0.5;
+  return col;
+}`,
+// 03 · Steaua Betleemului: deep night, a star that grows at the moment, clouds lit on the side towards it, a far horizon
+stea: `
+vec3 scene(vec2 p){
+  vec3 navy=vec3(0.014,0.03,0.085), deep=vec3(0.002,0.004,0.014);
+  vec3 col=mix(navy*1.5,deep,smoothstep(-0.35,0.5,p.y));
+  for (int i=0;i<2;i++){                                                // the small stars, two sizes
+    float sc=i==0?55.0:120.0; vec2 g=p*sc, id=floor(g); float hs=h12(id+uSeed+float(i)*9.0);
+    if (hs>0.9){ vec2 pos=id+0.2+0.6*h22(id+float(i)); float dd=length(g-pos);
+      float tw=0.55+0.45*sin(TAU*(PH*float(1+int(hs*97.0)%3))+hs*40.0);
+      col+=uWhite*(exp(-dd*dd*90.0)*1.6+exp(-dd*14.0)*0.08)*tw*(hs-0.9)*(i==0?9.0:5.0)*smoothstep(-0.3,0.05,p.y); }
+  }
+  vec2 d=p-uSrc; float r=length(d);
+  float k=uLight*(0.5+0.9*E)*(1.0+uPulse*0.07*sin(th));
+  float spikes=exp(-abs(d.x)*420.0)*exp(-abs(d.y)*mix(3.6,1.7,E)) + exp(-abs(d.y)*420.0)*exp(-abs(d.x)*mix(5.0,2.6,E))*0.7;
+  vec2 dr=rot(0.785)*d; spikes+=(exp(-abs(dr.x)*650.0)*exp(-abs(dr.y)*10.0)+exp(-abs(dr.y)*650.0)*exp(-abs(dr.x)*10.0))*0.35;
+  float core=exp(-r*55.0)*2.2+exp(-r*12.0)*0.45+exp(-r*3.0)*0.10;
+  float ray=raysAll(d,9.0)*exp(-r*2.2)*0.32*uRays*(0.25+0.9*E);
+  col+=mix(uGold,uWhite,0.55)*(core+spikes*1.2)*k+uGold*ray*k;
+  for (int i=0;i<2;i++){ float fi=float(i);                            // clouds: two layers, the near one moves more
+    vec2 q=vec2(p.x*(1.3+fi*0.6),p.y*(3.2+fi))+vec2(fi*7.0,fi*3.0);
+    float c=fl(q,(.22+0.18*uDepth)*(1.0+fi),uSeed+81.0+fi*10.0,5);
+    float dens=smoothstep(0.45,0.8,c)*smoothstep(0.30-fi*0.15,-0.10-fi*0.12,p.y)*uSmoke;
+    float lit=clamp(exp(-length(p-uSrc)*1.9)*k*1.3,0.0,1.0);
+    vec3 cc=mix(navy*2.4+vec3(0.015,0.02,0.04),uGold*0.75,lit)*(0.55+0.6*c);
+    cc+=uChamp*smoothstep(0.5,0.62,c)*(1.0-smoothstep(0.62,0.8,c))*lit*0.35;
+    col=mix(col,cc,dens*(0.85-fi*0.2));
+  }
+  float hy=-0.36+0.025*sin(p.x*3.1+1.0)+0.012*sin(p.x*7.3);           // the horizon: a warm line, dark land under it
+  col+=mix(uAmber,uGold,0.5)*exp(-abs(p.y-hy)*14.0)*0.10*(0.5+0.6*E);
+  col=mix(col,deep*0.3,smoothstep(hy,hy-0.008,p.y));
+  // the Incarnation: under the star, on the horizon, a small stable; its light comes down there, a warm light in its door
+  vec2 sb=p-vec2(uSrc.x,hy-0.004);
+  float roofY=0.05+0.03*(1.0-clamp(abs(sb.x)/0.085,0.0,1.0));
+  float stable=step(abs(sb.x),0.075)*step(0.0,sb.y)*step(sb.y,roofY);
+  col=mix(col,deep*0.25,stable);
+  float door=step(abs(sb.x),0.014)*step(0.0,sb.y)*step(sb.y,0.032);
+  col+=mix(uAmber,uGold,0.4)*(door*0.9+exp(-length(sb-vec2(0.0,0.016))*30.0)*0.25)*(0.4+0.8*E)*uLight;
+  col+=mix(uGold,uWhite,0.4)*exp(-abs(p.x-uSrc.x)*260.0)*smoothstep(uSrc.y,hy,p.y)*step(hy,p.y)*step(p.y,uSrc.y)*0.18*k;   // the beam coming down
+  vec2 sp=sparks(p,uSrc,uDens*0.22)*uParts;
+  col+=mix(uGold,uWhite,0.4)*sp.x*0.45;
+  return col;
+}`,
+// 04 · Particule fără sfârșit: two ribbons of golden dust breathing in waves; at the moment they part like curtains
+// round a light, and sparks fly out of it
+particule: `
+float ribbon(vec2 p, float k, out float glow){
+  float side=k<0.5?-1.0:1.0;
+  float opn=exp(-pow((p.x-uSrc.x)*1.6,2.0))*E*0.24;
+  float yc=uSrc.y+side*(0.07+opn)+(0.11+0.04*k)*sin(p.x*(2.2+0.7*k)+th+k*2.1)+0.035*sin(p.x*(5.0+1.6*k)-2.0*th+k);
+  float w=0.04+0.035*(0.5+0.5*sin(th+k*3.0));
+  glow=exp(-pow((p.y-yc)/w,2.0)*0.5);
+  vec2 q=vec2(p.x+side*PH*2.16,(p.y-yc)/w);
+  vec2 cs=vec2(0.010,0.22), g=q/cs, id0=floor(g); float s=0.0;
+  for (int oy=-1;oy<=1;oy++) for (int ox=-1;ox<=1;ox++){
+    vec2 id=id0+vec2(ox,oy), hid=vec2(mod(id.x,216.0),id.y);
+    float yy=id.y*cs.y; if (abs(yy)>2.8) continue;
+    if (h12(hid*1.31+k*3.0+uSeed)>exp(-yy*yy*0.5)*0.85*min(uDens,1.6)) continue;
+    vec2 h=h22(hid+k*17.0+uSeed), pos=(id+0.15+0.7*h)*cs;
+    float dd=length((q-pos)*vec2(1.0,w)), sz=0.0008+0.0018*h.y*h.y;
+    float tw=0.55+0.45*sin(TAU*(PH*float(2+int(h.x*3.0))+h.x*6.0));
+    s+=(exp(-dd*dd/(sz*sz))+exp(-dd/(sz*5.0))*0.10)*(0.4+h.x)*tw;
+  }
+  return s;
+}
+vec3 scene(vec2 p){
+  float k=uLight*(0.5+0.8*E);
+  float g0, g1, r=ribbon(p,0.0,g0)+ribbon(p,1.0,g1);
+  float wave=exp(-pow(fract(0.5*(p.x+1.0)-PH*2.0)-0.5,2.0)*40.0);   // a wave of light crossing the screen
+  vec3 col=mix(uGold,uWhite,0.35)*r*(0.45+1.1*k)*(1.0+wave*1.2*uRays);
+  col+=uAmber*(g0+g1)*0.045*k*(1.0+wave);
+  vec2 d=p-uSrc; float rr=length(d);
+  col+=mix(uGold,uWhite,0.6)*(exp(-rr*30.0)*1.5+exp(-rr*6.0)*0.22)*E*E*uLight;
+  col+=uGold*raysAll(d,13.0)*exp(-rr*2.5)*0.25*E*E*uRays*uLight;
+  vec2 sp=sparks(p,uSrc,uDens*E*E)*uParts;
+  col+=mix(uAmber,uWhite,0.3)*sp.x*(0.4+exp(-rr*1.5))+uAmber*sp.y*0.6;
+  float hz=fl(p*1.6,.35,uSeed+31.0,4); col+=uGold*pow(clamp(hz*1.5-.45,0.0,1.0),2.0)*0.05*uSmoke*k;
+  return col;
+}`,
+// 05 · Crucea de lumină: the cross is drawn by light from its heart outwards (at the start, or on „Reia”), rays behind
+// it at the moment, dark clouds with lit edges, a golden sea of clouds under the horizon
+cruce: `
+vec3 scene(vec2 p){
+  vec2 c=uSrc+vec2(0.0,0.10), q=p-c;
+  float s=min(sdBox(q-vec2(0.0,-0.12),vec2(0.016,0.26)),sdBox(q,vec2(0.13,0.016)));
+  float rv=uReveal, m=smoothstep(rv*0.42,rv*0.42-0.05,length(q*vec2(1.0,0.75)));
+  float k=uLight*(0.5+0.8*E)*(1.0+uPulse*0.06*sin(th));
+  float edge=exp(-abs(s)*520.0)*1.2+exp(-max(s,0.0)*60.0)*0.35+exp(-max(s,0.0)*9.0)*0.12;
+  float cross=(edge+step(s,0.0)*0.22)*m;
+  vec3 col=mix(vec3(0.012,0.009,0.012),vec3(0.0),smoothstep(-0.2,0.5,p.y));
+  float lit=exp(-length(q)*2.0)*k*(0.2+0.8*rv);
+  float cl=fl(vec2(p.x*1.4,p.y*2.6)+vec2(2.0,5.0),.28+0.12*uDepth,uSeed+101.0,5);
+  float dens=smoothstep(0.42,0.75,cl)*smoothstep(-0.16,0.0,p.y)*uSmoke;
+  vec3 cc=mix(vec3(0.016,0.014,0.018),uGold*0.7,clamp(lit,0.0,1.0))*(0.5+0.7*cl)+uChamp*smoothstep(0.5,0.6,cl)*(1.0-smoothstep(0.6,0.75,cl))*lit*0.5;
+  col=mix(col,cc,dens*0.85);
+  float sea=fl(vec2(p.x*2.2,p.y*7.0)+vec2(9.0,1.0),.22+0.1*uDepth,uSeed+111.0,5);
+  float below=smoothstep(-0.12,-0.16,p.y);
+  col=mix(col,mix(uAmber*0.05,uGold*0.9,clamp(exp((p.y+0.12)*5.0)*k*0.9,0.0,1.0))*(0.25+0.9*sea*sea),below*uSmoke);
+  col+=mix(uAmber,uGold,0.5)*exp(-abs(p.y+0.13)*12.0)*0.20*k;
+  col+=uGold*raysAll(q,13.0)*exp(-length(q)*1.4)*0.55*uRays*(0.15+0.9*E)*rv*k;
+  col+=mix(uGold,uWhite,0.55)*cross*k*1.5;
+  vec2 sp=sparks(p,c,uDens*0.45*(0.3+E))*uParts;
+  col+=mix(uAmber,uWhite,0.3)*sp.x*0.6+uAmber*sp.y*0.5;
+  return col;
+}`,
+// 06 · Sărbătoarea: soft bokeh rising in the quiet parts; at the moment bursts of golden sparks with trails and a flare
+sarbatoare: `
+vec3 scene(vec2 p){
+  vec3 col=vec3(0.0); float k=uLight;
+  vec2 q=p+vec2(0.0,-PH*1.2); vec2 g=q/0.12, id0=floor(g);           // bokeh rising: 10 rows a loop
+  for (int oy=-1;oy<=1;oy++) for (int ox=-1;ox<=1;ox++){
+    vec2 id=id0+vec2(ox,oy), hid=vec2(id.x,mod(id.y,10.0)), h=h22(hid+uSeed+5.0);
+    if (h12(hid*1.7+uSeed)>0.35*min(uDens,2.0)) continue;
+    vec2 pos=(id+0.2+0.6*h)*0.12; float rad=0.012+0.03*h.y*uDepth, dd=length(q-pos);
+    col+=mix(uAmber,uGold,h.x)*smoothstep(rad,rad*0.8,dd)*(0.08+0.08*h.x)*(0.5+0.8*E)*(0.6+0.4*sin(TAU*PH+h.x*6.0));
+  }
+  for (int b=0;b<3;b++){                                                  // three bursts on the loop (six at speed 1 in 15 s)
+    float a=fract(PH*2.0+float(b)/3.0), n=mod(floor(PH*2.0+float(b)/3.0),2.0);
+    float life=smoothstep(0.0,0.02,a)*pow(1.0-a,1.6)*(0.08+1.1*E*E)*uParts;
+    if (life<0.004) continue;
+    vec2 hb=h22(vec2(float(b)*7.0+n*13.0,uSeed));
+    vec2 c=vec2((hb.x-0.5)*1.1,0.05+(hb.y-0.5)*0.45);
+    if (length(p-c)>0.75) continue;
+    float s=0.0, tt=1.0-exp(-a*4.0);
+    for (int i=0;i<40;i++){
+      vec2 hi=h22(vec2(float(i),float(b)*31.0+n*7.0+uSeed));
+      float an=TAU*hi.x, sp=(0.16+0.26*hi.y)*(0.6+0.4*uDepth);
+      vec2 dir=vec2(cos(an),sin(an)), pos=c+dir*sp*tt-vec2(0.0,0.07*a*a);
+      vec2 tail=pos-(dir*sp*exp(-a*4.0)*0.22+vec2(0.0,0.015*a))-dir*0.005;
+      float dd=sdSeg(p,pos,tail);
+      float hd=length(p-pos);
+      s+=exp(-dd*dd/(0.0016*0.0016))*(0.5+hi.y)+exp(-hd*hd/(0.0035*0.0035))*(1.0+hi.y)*1.6+exp(-hd*70.0)*0.10;
+    }
+    col+=mix(uGold,uWhite,0.45)*s*life*k;
+    col+=uGold*exp(-length(p-c)*9.0)*exp(-a*7.0)*0.7*E*k;
+    col+=mix(uAmber,uGold,0.6)*exp(-length(p-c)/(0.05+0.22*tt))*life*0.35*k;   // the warm cloud of the burst
+  }
+  vec2 d=p-uSrc; float r=length(d);                                     // the flare: a long streak, a core, ghosts across the screen
+  float fk=k*(0.3+0.8*E)*uRays;
+  col+=mix(uGold,uWhite,0.5)*(exp(-abs(d.y)*140.0)*exp(-abs(d.x)*1.4)*0.35+exp(-r*40.0)*1.2+exp(-r*7.0)*0.12)*fk;
+  for (int i=1;i<4;i++){ vec2 gp=uSrc*(1.0-float(i)*0.7); float gr=0.02+0.025*float(i);
+    col+=uAmber*smoothstep(gr,gr*0.6,length(p-gp))*0.05*fk; }
+  col+=uGold*raysAll(d,17.0)*exp(-r*2.0)*0.18*fk;
+  float hz=fl(p*1.2,.3,uSeed+121.0,4); col+=uAmber*pow(clamp(hz*1.6-.5,0.0,1.0),2.0)*0.05*uSmoke*(0.5+E);
+  return col;
+}`,
+};
 
-  // ── the lyrics' place stays calm: less light and fewer effects in the middle
-  float m = exp(-pow(p.x/0.62, 2.0) - pow((p.y + 0.04)/0.22, 2.0));
-  col *= 1.0 - uClean*0.6*m;
-
-  // ── film look: soft shoulder, highlights going to warm white, vignette, no banding
-  col *= uBright;
-  col = 1.0 - exp(-col*1.25);
-  float lum = max(col.r, max(col.g, col.b));
-  col = mix(col, vec3(lum)*uWhite, smoothstep(0.75, 1.0, lum)*0.35);
-  vec2 v = p/vec2(R.x/R.y*0.5, 0.5);
-  col *= 1.0 - 0.32*dot(v*0.7, v*0.7);
-  col = pow(clamp(col, 0.0, 1.0), vec3(1.12));
-  col += (h12(gl_FragCoord.xy + fract(PH*97.0)*311.0) - 0.5)/255.0;
-  outc = vec4(clamp(col, 0.0, 1.0), 1.0);
+const POST = `
+void main(){
+  vec2 p=(gl_FragCoord.xy-0.5*R)/R.y;
+  th=TAU*PH; E=uEnergy; gN=vec3(0.0,0.0,1.0);
+  vec3 col=scene(p);
+  // the LED bars light the cloth from below (and a little from the sides) in their colour
+  if (uLedA>0.001){
+    float fab=fl(vec2(p.x*2.6,p.y*1.1),.3,uSeed+91.0,3);
+    float w=exp(-(p.y+0.5)*3.2)*(0.45+fab)+exp(-(0.5*R.x/R.y-abs(p.x))*5.0)*0.22*fab;
+    w*=0.55+0.7*max(dot(gN,normalize(vec3(0.0,-0.8,0.6))),0.0);
+    col+=uLed*w*uLedA*0.55;
+    col*=mix(vec3(1.0),0.75+0.5*uLed,0.22*uLedA);
+  }
+  // the lyrics' place stays calm: less light and fewer effects where the text is (centre or bottom)
+  float m=exp(-pow(p.x/0.62,2.0)-pow((p.y-uTextY)/0.22,2.0));
+  col*=1.0-uClean*0.6*m;
+  // film look: soft shoulder, highlights going to warm white, vignette, contrast, no banding
+  col*=uBright;
+  col=1.0-exp(-col*1.25);
+  float lum=max(col.r,max(col.g,col.b));
+  col=mix(col,vec3(lum)*uWhite,smoothstep(0.75,1.0,lum)*0.35);
+  vec2 v=p/vec2(R.x/R.y*0.5,0.5);
+  col*=1.0-0.32*dot(v*0.7,v*0.7);
+  col=pow(clamp(col,0.0,1.0),vec3(1.12*uContrast));
+  col+=(h12(gl_FragCoord.xy+fract(PH*97.0)*311.0)-0.5)/255.0;
+  outc=vec4(clamp(col,0.0,1.0),1.0);
 }`;
+/** the whole fragment shader of a scene (the 4K video exporter translates the same text) */
+export const shaderOf = kind => HEAD + (SCENES[kind] || SCENES.divina) + POST;
 
-function program(gl) {
+const UNI = ['R', 'uSrc', 'PH', 'uLight', 'uBright', 'uDens', 'uDepth', 'uContrast', 'uClean', 'uTextY', 'uEnergy', 'uPulse', 'uRays', 'uVeils', 'uSmoke', 'uParts', 'uSeed', 'uLedA', 'uReveal', 'uGold', 'uChamp', 'uAmber', 'uWhite', 'uLed'];
+function program(gl, kind) {
+  gl._viuProgs ||= {};
+  if (gl._viuProgs[kind]) { gl.useProgram(gl._viuProgs[kind].p); return gl._viuProgs[kind].U; }
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x);
     if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x) || 'shader'); return x; };
-  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, shaderOf(kind))); gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'link');
-  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  if (!gl._viuBuf) { gl._viuBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, gl._viuBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl._viuBuf);
   const a = gl.getAttribLocation(p, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   gl.useProgram(p);
-  const U = {}; for (const n of ['R', 'PH', 'uLight', 'uBright', 'uDens', 'uClean', 'uPulse', 'uRays', 'uVeils', 'uSmoke', 'uParts', 'uSeed', 'uSrc', 'uGold', 'uChamp', 'uAmber', 'uWhite']) U[n] = gl.getUniformLocation(p, n);
+  const U = {}; for (const n of UNI) U[n] = gl.getUniformLocation(p, n);
+  gl._viuProgs[kind] = { p, U };
   return U;
 }
-function draw(gl, U, P, ph, w, h) {
-  const c = PALETTES[P.palette] || PALETTES.aur;
+/** s = the moment of the show: { energy 0–1, led [r,g,b], ledA 0–1, reveal 0–1 } */
+function draw(gl, P, ph, w, h, s) {
+  const U = program(gl, P.kind), c = PALETTES[P.palette] || PALETTES.aur, [sx, sy] = sourceOf(P);
   gl.viewport(0, 0, w, h);
-  gl.uniform2f(U.R, w, h); gl.uniform1f(U.PH, ph);
-  gl.uniform1f(U.uLight, P.light); gl.uniform1f(U.uBright, P.brightness); gl.uniform1f(U.uDens, P.particles);
-  gl.uniform1f(U.uClean, P.clean); gl.uniform1f(U.uPulse, P.pulse ? 1 : 0);
+  gl.uniform2f(U.R, w, h); gl.uniform1f(U.PH, ph); gl.uniform2f(U.uSrc, sx, sy);
+  gl.uniform1f(U.uLight, P.light); gl.uniform1f(U.uBright, P.brightness); gl.uniform1f(U.uDens, P.particles); gl.uniform1f(U.uDepth, P.depth);
+  gl.uniform1f(U.uContrast, P.contrast); gl.uniform1f(U.uClean, P.clean); gl.uniform1f(U.uTextY, P.textPos === 'jos' ? -0.30 : -0.04);
+  gl.uniform1f(U.uEnergy, Math.min(1.4, s.energy * P.intensity)); gl.uniform1f(U.uPulse, P.pulse ? 1 : 0);
   gl.uniform1f(U.uRays, P.rays ? 1 : 0); gl.uniform1f(U.uVeils, P.veils ? 1 : 0); gl.uniform1f(U.uSmoke, P.smoke ? 1 : 0); gl.uniform1f(U.uParts, P.sparks ? 1 : 0);
-  gl.uniform1f(U.uSeed, 1.3);
-  // „centru luminos”: the light just above the lyrics; „centru liber”: the light above the top edge, rays coming in from it
-  gl.uniform2f(U.uSrc, 0, P.center === 'liber' ? 0.62 : 0.40);
+  gl.uniform1f(U.uSeed, 1.3); gl.uniform1f(U.uLedA, s.ledA * P.led); gl.uniform3fv(U.uLed, s.led); gl.uniform1f(U.uReveal, s.reveal);
   gl.uniform3fv(U.uGold, c.gold); gl.uniform3fv(U.uChamp, c.champ); gl.uniform3fv(U.uAmber, c.amber); gl.uniform3fv(U.uWhite, c.white);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 const MAXW = { auto: 3840, '4k': 3840, '1080': 1920, eco: 1280 };
+const ease = x => x * x * (3 - 2 * x);
+const blurCss = P => P.blur > 0 ? `blur(${(P.blur * 1.6).toFixed(2)}vh)` : '';
 
 /**
- * Draw a preset live into a canvas. → { set(preset), still(bool), destroy() }
+ * Draw a preset live into a canvas. → { set(preset), still(bool), live(state), force(test), pause(bool), seek(phase),
+ *   phase(), replay(), destroy() }
  * still = true: one picture, no motion (the small preview while the hall window is open, so the motion runs only once).
+ * live(S) = the app's state: the section on screen sets the moment, the LED bars give their colour.
+ * force({ energy, led: '#rrggbb', rate, bpm }) = the studio's test of a moment / of the LED bars (null = back to live).
  */
 export function mount(canvas, preset) {
-  let P = cleanPreset(preset), stillMode = false, raf = 0, last = 0, ph = 0, scale = 1, slow = 0, dead = false, U = null;
+  let P = cleanPreset(preset), stillMode = false, paused = false, raf = 0, last = 0, ph = 0, scale = 1, slow = 0, dead = false;
+  let S = null, F = null, mem = {}, st = null, E = P.moment, led = [0, 0, 0], ledA = 0, rv0 = performance.now();
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-  if (!gl) return { set() {}, still() {}, destroy() {}, ok: false };
-  try { U = program(gl); } catch (e) { console.warn('fundal viu:', e.message); return { set() {}, still() {}, destroy() {}, ok: false }; }
+  const none = { set() {}, still() {}, live() {}, force() {}, pause() {}, seek() {}, phase: () => 0, replay() {}, destroy() {}, ok: false };
+  if (!gl) return none;
+  try { program(gl, P.kind); } catch (e) { console.warn('fundal viu:', e.message); return none; }
+  canvas.style.filter = blurCss(P);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; });
-  canvas.addEventListener('webglcontextrestored', () => { try { U = program(gl); go(); } catch {} });
+  canvas.addEventListener('webglcontextrestored', () => { gl._viuProgs = null; gl._viuBuf = null; go(); });
   const size = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2), cw = canvas.clientWidth || 640, ch = canvas.clientHeight || 360;
-    const k = Math.min(1, MAXW[P.quality] / (cw * dpr)) * scale;
+    const k = Math.min(1, MAXW[P.quality] / (cw * dpr)) * scale * (1 - 0.5 * P.blur);      // a blurred picture needs fewer pixels
     const w = Math.max(64, Math.round(cw * dpr * k)), h = Math.max(36, Math.round(ch * dpr * k));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  };
+  const moment = (now, dt) => {
+    const t = (now - (st?.t0 ?? now)) / 1000;
+    let eT = P.moment, L = { rgb: [0, 0, 0], a: 0 };
+    if (F) { eT = F.energy ?? P.moment; if (F.led) L = ledAt({ scene: { id: 'f', color: F.led, name: '' }, rate: F.rate || '', g: { bar: 240 / (F.bpm || 120), beats: 4, off: 0 }, other: null, t0: 0 }, (now - (F.t0 || 0)) / 1000, P.pulse); }
+    else if (st) { if (P.sections && st.energy != null) eT = st.energy; L = ledAt(st, t, P.pulse); }
+    const kE = dt ? 1 - Math.exp(-dt / 1.8) : 1;                         // the moment comes and goes in about two seconds
+    E += (eT - E) * kE;
+    const kA = dt ? 1 - Math.exp(-dt / (L.a > ledA ? 0.06 : 0.22)) : 1;  // the LEDs: fast on, a little slower off
+    ledA += (L.a - ledA) * kA; if (L.a > 0) led = led.map((v, i) => v + (L.rgb[i] - v) * (dt ? 1 - Math.exp(-dt / 0.15) : 1));
+    const rv = Math.min(1, (now - rv0) / 1000 * P.speed / 8);
+    return { energy: E, led, ledA, reveal: ease(rv) };
   };
   const frame = now => {
     raf = 0; if (dead) return;
@@ -187,8 +483,9 @@ export function mount(canvas, preset) {
     if (last && dt < 1 / 31) { raf = requestAnimationFrame(frame); return; }      // 30 frames a second is plenty for slow light
     last = now;
     if (P.quality === 'auto' && dt > 0.045 && dt < 1) { if (++slow > 20 && scale > 0.4) { scale = Math.max(0.4, scale * 0.85); slow = 0; } } else slow = Math.max(0, slow - 1);
-    ph = (ph + Math.min(dt, 0.1) * P.speed / LOOP) % 1;
-    size(); draw(gl, U, P, ph, canvas.width, canvas.height);
+    if (!paused) ph = (ph + Math.min(dt, 0.1) * P.speed / LOOP) % 1;
+    if (S) st = stageOf(S, mem, now);
+    size(); draw(gl, P, ph, canvas.width, canvas.height, moment(now, Math.min(dt, 0.1)));
     if (!stillMode && !document.hidden) raf = requestAnimationFrame(frame);
   };
   const go = () => { if (!raf && !dead) { last = 0; raf = requestAnimationFrame(frame); } };
@@ -197,8 +494,14 @@ export function mount(canvas, preset) {
   go();
   return {
     ok: true,
-    set(p) { P = cleanPreset(p); scale = 1; go(); },
+    set(p) { const k = P.kind; P = cleanPreset(p); scale = 1; canvas.style.filter = blurCss(P); if (P.kind !== k) rv0 = performance.now(); go(); },
     still(s) { stillMode = !!s; go(); },
+    live(s) { S = s || null; go(); },
+    force(f) { F = f ? { ...f, t0: performance.now() } : null; go(); },
+    pause(b) { paused = !!b; go(); },
+    seek(x) { ph = ((Number(x) || 0) % 1 + 1) % 1; go(); },
+    phase: () => ph,
+    replay() { ph = 0; rv0 = performance.now(); go(); },
     destroy() { dead = true; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
 }
@@ -207,9 +510,10 @@ let shared = null;
 /** One picture of a preset (a small JPEG), for the gallery and the slide thumbnails. → Promise<Blob|null> */
 export async function snapshot(preset, w = 320, h = 180, at = 0.3) {
   try {
-    if (!shared) { const c = document.createElement('canvas'); const gl = c.getContext('webgl2', { preserveDrawingBuffer: true, alpha: false }); if (!gl) return null; shared = { c, gl, U: program(gl) }; }
+    if (!shared) { const c = document.createElement('canvas'); const gl = c.getContext('webgl2', { preserveDrawingBuffer: true, alpha: false }); if (!gl) return null; shared = { c, gl }; }
     shared.c.width = w; shared.c.height = h;
-    draw(shared.gl, shared.U, cleanPreset(preset), at, w, h);
+    const P = cleanPreset(preset);
+    draw(shared.gl, P, at, w, h, { energy: P.moment, led: [0, 0, 0], ledA: 0, reveal: 1 });
     return await new Promise(ok => shared.c.toBlob(ok, 'image/jpeg', 0.8));
   } catch { return null; }
 }

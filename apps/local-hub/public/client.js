@@ -41,6 +41,7 @@ export function paintBackground(el, name, opts = {}) {
       const p = await V.loadPreset(name);
       if (el.dataset.bg !== name || !c.isConnected) return;
       el._viu = V.mount(c, p); if (opts.still) el._viu.still(true);
+      if (el._viuS) el._viu.live(el._viuS);                                       // the moment and the LED bars of the show
       el._viuReload = () => V.loadPreset(name).then(q => el._viu?.set(q));      // the preset was changed in the studio
     }).catch(() => {});
     return;

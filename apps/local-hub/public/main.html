@@ -162,6 +162,7 @@
   // with no hall window (a laptop alone) the preview keeps moving, so you see how it looks
   const PREVIEW = window.top !== window && !/[?&]ecran\b/.test(location.search);
   function bgNow(name) { name = name || ''; if ($('bg').dataset.now !== name) { $('bg').dataset.now = name; paintBackground($('bg'), name); }
+    if (S && $('bg')._viuS !== S) { $('bg')._viuS = S; $('bg')._viu?.live(S); }   // ✨ the live background follows the section and the LED bars
     if (S?.live.viuRev && $('bg')._viuRev !== S.live.viuRev) { $('bg')._viuRev = S.live.viuRev; $('bg')._viuReload?.(); }   // ✨ a live background changed in the studio
     if (PREVIEW) restVideo($('bg'), !!S?.screensOpen?.main); }
   setInterval(tick, 250);

@@ -843,6 +843,10 @@
   .stu-ctl{display:flex;flex-direction:column;gap:8px} .stu-ctl .lf{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:13px;text-align:left;margin:0} .stu-ctl .lf>span{width:110px} .stu-ctl .lf input[type=range]{flex:1;padding:0;accent-color:var(--acc)}
   .stu-ctl .lf b{width:38px;text-align:right;font-weight:500;font-size:12px;color:var(--mute)} .stu-ctl .lf select,.stu-ctl .lf #stuName{flex:1}
   .stu-fx{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px}
+  .stu-ctl [hidden],.stu-fx [hidden]{display:none!important} .stu-pv{cursor:crosshair;touch-action:none} .stu-lyr.jos{align-items:flex-end;padding-bottom:9%}
+  .stu-loop{display:flex;align-items:center;gap:8px;margin-top:8px} .stu-loop input{flex:1;accent-color:var(--acc)}
+  .stu-try{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:13px} .stu-try .seg button{padding:4px 9px}
+  .stu-ctl{max-height:76vh;overflow:auto;padding-right:4px}
   .bg .bg-viu{position:absolute;top:6px;left:6px;font-size:12px;font-style:normal;pointer-events:none;text-shadow:0 0 4px #000}
   #gallery .bg .bg-e{position:absolute;top:5px;left:33px;width:24px;height:24px;padding:0!important;border-radius:50%!important;font-size:11px;min-height:0;
     background:rgba(0,0,0,.65)!important;color:#fff!important;border:0!important;opacity:0;transition:opacity .15s} #gallery .bg:hover .bg-e{opacity:1}
@@ -1371,7 +1375,7 @@
           <button id="bDress" class="btn" title="Pune singur un fundal la fiecare cântare din program și altul, din același set, pe refrene și bridge. Ce ai ales tu de mână rămâne."><i data-ic="sparkles"></i><span class="lbl"> Automat</span></button>
           <button id="bPin" class="btn" title="Fundalul ales apare automat la această cântare"><i data-ic="pin"></i><span class="lbl"> Fixează</span></button>
           <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*,audio/*" multiple hidden></label>
-          <button id="bStudio" class="btn" title="Studio fundal viu: Lumină divină, desenată pe loc la rezoluția ecranului (4K pe un ecran 4K). Reglezi lumina, viteza, particulele și salvezi un preset."><i data-ic="sun"></i><span class="lbl"> Fundal viu</span></button>
+          <button id="bStudio" class="btn" title="Studio fundal viu: șase scene desenate pe loc la rezoluția ecranului (4K pe un ecran 4K). Alegi scena, reglezi momentul, lumina, particulele, barele LED și salvezi un preset."><i data-ic="sun"></i><span class="lbl"> Fundal viu</span></button>
           <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
         </div>
         <div id="bgFolders" class="bgfolders" hidden></div><div id="bgSub" class="bgfolders sub" hidden></div>
@@ -1775,25 +1779,41 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <button id="ltTry">▶ Încearcă</button><button id="ltDel" class="ghost"><i data-ic="trash-2"></i></button><button id="ltSave" class="acc">Salvează</button></div>
 </div></div>
 <div class="modal" id="stuModal"><div class="glass canva stu">
-  <div class="look-head"><b><i data-ic="sun"></i> Studio fundal viu · Lumină divină</b><span class="grow"></span><button id="stuClose" class="icon" title="Închide">✕</button></div>
+  <div class="look-head"><b><i data-ic="sun"></i> Studio fundal viu</b><span class="grow"></span><button id="stuClose" class="icon" title="Închide">✕</button></div>
   <div class="stu-body">
-    <div class="stu-pv"><canvas id="stuCanvas"></canvas><div id="stuLyr" class="stu-lyr" hidden>Să fie lumină<br>în inima mea</div></div>
+    <div>
+      <div class="stu-pv" id="stuPv" title="Trage pe imagine ca să muți sursa de lumină"><canvas id="stuCanvas"></canvas><div id="stuLyr" class="stu-lyr" hidden>Să fie lumină<br>în inima mea</div></div>
+      <div class="stu-loop"><button id="stuPlay" class="icon" title="Pauză / pornește mișcarea"><i data-ic="pause"></i></button>
+        <input type="range" id="stuSeek" min="0" max="1" step="0.001" title="Derulează bucla (15 secunde la viteza 1)"><button id="stuReplay" class="mini" title="De la început: vezi reluarea buclei și crucea care se desenează din nou"><i data-ic="undo-2"></i> Reia</button></div>
+      <div class="stu-try"><span>Probă:</span><div class="seg" id="stuMom"><button data-e="" class="sel" title="Momentul din preset (pe ecran: după secțiunea cântării)">Preset</button><button data-e="0.12" title="Înainte de cântare, ecran gol">Liniște</button><button data-e="0.3">Strofă</button><button data-e="0.85">Refren</button><button data-e="1" title="Finalul: momentul cel mai mare">Final</button></div>
+        <label title="Cum arată fundalul când barele LED sunt aprinse în culoarea asta">Bare LED <select id="stuLedT"><option value="">fără</option><option value="#ff0000">Roșu</option><option value="#ffb300">Auriu</option><option value="#0040ff">Albastru</option><option value="#8a2be2">Violet</option><option value="#00e5e5">Turcoaz</option><option value="#ff00ff">Magenta</option></select></label>
+        <label class="check" title="Barele pulsează pe timp (120 bpm), ca pe o secțiune cu puls"><input type="checkbox" id="stuLedP"> pulsează</label></div>
+    </div>
     <div class="stu-ctl">
+      <label class="lf">Scena <select id="stuKind"></select></label>
       <div class="seg" id="stuCenter"><button data-c="luminos" class="sel" title="Lumina deasupra versurilor">Lumină în centru</button><button data-c="liber" title="Lumina vine de sus, din afara ecranului: centrul rămâne liber pentru versuri">Centru liber</button></div>
+      <div class="seg" id="stuText"><button data-t="centru" class="sel" title="Versurile stau la mijloc: acolo fundalul rămâne calm">Versuri în centru</button><button data-t="jos" title="Versurile stau jos (ca la Crucea de lumină)">Versuri jos</button></div>
       <label class="lf">Culoare <select id="stuPal"></select></label>
-      <label class="lf" title="Cât de puternice sunt lumina și razele">Lumina <input type="range" id="stuLight" min="0" max="2" step="0.05"><b></b></label>
+      <label class="lf" title="Cât de mare e momentul spectaculos al scenei (în refren și la final)">Intensitate <input type="range" id="stuInt" min="0" max="2" step="0.05"><b></b></label>
+      <label class="lf" title="Fără secțiuni (sau în afara unei cântări): cât de aprinsă e scena. 0 = liniște, 1 = momentul mare">Moment <input type="range" id="stuMoment" min="0" max="1" step="0.05"><b></b></label>
+      <label class="lf" title="Cât de puternică e lumina">Forța luminii <input type="range" id="stuLight" min="0" max="2" step="0.05"><b></b></label>
       <label class="lf" title="Cât de repede se mișcă totul. 1 = o buclă de 15 secunde">Viteza <input type="range" id="stuSpeed" min="0.25" max="2" step="0.05"><b></b></label>
-      <label class="lf" title="Câte particule aurii plutesc">Particule <input type="range" id="stuParts" min="0" max="3" step="0.1"><b></b></label>
+      <label class="lf" title="Câte particule plutesc">Particule <input type="range" id="stuParts" min="0" max="3" step="0.1"><b></b></label>
+      <label class="lf" title="Cât de adânc pare spațiul (particulele vin mai din față, norii au mai mult relief)">Adâncime <input type="range" id="stuDepth" min="0.3" max="2" step="0.05"><b></b></label>
+      <label class="lf" title="Încețoșează tot fundalul (versurile se citesc mai ușor)">Blur <input type="range" id="stuBlur" min="0" max="1" step="0.05"><b></b></label>
+      <label class="lf" title="Negrul mai adânc și lumina mai tare (peste 1) sau totul mai moale (sub 1)">Contrast <input type="range" id="stuContrast" min="0.6" max="1.6" step="0.05"><b></b></label>
       <label class="lf" title="Luminozitatea întregului fundal">Luminozitate <input type="range" id="stuBright" min="0.3" max="1.6" step="0.05"><b></b></label>
-      <label class="lf" title="Cât de calm rămâne mijlocul, unde stau versurile albe">Zona versurilor <input type="range" id="stuClean" min="0" max="1" step="0.05"><b></b></label>
+      <label class="lf" title="Cât de calm și întunecat rămâne locul versurilor">Zona versurilor <input type="range" id="stuClean" min="0" max="1" step="0.05"><b></b></label>
+      <label class="lf" title="Cât de tare colorează barele LED fundalul (jos, ca pe material), în culoarea și pulsul lor">Bare LED <input type="range" id="stuLed" min="0" max="1" step="0.05"><b></b></label>
       <div class="stu-fx" id="stuFx">
         <label class="check"><input type="checkbox" data-k="rays"> Raze</label><label class="check"><input type="checkbox" data-k="veils"> Voaluri de mătase</label>
-        <label class="check"><input type="checkbox" data-k="smoke"> Fum</label><label class="check"><input type="checkbox" data-k="sparks"> Particule</label>
-        <label class="check" title="Lumina crește și scade foarte lent, o dată pe buclă"><input type="checkbox" data-k="pulse"> Lumina respiră</label>
+        <label class="check" title="Fum, ceață, nori"><input type="checkbox" data-k="smoke"> Fum și nori</label><label class="check"><input type="checkbox" data-k="sparks"> Particule</label>
+        <label class="check" title="Lumina crește și scade foarte lent, o dată pe buclă; cu barele LED: pulsează odată cu ele"><input type="checkbox" data-k="pulse"> Lumina respiră</label>
+        <label class="check" title="Liniște în strofe, momentul mare în refren și la final (după eticheta slide-ului de pe ecran)"><input type="checkbox" data-k="sections"> Urmează secțiunile</label>
         <label class="check" title="Doar aici: un text alb de probă, ca să vezi dacă versurile se citesc"><input type="checkbox" id="stuShowLyr"> Text de probă</label>
       </div>
       <label class="lf" title="Automat: la rezoluția ecranului (4K pe un ecran 4K) și scade singur dacă acel calculator nu ține pasul, ca proiecția să rămână lină">Calitate <select id="stuQ"><option value="auto">Automat (recomandat)</option><option value="4k">4K</option><option value="1080">1080p</option><option value="eco">Economic</option></select></label>
-      <label class="lf">Nume <input id="stuName" placeholder="de ex. Lumină divină – refren"></label>
+      <label class="lf">Nume <input id="stuName" placeholder="de ex. Steaua – refren"></label>
       <div class="row"><button id="stuSave" class="btn"><i data-ic="save"></i> Salvează preset</button><button id="stuLive" class="acc"><i data-ic="monitor-play"></i> Salvează și pune pe ecran</button></div>
       <p class="hint">Presetul apare la Fundaluri cu ✨ și se poate pune pe orice cântare sau secțiune, ca orice fundal. Se desenează pe loc, nu e un film.</p>
     </div>
@@ -7761,24 +7781,34 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       send({ type: 'background', value: el.dataset.n });
     });
   }
-  // ✨ Studio fundal viu: Lumină divină drawn live (public/viu.js), its settings saved as a small .viu preset among the backgrounds
+  // ✨ Studio fundal viu: six scenes drawn live (public/viu.js), their settings saved as a small .viu preset among the backgrounds
   let stu = null;
-  const STU_R = { light: 'stuLight', speed: 'stuSpeed', particles: 'stuParts', brightness: 'stuBright', clean: 'stuClean' };
+  const STU_R = { intensity: 'stuInt', moment: 'stuMoment', light: 'stuLight', speed: 'stuSpeed', particles: 'stuParts', depth: 'stuDepth', blur: 'stuBlur',
+    contrast: 'stuContrast', brightness: 'stuBright', clean: 'stuClean', led: 'stuLed' };
+  // what a scene starts with: Crucea has the lyrics at the bottom, Mătasea is champagne
+  const STU_KIND = { cruce: { textPos: 'jos', clean: 0.5 }, matase: { palette: 'sampanie' }, stea: { clean: 0.55 }, sarbatoare: { clean: 0.65 } };
   async function openStudio(name = '') {
     const V = await import('/viu.js');
     const p = name ? await V.loadPreset(name) : V.cleanPreset({});
-    stu?.ctl?.destroy(); stu = { V, p };
+    stu?.ctl?.destroy(); clearInterval(stu?.tick); stu = { V, p };
+    $('stuKind').innerHTML = Object.entries(V.KINDS).map(([k, n], i) => `<option value="${k}">${i + 1} · ${esc(n)}</option>`).join('');
     $('stuPal').innerHTML = Object.entries(V.PALETTE_NAMES).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
-    $('stuName').value = name ? name.replace(/\.viu$/i, '').replace(/^miscare-/, '').replace(/-/g, ' ') : 'Lumina divina';
+    $('stuName').value = name ? name.replace(/\.viu$/i, '').replace(/^miscare-/, '').replace(/-/g, ' ') : V.KINDS[p.kind];
+    $('stuMom').querySelectorAll('button').forEach(b => b.classList.toggle('sel', !b.dataset.e)); $('stuLedT').value = ''; $('stuLedP').checked = false;
     stuFill(); $('stuModal').classList.add('show');
-    stu.ctl = V.mount($('stuCanvas'), stu.p);
+    stu.ctl = V.mount($('stuCanvas'), stu.p); stuPlayIc(false);
+    stu.tick = setInterval(() => { if (stu?.ctl && document.activeElement !== $('stuSeek')) $('stuSeek').value = stu.ctl.phase(); }, 120);
   }
   function stuFill() {
     const p = stu.p;
-    for (const [k, id] of Object.entries(STU_R)) { $(id).value = p[k]; $(id).nextElementSibling.textContent = (+p[k]).toFixed(2).replace(/\.?0+$/, ''); }
-    $('stuPal').value = p.palette; $('stuQ').value = p.quality;
+    for (const [k, id] of Object.entries(STU_R)) { $(id).value = p[k]; $(id).nextElementSibling.textContent = (+p[k]).toFixed(2).replace(/\.?0+$/, '') || '0'; }
+    $('stuKind').value = p.kind; $('stuPal').value = p.palette; $('stuQ').value = p.quality;
+    $('stuCenter').hidden = p.kind !== 'divina';
     $('stuCenter').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.c === p.center));
+    $('stuText').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === p.textPos));
+    $('stuLyr').classList.toggle('jos', p.textPos === 'jos');
     $('stuFx').querySelectorAll('[data-k]').forEach(c => c.checked = !!p[c.dataset.k]);
+    $('stuFx').querySelector('[data-k=veils]').closest('label').hidden = p.kind !== 'divina';
   }
   function stuRead() {
     const o = { ...stu.p, palette: $('stuPal').value, quality: $('stuQ').value };
@@ -7786,11 +7816,32 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('stuFx').querySelectorAll('[data-k]').forEach(c => o[c.dataset.k] = c.checked);
     stu.p = stu.V.cleanPreset(o); stuFill(); stu.ctl?.set(stu.p);
   }
-  $('stuModal').addEventListener('input', e => { if (stu && e.target.closest('.stu-ctl') && e.target.id !== 'stuName' && e.target.id !== 'stuShowLyr') stuRead(); });
+  const stuSet = o => { stu.p = stu.V.cleanPreset({ ...stu.p, ...o }); stuFill(); stu.ctl?.set(stu.p); };
+  $('stuModal').addEventListener('input', e => { if (stu && e.target.closest('.stu-ctl') && !['stuName', 'stuShowLyr', 'stuKind'].includes(e.target.id)) stuRead(); });
+  $('stuKind').onchange = () => { if (!stu) return; const k = $('stuKind').value, D = stu.V.DEFAULTS;
+    stuSet({ kind: k, srcX: null, srcY: null, textPos: D.textPos, clean: D.clean, palette: stu.p.palette === 'sampanie' && k !== 'matase' ? D.palette : stu.p.palette, ...STU_KIND[k] });
+    if (/^(lumina divina|lumina cereasca|lumea de matase|steaua betleemului|particule fara sfarsit|crucea de lumina|sarbatoarea)?$/i.test($('stuName').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim())) $('stuName').value = stu.V.KINDS[k];
+    stu.ctl?.replay(); };
   $('stuCenter').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || !stu) return;
-    stu.p = stu.V.cleanPreset({ ...stu.p, center: b.dataset.c, clean: b.dataset.c === 'liber' ? Math.max(stu.p.clean, 0.85) : stu.p.clean }); stuFill(); stu.ctl?.set(stu.p); };
+    stuSet({ center: b.dataset.c, srcY: null, clean: b.dataset.c === 'liber' ? Math.max(stu.p.clean, 0.85) : stu.p.clean }); };
+  $('stuText').onclick = e => { const b = e.target.closest('[data-t]'); if (b && stu) stuSet({ textPos: b.dataset.t }); };
+  // the source of light moves: drag on the picture (the scene's own place again: double click)
+  const stuSrc = e => { const r = $('stuPv').getBoundingClientRect(); stuSet({ srcX: +((e.clientX - r.left - r.width / 2) / r.height).toFixed(3), srcY: +((r.top + r.height / 2 - e.clientY) / r.height).toFixed(3) }); };
+  $('stuPv').onpointerdown = e => { if (!stu) return; $('stuPv').setPointerCapture(e.pointerId); stuSrc(e); $('stuPv').onpointermove = stuSrc; };
+  $('stuPv').onpointerup = $('stuPv').onpointercancel = () => { $('stuPv').onpointermove = null; };
+  $('stuPv').ondblclick = () => { if (stu) { stuSet({ srcX: null, srcY: null }); toast('Lumina e din nou la locul ei'); } };
+  // the loop: pause, scrub, replay (Crucea is drawn again)
+  const stuPlayIc = paused => { $('stuPlay').innerHTML = `<i data-ic="${paused ? 'play' : 'pause'}"></i>`; if (stu) stu.paused = paused; };
+  $('stuPlay').onclick = () => { if (!stu) return; stuPlayIc(!stu.paused); stu.ctl?.pause(stu.paused); };
+  $('stuSeek').oninput = () => { if (!stu) return; stuPlayIc(true); stu.ctl?.pause(true); stu.ctl?.seek(+$('stuSeek').value); };
+  $('stuReplay').onclick = () => { if (!stu) return; stuPlayIc(false); stu.ctl?.pause(false); stu.ctl?.replay(); };
+  // try a moment of the song and the LED bars, here only (the screens follow the real song and the real lights)
+  const stuForce = () => { if (!stu) return; const e = $('stuMom').querySelector('.sel')?.dataset.e || '', led = $('stuLedT').value;
+    stu.ctl?.force(e || led ? { energy: e ? +e : null, led, rate: $('stuLedP').checked ? 'beat' : '', bpm: 120 } : null); };
+  $('stuMom').onclick = e => { const b = e.target.closest('[data-e]'); if (!b) return; $('stuMom').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); stuForce(); };
+  $('stuLedT').onchange = $('stuLedP').onchange = stuForce;
   $('stuShowLyr').onchange = () => { $('stuLyr').hidden = !$('stuShowLyr').checked; };
-  const stuClose = () => { $('stuModal').classList.remove('show'); stu?.ctl?.destroy(); stu = null; };
+  const stuClose = () => { $('stuModal').classList.remove('show'); stu?.ctl?.destroy(); clearInterval(stu?.tick); stu = null; };
   $('stuClose').onclick = stuClose;
   async function stuSave(show) {
     if (!stu) return;
