@@ -477,7 +477,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     accentuează după `pos`.
   - **Pagina:** rigla, `timeHtml`, `snapT` și punctele de timp urmează harta.
   - **Teste:** `test/click-guide.test.js` și testul cu 2/4 din `click-stage3`.
-  - **A3 (2026-12-07): harta din sunet.** `public/beat-map.js`:
+  - **A3 (2026-12-07, 2026.12.7.23): harta din sunet.** `public/beat-map.js`:
     - din click-ul pachetului: `clickTicks`, `accentOf`, `clickMap`;
     - din muzică: `onsetCurve`, `localTempo`, `trackBeats`, `robustLine`, `alignShift` (`ALIGN_BIAS` 2,5 ms), `analyzeMix`;
     - harta: `tempoSegments`, `segmentsToMap` (locul schimbării ales după muzică), `polishRamps`.

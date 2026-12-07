@@ -84,7 +84,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Acum (nou):** în lista 🪄 apar și momentele din program scrise doar ca titlu de cântare: „Aplică” le caută în
   bibliotecă și pe internet și le leagă.
 
-## 2026-12-07 · Click + Guide automat: tempo-ul și bătăile din sunet (A3)
+## 2026-12-07 · Click + Guide automat: tempo-ul și bătăile din sunet (A3) · 2026.12.7.23
 - **Înainte:** „Tempo exact din track-ul de click” găsea un singur tempo pentru toată cântarea. Dacă tempo-ul se
   schimba, rămânea doar primul. „Click + Guide pe o înregistrare” afla tempo-ul din muzică tot ca un singur număr, cu
   un singur loc pentru măsura 1.
