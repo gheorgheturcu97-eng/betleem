@@ -668,7 +668,8 @@ function snapshot() {
     screenSize: Object.fromEntries([...sessions.values()].filter(s => s.screen && s.size).map(s => [s.screen, s.size])),   // what the screen window really shows
     linesDefault: db.linesDefault || 4,                             // lines per slide for songs without their own choice
     autoPrep: db.autoPrep !== false,                                // 🪄 songs are prepared by themselves (import, Editor, background check)
-    care: careSummary(),                                            // 🪄 the library caretaker: what waits for „Aplică”
+    care: careSummary(),
+    door: db.security?.door && db.security.publicUrl ? { ok: doorPing.ok, msg: doorPing.msg } : null,   // 🩺 the home-access door (doorWatch)                                            // 🪄 the library caretaker: what waits for „Aplică”
     labelStd: db.labelStd || '',                                   // 'en' = Verse / Chorus / Bridge     // 🖥 is the projector / stage window open right now
     service: db.service,
     display: db.display,
@@ -3696,11 +3697,12 @@ async function handle(req, res) {
         if (typeof m.exportTo === 'string' && m.exportTo.trim()) exportForChurches(m.exportTo.trim().slice(0, 300), Array.isArray(m.folders) ? m.folders.map(String) : []);
         if (typeof m.repAuto === 'boolean') db.security.repAuto = m.repAuto;    // 🎧 send the next services' tracks for rehearsal, at night
         if (m.backupNow) backup();
+        if ('door' in m || 'publicUrl' in m) { keepAlive(); doorPing.fails = 0; setTimeout(doorWatch, 5000).unref?.(); }   // 🩺 checked at once
         save();
       }
       let log = [];
       try { log = fs.readFileSync(ACCESS_LOG, 'utf8').trim().split('\n').slice(-12).reverse(); } catch {}
-      return json(res, 200, { ...db.security, nasLib: { ...nasLib }, doorPort: DOOR_PORT, doorOpen: !!db.security.door && sendServer.listening, log });
+      return json(res, 200, { ...db.security, nasLib: { ...nasLib }, doorPort: DOOR_PORT, doorOpen: !!db.security.door && sendServer.listening, doorCheck: { ok: doorPing.ok, at: doorPing.at, error: doorPing.error, fails: doorPing.fails, msg: doorPing.msg, tailscale: TAILSCALE.some(f => fs.existsSync(f)), awake: awakeId != null }, log });
     }
     if (p === '/api/next' && req.method === 'GET') {          // the QR at the office: the next program, read only, no PIN, no personal data
       const now = Date.now() - 3 * 3600_000, list = (db.plan?.services || []).filter(x => new Date(x.date).getTime() >= now).sort((a, b) => a.date.localeCompare(b.date));
@@ -4099,9 +4101,78 @@ function buildPackage() {
 }
 
 /** Called by the internet server for anything that isn't the file sending. Returns false if not one of the door's pages. */
+// 🩺 The door's watchdog (8 Dec 2026, „nu vreau probleme de conectare”): every 10 minutes, while the door is open, the
+// hub calls its own internet address (through Tailscale Funnel, like a phone from home would). Twice wrong in a row →
+// it turns the funnel back on by itself (`tailscale funnel --bg <door port>`), and if that does not help, the leader
+// sees it in ⚙ Setări → 🔒 and in one message on the control page. The check uses a secret of this run, nothing else.
+const doorPing = { token: crypto.randomBytes(16).toString('hex'), fails: 0, ok: null, at: 0, error: '', fixedAt: 0, msg: '' };
+const TAILSCALE = ['/Applications/Tailscale.app/Contents/MacOS/Tailscale', '/usr/local/bin/tailscale', '/opt/homebrew/bin/tailscale', '/usr/bin/tailscale'];
+// What can break, and what the hub does by itself (8 Dec, „gândește dinainte toate scenariile”):
+//  · the funnel was switched off / forgotten after an update of Tailscale  → `tailscale funnel --bg <port>`
+//  · Tailscale is stopped (someone pressed Disconnect)                     → `tailscale up`
+//  · Tailscale is logged out / its key expired                             → it cannot log in for you: one clear message
+//  · the computer was renamed, so the internet address changed             → the new address is taken by itself
+//  · the Mac went to sleep                                                  → while the door is open it is kept awake
+//  · the Mac restarted (power cut, update)                                  → Reverb opens by itself at login (door open)
+//  · a screen window crashed                                                → it reloads by itself (the control one: the app)
+//  · the church's internet is down                                          → nothing to repair here; the phones in the
+//    church keep working on Wi-Fi, and the door comes back by itself when the internet does (checked every 10 minutes)
+const tsCli = () => TAILSCALE.find(f => fs.existsSync(f));
+const tsRun = (args, t = 30000) => new Promise(ok => { const c = tsCli(); if (!c) return ok({ err: 'no-cli' }); execFile(c, args, { timeout: t, maxBuffer: 4 << 20 }, (e, out, er) => ok({ err: e ? (er || e.message).trim() : '', out })); });
+async function tsState() {
+  const r = await tsRun(['status', '--json'], 15000); if (r.err) return { cli: r.err !== 'no-cli', state: r.err === 'no-cli' ? 'none' : 'error', error: r.err.slice(0, 200) };
+  try { const j = JSON.parse(r.out); return { cli: true, state: j.BackendState || '', dns: String(j.Self?.DNSName || '').replace(/\.$/, ''), online: !!j.Self?.Online }; } catch { return { cli: true, state: 'error' }; }
+}
+async function doorWatch() {
+  if (!db.security?.door || !db.security.publicUrl) { doorPing.ok = null; doorPing.msg = ''; return; }
+  let ok = false, err = '';
+  // seen from OUTSIDE when this computer is linked to Reverb online (from inside, Tailscale answers locally and a
+  // broken funnel would still look fine); otherwise from here
+  let outside = false;
+  if (reverb?.status().linked && /\.ts\.net$/i.test(db.security.publicUrl)) {
+    try { const r = await reverb.call('doorCheck', { url: db.security.publicUrl, t: doorPing.token }); ok = r.ok === true; outside = true; if (!ok) err = r.error || 'răspunde ' + (r.status || '?'); }
+    catch (e) { if (e.offline) err = 'fără internet'; }
+  }
+  if (!outside && err !== 'fără internet') {
+    try { const r = await fetch(db.security.publicUrl + '/api/door-ping?t=' + doorPing.token, { signal: AbortSignal.timeout(15000) }); ok = r.ok && (await r.json()).ok === true; if (!ok) err = 'răspunde ' + r.status; }
+    catch (e) { err = e.cause?.code || e.name || e.message; }
+  }
+  if (err === 'fără internet') { doorPing.msg = 'Biserica nu are internet acum. Telefoanele din biserică merg pe Wi-Fi; ușa revine singură când revine internetul.'; doorPing.ok = false; doorPing.at = Date.now(); return; }
+  const was = doorPing.ok; Object.assign(doorPing, { ok, at: Date.now(), error: ok ? '' : err, fails: ok ? 0 : doorPing.fails + 1, msg: ok ? '' : doorPing.msg });
+  if (!ok && doorPing.fails === 1) setTimeout(doorWatch, 120e3).unref?.();   // once wrong: look again in 2 minutes, not 10
+  if (!ok && doorPing.fails >= 2 && Date.now() - doorPing.fixedAt > 20 * 60e3) {   // repair: at most every 20 minutes
+    doorPing.fixedAt = Date.now();
+    const ts = await tsState(); let did = '';
+    if (ts.state === 'none') doorPing.msg = 'Tailscale nu e instalat pe acest calculator (vezi ⚙ Setări → 🔒).';
+    else if (ts.state === 'NeedsLogin' || ts.state === 'NeedsMachineAuth') doorPing.msg = 'Tailscale cere logarea din nou: deschide Tailscale pe acest calculator și apasă Log in. Ca să nu se mai întâmple: în panoul Tailscale, la acest calculator, ⋯ → Disable key expiry.';
+    else {
+      if (ts.state === 'Stopped') { const u = await tsRun(['up']); did += u.err ? '' : 'tailscale pornit; '; }
+      if (ts.dns && !db.security.publicUrl.includes(ts.dns)) { db.security.publicUrl = 'https://' + ts.dns; save(); did += 'adresa nouă ' + db.security.publicUrl + '; '; }   // the computer was renamed
+      const f = await tsRun(['funnel', '--bg', String(DOOR_PORT)]); did += f.err ? '' : 'funnel repornit';
+      doorPing.msg = f.err ? 'Ușa de acasă nu răspunde și n-am putut-o reporni singur (' + f.err.slice(0, 120) + '). Verifică internetul bisericii și Tailscale.' : '';
+      if (did) console.log('🩺 ușa: ' + did);
+    }
+    setTimeout(doorWatch, 30000).unref?.();              // check again soon after the repair
+  }
+  if (was !== ok && (ok || doorPing.fails >= 3)) { if (!ok) logError('ușa de acasă', new Error(`${db.security.publicUrl} nu răspunde (${err})`)); broadcast(); }
+}
+// keep the Mac awake and Reverb starting by itself, only while the door is open (a laptop at home is left alone)
+let awakeId = null;
+function keepAlive() {
+  if (!EL?.powerSaveBlocker) return;
+  const on = !!(db.security?.door && db.security.publicUrl);
+  try {
+    if (on && awakeId == null) awakeId = EL.powerSaveBlocker.start('prevent-app-suspension');
+    if (!on && awakeId != null) { EL.powerSaveBlocker.stop(awakeId); awakeId = null; }
+    if (on && process.platform === 'darwin' && !EL.app.getLoginItemSettings().openAtLogin) EL.app.setLoginItemSettings({ openAtLogin: true });
+  } catch (e) { logError('ține calculatorul treaz', e); }
+}
+setTimeout(doorWatch, 60e3).unref?.(); setInterval(() => { doorWatch(); keepAlive(); }, 10 * 60e3).unref?.();
+
 function doorHandle(req, res) {
   req.viaDoor = true;
   const u = new URL(req.url, 'http://x'), p = u.pathname, ip = who(req);
+  if (p === '/api/door-ping' && doorPing.token && safeEq(u.searchParams.get('t') || '', doorPing.token)) return json(res, 200, { ok: true }), true;   // 🩺 the watchdog's own check
   const okPath = db.security.door && ((req.method === 'GET' && DOOR_PAGES.has(p)) || DOOR_API.has(p))
     && !(p === '/live.html' && u.searchParams.get('v') !== 'next');          // from outside: only the program, not the live screens
   try { fs.appendFileSync(ACCESS_LOG, `${new Date().toISOString()} ${crypto.createHash('sha256').update(ip).digest('hex').slice(0, 8)} ${req.method} ${p}${okPath ? '' : ' BLOCAT'}\n`); } catch {}
@@ -4741,6 +4812,9 @@ if (process.versions.electron) {
   import('electron').then(m => {
     EL = m.default?.screen ? m.default : m;
     const { app, BrowserWindow } = EL;
+    keepAlive();
+    // a screen window (hall, stage, side screens) that crashed reloads by itself; the control window is the shell's job
+    app.on('render-process-gone', (_e, wc, d) => { try { if (d?.reason === 'clean-exit' || /control\.html/.test(wc.getURL())) return; logError('fereastra ' + wc.getURL().replace(/^.*\//, ''), new Error(d?.reason + ' ' + (d?.exitCode ?? ''))); setTimeout(() => { try { if (!wc.isDestroyed()) wc.reload(); } catch {} }, 800); } catch {} });
     const watch = w => {
       const kind = kindOf(w); if (!kind || w._betleem) return;
       // asked for with the button but no monitor of its own: a small window next to the program, never over the hall (7 Dec)

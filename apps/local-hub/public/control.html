@@ -2093,6 +2093,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const hub = connect(s => { const was = S?.live?.item; S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item;
     else if (sel >= 0 && was === sel && s.live.item >= 0 && s.live.item !== sel) { sel = s.live.item; pickedSlide = -1; pickedMany.clear(); }   // ⏭ the screen went on to the next moment: its slides come with it
     render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {}
+    { const d = s.door, k = d ? (d.ok === false ? 'bad:' + (d.msg || '') : d.ok ? 'ok' : '') : '';   // 🩺 the home door: say it once when it changes
+      if (k !== (window.__rvDoor ?? k)) toast(d?.ok === false ? '🩺 Ușa de acasă nu răspunde. ' + (d.msg || 'Încerc s-o repornesc singur.') : '🩺 Ușa de acasă merge din nou.', null, '', 10000);
+      window.__rvDoor = k; }
     if (!window.__rvOk) { window.__rvOk = 1; setTimeout(() => { try { send({ type: 'pageOk' }); } catch {} }, 1500); }   // ↩ this version starts: the hub keeps it
   }, e => {
     if (e.type === 'online' || e.type === 'offline') $('dot').classList.toggle('on', e.type === 'online');
@@ -4851,7 +4854,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function secShow(j) {
     $('secDoor').checked = !!j.door; $('secUrl').value = j.publicUrl || ''; $('secNas').value = j.backupDir || ''; $('secPh').value = j.photoDir || ''; $('secTrk').value = j.tracksDir || ''; $('secLib').value = j.libraryDir || ''; $('secLibRo').checked = !!j.libraryReadOnly; libState(j.nasLib); repState();
     $('secCmd').textContent = 'tailscale funnel --bg ' + j.doorPort;
-    $('secDoorState').textContent = j.door ? (j.doorOpen ? (j.publicUrl ? '· deschisă, la ' + j.publicUrl : '· deschisă; lipsește adresa de mai jos') : '· nu a pornit (vezi portul)') : '· închisă';
+    const ck = j.doorCheck || {}, ckTxt = ck.ok === true ? ' · ✓ răspunde din internet' : ck.ok === false ? ' · ⚠ nu răspunde din internet' + (ck.msg ? ': ' + ck.msg : ' (încerc s-o repornesc singur)') : '';
+    $('secDoorState').textContent = (j.door ? (j.doorOpen ? (j.publicUrl ? '· deschisă, la ' + j.publicUrl : '· deschisă; lipsește adresa de mai jos') : '· nu a pornit (vezi portul)') : '· închisă') + (j.door ? ckTxt : '');
     $('secBk').textContent = (j.lastBackup ? 'Ultima copie: ' + new Date(j.lastBackup).toLocaleString('ro-RO') : 'Nicio copie încă.') + (j.backupError ? ' ⚠ ' + j.backupError : '');
     $('secLog').textContent = (j.log || []).join('\n') || 'Nimic încă.';
     fetch('/api/this').then(r => r.ok ? r.json() : null).then(t => { const ts = (t?.urls || []).find(u => /\/\/100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(u)); if (ts) $('secTail').textContent = ts + '/planning.html'; }).catch(() => {});

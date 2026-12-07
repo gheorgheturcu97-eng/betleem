@@ -95,6 +95,17 @@ Deno.serve(async req => {
       return out(200, { version: data[0].version });
     }
     // 🔁 the church's look, the same on all its computers (R2): pull / push with a version check, like the program
+    // 🩺 the door seen from outside (8 Dec): the hub cannot test its own Tailscale address from inside (MagicDNS answers
+    // locally), so we call it from here. Only https://<name>.ts.net, only /api/door-ping, 10 s.
+    if (m.action === 'doorCheck') {
+      const u = String(m.url || ''), t = String(m.t || '');
+      if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net$/i.test(u) || !/^[a-f0-9]{32}$/.test(t)) return out(400, { error: 'Adresă greșită' });
+      try {
+        const r = await fetch(`${u}/api/door-ping?t=${t}`, { signal: AbortSignal.timeout(10000), redirect: 'error' });
+        const j = await r.json().catch(() => ({}));
+        return out(200, { ok: r.ok && j.ok === true, status: r.status });
+      } catch (e) { return out(200, { ok: false, error: String((e as Error)?.name || e).slice(0, 80) }); }
+    }
     if (m.action === 'settingsPull') {
       const { data } = await admin.from('church_settings').select('doc, version').eq('church_id', church).maybeSingle();
       return out(200, { doc: data?.doc || null, version: data?.version || 0, main: !!dev.main, name: dev.name });

@@ -30,14 +30,29 @@ Numerele de telefon nu ies din Planificare (doar liderii le văd) și nu apar ni
 - **Vrem să vedem cine a intrat:** ⚙ Setări → 🔒 → „Ultimele intrări din internet”. Jurnalul păstrează ora, pagina
   și o amprentă a adresei, nu adresa întreagă. ✅
 
-## Pașii pe care îi face proprietarul (o singură dată)
-1. Pe calculatorul care stă pornit la biserică (Mac mini), instalează **Tailscale** de pe tailscale.com/download și
-   intră cu un cont al bisericii.
-2. În Terminal: `tailscale funnel --bg 4546` (4546 = ușa Betleem). Copiază adresa `https://….ts.net` pe care o scrie.
-3. În Betleem: ⚙ Setări → 🔒 Acces de acasă și backup → bifează „Deschide ușa” și lipește adresa.
-4. Montează NAS-ul (Finder → Go → Connect to Server) și pune calea folderului la „Copii de siguranță”.
-5. Opțional, pentru celelalte biserici: Tailscale pe calculatoarele lor, în aceeași rețea privată (doar pentru noi,
-   nu pentru public).
+## Pașii pe care îi face proprietarul (o singură dată, pe Mac mini)
+1. **Tailscale:** instalează-l din App Store („Tailscale”), deschide-l și intră cu contul bisericii (Google sau Apple).
+   În meniul Tailscale (iconița de sus): **Launch at login** bifat, **Allow incoming connections** bifat.
+2. **Cheia să nu expire:** pe login.tailscale.com/admin/machines, la Mac mini, ⋯ → **Disable key expiry**. Altfel,
+   o dată la 180 de zile, Tailscale cere logarea din nou și ușa se închide.
+3. **Funnel:** tot în panou, la **Access controls**, Funnel trebuie permis (Tailscale îți arată butonul la primul
+   `funnel`). În Terminal, o singură dată: `/Applications/Tailscale.app/Contents/MacOS/Tailscale funnel --bg 4546`.
+   Rămâne pornit și după repornire.
+4. **Mac mini nu doarme și pornește singur:** Setări sistem → Energie: **Prevent automatic sleeping** pornit,
+   **Start up automatically after a power failure** pornit, **Wake for network access** pornit.
+5. **În Reverb:** ⚙ Setări → 🔒 Acces de acasă → bifează „Deschide ușa” și lipește adresa `https://….ts.net`.
+   De aici Reverb se îngrijește singur (vezi mai jos).
+6. Montează NAS-ul (Finder → Go → Connect to Server) și pune calea folderului la „Copii de siguranță”.
+
+## Ce face Reverb singur ca ușa să nu se închidă (de la 2026.12.8) ✅
+- La 10 minute își verifică ușa **din afară** (prin Reverb online, ca un telefon de acasă); la prima greșeală mai
+  verifică peste 2 minute.
+- Funnel oprit → îl repornește. Tailscale oprit → `tailscale up`. Calculatorul redenumit → ia singur adresa nouă.
+- Tailscale delogat / cheie expirată → nu poate intra în locul tău: mesaj clar pe ecranul de control.
+- Fără internet în biserică → mesaj că telefoanele din biserică merg pe Wi-Fi; ușa revine singură.
+- Cât ușa e deschisă: Mac-ul nu adoarme (cât e Reverb deschis) și Reverb pornește singur la logare.
+- O fereastră de ecran (sală, scenă) care cade se reîncarcă singură; cea de control o redeschide aplicația.
+- Starea se vede în ⚙ Setări → 🔒 („✓ răspunde din internet” / „⚠ nu răspunde …”).
 
 ## Ce urmează (⏳)
 - **11b:** liderii și operatorii folosesc Planificarea și proiecția de acasă, de pe telefon. Nu prin ușa publică, ci

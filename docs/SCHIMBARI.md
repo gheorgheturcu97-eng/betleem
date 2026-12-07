@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-08 · 🩺 Ușa de acasă se păzește și se repară singură · 2026.12.8.1
+- **Înainte:** dacă Tailscale Funnel se oprea, Tailscale se deloga, Mac-ul adormea sau se redenumea, ușa de acasă
+  rămânea închisă până observa cineva.
+  **Acum:** Reverb își verifică ușa la 10 minute, din afară (prin Reverb online), și repară singur ce se poate:
+  repornește Funnel, pornește Tailscale, ia adresa nouă dacă s-a schimbat numele calculatorului. Ce nu poate repara
+  (logarea în Tailscale, internetul bisericii) apare ca mesaj clar pe ecranul de control și în ⚙ Setări → 🔒.
+  Cât ușa e deschisă, Mac-ul nu adoarme și Reverb pornește singur la logare. O fereastră de ecran care cade se
+  reîncarcă singură. (`doorWatch`, `keepAlive`, `tsState` în server.js; acțiunea `doorCheck` în funcția reverb-hub v9;
+  pașii de instalare în docs/SECURITATE.md)
+
 ## 2026-12-07 (noaptea) · ✨ Fundaluri premium · 2026.12.7.23
 - **Înainte:** fundalurile din aplicație erau poze generate simplu (pete de culoare neclare), iar buclele „Lumina” erau
   făcute la 540p și mărite, deci se vedeau moi pe proiector.
