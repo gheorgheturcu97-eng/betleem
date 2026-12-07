@@ -123,6 +123,8 @@ function installBundled() {
       try { if (!fs.existsSync(path.join(MEDIA_DIR, f))) fs.copyFileSync(path.join(dir, f), path.join(MEDIA_DIR, f)); db.bundledBg.push(f); } catch (e) { logError('fundaluri', e); }
     }
   }
+  // ✨ the premium set (7 Dec 2026): its pictures and loops sit together in the „Premium” folder of Fundaluri
+  try { db.mediaFolders ||= {}; for (const f of fs.readdirSync(MEDIA_DIR)) if (/^(fundal-premium-.+\.jpg|Premium \d+ .+\.mp4)$/i.test(f) && !db.mediaFolders[f]) db.mediaFolders[f] = 'Premium'; } catch {}
   // the church's song library, only inside the installer (never in the public updates): used when this computer has no songs yet
   if (!db.songs?.length && !db.starterDone) {
     for (const f of [path.join(ROOT, 'starter', 'library.json'), process.env.BUILTIN_HUB && path.join(process.env.BUILTIN_HUB, 'starter', 'library.json')].filter(Boolean)) {
@@ -1068,7 +1070,7 @@ function handleMessage(ws, m) {
         it.arrangement = Array.isArray(m.value) ? m.value.map(v => String(v).slice(0, 40)).slice(0, 60) : undefined;
         if ('name' in m || !it.arrangement) it.arrangementName = it.arrangement && m.name ? String(m.name).slice(0, 40) : undefined;   // 🎼 which saved arrangement is used
         if (m.maxLines) it.maxLines = clamp(Number(m.maxLines), 1, 8);
-        if ('background' in m) it.background = String(m.background || '');
+        if ('background' in m) { it.background = String(m.background || ''); if (m.item === live.item && !slideBgOn) live.background = it.background; slideBgSeen = ''; }   // on screen now: at once
         save(); break;
       }
       case 'saveLook': {                             // 🎭 save the screens as they are now (new or over an existing Look)
