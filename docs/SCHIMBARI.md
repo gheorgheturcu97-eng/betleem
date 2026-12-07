@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-07 · ✨ Fundal viu „Lumină divină” + Studio fundal viu (4K, desenat pe loc)
+## 2026-12-07 · ✨ Fundal viu „Lumină divină” + Studio fundal viu (4K, desenat pe loc) · 2026.12.7.10
 - **Înainte:** fundalurile erau doar poze sau filme. Un film 4K nu se putea regla (lumina, viteza, particulele erau
   cum le-a făcut cine l-a randat) și ocupa zeci de MB pe fiecare calculator.
   **Acum:** la Fundaluri e butonul **☀ Fundal viu** (Studio fundal viu). „Lumină divină” se desenează pe loc, pe
