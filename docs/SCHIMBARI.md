@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 (noaptea) · 📄 Raportul CCLI numără și ce a fost pe ecran · 2026.12.7.23
+- **Înainte:** raportul CCLI (Planificare) număra doar cântările din serviciile făcute în Planificare.
+  **Acum:** numără și ce a fost cu adevărat pe ecranul din sală (o cântare arătată = o dată pe zi), deci e corect și când
+  programul a fost făcut direct în Proiecție. Se ține doar cântarea și ziua. (`db.shown`, `liveSave`)
+
 ## 2026-12-07 (noaptea) · 🚦 Etapa 1 din audit: siguranța actualizărilor + verificarea dinaintea slujbei · 2026.12.7.22
 - **Înainte:** o actualizare se semna după testele serverului; paginile (control, sală, scenă, telefon) nu erau pornite.
   **Acum:** înainte de semnare, toate cele 10 pagini pornesc într-un browser fără ecran, pe un program de probă, și

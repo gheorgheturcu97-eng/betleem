@@ -761,6 +761,12 @@ function liveSave() {
       logo: !!live.logo, noText: !!live.noText, message: live.message || '', messageTo: live.messageTo, timers: live.timers || {}, countdown: live.countdown || null });
     if (x.replace(/"at":\d+,/, '') === liveSaved) return; liveSaved = x.replace(/"at":\d+,/, '');
     liveChangedAt = Date.now();                       // 🔁 the look from other computers waits while the hall is in use
+    // 📄 what really was on the hall screen (7 Dec): a song shown counts once a day, for the CCLI report and the stats,
+    // also when the program was not made in Planificare. Only the song id and the day.
+    if (it?.kind === 'song' && it.songId && !live.blank && !live.pre) {
+      const day = new Date().toISOString().slice(0, 10), log = (db.shown ||= {}), d = (log[it.songId] ||= []);
+      if (d[d.length - 1] !== day) { d.push(day); if (d.length > 200) d.splice(0, d.length - 200); save(); }
+    }
     try { fs.writeFileSync(LIVE_FILE + '.tmp', x); fs.renameSync(LIVE_FILE + '.tmp', LIVE_FILE); } catch {}
   }, 1000);
   liveSaveT.unref?.();
@@ -3861,8 +3867,10 @@ async function handle(req, res) {
       const use = new Map();
       for (const svc of db.plan?.services || []) { const t = Date.parse(svc.date); if (!(t >= from && t <= now)) continue;
         for (const it of svc.items || []) if (it.kind === 'song' && it.songId) { const u = use.get(it.songId) || []; u.push(svc.date.slice(0, 10)); use.set(it.songId, u); } }
+      const fromDay = new Date(from).toISOString().slice(0, 10);   // + what was shown on the hall screen (db.shown), the same day counted once
+      for (const [id, days] of Object.entries(db.shown || {})) for (const dy of days) if (dy >= fromDay) { const u = use.get(id) || []; if (!u.includes(dy)) u.push(dy); use.set(id, u); }
       const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-      const rows = [...use].map(([id, dates]) => { const sg = db.songs.find(x => x.id === id) || {}; return [sg.title || '?', sg.author || '', sg.ccli || '', dates.length, [...new Set(dates)].sort().join(' ')]; })
+      const rows = [...use].map(([id, dates]) => { const sg = db.songs.find(x => x.id === id) || {}; return [sg.title || '?', sg.author || '', sg.ccli || '', new Set(dates).size, [...new Set(dates)].sort().join(' ')]; })
         .sort((a, b) => b[3] - a[3] || a[0].localeCompare(b[0], 'ro'));
       const csv = '\ufeff' + [['Titlu', 'Autor', 'Nr. CCLI', 'De câte ori', 'Când'], ...rows].map(r => r.map(q).join(',')).join('\r\n');
       res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="raport-ccli-${new Date().toISOString().slice(0, 10)}.csv"` });
