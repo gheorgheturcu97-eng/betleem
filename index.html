@@ -558,6 +558,8 @@
         <div class="toolbar"><input id="gDate" type="datetime-local" aria-label="Data și ora"><input id="gTitle" placeholder="Numele serviciului" maxlength="80"><button id="gAdd" class="acc">Adaugă</button><button id="gSundays" title="Adaugă următoarele 8 duminici">8 duminici</button><button id="gAuto" title="Pune oamenii pe locurile libere din următoarele 5 săptămâni"><i data-ic="sparkles"></i> Programează echipa</button><button id="gAi" class="acc" title="Spune sau scrie ce să fac: „programul de pe 6 decembrie: pune Întoarce-te, de 2 ori refrenul, pe Eddie la bas”"><i data-ic="mic"></i> Spune ce să fac</button></div>
         <p id="gAutoOut" class="autoout" hidden></p>
         <div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculatorul bisericii sunt unul singur. Leagă calculatorul o dată (→ Reverb online).</span><button id="hubKey">Leagă calculatorul</button></div>
+          <div class="hubline"><span>Lucrezi și de acasă? Leagă și laptopul tău: ce schimbi pe el apare la biserică și invers.</span><button id="hubKeyExtra">＋ Alt calculator</button></div>
+          <div id="hubList" class="mute" style="font-size:13px;margin:6px 0"></div>
           <div id="hubKeyOut" class="linkbox" hidden></div></div>
       </div>
       <div class="pseg" id="gView" hidden><button data-v="list" class="on">Servicii</button><button data-v="grid">Oameni pe duminici</button></div>
@@ -938,8 +940,29 @@ Refren:
 
 
   // 🔗 the church computer: a key made here (coordinator), pasted once into the app (⚙ → Reverb online)
+  // 🔁 the computers linked to the church: the church computer (its address goes to the phones) + laptops at home
+  async function hubList() {
+    try { const { devices = [] } = await fn({ action: 'hubList', church_id: cur().church_id });
+      const ago = t => { if (!t) return 'încă nelegat'; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 2 ? 'acum' : m < 60 ? `acum ${m} min` : m < 1440 ? `acum ${Math.round(m / 60)} h` : `acum ${Math.round(m / 1440)} zile`; };
+      $('hubList').innerHTML = devices.length ? 'Calculatoare legate: ' + devices.map(d => `<span style="white-space:nowrap">${d.main ? '⛪' : '💻'} <b>${esc(d.name)}</b> (${ago(d.last_seen)})${d.main ? '' : ` <a href="#" data-rv="${esc(d.id)}">scoate</a>`}</span>`).join(' · ') : '';
+      $('hubList').querySelectorAll('[data-rv]').forEach(a => a.onclick = async e => { e.preventDefault(); if (!confirm('Scot acest calculator? Nu se mai sincronizează până nu-l legi din nou.')) return;
+        try { await fn({ action: 'hubRevoke', church_id: cur().church_id, id: a.dataset.rv }); hubList(); } catch (er) { alert(er.message); } });
+    } catch {}
+  }
+  window.rvHubList = hubList;
+  $('hubKeyExtra').onclick = async () => {
+    const name = prompt('Cum se cheamă calculatorul? (ex. Laptop acasă)', 'Laptop acasă'); if (name == null) return;
+    try {
+      const { key } = await fn({ action: 'hubKey', church_id: cur().church_id, extra: true, name: name.trim() || 'Alt calculator' });
+      $('hubKeyOut').hidden = false;
+      $('hubKeyOut').innerHTML = `<span class="mute">Cheia pentru „${esc(name)}”, o singură dată. Pune-o în Reverb pe acel calculator: ⚙ → Reverb online. Calculatorul bisericii rămâne legat.</span><br><b id="hk" style="font-family:var(--mono);font-weight:500">${esc(key)}</b>
+        <div class="row" style="margin-top:10px"><button class="acc" id="hkCopy" style="flex:0 0 auto">Copiază</button></div>`;
+      $('hkCopy').onclick = async () => { try { await navigator.clipboard.writeText(key); $('hkCopy').textContent = 'Copiată'; } catch { getSelection().selectAllChildren($('hk')); } };
+      hubList();
+    } catch (e) { alert(e.message); }
+  };
   $('hubKey').onclick = async () => {
-    if (!confirm('Fac o cheie nouă pentru calculatorul bisericii? Cheia veche (dacă era) nu mai merge.')) return;
+    if (!confirm('Fac o cheie nouă pentru calculatorul bisericii? Cheia lui veche nu mai merge (laptopurile rămân legate).')) return;
     try {
       const { key } = await fn({ action: 'hubKey', church_id: cur().church_id });
       $('hubKeyOut').hidden = false;
@@ -1711,6 +1734,7 @@ Refren:
     $('gCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'serviciu' : 'servicii'}` : '';
     $('gNew').hidden = !lead; $('gNew').textContent = G.compose ? '✕ Închide' : '＋ Serviciu'; $('gTools').classList.toggle('open', !!G.compose);
     $('hubKeyBox').hidden = cur()?.role !== 'coordinator' || (!!cur()?.hub_url && !G.compose);
+    if (!$('hubKeyBox').hidden && G.hubListed !== cur()?.church_id) { G.hubListed = cur()?.church_id; window.rvHubList?.(); }
     const freeOf = s => placesOf(doc, s).filter(x => !s.assignments?.[x.k] || s.assignments[x.k].status === 'declined').length;
     const nMine = list.filter(s => G.mineBy[s.id]).length, nFree = list.filter(s => freeOf(s)).length;
     if (G.filt === 'mine' && !nMine || G.filt === 'free' && !lead) G.filt = 'all';
