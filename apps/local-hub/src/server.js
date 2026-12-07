@@ -4433,14 +4433,16 @@ function coverFor(kind, old) {
   if (old._cover && !old._cover.isDestroyed()) return old._cover;
   const url = old.webContents.getURL();
   if (!/^https?:/.test(url)) return null;
-  const c = new BrowserWindow({ ...old.getBounds(), frame: false, backgroundColor: '#000000', show: false, hasShadow: false,
+  const c = new BrowserWindow({ ...old.getBounds(), frame: false, backgroundColor: '#000000', show: false, hasShadow: false, roundedCorners: false,
     enableLargerThanScreen: true, fullscreenable: false, title: old.getTitle(),
     webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false } });
   c._betleem = true; c._isCover = true; c._old = old; old._cover = c; outWins[kind] = c;
   c.loadURL(url); c.once('ready-to-show', () => { c.showInactive(); placeOut(kind); });
   const park = () => { if (old.isDestroyed()) return; const u = old.webContents.getURL();
     if (/^https?:/.test(u)) { if (u !== c.webContents.getURL() && !c.isDestroyed()) c.loadURL(u); old.loadURL('about:blank'); }
-    old.hide(); };
+    const wasFront = !!EL.BrowserWindow.getFocusedWindow() || old.isFocused();
+    old.hide();
+    if (wasFront) setTimeout(keepFront, 30); };
   old.webContents.on('did-navigate', park); old.on('show', () => setTimeout(park, 0));
   old.on('move', () => setTimeout(() => !c.isDestroyed() && placeOut(kind), 50));
   old.on('closed', () => { if (!c.isDestroyed()) c.destroy(); if (outWins[kind] === c) delete outWins[kind]; });
@@ -4474,6 +4476,8 @@ function hallNotWanted(w) {
   const msg = JSON.stringify({ type: 'displays', note: 'Singurul ecran extern e ales pentru Scenă, de aceea n-am deschis Sala peste el. Alege un monitor la Ecrane → SALĂ (sau mută Scena).' });
   for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
 }
+// 🖥 a screen that opens (or the shell's window that hides) must never send Reverb behind another app (7 Dec, at church)
+function keepFront() { try { const k = controlWin(); if (!k || k.isMinimized()) return; EL.app.focus?.({ steal: true }); k.focus(); } catch {} }
 const controlWin = () => { try { return EL.BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && w.isVisible() && !kindOf(w) && !w._betleem && w.getBounds().width > 600) || null; } catch { return null; } };
 function stageNotWanted(w) {
   if (!w || w.isDestroyed()) return;
@@ -4496,7 +4500,7 @@ function placeOut(kind) {
     for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
     return;
   }
-  if (process.platform === 'darwin' && !w._isCover && !shellHasBig()) {            // old shell: cover the monitor with our own window
+  if (process.platform === 'darwin' && !w._isCover) {            // on a Mac always our own window: square corners (the shell's has round ones), over the menu bar
     const c = coverFor(kind, w); if (c) { if (!c.isVisible()) return; w = c; }
   }
   w.setBounds(d.bounds);
@@ -4569,7 +4573,7 @@ function openExtra(sid) {
   let w = extraWins[sid];
   if (!x || !d) { if (w && !w.isDestroyed()) w.destroy(); delete extraWins[sid]; return false; }
   if (!w || w.isDestroyed()) {
-    w = extraWins[sid] = new EL.BrowserWindow({ ...d.bounds, frame: false, backgroundColor: '#000000', show: false, hasShadow: false, enableLargerThanScreen: true,
+    w = extraWins[sid] = new EL.BrowserWindow({ ...d.bounds, frame: false, backgroundColor: '#000000', show: false, hasShadow: false, enableLargerThanScreen: true, roundedCorners: false,
       title: 'Ecran – ' + x.name, webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false } });
     w._extra = sid; w._betleem = true;
     w.loadURL(`http://127.0.0.1:${PORT}/ecran.html?s=${encodeURIComponent(sid)}&ecran`);

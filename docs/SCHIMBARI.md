@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🖥 Ecranele: colțuri drepte, iar Reverb rămâne în față · 2026.12.7.7
+- **Înainte:** pe Mac, ferestrele ecranelor (sală, scenă, laterale) aveau colțurile rotunjite ca orice fereastră macOS,
+  așa că în colțuri se vedea desktopul de dedesubt. Când deschideai un ecran pe alt monitor, Reverb trecea în spate și
+  venea în față altă aplicație deschisă.
+  **Acum:** pe Mac, ecranele sunt mereu fereastra Reverb fără margini, cu colțuri drepte, peste tot monitorul. Când
+  se deschide un ecran, fereastra programului rămâne în față (doar dacă Reverb era deja în față; nu fură ecranul altor
+  aplicații). NEVERIFICAT încă pe Mac (de confirmat de proprietar). (`coverFor`, `keepFront`, `openExtra` în server.js)
+
 ## 2026-12-07 · ✨ „Hârtie”: literele creponate, fără foaia albă · 2026.12.7.6
 - **Înainte:** stilul ✨ Hârtie punea o foaie albă mototolită peste fundal (nici nu acoperea tot ecranul, se vedea
   fundalul pe margini), cu literele negre pe ea.
