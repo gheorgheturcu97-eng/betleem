@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-07 · MD&TRACK: curba de volum pe cronologie (punctul 9, pasul 1)
+## 2026-12-07 · MD&TRACK: curba de volum pe cronologie (punctul 9, pasul 1) · 2026.12.7.9
 - **Înainte:** pe cronologie puteai face fade-in și fade-out la capetele unei cântări, dar nu puteai coborî volumul la
   mijloc (de ex. mai încet sub o rugăciune peste muzică, apoi iar tare la refren) decât cu mâna pe fader, în timp real.
   **Acum:** butonul **„〰 Volum”** din bara cronologiei. Pornit: clic pe track-urile unei cântări pune un punct pe

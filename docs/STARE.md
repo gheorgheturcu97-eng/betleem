@@ -403,7 +403,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `it.tl` (UNDOABLE). ▶ merge prin program doar cu cronologia pornită; „⟲ Bucla de final” se învârte la final până o lași.
   **Crossfade-ul e fade-out urmat de fade-in (o singură cântare în motor), nu suprapunere. Neverificat cu urechea, pe Mac
   mini și pe placa de sunet.**
-- 〰 **Curba de volum pe program** (2026-12-07, punctul 9 pasul 1, nepublicată): butonul „〰 Volum” din bara
+- 〰 **Curba de volum pe program** (2026-12-07, punctul 9 pasul 1, versiunea 2026.12.7.9): butonul „〰 Volum” din bara
   cronologiei. Clic pe track-urile unei cântări = un punct; tras (sus = tare, jos = încet; pe bătaie, Alt = liber);
   dublu-clic = scos; clic dreapta = „Fără curba de volum”. Puncte `[t, g]` în `it.tl.vol` (secunde de la începutul
   blocului, 0–1 din nivelul mixerului, cel mult 32; `cleanVol`, `envAt`, `addVolPoint`, `moveVolPoint`); motorul:
