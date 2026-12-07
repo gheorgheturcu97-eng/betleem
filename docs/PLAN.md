@@ -113,7 +113,7 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
   - [x] Pasul 5 (2026-12-05): sunetul de click **„Sec (studio)”** în `public/click-sounds.js` (id `sec`, al doilea în listă): o lovitură de lemn tare care se stinge în câteva ms (fără rezonanță, spre deosebire de „Lemn”), un pic de corp dedesubt și zgomot scurt pe atac; pe 1 o cvintă mai sus. Sintetizat, nicio mostră. Apare singur în lista Metronom din mixer; același sunet în metronom, în motorul de track-uri și în track-ul Click din ghid. Test: uscat (> 97% din energie în primele 20 ms), cel mai scurt, accentul mai sus, mai sec decât Lemn. **Neverificat pe placă și în căști.**
   - Punctul 9 (început 2026-12-07): rânduri sub fiecare bloc, pe aceeași axă.
     - [x] Pasul 1 (2026-12-07): **curba de volum a programului** (`it.tl.vol`, pe moment; „〰 Volum”; `Multitrack.setEnv`). Publicată în 2026.12.7.9.
-    - [ ] Pasul 2: volum pe track în aranjamentul cântării (pe cântare, merge cu ea în orice program).
+    - [x] Pasul 2 (2026-12-07): **curba de volum pe fiecare track** (`stem.env` pe cântare, secunde de track; „〰 Volum: track-uri”; `Multitrack.stemEnvAt`, la fiecare cadru cât cântă). Nepublicată.
     - [ ] Pasul 3: track de ghid adăugat sau înregistrat, ca rând sub cântare (ține cont de `docs/CLICK-GUIDE-AUTO.md`).
     - [ ] Pasul 4: mutat și tăiat bucăți de audio (schimbă felul în care e salvată cântarea: întâi aprobarea proprietarului).
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**

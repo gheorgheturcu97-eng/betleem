@@ -1137,6 +1137,30 @@ test('✨ viu.js: orice preset devine unul curat (limite, culoare, efecte)', asy
   assert.equal(V.LOOP, 15);
 });
 
+test('〰 a track keeps its own volume line on the song (cleaned; a broken one is dropped); undo takes it back', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  fs.mkdirSync(path.join(dir, 'media'), { recursive: true });
+  for (const f of ['env-bas.wav', 'env-pad.wav']) fs.writeFileSync(path.join(dir, 'media', f), Buffer.alloc(100));
+  a.send({ type: 'saveSong', song: { title: 'Curba pe track', body: 'Strofa 1:\nLinia unu' } });
+  await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=curba pe track`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  const item = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id))).state.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'setStems', item, stems: [{ file: 'env-bas.wav', name: 'Bas', vol: 0.9 }, { file: 'env-pad.wav', name: 'Pad', vol: 1 }] });
+  await a.next(m => m.type === 'state' && m.state.setlist[item]?.stems?.length === 2);
+  a.send({ type: 'setStems', item, stems: [{ file: 'env-bas.wav', name: 'Bas', vol: 0.9, env: [[30, 0.4], [10, 1], [20, 9]] }, { file: 'env-pad.wav', name: 'Pad', vol: 1, env: 'rău' }] });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist[item]?.stems?.[0]?.env);
+  assert.deepEqual(st.state.setlist[item].stems[0].env, [[10, 1], [20, 1], [30, 0.4]], 'sorted, at most 100 %');
+  assert.equal(st.state.setlist[item].stems[1].env, undefined, 'a broken line is not kept');
+  assert.equal(st.state.setlist[item].stems[0].vol, 0.9, 'the mixer level stays');
+  a.send({ type: 'undo' });
+  const back = await a.next(m => m.type === 'state' && !m.state.setlist[item]?.stems?.[0]?.env);
+  assert.equal(back.state.setlist[item].stems.length, 2, 'undo: the tracks as they were, without the line');
+  a.ws.close();
+});
+
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch(`http://localhost:${PORT}/api/security`, { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

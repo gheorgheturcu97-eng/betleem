@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · MD&TRACK: curba de volum pe fiecare track (punctul 9, pasul 2)
+- **Înainte:** un track avea un singur volum, cel din mixer, pe toată cântarea. Ca să cobori doar pad-ul în strofa 2
+  sau tobele la un pasaj liniștit, trebuia să muți faderul cu mâna, în timp real, de fiecare dată.
+  **Acum:** butonul „〰 Volum” din bara cronologiei are trei stări: oprit → **pe program** (curba de la pasul 1) →
+  **pe track-uri**. Pe track-uri, fiecare track al cântării are rândul lui (mai înalt, cu numele scris) și linia lui:
+  clic = un punct, tras (pe bătaie, Alt = liber), dublu-clic = scos; clic dreapta pe cântare = „Fără curbele
+  track-urilor”. Curba unui track ține de **cântare** (nu de programul de azi): merge cu ea în orice program și se aude
+  **și cu cronologia oprită**, ca parte din aranjament. Fără puncte, nimic nu se schimbă. Nu urcă niciodată peste
+  nivelul din mixer; se înmulțește cu curba programului și cu fade-urile. ⌘Z / „Anulează” o iau înapoi.
+  **Neverificat cu urechea și pe placa de sunet.**
+
 ## 2026-12-07 · 🖼 Dosarele din Fundaluri nu mai sunt acoperite de poze · 2026.12.7.11
 - **Înainte:** când panoul de fundaluri era scund, rândurile de dosare („Fundaluri 140”, „Lumina a coborât în lume 33”)
   se striveau până la câțiva pixeli și pozele treceau peste ele.

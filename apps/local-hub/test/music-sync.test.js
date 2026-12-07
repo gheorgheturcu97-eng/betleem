@@ -48,3 +48,16 @@ test('〰 the volume line: tracks × the line × the fade; it waits while a fade
   mt.fadeTracks(1, 0); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0.16], 'back up: 0.8 × 20 %');
   mt.setEnv(null); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0.8], 'the line off: the mixer level again');
 });
+
+test('〰 each track has its own line (part of the song): only tracks with a line change; it waits for a fade ramp', () => {
+  const mt = new Multitrack(); const ctx = { currentTime: 5 }; mt.ctx = ctx;
+  mt.ch = [{ vol: 1, env: [[0, 1], [10, 0.2]], gain: { gain: gainStub() } }, { vol: 0.6, gain: { gain: gainStub() } }];
+  const [g0, g1] = mt.ch.map(c => c.gain.gain);
+  mt.stemEnvAt(5); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0.6], 'halfway down: 60 %');
+  assert.equal(g1.calls.length, 0, 'a track without a line is not touched');
+  const n = g0.calls.length; mt.stemEnvAt(5.001); assert.equal(g0.calls.length, n, 'nothing new: nothing sent');
+  mt.setEnv(0.5); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0.3], 'the program line multiplies it');
+  mt.fadeTracks(0, 2); ctx.currentTime = 6; mt.stemEnvAt(10); assert.equal(g0.calls.at(-1)[0], 'ramp', 'during the fade it waits');
+  ctx.currentTime = 7.5; mt.stemEnvAt(10); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0], 'after: on (still faded out)');
+  mt.ch[0].env = null; mt.fadeTracks(1); mt.stemEnvAt(10); assert.deepEqual(g0.calls.at(-1).slice(0, 2), ['target', 0.5], 'the line taken away: only the program line is left');
+});

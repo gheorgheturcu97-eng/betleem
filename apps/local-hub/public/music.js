@@ -2,6 +2,7 @@
 // The pad plays the root and the fifth of the key (no third), so it fits both major and minor songs.
 
 import { clickSamples, clickSoundName } from './click-sounds.js';
+import { envAt } from './program-timeline.js';     // 〰 a track's volume line (the same maths as the program's)
 import { routeOf, cleanPreset, fromLegacy, folded } from './audio-routes.js';
 
 const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
@@ -418,7 +419,7 @@ export class Multitrack {
     const anySolo = this.ch.some(c => c.solo);
     for (const c of this.ch) {
       const on = !c.muted && (!anySolo || c.solo);
-      c.gain.gain.setTargetAtTime(on ? c.vol * (this.fadeLevel ?? 1) * (this.envLevel ?? 1) : 0, this.ctx.currentTime, 0.02);
+      c.gain.gain.setTargetAtTime(on ? c.vol * (this.fadeLevel ?? 1) * (this.envLevel ?? 1) * (c.envNow ?? 1) : 0, this.ctx.currentTime, 0.02);
       c.pan.pan.value = c.panValue || 0;
     }
     this.master.gain.setTargetAtTime(this.vol, this.ctx.currentTime, 0.02);
@@ -430,7 +431,7 @@ export class Multitrack {
     const t = this.ctx.currentTime, anySolo = this.ch.some(c => c.solo);
     this.fadeUntil = secs > 0.02 ? t + secs : 0; this.envDue = false;
     for (const c of this.ch) {
-      const g = c.gain.gain, to = !c.muted && (!anySolo || c.solo) ? c.vol * this.fadeLevel * (this.envLevel ?? 1) : 0;
+      const g = c.gain.gain, to = !c.muted && (!anySolo || c.solo) ? c.vol * this.fadeLevel * (this.envLevel ?? 1) * (c.envNow ?? 1) : 0;
       g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
       if (secs > 0.02) g.linearRampToValueAtTime(to, t + secs); else g.setTargetAtTime(to, t, 0.01);
     }
@@ -445,7 +446,20 @@ export class Multitrack {
     const t = this.ctx.currentTime; if (t < (this.fadeUntil || 0)) { this.envDue = true; return; }
     this.envDue = false;
     const anySolo = this.ch.some(c => c.solo);
-    for (const c of this.ch) c.gain.gain.setTargetAtTime(!c.muted && (!anySolo || c.solo) ? c.vol * (this.fadeLevel ?? 1) * lv : 0, t, 0.03);
+    for (const c of this.ch) c.gain.gain.setTargetAtTime(!c.muted && (!anySolo || c.solo) ? c.vol * (this.fadeLevel ?? 1) * lv * (c.envNow ?? 1) : 0, t, 0.03);
+  }
+  /** 〰 each track's own volume line (its stem's `env`, track seconds; part of the song, so it plays with or without the
+   * timeline): the level at track time t. Tracks without a line are not touched; a tiny change sends nothing. */
+  stemEnvAt(t) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime, ramp = now < (this.fadeUntil || 0), anySolo = this.ch.some(c => c.solo);
+    for (const c of this.ch) {
+      const lv = c.env?.length ? envAt(c.env, t) : 1;
+      if (Math.abs((c.envNow ?? 1) - lv) < 0.004) continue;
+      if (ramp) continue;                              // a fade is ramping: the next frame after it puts the line on
+      c.envNow = lv;
+      c.gain.gain.setTargetAtTime(!c.muted && (!anySolo || c.solo) ? c.vol * (this.fadeLevel ?? 1) * (this.envLevel ?? 1) * lv : 0, now, 0.03);
+    }
   }
   async play() {
     if (!this.ch.length) return;

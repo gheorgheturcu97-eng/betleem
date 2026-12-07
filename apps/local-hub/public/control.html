@@ -308,7 +308,7 @@
   .ptl-top #ptlVolBtn.on{background:var(--acc);color:#fff}
   .ptl-env{position:absolute;left:0;top:104px;width:100%;height:calc(100% - 104px);pointer-events:none;overflow:visible;z-index:2}
   .ptl-body.vol .ptl-env{pointer-events:auto;cursor:crosshair}
-  .ptl-env .eb{fill:transparent} .ptl-env .ev{fill:none;stroke:var(--acc);stroke-width:1.5;opacity:.6;stroke-linejoin:round}
+  .ptl-env .eb{fill:transparent} .ptl-env .en{font-size:10px;fill:var(--fg);opacity:.75;pointer-events:none;paint-order:stroke;stroke:color-mix(in srgb,var(--fg) 0%,transparent)} .ptl-env .ev.faint{opacity:.35;stroke-width:1} .ptl-env .ev{fill:none;stroke:var(--acc);stroke-width:1.5;opacity:.6;stroke-linejoin:round}
   .ptl-body.vol .ptl-env .ev{opacity:1;stroke-width:2}
   .ptl-env circle{fill:var(--acc);stroke:var(--fg);stroke-width:1.5;cursor:grab} .ptl-env circle.go{r:6px;cursor:grabbing}
   .ptl-top #ptlVamp.on{background:var(--acc);color:#fff} .ptl-top #ptlVamp:disabled{opacity:.45}
@@ -4891,6 +4891,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function syncTracks() {
     const i = musicItemIndex(), it = S.setlist[i], stems = stemsOf(it);
     const key = (it?.songId || '') + '|' + stems.map(x => x.file).join(',');
+    if (i === mtItem) for (const c of mt.ch) { const st = stems.find(x => x.file === c.file); if (st) c.env = st.env || null; }   // 〰 a changed line plays at once
     if (mt.playing || key === mtKey) return;
     mtKey = key; mtItem = i;
     loopSec = null; $('tlLoop').classList.remove('on');
@@ -6105,74 +6106,116 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       g.globalAlpha = 1;
     });
   }
-  // 〰 point 9, step 1: the program's volume line over the tracks of each song. A song that has one shows it (faint);
-  // with „〰 Volum” on: a click on a song's tracks = a point there, a point is dragged (on the beat · Alt = free; up = louder),
-  // double-click = the point goes. Like the other drags: shown at once, sent once when let go, one step for „Anulează”.
+  // 〰 point 9: volume lines on the timeline. „〰 Volum” goes off → on the program (step 1) → on the tracks (step 2).
+  //  - on the program: one line over a song's tracks, kept on the moment (it.tl.vol, block seconds); plays only with the
+  //    timeline on;
+  //  - on the tracks: one line per track, kept on the song (stem.env, track seconds): part of the song's arrangement, it
+  //    plays wherever the song is, timeline on or off. The rows grow so the points can be caught.
+  // A click on a line or near it = a point there, a point is dragged (on the beat · Alt = free; up = louder), double-click =
+  // the point goes. Like the other drags: shown at once, sent once when let go, one step for „Anulează”.
   let ptlEnvD = null, ptlEnvLast = null;              // ptlEnvLast: the point pressed last (a double-click lands on the whole line: the drag holds the mouse)
-  const ptlVolOn = () => !!prefs.ptlVol;
+  const ptlStemOver = new Map();                      // i → { stems, at, live }: a track's line shown before the hub answers
+  const ptlVolOn = () => !!prefs.ptlVol, ptlVolTrk = () => prefs.ptlVol === 'trk';
+  const ptlStemsOf = i => {
+    const ov = ptlStemOver.get(i), now = stemsOf(S.setlist[i]);
+    if (ov && !ov.live && (Date.now() - ov.at > 2500 || JSON.stringify(now.map(x => x.env || null)) === JSON.stringify(ov.stems.map(x => x.env || null)))) ptlStemOver.delete(i);
+    return ptlStemOver.get(i)?.stems || now;
+  };
+  // a lane: s < 0 = the program's line of block b; s ≥ 0 = the line of its track s. Its points, where a point sits, how far it may go
+  const lane = (b, s) => s < 0
+    ? { pts: b.vol || [], x: t => b.start + Math.min(t, b.len), max: b.len, from: local => local }
+    : { pts: ptlStemsOf(b.i)[s]?.env || [], x: t => b.start + PT.fromTrack(t, b), max: b.secs, from: local => PT.toTrack(local, b) };
   function ptlEnvDraw() {
     const sv = $('ptlEnv'); if (!PT || !sv) return;
-    $('ptlBody').classList.toggle('vol', ptlVolOn()); $('ptlVolBtn').classList.toggle('on', ptlVolOn());
-    const w = sv.clientWidth, h = sv.clientHeight, v = ptlView(), edit = ptlVolOn();
+    const edit = ptlVolOn(), trk = ptlVolTrk(), v = ptlView();
+    $('ptlBody').classList.toggle('vol', edit); $('ptlVolBtn').classList.toggle('on', edit);
+    $('ptlVolBtn').textContent = trk ? '〰 Volum: track-uri' : edit ? '〰 Volum: program' : '〰 Volum';
+    const vis = ptlBlocks.filter(b => b.music && !b.planned && b.end >= v.a && b.start <= v.b);
+    const rowsMax = trk ? Math.max(1, ...vis.map(b => ptlStemsOf(b.i).length)) : 0;
+    $('ptlBody').style.height = trk ? (104 + Math.max(60, rowsMax * 24)) + 'px' : '';
+    const w = sv.clientWidth, h = sv.clientHeight;
     if (!w || !h) return void (sv.innerHTML = '');
-    const X = t => ((t - v.a) / (v.b - v.a) * w).toFixed(1), Y = g => (3 + (1 - g) * (h - 6)).toFixed(1);
+    const X = t => ((t - v.a) / (v.b - v.a) * w).toFixed(1);
     let out = '';
-    for (const b of ptlBlocks) {
-      if (!b.music || b.planned || b.end < v.a || b.start > v.b || (!b.vol && !edit)) continue;
-      const pts = b.vol || [], it = S.setlist[b.i];
-      if (edit) out += `<rect class="eb" data-i="${b.i}" x="${X(b.start)}" y="0" width="${Math.max(1, X(b.end) - X(b.start))}" height="${h}"><title>${esc(`„${it?.title || ''}”: clic = un punct pe curba de volum`)}</title></rect>`;
-      const line = [[0, PT.envAt(pts, 0)], ...pts, [b.len, PT.envAt(pts, b.len)]].map(([t, g]) => `${X(b.start + Math.min(t, b.len))},${Y(g)}`).join(' ');
-      out += `<polyline class="ev" data-i="${b.i}" points="${line}"/>`;   // a click right on the line = a point on it (the line knows its song)
-      if (edit) pts.forEach(([t, g], k) => {
-        out += `<circle data-i="${b.i}" data-k="${k}" cx="${X(b.start + Math.min(t, b.len))}" cy="${Y(g)}" r="4.5" class="${ptlEnvD?.i === b.i && ptlEnvD.k === k ? 'go' : ''}"><title>${esc(`${PT.volText(g)} la ${PT.fmtDur(t)} în cântare · trage · dublu-clic = scoate`)}</title></circle>`;
-      });
+    for (const b of vis) {
+      const it = S.setlist[b.i], st = ptlStemsOf(b.i), x0 = X(b.start), bw = Math.max(1, X(b.end) - X(b.start));
+      // the lanes of this block: the program's (always shown when it has points) and, on the tracks, one per track
+      const lanes = [];
+      if (!trk && (b.vol || edit)) lanes.push({ s: -1, y0: 0, rh: h });
+      if (trk) st.forEach((x, s) => lanes.push({ s, y0: s * h / st.length, rh: h / st.length, name: x.name || x.file }));
+      else st.forEach((x, s) => { if (x.env) lanes.push({ s, y0: s * h / st.length, rh: h / st.length, faint: true }); });
+      for (const L of lanes) {
+        const ln = lane(b, L.s), Y = g => (L.y0 + 2 + (1 - g) * (L.rh - 4)).toFixed(1), live = edit && !L.faint && (trk ? L.s >= 0 : L.s < 0);
+        if (live) out += `<rect class="eb" data-i="${b.i}" data-s="${L.s}" x="${x0}" y="${L.y0.toFixed(1)}" width="${bw}" height="${L.rh.toFixed(1)}"><title>${esc(`„${it?.title || ''}”${L.s >= 0 ? ' · ' + (L.name || '') : ''}: clic = un punct pe curba de volum`)}</title></rect>`;
+        const a0 = L.s < 0 ? 0 : b.trimA, a1 = L.s < 0 ? b.len : b.secs - b.trimB;   // the part of the line that sounds
+        const pts = [[a0, PT.envAt(ln.pts, a0)], ...ln.pts.filter(p => p[0] > a0 && p[0] < a1), [a1, PT.envAt(ln.pts, a1)]];
+        out += `<polyline class="ev ${L.faint ? 'faint' : ''}" ${live ? `data-i="${b.i}" data-s="${L.s}"` : ''} points="${pts.map(([t, g]) => `${X(ln.x(t))},${Y(g)}`).join(' ')}"/>`;
+        if (trk && L.rh >= 14 && L.name) out += `<text class="en" x="${(Math.max(+x0, 0) + 5).toFixed(1)}" y="${(L.y0 + 11).toFixed(1)}">${esc(L.name)}</text>`;
+        if (live) ln.pts.forEach(([t, g], k) => {
+          if (t < a0 - 0.01 || t > a1 + 0.01) return;    // a point in a cut part stays, but is not shown
+          const go = ptlEnvD?.i === b.i && ptlEnvD.s === L.s && ptlEnvD.k === k;
+          out += `<circle data-i="${b.i}" data-s="${L.s}" data-k="${k}" cx="${X(ln.x(t))}" cy="${Y(g)}" r="${L.rh < 30 ? 3.5 : 4.5}" class="${go ? 'go' : ''}"><title>${esc(`${L.s >= 0 ? (L.name || '') + ': ' : ''}${PT.volText(g)} la ${PT.fmtDur(t)} ${L.s >= 0 ? 'în track' : 'în cântare'} · trage · dublu-clic = scoate`)}</title></circle>`;
+        });
+      }
     }
     sv.innerHTML = out;
   }
-  $('ptlVolBtn').onclick = e => { e.stopPropagation(); prefs.ptlVol = !prefs.ptlVol; savePrefs(); ptlEnvDraw(); if (prefs.ptlVol) say2('Curba de volum: clic pe track-urile unei cântări = un punct; trage-l; dublu-clic = îl scoți'); };
-  const ptlEnvAt = (e, b) => {
-    const r = $('ptlEnv').getBoundingClientRect(), v = ptlView();
-    const t = PT.snapVolTime(v.a + (e.clientX - r.left) / r.width * (v.b - v.a) - b.start, b, { alt: e.altKey });
-    return { t, g: Math.min(1, Math.max(0, 1 - (e.clientY - r.top - 3) / Math.max(1, r.height - 6))) };
+  $('ptlVolBtn').onclick = e => {
+    e.stopPropagation(); prefs.ptlVol = !prefs.ptlVol ? true : prefs.ptlVol === 'trk' ? false : 'trk'; savePrefs(); ptlKey = ''; renderPtl();
+    if (prefs.ptlVol === true) say2('Curba de volum pe program: clic pe track-urile unei cântări = un punct; trage-l; dublu-clic = îl scoți');
+    else if (prefs.ptlVol === 'trk') say2('Curba de volum pe fiecare track: merge cu cântarea în orice program (și cu cronologia oprită)');
   };
-  const ptlEnvSay = (d, e) => { const p = d.vol[d.k]; if (p) $('ptlCur').textContent = `„${d.it.title || ''}”: ${PT.volText(p[1])} la ${PT.fmtDur(p[0])} în cântare${e?.altKey ? '' : ' · Alt = fără lipire pe bătaie'}`; };
+  // where the pointer is, as a point of lane s of block b: { t (in the lane's own seconds), g }
+  const ptlEnvAt = (e, b, s) => {
+    const r = $('ptlEnv').getBoundingClientRect(), v = ptlView(), n = s < 0 ? 1 : Math.max(1, ptlStemsOf(b.i).length), rh = r.height / n, y0 = s < 0 ? 0 : s * rh;
+    const local = PT.snapVolTime(v.a + (e.clientX - r.left) / r.width * (v.b - v.a) - b.start, b, { alt: e.altKey });
+    return { t: lane(b, s).from(local), g: Math.min(1, Math.max(0, 1 - (e.clientY - r.top - y0 - 2) / Math.max(1, rh - 4))) };
+  };
+  const ptlEnvSay = (d, e) => { const p = d.vol[d.k]; if (p) $('ptlCur').textContent = `„${d.it.title || ''}”${d.s >= 0 ? ' · ' + (ptlStemsOf(d.i)[d.s]?.name || '') : ''}: ${PT.volText(p[1])} la ${PT.fmtDur(p[0])} ${d.s >= 0 ? 'în track' : 'în cântare'}${e?.altKey ? '' : ' · Alt = fără lipire pe bătaie'}`; };
+  // what goes to the hub: the program's line on the moment (updateItem), a track's line on the song (setStems)
+  const ptlStemsWith = (i, s, env) => ptlStemsOf(i).map((x, k) => { const o = { file: x.file, name: x.name, vol: x.vol ?? 1, muted: !!x.muted, pan: x.pan || 0 }, e2 = k === s ? env : x.env; return PT.cleanVol(e2) ? { ...o, env: PT.cleanVol(e2) } : o; });
+  function ptlEnvShow(d, live) {
+    if (d.s < 0) ptlOver.set(d.i, { v: { tl: PT.patchTl(d.it.tl, { vol: d.vol }) ?? null }, at: Date.now(), live });
+    else ptlStemOver.set(d.i, { stems: ptlStemsWith(d.i, d.s, d.vol), at: Date.now(), live });
+  }
+  function ptlEnvSend(i, s, vol, it) {
+    if (s < 0) { const tl = PT.patchTl(it.tl, { vol }) ?? null; ptlOver.set(i, { v: { tl }, at: Date.now() }); send({ type: 'updateItem', item: i, patch: { tl } }); }
+    else { const stems = ptlStemsWith(i, s, vol); ptlStemOver.set(i, { stems, at: Date.now() }); send({ type: 'setStems', item: i, stems }); }
+  }
   $('ptlEnv').addEventListener('pointerdown', e => {
     if (!PT || !ptlVolOn() || e.button) return;
-    const el = e.target.closest('[data-i]'); if (!el) return;   // outside a song (a gap, a prayer…): the timeline's own click
+    const el = e.target.closest('[data-i][data-s]'); if (!el) return;   // outside a song (a gap, a prayer…): the timeline's own click
     e.stopPropagation(); e.preventDefault();
-    const i = +el.dataset.i, b = ptlBlocks.find(x => x.i === i), it = S.setlist[i]; if (!b || !it) return;
-    let vol = (b.vol || []).map(p => [...p]), k = el.dataset.k != null ? +el.dataset.k : -1, added = false;
+    const i = +el.dataset.i, s = +el.dataset.s, b = ptlBlocks.find(x => x.i === i), it = S.setlist[i]; if (!b || !it) return;
+    let vol = lane(b, s).pts.map(p => [...p]), k = el.dataset.k != null ? +el.dataset.k : -1, added = false;
     if (k < 0) {                                       // a click on the tracks: a new point there (a double click adds only one)
       if (e.detail > 1) return;
-      const at = ptlEnvAt(e, b), r = PT.addVolPoint(vol, at.t, at.g);
-      if (r.k < 0) return toast(`Cel mult ${PT.MAX_VOL_POINTS} de puncte pe o cântare`);
+      const at = ptlEnvAt(e, b, s), r = PT.addVolPoint(vol, at.t, at.g);
+      if (r.k < 0) return toast(`Cel mult ${PT.MAX_VOL_POINTS} de puncte pe o curbă`);
       vol = r.vol; k = r.k; added = true;
     }
-    ptlEnvD = { i, k, b, it, base: vol, vol, added, moved: false, id: e.pointerId, x: e.clientX, y: e.clientY };
-    ptlEnvLast = added ? null : { i, k, at: Date.now() };
+    ptlEnvD = { i, s, k, b, it, base: vol, vol, added, moved: false, id: e.pointerId, x: e.clientX, y: e.clientY };
+    ptlEnvLast = added ? null : { i, s, k, at: Date.now() };
     $('ptlEnv').setPointerCapture(e.pointerId);
-    if (added) { ptlOver.set(i, { v: { tl: PT.patchTl(it.tl, { vol }) ?? null }, at: Date.now(), live: true }); ptlSetView(PV); }
+    if (added) { ptlEnvShow(ptlEnvD, true); ptlSetView(PV); }
     ptlEnvSay(ptlEnvD, e);
   });
   $('ptlEnv').addEventListener('pointermove', e => {
     const d = ptlEnvD; if (!d || e.pointerId !== d.id) return;
     e.stopPropagation();
     if (!d.moved && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 3) return;
-    d.moved = true; const at = ptlEnvAt(e, d.b);
-    d.vol = PT.moveVolPoint(d.base, d.k, at.t, at.g, d.b.len);
-    ptlOver.set(d.i, { v: { tl: PT.patchTl(d.it.tl, { vol: d.vol }) ?? null }, at: Date.now(), live: true });
-    ptlEnvSay(d, e); ptlSetView(PV);
+    d.moved = true; const at = ptlEnvAt(e, d.b, d.s);
+    d.vol = PT.moveVolPoint(d.base, d.k, at.t, at.g, lane(d.b, d.s).max);
+    ptlEnvShow(d, true); ptlEnvSay(d, e); ptlSetView(PV);
   });
   const ptlEnvDrop = (e, cancel = false) => {
     const d = ptlEnvD; if (!d || (e && e.pointerId !== d.id)) return; ptlEnvD = null;
     if (!d.moved && !d.added) return;                  // a plain click on a point: nothing changes, nothing redrawn (so a double-click finds it)
-    if (cancel) { ptlOver.delete(d.i); return ptlSetView(PV); }
-    const tl = PT.patchTl(d.it.tl, { vol: d.vol }) ?? null;
-    ptlOver.set(d.i, { v: { tl }, at: Date.now() });
-    send({ type: 'updateItem', item: d.i, patch: { tl } });
-    const p = d.vol[d.k];
-    toast(`„${d.it.title || ''}”: ${d.added ? 'punct nou' : 'punctul mutat'} · ${p ? PT.volText(p[1]) + ' la ' + PT.fmtDur(p[0]) : ''}`, () => send({ type: 'undo' }));
-    setTimeout(() => { if (ptlOver.has(d.i)) renderPtl(); }, 2600);
+    if (cancel) { (d.s < 0 ? ptlOver : ptlStemOver).delete(d.i); return ptlSetView(PV); }
+    ptlEnvSend(d.i, d.s, d.vol, d.it);
+    const p = d.vol[d.k], who = d.s >= 0 ? ` · ${ptlStemsOf(d.i)[d.s]?.name || 'track'}` : '';
+    toast(`„${d.it.title || ''}”${who}: ${d.added ? 'punct nou' : 'punctul mutat'} · ${p ? PT.volText(p[1]) + ' la ' + PT.fmtDur(p[0]) : ''}`, () => send({ type: 'undo' }));
+    setTimeout(() => renderPtl(), 2600);
   };
   $('ptlEnv').addEventListener('pointerup', e => { e.stopPropagation(); ptlEnvDrop(e); });
   $('ptlEnv').addEventListener('pointercancel', e => ptlEnvDrop(e, true));
@@ -6180,9 +6223,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('ptlEnv').addEventListener('dblclick', e => {
     e.stopPropagation(); e.preventDefault();
     const L = ptlEnvLast; ptlEnvLast = null; if (!L || Date.now() - L.at > 700 || !PT) return;
-    const { i, k } = L, b = ptlBlocks.find(x => x.i === i), it = S.setlist[i]; if (!b?.vol?.[k] || !it) return;
-    const tl = PT.patchTl(it.tl, { vol: PT.removeVolPoint(b.vol, k) }) ?? null;
-    ptlOver.set(i, { v: { tl }, at: Date.now() }); send({ type: 'updateItem', item: i, patch: { tl } }); ptlSetView(PV);
+    const { i, s, k } = L, b = ptlBlocks.find(x => x.i === i), it = S.setlist[i], pts = b && lane(b, s).pts; if (!pts?.[k] || !it) return;
+    ptlEnvSend(i, s, PT.removeVolPoint(pts, k), it); ptlSetView(PV);
     toast(`„${it.title || ''}”: punctul de volum scos`, () => send({ type: 'undo' }));
   });
   // one redraw per frame, however fast the fingers move
@@ -6315,6 +6357,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       b.trimA || b.trimB ? { l: 'Anulează tăierile (track-urile întregi)', run: () => set({ trimA: 0, trimB: 0 }, `${name} se aude întreagă`) } : null,
       b.fadeIn || b.fadeOut ? { l: 'Fără fade-uri', run: () => set({ fadeIn: 0, fadeOut: 0 }, `${name}: fără fade-uri`) } : null,
       b.vol ? { l: `〰 Fără curba de volum (${b.vol.length} ${b.vol.length === 1 ? 'punct' : 'puncte'})`, run: () => set({ vol: null }, `${name}: fără curba de volum (100 %)`) } : null,
+      stemsOf(it).some(x => x.env) ? { l: `〰 Fără curbele track-urilor (${stemsOf(it).filter(x => x.env).map(x => x.name || x.file).join(', ')})`, run: () => {
+        send({ type: 'setStems', item: i, stems: stemsOf(it).map(x => ({ file: x.file, name: x.name, vol: x.vol ?? 1, muted: !!x.muted, pan: x.pan || 0 })) });
+        toast(`${name}: track-urile fără curbe de volum (cum le-ai pus în mixer)`, () => send({ type: 'undo' }));
+      } } : null,
       b.music && !b.planned ? '-' : null,
       b.music && !b.planned ? { l: (b.after !== 'continua' ? '✓ ' : '') + 'La final se oprește și așteaptă', run: () => set({ after: '' }, `${name} se oprește la final și așteaptă ▶`) } : null,
       b.music && !b.planned ? { l: (b.after === 'continua' ? '✓ ' : '') + 'La final trece singură la următoarea', run: () => set({ after: 'continua' }, `${name} trece singură la următoarea (doar spre o cântare cu track-uri)`) } : null,
@@ -6390,7 +6436,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function ptlGoNext() {
     const w = ptlWait; if (!w) return; ptlWait = null; clearTimeout(w.timer); say2('');
     if (musicItemIndex() !== w.next || mtItem !== w.next || !mt.ch.length) { if (w.pad) { pad.pause(); renderMixer(); } return toast('Am oprit: s-a ales altă cântare între timp'); }
-    const fin = ptlBeforePlay();
+    const fin = ptlBeforePlay(); mt.stemEnvAt(mt.time);
     if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); }
     lastCue = -2; await mt.play(0); ptlAfterPlay(fin); setPlay(true);
     if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo()); }
@@ -6561,6 +6607,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   mt.onTime = t => {
     if (mt.playing) followCues(t);
     if (mt.playing && ptlRun) ptlWatch(t);                    // lyrics on time, every frame
+    if (mt.playing) mt.stemEnvAt(t);                          // 〰 each track's own volume line (nothing to do without one)
     const now = performance.now(); if (mt.playing && now - uiAt < 50) return; uiAt = now;   // the rest ~20 times a second: lighter for the computer
     setHead(t); $('tlTime').innerHTML = timeHtml(t, mt.duration); if (prefs.ptl) ptlPosition(t);
     if (mt.playing && V?.b && (t > V.b || t < V.a)) setView(t - (V.b - V.a) * 0.05, t + (V.b - V.a) * 0.95);   // zoomed in: the view follows the song
@@ -6583,7 +6630,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // ⏱ etapa 3: the click's grid goes to the engine before ▶, so the count-in counts on the song's own beats
     let count = 0;
     if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); count = met.countBars; }
-    const fin = ptlBeforePlay();                       // 🧭 the program's trims and fades (timeline on); off: nothing changes
+    const fin = ptlBeforePlay(); mt.stemEnvAt(mt.time);                       // 🧭 the program's trims and fades (timeline on); off: nothing changes
     lastCue = -2; await mt.play(count); ptlAfterPlay(fin); setPlay(true);
     if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo()); }   // a running (or paused) click locks onto the tracks
   };
@@ -6815,7 +6862,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('mixer').querySelectorAll('[data-solo]').forEach(b => b.onclick = () => { const c = mt.ch[+b.dataset.solo]; c.solo = !c.solo; mt.apply(); renderMixer(); });
     $('mixer').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
       if (mt.playing) return toast('Oprește întâi track-urile');
-      const left = mt.ch.filter((_, i) => i !== +b.dataset.rm).map(({ file, name, vol, muted, panValue }) => ({ file, name, vol, muted, pan: panValue }));
+      const left = mt.ch.filter((_, i) => i !== +b.dataset.rm).map(({ file, name, vol, muted, panValue, env }) => ({ file, name, vol, muted, pan: panValue, ...(env ? { env } : {}) }));
       send({ type: 'setStems', item: mtItem, stems: left }); mtKey = '';
     });
     $('metPlay').onclick = toggleMet;
@@ -6837,7 +6884,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   let stemTimer;
   const saveStemsSoon = () => { clearTimeout(stemTimer); stemTimer = setTimeout(() => {
-    send({ type: 'setStems', item: mtItem, stems: mt.ch.map(({ file, name, vol, muted, panValue }) => ({ file, name, vol, muted, pan: panValue })) });
+    send({ type: 'setStems', item: mtItem, stems: mt.ch.map(({ file, name, vol, muted, panValue, env }) => ({ file, name, vol, muted, pan: panValue, ...(env ? { env } : {}) })) });
     mtKey = (S.setlist[mtItem]?.songId || '') + '|' + mt.ch.map(x => x.file).join(',');     // same files: no reload
   }, 600); };
   function meters() {
@@ -6876,7 +6923,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         added.push({ file: r.name, name: f.name.replace(/\.[^.]+$/, '').replace(/^\d+[\s._-]*/, '').slice(0, 30), vol: /click|cue|guide/i.test(f.name) ? 0.8 : 1 });
       } catch (err) { toast(err.message); }
     }
-    send({ type: 'setStems', item: i, stems: [...stemsOf(it).map(x => ({ file: x.file, name: x.name, vol: x.vol ?? 1, muted: !!x.muted, pan: x.pan || 0 })), ...added] });
+    send({ type: 'setStems', item: i, stems: [...stemsOf(it).map(x => ({ file: x.file, name: x.name, vol: x.vol ?? 1, muted: !!x.muted, pan: x.pan || 0, ...(x.env ? { env: x.env } : {}) })), ...added] });
     mtKey = ''; toast(`Am adăugat ${added.length} track-uri la „${it.title}”`);
   };
   // tempo and key
