@@ -124,9 +124,9 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
       - fișierele: `public/clips.js`, testele `test/clips.test.js` și în `hub.test.js`;
       - publicat în 2026.12.7.17; **neverificat cu urechea.**
 - [ ] (17) **Click + Guide automat** (`docs/CLICK-GUIDE-AUTO.md`, început 2026-12-07):
-  - [x] A1 (2026-12-07): modelul de click și ghid (`public/click-guide.js`, sunetul „Profesional”), folosit de ambele
+  - [x] A1 (2026-12-07, publicat în 2026.12.7.18): modelul de click și ghid (`public/click-guide.js`, sunetul „Profesional”), folosit de ambele
     butoane Click + Guide; fișierele „00 Click (Reverb).wav” / „00 Guide (Reverb).wav”.
-  - [x] A2 (2026-12-07): harta de tempo și de măsuri (`song.trackMap`): server, motor (accent pe măsura din hartă),
+  - [x] A2 (2026-12-07, publicat în 2026.12.7.18): harta de tempo și de măsuri (`song.trackMap`): server, motor (accent pe măsura din hartă),
     riglă, setlist (5.6), importul .als.
   - [ ] A3: analiza bătăilor și a tempoului cu schimbări, în Worker, cu cache; click-ul din pachet ca scurtătură.
   - [ ] A4: măsura și primul timp (HMM).

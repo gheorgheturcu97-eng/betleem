@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-07 · Click + Guide automat: click-ul și ghidul noi (A1) și harta de tempo (A2)
+## 2026-12-07 · Click + Guide automat: click-ul și ghidul noi (A1) și harta de tempo (A2) · 2026.12.7.18
 - **Înainte:** Click + Guide (din harta cântării sau dintr-o înregistrare) bătea pătrimi la tempo fix, cu sunetul ales
   în mixer, și spunea numele secțiunii cu o măsură înainte. Click-ul de pe track-uri știa doar un tempo și o măsură
   pentru toată cântarea; o măsură de 2/4 strica accentul de după ea. Rigla număra măsuri egale.

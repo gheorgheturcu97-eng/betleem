@@ -461,7 +461,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Verificat pe hub-ul de test cu microfonul simulat al Chrome: bipurile au căzut la 0,49–4,0 s din 60 s; reînregistrarea
   0:00–0:02; Esc nu schimbă nimic; 1280 / 1920, zi și noapte, fără erori. **Neverificat cu un microfon adevărat și pe
   placa de sunet.**
-- ⏱ **Click + Guide automat, A1 și A2** (2026-12-07; `docs/CLICK-GUIDE-AUTO.md`):
+- ⏱ **Click + Guide automat, A1 și A2** (2026-12-07, 2026.12.7.18; `docs/CLICK-GUIDE-AUTO.md`):
   - **Modelul:** `public/click-guide.js`:
     - harta: `cleanMap`, `makeGrid`;
     - click-ul: `clickPlan`, cu pragul de 104 BPM;
