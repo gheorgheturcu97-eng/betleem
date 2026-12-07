@@ -68,3 +68,28 @@ test('🔑 the reserve key: a package signed with either of our keys installs, o
   assert.ok(!verify(signed(stranger), buf, ours));
   assert.ok(!verify(signed(reserve), buf, [pub(main)]), 'before the reserve key is added, it is refused');
 });
+
+test('↩ a new version on trial: good once the control page starts; broken → the version before comes back, never again', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'betleem-trial-'));
+  const data = path.join(tmp, 'data'), upd = path.join(data, 'update');
+  const mk = (dir, v) => { fs.mkdirSync(path.join(dir, 'src'), { recursive: true }); fs.writeFileSync(path.join(dir, 'src', 'server.js'), '// ' + v); fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ version: v })); };
+  mk(path.join(upd, 'hub'), '2026.12.8.2'); mk(path.join(upd, 'hub-vechi'), '2026.12.8.1');
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519'), pub = publicKey.export({ type: 'spki', format: 'pem' });
+  const u = createUpdater({ root: path.join(upd, 'hub'), dataDir: data, version: '2026.12.8.2', publicKey: pub });
+  assert.equal(u.onTrial(), true, 'a new version starts on trial');
+  // broken: the one before comes back into update/hub
+  assert.equal(u.rollback('test'), true);
+  assert.equal(fs.readFileSync(path.join(upd, 'hub', 'src', 'server.js'), 'utf8'), '// 2026.12.8.1');
+  assert.ok(fs.existsSync(path.join(upd, 'hub-stricat', 'src', 'server.js')), 'the broken one is kept aside');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(upd, 'rau.json'), 'utf8')).versions, ['2026.12.8.2']);
+  // the old version, running again, does not take the broken one back
+  const src = path.join(tmp, 'pk'); mk(src, '2026.12.8.2');
+  const manifest = await pack(src, path.join(tmp, 'out'), privateKey.export({ type: 'pkcs8', format: 'pem' }));
+  const old = createUpdater({ root: path.join(upd, 'hub'), dataDir: data, version: '2026.12.8.1', publicKey: pub });
+  assert.equal(await old.install(manifest, fs.readFileSync(path.join(tmp, 'out', 'betleem-hub.tgz')), 'test'), false);
+  // a good start ends the trial
+  old.markGood(); assert.equal(old.onTrial(), false);
+  // the version inside the app (not update/hub) is never on trial and never rolled back
+  const builtin = createUpdater({ root: path.join(tmp, 'app-hub'), dataDir: data, version: '2026.12.9.1', publicKey: pub });
+  assert.equal(builtin.onTrial(), false); assert.equal(builtin.rollback('x'), false);
+});

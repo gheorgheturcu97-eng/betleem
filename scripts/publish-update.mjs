@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import nodeModule from 'node:module';
-import { execFileSync } from 'node:child_process';
+import { spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,6 +30,12 @@ const newerV = (a, b) => { const x = String(a).split('.').map(Number), y = Strin
 
 // 1. tests first: a broken update must never reach a church on Sunday
 execFileSync('npm', ['test'], { cwd: HUB, stdio: 'inherit' });
+// 🚦 then every page opened in a browser with no screen: a page that throws never gets signed (7 Dec 2026)
+{
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'tools/smoke/pages.mjs')], { stdio: 'inherit' });
+  if (r.status === 1) { console.error('\n✗ O pagină are erori: nu public. Repară, apoi rulează din nou.'); process.exit(1); }
+  if (r.status === 2) console.warn('⚠ Paginile nu au fost pornite (lipsește Playwright). Instalează-l o dată: npx playwright install chromium');
+}
 
 // 2. next version: YYYY.MM.DD.N (N grows during the same day)
 const pkgFile = path.join(HUB, 'package.json'), pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));

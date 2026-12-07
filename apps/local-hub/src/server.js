@@ -861,6 +861,7 @@ function handleMessage(ws, m) {
       const n = v => Math.round(Math.max(0, Math.min(20000, Number(v) || 0)));
       if (m.w) s.size = { w: n(m.w), h: n(m.h), sw: n(m.sw), sh: n(m.sh) };      // 🖥 the window vs its monitor: a half-covered projector shows here
       broadcast(); } return; }
+    if (m.type === 'pageOk') { trialOk(); return; }           // ↩ a control page started on this version (any role: it works)
     if (m.type === 'closeScreen') {
       if (!need(ws, 'operator')) return;
       for (const [c, s] of sessions) if (s.screen === m.kind && c.readyState === 1) c.send(JSON.stringify({ type: 'closeScreen', kind: m.kind }));
@@ -3851,6 +3852,7 @@ async function handle(req, res) {
       try { return json(res, 200, pptxText(Buffer.concat(chunks))); } catch (e) { return json(res, 400, { error: e.message }); }
     }
     if (p === '/ecran.html') return file(res, PUBLIC, 'main.html', req);      // 🖥 another screen (hol, stream): the hall page with ?s=<id>
+    if (p === '/control.html') trialPageOpened();             // ↩ a version on trial: the control page must start
     return file(res, PUBLIC, p.slice(1), req);
   } catch (e) {
     if (!(e instanceof SyntaxError)) logError('cerere ' + p, e);
@@ -4386,6 +4388,23 @@ async function restartForUpdate() {
   return true;
 }
 if (UPDATES) setInterval(() => { if (updater.state.ready && quietForUpdate()) restartForUpdate(); }, 60000).unref();
+// ↩ A new version is on trial until the control page starts on it (pageOk). If the control page is opened and has
+// not started 90 seconds later (a broken page), the version before comes back and the app restarts by itself.
+const trial = { on: UPDATES && updater.onTrial(), timer: null };
+if (trial.on) console.log(`↩ versiunea ${VERSION} e în probă: devine „bună” când pornește ecranul de control`);
+function trialPageOpened() {
+  if (!trial.on || trial.timer) return;
+  trial.timer = setTimeout(async () => {
+    if (!trial.on) return;
+    if (updater.rollback('ecranul de control nu a pornit în 90 de secunde')) {
+      clearTimeout(saveTimer);
+      try { const tmp = DB_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db, null, 2)); fs.renameSync(tmp, DB_FILE); } catch {}
+      try { const { app } = await import('electron'); app.relaunch(); app.exit(0); } catch (e) { logError('repornire după întoarcere', e); }
+    } else trial.on = false;
+  }, 90e3); trial.timer.unref?.();
+}
+function trialOk() { if (!trial.on) return; trial.on = false; clearTimeout(trial.timer); updater.markGood(); console.log(`↩ versiunea ${VERSION} a pornit bine`); }
+if (UPDATES && !trial.on) updater.markGood();
 if (UPDATES) { setTimeout(() => updater.fromGithub(), 30000).unref(); setInterval(() => updater.fromGithub(), 30 * 60 * 1000).unref(); }
 
 // 🖥 Z3: a command that needs a zone goes to the pages of the computer(s) with that zone; else „poate duce”; else the pages

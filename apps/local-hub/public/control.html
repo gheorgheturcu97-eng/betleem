@@ -2092,7 +2092,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   const hub = connect(s => { const was = S?.live?.item; S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item;
     else if (sel >= 0 && was === sel && s.live.item >= 0 && s.live.item !== sel) { sel = s.live.item; pickedSlide = -1; pickedMany.clear(); }   // ⏭ the screen went on to the next moment: its slides come with it
-    render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {} }, e => {
+    render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {}
+    if (!window.__rvOk) { window.__rvOk = 1; setTimeout(() => { try { send({ type: 'pageOk' }); } catch {} }, 1500); }   // ↩ this version starts: the hub keeps it
+  }, e => {
     if (e.type === 'online' || e.type === 'offline') $('dot').classList.toggle('on', e.type === 'online');
     if (e.type === 'online') sayIam();
     if (e.role) {

@@ -46,8 +46,30 @@ export function createUpdater({ root, dataDir, version, repo, publicKey = PUBLIC
   let installing = false;
   const set = patch => { Object.assign(state, patch); onState({ ...state }); };
 
+  // ↩ the trial of a new version (7 Dec 2026): a version is „good” once the control page started on it; a version
+  // that broke the control page is put back to the one before (update/hub-vechi) and never installed again.
+  const GOOD = path.join(UPDATE_DIR, 'bun.json'), BAD = path.join(UPDATE_DIR, 'rau.json');
+  const readJ = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+  const badVersions = () => readJ(BAD)?.versions || [];
+  function onTrial() { return path.resolve(root) === path.resolve(UPDATE_DIR, 'hub') && readJ(GOOD)?.version !== version; }
+  function markGood() { try { if (readJ(GOOD)?.version !== version) { fs.mkdirSync(UPDATE_DIR, { recursive: true }); fs.writeFileSync(GOOD, JSON.stringify({ version, at: new Date().toISOString() })); } } catch (e) { log('update: bun.json', e); } }
+  /** Put the version before back in update/hub. True = done, restart the app to use it. */
+  function rollback(reason) {
+    const cur = path.join(UPDATE_DIR, 'hub'), old = path.join(UPDATE_DIR, 'hub-vechi'), bad = path.join(UPDATE_DIR, 'hub-stricat');
+    if (path.resolve(root) !== path.resolve(cur) || !fs.existsSync(path.join(old, 'src', 'server.js'))) return false;
+    try {
+      const prev = readJ(BAD) || { versions: [] };
+      fs.writeFileSync(BAD, JSON.stringify({ versions: [...new Set([...prev.versions, version])].slice(-20), last: { version, reason: String(reason || '').slice(0, 300), at: new Date().toISOString() } }));
+      fs.rmSync(bad, { recursive: true, force: true });
+      fs.renameSync(cur, bad); fs.renameSync(old, cur);
+      log('update', new Error(`versiunea ${version} nu a pornit bine (${reason}); am pus înapoi versiunea de dinainte`));
+      return true;
+    } catch (e) { log('update: întoarcerea la versiunea veche', e); return false; }
+  }
+
   async function install(manifest, buf, from) {
     if (installing || !newer(manifest.version, state.ready || version)) return false;
+    if (badVersions().includes(manifest.version)) return false;      // it broke here once: wait for the next one
     if (!verify(manifest, buf, publicKey)) { log('update', new Error('pachet fără semnătură validă de la ' + from)); return false; }
     installing = true;
     try {
@@ -122,7 +144,7 @@ export function createUpdater({ root, dataDir, version, repo, publicKey = PUBLIC
     return null;
   }
 
-  return { state, fromGithub, fromPeer, packageForPeers, install };
+  return { state, fromGithub, fromPeer, packageForPeers, install, onTrial, markGood, rollback };
 }
 
 /** For whoever publishes: pack a hub folder and sign it with the private key. */
