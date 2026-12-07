@@ -1172,6 +1172,10 @@ test('✨ viu.js: liniște în strofe, momentul mare la refren și final; fundal
   const mono = slide => V.stageOf({ lights: { scenes }, setlist: [{ kind: 'other', title: 'Monolog' }], live: { item: 0, slide, slides: [{ label: 'Liniște' }, { label: 'Lumina' }] } }, {}, 0).energy;
   assert.ok(mono(0) <= 0.1 && mono(1) === 1);
   assert.equal(V.stageOf({ setlist: [{ kind: 'other' }], live: { item: 0, slide: 0, slides: [{ label: '' }] } }, {}, 0).energy, null, 'a moment without labels keeps the preset\'s own moment');
+  // a name or „FINAL” on a monologue's slide changes nothing; „Lumina” holds on the slides after it, until „Liniște” again
+  const talk = slide => V.stageOf({ setlist: [{ kind: 'other' }], live: { item: 0, slide, slides: [{ label: 'BUNICA' }, {}, { label: 'Lumina' }, {}, { label: 'FINAL' }, { label: 'Liniște' }] } }, {}, 0).energy;
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(talk), [null, null, 1, 1, 1, 0.1]);
+  assert.equal(V.turnEnergy('JOSH'), null); assert.equal(V.turnEnergy('Final'), null); assert.equal(V.sectionEnergy('Final'), 1, 'in a song the end is still the big moment');
   st = V.stageOf({ lights: { scenes }, setlist: [{ kind: 'song', lights: { Chorus: 'z' } }], live: { item: 0, slide: 0, slides: [{ label: 'Chorus' }] } }, {}, 0);
   assert.equal(V.ledAt(st, 0).a, 0, 'the dark scene: no colour');
 });

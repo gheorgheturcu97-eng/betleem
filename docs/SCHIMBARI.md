@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🕯 Monologul și poezia nu se mai aprind din greșeală · 2026.12.7.20
+- **Înainte:** la un monolog sau o poezie, orice etichetă de pe slide schimba fundalul viu. Un nume („BUNICA”, „JOSH”)
+  îl ducea la jumătate, iar „FINAL” îl aprindea la maximum. La monologul bunicii, de exemplu, fundalul exploda exact
+  la „(lumina se stinge)”. Un slide fără etichetă după „Lumina” întorcea fundalul la presetul lui.
+  **Acum:** la momentele care nu sunt cântări (monolog, poezie, citire) contează doar cuvintele de cotitură:
+  „Liniște / Întuneric / Tăcere / Singurătate” și „Lumina / Speranță / Răspuns / Cotitură”. Celelalte etichete nu
+  schimbă nimic. Ultima cotitură ține până la următoarea: după „Lumina”, slide-urile fără etichetă rămân luminate.
+  La cântări, „Final” rămâne momentul mare, ca înainte.
+
+  Pe programul concertului (pe acest MacBook) am pus și fundalurile vii pe momentele care nu aveau fundal. Cântările
+  cu fundalurile SFL au rămas neatinse. Ioan 1 are acum „Liniște” pe primele două slide-uri și „Lumina” la „Lumina
+  luminează în întuneric”. Copia de dinainte: `Documents/Betleem/copie-fundaluri-inainte-de-intrupare-2026-12-07.json`.
+
+  **Neverificat:** pe Mac mini și pe proiector.
+  (`viu.js`: `turnEnergy` nou; `stageOf` caută înapoi ultima cotitură la momentele care nu sunt cântări.)
 ## 2026-12-07 · 🕯 Fundaluri vii pentru monolog și poezie: Fereastra și Lumânarea · 2026.12.7.19
 - **Înainte:** fundalurile vii urmau doar secțiunile cântărilor. Un monolog sau o poezie stătea pe un fundal care nu
   se schimba deloc.

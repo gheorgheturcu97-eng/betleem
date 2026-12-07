@@ -67,8 +67,7 @@ const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 /** 0 = silence … 1 = the big moment. Verses are calm, the chorus is light, the end explodes. */
 export function sectionEnergy(label) {
   const l = fold(label); if (!l) return 0.5;
-  if (/^(liniste|intuneric|tacere|singuratate|inceput monolog)/.test(l)) return 0.1;   // a monologue / poem: its two slides
-  if (/^(lumina|speranta|raspuns|cotitura)/.test(l)) return 1;
+  const t = turnEnergy(label); if (t != null) return t;
   if (/^pre[\s-]?(chorus|refren)/.test(l)) return 0.55;
   if (/^(intro|inceput|outro|incheiere)/.test(l)) return 0.15;
   if (/^(verse|vers|strof|v\d)/.test(l)) return 0.3;
@@ -77,13 +76,22 @@ export function sectionEnergy(label) {
   if (/^(final|tag|ending|end\b|coda|ultim)/.test(l)) return 1;
   return 0.5;
 }
+/** A spoken moment (monologue, poem, reading) turns only on these words; any other label (a name, „FINAL”) changes nothing. */
+export function turnEnergy(label) {
+  const l = fold(label);
+  if (/^(liniste|intuneric|tacere|singuratate|inceput monolog)/.test(l)) return 0.1;
+  if (/^(lumina|speranta|raspuns|cotitura)/.test(l)) return 1;
+  return null;
+}
 /** What is on stage now, from the app's state: the section's energy and the light scene of the LED bars (the same
  *  links the lights follow: the slide's scene, the section's, the moment's, or one pressed by hand).
  *  mem remembers when the section started (the pulses count from there). */
 export function stageOf(S, mem = {}, now = 0) {
   const L = S?.live || {}, it = S?.setlist?.[L.item], sc = S?.lights?.scenes || [];
   const song = it?.kind === 'song', label = it && !L.pre && !L.blank ? L.slides?.[L.slide]?.label || '' : '';
-  const energy = L.blank || !it ? 0.12 : L.pre ? 0.2 : label ? sectionEnergy(label) : null;   // songs by section; a monologue by its slides „Liniște” / „Lumina”
+  let energy = L.blank || !it ? 0.12 : L.pre ? 0.2 : song ? (label ? sectionEnergy(label) : null) : null;   // songs by section
+  if (it && !song && !L.pre && !L.blank)                                    // a spoken moment: the last „Liniște” / „Lumina” so far holds
+    for (let k = L.slide ?? 0; k >= 0 && energy == null; k--) energy = turnEnergy(L.slides?.[k]?.label);
   const autoId = (it && !L.pre && it.slideLights?.[L.slide]) || (song ? forSection(it.lights, label) : '') || it?.light || '';
   const key = (L.item ?? '') + ':' + label + ':' + autoId;
   if (mem.key !== key) { mem.key = key; mem.t0 = now; mem.at = Date.now(); }
