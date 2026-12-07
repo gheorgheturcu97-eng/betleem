@@ -2474,7 +2474,7 @@ const careUndo = new Map();                                  // songId → body 
 let careBusy = false, careSoonT = null; const careSoonIds = new Set();
 function careSummary() {
   const it = db.care?.items || [], c = k => it.filter(x => x.kind === k).length;
-  return { n: it.length, at: db.care?.at || 0, running: careBusy, chords: c('chords'), spread: c('spread'), key: c('key'), fix: c('fix'), dup: it.find(x => x.kind === 'dup')?.n || 0, free: careFreeTime() };
+  return { n: it.length, at: db.care?.at || 0, running: careBusy, chords: c('chords'), spread: c('spread'), key: c('key'), fix: c('fix'), program: it.find(x => x.kind === 'program')?.n || 0, dup: it.find(x => x.kind === 'dup')?.n || 0, free: careFreeTime() };
 }
 function careSend(o) { const msg = JSON.stringify({ type: 'care', ...careSummary(), ...o }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg); }
 async function careOnline() { try { const r = await fetch('https://www.resursecrestine.ro/', { method: 'HEAD', signal: AbortSignal.timeout(6000) }); return r.status < 500; } catch { return false; } }
@@ -2489,7 +2489,7 @@ async function careRun({ only = null, force = false } = {}) {
     const open = new Set((db.setlist || []).filter(i => i.kind === 'song').map(i => i.songId));
     const songs = (db.songs || []).filter(x => (only ? only.has(x.id) : true));
     const no = (x, k) => (x.careNo || []).includes(k);
-    const keep = (db.care?.items || []).filter(i => i.kind !== 'dup' && db.songs.some(x => x.id === i.id && careHash(x.body) === i.base));
+    const keep = (db.care?.items || []).filter(i => i.kind === 'program' || (i.kind !== 'dup' && db.songs.some(x => x.id === i.id && careHash(x.body) === i.base)));
     const has = (id, k) => keep.some(i => i.id === id && i.kind === k);
     const fresh = []; let keys = 0, auto = [];
     if (!only) try { prepLibrary(); } catch (e) { logError('îngrijire: pregătire', e); }
@@ -2545,7 +2545,10 @@ async function careRun({ only = null, force = false } = {}) {
       }
       save();
     }
-    const items = [...keep, ...fresh];
+    // 📋 the open program: moments written only as a song title (from Planning Center, a document…) get their song
+    const titled = (db.setlist || []).filter(songLike).length;
+    const items = [...keep.filter(i => i.kind !== 'program'), ...fresh];
+    if (titled) { items.push({ kind: 'program', n: titled }); if (!keep.some(i => i.kind === 'program' && i.n === titled)) fresh.push({ kind: 'program' }); }
     if (dup) items.push({ kind: 'dup', n: dup });
     db.care = { at: Date.now(), items: items.slice(0, 400) }; save(); broadcast();
     const newOnes = fresh.length + (dup && dup !== prevDup ? 1 : 0);
@@ -2565,6 +2568,7 @@ function careApply(sel) {                                    // sel: list of ite
   let applied = 0, merged = 0; const now = new Date().toISOString();
   for (const it of pick) {
     if (it.kind === 'dup') { try { merged = mergeDuplicates().removed || 0; applied++; } catch {} continue; }
+    if (it.kind === 'program') { applied++; linkProgramSongs({ web: true }).then(r => careSend({ note: '📋 ' + songsReport(r) })).catch(e => logError('îngrijire: programul', e)); continue; }
     const x = db.songs.find(y => y.id === it.id); if (!x || careHash(x.body) !== it.base) continue;   // changed since: left alone
     if (it.kind === 'key') x.key = it.to;
     else { x.body = it.body; if (it.kind === 'chords') { if (!x.key) x.key = it.key; x.chordsSource = it.url; } }
@@ -2647,6 +2651,12 @@ function projectionCheck() {
       let sl = []; try { sl = slidesFor(i) || []; } catch {}
       if (!sl.length) out.push({ ok: false, text: `${name}: nu are versuri`, i });
       else if (sl.some(x => !x.lines?.some(l => String(l).trim()) && !x.image)) out.push({ ok: false, text: `${name}: are slide-uri goale`, i });
+      // 🎚 MD & Track (7 Dec): the tracks are on this computer, and the slides know where they start in them
+      const stems = song.stems || [];
+      const lost = stems.filter(x => x.file && !fs.existsSync(path.join(MEDIA_DIR, path.basename(x.file))));
+      if (lost.length) out.push({ ok: false, text: `${name}: lipsesc ${lost.length} din ${stems.length} track-uri pe acest calculator (${lost.slice(0, 3).map(x => x.name || x.file).join(', ')})`, i });
+      else if (stems.length && !(song.cues || []).length) out.push({ ok: null, text: `${name}: are track-uri, dar slide-urile nu sunt așezate pe ele (MD & Track → Auto)`, i });
+      if (stems.length && !song.bpm) out.push({ ok: null, text: `${name}: track-uri fără tempo (click-ul nu știe bătaia)`, i });
     }
     if (songLike(it)) out.push({ ok: false, text: `${name}: e o cântare scrisă doar ca titlu (fără versuri) · apasă ca s-o caut în bibliotecă și pe internet`, i, fix: 'songs' });
     if (['sermon', 'media'].includes(it.kind) && !it.slides?.length && !it.texts?.length) out.push({ ok: null, text: `${name}: fără prezentare (doar titlul pe ecran)`, i });
@@ -2657,6 +2667,8 @@ function projectionCheck() {
   });
   if (bgMain && !have(bgMain)) out.push({ ok: false, text: 'Fundalul general lipsește din folderul de media' });
   for (const t of (db.macros || []).filter(m => m.at)) out.push({ ok: true, text: `⏰ ${t.name} pornește singură la ${t.at}` });
+  const songs = db.setlist.filter(x => x.kind === 'song').length, withTracks = db.setlist.filter(x => x.kind === 'song' && db.songs.find(y => y.id === x.songId)?.stems?.length).length;
+  if (songs) out.push({ ok: true, text: `${songs} cântări în program, ${withTracks} cu track-uri` });
   return out;
 }
 

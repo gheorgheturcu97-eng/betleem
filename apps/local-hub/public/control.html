@@ -2109,6 +2109,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'church' && !e.ok) toast(e.error);
     if (e.type === 'chords') chordsProgress(e);
     if (e.type === 'care') careNews(e);
+    if (e.type === 'care' && e.note) toast(e.note, null, '', 9000);
     if (e.type === 'careList') careShow(e);
     if (e.type === 'careDone') toast(e.dismissed ? 'Bine, nu le mai propun.' : e.error || (`Gata: am aplicat ${e.applied}` + (e.merged ? `, ${e.merged} dubluri unite (sunt în coș)` : '') + '. O copie a bibliotecii e păstrată.'));
     if (e.type === 'md') mdRemote(e);
@@ -3190,6 +3191,24 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       api('/api/program/link-songs?web=1', { method: 'POST' }).then(r => toast('' + r.report)).catch(e => toast(e.message)).finally(() => runCheck(chkPop.classList.contains('show'))); return; }
     setTimeout(() => runCheck(chkPop.classList.contains('show')), 1500); };
   setTimeout(() => runCheck(false), 4000);              // the count on the button, once after opening (no polling)
+  // ✓ By itself before the service (7 Dec): when the program's service is within 36 hours (or it is Saturday / Sunday
+  // morning), the check runs on opening and again 2 hours before the start, and says it in one message.
+  // One timer to the next moment, no polling.
+  async function checkNews(why) {
+    await runCheck(false);
+    const n = +($('chkN').hidden ? 0 : $('chkN').textContent);
+    toast(n ? `✓ ${why}: ${n} ${n === 1 ? 'lucru' : 'lucruri'} de rezolvat înainte de slujbă` : `✓ ${why}: totul e pregătit pentru slujbă`, n ? () => runCheck(true) : null, 'Vezi', 12000);
+  }
+  function serviceSoon() {
+    const t = Date.parse(S?.service?.startsAt || ''), now = Date.now(), d = new Date();
+    if (Number.isFinite(t)) return t - now < 36 * 3600e3 && t - now > -3 * 3600e3 ? t : 0;
+    return d.getDay() === 6 || (d.getDay() === 0 && d.getHours() < 13) ? -1 : 0;   // no date: Saturday and Sunday morning
+  }
+  setTimeout(() => {
+    const t = serviceSoon(); if (!t) return;
+    checkNews('Verificarea dinaintea slujbei');
+    if (t > 0 && t - 2 * 3600e3 > Date.now()) setTimeout(() => checkNews('Cu 2 ore înainte de slujbă'), Math.min(2 ** 31 - 1, t - 2 * 3600e3 - Date.now()));
+  }, 9000);
 
   // ---- „Acum pe ecrane”: everything that is on the screens now, each with its own ✕ (clearing one layer, not all)
   function nowBar() {
@@ -8227,14 +8246,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function careNews(e) {
     for (const x of e.auto || []) toast(`🎸 Am pus acordurile pe toată „${x.title}” (găsite pe internet)`, () => send({ type: 'careUndo', id: x.id }), 'Anulează', 9000);
     if (e.fresh > 0 && !(e.auto || []).length) {
-      const c = n => n + (n === 1 ? ' cântare' : ' cântări'), p = [e.chords && `acorduri pentru ${c(e.chords)}`, e.spread && `acorduri pe toate strofele la ${c(e.spread)}`, e.key && `tonul de corectat la ${c(e.key)}`, e.fix && `diacritice și greșeli la ${c(e.fix)}`, e.dup && `${e.dup} dubluri`].filter(Boolean).join(', ');
+      const c = n => n + (n === 1 ? ' cântare' : ' cântări'), p = [e.chords && `acorduri pentru ${c(e.chords)}`, e.spread && `acorduri pe toate strofele la ${c(e.spread)}`, e.key && `tonul de corectat la ${c(e.key)}`, e.fix && `diacritice și greșeli la ${c(e.fix)}`, e.program && `${c(e.program)} din program scrise doar ca titlu`, e.dup && `${e.dup} dubluri`].filter(Boolean).join(', ');
       toast(`🪄 Am pregătit pentru bibliotecă: ${p}.`, () => send({ type: 'careList' }), 'Vezi și aplică', 12000);
     }
   }
   async function careShow(e) {
     if (!e.items?.length) return toast(e.running ? 'Verific biblioteca acum…' : '🪄 Biblioteca e în ordine: nimic de aplicat. Restul îl fac singur.');
     const lab = x => x.kind === 'chords' ? `🎸 Acorduri pe toată „${x.title}”${x.key ? ' · ' + x.key : ''}` : x.kind === 'spread' ? `🎸 Acordurile pe toate strofele: „${x.title}”`
-      : x.kind === 'key' ? `🎼 Tonul „${x.title}”: ${x.from} → ${x.to} (după acorduri)` : x.kind === 'fix' ? `✍️ Diacritice și greșeli: „${x.title}” (${x.n} ${x.n === 1 ? 'rând' : 'rânduri'})` : `👯 ${x.n} cântări salvate de două ori (se unesc, cele în plus merg în coș)`;
+      : x.kind === 'key' ? `🎼 Tonul „${x.title}”: ${x.from} → ${x.to} (după acorduri)` : x.kind === 'fix' ? `✍️ Diacritice și greșeli: „${x.title}” (${x.n} ${x.n === 1 ? 'rând' : 'rânduri'})` : x.kind === 'program' ? `📋 ${x.n} ${x.n === 1 ? 'cântare' : 'cântări'} din program scrise doar ca titlu: le caut în bibliotecă și pe internet` : `👯 ${x.n} cântări salvate de două ori (se unesc, cele în plus merg în coș)`;
     const list = e.items.slice(0, 60), more = e.items.length - list.length;
     const r = await ask(`🪄 Am pregătit ${e.items.length === 1 ? 'o îmbunătățire' : e.items.length + ' îmbunătățiri'} pentru bibliotecă. Bifează ce aplic${more > 0 ? ` (primele 60; restul data viitoare)` : ''}:`,
       list.map(x => ({ type: 'checkbox', label: lab(x), value: true })), 'Aplică ce e bifat');
