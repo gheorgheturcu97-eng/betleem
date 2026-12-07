@@ -1,6 +1,28 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 (noaptea) · 🚦 Etapa 1 din audit: siguranța actualizărilor + verificarea dinaintea slujbei · 2026.12.7.22
+- **Înainte:** o actualizare se semna după testele serverului; paginile (control, sală, scenă, telefon) nu erau pornite.
+  **Acum:** înainte de semnare, toate cele 10 pagini pornesc într-un browser fără ecran, pe un program de probă, și
+  orice eroare oprește publicarea (`tools/smoke/pages.mjs`, legat de `scripts/publish-update.mjs`).
+- **Înainte:** dacă o versiune nouă strica ecranul de control, rămâneai cu ea până la următoarea actualizare.
+  **Acum:** o versiune nouă e „în probă” până pornește ecranul de control. Dacă ecranul nu pornește în 90 de secunde,
+  Reverb pune singur înapoi versiunea de dinainte, repornește și nu mai ia niciodată versiunea stricată
+  (`update/rau.json`; cea stricată stă în `update/hub-stricat`). (`onTrial`, `rollback`, `markGood` în updater.js)
+- **Înainte:** erorile din pagini (ecranul de control, sala, scena) nu lăsau urme pe calculator.
+  **Acum:** ajung în `Documents/Betleem/erori.log` („pagina /control.html: …”), cel mult 10 de fiecare deschidere a
+  paginii, doar textul erorii și locul din cod.
+- **Înainte:** copiile de siguranță ale bibliotecii se adunau fără sfârșit (37 de copii, 57 MB pe MacBook).
+  **Acum:** o dată pe zi, în orele libere, cele mai noi 10 rămân cum sunt, iar cele mai vechi se împachetează
+  (.json.gz, cam o zecime din mărime). Nu se șterge nimic. (`src/tidy.js`)
+- **Înainte:** „✓ Duminica e gata?” verifica doar ecranele și apărea doar ca număr pe buton.
+  **Acum:** verifică și track-urile: lipsesc fișiere pe acest calculator, slide-urile nu sunt așezate pe track-uri,
+  lipsește tempo-ul. Și vine singură: când slujba din program e în mai puțin de 36 de ore (sau sâmbăta și duminica
+  dimineața, dacă programul n-are dată), la deschidere și încă o dată cu 2 ore înainte, cu mesajul „totul e pregătit”
+  sau „N lucruri de rezolvat · Vezi”.
+- **Acum (nou):** în lista 🪄 apar și momentele din program scrise doar ca titlu de cântare: „Aplică” le caută în
+  bibliotecă și pe internet și le leagă.
+
 ## 2026-12-07 · Click + Guide automat: tempo-ul și bătăile din sunet (A3)
 - **Înainte:** „Tempo exact din track-ul de click” găsea un singur tempo pentru toată cântarea. Dacă tempo-ul se
   schimba, rămânea doar primul. „Click + Guide pe o înregistrare” afla tempo-ul din muzică tot ca un singur număr, cu
