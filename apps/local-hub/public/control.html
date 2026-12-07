@@ -5649,7 +5649,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       else if (c.do === 'next') stepSection(1); else if (c.do === 'prev') stepSection(-1);
       else if (c.do === 'bpm') { $('bpm').value = c.value; $('bpm').dispatchEvent(new Event('change')); }
       else if (c.do === 'key') send({ type: 'setKey', item: i, key: c.value });
-      else if (c.do === 'metronome') { if (!!met.playing !== c.on) toggleMet(); }
+      else if (c.do === 'metronome') { if (!!(met.playing || metWait) !== c.on) toggleMet(); }
       else if (c.do === 'aiCues') aiAuto();
       else if (c.do === 'track') {
         const ch = mt.ch.find(x => (x.name || x.file).toLowerCase().includes(c.name)); if (!ch) return toast('Nu găsesc track-ul ' + c.name);
@@ -6257,7 +6257,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const fin = ptlBeforePlay();
     if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); }
     lastCue = -2; await mt.play(0); ptlAfterPlay(fin); setPlay(true);
-    if (met.playing && !met.synced) await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo());
+    if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo()); }
     if (w.pad && pad.playing) { pad.pause(); renderMixer(); }   // the pad put in the gap goes out as the song comes in
   }
   function ptlCancelWait() { const w = ptlWait; if (!w) return; ptlWait = null; clearTimeout(w.timer); say2(''); if (w.pad && pad.playing) { pad.pause(); renderMixer(); } }
@@ -6403,7 +6403,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // (the pad alone keeps its own ▶ in the mixer; without tracks, ▶ starts just the pad)
   $('tlPlay').onclick = async () => {
     if (ptlWait) return ptlGoNext();                   // 🧭 in a gap of the program: ▶ = the next song now
-    if (mt.playing || pad.playing) { if (mt.playing) mt.pause(); if (pad.playing) { pad.pause(); renderMixer(); } if (met.synced) met.play(); return setPlay(false); }
+    if (mt.playing || pad.playing) { if (mt.playing) mt.pause(); if (pad.playing) { pad.pause(); renderMixer(); } metHold(); return setPlay(false); }
     const key = padKeyManual || songKeyNow().replace(/m$/, '');
     if (!mt.ch.length) { if (!key || prefs.padWithPlay !== true) return toast('Cântarea nu are track-uri. Adaugă-le cu ＋ Track-uri.' + (key ? ' Pad-ul îl pornești din mixer.' : '')); await pad.play(key); renderMixer(); return setPlay(true); }
     if (key && prefs.padWithPlay === true) { try { await pad.play(key); renderMixer(); } catch {} }   // the pad starts with ▶ only if „Cu ▶” is ticked in the mixer
@@ -6412,9 +6412,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts() }); count = met.countBars; }
     const fin = ptlBeforePlay();                       // 🧭 the program's trims and fades (timeline on); off: nothing changes
     lastCue = -2; await mt.play(count); ptlAfterPlay(fin); setPlay(true);
-    if (met.playing && !met.synced) await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo());   // a running click locks onto the tracks
+    if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo()); }   // a running (or paused) click locks onto the tracks
   };
-  $('tlStop').onclick = () => { ptlCancelWait(); if (ptlRun) { ptlRun = null; mt.fadeTracks(1); } mt.stop(); mt.seek(0); if (pad.playing) { pad.pause(); renderMixer(); } setPlay(false); if (met.synced) met.play(); lastCue = -2; markSection(); if (learning) finishLearning(); };
+  $('tlStop').onclick = () => { ptlCancelWait(); if (ptlRun) { ptlRun = null; mt.fadeTracks(1); } mt.stop(); mt.seek(0); if (pad.playing) { pad.pause(); renderMixer(); } setPlay(false); metHold(); lastCue = -2; markSection(); if (learning) finishLearning(); };
   $('tlStart').onclick = () => { mt.seek(0); lastCue = -2; };
   $('tlLoop').onclick = () => { if (loopSec) return setLoopSec(null); const b = blockAt(mt.time); if (!b) return toast('Pune întâi secțiunile pe track-uri'); setLoopSec(b); };
   mt.onLoop = () => { lastCue = -2; followCues(mt.time, true); markSection(); };
@@ -6539,10 +6539,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   if (prefs.trDev && prefs.trDev !== 'default') mt.output(prefs.trDev).catch(() => {});
 
   // ♩ the click: from the top bar, from the mixer, or by voice
+  // ❚❚ / ■ on the tracks stops their click too; it stays „armed” (button lit) and starts again with the next ▶
+  var metWait = false;
+  function metHold() { if (!met.synced) return; met.pause(); metWait = true; $('metTop').classList.add('on'); renderMixer(); $('toMusic').classList.toggle('playing', anyPlaying()); }
   async function toggleMet() {
-    if (met.playing) { met.pause(); } else { met.setBpm(+$('bpm').value || songBpmNow() || 120); if (!$('bpm').value) $('bpm').value = met.bpm;
+    if (met.playing || metWait) { met.pause(); metWait = false; } else { met.setBpm(+$('bpm').value || songBpmNow() || 120); if (!$('bpm').value) $('bpm').value = met.bpm;
       if (mt.duration && mt.playing) await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo()); else await met.play(); }   // with the tracks when they play, on its own otherwise
-    $('metTop').classList.toggle('on', met.playing);
+    $('metTop').classList.toggle('on', met.playing || metWait);
     renderMixer(); $('toMusic').classList.toggle('playing', anyPlaying());
   }
   // one press = click on / off; pressing again within ~2 s = tapping the tempo (the click stays on, the tracks follow)
@@ -6585,7 +6588,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function renderMixer() {
     const stems = mt.ch;
     $('mixer').innerHTML =
-      strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${met.playing ? 'on' : ''}" id="metPlay"><i data-ic="${met.playing ? 'pause' : 'play'}"></i></button>
+      strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${(met.playing || metWait) ? 'on' : ''}" id="metPlay"><i data-ic="${(met.playing || metWait) ? 'pause' : 'play'}"></i></button>
           <button class="mini" id="metOpts" title="Accent, subdiviziuni, click doar la intro, numărătoare înainte de ▶">⋯ Setări</button>
           <select id="metSound" title="Sunetul click-ului (accent pe 1). Alegi și îl auzi o măsură.">${Object.entries(CLICK_SOUNDS).map(([k, v]) => `<option value="${k}" title="${esc(v.hint)}" ${k === met.sound ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`)
       + strip('pad', 'Pad', pad.vol, `<button class="bigplay sm ${pad.playing ? 'on' : ''}" id="padPlay"><i data-ic="${pad.playing ? 'pause' : 'play'}"></i></button><button class="padwith ${prefs.padWithPlay === true ? 'on' : ''}" id="padWith" title="Aprins: pad-ul pornește odată cu ▶ din bara de sus. Stins (așa vine): pad-ul pornește doar când apeși tu ▶ de aici.">cu ▶</button>

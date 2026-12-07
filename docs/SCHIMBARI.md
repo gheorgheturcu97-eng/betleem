@@ -1,6 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · ⏱ Pauza oprește și click-ul · 2026.12.7.4
+- **Înainte:** la ❚❚ (sau ■) pe track-uri, click-ul (metronomul) mergea mai departe singur.
+  **Acum:** ❚❚ și ■ opresc și click-ul. Butonul ♩ rămâne aprins („pregătit”), iar la următorul ▶ click-ul pornește
+  din nou, prins pe track-uri. Ca să nu mai pornească, apeși ♩ (se stinge). (`metHold`, `metWait` în control.html)
 ## 2026-12-07 · 🖥 Ecranele laterale (al treilea ecran, și un televizor AirPlay)
 - **Înainte:** în Ecrane → „Ecrane în plus” (Hol, Stream, Altă sală) puteai doar deschide un ecran în browser sau copia
   linkul; nu se punea singur pe tot ecranul pe un monitor al calculatorului, deci nici pe un televizor AirPlay.
@@ -19,7 +23,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   (0,5 s, ca înainte), Lent (½), Foarte lent (¼) — în editor și pe ecranul din sală.
   La **Puls**, textul nu mai „respiră” pe fiecare bătaie după ce a intrat (obosea ochii): cuvintele sar în ritm, apoi stau.
 
-## 2026-12-07 · 🧭 Ghidul aplicației (calculator + telefon) · 2026.12.7.1
+## 2026-12-07 · 🧭 Ghidul aplicației (calculator + telefon) · 2026.12.7.4
 - **Înainte:** nu exista un ghid; o biserică nouă deschidea aplicația fără să știe unde e fiecare lucru.
   **Acum:** la prima deschidere (instalare nouă, fără program) apare „Bun venit în Reverb”: ideea aplicației în 4 zone,
   apoi **Arată-mi unde e totul** (pas cu pas, evidențiază fiecare buton) sau **Sar peste**. Pe calculator se redeschide
@@ -27,7 +31,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   Bisericile care au deja program nu îl văd singur. Esc / săgeți / Enter merg și ele.
   (`public/tour.js` = `apps/web/tour.js`, `rvGuide` în control.html și apps/web/index.html)
 
-## 2026-12-07 · 🔁 Același Reverb pe mai multe calculatoare (Pasul R1 + R2) · 2026.12.7.1
+## 2026-12-07 · 🔁 Același Reverb pe mai multe calculatoare (Pasul R1 + R2) · 2026.12.7.4
 - **Înainte:** o biserică avea un singur calculator legat de Reverb online; o cheie nouă (de ex. pentru laptop) o oprea
   pe cea a Mac mini-ului. Doar programul și cântările se sincronizau.
   **Acum:** în Reverb online (coordonator, Planificare → ＋ Serviciu → unelte) **＋ Alt calculator** face o cheie pentru
@@ -47,7 +51,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ea). Când ecranul trece la momentul următor, lista vine după el. De la o piesă direct la altă piesă, → duce drept pe
   primul vers (fără slide-ul gol); după predică / anunțuri, piesa începe tot pe slide-ul gol. ← găsește și acum golul.
 
-## 2026-12-06 · ✨ Stiluri de concert: afișele mai mari, accentul înainte de virgulă · 2026.12.7.1
+## 2026-12-06 · ✨ Stiluri de concert: afișele mai mari, accentul înainte de virgulă · 2026.12.7.4
 - **Înainte:** la Crep / Hârtie / Colaj un rând scurt creștea cel mult de 2,4 ori; dacă fontul se încărca după prima
   măsurare, rândurile rămâneau mici. `*De ce*,` (stea urmată de virgulă) nu închidea accentul: tot restul ieșea colorat.
   **Acum:** rândurile scurte se fac cât tot ecranul (cât încap pe înălțime), se măsoară din nou după fontul stilului, iar
