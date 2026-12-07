@@ -95,14 +95,26 @@ Deno.serve(async req => {
       if (!(await canManage(me.id, church))) return out(403, { error: 'Doar coordonatorul bisericii face linkuri.' });
       return out(200, await makeInvite(church, me.id, { ...m, person_id: null }));   // a new person: his id is made here, never sent by a page
     }
-    if (m.action === 'hubKey') {                     // 🔗 a key for the church computer (pasted once into the app); the old ones stop working
-      const church = String(m.church_id || '');
-      if (!(await canManage(me.id, church))) return out(403, { error: 'Doar coordonatorul leagă calculatorul bisericii.' });
-      await admin.from('hub_devices').update({ revoked_at: new Date().toISOString() }).eq('church_id', church).is('revoked_at', null);
+    // 🔗 a key for a computer (pasted once into the app). The church computer (main): its old key stops working.
+    //   extra: one more computer of the same church (the laptop at home): it syncs, the church computer keeps its key.
+    if (m.action === 'hubKey') {
+      const church = String(m.church_id || ''), extra = !!m.extra;
+      if (!(await canManage(me.id, church))) return out(403, { error: 'Doar coordonatorul leagă calculatoarele bisericii.' });
+      if (!extra) await admin.from('hub_devices').update({ revoked_at: new Date().toISOString() }).eq('church_id', church).eq('main', true).is('revoked_at', null);
+      const { count } = await admin.from('hub_devices').select('id', { count: 'exact', head: true }).eq('church_id', church).is('revoked_at', null);
+      if ((count || 0) >= 10) return out(400, { error: 'Sunt deja 10 calculatoare legate. Scoate unul întâi.' });
       const key = newToken() + newToken().slice(0, 8);
-      const { error } = await admin.from('hub_devices').insert({ church_id: church, token_hash: await sha256(key), name: String(m.name || 'Calculatorul bisericii').slice(0, 60), created_by: me.id });
+      const { error } = await admin.from('hub_devices').insert({ church_id: church, token_hash: await sha256(key), main: !extra,
+        name: String(m.name || (extra ? 'Alt calculator' : 'Calculatorul bisericii')).slice(0, 60), created_by: me.id });
       if (error) throw new Error(error.message);
       return out(200, { key });
+    }
+    if (m.action === 'hubList' || m.action === 'hubRevoke') {     // the computers linked to the church (names, last seen); unlink one
+      const church = String(m.church_id || '');
+      if (!(await canManage(me.id, church))) return out(403, { error: 'Doar coordonatorul vede calculatoarele bisericii.' });
+      if (m.action === 'hubRevoke') await admin.from('hub_devices').update({ revoked_at: new Date().toISOString() }).eq('church_id', church).eq('id', String(m.id || ''));
+      const { data } = await admin.from('hub_devices').select('id, name, main, created_at, last_seen').eq('church_id', church).is('revoked_at', null).order('main', { ascending: false }).order('created_at');
+      return out(200, { devices: data || [] });
     }
     if (m.action === 'update') {                     // role and departments, from the coordinator's page (link stays the same)
       const { data: inv } = await admin.from('invites').select('*').eq('id', String(m.invite_id || '')).maybeSingle();

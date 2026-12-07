@@ -112,7 +112,42 @@ export function mergePlan(plan, base, cloud, { liveId, newToken }) {
 export const shared = plan => ({ services: plan.services, departments: plan.departments, volunteers: plan.volunteers.map(pub) });
 
 /** The runner: keeps the key and the agreed copy in a private file (0600), syncs every minute and soon after a change. */
-export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
+// 🔁 three-way merge of the church's look (R2): what changed on one side since the last agreed copy wins; changed on both
+// sides → inside plain objects key by key, inside lists of {id} item by item; the same value changed on both → the online
+// one (it was saved first). Keys missing on one side but in the base were deleted there.
+const eqv = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const plain = v => v && typeof v === 'object' && !Array.isArray(v);
+const idList = v => Array.isArray(v) && v.every(x => plain(x) && x.id != null);
+export function mergeDoc(l, b, c) {
+  if (eqv(l, c)) return structuredClone(l);
+  if (eqv(l, b)) return structuredClone(c);
+  if (eqv(c, b)) return structuredClone(l);
+  if (plain(l) && plain(c)) {
+    const bb = plain(b) ? b : {}, out = {};
+    for (const k of new Set([...Object.keys(l), ...Object.keys(c), ...Object.keys(bb)])) {
+      const inL = k in l, inC = k in c, inB = k in bb;
+      if (!inL && !inC) continue;
+      if (!inL) { if (inB && eqv(c[k], bb[k])) continue; out[k] = structuredClone(c[k]); continue; }   // deleted here (unchanged there) → stays deleted
+      if (!inC) { if (inB && eqv(l[k], bb[k])) continue; out[k] = structuredClone(l[k]); continue; }
+      out[k] = mergeDoc(l[k], bb[k], c[k]);
+    }
+    return out;
+  }
+  if (idList(l) && idList(c)) {
+    const bm = new Map((idList(b) ? b : []).map(x => [x.id, x])), lm = new Map(l.map(x => [x.id, x])), cm = new Map(c.map(x => [x.id, x]));
+    const ids = [...c.map(x => x.id), ...l.map(x => x.id).filter(id => !cm.has(id))], out = [];
+    for (const id of ids) {
+      const x = lm.get(id), y = cm.get(id), z = bm.get(id);
+      if (!x) { if (z && eqv(y, z)) continue; out.push(structuredClone(y)); continue; }
+      if (!y) { if (z && eqv(x, z)) continue; out.push(structuredClone(x)); continue; }
+      out.push(mergeDoc(x, z, y));
+    }
+    return out;
+  }
+  return structuredClone(c);
+}
+
+export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
   let st = {}; try { st = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
   let timer = null, soon = null, running = false, again = false, saidHello = '', aiSeen = 0, hurry = null;
   const status = { state: st.key ? 'linked' : 'off', church: st.church || null, lastSync: st.lastSync || null, error: '' };
@@ -150,6 +185,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
         st.base = structuredClone(agreed); st.version = p.version; break;
       }
       if (songs) await syncSongs();
+      if (settings && settings.ready(st.local)) await syncSettings();
       if (aiRun && aiSeen) await aiJobs();
       st.lastSync = new Date().toISOString(); Object.assign(status, { state: 'linked', lastSync: st.lastSync, error: '' });
     } catch (e) {
@@ -158,6 +194,21 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       log('reverb: ' + e.message);
     } finally { keep(); running = false; if (again) { again = false; setTimeout(syncNow, 500); } }
     return status;
+  }
+  // 🔁 the church's look (backgrounds and folders, slide style, stage layouts, light scenes, macros) between all the linked
+  // computers: merged three ways against the last agreed copy; what can't be applied now (the hall is live) waits for the
+  // next round and is not marked agreed, so it is not lost.
+  async function syncSettings() {
+    for (let round = 0; round < 3; round++) {
+      const r = await call('settingsPull'), mine = settings.get();
+      const cloud = r.doc || {}, agreed = r.doc ? mergeDoc(mine, st.setBase || {}, cloud) : mine;
+      const done = eqv(agreed, mine) ? true : settings.apply(agreed);          // false = waits (live), true = applied
+      if (done === false) return;
+      if (eqv(agreed, cloud)) { st.setBase = structuredClone(agreed); st.setVersion = r.version; return; }
+      const p = await call('settingsPush', { doc: agreed, version: r.version || 0 });
+      if (p.conflict) continue;
+      st.setBase = structuredClone(agreed); st.setVersion = p.version; return;
+    }
   }
   // 🎵 songs written or corrected from a link come into the library here; songs changed here go up (newest wins)
   async function syncSongs() {

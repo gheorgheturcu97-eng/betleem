@@ -350,9 +350,9 @@ rapid „MD” și vede track-urile și marcările lui. Totul prin Reverb online
 deschide nimic în router). Ce există: Planificarea și cântările se sincronizează deja în ambele sensuri (`reverb-sync.js`,
 `reverb-hub`, `merge3`), cheie pe calculator (`hub_devices`, mai multe pe biserică); în aceeași rețea: aduce media și
 track-uri de la alt Reverb (`pullMedia`, `pullTracks`, „Conectează la …”).
-- [ ] R1 Mai multe calculatoare pe aceeași biserică: listă „Calculatoare legate” (nume, ultima dată văzut); doar
+- [x] R1 (2026-12-07) Mai multe calculatoare pe aceeași biserică: listă „Calculatoare legate” (nume, ultima dată văzut); doar
   calculatorul principal (Mac mini) își trimite adresa pentru telefoane (`hello` scrie azi `hub_url` de la oricine).
-- [ ] R2 Stratul de aspect sincronizat: `display`, `looks`, `stageLayouts`, `mediaFolders`, scenele de lumini, macro-urile,
+- [x] R2 (2026-12-07; neverificat cap-coadă cu două calculatoare reale) Stratul de aspect sincronizat: `display`, `looks`, `stageLayouts`, `mediaFolders`, scenele de lumini, macro-urile,
   ca un document al bisericii (tabel `church_settings`, `settingsPull/Push`, `merge3` pe chei). Schimbările care vin în
   timpul unui moment live se aplică după el (Sunday safety). Fiecare schimbare cu backup, ca la „adu”.
 - [ ] R3 Media: lista + folderele se sincronizează; pozele mici (≤ 5 MB) urcă în Reverb online; filmele mari (motion 4K,

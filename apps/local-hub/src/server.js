@@ -747,6 +747,7 @@ const LIVE_FILE = path.join(DATA_DIR, 'live-now.json');
 process.on('uncaughtException', e => { try { logError('neprins', e); } catch {} });
 process.on('unhandledRejection', e => { try { logError('neprins (promisiune)', e); } catch {} });
 let liveSaveT = null, liveSaved = '';
+let liveChangedAt = 0;
 function liveSave() {
   clearTimeout(liveSaveT);
   liveSaveT = setTimeout(() => {
@@ -754,6 +755,7 @@ function liveSave() {
     const x = JSON.stringify({ at: Date.now(), itemId: it?.id || '', slide: live.slide, pre: !!live.pre, background: live.background || '', blank: !!live.blank,
       logo: !!live.logo, noText: !!live.noText, message: live.message || '', messageTo: live.messageTo, timers: live.timers || {}, countdown: live.countdown || null });
     if (x.replace(/"at":\d+,/, '') === liveSaved) return; liveSaved = x.replace(/"at":\d+,/, '');
+    liveChangedAt = Date.now();                       // 🔁 the look from other computers waits while the hall is in use
     try { fs.writeFileSync(LIVE_FILE + '.tmp', x); fs.renameSync(LIVE_FILE + '.tmp', LIVE_FILE); } catch {}
   }, 1000);
   liveSaveT.unref?.();
@@ -4131,6 +4133,27 @@ var reverb = createReverbSync({
       Object.assign(song, { title: t, body, key: c.key || song.key || '', updatedAt: c.updated_at }); return true;
     },
     saved: () => { reverbQuiet = true; save(); reverbQuiet = false; broadcast(); },
+  },
+  // 🔁 R2: the church's look, the same on every linked computer (the Mac mini and the laptop at home). What belongs to
+  // this computer stays here: which monitor, the projector colour, the stage layout chosen for this stage screen.
+  settings: {
+    ready(id) { return activeChurch().id === id; },
+    get() { const main = { ...db.display.main }; delete main.fix;
+      return structuredClone({ display: { main, stage: db.display.stage }, looks: db.looks || [], stageLayouts: db.stageLayouts || [], mediaFolders: db.mediaFolders || {},
+        lights: { scenes: db.lights?.scenes || [] }, macros: db.macros || [], messages: db.messages || [], props: db.props || [], labelStd: db.labelStd ?? null, linesDefault: db.linesDefault ?? null }); },
+    apply(d) {
+      // the hall is in use (a slide changed in the last 3 minutes): the look of the screens waits, the rest comes now
+      const busy = !live.blank && live.item >= 0 && Date.now() - liveChangedAt < 180e3, now = this.get();
+      if (busy && (JSON.stringify(d.display) !== JSON.stringify(now?.display) || JSON.stringify(d.looks) !== JSON.stringify(now?.looks))) return false;
+      if (Date.now() - (reverbBackupAt || 0) > 3600e3) { reverbBackupAt = Date.now(); libraryBackup(); }
+      const fix = db.display.main.fix;
+      if (d.display) db.display = { main: { ...DISPLAY_DEFAULTS.main, ...(d.display.main || {}), ...(fix ? { fix } : {}) }, stage: { ...DISPLAY_DEFAULTS.stage, ...(d.display.stage || {}) } };
+      for (const k of ['looks', 'stageLayouts', 'mediaFolders', 'macros', 'messages', 'props']) if (d[k] !== undefined) db[k] = d[k];
+      if (d.lights) db.lights = { ...(db.lights || {}), scenes: d.lights.scenes || [] };
+      for (const k of ['labelStd', 'linesDefault']) if (d[k] != null) db[k] = d[k];
+      if (db.stageLayoutOn && !db.stageLayouts?.some(l => l.id === db.stageLayoutOn)) db.stageLayoutOn = null;
+      reverbQuiet = true; save(); reverbQuiet = false; broadcast(); return true;
+    },
   },
   log: m => console.log(m),
 });

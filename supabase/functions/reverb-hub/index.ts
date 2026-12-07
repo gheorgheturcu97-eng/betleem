@@ -41,7 +41,7 @@ Deno.serve(async req => {
     await admin.from('hub_devices').update({ last_seen: new Date().toISOString() }).eq('id', dev.id);
     if (m.action === 'hello') {
       const url = String(m.hub_url || '');
-      if (url && LAN.test(url)) await admin.from('churches').update({ hub_url: url }).eq('id', church);
+      if (url && LAN.test(url) && dev.main) await admin.from('churches').update({ hub_url: url }).eq('id', church);   // only the church computer: the phones open it
       return out(200, { ok: true });
     }
     if (m.action === 'pull') {
@@ -92,6 +92,26 @@ Deno.serve(async req => {
       // 🔔 people newly placed from the church computer get their notification too
       await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/reverb-notify`, { method: 'POST', signal: AbortSignal.timeout(15000),
         headers: { 'content-type': 'application/json', apikey: SECRET, authorization: 'Bearer ' + SECRET }, body: JSON.stringify({ action: 'scan', church_id: church }) }).catch(() => {});
+      return out(200, { version: data[0].version });
+    }
+    // 🔁 the church's look, the same on all its computers (R2): pull / push with a version check, like the program
+    if (m.action === 'settingsPull') {
+      const { data } = await admin.from('church_settings').select('doc, version').eq('church_id', church).maybeSingle();
+      return out(200, { doc: data?.doc || null, version: data?.version || 0, main: !!dev.main, name: dev.name });
+    }
+    if (m.action === 'settingsPush') {
+      const doc = m.doc && typeof m.doc === 'object' && !Array.isArray(m.doc) ? m.doc : null;
+      if (!doc) return out(400, { error: 'Date greșite' });
+      if (JSON.stringify(doc).length > 1_500_000) return out(413, { error: 'Aspectul e prea mare' });
+      const v = Number(m.version) || 0;
+      const { data: row } = await admin.from('church_settings').select('version').eq('church_id', church).maybeSingle();
+      if ((row?.version || 0) !== v) return out(409, { conflict: true, version: row?.version || 0 });
+      const q = row
+        ? admin.from('church_settings').update({ doc, version: v + 1, updated_at: new Date().toISOString() }).eq('church_id', church).eq('version', v).select('version')
+        : admin.from('church_settings').insert({ church_id: church, doc, version: 1 }).select('version');
+      const { data, error } = await q;
+      if (error) { if (/duplicate/i.test(error.message)) return out(409, { conflict: true }); throw new Error(error.message); }
+      if (!data?.length) return out(409, { conflict: true });
       return out(200, { version: data[0].version });
     }
     // 🎵 the song library: what changed online (written or corrected from a link) comes to the computer, and back

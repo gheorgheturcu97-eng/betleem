@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🔁 Același Reverb pe mai multe calculatoare (Pasul R1 + R2) · 2026.12.7.1
+- **Înainte:** o biserică avea un singur calculator legat de Reverb online; o cheie nouă (de ex. pentru laptop) o oprea
+  pe cea a Mac mini-ului. Doar programul și cântările se sincronizau.
+  **Acum:** în Reverb online (coordonator, Planificare → ＋ Serviciu → unelte) **＋ Alt calculator** face o cheie pentru
+  laptop fără să o oprească pe a bisericii, plus lista „Calculatoare legate” (⛪ biserica, 💻 laptopuri, „scoate”).
+  Doar calculatorul bisericii își dă adresa telefoanelor. Pe lângă program și cântări se sincronizează acum și
+  **aspectul**: folderele de fundaluri, aspectul slide-urilor (sală + scenă), look-urile, aranjările de scenă, scenele de
+  lumini, macro-urile, mesajele, props. Rămân pe fiecare calculator: monitorul ales, culoarea proiectorului, aranjarea
+  aleasă pentru ecranul de scenă. Cât timp sala e folosită (slide schimbat în ultimele 3 min), aspectul ecranelor venit
+  de la alt calculator așteaptă; copie de siguranță înainte (cel mult o dată pe oră).
+  (`mergeDoc` + `syncSettings` în reverb-sync.js, `settings` în server.js, tabelul `church_settings`, `hub_devices.main`;
+  test `test/settings-sync.test.js`)
+
 ## 2026-12-07 · ⏭ Continuitate între piese
 - **Înainte:** la ultimul slide al unei piese, lista de slide-uri se oprea acolo; săgeata → ducea pe slide-ul gol al
   piesei următoare (încă o apăsare până la primul vers), iar lista rămânea pe piesa veche.
