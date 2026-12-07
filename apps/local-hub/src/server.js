@@ -1186,6 +1186,7 @@ function handleMessage(ws, m) {
         if (m.id && (db.looks || []).some(z => z.id === m.id)) it.look = m.id; else delete it.look;
         save(); break;
       }
+      case 'wantScreen': wantScreenAt[m.kind === 'stage' ? 'stage' : 'main'] = Date.now(); break;   // „Deschide pe ecran” pressed: open it even with no monitor of its own
       case 'colorFix': {                             // 🎨 colour correction of the hall picture, for a projector whose colours drifted (one per computer)
         const f = {}; for (const k of ['r', 'g', 'b']) { const v = Number(m[k]); f[k] = Number.isFinite(v) ? Math.min(130, Math.max(30, Math.round(v))) : 100; }
         if (f.r === 100 && f.g === 100 && f.b === 100) delete db.display.main.fix; else db.display.main.fix = f;
@@ -4450,6 +4451,8 @@ function coverFor(kind, old) {
   park();
   return c;
 }
+const wantScreenAt = { main: 0, stage: 0 };          // when the operator last asked for a screen with the button
+const asked = kind => Date.now() - (wantScreenAt[kind] || 0) < 6000;
 // 🖥 The stage screen opens by itself only on a monitor of its own: with one projector it would cover the hall (Peștera, 29 nov).
 function stageRoom() {
   if (db.stageOff) return false;
@@ -4491,7 +4494,7 @@ function placeOut(kind) {
   let w = outWins[kind]; if (!w || w.isDestroyed()) return;
   const { screen } = EL, all = screen.getAllDisplays();
   const named = db.screenPickName?.[kind] && all.find(x => x.label === db.screenPickName[kind]);   // a wireless TV comes back with a new id
-  const d = all.find(x => x.id === db.screenPick[kind]) || named || screen.getDisplayMatching((w._old && !w._old.isDestroyed() ? w._old : w).getBounds());
+  const d = ((w._small || w._old?._small) && all.find(x => x.id === controlDisplayId())) || all.find(x => x.id === db.screenPick[kind]) || named || screen.getDisplayMatching((w._old && !w._old.isDestroyed() ? w._old : w).getBounds());
   if (w.isFullScreen()) { w.once('leave-full-screen', () => setTimeout(() => placeOut(kind), 60)); w.setFullScreen(false); return; }
   if (d.id === controlDisplayId()) {                   // the same monitor as the program: a small window, never covering it
     w.setAlwaysOnTop(false); w.setBounds({ x: d.workArea.x + 40, y: d.workArea.y + 40, width: Math.round(d.workArea.width / 2), height: Math.round(d.workArea.width / 2 * 9 / 16) });
@@ -4526,15 +4529,16 @@ if (process.versions.electron) {
     const { app, BrowserWindow } = EL;
     const watch = w => {
       const kind = kindOf(w); if (!kind || w._betleem) return;
-      if (kind === 'stage' && !stageRoom()) { w._betleem = true; return stageNotWanted(w); }
-      if (kind === 'main' && !hallRoom()) { w._betleem = true; return hallNotWanted(w); }
+      // asked for with the button but no monitor of its own: a small window next to the program, never over the hall (7 Dec)
+      if (kind === 'stage' && !stageRoom()) { if (!asked('stage')) { w._betleem = true; return stageNotWanted(w); } w._small = true; }
+      if (kind === 'main' && !hallRoom()) { if (!asked('main')) { w._betleem = true; return hallNotWanted(w); } w._small = true; }
       w._betleem = true; outWins[kind] = w;
       // on its chosen monitor BEFORE it is shown (the shell first puts it where it thinks, sometimes over the program,
       // for a second), and the program keeps the keyboard: a screen that opens must not take the arrows away
-      w.once('ready-to-show', () => { try { if (db.screenPick[kind] || db.screenPickName?.[kind]) placeOut(kind); } catch {} });
+      w.once('ready-to-show', () => { try { if (w._small || db.screenPick[kind] || db.screenPickName?.[kind]) placeOut(kind); } catch {} });
       w.on('show', () => setTimeout(() => { try { const c = controlWin(); if (c && !c.isMinimized() && !c.isFocused()) c.focus(); } catch {} }, 60));
       if (process.platform === 'darwin') w.on('enter-full-screen', () => setTimeout(() => placeOut(kind), 30));
-      const settle = () => { if (db.screenPick[kind] || w.isFullScreen()) placeOut(kind); };
+      const settle = () => { if (w._small || db.screenPick[kind] || w.isFullScreen()) placeOut(kind); };
       w.once('ready-to-show', () => { setTimeout(settle, 300); setTimeout(settle, 1200); });
       setTimeout(settle, 900);
     };

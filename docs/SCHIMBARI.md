@@ -1,11 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🖥 „Deschide pe ecran” deschide mereu ceva · 2026.12.7.8
+- **Înainte:** dacă Scena (sau Sala) nu avea un monitor al ei (de exemplu acasă, doar cu laptopul, sau doar cu
+  proiectorul pentru sală), butonul „Deschide pe ecran” nu deschidea nimic; apărea doar un mesaj jos, ușor de ratat.
+  **Acum:** când apeși butonul, ecranul se deschide oricum, ca fereastră mică lângă program (niciodată peste sală).
+  Ecranele care se deschid singure (la pornire) urmează în continuare regula veche: nu acoperă sala.
+  (`wantScreen`, `asked`, `_small` în server.js; control.html trimite `wantScreen` la buton)
+
 ## 2026-12-07 · 🧭 Linia roșie din „Tot programul” se oprește la pauză · 2026.12.7.8
 - **Înainte:** linia roșie (unde e programul acum) mergea după ceas cât timp piesa era pe ecran, chiar dacă track-urile
   erau puse pe pauză.
   **Acum:** cât timp piesa de pe ecran are track-urile încărcate, linia roșie (și Trecut / Rămas) stă unde sunt
-  track-urile: la ❚❚ se oprește, la ▶ merge mai departe. Fără track-uri (sau după ■), merge după ceas ca înainte.
+  track-urile: la ❚❚ și ■ se oprește, la ▶ merge mai departe. Fără track-uri încărcate merge după ceas ca înainte.
 
 ## 2026-12-07 · 🖥 Ecranele: colțuri drepte, iar Reverb rămâne în față · 2026.12.7.7
 - **Înainte:** pe Mac, ferestrele ecranelor (sală, scenă, laterale) aveau colțurile rotunjite ca orice fereastră macOS,

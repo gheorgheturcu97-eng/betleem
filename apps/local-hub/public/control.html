@@ -3571,6 +3571,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!S.screensOpen?.stage && S.stageRoom !== false) openScreen('/stage.html', 'bnc-stage');   // only on a monitor of its own
   }
   const openScreen = (url, name) => {
+    try { send({ type: 'wantScreen', kind: name === 'bnc-stage' ? 'stage' : 'main' }); } catch {}   // the button: open it even without a monitor of its own
     // on a computer joined to another one, the screens show that computer's program
     if (window.bnc?.openScreen && (!REMOTE || window.bnc.version >= 2)) return window.bnc.openScreen(name === 'bnc-main' ? 'main' : 'stage', REMOTE ? location.origin : '');
     if (REMOTE && window.bnc) { window.open(location.origin + url + '?ecran'); return toast('Se deschide în browser: mut-o pe ecranul dorit și apasă dublu-clic pentru ecran complet.'); }
@@ -6020,7 +6021,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // the numbers on top and the red line (where the program is now): every half second, only while it is shown and something is live
   function ptlTick() {
     if (!PT || $('ptl').hidden || !S) return;
-    const B = ptlBlocks, lvB = B.find(b => b.i === S.live.item), t = PT.totals(B, lvB ? { item: S.live.item, since: S.live.since, now: Date.now(), trackTime: mtItem === S.live.item && mt.ch.length && (mt.playing || mt.time > 0.05) ? mt.time : undefined   // ❚❚ stops the red line too (7 Dec) } : null);
+    const B = ptlBlocks, lvB = B.find(b => b.i === S.live.item), t = PT.totals(B, lvB ? { item: S.live.item, since: S.live.since, now: Date.now(), trackTime: mtItem === S.live.item && mt.ch.length ? mt.time : undefined } : null);   // the song on screen with its tracks loaded: the red line stands where the tracks are (❚❚ / ■ stop it, 7 Dec)
     $('ptlTotal').textContent = PT.fmtDur(t.total); $('ptlMusic').textContent = PT.fmtDur(t.music);
     $('ptlDone').textContent = PT.fmtDur(t.elapsed); $('ptlLeft').textContent = PT.fmtDur(t.remaining);
     const v = ptlView(), f = (t.elapsed - v.a) / (v.b - v.a);
