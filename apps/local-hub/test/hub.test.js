@@ -1138,7 +1138,7 @@ test('✨ viu.js: orice preset devine unul curat (limite, culoare, efecte)', asy
   assert.equal(V.LOOP, 15);
   assert.equal(d.sections, false, 'a first-version preset keeps its old look: no sections');
   // the six scenes: each bundled preset is one of them, and a scene that does not exist becomes Lumina cerească
-  const six = ['1-lumina-cereasca', '2-lumea-de-matase', '3-steaua-betleemului', '4-particule', '5-crucea-de-lumina', '6-sarbatoarea']
+  const six = ['1-lumina-cereasca', '2-lumea-de-matase', '3-steaua-betleemului', '4-particule', '5-crucea-de-lumina', '6-sarbatoarea', '7-fereastra-monolog', '8-lumanarea-poezie']
     .map(n => V.cleanPreset(JSON.parse(fs.readFileSync(new URL(`../backgrounds/miscare-${n}.viu`, import.meta.url), 'utf8'))).kind);
   assert.deepEqual(six, Object.keys(V.KINDS));
   assert.equal(V.cleanPreset({ kind: 'nimic' }).kind, 'divina');
@@ -1168,6 +1168,10 @@ test('✨ viu.js: liniște în strofe, momentul mare la refren și final; fundal
   st = V.stageOf(S({ slide: 1, light: { id: 'b', at: Date.now() + 5000 } }), mem, 2000);
   assert.equal(st.scene.id, 'b', 'a scene pressed by hand after the section started wins');
   assert.equal(V.stageOf(S({ blank: true }), {}, 0).energy, 0.12);
+  // a monologue: its two slides „Liniște” and „Lumina” are the quiet and the turn
+  const mono = slide => V.stageOf({ lights: { scenes }, setlist: [{ kind: 'other', title: 'Monolog' }], live: { item: 0, slide, slides: [{ label: 'Liniște' }, { label: 'Lumina' }] } }, {}, 0).energy;
+  assert.ok(mono(0) <= 0.1 && mono(1) === 1);
+  assert.equal(V.stageOf({ setlist: [{ kind: 'other' }], live: { item: 0, slide: 0, slides: [{ label: '' }] } }, {}, 0).energy, null, 'a moment without labels keeps the preset\'s own moment');
   st = V.stageOf({ lights: { scenes }, setlist: [{ kind: 'song', lights: { Chorus: 'z' } }], live: { item: 0, slide: 0, slides: [{ label: 'Chorus' }] } }, {}, 0);
   assert.equal(V.ledAt(st, 0).a, 0, 'the dark scene: no colour');
 });

@@ -1,6 +1,23 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🕯 Fundaluri vii pentru monolog și poezie: Fereastra și Lumânarea · 2026.12.7.19
+- **Înainte:** fundalurile vii urmau doar secțiunile cântărilor. Un monolog sau o poezie stătea pe un fundal care nu
+  se schimba deloc.
+  **Acum:** sunt două scene noi, făcute să servească actorul: aproape negre, foarte lente și fără text.
+  - **7 · Fereastra (monolog):** o cameră întunecată, ninsoare după o fereastră cu o cruce în ramă și lumina rece a
+    lunii pe podea. La cotitură intră în fereastră o lumină caldă, care umple camera prin ea, iar umbra crucii cade
+    pe podea.
+  - **8 · Lumânarea (poezie):** o singură flacără care tremură în întuneric. La cotitură lumina ei crește și umple tot.
+
+  **Cotitura o dă operatorul din slide:** momentul din program are două slide-uri, „Liniște” și „Lumina” (pot fi
+  goale). Când actorul ajunge la cotitură, operatorul apasă slide-ul următor și fundalul trece încet, în vreo două
+  secunde, de la rece la cald. Barele LED colorează și aceste scene de jos, ca pe celelalte. Momentele fără etichete
+  rămân pe „Moment”-ul din preset.
+
+  **Neverificat:** pe Mac mini și pe proiector.
+  (`viu.js`: scenele `fereastra` și `lumanare`, iar `sectionEnergy` cunoaște Liniște / Lumina. `stageOf` citește
+  eticheta slide-ului și la momentele care nu sunt cântări. Presetele: miscare-7, miscare-8.)
 ## 2026-12-07 · Click + Guide automat: click-ul și ghidul noi (A1) și harta de tempo (A2) · 2026.12.7.18
 - **Înainte:** Click + Guide (din harta cântării sau dintr-o înregistrare) bătea pătrimi la tempo fix, cu sunetul ales
   în mixer, și spunea numele secțiunii cu o măsură înainte. Click-ul de pe track-uri știa doar un tempo și o măsură

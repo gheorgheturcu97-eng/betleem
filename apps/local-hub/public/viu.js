@@ -6,6 +6,8 @@
 //   particule   Particule fără sfârșit: ribbons of golden dust; at the big moment they part like curtains round a light
 //   cruce       Crucea de lumină: a cross drawn by light, little by little, above dark clouds
 //   sarbatoare  Sărbătoarea: bursts of golden sparks with trails, a lens flare
+//   fereastra   Fereastra: a dark room, snow behind a window, cold moonlight; at the turn a warm light comes in (monologue)
+//   lumanare    Lumânarea: one small flame in the dark; at the turn its light fills everything (poem)
 // Not everything at once: every scene is quiet in the verses and has its own big moment in the chorus / the end
 // („Moment”, or by itself from the section on screen). The LED bars of the church light the cloth from below in their
 // colour, and the background takes the same colour at the same moment (and pulses with them when they pulse).
@@ -17,9 +19,10 @@
 import { forSection, parseFx, pulseRate, pulse, alt, darkScene } from './lightlane.js';
 
 export const LOOP = 15;                                   // seconds of one loop at speed 1
-export const KINDS = { divina: 'Lumina cerească', matase: 'Lumea de mătase', stea: 'Steaua Betleemului', particule: 'Particule fără sfârșit', cruce: 'Crucea de lumină', sarbatoare: 'Sărbătoarea' };
+export const KINDS = { divina: 'Lumina cerească', matase: 'Lumea de mătase', stea: 'Steaua Betleemului', particule: 'Particule fără sfârșit', cruce: 'Crucea de lumină', sarbatoare: 'Sărbătoarea',
+  fereastra: 'Fereastra (monolog)', lumanare: 'Lumânarea (poezie)' };
 // where the light sits in each scene (x: −0.89 left … 0.89 right on 16:9, y: −0.5 bottom … 0.5 top)
-const KIND_SRC = { divina: [0, 0.40], matase: [-0.7, 0.35], stea: [0.28, 0.30], particule: [0, 0.02], cruce: [0, 0.07], sarbatoare: [0.35, 0.28] };
+const KIND_SRC = { divina: [0, 0.40], matase: [-0.7, 0.35], stea: [0.28, 0.30], particule: [0, 0.02], cruce: [0, 0.07], sarbatoare: [0.35, 0.28], fereastra: [0.0, 0.1], lumanare: [0, -0.2] };
 export const DEFAULTS = Object.freeze({
   kind: 'divina', intensity: 1, speed: 1, light: 1, particles: 1, depth: 1, blur: 0, contrast: 1, brightness: 1, clean: 0.6,
   textPos: 'centru', srcX: null, srcY: null, center: 'luminos', palette: 'aur',
@@ -64,6 +67,8 @@ const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 /** 0 = silence … 1 = the big moment. Verses are calm, the chorus is light, the end explodes. */
 export function sectionEnergy(label) {
   const l = fold(label); if (!l) return 0.5;
+  if (/^(liniste|intuneric|tacere|singuratate|inceput monolog)/.test(l)) return 0.1;   // a monologue / poem: its two slides
+  if (/^(lumina|speranta|raspuns|cotitura)/.test(l)) return 1;
   if (/^pre[\s-]?(chorus|refren)/.test(l)) return 0.55;
   if (/^(intro|inceput|outro|incheiere)/.test(l)) return 0.15;
   if (/^(verse|vers|strof|v\d)/.test(l)) return 0.3;
@@ -78,7 +83,7 @@ export function sectionEnergy(label) {
 export function stageOf(S, mem = {}, now = 0) {
   const L = S?.live || {}, it = S?.setlist?.[L.item], sc = S?.lights?.scenes || [];
   const song = it?.kind === 'song', label = it && !L.pre && !L.blank ? L.slides?.[L.slide]?.label || '' : '';
-  const energy = L.blank || !it ? 0.12 : L.pre ? 0.2 : song && label ? sectionEnergy(label) : null;
+  const energy = L.blank || !it ? 0.12 : L.pre ? 0.2 : label ? sectionEnergy(label) : null;   // songs by section; a monologue by its slides „Liniște” / „Lumina”
   const autoId = (it && !L.pre && it.slideLights?.[L.slide]) || (song ? forSection(it.lights, label) : '') || it?.light || '';
   const key = (L.item ?? '') + ':' + label + ':' + autoId;
   if (mem.key !== key) { mem.key = key; mem.t0 = now; mem.at = Date.now(); }
@@ -375,6 +380,72 @@ vec3 scene(vec2 p){
     col+=uAmber*smoothstep(gr,gr*0.6,length(p-gp))*0.05*fk; }
   col+=uGold*raysAll(d,17.0)*exp(-r*2.0)*0.18*fk;
   float hz=fl(p*1.2,.3,uSeed+121.0,4); col+=uAmber*pow(clamp(hz*1.6-.5,0.0,1.0),2.0)*0.05*uSmoke*(0.5+E);
+  return col;
+}`,
+// 07 · Fereastra (for a monologue): a dark room, snow falling behind a window with a cross in its frame, cold moonlight
+// on the floor; at the turn („Lumina”) a warm light comes into the window and fills the room through it
+fereastra: `
+vec3 scene(vec2 p){
+  vec2 c=uSrc, q=p-c, hs=vec2(0.19,0.15);
+  float warm=smoothstep(0.15,0.9,E);
+  vec3 lc=mix(vec3(0.16,0.24,0.42),mix(uAmber,uGold,0.6),warm)*uLight;
+  float wb=sdBox(q,hs);
+  // behind the glass: the night, the snow, and the light that comes
+  vec3 win=mix(vec3(0.03,0.05,0.11),vec3(0.006,0.012,0.03),smoothstep(-0.15,0.15,q.y));
+  vec2 g=(q+vec2(0.012*sin(th+q.y*9.0),PH*0.64))/0.04, id0=floor(g);  // the snow falls 16 rows a loop
+  for (int oy=-1;oy<=1;oy++) for (int ox=-1;ox<=1;ox++){
+    vec2 id=id0+vec2(ox,oy), hid=vec2(id.x,mod(id.y,16.0)), h=h22(hid+uSeed+3.0);
+    if (h12(hid*1.9+uSeed)>0.55*min(uDens,2.0)) continue;
+    float dd=length((g-id-0.2-0.6*h)*0.04), sz=0.0016+0.0024*h.y;
+    win+=mix(vec3(0.7,0.78,0.9),uChamp,warm)*exp(-dd*dd/(sz*sz))*(0.35+0.4*h.x);
+  }
+  vec2 ls=q-vec2(0.05,0.05); float lr=length(ls);
+  win+=lc*(exp(-lr*18.0)*1.4+exp(-lr*5.0)*0.35)*(0.15+0.85*warm);
+  win+=mix(uGold,uWhite,0.5)*exp(-lr*70.0)*1.6*warm*uLight;
+  win+=uGold*raysAll(ls,23.0)*exp(-lr*4.0)*0.35*warm*uRays*uLight;
+  // the frame: a cross of wood in the window, and its edge
+  float fr=max(step(min(abs(q.x),abs(q.y-0.02)),0.0055),step(-0.012,wb));
+  vec3 col=mix(win,vec3(0.004),fr);
+  // the room: the wall glows round the window, the light falls through it onto the floor (the cross is its shadow)
+  vec3 room=vec3(0.006,0.006,0.008)+lc*0.10*exp(-max(wb,0.0)*7.0);
+  float sdn=c.y-hs.y-p.y;
+  if (sdn>0.0){
+    float x0=p.x-c.x+sdn*0.42, wide=hs.x*(1.0+sdn*0.6);
+    float beam=smoothstep(wide,wide-0.03,abs(x0))*exp(-sdn*1.2);
+    beam*=1.0-0.85*smoothstep(0.012*(1.0+sdn),0.004*(1.0+sdn),abs(x0));
+    float hz=fl(p*vec2(2.0,1.2),.35,uSeed+131.0,4);
+    float flr=smoothstep(-0.26,-0.32,p.y);
+    room+=lc*beam*(0.10+0.45*hz*hz*uSmoke+flr*0.5)*(0.35+0.9*warm)*uRays;
+    vec2 sp=sparks(p,c,uDens*0.35*warm)*uParts;
+    room+=mix(uAmber,uWhite,0.3)*(sp.x*0.5+sp.y*0.3)*beam*3.0;
+  }
+  return mix(room,col,step(wb,0.0));
+}`,
+// 08 · Lumânarea (for a poem): one small candle in the dark, its flame trembling; at the turn its light grows and fills everything
+lumanare: `
+vec3 scene(vec2 p){
+  vec2 c=uSrc, f=c+vec2(0.0,0.035);
+  float fk=fl(vec2(0.0,3.0),.6,uSeed+141.0,3)-0.5, fk2=fl(vec2(4.0,1.0),.9,uSeed+147.0,2)-0.5;
+  vec2 q=p-f; q.x-=fk*0.010*smoothstep(-0.01,0.04,q.y);                 // the tip leans and trembles
+  float sz=1.25+0.3*E+0.08*fk2;
+  float wv=0.0105*sz*(1.0-0.75*smoothstep(-0.008,0.040*sz,q.y)), hv=q.y>0.0?0.036*sz:0.012*sz;
+  float fd=length(vec2(q.x/wv,q.y/hv));
+  float flame=smoothstep(1.0,0.55,fd), core=smoothstep(0.6,0.0,length(vec2(q.x/wv,(q.y+0.004)/(hv*0.7))));
+  vec3 col=vec3(0.0);
+  float r=length(p-f), k=uLight*(0.35+0.25*sin(th*3.0+fk*2.0)*0.1+0.9*E);
+  col+=mix(uAmber,uGold,0.4)*(exp(-r*(26.0-18.0*E))*0.55+exp(-r/(0.10+0.55*E))*0.22*E)*k;     // the light round it, small → everywhere
+  col+=uGold*raysAll(p-f,151.0)*exp(-r*(5.0-2.5*E))*0.25*E*E*uRays*uLight;
+  // the candle: wax lit from above, a dark wick
+  vec2 cb=p-(c-vec2(0.0,0.09));
+  float wax=step(sdBox(cb,vec2(0.024,0.085)),0.0);
+  vec3 wc=mix(uChamp,uAmber,0.35)*(0.03+0.45*exp(-(0.085-cb.y)*16.0))*(0.6+0.4*smoothstep(0.024,0.0,abs(cb.x)))*k;
+  col=mix(col,wc,wax);
+  col=mix(col,vec3(0.02),step(abs(p.x-c.x),0.0012)*step(c.y-0.004,p.y)*step(p.y,c.y+0.012));
+  vec3 fcol=mix(mix(uAmber,uGold,0.5),uWhite,core)*1.6+vec3(0.0,0.05,0.25)*smoothstep(0.0,-0.01,q.y)*(1.0-core);
+  col+=fcol*flame*uLight;
+  vec2 sp=sparks(p,f,uDens*0.4*E*E)*uParts;
+  col+=mix(uAmber,uWhite,0.3)*(sp.x*0.6+sp.y*0.4);
+  float hz=fl(p*1.4,.3,uSeed+157.0,4); col+=uAmber*pow(clamp(hz*1.5-.45,0.0,1.0),2.0)*exp(-r*2.0)*0.06*uSmoke*k;
   return col;
 }`,
 };
