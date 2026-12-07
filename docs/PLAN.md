@@ -700,6 +700,7 @@ Etape:
   `leave`, cel nou intră cu `enter`, apoi `fit()`); la fel în `ecran.html`. Comutator în ⚙ Ecrane „Text animat”
   (oprit la început), alegerea presetului în inspector, lângă „Tranziție”. Test cu Playwright pe `main.html`.
 - [x] **🖥 Ecranele laterale** (2026-12-07): tipul Laterale (fundalul fără versuri) + 🖥 pe orice monitor / TV AirPlay. Urmează: gândurile care rămân pe laterale; două TV-uri deodată cer splitter HDMI sau Ditto/AirParrot (macOS dă AirPlay la un singur ecran).
+- [x] **✨ Fundal viu „Lumină divină”** (2026-12-07): desenat pe loc la rezoluția ecranului + Studio fundal viu (lumină, viteză, particule, luminozitate, zona versurilor, efecte on/off, preset). Urmează: de încercat pe Mac mini cu proiectorul; alte scene vii (de ex. stele, zăpadă) în același studio; filme 4K de 15 s din aceeași lumină pentru alte programe.
 - [x] **⏭ Continuitate între piese** (2026-12-07): „Urmează” sub ultimul slide, lista urmează ecranul, piesă → piesă fără slide gol.
 - [x] **K2b. ✨ Stiluri de concert** (2026-12-06): 6 înfățișări întregi (font + accent + mișcare), în ritmul piesei:
   Clasic, Puls, Cinema, Ecou, Lumină, Crep, Hârtie, Editorial, Colaj (`styled()` + `STYLES` în `kinetic.js`, stratul `#kin` din `main.html`,

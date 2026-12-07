@@ -116,7 +116,7 @@ function installBundled() {
   for (const dir of [path.join(ROOT, 'backgrounds'), process.env.BUILTIN_HUB && path.join(process.env.BUILTIN_HUB, 'backgrounds')].filter(Boolean)) {
     let files = []; try { files = fs.readdirSync(dir); } catch { continue; }
     for (const f of files) {
-      if (!/\.(jpg|png|mp4)$/i.test(f) || db.bundledBg.includes(f)) continue;
+      if (!/\.(jpg|png|mp4|viu)$/i.test(f) || db.bundledBg.includes(f)) continue;
       try { if (!fs.existsSync(path.join(MEDIA_DIR, f))) fs.copyFileSync(path.join(dir, f), path.join(MEDIA_DIR, f)); db.bundledBg.push(f); } catch (e) { logError('fundaluri', e); }
     }
   }
@@ -463,7 +463,7 @@ const stdBody = b => (db.labelStd === 'en' ? core.standardizeLabels(b) : b);
 db.songsGone ||= {};
 const markGone = (ids, into) => { const at = new Date().toISOString(); for (const id of ids) db.songsGone[id] = into ? { at, into } : { at }; };
 const nasLib = { running: false, step: '', done: 0, total: 0, error: '', last: null };
-const bgNames = () => { try { return fs.readdirSync(MEDIA_DIR).filter(f => TYPES[path.extname(f).toLowerCase()] && /\.(jpe?g|png|webp|gif|mp4|webm|mov)$/i.test(f) && !f.startsWith('.') && !f.startsWith('pres-') && !f.startsWith('logo-echipa-') && !f.startsWith('colecta-qr')); } catch { return []; } };
+const bgNames = () => { try { return fs.readdirSync(MEDIA_DIR).filter(f => TYPES[path.extname(f).toLowerCase()] && /\.(jpe?g|png|webp|gif|mp4|webm|mov|viu)$/i.test(f) && !f.startsWith('.') && !f.startsWith('pres-') && !f.startsWith('logo-echipa-') && !f.startsWith('colecta-qr')); } catch { return []; } };
 async function syncNasLibrary({ auto = false } = {}) {
   const dir = db.security?.libraryDir;
   if (!dir || nasLib.running) return nasLib;
@@ -2422,8 +2422,8 @@ if (!db.migrated?.chordLines2) {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.pdf': 'application/pdf', '.css': 'text/css',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml',
   '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf', '.txt': 'text/plain; charset=utf-8', '.webm': 'video/webm', '.mov': 'video/quicktime', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
-  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.aac': 'audio/aac' };
-const MEDIA_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.mp4', '.webm', '.mov', '.mp3', '.wav', '.m4a', '.ogg', '.aac'];   // what may be uploaded
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.aac': 'audio/aac', '.viu': 'application/json; charset=utf-8' };   // .viu = ✨ a live background preset (public/viu.js)
+const MEDIA_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.mp4', '.webm', '.mov', '.mp3', '.wav', '.m4a', '.ogg', '.aac', '.viu'];   // what may be uploaded
 const SHOW_EXT = ['.pptx', '.ppt', '.key', '.odp', '.pps', '.ppsx'];                  // presentations turned into PDF by LibreOffice
 /** PowerPoint's transition and timing for each page: { type, dir, dur } and milliseconds. */
 const FX = ['fade', 'push', 'wipe', 'cover', 'uncover', 'split', 'zoom', 'cut'];
@@ -3246,6 +3246,12 @@ async function handle(req, res) {
       const name = path.basename(url.searchParams.get('name') || '').replace(/[^\w.\- ]/g, '_');
       if (!name || !MEDIA_EXT.includes(path.extname(name).toLowerCase())) return json(res, 400, { error: 'Tip de fișier nepermis (doar imagini, video sau audio)' });
       const buf = await body(req, 500 * 1024 * 1024, true);
+      if (/\.viu$/i.test(name)) {                       // ✨ a live background preset: small JSON only; the screens showing it redraw at once
+        let o = null; try { o = buf.length <= 16384 ? JSON.parse(buf.toString('utf8')) : null; } catch {}
+        if (!o || typeof o !== 'object' || Array.isArray(o)) return json(res, 400, { error: 'Preset nevalid' });
+        fs.writeFileSync(path.join(MEDIA_DIR, name), JSON.stringify(o)); live.viuRev = Date.now(); broadcast();
+        return json(res, 200, { ok: true, name });
+      }
       fs.writeFileSync(path.join(MEDIA_DIR, name), buf);
       return json(res, 200, { ok: true, name });
     }

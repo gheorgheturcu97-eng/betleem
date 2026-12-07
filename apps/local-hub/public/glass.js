@@ -37,6 +37,7 @@ export function backdrop(name, poster) {
   };
   const show = media => { if (name !== current) return; tint(media); el.replaceChildren(media); };
   const picture = url => { const img = Object.assign(document.createElement('img'), { alt: '' }); img.onload = () => show(img); img.src = url; };
+  if (/\.viu$/i.test(name)) return import('/viu.js').then(async V => { const b = await V.snapshot(await V.loadPreset(name)); if (b) picture(URL.createObjectURL(b)); }).catch(() => {});   // ✨ one picture of the live background
   if (!/\.(mp4|webm|mov|m4v)$/i.test(name)) return picture(src);
   const oneFrame = () => {                                                                   // no small picture yet: one frame, then the film is closed
     const v = Object.assign(document.createElement('video'), { src, muted: true, preload: 'auto', playsInline: true });

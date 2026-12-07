@@ -26,13 +26,25 @@ export function connect(onState, onEvent = () => {}) {
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** Paint a background (image or video file from /media) into an element. */
-export function paintBackground(el, name) {
+/** Paint a background (image or video file from /media) into an element.
+ *  ✨ A .viu file is a live background (public/viu.js), drawn here; opts.still = one picture, no motion (small previews). */
+export function paintBackground(el, name, opts = {}) {
   if (el.dataset.bg === (name || '')) return;
   el.dataset.bg = name || '';
+  el._viu?.destroy(); el._viu = null; el._viuReload = null;
   el.innerHTML = '';
   if (!name) return;
   const src = '/media/' + encodeURIComponent(name);
+  if (/\.viu$/i.test(name)) {
+    const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; el.append(c);
+    import('/viu.js').then(async V => {
+      const p = await V.loadPreset(name);
+      if (el.dataset.bg !== name || !c.isConnected) return;
+      el._viu = V.mount(c, p); if (opts.still) el._viu.still(true);
+      el._viuReload = () => V.loadPreset(name).then(q => el._viu?.set(q));      // the preset was changed in the studio
+    }).catch(() => {});
+    return;
+  }
   if (/\.(mp4|webm|mov)$/i.test(name)) {
     const v = Object.assign(document.createElement('video'), { src, autoplay: true, loop: true, muted: true, playsInline: true });
     el.append(v);
@@ -47,6 +59,7 @@ export function paintBackground(el, name) {
  * real hall window is open: the motion is then decoded once (on the projector), not twice on the same computer.
  */
 export function restVideo(el, still) {
+  el._viu?.still(still);
   const v = el.querySelector('video'); if (!v) return;
   if (still) { v.autoplay = false; if (v.readyState >= 2) { if (!v.paused) v.pause(); } else if (!v._rest) { v._rest = true; v.addEventListener('loadeddata', () => { v._rest = false; if (!v.autoplay) v.pause(); }, { once: true }); } }
   else { v.autoplay = true; if (v.paused) v.play().catch(() => {}); }

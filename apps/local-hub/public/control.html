@@ -833,6 +833,16 @@
   .ph{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:14px;border-radius:12px;background:rgba(255,255,255,.05);border:.5px solid var(--stroke)}
   .ph .qr{width:200px;height:200px;background:#fff;border-radius:12px;padding:6px} .ph .qr svg{width:100%;height:100%;display:block}
   .ph small{color:var(--mute);font-size:12px;line-height:1.4}
+  .stu.canva{width:min(1180px,96vw)!important} .stu-body{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:start}
+  @media (max-width:820px){ .stu-body{grid-template-columns:1fr} }
+  .stu-pv{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000} .stu-pv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .stu-lyr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font:600 clamp(16px,3.4vw,40px)/1.25 "Helvetica Neue",Arial,sans-serif;pointer-events:none} .stu-lyr[hidden]{display:none}
+  .stu-ctl{display:flex;flex-direction:column;gap:8px} .stu-ctl .lf{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:13px;text-align:left;margin:0} .stu-ctl .lf>span{width:110px} .stu-ctl .lf input[type=range]{flex:1;padding:0;accent-color:var(--acc)}
+  .stu-ctl .lf b{width:38px;text-align:right;font-weight:500;font-size:12px;color:var(--mute)} .stu-ctl .lf select,.stu-ctl .lf #stuName{flex:1}
+  .stu-fx{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px}
+  .bg .bg-viu{position:absolute;top:6px;left:6px;font-size:12px;font-style:normal;pointer-events:none;text-shadow:0 0 4px #000}
+  #gallery .bg .bg-e{position:absolute;top:5px;left:33px;width:24px;height:24px;padding:0!important;border-radius:50%!important;font-size:11px;min-height:0;
+    background:rgba(0,0,0,.65)!important;color:#fff!important;border:0!important;opacity:0;transition:opacity .15s} #gallery .bg:hover .bg-e{opacity:1}
   .modal .glass.canva{width:min(860px,95vw);max-height:88vh;display:flex;flex-direction:column;gap:10px;overflow:auto}
   .cv-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.45} .cv-steps code{font-size:12px;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.35)}
   #secModal .sec-row{display:flex!important;flex-direction:row!important;justify-content:flex-start;text-align:left;gap:8px;align-items:center;margin:14px 0;font-size:14px} #secModal .sec-row input{width:18px;height:18px;margin:0;flex:none}
@@ -1357,6 +1367,7 @@
           <button id="bDress" class="btn" title="Pune singur un fundal la fiecare cântare din program și altul, din același set, pe refrene și bridge. Ce ai ales tu de mână rămâne."><i data-ic="sparkles"></i><span class="lbl"> Automat</span></button>
           <button id="bPin" class="btn" title="Fundalul ales apare automat la această cântare"><i data-ic="pin"></i><span class="lbl"> Fixează</span></button>
           <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*,audio/*" multiple hidden></label>
+          <button id="bStudio" class="btn" title="Studio fundal viu: Lumină divină, desenată pe loc la rezoluția ecranului (4K pe un ecran 4K). Reglezi lumina, viteza, particulele și salvezi un preset."><i data-ic="sun"></i><span class="lbl"> Fundal viu</span></button>
           <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
         </div>
         <div id="bgFolders" class="bgfolders" hidden></div><div id="bgSub" class="bgfolders sub" hidden></div>
@@ -1759,6 +1770,31 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="row"><button id="ltAddMsg" class="ghost">＋ mesaj</button><button id="ltLearn" class="ghost"><i data-ic="graduation-cap"></i> Învață</button><span class="grow"></span>
     <button id="ltTry">▶ Încearcă</button><button id="ltDel" class="ghost"><i data-ic="trash-2"></i></button><button id="ltSave" class="acc">Salvează</button></div>
 </div></div>
+<div class="modal" id="stuModal"><div class="glass canva stu">
+  <div class="look-head"><b><i data-ic="sun"></i> Studio fundal viu · Lumină divină</b><span class="grow"></span><button id="stuClose" class="icon" title="Închide">✕</button></div>
+  <div class="stu-body">
+    <div class="stu-pv"><canvas id="stuCanvas"></canvas><div id="stuLyr" class="stu-lyr" hidden>Să fie lumină<br>în inima mea</div></div>
+    <div class="stu-ctl">
+      <div class="seg" id="stuCenter"><button data-c="luminos" class="sel" title="Lumina deasupra versurilor">Lumină în centru</button><button data-c="liber" title="Lumina vine de sus, din afara ecranului: centrul rămâne liber pentru versuri">Centru liber</button></div>
+      <label class="lf">Culoare <select id="stuPal"></select></label>
+      <label class="lf" title="Cât de puternice sunt lumina și razele">Lumina <input type="range" id="stuLight" min="0" max="2" step="0.05"><b></b></label>
+      <label class="lf" title="Cât de repede se mișcă totul. 1 = o buclă de 15 secunde">Viteza <input type="range" id="stuSpeed" min="0.25" max="2" step="0.05"><b></b></label>
+      <label class="lf" title="Câte particule aurii plutesc">Particule <input type="range" id="stuParts" min="0" max="3" step="0.1"><b></b></label>
+      <label class="lf" title="Luminozitatea întregului fundal">Luminozitate <input type="range" id="stuBright" min="0.3" max="1.6" step="0.05"><b></b></label>
+      <label class="lf" title="Cât de calm rămâne mijlocul, unde stau versurile albe">Zona versurilor <input type="range" id="stuClean" min="0" max="1" step="0.05"><b></b></label>
+      <div class="stu-fx" id="stuFx">
+        <label class="check"><input type="checkbox" data-k="rays"> Raze</label><label class="check"><input type="checkbox" data-k="veils"> Voaluri de mătase</label>
+        <label class="check"><input type="checkbox" data-k="smoke"> Fum</label><label class="check"><input type="checkbox" data-k="sparks"> Particule</label>
+        <label class="check" title="Lumina crește și scade foarte lent, o dată pe buclă"><input type="checkbox" data-k="pulse"> Lumina respiră</label>
+        <label class="check" title="Doar aici: un text alb de probă, ca să vezi dacă versurile se citesc"><input type="checkbox" id="stuShowLyr"> Text de probă</label>
+      </div>
+      <label class="lf" title="Automat: la rezoluția ecranului (4K pe un ecran 4K) și scade singur dacă acel calculator nu ține pasul, ca proiecția să rămână lină">Calitate <select id="stuQ"><option value="auto">Automat (recomandat)</option><option value="4k">4K</option><option value="1080">1080p</option><option value="eco">Economic</option></select></label>
+      <label class="lf">Nume <input id="stuName" placeholder="de ex. Lumină divină – refren"></label>
+      <div class="row"><button id="stuSave" class="btn"><i data-ic="save"></i> Salvează preset</button><button id="stuLive" class="acc"><i data-ic="monitor-play"></i> Salvează și pune pe ecran</button></div>
+      <p class="hint">Presetul apare la Fundaluri cu ✨ și se poate pune pe orice cântare sau secțiune, ca orice fundal. Se desenează pe loc, nu e un film.</p>
+    </div>
+  </div>
+</div></div>
 <div class="modal" id="brandModal"><div class="glass canva" id="brandBox"></div></div>
 <div class="modal" id="shareModal"><div class="glass canva">
   <div class="look-head"><b><i data-ic="package"></i> Dă aplicația altor biserici</b><span class="grow"></span><button id="shareClose" class="icon" title="Închide">✕</button></div>
@@ -2074,8 +2110,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // The slide list and Fundaluri show pictures. Before, every slide and every tile opened its own <video>: a song with
   // 22 slides and a 4K background opened 22 films at once and the window ran out of memory (it closed and came back).
   const isVideoName = n => /\.(mp4|webm|mov|m4v)$/i.test(n || '');
+  const isViu = n => /\.viu$/i.test(n || '');                                  // ✨ a live background preset (viu.js)
   const POSTERS = new Map(), POSTER_URL = new Map(); let posterLine = Promise.resolve();
   async function makePoster(name) {
+    if (isViu(name)) { const V = await import('/viu.js'); return V.snapshot(await V.loadPreset(name)); }   // ✨ one picture of the live background
     const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: '/media/' + encodeURIComponent(name) });
     try {
       await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('video')); setTimeout(() => no(new Error('timeout')), 12000); });
@@ -4025,8 +4063,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       // 🖼 a section can have its own background (dragged from Fundaluri onto one of its slides)
       const bgOwn = (sl, i) => it.slideBgs?.[bgKey(sl, i)];
       const bgName0 = it.background || S.live.background || '';
-      const bgImgOf = n => n && !/\.(mp4|webm|mov)$/i.test(n) ? `url('/media/${encodeURIComponent(n)}')` : 'none';
-      const bgVidOf = n => isVideoName(n) ? ` data-poster="${esc(n)}"` : '';                    // 🖼 a video background shows as its small picture (see posterOf)
+      const bgImgOf = n => n && !/\.(mp4|webm|mov|viu)$/i.test(n) ? `url('/media/${encodeURIComponent(n)}')` : 'none';
+      const bgVidOf = n => isVideoName(n) || isViu(n) ? ` data-poster="${esc(n)}"` : '';                    // 🖼 a video background shows as its small picture (see posterOf)
       const look = { ...(S.display?.main || {}), ...(it.display || {}) };
       $('slides').style.setProperty('--slideFont', look.font ? `'${String(look.font).replace(/'/g, '')}', system-ui, sans-serif` : 'inherit');
       const V = { top: 'flex-start', middle: 'center', bottom: 'flex-end' }, H = { left: 'flex-start', center: 'center', right: 'flex-end' };
@@ -4059,7 +4097,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const ntxt = sl => sl.lines.map(l => esc(sl.bible ? stripChords(l) : hallLine(l))).filter(Boolean).join('<br>');
       $('slides').insertAdjacentHTML('beforeend', `<div class="nextsep" style="grid-column:1/-1">⏭ Urmează: <b>${esc(nx.title || KIND[nx.kind] || '')}</b></div>`
         + (ns.length ? ns : [{ label: KIND[nx.kind] || '', lines: [nx.title || ''] }]).map((sl, i) => `<div class="slide pp nextup" data-ns="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
-        <div class="thumb" style="--bgimg:${sl.image ? `url('${esc(sl.image)}')` : nxBg && !/\.(mp4|webm|mov)$/i.test(nxBg) ? `url('/media/${encodeURIComponent(nxBg)}')` : 'none'}"><div class="txt">${ntxt(sl) || esc(sl.label || '')}</div></div>
+        <div class="thumb" style="--bgimg:${sl.image ? `url('${esc(sl.image)}')` : nxBg && !/\.(mp4|webm|mov|viu)$/i.test(nxBg) ? `url('/media/${encodeURIComponent(nxBg)}')` : 'none'}"><div class="txt">${ntxt(sl) || esc(sl.label || '')}</div></div>
         <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || '')}</span></div></div>`).join(''));
       document.querySelectorAll('#slides .nextup').forEach(el => el.onclick = () => {
         const to = sel + 1; sel = to; pickedSlide = -1; pickedMany.clear(); screensUp();
@@ -7650,12 +7688,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const isVid = m => /\.(mp4|webm|mov)$/i.test(m);
     const empty = bgFolder && !shown.some(inF) ? [`<div class="bgempty">${SPECIAL_F.includes(bgFolder) ? `Aici stau pozele pentru ${bgFolder === 'Predici' ? 'predici' : 'anunțuri'}: nu apar printre fundaluri. Le aduci cu <b>+</b> (încarcă aici) sau cu butonul 📁 de pe o poză.` : 'Folderul e gol.'}</div>`] : [];
     const html = [tile('', 'Fără fundal', '')].concat(empty, shown.filter(inF)
-      .filter(m => bgFilter === 'all' || (bgFilter === 'video') === isVid(m)).map(m => {
+      .filter(m => bgFilter === 'all' || (bgFilter === 'video') === (isVid(m) || isViu(m))).map(m => {
       const src = '/media/' + encodeURIComponent(m);
-      const inner = isVid(m) ? `<img data-poster="${esc(m)}" alt=""><i class="bg-v" title="Fundal video"></i>` : `<img src="${src}" loading="lazy" alt="">`;   // 🖼 a film shows as its small picture
+      const inner = isViu(m) ? `<img data-poster="${esc(m)}" alt=""><i class="bg-viu" title="Fundal viu: desenat pe loc, la rezoluția ecranului">✨</i><button class="bg-e" title="Schimbă-l în Studio fundal viu"><i data-ic="sliders-horizontal"></i></button>`
+        : isVid(m) ? `<img data-poster="${esc(m)}" alt=""><i class="bg-v" title="Fundal video"></i>` : `<img src="${src}" loading="lazy" alt="">`;   // 🖼 a film shows as its small picture
       // the backgrounds that come with the app: "fundal-apus-cald.jpg" → "Apus cald", "miscare-aurora.mp4" → "▶ Aurora"
       const nice = m.replace(/\.[^.]+$/, '').replace(/^\d+\s*/, '').replace(/^(fundal|miscare)-/, '').replace(/-/g, ' ');
-      const label = (/^miscare-/.test(m) ? '▶ ' : '') + nice.charAt(0).toUpperCase() + nice.slice(1);
+      const label = (/^miscare-/.test(m) && !isViu(m) ? '▶ ' : '') + nice.charAt(0).toUpperCase() + nice.slice(1);
       return tile(m, /^(fundal|miscare)-/.test(m) ? label : m.replace(/\.[^.]+$/, '').replace(/^\d+\s*/, ''), inner);
     })).join('');
     if ($('gallery').dataset.html !== html) { $('gallery').innerHTML = html; $('gallery').dataset.html = html; lazyVideos(); }
@@ -7664,9 +7703,56 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     document.querySelectorAll('#gallery .bg').forEach(el => el.onclick = e => {
       if (e.target.closest('.bg-x')) { e.stopPropagation(); return A.bg.del({ name: el.dataset.n }); }    // ✕ on the picture: to the bin
       if (e.target.closest('.bg-f')) { e.stopPropagation(); return moveToFolder(el.dataset.n); }
+      if (e.target.closest('.bg-e')) { e.stopPropagation(); return openStudio(el.dataset.n); }
       send({ type: 'background', value: el.dataset.n });
     });
   }
+  // ✨ Studio fundal viu: Lumină divină drawn live (public/viu.js), its settings saved as a small .viu preset among the backgrounds
+  let stu = null;
+  const STU_R = { light: 'stuLight', speed: 'stuSpeed', particles: 'stuParts', brightness: 'stuBright', clean: 'stuClean' };
+  async function openStudio(name = '') {
+    const V = await import('/viu.js');
+    const p = name ? await V.loadPreset(name) : V.cleanPreset({});
+    stu?.ctl?.destroy(); stu = { V, p };
+    $('stuPal').innerHTML = Object.entries(V.PALETTE_NAMES).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+    $('stuName').value = name ? name.replace(/\.viu$/i, '').replace(/^miscare-/, '').replace(/-/g, ' ') : 'Lumina divina';
+    stuFill(); $('stuModal').classList.add('show');
+    stu.ctl = V.mount($('stuCanvas'), stu.p);
+  }
+  function stuFill() {
+    const p = stu.p;
+    for (const [k, id] of Object.entries(STU_R)) { $(id).value = p[k]; $(id).nextElementSibling.textContent = (+p[k]).toFixed(2).replace(/\.?0+$/, ''); }
+    $('stuPal').value = p.palette; $('stuQ').value = p.quality;
+    $('stuCenter').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.c === p.center));
+    $('stuFx').querySelectorAll('[data-k]').forEach(c => c.checked = !!p[c.dataset.k]);
+  }
+  function stuRead() {
+    const o = { ...stu.p, palette: $('stuPal').value, quality: $('stuQ').value };
+    for (const [k, id] of Object.entries(STU_R)) o[k] = +$(id).value;
+    $('stuFx').querySelectorAll('[data-k]').forEach(c => o[c.dataset.k] = c.checked);
+    stu.p = stu.V.cleanPreset(o); stuFill(); stu.ctl?.set(stu.p);
+  }
+  $('stuModal').addEventListener('input', e => { if (stu && e.target.closest('.stu-ctl') && e.target.id !== 'stuName' && e.target.id !== 'stuShowLyr') stuRead(); });
+  $('stuCenter').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || !stu) return;
+    stu.p = stu.V.cleanPreset({ ...stu.p, center: b.dataset.c, clean: b.dataset.c === 'liber' ? Math.max(stu.p.clean, 0.85) : stu.p.clean }); stuFill(); stu.ctl?.set(stu.p); };
+  $('stuShowLyr').onchange = () => { $('stuLyr').hidden = !$('stuShowLyr').checked; };
+  const stuClose = () => { $('stuModal').classList.remove('show'); stu?.ctl?.destroy(); stu = null; };
+  $('stuClose').onclick = stuClose;
+  async function stuSave(show) {
+    if (!stu) return;
+    const base = ($('stuName').value.trim() || 'Fundal viu').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\- ]/g, '').trim().slice(0, 60) || 'Fundal viu';
+    const file = base + '.viu';
+    try {
+      const r = await api('/api/media?name=' + encodeURIComponent(file), { method: 'POST', body: JSON.stringify(stu.p) });
+      POSTERS.delete(r.name); POSTER_URL.delete(r.name);
+      if (bgFolder && !SPECIAL_F.includes(bgFolder)) await api('/api/media/folder', { method: 'POST', body: JSON.stringify({ names: [r.name], folder: bgFolder }) });
+      toast('✨ Salvat: ' + base + (show ? ' · pe ecran acum' : ''));
+      if (show) send({ type: 'background', value: r.name });
+      loadMedia();
+    } catch (e) { toast(e.message); }
+  }
+  $('stuSave').onclick = () => stuSave(false); $('stuLive').onclick = () => stuSave(true);
+  $('bStudio').onclick = () => openStudio(/\.viu$/i.test(S?.live.background || '') ? S.live.background : '');
   $('bPin').onclick = () => {
     const it = S && S.setlist[sel];
     if (!it || it.kind !== 'song') return toast('Alege întâi o cântare din program');

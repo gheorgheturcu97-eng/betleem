@@ -1107,6 +1107,36 @@ test('⇪ ProPresenter settings: only the leader imports them, and a missing Pro
   assert.ok([200, 404].includes(r2.status));
 });
 
+test('✨ fundal viu: presetul .viu (JSON mic) intră printre fundaluri, ecranele îl redesenează; cele două Lumină divină vin cu aplicația', async () => {
+  const U = `http://localhost:${PORT}`, H = { 'x-pin': '2222' };
+  const list0 = await fetch(U + '/api/media').then(r => r.json());
+  assert.ok(list0.includes('miscare-lumina-divina.viu') && list0.includes('miscare-lumina-divina-centru-liber.viu'), 'the two built-in presets are in the media folder');
+  const bad = await fetch(U + '/api/media?name=rau.viu', { method: 'POST', headers: H, body: 'nu e json' });
+  assert.equal(bad.status, 400, 'not JSON: refused');
+  const big = await fetch(U + '/api/media?name=mare.viu', { method: 'POST', headers: H, body: JSON.stringify({ x: 'a'.repeat(20000) }) });
+  assert.equal(big.status, 400, 'too big: refused');
+  const c = client(); await c.open; await c.next(m => m.type === 'hello');
+  const ok = await fetch(U + '/api/media?name=Refren auriu.viu', { method: 'POST', headers: H, body: JSON.stringify({ kind: 'divina', light: 1.4, center: 'liber' }) });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).name, 'Refren auriu.viu');
+  assert.ok((await fetch(U + '/api/media').then(r => r.json())).includes('Refren auriu.viu'));
+  const got = await fetch(U + '/media/' + encodeURIComponent('Refren auriu.viu'));
+  assert.match(got.headers.get('content-type'), /json/);
+  assert.equal((await got.json()).light, 1.4);
+  const st = await c.next(m => m.type === 'state' && m.state.live.viuRev);
+  assert.ok(st.state.live.viuRev > 0, 'the screens are told to redraw the preset'); c.ws.close();
+});
+
+test('✨ viu.js: orice preset devine unul curat (limite, culoare, efecte)', async () => {
+  const V = await import('../public/viu.js');
+  const p = V.cleanPreset({ light: 9, speed: -1, particles: 'x', palette: 'nimic', center: 'liber', rays: false, quality: '8k' });
+  assert.equal(p.light, 2); assert.equal(p.speed, 0.1); assert.equal(p.particles, V.DEFAULTS.particles);
+  assert.equal(p.palette, 'aur'); assert.equal(p.center, 'liber'); assert.equal(p.rays, false); assert.equal(p.veils, true); assert.equal(p.quality, 'auto');
+  const d = V.cleanPreset(JSON.parse(fs.readFileSync(new URL('../backgrounds/miscare-lumina-divina-centru-liber.viu', import.meta.url), 'utf8')));
+  assert.equal(d.center, 'liber'); assert.ok(d.clean >= 0.85, 'the free-centre preset keeps the lyrics area calm');
+  assert.equal(V.LOOP, 15);
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch(`http://localhost:${PORT}/api/security`, { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

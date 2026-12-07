@@ -1,6 +1,23 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · ✨ Fundal viu „Lumină divină” + Studio fundal viu (4K, desenat pe loc)
+- **Înainte:** fundalurile erau doar poze sau filme. Un film 4K nu se putea regla (lumina, viteza, particulele erau
+  cum le-a făcut cine l-a randat) și ocupa zeci de MB pe fiecare calculator.
+  **Acum:** la Fundaluri e butonul **☀ Fundal viu** (Studio fundal viu). „Lumină divină” se desenează pe loc, pe
+  placa video, la rezoluția ecranului (4K pe un ecran 4K): o lumină aurie foarte puternică, raze care se deschid
+  încet, voaluri de mătase care dansează în jurul ei, fum, particule aurii care vin din lumină spre tine. Totul
+  într-o buclă de 15 secunde fără cusătură. În studio reglezi lumina, viteza, densitatea particulelor,
+  luminozitatea, cât de calmă rămâne zona versurilor, culoarea și calitatea. Pornești sau oprești razele, voalurile,
+  fumul, particulele și „lumina respiră”, cu previzualizare care se mișcă și un text alb de probă. **Salvează
+  preset** face un fișier mic `.viu` printre fundaluri (cu ✨). Se pune pe cântări și secțiuni ca orice fundal și se
+  sincronizează între calculatoare. **Salvează și pune pe ecran** îl schimbă pe proiector pe loc. Vin două gata
+  făcute: **Lumină divină** și **Lumină divină – centru liber** (lumina vine de sus, din afara ecranului, iar
+  mijlocul rămâne liber pentru versuri). Stabilitate: cel mult 30 de cadre pe secundă. Pe „Automat” mărimea scade
+  singură dacă acel calculator nu ține pasul (pe M1 Pro: 10 ms un cadru la 1080p, 38 ms la 4K). Nu se desenează
+  cât fereastra e ascunsă. Un ecran fără WebGL rămâne negru sub versuri.
+  (`public/viu.js`; `.viu` în server.js: TYPES, MEDIA_EXT, bgNames, installBundled, upload cu verificare JSON și
+  `live.viuRev`; `paintBackground` în client.js; miniaturi în glass.js și control.html)
 ## 2026-12-07 · MD&TRACK: curba de volum pe cronologie (punctul 9, pasul 1) · 2026.12.7.9
 - **Înainte:** pe cronologie puteai face fade-in și fade-out la capetele unei cântări, dar nu puteai coborî volumul la
   mijloc (de ex. mai încet sub o rugăciune peste muzică, apoi iar tare la refren) decât cu mâna pe fader, în timp real.
