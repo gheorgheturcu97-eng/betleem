@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-07 · 🖼 Fundalurile umplu tot panoul · 2026.12.7.12
+## 2026-12-07 · 🖼 Fundalurile umplu tot panoul · 2026.12.7.13
 - **Înainte:** când panoul de fundaluri era mărit (pozele pe mai multe rânduri), pozele aveau lățime fixă și în
   dreapta rămânea un spațiu gol.
   **Acum:** pozele se întind pe toată lățimea panoului; zoom-ul alege cât de mici pot fi, nu lasă loc mort.
