@@ -422,6 +422,27 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   lui. Stă pe cântare în `stem.env` (secunde de track, 0–1 din nivelul din mixer), merge cu cântarea în orice program
   și **se aude și cu cronologia oprită** (e aranjamentul cântării); fără puncte nu se schimbă nimic. `setStems` o
   păstrează (curățată cu `cleanVol`); mixerul nu o pierde când salvează. **Neverificat cu urechea și pe placa de sunet.**
+- ✂ **Bucăți pe track-uri** (2026-12-07, punctul 9 pasul 4): „✂ Bucăți” în bara cronologiei (oprit implicit, ținut minte
+  pe calculator; nu e pornit odată cu „〰 Volum”). Fiecare track al unei cântări e un rând de bucăți (`public/clips.js`):
+  - **Ce faci cu mouse-ul:** tras = mutat (pe bătaie, Alt = liber); marginile = scurtat; dublu-clic = tăiat (recunoscut
+    după timp și loc); Delete = scoasă.
+  - **Clic dreapta:** taie aici, repetă imediat după, scoate, readu track-ul întreg.
+  - **Cum se ține:** `stem.src` = originalul, nu se atinge; `stem.clips` = `[{ at, a, b }]` (de la `at` în cântare cântă
+    `a..b` din fișier; fără suprapuneri; cel mult 64).
+  - **Ce se cântă:** `stem.file` = un WAV făcut în pagină din original, la rata lui, cu treceri de 5 ms la marginile
+    bucăților. Numele vine din bucăți, deci aceleași bucăți refolosesc fișierul. Forma de undă e trimisă hub-ului imediat.
+    Motorul de redare nu s-a schimbat.
+  - **Ce păstrează bucățile:** serverul (`setStems`, și calea AI) le ține doar dacă originalul e în media. Mixerul,
+    curbele, ghidul și adăugarea de track-uri le păstrează. Track-urile aduse de pe alt Reverb (`trackpull`) aduc și
+    originalul.
+  - **WAV-urile făcute rămân în media** (pentru „Anulează”).
+
+  Verificat pe hub-ul de test cu Playwright:
+  - tăiat la 0:24 → mutat la 0:33 → WAV de 69 s, liniște în gol;
+  - scoasă → Anulează → readus întreg;
+  - 1280 / 1512 / 1920, zi și noapte, fără erori.
+
+  **Neverificat cu urechea și pe placa de sunet.**
 - 🎙 **Ghidul înregistrat sau adăugat pe cronologie** (2026-12-07, punctul 9 pasul 3, versiunea 2026.12.7.16): pe blocul unei cântări
   cu track-uri și fără ghid apare „🎙 Ghid”; același meniu e în clic dreapta. Ce face:
   - **Înregistrarea:** microfonul MD (`prefs.mdIn` / `mdCh`) în același `AudioContext` cu motorul (`rec-worklet.js`).

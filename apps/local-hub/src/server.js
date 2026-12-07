@@ -33,7 +33,8 @@ import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
-import { cleanTl, cleanVol } from '../public/program-timeline.js';            // 🧭 the program's timeline: gaps, trims, fades of a moment
+import { cleanTl, cleanVol } from '../public/program-timeline.js';
+import { keepClips } from '../public/clips.js';                                // ✂ a track cut in clips: its original (src) and the clips            // 🧭 the program's timeline: gaps, trims, fades of a moment
 import { createRehearsal, sectionMap } from './rehearsal.js';
 import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
 import * as pco from './pco.js';
@@ -1445,6 +1446,7 @@ function handleMessage(ws, m) {
             file: path.basename(String(x.file || '')), name: String(x.name || '').slice(0, 30),
             vol: Math.min(1.5, Math.max(0, Number(x.vol ?? 1))), muted: !!x.muted, pan: Math.min(1, Math.max(-1, Number(x.pan) || 0)),
             ...(cleanVol(x.env) ? { env: cleanVol(x.env) } : {}),   // 〰 the track's own volume line (track seconds), part of the song's arrangement
+            ...stemClips(x),                                  // ✂ point 9 step 4: cut in clips (the original stays in src)
           })).filter(x => x.file && fs.existsSync(path.join(MEDIA_DIR, x.file)));
         } else {
           song.cues = (Array.isArray(m.cues) ? m.cues : []).slice(0, 300)
@@ -2215,7 +2217,7 @@ export function planHub(serviceId) {
         case 'setKey': if (!at(m.item)) return 'Nu există poziția'; items[m.item].key = m.key; break;
         case 'arrangement': if (!at(m.item)) return 'Nu există poziția'; if (Array.isArray(m.value)) items[m.item].arrangement = m.value; else delete items[m.item].arrangement; break;
         case 'setStems': { const it = at(m.item); const song = it && db.songs.find(x => x.id === it.songId); if (!song) return 'Nu e o cântare';
-          song.stems = m.stems.map(x => ({ file: x.file, name: x.name, vol: Math.min(1.5, Math.max(0, +x.vol)), muted: !!x.muted, pan: +x.pan || 0, ...(cleanVol(x.env) ? { env: cleanVol(x.env) } : {}) })); save(); return null; }
+          song.stems = m.stems.map(x => ({ file: x.file, name: x.name, vol: Math.min(1.5, Math.max(0, +x.vol)), muted: !!x.muted, pan: +x.pan || 0, ...(cleanVol(x.env) ? { env: cleanVol(x.env) } : {}), ...stemClips(x) })); save(); return null; }
         case 'service': { const v = m.value || {}; if (v.title) s.title = String(v.title).slice(0, 120); if (v.startsAt) s.date = v.startsAt; save(); broadcast(); return null; }
         case 'saveSong': return aiHub.run(m);
         default: return 'Asta se face în Live, nu în Planificare';
@@ -4193,6 +4195,11 @@ var rehearsal = createRehearsal({
 });
 // 🧭 the length of a song's tracks (the longest WAV), read from the file headers once per file and kept in memory
 // (not a WAV, or missing: 0 — the timeline then uses the planned minutes)
+/** ✂ a stem's clips, kept only when its original file is here (src = a file name in media, never a path) */
+function stemClips(x) {
+  const k = keepClips(x); if (!k.src) return {};
+  const src = path.basename(String(k.src)); return src && fs.existsSync(path.join(MEDIA_DIR, src)) ? { src, clips: k.clips } : {};
+}
 function stemSecs(song) {
   const known = stemSecs.known ||= new Map(); let dur = 0;
   for (const st of song?.stems || []) {

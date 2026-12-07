@@ -1,6 +1,25 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · MD&TRACK: bucăți pe track-uri — muți, tai, scoți, repeți (punctul 9, pasul 4)
+- **Înainte:** un track se putea doar tăia la începutul și la finalul cântării de pe cronologie, sau se putea pune pe mut.
+  Ca să scoți un pasaj, să muți o intrare sau să repeți un refren trebuia să editezi fișierul în alt program.
+  **Acum:** butonul **„✂ Bucăți”** din bara cronologiei arată fiecare track al cântării ca un rând de bucăți:
+  - **Muți o bucată:** o tragi (pe bătaie; cu Alt, liber).
+  - **Scurtezi o bucată:** tragi de margini.
+  - **Tai o bucată în două:** dublu-clic.
+  - **Scoți o bucată:** Delete; acolo rămâne liniște.
+  - **Clic dreapta:** taie aici, repetă bucata imediat după ea, scoate bucata, readu track-ul întreg.
+
+  Cum se păstrează:
+  - **Originalul nu se atinge.** Aplicația face din bucăți un WAV nou, pe care motorul îl cântă ca pe orice track. Pe
+    cântare se țin originalul (`src`) și bucățile (`clips`).
+  - „Anulează” merge, iar „Readu track-ul întreg” pune originalul înapoi.
+  - Fiecare WAV făcut rămâne în media, ca „Anulează” să aibă la ce să se întoarcă.
+  - Track-urile netăiate rămân exact ca înainte, iar cu butonul oprit nu se schimbă nimic.
+
+  **Neverificat cu urechea și pe placa de sunet a bisericii.**
+
 ## 2026-12-07 · MD&TRACK: ghidul înregistrat sau adăugat pe cronologie (punctul 9, pasul 3) · 2026.12.7.16
 - **Înainte:** ghidul vorbit al unei cântări se putea face doar automat (Click + Guide, din hartă sau din înregistrare)
   sau încărcat ca fișier din mixer („＋ Track-uri”). Directorul muzical nu își putea înregistra propria voce peste cântare.

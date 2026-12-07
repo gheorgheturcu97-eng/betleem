@@ -118,7 +118,11 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
       - „🎙 Ghid” pe bloc și în clic dreapta: înregistrare cu microfonul MD, cu reînregistrare de la cursor (doar bucata nouă), fișier de ghid, sau Click + Guide automat (cel din `CLICK-GUIDE-AUTO.md`, nu un motor nou);
       - fișierele: `public/guide-rec.js`, `public/rec-worklet.js`, testul `test/guide-rec.test.js`;
       - publicat în 2026.12.7.16. **Neverificat cu un microfon adevărat** (doar cu microfonul simulat al Chrome).
-    - [ ] Pasul 4: mutat și tăiat bucăți de audio (schimbă felul în care e salvată cântarea: întâi aprobarea proprietarului).
+    - [x] Pasul 4 (2026-12-07, aprobat de proprietar): **bucăți pe track-uri** („✂ Bucăți”):
+      - ce faci: muți, scurtezi, tai, scoți, repeți bucăți; readuci track-ul întreg;
+      - cum se ține: `stem.src` = originalul neatins, `stem.clips` = `[{ at, a, b }]`, `stem.file` = WAV-ul făcut din bucăți (motorul neschimbat);
+      - fișierele: `public/clips.js`, testele `test/clips.test.js` și în `hub.test.js`;
+      - **neverificat cu urechea.**
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 
 **Primul patch (2026-12-02): sunetul click-ului la alegere.** `public/click-sounds.js` generează sunetele (fără fișiere,

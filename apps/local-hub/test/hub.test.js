@@ -1196,6 +1196,35 @@ test('〰 a track keeps its own volume line on the song (cleaned; a broken one i
 });
 
 
+test('✂ a track cut in clips keeps its original and its clips (only when the original is here); undo takes them back', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  fs.mkdirSync(path.join(dir, 'media'), { recursive: true });
+  for (const f of ['cl-tobe.wav', 'cl-tobe-bucati-x.wav', 'cl-bas.wav', 'cl-bas-bucati-y.wav']) fs.writeFileSync(path.join(dir, 'media', f), Buffer.alloc(100));
+  a.send({ type: 'saveSong', song: { title: 'Bucati pe track', body: 'Strofa 1:\nLinia unu' } });
+  await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=bucati pe track`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  const item = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id))).state.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'setStems', item, stems: [{ file: 'cl-tobe.wav', name: 'Tobe', vol: 1 }, { file: 'cl-bas.wav', name: 'Bas', vol: 1 }] });
+  await a.next(m => m.type === 'state' && m.state.setlist[item]?.stems?.length === 2);
+  a.send({ type: 'setStems', item, stems: [
+    { file: 'cl-tobe-bucati-x.wav', name: 'Tobe', vol: 1, src: 'cl-tobe.wav', clips: [{ at: 8, a: 20, b: 30 }, { at: 0, a: 0, b: 4 }] },
+    { file: 'cl-bas-bucati-y.wav', name: 'Bas', vol: 1, src: '../nu-exista.wav', clips: [{ at: 0, a: 0, b: 4 }] }] });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist[item]?.stems?.[0]?.src);
+  const [t, b] = st.state.setlist[item].stems;
+  assert.equal(t.file, 'cl-tobe-bucati-x.wav'); assert.equal(t.src, 'cl-tobe.wav');
+  assert.deepEqual(t.clips, [{ at: 0, a: 0, b: 4 }, { at: 8, a: 20, b: 30 }], 'sorted');
+  assert.equal(b.src, undefined, 'an original that is not here: no clips kept'); assert.equal(b.clips, undefined);
+  a.send({ type: 'setStems', item, stems: [{ file: 'cl-tobe.wav', name: 'Tobe', vol: 1, src: 'cl-tobe.wav', clips: [{ at: 0, a: 0, b: 4 }, { at: 2, a: 0, b: 4 }] }] });
+  const bad = await a.next(m => m.type === 'state' && m.state.setlist[item]?.stems?.length === 1);
+  assert.equal(bad.state.setlist[item].stems[0].clips, undefined, 'overlapping clips are not kept');
+  a.send({ type: 'undo' });
+  const back = await a.next(m => m.type === 'state' && m.state.setlist[item]?.stems?.length === 2);
+  assert.equal(back.state.setlist[item].stems[0].src, 'cl-tobe.wav', 'undo: the cut track again');
+  a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch(`http://localhost:${PORT}/api/security`, { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

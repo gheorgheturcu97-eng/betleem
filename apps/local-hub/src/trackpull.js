@@ -1,3 +1,4 @@
+import { keepClips } from '../public/clips.js';
 // 🎚 Track-urile făcute pe alt Reverb din rețeaua bisericii (laptopul MD-ului) aduse pe acest calculator: fișierele audio,
 // mixul, secțiunile de pe cronologie (cue), tempo-ul și tonul. Pur: ce se ia și cum se schimbă o cântare; hub-ul descarcă
 // fișierele și salvează. Ce are cântarea aici în rest (versuri, fundaluri, lumini, texte) nu se atinge.
@@ -41,14 +42,15 @@ export function followsOrder(mine, their) {
 }
 
 /** the audio files a song of the other computer needs */
-export const filesOf = it => [...new Set([...(it?.stems || []).map(x => base(x.file)), base(it?.track)].filter(f => f && !f.startsWith('.')))];
+export const filesOf = it => [...new Set([...(it?.stems || []).flatMap(x => [base(x.file), base(x.src)]), base(it?.track)].filter(f => f && !f.startsWith('.')))];
 
 /** The song here takes the tracks of the other computer. have(file) = that file is on this computer now.
  *  → { stems, lost } (tracks taken / tracks whose file did not arrive). Nothing changes when no file arrived.
  *  cues = false: the sections on the timeline stay as they are here (see followsOrder). */
 export function takeTracks(song, their, have = () => true, now = new Date().toISOString(), cues = true) {
   const all = (their.stems || []).slice(0, 24).map(x => ({ file: base(x.file), name: String(x.name || '').slice(0, 30),
-    vol: clamp(x.vol ?? 1, 0, 1.5), muted: !!x.muted, pan: clamp(x.pan, -1, 1) })).filter(x => x.file);
+    vol: clamp(x.vol ?? 1, 0, 1.5), muted: !!x.muted, pan: clamp(x.pan, -1, 1), ...keepClips(x) })).filter(x => x.file)
+    .map(x => x.src && !have(base(x.src)) ? (({ src, clips, ...y }) => y)(x) : x.src ? { ...x, src: base(x.src) } : x);   // ✂ clips only with their original
   const stems = all.filter(x => have(x.file)), track = base(their.track), out = { stems: stems.length, lost: all.length - stems.length };
   if (!stems.length && !(track && have(track))) return out;
   if (stems.length) song.stems = stems;

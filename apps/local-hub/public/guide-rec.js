@@ -64,7 +64,7 @@ export function wavBytes(d, sr) {
 
 /** what goes to the hub: the song's stems with the take put in (a punch-in keeps its row; a new guide mutes the others) */
 export function stemsWithTake(stems, file, { punch = -1 } = {}) {
-  const base = stems.map(x => ({ file: x.file, name: x.name, vol: x.vol ?? 1, muted: !!x.muted, pan: x.pan || 0, ...(x.env ? { env: x.env } : {}) }));
+  const base = stems.map(x => ({ file: x.file, name: x.name, vol: x.vol ?? 1, muted: !!x.muted, pan: x.pan || 0, ...(x.env ? { env: x.env } : {}), ...(x.src ? { src: x.src, clips: x.clips } : {}) }));
   if (punch >= 0 && base[punch]) { base[punch] = { ...base[punch], file }; return { stems: base, muted: [] }; }
   const muted = [];
   for (const x of base) if (isGuideStem(x) && !x.muted) { x.muted = true; muted.push(x.name || x.file); }
