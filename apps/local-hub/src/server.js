@@ -194,10 +194,10 @@ if (!Array.isArray(db.looks)) {
   ];
 }
 function cleanScreen(x = {}) {
-  const kind = ['hall', 'lobby', 'stream'].includes(x.kind) ? x.kind : 'hall', b = (v, d) => (typeof v === 'boolean' ? v : d), sh = x.show || {};
+  const kind = ['hall', 'lobby', 'stream', 'side'].includes(x.kind) ? x.kind : 'hall', b = (v, d) => (typeof v === 'boolean' ? v : d), sh = x.show || {};
   return { id: String(x.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name || 'Ecran').trim().slice(0, 40) || 'Ecran', kind,
     look: String(x.look || '').slice(0, 40),
-    show: { text: b(sh.text, true), background: b(sh.background, kind !== 'stream'), props: b(sh.props, true), message: b(sh.message, kind !== 'lobby'), countdown: b(sh.countdown, true), logo: b(sh.logo, true) },
+    show: { text: b(sh.text, kind !== 'side'), background: b(sh.background, kind !== 'stream'), props: b(sh.props, true), message: b(sh.message, kind !== 'lobby'), countdown: b(sh.countdown, true), logo: b(sh.logo, true) },
     transparent: b(x.transparent, kind === 'stream'), camera: String(x.camera || '').slice(0, 200), lobbySec: Math.min(60, Math.max(3, Math.round(Number(x.lobbySec) || 8))) };
 }
 function cleanLook(x, old = {}) {
@@ -656,7 +656,7 @@ function snapshot() {
     screensOpen: { main: open('main'), stage: open('stage') },
     stageOff: !!db.stageOff,
     stageLayouts: db.stageLayouts || [], stageLayoutOn: db.stageLayoutOn || null,
-    screens: db.screens || [], messages: db.messages || [], timers: db.timers || [],   // 💬 saved messages, ⏱ named timers                                     // 🖥 more screens: hol, stream (OBS), another room
+    screens: db.screens || [], screenOnIds: Object.keys(db.screenOn || {}), messages: db.messages || [], timers: db.timers || [],   // 💬 saved messages, ⏱ named timers                                     // 🖥 more screens: hol, stream (OBS), another room
     macros: db.macros || [], macroRun: macroState,
     proApi: { on: !!db.proApi?.on, port: db.proApi?.port || 50001, ok: proApi.ok, error: proApi.error, addrs: db.proApi?.on ? Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address) : [] },   // 🎛 Companion / Stream Deck                  // ⚡ Comenzi: the buttons, and the one running now   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
     stageRoom: stageRoom(),                                         // false = no monitor of its own for the stage: it is not opened by itself
@@ -1159,7 +1159,7 @@ function handleMessage(ws, m) {
         const i = db.screens.findIndex(z => z.id === x.id); if (i >= 0) db.screens[i] = x; else if (db.screens.length < 12) db.screens.push(x);
         save(); break;
       }
-      case 'deleteScreen': if (!need(ws, 'leader')) return; db.screens = (db.screens || []).filter(z => z.id !== m.id); save(); break;
+      case 'deleteScreen': if (!need(ws, 'leader')) return; db.screens = (db.screens || []).filter(z => z.id !== m.id); if (db.screenOn) delete db.screenOn[m.id]; if (EL) try { openExtra(m.id); } catch {} save(); break;
       case 'itemMacro': {                            // ⚡ a command when this moment starts (null = none)
         const it = db.setlist[m.item]; if (!it) break;
         if (m.id && (db.macros || []).some(z => z.id === m.id)) it.macro = String(m.id); else delete it.macro;
@@ -3617,6 +3617,13 @@ async function handle(req, res) {
           const u = process.platform === 'darwin' ? 'x-apple.systempreferences:com.apple.Displays-Settings.extension' : process.platform === 'win32' ? 'ms-settings:display' : '';
           if (u) EL.shell.openExternal(u).catch(() => {});
         }
+        if (m.extra && EL) {                                    // 🖥 an extra screen on a monitor (or ✕ off)
+          const sid = String(m.extra), d = EL.screen.getAllDisplays().find(z => z.id === Number(m.id));
+          db.screenOn ||= {};
+          if (d) db.screenOn[sid] = { id: d.id, name: d.label || '' }; else delete db.screenOn[sid];
+          save(); openExtra(sid); broadcast();
+          return json(res, 200, { inApp: true, displays: displaysInfo() });
+        }
         if (m.kind === 'stage' && m.id === 'off') {                // ✕ „Nu folosesc ecranul de scenă”
           db.stageOff = true; db.screenPick.stage = null; save();
           const w = outWins.stage; if (w && !w.isDestroyed()) { if (w._old && !w._old.isDestroyed()) w._old.destroy(); w.destroy(); }
@@ -4405,7 +4412,7 @@ db.screenPick ||= {};                                  // kind → display id, c
 const kindOf = w => { const t = w?.getTitle?.() || ''; return /^Ecran principal|– Sală$/.test(t) ? 'main' : /^Ecran scenă|– Scenă$/.test(t) ? 'stage' : null; };
 const controlDisplayId = () => {
   const { BrowserWindow, screen } = EL;
-  const c = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && w.isVisible() && !kindOf(w) && w.getBounds().width > 600);
+  const c = BrowserWindow.getAllWindows().find(w => !w.isDestroyed() && w.isVisible() && !kindOf(w) && !w._extra && w.getBounds().width > 600);
   return c ? screen.getDisplayMatching(c.getBounds()).id : null;
 };
 // An installed shell from before 2026.11.23 makes these windows without "enableLargerThanScreen", so macOS keeps them
@@ -4537,7 +4544,9 @@ if (process.versions.electron) {
         if (outWins[k] && !outWins[k].isDestroyed()) placeOut(k); else EL.ipcMain.emit('bnc:open-screen', {}, k, '');
       }
     }, 800);
-    EL.screen.on('display-added', (_e, d) => changed(d, true));
+    EL.screen.on('display-added', (_e, d) => { changed(d, true); setTimeout(extraScreensBack, 1200); });
+    EL.screen.on('display-removed', () => setTimeout(extraScreensBack, 800));
+    app.whenReady().then(() => setTimeout(extraScreensBack, 2500));
     EL.screen.on('display-removed', (_e, d) => changed(d, false));
     BrowserWindow.getAllWindows().forEach(watch);
   }).catch(e => logError('ferestrele de ecran', e));
@@ -4548,8 +4557,31 @@ function displaysInfo() {
   const { screen } = EL, cd = controlDisplayId(), on = k => outWins[k] && !outWins[k].isDestroyed() ? screen.getDisplayMatching(outWins[k].getBounds()).id : null;
   return screen.getAllDisplays().map((d, i) => ({ id: d.id, name: d.label || `Monitor ${i + 1}`, size: `${d.size.width}×${d.size.height}`,
     primary: d.id === screen.getPrimaryDisplay().id, control: d.id === cd, main: on('main') === d.id, stage: on('stage') === d.id,
-    pick: Object.entries(db.screenPick).filter(([, v]) => v === d.id).map(([k]) => k) }));
+    pick: Object.entries(db.screenPick).filter(([, v]) => v === d.id).map(([k]) => k),
+    extra: Object.entries(extraWins).filter(([, w]) => w && !w.isDestroyed() && screen.getDisplayMatching(w.getBounds()).id === d.id).map(([k]) => k) }));
 }
+// 🖥 an extra screen (Laterale, Hol…) full screen on a monitor of this computer, an AirPlay / Miracast TV too.
+// Remembered by the monitor's name, so a wireless TV that connects again gets its screen back.
+const extraWins = {};                                  // screen id → BrowserWindow
+function openExtra(sid) {
+  const want = db.screenOn?.[sid], x = (db.screens || []).find(z => z.id === sid);
+  const all = EL?.screen.getAllDisplays() || [], d = want && (all.find(z => z.label === want.name) || all.find(z => z.id === want.id));
+  let w = extraWins[sid];
+  if (!x || !d) { if (w && !w.isDestroyed()) w.destroy(); delete extraWins[sid]; return false; }
+  if (!w || w.isDestroyed()) {
+    w = extraWins[sid] = new EL.BrowserWindow({ ...d.bounds, frame: false, backgroundColor: '#000000', show: false, hasShadow: false, enableLargerThanScreen: true,
+      title: 'Ecran – ' + x.name, webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false } });
+    w._extra = sid; w._betleem = true;
+    w.loadURL(`http://127.0.0.1:${PORT}/ecran.html?s=${encodeURIComponent(sid)}&ecran`);
+    w.once('ready-to-show', () => { w.showInactive(); });
+    w.on('closed', () => { if (extraWins[sid] === w) delete extraWins[sid]; });
+  }
+  w.setBounds(d.bounds);
+  if (process.platform === 'darwin') { w.setAlwaysOnTop(true, 'screen-saver'); w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); }
+  else w.setFullScreen(true);
+  return true;
+}
+function extraScreensBack() { for (const sid of Object.keys(db.screenOn || {})) try { openExtra(sid); } catch (e) { logError('ecran în plus', e); } }
 async function pickDisplay(kind, id) {
   db.screenPick[kind] = Number(id) || null;
   db.screenPickName ||= {}; db.screenPickName[kind] = EL?.screen.getAllDisplays().find(x => x.id === db.screenPick[kind])?.label || '';

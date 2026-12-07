@@ -36,6 +36,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   720p); scena cu catifea burgund și voal alb; planul de lumini pe instalația reală (docs/LUMINI-CONCERT.md, Bank 3–5,
   neprogramat pe pupitru); textul animat (etapa K1 din docs/PLAN.md, Pasul 6+). Pagina: artefactul „Lumina a coborât în
   lume”. Uneltele: `tools/lumina-concert/` (vezi `CITESTE.md`).
+- 🖥 Laterale (2026-12-07): `cleanScreen` are `kind: 'side'` (show.text=false). `openExtra(sid)` în server.js deschide `ecran.html?s=<id>&ecran` într-un BrowserWindow propriu (`_extra`), pe monitorul din `db.screenOn[sid]` (după nume, ca AirPlay să revină); POST `/api/displays {extra, id|'off'}`; butonul 🖥 în lista de ecrane (doar în aplicație). NEVERIFICAT pe AirPlay.
 - ✨ Editorul de slide (2026-12-07): `pvKin()` în `control.html` desenează stilul `kin:…` cu `K.styled($('pvKin'))` peste previzualizare (font = mărimea × 1,35 cqh, ca sala); `.pv.kinon` ascunde textul simplu până dai clic în el.
 - ⏭ Continuitate (2026-12-07): în `control.html` `renderSlides` adaugă după ultimul slide „Urmează” cu slide-urile momentului următor (`.nextup`, clic = `go` pe el); `sel` urmează `live.item` când ecranul trece mai departe. În `server.js` `next`: piesă → piesă sare peste slide-ul gol (`live.pre`). Test în hub.test.js.
 - ✨ Stiluri de concert (2026-12-06, K2b): la Tranziție, pe lângă „🎬 Text animat” (presetele K1/K2, care păstrează fontul

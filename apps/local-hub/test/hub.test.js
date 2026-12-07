@@ -1030,6 +1030,20 @@ test('🖥 more screens: only the leader adds them; a stream screen is transpare
   a.ws.close();
 });
 
+test('🖥 side screens (Laterale): the hall background without the lyrics; „on a monitor” only in the app', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveScreen', screen: { id: 'lat', name: 'Laterale', kind: 'side' } });
+  const st = await a.next(m => m.type === 'state' && m.state.screens?.some(x => x.id === 'lat'));
+  const x = st.state.screens.find(z => z.id === 'lat');
+  assert.equal(x.kind, 'side'); assert.equal(x.show.text, false, 'no lyrics'); assert.equal(x.show.background, true); assert.equal(x.transparent, false);
+  assert.deepEqual(st.state.screenOnIds, [], 'not on any monitor yet');
+  const r = await fetch('http://localhost:4599/api/displays', { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify({ extra: 'lat', id: 1 }) }).then(r => r.json());
+  assert.equal(r.inApp, false, 'without the app nothing opens');
+  a.send({ type: 'deleteScreen', id: 'lat' }); await a.next(m => m.type === 'state' && !m.state.screens.some(z => z.id === 'lat'));
+  a.ws.close();
+});
+
 test('💬 a saved message with a field, ⏱ a named timer that runs, stops and goes on', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

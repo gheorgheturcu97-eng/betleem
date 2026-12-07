@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-07 · 🖥 Ecranele laterale (al treilea ecran, și un televizor AirPlay)
+- **Înainte:** în Ecrane → „Ecrane în plus” (Hol, Stream, Altă sală) puteai doar deschide un ecran în browser sau copia
+  linkul; nu se punea singur pe tot ecranul pe un monitor al calculatorului, deci nici pe un televizor AirPlay.
+  **Acum:** tipul nou **Laterale** arată fundalul sălii (poza / video-ul piesei) fără versuri. Butonul 🖥 de lângă orice
+  ecran în plus îl pune pe tot ecranul, pe monitorul ales (și pe un televizor AirPlay legat ca „monitor separat”).
+  Betleem ține minte monitorul după nume: când televizorul se reconectează sau aplicația repornește, ecranul revine
+  singur. NEVERIFICAT încă pe un televizor AirPlay real (de confirmat de proprietar).
+
 ## 2026-12-07 · ✨ Stilul de concert se vede și în editorul de slide
 - **Înainte:** în editorul de slide (dublu-clic pe slide), cu Tranziția pe un stil ✨ (Editorial, Crep…), previzualizarea
   arăta textul simplu (Montserrat); stilul se vedea doar pe ecranul din sală, deci fără proiector nu știai cum arată.

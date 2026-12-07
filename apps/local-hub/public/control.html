@@ -2652,13 +2652,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   document.querySelectorAll('[data-test-p]').forEach(b => b.onclick = () => send({ type: 'testPattern', value: b.dataset.testP }));
   // ---- 🖥 more screens (ProPresenter's Screens + Looks per screen): a lobby TV with the announcements, a stream page for
   // OBS with a transparent background, another room. Each one opens ecran.html?s=<id> in a browser, here or on another computer.
-  const SCR_KIND = { hall: 'Altă sală', lobby: 'Hol · anunțuri în buclă', stream: 'Stream · OBS, fundal transparent' };
+  const SCR_KIND = { side: 'Laterale · fundalul sălii, fără versuri', hall: 'Altă sală', lobby: 'Hol · anunțuri în buclă', stream: 'Stream · OBS, fundal transparent' };
   function screensFill() {
     if (!S) return; const L = S.screens || [];
     const lead = hub.role === 'leader';
     $('scrList').innerHTML = L.map(x => `<div class="scr-row" data-id="${esc(x.id)}"><i data-ic="${x.kind === 'stream' ? 'cast' : x.kind === 'lobby' ? 'megaphone' : 'monitor'}"></i>
       <span class="grow"><b>${esc(x.name)}</b><small>${esc(SCR_KIND[x.kind])}${x.look ? ' · ' + esc((S.looks || []).find(l => l.id === x.look)?.name || '') : ''}${x.camera ? ' · cameră' : ''}</small></span>
-      <button class="mini" data-scr="open" title="Deschide în browser (pe acest calculator)"><i data-ic="external-link"></i></button><button class="mini" data-scr="link" title="Copiază linkul (pentru OBS sau alt calculator / televizor)"><i data-ic="link"></i></button>
+      ${window.bnc && x.kind !== 'stream' ? `<button class="mini${(S.screenOnIds || []).includes(x.id) ? ' on' : ''}" data-scr="mon" title="Pe tot ecranul, pe un monitor al acestui calculator (și un televizor AirPlay)"><i data-ic="monitor"></i></button>` : ''}      <button class="mini" data-scr="open" title="Deschide în browser (pe acest calculator)"><i data-ic="external-link"></i></button><button class="mini" data-scr="link" title="Copiază linkul (pentru OBS sau alt calculator / televizor)"><i data-ic="link"></i></button>
       ${lead ? '<button class="mini" data-scr="edit" title="Schimbă"><i data-ic="pencil"></i></button><button class="mini" data-scr="del" title="Șterge"><i data-ic="trash-2"></i></button>' : ''}</div>`).join('')
       || '<small class="hint">Niciun ecran în plus. Sala și Scena rămân cum sunt.</small>';
     $('scrAdd').hidden = !lead;
@@ -2673,7 +2673,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch {}
     const r = await ask(x.id ? 'Ecranul „' + x.name + '”' : 'Un ecran nou',
       [{ label: 'Nume', value: x.name || '' },
-       { label: 'Ce arată', type: 'select', value: x.kind || 'lobby', options: Object.entries(SCR_KIND).map(([value, label]) => ({ value, label })) },
+       { label: 'Ce arată', type: 'select', value: x.kind || 'side', options: Object.entries(SCR_KIND).map(([value, label]) => ({ value, label })) },
        { label: 'Aspectul (Look)', type: 'select', value: x.look || '', options: [{ value: '', label: '— la fel ca Sala —' }, ...(S.looks || []).map(l => ({ value: l.id, label: l.name }))] },
        { label: 'Cameră în spate', type: 'select', value: x.camera || '', options: [{ value: '', label: '— fără —' }, { value: 'default', label: 'Camera calculatorului' }, ...cams.filter(c => c.deviceId).map((c, i) => ({ value: c.deviceId, label: c.label || 'Cameră ' + (i + 1) }))] },
        { label: 'Arată fundalul', type: 'checkbox', value: x.show ? x.show.background : (x.kind || 'lobby') !== 'stream' },
@@ -2689,6 +2689,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const x = (S.screens || []).find(z => z.id === row.dataset.id); if (!x) return;
     const k = b.dataset.scr;
     if (k === 'open') window.open(await screenUrl(x.id), '_blank');
+    if (k === 'mon') {                                // 🖥 full screen on a monitor (an AirPlay TV: first Ecrane → 📡 Ecran fără fir)
+      const r0 = await fetch('/api/displays').then(r => r.json()).catch(() => null), L = r0?.displays || [];
+      const cur = L.find(d => (d.extra || []).includes(x.id));
+      const r = await ask('„' + x.name + '” pe tot ecranul, pe monitorul:', [{ label: 'Monitor', type: 'select', value: cur ? String(cur.id) : '',
+        options: [{ value: '', label: '✕ Nicăieri (închide)' }, ...L.filter(d => !d.control).map(d => ({ value: String(d.id), label: d.name + (d.main ? ' · acum Sala' : d.stage ? ' · acum Scena' : '') }))] }], 'Pune');
+      if (!r) return;
+      const j = await fetch('/api/displays', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ extra: x.id, id: r[0] || 'off' }) }).then(r => r.json()).catch(() => null);
+      toast(r[0] ? '„' + x.name + '” e pe ' + (L.find(d => String(d.id) === r[0])?.name || 'monitor') + '. Televizorul AirPlay îl găsește singur când se reconectează.' : '„' + x.name + '” s-a închis');
+      if (!L.some(d => !d.control)) toast('Nu văd alt monitor. Pentru televizorul AirPlay: Ecrane → Sală/Scenă → 📡 Ecran fără fir, apoi „Folosește ca monitor separat”.');
+    }
     if (k === 'link') { const u = await screenUrl(x.id); copyText(u); toast('Link copiat: ' + u + (x.kind === 'stream' ? ' · în OBS: Sursă nouă → Browser, 1920×1080' : '')); }
     if (k === 'edit') screenEdit(x);
     if (k === 'del' && await ask(`Ștergi ecranul „${x.name}”?`, [], 'Șterge')) send({ type: 'deleteScreen', id: x.id });
