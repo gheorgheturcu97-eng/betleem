@@ -410,7 +410,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   blocului, 0–1 din nivelul mixerului, cel mult 32; `cleanVol`, `envAt`, `addVolPoint`, `moveVolPoint`); motorul:
   `Multitrack.setEnv` (încă un nivel lângă cel al fade-urilor; așteaptă cât rulează rampa unui fade). Se aude doar cu
   cronologia pornită; oprită = nimic schimbat. **Neverificat cu urechea și pe placa de sunet.**
-- 〰 **Curba de volum pe fiecare track** (2026-12-07, punctul 9 pasul 2, nepublicată): „〰 Volum” are trei stări
+- 〰 **Curba de volum pe fiecare track** (2026-12-07, punctul 9 pasul 2, versiunea 2026.12.7.12): „〰 Volum” are trei stări
   (oprit → program → track-uri). Pe track-uri, rândurile cresc (~24 px fiecare, cu numele), fiecare track are linia
   lui. Stă pe cântare în `stem.env` (secunde de track, 0–1 din nivelul din mixer), merge cu cântarea în orice program
   și **se aude și cu cronologia oprită** (e aranjamentul cântării); fără puncte nu se schimbă nimic. `setStems` o
