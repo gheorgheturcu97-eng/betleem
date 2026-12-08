@@ -137,6 +137,12 @@
   /* ---------- center */
   .center{display:flex;flex-direction:column;gap:2px;min-height:0}
   .screens{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:none}
+  .mon-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 10px;flex:none;font-size:12.5px}
+  .mon-bar>b{opacity:.75;font-weight:600;margin-right:2px}
+  .mon-bar .mb{display:inline-flex;align-items:center;gap:6px;padding:3px 4px 3px 10px;border-radius:10px;background:rgba(127,127,127,.12);white-space:nowrap}
+  .mon-bar .mb select{max-width:190px}
+  .mon-bar .mb.on{background:color-mix(in srgb,var(--accent,#5b7cff) 22%,transparent)}
+  .mon-bar select{font:inherit;padding:3px 6px;border-radius:8px}
   .screen{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:16/9;background:#000;border:1px solid var(--stroke);
           box-shadow:0 10px 30px rgba(0,0,0,.4);max-height:var(--scrH,32vh)}
   .screens{justify-content:center;grid-template-columns:repeat(2,minmax(0,calc(var(--scrH,32vh) * 16 / 9)))}
@@ -1327,6 +1333,7 @@
 
     <!-- center: screens, slides, backgrounds -->
     <section class="center">
+      <div class="mon-bar glass" id="monBar" hidden title="Fiecare monitor legat la acest calculator: alege ce arată"></div>
       <div class="screens glass" id="screens">
         <div class="scr-vis seg mini" id="scrVis" title="Ce ecrane vezi aici (nu schimbă nimic pe ecranele reale)"><button data-v="both">Ambele</button><button data-v="main">Sală</button><button data-v="stage">Scenă</button></div>
         <div class="screen"><iframe src="/main.html" title="Sală" tabindex="-1"></iframe>
@@ -3724,6 +3731,39 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   };
   for (const id of ['monMain', 'monStage']) $(id).onmousedown = () => monitors();
   setTimeout(() => monitors(), 1500);
+  // 🖥 Every monitor of this computer, always in sight, with what it shows: Sala, Scena, Laterale… (8 Dec, at church:
+  // „pune-mi 3 ecrane să pot selecta care e care, la vedere”). The same choices as Ecrane, in one row above the previews.
+  async function monBar() {
+    const bar = $('monBar');
+    let r; try { r = await fetch('/api/displays', { headers: { 'x-pin': hub.pin?.() || '' } }).then(x => x.json()); } catch { return; }
+    const outs = (r?.displays || []).filter(d => !d.control);
+    if (!r?.inApp || !outs.length) { bar.hidden = true; return; }
+    const extra = (S?.screens || []).filter(x => x.kind !== 'stream');
+    const roleOf = d => d.pick?.includes('main') || d.main ? 'main' : d.pick?.includes('stage') || (d.stage && !S?.stageOff) ? 'stage' : (d.extra || [])[0] ? 'x:' + d.extra[0] : '';
+    bar.innerHTML = '<b>🖥 Monitoare</b>' + outs.map(d => { const v = roleOf(d); return `<span class="mb${v ? ' on' : ''}" data-id="${d.id}" data-was="${esc(v)}">${esc(d.name || 'Monitor')}
+      <select>${[['', '— nimic —'], ['main', 'Sala (versuri)'], ['stage', 'Scena (monitor scenă)'], ...extra.map(x => ['x:' + x.id, x.name]), ['new-side', extra.some(x => x.kind === 'side') ? '＋ Încă un ecran lateral' : 'Laterale (fundal, fără versuri)']]
+        .map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></span>`; }).join('');
+    bar.hidden = false;
+  }
+  $('monBar').onchange = async e => {
+    const mb = e.target.closest('.mb'); if (!mb) return;
+    const id = mb.dataset.id, was = mb.dataset.was, v = e.target.value;
+    const post = o => fetch('/api/displays', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': hub.pin?.() || '' }, body: JSON.stringify(o) }).then(r => r.json()).catch(() => null);
+    if (was.startsWith('x:') && v !== was) await post({ extra: was.slice(2), id: 'off' });          // it showed a side screen: that one leaves it
+    if (was === 'stage' && v !== 'stage') await post({ kind: 'stage', id: 'off' });
+    if (v === 'main' || v === 'stage') await post({ kind: v, id });
+    else if (v.startsWith('x:')) await post({ extra: v.slice(2), id });
+    else if (v === 'new-side') {                       // no side screen yet: made now, then put on this monitor
+      const before = new Set((S?.screens || []).map(z => z.id)), n = (S?.screens || []).filter(z => z.kind === 'side').length;
+      send({ type: 'saveScreen', screen: { name: n ? 'Laterale ' + (n + 1) : 'Laterale', kind: 'side', show: { background: true, message: false } } });
+      await new Promise(ok => setTimeout(ok, 900));
+      const x = (S?.screens || []).find(z => !before.has(z.id)); if (x) await post({ extra: x.id, id });
+    } else if (was === 'main') toast('Sala trebuie să fie pe un monitor: alege „Sala” pe alt monitor și se mută de aici.');
+    toast('🖥 ' + mb.firstChild.textContent.trim() + ': ' + (e.target.selectedOptions[0]?.textContent || ''));
+    setTimeout(() => { monBar(); monitors(); }, 1200);
+  };
+  $('monBar').onmousedown = e => { if (e.target.tagName !== 'SELECT') monBar(); };
+  setTimeout(monBar, 1800); window.addEventListener('focus', () => setTimeout(monBar, 400));
   $('bStage').onclick = () => openScreen('/stage.html', 'bnc-stage');
   // ---- shortcuts: Ctrl on Windows, ⌘ Cmd on Mac
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);

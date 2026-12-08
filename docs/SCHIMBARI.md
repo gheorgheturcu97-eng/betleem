@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-08 · 🖥 Monitoarele la vedere: ce arată fiecare · 2026.12.8.5
+- **Înainte:** monitorul pentru Sală și Scenă se alegea dintr-o listă ascunsă sub previzualizări, iar ecranele laterale
+  din Ecrane → ecrane în plus; cu previzualizările ascunse nu se vedea nimic.
+  **Acum:** deasupra previzualizărilor stă mereu un rând „🖥 Monitoare”: fiecare monitor legat la calculator, cu numele
+  lui și ce arată: Sala (versuri), Scena (monitor de scenă), Laterale (fundal, fără versuri), „＋ Încă un ecran lateral”
+  sau nimic. Alegi și se mută pe loc. Apare doar în aplicație, când există monitoare în afară de cel de control.
+
 ## 2026-12-08 · 🎄 Fâșia albă din stilul Colaj, de Crăciun · 2026.12.8.4
 - **Înainte:** stilul ✨ Colaj avea o fâșie albă simplă de hârtie ruptă.
   **Acum:** între 1 decembrie și 7 ianuarie fâșia e hârtie de Crăciun: crem cald cu fulgi de zăpadă fini, o panglică
