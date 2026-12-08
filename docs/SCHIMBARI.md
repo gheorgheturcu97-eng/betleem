@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-08 · 🎄 Fâșia albă din stilul Colaj, de Crăciun · 2026.12.8.4
+- **Înainte:** stilul ✨ Colaj avea o fâșie albă simplă de hârtie ruptă.
+  **Acum:** între 1 decembrie și 7 ianuarie fâșia e hârtie de Crăciun: crem cald cu fulgi de zăpadă fini, o panglică
+  roșu-auriu de-a lungul ambelor margini rupte și o crenguță de vâsc (ilex) cu boabe roșii în stânga. După 7 ianuarie
+  revine singură fâșia albă. (`xmasSeason`, `.kin.colaj.xmas` în kinetic.js)
+- **Înainte:** pozele nu plecau spre Reverb online (lipsea un drept în baza de date).
+  **Acum:** reparat; fundalurile noi stau în dosarul **Crăciun** (fostul Premium) pe toate calculatoarele.
+
 ## 2026-12-08 · Click + Guide: cue-urile pe timpul 1 unde se schimbă muzica (regulile din Ableton, 6.7)
 - **Înainte:** „Click + Guide pe o înregistrare” punea fiecare secțiune pe măsura cea mai apropiată de locul unde
   intră vocea. Anacruzele („Lumina să | o urmezi”) trăgeau secțiunea cu o măsură mai devreme, iar un marcaj la mijlocul

@@ -214,11 +214,23 @@ const css = `
 .kin.colaj .ks{gap:0;font-family:'Bebas Neue',Oswald,sans-serif;text-transform:uppercase;letter-spacing:.01em;line-height:.92;color:#121110;transform:translateY(-50%) rotate(-1.6deg)}
 .kin .kstrip{position:absolute;left:-9%;right:-9%;top:-.2em;bottom:-.3em;z-index:-1;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .22 0'/></filter><rect width='100%' height='100%' fill='%23ebe5da'/><rect width='100%' height='100%' filter='url(%23g)'/></svg>");box-shadow:0 .1em .4em rgba(0,0,0,.5);transform-origin:left center}
 .kin.colaj .kw.em{color:#8a1d14}
+/* 🎄 colaj in the Christmas season (1 Dec – 7 Jan, 8 Dec 2026): the white strip becomes Christmas paper: warm cream
+   with faint snowflakes, a thin red-and-gold ribbon along both torn edges and a sprig of holly on the left */
+.kin.colaj.xmas .kstrip{background:
+  linear-gradient(#a3171c,#a3171c) 0 .14em/100% .07em no-repeat,
+  linear-gradient(#d4a64a,#d4a64a) 0 .24em/100% .03em no-repeat,
+  linear-gradient(#a3171c,#a3171c) 0 calc(100% - .16em)/100% .07em no-repeat,
+  linear-gradient(#d4a64a,#d4a64a) 0 calc(100% - .26em)/100% .03em no-repeat,
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><g fill='none' stroke='%23b9c3cc' stroke-width='1.4' stroke-linecap='round' opacity='.55'><g transform='translate(40 46)'><path d='M0-11V11M-9.5-5.5 9.5 5.5M-9.5 5.5 9.5-5.5M-3-8 0-5 3-8M-3 8 0 5 3 8'/></g><g transform='translate(128 120) scale(.7)'><path d='M0-11V11M-9.5-5.5 9.5 5.5M-9.5 5.5 9.5-5.5M-3-8 0-5 3-8M-3 8 0 5 3 8'/></g><g transform='translate(140 30) scale(.5)'><path d='M0-11V11M-9.5-5.5 9.5 5.5M-9.5 5.5 9.5-5.5'/></g><g transform='translate(60 150) scale(.55)'><path d='M0-11V11M-9.5-5.5 9.5 5.5M-9.5 5.5 9.5-5.5'/></g></g></svg>") 0 0/3.2em auto,
+  url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .48 0 0 0 0 .4 0 0 0 .18 0'/></filter><rect width='100%' height='100%' fill='%23f4ecdd'/><rect width='100%' height='100%' filter='url(%23g)'/></svg>")}
+.kin.colaj.xmas .kstrip::before{content:'';position:absolute;left:8%;top:-.6em;width:2.2em;height:1.6em;transform:rotate(-14deg);background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'><path d='M30 26C22 14 10 12 2 16c6 2 7 7 4 10 6-1 9 3 9 8 5-5 11-6 15-8z' fill='%231f5a32'/><path d='M30 26c8-12 20-14 28-10-6 2-7 7-4 10-6-1-9 3-9 8-5-5-11-6-15-8z' fill='%23276b3c'/><path d='M30 26C22 14 10 12 2 16M30 26c8-12 20-14 28-10' stroke='%23153d22' stroke-width='1' fill='none'/><circle cx='26' cy='28' r='4.6' fill='%23c4161c'/><circle cx='34' cy='29' r='4.6' fill='%23d81f26'/><circle cx='30' cy='22' r='4.6' fill='%23b0141a'/><circle cx='28.5' cy='20.5' r='1.3' fill='%23ffb3b3' opacity='.8'/><circle cx='32.5' cy='27.5' r='1.3' fill='%23ffb3b3' opacity='.8'/></svg>") center/contain no-repeat;filter:drop-shadow(0 .03em .05em rgba(0,0,0,.4))}
 .kin.colaj .kbig{top:38%;font-family:'Bebas Neue',Oswald,sans-serif;font-weight:400;font-size:5.4em;letter-spacing:.01em;-webkit-text-stroke:.012em rgba(255,255,255,.42)}
 /* poster styles: every line as wide as the text area (short lines get bigger) */
 .kin.crep .kl,.kin.hartie .kl,.kin.colaj .kl{white-space:nowrap;text-wrap:nowrap;width:max-content;max-width:none;margin:0 auto;padding-top:.06em}
 `;
 // Romanian: ş ţ written with a cedilla (old keyboards) become ș ț with a comma, the correct letters, which every font here has
+// 🎄 1 December – 7 January: the Christmas look of the styles that have one (colaj)
+export const xmasSeason = (d = new Date()) => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7);
 export const ro = s => String(s).replace(/ş/g, 'ș').replace(/Ş/g, 'Ș').replace(/ţ/g, 'ț').replace(/Ţ/g, 'Ț');
 export function styled(root) {
   if (!document.getElementById('kin-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'kin-css', textContent: css }));
@@ -261,7 +273,7 @@ export function styled(root) {
     leave(cur, curStyle);
     box.querySelectorAll('.kbig').forEach(b => { b.getAnimations().forEach(a => a.cancel()); b.animate([{ opacity: .9, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.25)' }], { duration: 500, fill: 'forwards' }); setTimeout(() => b.remove(), 520); });
     lines = (lines || []).map(l => ro(l).trim()).filter(Boolean);
-    box.className = 'kin ' + style; curStyle = style;
+    box.className = 'kin ' + style + (style === 'colaj' && xmasSeason() ? ' xmas' : ''); curStyle = style;
     // 📄 the crumpled cloth stays while the song stays in „Hârtie”; it goes when the style changes or the words go
     const paper = box.querySelector('.kpaper');
     // (2026-12-07: no white sheet any more — the owner wanted only the letters creponate, over the song's background)
