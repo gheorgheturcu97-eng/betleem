@@ -14,3 +14,4 @@ create table if not exists public.media_files (
   primary key (church_id, name)
 );
 alter table public.media_files enable row level security;   -- no policies: only the service role (the function)
+grant select, insert, update, delete on public.media_files to service_role;   -- the function works with the service role; this project gives no default grants
