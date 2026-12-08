@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-08 · 🧭 Ghidul pe zone și „Dă Reverb cuiva” · 2026.12.8.6
+- **Înainte:** Ajutor → Ghidul aplicației pornea direct un singur tur general (ecranul Proiecție).
+  **Acum:** Ajutor → Ghidul aplicației deschide o alegere: Turul general, Ecrane și fundaluri, MD & Track, Biblioteca
+  și 🤝 Dă Reverb cuiva. Fiecare tur deschide singur zona lui și arată locul exact. „Dă Reverb cuiva” explică pe scurt:
+  un om din biserică (linkul lui personal din Voluntari → telefon, app.reverbw.com), al doilea calculator al bisericii
+  (cheia din Reverb online) și altă biserică (pachetul cu aplicația + cântările, buton direct). Turul de la prima
+  pornire a unei biserici noi rămâne la fel.
+
 ## 2026-12-08 · 🖥 Monitoarele la vedere: ce arată fiecare · 2026.12.8.5
 - **Înainte:** monitorul pentru Sală și Scenă se alegea dintr-o listă ascunsă sub previzualizări, iar ecranele laterale
   din Ecrane → ecrane în plus; cu previzualizările ascunse nu se vedea nimic.

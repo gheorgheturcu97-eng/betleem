@@ -18,6 +18,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - `RvTour.start({welcome, steps, key})`: ecran de bun venit (ideea + 4 zone, „Arată-mi unde e totul” / „Sar peste”),
   apoi pași cu evidențiere; pașii al căror loc nu se vede sunt săriți. `RvTour.done/forget(key)`.
 - Calculator: `rvGuide` la sfârșitul control.html; Ajutor → 🧭 Ghidul aplicației; singur doar dacă lista și planul sunt goale.
+- Din 2026.12.8.6: Ajutor → Ghidul deschide `rvGuideMenu` (alegere de tururi); `rvTours` = general, ecrane, md, biblioteca, share (`rvShareGuide`, buton spre `rvOpenShare`). tour.js: `welcome.choices`, `before()` pe pas (deschide zona), pașii fără loc vizibil se sar la mers. Verificat cu Playwright.
 - Telefon: `rvGuide` în apps/web/index.html, butonul „Ghid” sus; singur la prima intrare (`rv.tour.phone`).
   Pornește de pe Planificare. Test: `tools/reverb-online-fals/run.cjs` (capturi `9-ghid-*`).
 

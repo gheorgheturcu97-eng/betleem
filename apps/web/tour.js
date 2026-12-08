@@ -25,6 +25,10 @@
   .rvt-wel .z{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}
   .rvt-wel .z div{background:#1d2028;border-radius:14px;padding:12px 14px}.rvt-wel .z b{display:block;margin-bottom:2px}.rvt-wel .z small{color:#aab0bc}
   .rvt-wel .row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+  .rvt-ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:14px}
+  .rvt-ch button{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid rgba(127,127,127,.3);background:rgba(127,127,127,.1);color:inherit;font:inherit;cursor:pointer}
+  .rvt-ch button:hover{background:rgba(127,127,127,.2)}
+  .rvt-ch b{display:block;font-size:14px}.rvt-ch small{display:block;opacity:.7;font-size:12px;margin-top:2px}
   .rvt-wel button{font:inherit;border:0;border-radius:12px;padding:11px 18px;cursor:pointer;background:#262a33;color:#eef0f4;min-height:44px}
   .rvt-wel button.acc{background:#5b7cfa;color:#fff;font-weight:600}
   .rvt-wel h2,.rvt-wel p,.rvt-card h3,.rvt-card p{text-transform:none!important;letter-spacing:normal!important;color:inherit}
@@ -41,11 +45,12 @@
     if (!document.getElementById('rvtCss')) { const st = el('style'); st.id = 'rvtCss'; st.textContent = CSS; document.head.append(st); }
     const done = () => { store.set(key, String(Date.now())); onEnd?.(); };
     if (welcome) {
-      const w = el('div', 'rvt-wel'), b = el('div', 'box', `<h2>${welcome.title}</h2>${welcome.html}<div class="row"><button data-x>${welcome.skip || 'Sar peste'}</button><button class="acc" data-go>${welcome.go || 'Arată-mi aplicația'}</button></div>`);
+      const w = el('div', 'rvt-wel'), b = el('div', 'box', `<h2>${welcome.title}</h2>${welcome.html}${(welcome.choices || []).length ? `<div class="rvt-ch">${welcome.choices.map((c, k) => `<button data-c="${k}"><b>${c.label}</b>${c.sub ? `<small>${c.sub}</small>` : ''}</button>`).join('')}</div>` : ''}<div class="row"><button data-x>${welcome.skip || 'Sar peste'}</button><button class="acc" data-go>${welcome.go || 'Arată-mi aplicația'}</button></div>`);
       w.append(b); document.body.append(w);
       const end = () => { w.remove(); open = null; };
       b.querySelector('[data-x]').onclick = () => { end(); done(); };
       b.querySelector('[data-go]').onclick = () => { end(); Promise.resolve(welcome.before?.()).then(() => setTimeout(() => walk(steps, done), 250)); };
+      b.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { end(); welcome.choices[+x.dataset.c].run(); });   // another tour (a zone)
       open = { close: end }; b.querySelector('[data-go]').focus();
       return;
     }
@@ -53,7 +58,8 @@
   }
 
   function walk(all, done) {
-    const steps = all.filter(s => !s.sel || seen(typeof s.sel === 'function' ? s.sel() : document.querySelector(s.sel)));
+    // a step may open its place first (before: a door, a tab); one whose place is still not on screen is skipped
+    const lazy = all.some(s => s.before), steps = lazy ? all.slice() : all.filter(s => !s.sel || seen(typeof s.sel === 'function' ? s.sel() : document.querySelector(s.sel)));
     if (!steps.length) return done();
     const dim = el('div', 'rvt-dim'), hole = el('div', 'rvt-hole'), card = el('div', 'rvt-card');
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-live', 'polite');
@@ -73,14 +79,22 @@
       const pick = room.find(r2 => r2[2]) || [x + (w - cw) / 2, y + (h - ch) / 2];
       card.style.left = Math.max(16, Math.min(vw - cw - 16, pick[0])) + 'px'; card.style.top = Math.max(16, Math.min(vh - ch - 16, pick[1])) + 'px';
     }
-    function show() {
-      const s = steps[i], last = i === steps.length - 1;
+    let dir = 1;
+    async function show() {
+      const s = steps[i];
+      if (s.before && !s._did) { s._did = true; card.style.visibility = 'hidden'; try { await s.before(); } catch {} await new Promise(r => setTimeout(r, 450)); card.style.visibility = ''; }
+      if (s.sel && !seen(typeof s.sel === 'function' ? s.sel() : document.querySelector(s.sel))) {   // not here after all: the next one
+        if (dir > 0 && i < steps.length - 1) { i++; return show(); }
+        if (dir < 0 && i > 0) { i--; return show(); }
+        if (i === steps.length - 1) return finish();
+      }
+      const last = i === steps.length - 1;
       card.innerHTML = `<h3>${s.title}</h3><p>${s.text}</p><div class="rvt-foot"><div class="rvt-dots">${steps.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
         <button class="rvt-skip" data-x>${last ? '' : 'Închide'}</button>${i ? '<button data-b>Înapoi</button>' : ''}<button class="acc" data-n>${last ? 'Gata' : 'Mai departe'}</button></div>`;
       card.querySelector('[data-x]').hidden = last;
       card.querySelector('[data-x]').onclick = finish;
-      card.querySelector('[data-b]')?.addEventListener('click', () => { i--; show(); });
-      card.querySelector('[data-n]').onclick = () => { if (last) finish(); else { i++; show(); } };
+      card.querySelector('[data-b]')?.addEventListener('click', () => { dir = -1; i--; show(); });
+      card.querySelector('[data-n]').onclick = () => { if (last) finish(); else { dir = 1; i++; show(); } };
       requestAnimationFrame(place); card.querySelector('[data-n]').focus({ preventScroll: true });
     }
     const key = e => { if (e.key === 'Escape') { e.preventDefault(); finish(); } else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); card.querySelector('[data-n]').click(); } else if (e.key === 'ArrowLeft' && i) { e.preventDefault(); i--; show(); } e.stopPropagation(); };
