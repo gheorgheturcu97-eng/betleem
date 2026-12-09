@@ -147,9 +147,9 @@ export function mergeDoc(l, b, c) {
   return structuredClone(c);
 }
 
-export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
+export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, tracks = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
   let st = {}; try { st = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
-  let timer = null, soon = null, running = false, again = false, saidHello = '', aiSeen = 0, hurry = null;
+  let timer = null, soon = null, running = false, oldFn = 0, again = false, saidHello = '', aiSeen = 0, hurry = null;
   const status = { state: st.key ? 'linked' : 'off', church: st.church || null, lastSync: st.lastSync || null, error: '' };
   const keep = () => { try { fs.writeFileSync(file, JSON.stringify(st), { mode: 0o600 }); } catch (e) { log('reverb: ' + e.message); } };
   async function call(action, extra = {}) {
@@ -186,13 +186,17 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       }
       if (songs) await syncSongs();
       if (settings && settings.ready(st.local)) await syncSettings();
+      if (tracks) await syncTracks().catch(e => { if (e.status === 400) { if (!oldFn++) log('reverb: track-urile încă nu se pot sincroniza (funcția online e veche)'); } else throw e; });
       if (aiRun && aiSeen) await aiJobs();
       st.lastSync = new Date().toISOString(); Object.assign(status, { state: 'linked', lastSync: st.lastSync, error: '' });
     } catch (e) {
       status.error = e.message;
       if (e.status === 403) { status.state = 'bad-key'; }
       log('reverb: ' + e.message);
-    } finally { keep(); running = false; if (again) { again = false; setTimeout(syncNow, 500); } }
+    } finally {
+      // 🎚 what waited (tracks playing, the hall in use, WAVs not here yet) comes in as soon as it can, online or not
+      if (tracks) { try { tracks.settle?.(); } catch (e) { log('reverb: ' + e.message); } }
+      keep(); running = false; if (again) { again = false; setTimeout(syncNow, 500); } }
     return status;
   }
   // 🔁 the church's look (backgrounds and folders, slide style, stage layouts, light scenes, macros) between all the linked
@@ -208,6 +212,20 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       const p = await call('settingsPush', { doc: agreed, version: r.version || 0 });
       if (p.conflict) continue;
       st.setBase = structuredClone(agreed); st.setVersion = p.version; return;
+    }
+  }
+  // 🎚 R4: MD&TRACK on every song (markers, slides on the timeline, tempo, each track's settings; never the audio files)
+  // between the linked computers: the same three-way merge as the look. What can't be applied here now (the tracks play,
+  // the hall is in use, the WAVs are not here yet) waits on this computer, and tracks.get() already shows it as taken.
+  async function syncTracks() {
+    for (let round = 0; round < 3; round++) {
+      const r = await call('tracksPull'), mine = tracks.get();
+      const cloud = r.doc || {}, agreed = r.doc ? mergeDoc(mine, st.trkBase || {}, cloud) : mine;
+      if (!eqv(agreed, mine)) tracks.apply(agreed);
+      if (eqv(agreed, cloud)) { st.trkBase = structuredClone(agreed); st.trkVersion = r.version; return; }
+      const p = await call('tracksPush', { doc: agreed, version: r.version || 0 });
+      if (p.conflict) continue;
+      st.trkBase = structuredClone(agreed); st.trkVersion = p.version; return;
     }
   }
   // 🎵 songs written or corrected from a link come into the library here; songs changed here go up (newest wins)

@@ -36,6 +36,7 @@ import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
+import { tracksDoc, takeTracksDoc, missingFiles } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
 import { keepClips } from '../public/clips.js';
 import { cleanMap } from '../public/click-guide.js';                           // ⏱ Click + Guide automat A2: the song's tempo + meter map                                // ✂ a track cut in clips: its original (src) and the clips            // 🧭 the program's timeline: gaps, trims, fades of a moment
@@ -704,6 +705,7 @@ function snapshot() {
       beatOffset: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.beatOffset || 0 : undefined,
       trackBeats: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackBeats || 0 : undefined,
       trackMap: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.trackMap || undefined : undefined,   // ⏱ A2: tempo / meter changes (none = one tempo, as before)
+      tracksAway: it.kind === 'song' && db.tracksPending?.[it.songId] ? missingFiles({ x: db.tracksPending[it.songId] }, haveMedia).length || undefined : undefined,   // 🎚 R4: WAVs not here yet for what came from another computer
       trackSecs: it.kind === 'song' ? stemSecs(db.songs.find(s => s.id === it.songId)) || undefined : undefined,   // 🧭 how long its tracks are (the program's timeline)
       origKey: it.kind === 'song' ? (s => s ? core.originalKey(s.key, s.body) : '')(db.songs.find(s => s.id === it.songId)) : undefined,
       slideCount: slidesFor(i).length,
@@ -4377,7 +4379,7 @@ async function pullTracks(peer) {
   } catch (e) { trackPull.error = 'Nu am putut aduce track-urile de la ' + peer.name + ': ' + netHelp(e); logError('track-uri de la ' + peer.name, e); }
   trackPull.running = false; broadcast();
 }
-const DISCOVERY_PORT = 45454, instanceId = crypto.randomUUID();
+const DISCOVERY_PORT = Number(process.env.DISCOVERY_PORT) || 45454, instanceId = crypto.randomUUID();
 const peers = new Map();                              // id → { name, church, address, port, seen, test }
 // 🧪 A Reverb started outside the installed app (a copy for tests or development: plain node, usually another port) says
 // so when it announces itself. The installed app does not list such copies: on 5 Dec 2026 three test copies left open on
@@ -4513,9 +4515,64 @@ var reverb = createReverbSync({
       reverbQuiet = true; save(); reverbQuiet = false; broadcast(); return true;
     },
   },
+  // 🎚 R4: MD&TRACK on every song, the same on every linked computer (src/tracksync.js). The WAVs never go online: what
+  // needs files not here waits (db.tracksPending) and they are brought from the other computer when it is on the network.
+  tracks: {
+    get: () => tracksDoc(db.songs, db.tracksPending),
+    apply(d) { tracksTake(d); },
+    settle() { if (Object.keys(db.tracksPending || {}).length) tracksTake(); },   // what waited (playing, live, WAVs) comes in now if it can
+  },
   log: m => console.log(m),
 });
 if (process.env.REVERB_SYNC !== '0') reverb.start();
+// the hall or the tracks are in use: what comes for MD&TRACK from another computer waits (Sunday safety)
+const tracksBusy = () => mdPlaying() || (!live.blank && live.item >= 0 && Date.now() - liveChangedAt < 180e3);
+function haveMedia(f) { return fs.existsSync(path.join(MEDIA_DIR, path.basename(String(f)))); }
+let tracksSaid = '';
+/** the agreed MD&TRACK document (or the songs waiting, when d is omitted) into the library; then the missing WAVs */
+function tracksTake(d) {
+  const lib = { songs: db.songs, pending: db.tracksPending || {} };
+  const doc = d || tracksDoc(db.songs, lib.pending);
+  const r = takeTracksDoc(lib, doc, { have: haveMedia, busy: tracksBusy(),
+    backup: () => { if (Date.now() - (reverbBackupAt || 0) > 3600e3) { reverbBackupAt = Date.now(); libraryBackup(); } } });
+  const before = JSON.stringify(db.tracksPending || {});
+  db.tracksPending = lib.pending;
+  if (r.applied.length || before !== JSON.stringify(lib.pending)) {
+    reverbQuiet = true; save(); reverbQuiet = false; broadcast();
+    if (r.applied.length) { const msg = `🎚 MD&TRACK de pe celălalt calculator: ${r.applied.slice(0, 6).join(', ')}${r.applied.length > 6 ? ` și încă ${r.applied.length - 6}` : ''}.`; console.log('  ' + msg); careSend({ note: msg }); }
+  }
+  const away = r.waiting.filter(w => w.why === 'files'), say = away.map(w => w.id).sort().join(',');
+  if (away.length && say !== tracksSaid) careSend({ note: `🎚 Track-uri lipsă pe acest calculator la: ${away.slice(0, 6).map(w => w.title || '?').join(', ')}. Le aduc din rețea când celălalt calculator al bisericii e pornit; până atunci cântările rămân cum erau.` });
+  tracksSaid = say;
+  if (away.length) tracksFetch().catch(e => logError('track-uri lipsă', e));
+  return r;
+}
+// ⬇ the WAVs of the songs waiting, from another Reverb of the church network (the one that has them: /media/<file>),
+// one by one, only when one is seen right now; nothing to do = nothing asked. No timer of its own: it runs after a sync
+// round and when a computer shows up on the network.
+const tracksGet = { running: false, from: '', copied: 0, error: '' };
+async function tracksFetch() {
+  if (tracksGet.running) return;
+  const want = missingFiles(db.tracksPending, haveMedia); if (!want.length) return;
+  const near = [...shownPeers().values()].filter(p => Date.now() - p.seen < 15000).sort((a, b) => (b.church === activeChurch()?.name) - (a.church === activeChurch()?.name));
+  if (!near.length) return;
+  Object.assign(tracksGet, { running: true, copied: 0, error: '' });
+  const { pipeline } = await import('node:stream/promises'), { Readable } = await import('node:stream');
+  try {
+    for (const f of want) {
+      for (const peer of near) {
+        const url = `http://${peer.address}:${peer.port}`, dst = path.join(MEDIA_DIR, f), tmp = path.join(MEDIA_DIR, '.' + f + '.part');
+        try {
+          const r = await fetch(url + '/media/' + encodeURIComponent(f), { signal: AbortSignal.timeout(15 * 60e3) });
+          if (!r.ok || !r.body) { await r.body?.cancel(); continue; }
+          await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(tmp)); fs.renameSync(tmp, dst);
+          stemSecs.known?.delete(f); tracksGet.copied++; tracksGet.from = peer.name; break;
+        } catch (e) { fs.rmSync(tmp, { force: true }); tracksGet.error = f + ': ' + netHelp(e); }
+      }
+    }
+  } finally { tracksGet.running = false; }
+  if (tracksGet.copied) { console.log(`  🎚 ${tracksGet.copied} track-uri aduse de la ${tracksGet.from}`); tracksTake(); }
+}
 // 🖼 R3: the background pictures, the same on every computer of the church (src/mediasync.js), every 15 minutes
 const mediaSync = { running: false, at: 0, up: 0, down: 0, conflicts: [], error: '' };
 async function mediaSyncNow() {
@@ -4544,7 +4601,8 @@ if (process.env.DISCOVERY !== '0') (async () => {
         const fresh = !(Date.now() - (peers.get(m.id)?.seen || 0) < 12000);
         peers.set(m.id, { name: String(m.name).slice(0, 60), church: String(m.church || '').slice(0, 60), address: rinfo.address, port: Number(m.port) || 4545, seen: Date.now(), version: String(m.version || ''),
           test: !!m.test || (Number(m.port) || 4545) !== 4545, ...zones.fromBeat(m) });      // the installed app is always on 4545 (older test copies do not say „test”)
-        if (fresh && shownPeers().has(m.id)) tellOperators({ type: 'peers' });           // 🔗 the pages offer „Conectează la …” as soon as it shows up
+        if (fresh && shownPeers().has(m.id)) tellOperators({ type: 'peers' });
+        if (fresh && shownPeers().has(m.id) && Object.keys(db.tracksPending || {}).length) tracksFetch().catch(e => logError('track-uri lipsă', e));           // 🔗 the pages offer „Conectează la …” as soon as it shows up
         if (UPDATES && newer(m.version, updater.state.ready || VERSION)) updater.fromPeer(`http://${rinfo.address}:${Number(m.port) || 4545}`, String(m.version));
       } catch {}
     });

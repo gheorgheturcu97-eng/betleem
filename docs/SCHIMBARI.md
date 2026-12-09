@@ -1,6 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 🎚 MD&TRACK la fel pe toate calculatoarele bisericii (Pasul R4)
+- **Înainte:** marcajele, slide-urile pe cronologie, tempo-ul și mixul fiecărei cântări rămâneau pe calculatorul unde
+  au fost făcute; pe celălalt ajungeau doar cu „Adu track-urile” de la un calculator din aceeași rețea, pentru programul
+  deschis acolo.
+  **Acum:** pe orice cântare cu track-uri, ce faci pe laptop ajunge pe Mac mini și invers, prin Reverb online, la
+  ritmul sincronizării de acum (un minut): marcajele și slide-urile (cu 🔒 și 📌), ordinea secțiunilor, tempo-ul și harta
+  lui, primul timp, măsura, tonul track-urilor, ghidul și setările fiecărui track (volum, mute, pan, linia de volum,
+  tăieturile). Două schimbări pe track-uri diferite ale aceleiași cântări rămân amândouă. Fișierele WAV **nu** urcă
+  online: dacă lipsesc pe calculatorul care primește, cântarea rămâne cum era și apare nota „🎚 Track-uri lipsă…”;
+  când celălalt calculator al bisericii e pornit în rețea, WAV-urile se aduc singure de la el, apoi schimbarea intră.
+  Cât timp merg track-urile sau sala e folosită (slide schimbat în ultimele 3 minute), ce vine așteaptă și intră după.
+  Copie de siguranță a bibliotecii înainte (cel mult o dată pe oră). Versurile nu se ating. Rutarea audio rămâne încă
+  pe fiecare calculator (e pe placa de sunet a lui).
+  (`src/tracksync.js`, `tracks` în reverb-sync.js și server.js, `db.tracksPending`, acțiunile `tracksPull/tracksPush` în
+  reverb-hub, tabelul `church_tracks`; test `test/tracks-sync.test.js`; **partea online încă nepublicată**: vezi STARE)
+
 ## 2026-12-09 · 🧩 Secțiunile ca butoane mari · 🖥 Încă o Sală · 2026.12.9.10
 - **Înainte:** în MD & Track, sub track-uri era doar mixerul; săritul în altă secțiune se făcea cu ⇧-clic pe rândul SECȚIUNI.
   **Acum:** deasupra mixerului: „🎚 Mixer | 🧩 Secțiuni”. La Secțiuni, fiecare secțiune a cântării e un buton mare;

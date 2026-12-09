@@ -22,6 +22,22 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Telefon: `rvGuide` în apps/web/index.html, butonul „Ghid” sus; singur la prima intrare (`rv.tour.phone`).
   Pornește de pe Planificare. Test: `tools/reverb-online-fals/run.cjs` (capturi `9-ghid-*`).
 
+## 🎚 R4: MD&TRACK pe cântare sincronizat între calculatoare (`src/tracksync.js`, 2026-12-09) — verificat local; online nepublicat
+- Document al bisericii `{ songId: { stems:[{id:fișier, name, vol, muted, pan, env, src, clips}], track, cues, cueOrder,
+  guide, trackBpm, beatOffset, trackMap, trackBeats, trackKey } }`, `mergeDoc` pe chei (track-urile pe id = fișier), în
+  `syncTracks()` din reverb-sync.js (acțiunile `tracksPull/tracksPush`, tabelul `church_tracks`, la fel ca `church_settings`).
+- Ce nu se poate aplica acum (track-urile merg — `mdPlaying()`, sala folosită în ultimele 3 min, WAV lipsă, cântarea nu
+  e încă aici) stă în `db.tracksPending` și contează deja ca luat (`tracksDoc` îl suprapune), deci nu se trimite înapoi
+  vechiul. `tracks.settle()` îl reîncearcă la fiecare rundă (și fără internet). O schimbare făcută aici după aceea câștigă.
+- WAV-urile lipsă: `tracksFetch()` le ia de la `/media/<fișier>` al unui Reverb văzut acum în rețea (după runda de sync și
+  când apare un calculator); `tracksAway` pe momentul din setlist = câte lipsesc. Fără buclă nouă.
+- Verificat: 9 teste noi + `npm test` (450, verde); două huburi de test (4623 / 4624, DATA_DIR temporar, `DISCOVERY_PORT` separat
+  ca să nu le vadă hubul real): B a adus singur cele 2 WAV-uri de la A și a pus track-urile, marcajele cu lock/fix, ordinea,
+  tempo-ul; versurile neatinse; backup făcut.
+- **Neverificat / de făcut de proprietar:** migrarea `supabase/migrations/20261209150000_reverb_church_tracks.sql` și
+  funcția `reverb-hub` cu `tracksPull/tracksPush` nu sunt publicate (până atunci hubul scrie o dată în jurnal „funcția
+  online e veche” și merge ca înainte). Apoi probă cu laptopul + Mac mini. Rutarea audio nu e încă sincronizată (R4b).
+
 ## 🖥 Zonele calculatoarelor (`src/zones.js`, `public/zones.js`, `test/zones.test.js`; Pasul 2++ în PLAN)
 - Z1 (2026-12-02): în 🖥 (Mai multe calculatoare) fiecare calculator își bifează zonele: Planificare, Proiecție,
   MD&TRACK, Lumini, plus „poate duce ca rezervă”. Se țin minte în `Documents/Betleem/zone.json` (nu în settings.json, pe

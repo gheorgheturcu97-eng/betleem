@@ -397,8 +397,11 @@ track-uri de la alt Reverb (`pullMedia`, `pullTracks`, „Conectează la …”)
 - [ ] R3 Media (rest): lista + folderele se sincronizează; pozele mici (≤ 5 MB) urcă în Reverb online; filmele mari (motion 4K,
   15–25 MB fiecare, sute) nu încap gratuit online (1 GB): se aduc automat din rețea când calculatoarele se văd, apoi de pe
   NAS (etapa 6).
-- [ ] R4 MD&TRACK: marcările, secțiunile, rutarea și setările pe cântare se sincronizează (există `songMaps`); WAV-urile ca
-  la R3 (rețea / NAS); varianta comprimată pentru repetiții există deja.
+- [x] R4 (2026-12-09; neverificat cu Reverb online real: tabelul `church_tracks` și funcția reverb-hub nu sunt încă
+  publicate) MD&TRACK pe cântare se sincronizează: marcaje, slide-uri (lock/fix), `cueOrder`, tempo/hartă, `beatOffset`,
+  ton, ghid, setările track-urilor; WAV-urile se aduc din rețea când celălalt calculator e văzut; Sunday safety + backup.
+  [ ] R4b rutarea audio: e în `control.html` (localStorage, pe placa de sunet); de legat când se poate atinge pagina
+  (preset pe numele plăcii, ca document al bisericii). [ ] R4c WAV-urile de pe NAS (etapa 6), când rețeaua nu le are.
 - [ ] R5 Roluri pe zone: „dă-i MD / Proiecție / Lumini / Planificare” unei persoane din 👥 Oameni; calculatorul ei vede și
   schimbă doar zona dată; retragere cu un clic.
 

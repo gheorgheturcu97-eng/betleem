@@ -167,6 +167,27 @@ Deno.serve(async req => {
       if (!data?.length) return out(409, { conflict: true });
       return out(200, { version: data[0].version });
     }
+    // 🎚 R4: MD&TRACK on every song (markers, slides on the timeline, tempo, each track's settings), one document per
+    // church, merged on every computer three ways (like the look above). Never the audio files: only their names.
+    if (m.action === 'tracksPull') {
+      const { data } = await admin.from('church_tracks').select('doc, version').eq('church_id', church).maybeSingle();
+      return out(200, { doc: data?.doc || null, version: data?.version || 0 });
+    }
+    if (m.action === 'tracksPush') {
+      const doc = m.doc && typeof m.doc === 'object' && !Array.isArray(m.doc) ? m.doc : null;
+      if (!doc) return out(400, { error: 'Date greșite' });
+      if (Object.keys(doc).length > 3000 || JSON.stringify(doc).length > 4_000_000) return out(413, { error: 'Track-urile sunt prea multe' });
+      const v = Number(m.version) || 0;
+      const { data: row } = await admin.from('church_tracks').select('version').eq('church_id', church).maybeSingle();
+      if ((row?.version || 0) !== v) return out(409, { conflict: true, version: row?.version || 0 });
+      const q = row
+        ? admin.from('church_tracks').update({ doc, version: v + 1, updated_at: new Date().toISOString() }).eq('church_id', church).eq('version', v).select('version')
+        : admin.from('church_tracks').insert({ church_id: church, doc, version: 1 }).select('version');
+      const { data, error } = await q;
+      if (error) { if (/duplicate/i.test(error.message)) return out(409, { conflict: true }); throw new Error(error.message); }
+      if (!data?.length) return out(409, { conflict: true });
+      return out(200, { version: data[0].version });
+    }
     // 🎵 the song library: what changed online (written or corrected from a link) comes to the computer, and back
     if (m.action === 'songsPull') {
       const since = typeof m.since === 'string' && m.since ? m.since : '1970-01-01T00:00:00Z';
