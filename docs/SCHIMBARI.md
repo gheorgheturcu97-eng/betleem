@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · ⤒ Piesa următoare se deschide de la primul slide · 2026.12.9.5
+- **Înainte:** când treceai la altă piesă (o alegeai din program sau ecranul trecea singur la ea), lista de slide-uri
+  rămânea derulată unde fusese în piesa veche. Vedeai piesa nouă de la mijloc sau de la sfârșit, nu de la slide-ul 1.
+  Dacă lista încă derula lin spre un slide din piesa veche, derularea continua și peste piesa nouă.
+  **Acum:** la fiecare piesă nouă, lista sare sus, la primul slide, și intră lin (un fade scurt, de jos în sus). Dacă
+  pe ecran e deja un slide din mijlocul piesei noi, lista se oprește pe el, la centru. În aceeași piesă lista rămâne
+  unde ai lăsat-o.
+
+  (control.html: `slidesFor` ține minte piesa după id; la piesă nouă, `place()` de trei ori ca să oprească derularea veche.)
 ## 2026-12-09 · ✨ Sala arată versurile ca pe slide (stilurile de concert) · 2026.12.9.4
 - **Înainte:** la stilurile ✨ (Clasic, Cinema, Puls, Ecou, Lumină, Editorial), sala micșora mereu versurile la cam
   o treime din mărimea aleasă. Aplicația măsura greșit lățimea textului și credea că nu încape. În plus, miniaturile
