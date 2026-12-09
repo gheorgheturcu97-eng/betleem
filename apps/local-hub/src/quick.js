@@ -138,6 +138,25 @@ export function quickRoute(text, ctx = {}) {
   if (/^(?:alt fundal|schimba fundalul|(?:urmatorul|fundalul) (?:fundal|urmator)|pune alt fundal|fundal(?:ul)? nou)$/.test(t)) return one('set_background', { step: 1 }, 'Alt fundal.');
   if (/^(?:fundalul (?:anterior|dinainte)|fundalul de dinainte|inapoi la fundalul de dinainte)$/.test(t)) return one('set_background', { step: -1 }, 'Fundalul de dinainte.');
 
+  // 🖥 the monitors by voice: „deschide proiectorul”, „prinde proiectorul din sală”, „pune sala pe backstage”
+  if (/^(?:deschide|porneste|prinde|aprinde|pune) (?:proiectorul|ecranul (?:din |de pe |de la )?salii?)(?: (?:din|de pe|in) sala)?$|^deschide sala$/.test(t))   /* „aprinde sala” stays a light scene */ return one('screens', { action: 'open_main' }, 'Deschid sala.');
+  if (/^(?:deschide|porneste|prinde|aprinde|pune) (?:backstage-?ul|monitorul de scena|ecranul de scena|monitorul muzicienilor)$|^deschide scena$/.test(t)) return one('screens', { action: 'open_stage' }, 'Deschid scena.');
+  if (/^(?:schimba|inverseaza|interschimba|comuta)(?: intre ele)? (?:(?:imaginea de pe )?proiectorul(?: (?:din |de pe )?sala)?|sala|ecranele|monitoarele)(?: (?:cu|pe|si) (?:backstage-?ul|scena|monitorul de scena))?(?: intre ele)?$|^(?:pune )?(?:backstage-?ul|scena) pe proiector$|^schimba (?:imaginea|ce e|ce arata)(?: de)? (?:pe )?(?:proiectorul|sala)(?: (?:din |de pe )?sala)? (?:pe|cu) (?:backstage|scena)$|^(?:pune )?sala pe (?:backstage|scena)$/.test(t)) return one('screens', { action: 'swap' }, 'Am schimbat sala cu scena.');
+  if (/^(?:opreste|inchide|stinge) (?:backstage-?ul|scena|monitorul de scena|ecranul de scena)$/.test(t)) return one('screens', { action: 'stage_off' }, 'Am oprit scena.');
+  // 🖼 „schimbă fundalul în stele / catedrală”, „pune un fundal cu munți”: the background whose name has that word (also in English)
+  m = t.match(/^(?:schimba |pune |fa )?(?:un |alt )?fundal(?:ul)? (?:in|pe|cu|la|de|ca) (?:un |o |niste )?(.+)$/);
+  if (m) {
+    const SYN = { stele: ['stele', 'star', 'stars'], catedrala: ['catedral', 'cathedral'], cer: ['cer', 'sky', 'heaven'], nori: ['nori', 'cloud'], munti: ['munt', 'mountain', 'peak', 'heights'],
+      apa: ['apa', 'water', 'ocean', 'sea', 'val'], foc: ['foc', 'fire', 'flame'], lumina: ['lumin', 'light', 'radiant', 'glow'], cruce: ['cruce', 'cross'], craciun: ['craciun', 'christmas', 'xmas', 'premium'],
+      zapada: ['zapad', 'snow', 'frozen', 'iarna', 'winter'], padure: ['padur', 'forest'], apus: ['apus', 'sunset'], rasarit: ['rasarit', 'sunrise', 'zori', 'dawn'], noapte: ['noapte', 'night'],
+      aur: ['aur', 'gold'], auriu: ['aur', 'gold'], albastru: ['albastr', 'blue'], violet: ['violet', 'purple', 'mov'], verde: ['verde', 'green'], rosu: ['ros', 'red'], particule: ['particul', 'particle'],
+      biserica: ['biseric', 'church', 'cathedral'], arcade: ['arc', 'arch'] };
+    const words = m[1].replace(/[^a-z0-9 ]/g, '').split(' ').filter(w => w.length >= 3 && !['din', 'sau', 'mai', 'care', 'acel'].includes(w));
+    const list = (names.backgrounds || []).map(x => typeof x === 'string' ? x : x.name).filter(Boolean), nb = x => fold(x).replace(/[^a-z0-9]+/g, ' ');
+    const keys = words.flatMap(w => SYN[w] || SYN[Object.keys(SYN).find(k => w.startsWith(k.slice(0, 4))) || ''] || [w]);
+    const hit = keys.length && list.find(f => keys.every(k => nb(f).includes(k)) ) || list.find(f => keys.some(k => k.length >= 3 && nb(f).includes(k)));
+    if (hit) return one('set_background', { name: hit }, 'Fundal: ' + hit.replace(/\.[^.]+$/, '') + '.');
+  }
   // 🎨 9 Dec 2026 („comenzile fără AI”): the background's light, contrast, colours, hue, blur and how it changes
   const bg = (args, say) => one('set_display', { screen: 'main', ...args }, say);
   if (/^(?:fundal(?:ul)? (?:ca la inceput|normal|original)|reseteaza fundalul|fundalul cum era)$/.test(t)) return bg({ bg_reset: true }, 'Fundalul e ca la început.');

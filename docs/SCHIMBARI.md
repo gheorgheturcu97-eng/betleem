@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 🧠 Reverb învață comenzile noi · 🖥 monitoarele și fundalurile din vorbă · 2026.12.9.15
+- **Înainte:** o frază pe care Reverb n-o știa mergea la AI de fiecare dată (și costa, cu Claude).
+  **Acum:** când AI-ul a făcut-o cu unelte simple și sigure (ecrane, aspect, fundal, lumini, mesaje, navigare), Reverb
+  ține minte fraza și data viitoare o face singur, instant, fără AI (`comenzi-invatate.json`). Programul și biblioteca
+  nu se învață (acolo întreabă mereu AI-ul). „uită comanda …” o șterge. Toate frazele care au avut nevoie de AI se scriu
+  în `comenzi-noi.json` și ajung (dacă e legat) în Reverb online, ca să le facem comenzi directe pentru toți.
+- **Nou fără AI:** „deschide / prinde proiectorul”, „deschide backstage-ul”, „schimbă proiectorul cu backstage-ul”
+  („pune backstage-ul pe proiector”), „oprește backstage-ul”; „schimbă fundalul în stele / catedrală / munți / zăpadă /
+  violet…” (caută fundalul după cuvânt, și în engleză). „aprinde sala” rămâne scena de lumini „Sala”.
+
 ## 2026-12-09 · ⚡ Mai multe comenzi fără AI (gratuite, instant) · 2026.12.9.14
 - **Înainte:** „fundalul mai contrastat”, „fără tranziție”, „unde schimb tranziția?”, „stinge lumina în sală” mergeau doar
   prin AI (Ollama sau Claude). **Acum:** Reverb le înțelege singur, fără AI și fără internet: fundalul (contrast, culori

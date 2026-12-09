@@ -203,3 +203,18 @@ test('9 Dec 2026: the background look, the transition and „unde e…”, witho
   assert.deepEqual(c('stinge lumina în sală'), { tool: 'lights_control', args: { action: 'blackout' } });
   assert.deepEqual(c('aprinde lumina pe sală', { names: { scenes: [{ name: 'Sală' }] } }), { tool: 'run_command', args: { name: 'Sală', kind: 'light' } });
 });
+
+test('9 Dec 2026: the monitors and the backgrounds by word, without AI (and „aprinde sala” stays the light scene)', async () => {
+  const { quickRoute } = await import('../src/quick.js');
+  const ctx = { names: { scenes: [{ name: 'Sala' }], backgrounds: ['fundal-premium-craciun-stele.jpg', 'Cathedral_02_4K.mp4', 'FrozenHeights_03_HD.mp4'] } };
+  const c = s => quickRoute(s, ctx)?.calls?.[0];
+  assert.deepEqual(c('deschide proiectorul'), { tool: 'screens', args: { action: 'open_main' } });
+  assert.deepEqual(c('prinde proiectorul din sală').args.action, 'open_main');
+  assert.deepEqual(c('schimbă imaginea de pe proiectorul sală pe backstage').args.action, 'swap');
+  assert.deepEqual(c('pune backstage-ul pe proiector').args.action, 'swap');
+  assert.deepEqual(c('oprește backstage-ul').args.action, 'stage_off');
+  assert.deepEqual(c('aprinde sala'), { tool: 'run_command', args: { name: 'Sala', kind: 'light' } });
+  assert.deepEqual(c('schimbă fundalul în stele').args.name, 'fundal-premium-craciun-stele.jpg');
+  assert.deepEqual(c('schimbă fundalul în catedrală').args.name, 'Cathedral_02_4K.mp4');
+  assert.deepEqual(c('pune un fundal cu munți').args.name, 'FrozenHeights_03_HD.mp4');
+});

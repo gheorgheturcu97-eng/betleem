@@ -66,6 +66,8 @@ export const TOOLS = [
     }, required: ['screen'] },
   { name: 'generate_background', description: 'Face un fundal NOU cu AI (imagine generată, are nevoie de cheia OpenAI în setările asistentului): descrierea pe scurt (ce să se vadă, culori, stare). Apare în Fundaluri, dosarul „Generate cu AI”, în ~30 de secunde; cu put_on_screen = true îl pune și pe ecran.',
     params: { description: { type: 'string' }, put_on_screen: { type: 'boolean' } }, required: ['description'] },
+  { name: 'screens', description: 'Monitoarele legate la calculator: open_main = deschide sala (proiectorul), open_stage = deschide scena (backstage / monitorul muzicienilor), swap = schimbă între ele ce arată proiectorul și scena, stage_off = oprește ecranul de scenă.',
+    params: { action: { type: 'string', enum: ['open_main', 'open_stage', 'swap', 'stage_off'] } }, required: ['action'] },
   { name: 'open_place', description: 'Deschide în aplicație locul unde se face un lucru și îl arată (când omul întreabă „unde schimb…?”, „cum fac…?”). place: ecrane (aspectul sălii/scenei), fundal (culori, luminozitate, contrast, nuanță, schimbare lină), tranzitie, monitoare, televizor, md (track-uri), sectiuni (butoanele de secțiuni din MD), lumini, proiectie, planificare, biblioteca (unelte bibliotecă), setari, reverb_online, asistent_setari, comenzi, telefoane, verificare (Duminica e gata?), ghid, goale (slide-urile fără versuri).',
     params: { place: { type: 'string', enum: ['ecrane', 'fundal', 'tranzitie', 'monitoare', 'televizor', 'md', 'sectiuni', 'lumini', 'proiectie', 'planificare', 'biblioteca', 'setari', 'reverb_online', 'asistent_setari', 'comenzi', 'telefoane', 'verificare', 'ghid', 'goale'] } }, required: ['place'] },
   { name: 'report_missing', description: 'Când omul vrea ceva ce aplicația NU poate face (sau nu merge): trimite cererea celui care face aplicația, scurt și clar: ce voia, unde, ce lipsește. Întâi încearcă să-l ajuți cu ce există; spune-i că ai trimis cererea.',
@@ -230,6 +232,7 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
     case 'schedule_person': return hub.schedulePerson ? hub.schedulePerson(a) : { error: 'Nu e disponibil aici' };
     case 'find_program_songs': return hub.linkSongs ? hub.linkSongs(!!a.web) : { error: 'Nu e disponibil aici' };
     case 'generate_background': return hub.genBackground ? hub.genBackground(String(a.description || ''), !!a.put_on_screen) : { error: 'Nu e disponibil aici' };
+    case 'screens': return hub.screensDo ? hub.screensDo(String(a.action || '')) : { error: 'Nu e disponibil aici' };
     case 'open_place': return hub.uiOpen ? hub.uiOpen(String(a.place || '')) : { error: 'Nu e disponibil aici' };
     case 'report_missing': return hub.request ? hub.request(String(a.what || ''), String(a.where || ''), a.kind) : { error: 'Nu e disponibil aici' };
     case 'pco_sync': return hub.pcoSync ? hub.pcoSync(a.what === 'songs' ? 'songs' : 'plans') : { error: 'Nu e disponibil aici' };
@@ -444,23 +447,23 @@ export async function runClaude(settings, history, hub, { fetchImpl = fetch, max
   const messages = history.map(m => ({ role: m.role, content: m.content }));
   if (images?.length) { const last = messages.at(-1);       // a photo of a song list, a structure on paper…
     last.content = [...images.map(im => ({ type: 'image', source: { type: 'base64', media_type: im.type, data: im.data } })), { type: 'text', text: last.content }]; }
-  const actions = [];
+  const actions = [], done = [];   // done: the tool calls that worked, so a short phrase can be learned (src/learn.js)
   for (let step = 0; step < maxSteps; step++) {
     const res = await claudeTurn(settings, messages, fetchImpl);
     messages.push({ role: 'assistant', content: res.content });
     const calls = res.content.filter(b => b.type === 'tool_use');
-    if (!calls.length) return { reply: res.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim(), actions };
+    if (!calls.length) return { reply: res.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim(), actions , done };
     let confirm = null;
     messages.push({ role: 'user', content: calls.map(c => {
       if (confirm) return { type: 'tool_result', tool_use_id: c.id, content: '{"skipped":"aștept confirmarea"}' };
       const out = runTool(hub, c.name, c.input);
       if (out.needs_confirm) { confirm = { tool: c.name, args: c.input || {}, question: out.needs_confirm }; return { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out) }; }
-      if (!READ_ONLY.includes(c.name) && !out.error) actions.push(c.name);
+      if (!READ_ONLY.includes(c.name) && !out.error) { actions.push(c.name); done.push({ tool: c.name, args: c.input || {} }); }
       return { type: 'tool_result', tool_use_id: c.id, content: JSON.stringify(out), ...(out.error ? { is_error: true } : {}) };
     }) });
     if (confirm) return { reply: confirm.question + ' (da / nu)', actions, confirm: { tool: confirm.tool, args: confirm.args } };
   }
-  return { reply: 'Am făcut ce am putut; spune-mi dacă mai e ceva.', actions };
+  return { reply: 'Am făcut ce am putut; spune-mi dacă mai e ceva.', actions , done };
 }
 
 // ------------------------------------------------------------------ Ollama (local)
@@ -502,7 +505,7 @@ export async function runOllama(settings, history, hub, { fetchImpl = fetch, max
   // the small local model gets only the tools this request talks about (40 tools confuse qwen3:8b)
   const want = new Set(toolsFor(history.filter(m => m.role === 'user').slice(-2).map(m => m.content).join(' ')));
   const tools = TOOLS.filter(t => want.has(t.name)).map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: jsonSchema(t) } }));
-  const actions = [];
+  const actions = [], done = [];   // done: the tool calls that worked, so a short phrase can be learned (src/learn.js)
   const ctx = fitOllama(settings, messages, tools);
   for (let step = 0; step < maxSteps; step++) {
     let r;
@@ -516,16 +519,16 @@ export async function runOllama(settings, history, hub, { fetchImpl = fetch, max
     const msg = j.message || {};
     messages.push(msg);
     const calls = msg.tool_calls || [];
-    if (!calls.length) return { reply: (msg.content || '').trim(), actions };
+    if (!calls.length) return { reply: (msg.content || '').trim(), actions , done };
     for (const c of calls) {
       let args = c.function?.arguments; if (typeof args === 'string') { try { args = JSON.parse(args); } catch { args = {}; } }
       const out = runTool(hub, c.function?.name, args || {});
       if (out.needs_confirm) return { reply: out.needs_confirm + ' (da / nu)', actions, confirm: { tool: c.function?.name, args: args || {} } };
-      if (!READ_ONLY.includes(c.function?.name) && !out.error) actions.push(c.function?.name);
+      if (!READ_ONLY.includes(c.function?.name) && !out.error) { actions.push(c.function?.name); done.push({ tool: c.function?.name, args: args || {} }); }
       messages.push({ role: 'tool', content: JSON.stringify(out), tool_name: c.function?.name });
     }
   }
-  return { reply: 'Am făcut ce am putut; spune-mi dacă mai e ceva.', actions };
+  return { reply: 'Am făcut ce am putut; spune-mi dacă mai e ceva.', actions , done };
 }
 
 /** provider: 'claude' | 'ollama' | 'auto' (Claude when there is a key and internet, otherwise the local model) */

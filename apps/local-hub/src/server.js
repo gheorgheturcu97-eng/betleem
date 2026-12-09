@@ -34,6 +34,7 @@ import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected } from '.
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
+import { createLearner } from './learn.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import { tracksDoc, takeTracksDoc, missingFiles } from './tracksync.js';
@@ -2019,7 +2020,22 @@ const aiSocket = { send(t) { try { const o = JSON.parse(t); if (o.type === 'erro
 sessions.set(aiSocket, { role: 'leader' });
 const catalogNames = () => ({ commands: (db.macros || []).map(x => x.name), light_scenes: [...(db.lights?.scenes || []), ...lights.snapshot().scenes].map(x => x.name), props: (db.props || []).map(x => x.name),
   timers: (db.timers || []).map(x => x.name), saved_messages: (db.messages || []).map(x => x.name) });
+// 🧠 the commands Reverb learns from the AI (src/learn.js): kept on this computer, the new phrases also go to Reverb online
+const learner = createLearner(DATA_DIR, { send: x => { if (reverb.status().linked) reverb.call('request', x).catch(() => {}); } });
 const aiHub = {
+  /** 🖥 the monitors by voice: open the hall / stage, swap them („schimbă proiectorul cu backstage-ul”), stage off */
+  screensDo(action) {
+    if (!EL) return { error: 'Monitoarele se aleg doar în aplicația de pe calculator.' };
+    const ds = displaysInfo(), mainD = ds.find(d => d.main), stageD = ds.find(d => d.stage);
+    if (action === 'open_main' || action === 'open_stage') { wantScreenAt[action === 'open_main' ? 'main' : 'stage'] = Date.now(); if (action === 'open_stage') db.stageOff = false; save(); broadcast(); return { ok: action === 'open_main' ? 'deschid sala' : 'deschid scena' }; }
+    if (action === 'swap') {
+      if (!mainD || !stageD) return { error: 'Am nevoie de sală și de scenă deschise pe două monitoare ca să le schimb.' };
+      pickDisplay('main', stageD.id).then(() => pickDisplay('stage', mainD.id)).then(broadcast).catch(e => logError('schimbă monitoarele', e));
+      return { ok: `sala pe ${stageD.name}, scena pe ${mainD.name}` };
+    }
+    if (action === 'stage_off') { db.stageOff = true; db.screenPick.stage = null; const w = outWins.stage; if (w && !w.isDestroyed()) w.destroy(); save(); broadcast(); return { ok: 'am oprit ecranul de scenă' }; }
+    return { error: 'Nu știu ce să fac cu monitoarele' };
+  },
   /** 🎨 a new background with AI (OpenAI): started now, it shows up in Fundaluri when ready */
   genBackground(desc, put) {
     if (!aiSettings.openaiKey) return { error: 'Pentru fundaluri generate pune cheia OpenAI la ✦ Asistent → ⚙ (Setările asistentului).' };
@@ -2087,7 +2103,8 @@ const aiHub = {
   liveSlides: () => live.item === -1 ? [] : slidesFor(live.item).map(x => ({ label: x.label || '' })),
   catalog: () => ({ macros: (db.macros || []).map(x => ({ id: x.id, name: x.name })), scenes: [...(db.lights?.scenes || []), ...lights.snapshot().scenes].map(x => ({ id: x.id, name: x.name })),
     props: (db.props || []).map(x => ({ id: x.id, name: x.name })), timers: (db.timers || []).map(x => ({ id: x.id, name: x.name })),
-    messages: (db.messages || []).map(x => ({ id: x.id, name: x.name })), looks: (db.looks || []).map(x => ({ id: x.id, name: x.name })) }),
+    messages: (db.messages || []).map(x => ({ id: x.id, name: x.name })), looks: (db.looks || []).map(x => ({ id: x.id, name: x.name })),
+    backgrounds: mediaList() }),   // 🖼 „schimbă fundalul în stele”: the direct commands find the picture by its name
   bibleVersions: () => { const v = live.bible?.versions?.length ? live.bible.versions : db.setlist.find(x => x.kind === 'bible')?.versions; return v?.length ? v : bible('vdc') ? ['vdc'] : bibleList().slice(0, 1).map(b => b.id); },
   /** 👥 one person at one place of the team („pune-l pe Andrei la sunet duminică”) */
   schedulePerson({ person, place, date, remove } = {}, serviceId = '') {
@@ -3454,8 +3471,12 @@ async function handle(req, res) {
         const out = runTool(hubFor, confirm.tool, confirm.args && typeof confirm.args === 'object' ? confirm.args : {}, { confirmed: true });
         return json(res, 200, out.error ? { reply: out.error, say: out.error } : { reply: 'Gata, ' + (typeof out.ok === 'string' ? out.ok : 'am făcut') + '.', actions: [confirm.tool], say: 'Gata.' });
       }
+      const fold1 = nrm(said).replace(/[.,!?;„”"«»]/g, ' ').replace(/\s+/g, ' ').trim();
+      const forget = fold1.match(/^(?:uita|sterge|nu mai folosi) comanda (.+)$/);   // 🧠 „uită comanda X”: a learned phrase that did the wrong thing
+      if (forget) { const ok = learner.forget(forget[1]); const t = ok ? `Am uitat „${forget[1]}”. Data viitoare o întreb din nou.` : `Nu aveam învățată comanda „${forget[1]}”.`; return json(res, 200, { reply: t, say: t, quick: true }); }
       if (!pics.length && !said.includes('\n\n[Fișier: ')) {          // ⚡ short commands: Reverb understands them itself, no AI
-        const q = quickRoute(said, { program: hubFor === aiHub ? aiHub.state().program : [], names: aiHub.catalog() });   // in Planificare „pune X” adds to the plan (AI), it does not show X
+        // in Planificare „pune X” adds to the plan (AI), it does not show X; 🧠 then the phrases learned from the AI before
+        const q = quickRoute(said, { program: hubFor === aiHub ? aiHub.state().program : [], names: aiHub.catalog() }) || (hubFor === aiHub ? learner.route(said) : null);
         if (q) {
           const actions = [], says = [];
           for (const c of q.calls) {
@@ -3485,7 +3506,7 @@ async function handle(req, res) {
         last.content = (asked || 'Fă programul după ce am atașat.') + docs.map(d => `\n\n[Fișier: ${d[1]}] Cântările găsite în el, în ordine: ${r.found.map(f => f.title + (f.key ? ' (' + f.key + ')' : '')).join('; ') || 'niciuna din bibliotecă'}.`).join('')
           + (r.missing.length ? ` Titluri care par cântări, dar nu sunt în bibliotecă: ${r.missing.join('; ')}.` : '') + '\n' + docs.map(d => d[2].slice(0, 3000)).join('\n');
       }
-      try { return json(res, 200, await runAssistant(aiSettings, clean, hubFor, { images: pics })); }
+      try { const r = await runAssistant(aiSettings, clean, hubFor, { images: pics }); if (!pics.length && hubFor === aiHub) learner.note(said, r, { engine: aiSettings.provider || 'auto' }); return json(res, 200, r); }
       catch (e) { return json(res, 200, { error: e.message }); }
     }
     if (p === '/api/media' && req.method === 'GET') {
