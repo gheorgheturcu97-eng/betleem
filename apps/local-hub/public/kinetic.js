@@ -168,6 +168,7 @@ const css = `
 .kin .ks{z-index:1}
 .kin .ks{position:absolute;left:5%;right:5%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff}
 .kin .kl{display:block;max-width:100%;text-wrap:balance;word-spacing:.05em}   /* balance: no word left alone on a line */
+.kin .ks.one .kl{white-space:nowrap;text-wrap:nowrap;max-width:none}   /* ↔ „1 rând”: a line of the song stays one line (smaller letters) */
 .kin .kw{display:inline-block;white-space:nowrap;will-change:transform,opacity,filter}
 .kin .kc{display:inline-block;white-space:pre}
 /* clasic */
@@ -309,7 +310,7 @@ export function styled(root) {
     // (2026-12-07: no white sheet any more — the owner wanted only the letters creponate, over the song's background)
     if (paper) { paper.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); setTimeout(() => paper.remove(), 520); }
     if (!lines.length) { cur = null; return; }
-    const el = Object.assign(document.createElement('div'), { className: 'ks' }); cur = el;
+    const el = Object.assign(document.createElement('div'), { className: o.one ? 'ks one' : 'ks' }); cur = el;   // ↔ o.one: „1 rând” (the operator's switch)
     const W = words(lines); let n = 0; const all = [];
     for (const line of W) {
       const ln = Object.assign(document.createElement('div'), { className: 'kl' });

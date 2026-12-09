@@ -245,9 +245,9 @@
     Object.assign(k, b ? { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' } : { inset: '0', left: '', top: '', width: '', height: '' });
     k.fontSize = ((d.size || 6.2) * 1.35 * (d.velvet ? 1.12 : 1)).toFixed(2) + 'vh';   // 🟥 on velvet a little bigger
     const sp = Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ the seconds set the speed: 0,5 s = the song's tempo, 1 s = half as fast
-    const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + lines.join('\n') : '';
+    const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n') : '';
     if (key === kinKey) return; kinKey = key;
-    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm: bpm * sp, entry: d.kinIn || '' });   // ✨ entry: how the words come in (chosen by the operator)
+    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm: bpm * sp, entry: d.kinIn || '', one: !!d.oneLine });   // ↔ one: „1 rând”; ✨ entry: how the words come in (chosen by the operator)
   }
   const picTr = d => !d.tr || d.tr === 'cut' ? null : { type: 'fade', dur: Number.isFinite(+d.trDur) ? +d.trDur : TR_DEF };
   const outHub = connect(s => {

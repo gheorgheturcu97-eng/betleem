@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · ↔ „1 rând” merge și la stilurile de concert · 2026.12.9.8
+- **Înainte:** butonul „1 rând” (un vers din cântare rămâne un singur rând pe ecran, cu litere mai mici) mergea doar
+  la scrisul simplu. Stilurile ✨ (Clasic, Puls, Cinema, Ecou, Editorial) rupeau versurile lungi: la „Noel”, două versuri
+  („Istoria se schimbă-n seara de Crăciun” și următorul) ieșeau pe patru rânduri, rupte la întâmplare.
+  **Acum:** cu „1 rând” pornit (pe toată sala sau doar pe o cântare), și stilurile ✨ țin fiecare vers pe un singur rând.
+  Literele se micșorează doar cât să încapă în lățime. Miniaturile și editorul de slide arată la fel.
+  Pozele de pe hub-ul de test: `Documents/Betleem/test - Noel inainte (versul rupt in doua).jpg` și
+  `test - Noel acum (1 rand pe vers).jpg`.
+
+  (kinetic.js: `show(lines, { one })` pune clasa `one` pe `.ks` → `.kl` fără rupere; main.html și control.html trimit `one: d.oneLine`.)
 ## 2026-12-09 · 🎼 Secțiunile din Planning Center · 2026.12.9.7
 - **Înainte:** „Instrumental:”, „Interlude:”, „Solo:”, „Post-Chorus:”, „Vamp:”, „Refrain:” nu erau recunoscute ca secțiuni
   (rămâneau rânduri în secțiunea de dinainte). **Acum:** sunt secțiuni, cu nume, în ordinea cântării și pe track.

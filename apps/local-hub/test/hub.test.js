@@ -373,6 +373,10 @@ test('presentations: pages are slides; the stage timer starts when an item goes 
   const K = await import('../public/kinetic.js');
   assert.deepEqual(Object.keys(K.ENTRY), ['', 'tot', 'centru', 'margini', 'rand']);
   for (const v of Object.keys(K.ENTRY).filter(Boolean)) assert.match(fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'control.html'), 'utf8'), new RegExp(`<option value="${v}">`), 'every entry can be chosen in the slide editor');
+  // ↔ „1 rând” also holds for the concert styles: a song line is never broken, the letters get smaller
+  const kjs = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'kinetic.js'), 'utf8');
+  assert.match(kjs, /\.kin \.ks\.one \.kl\{white-space:nowrap/); assert.match(kjs, /className: o\.one \? 'ks one' : 'ks'/);
+  assert.match(fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'main.html'), 'utf8'), /one: !!d\.oneLine/);
   // 🪟 one window at a time: a window that opens closes the Detalii panel and saves the slide editor; the question box may stack
   const ctl = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'control.html'), 'utf8');
   assert.match(ctl, /m\.id === 'modal'\) continue;\s*if \(insp\.current\) insp\.close\(\);/);

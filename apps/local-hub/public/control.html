@@ -4166,7 +4166,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const box = Object.assign(document.createElement('div'), { className: 'kthumb' + (S.display?.main?.velvet ? ' catifea' : '') });
       box.style.cssText = `position:absolute;${b ? `left:${b.x}cqw;top:${vh(b.y)};width:${b.w}cqw;height:${vh(b.h)}` : 'inset:0'};font-size:${vh((d.size || 6.2) * 1.35 * (S.display?.main?.velvet ? 1.12 : 1))}`;
       txt.style.visibility = 'hidden'; th.append(box);
-      K.still(box, lines, { style, bpm: 100, entry: d.kinIn || '' });
+      K.still(box, lines, { style, bpm: 100, entry: d.kinIn || '', one: !!d.oneLine });
     });
   }
   async function renderSlides() {
@@ -7638,9 +7638,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!on) { if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
     pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);   // 🟥 the same velvet look as the hall
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
-    const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + (d.kinIn || '') + '|' + lines.join('\n');
+    const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n');
     if (key === pvKKey && !again) return; pvKKey = key;
-    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d), entry: d.kinIn || '' });
+    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d), entry: d.kinIn || '', one: !!d.oneLine });
   }
   let stLast = { k: '', at: 0 };
   const setSt = patch => {                           // the lyrics look is in the same ↶ / ↷ history as the layers

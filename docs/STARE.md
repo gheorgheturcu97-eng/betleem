@@ -54,6 +54,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   { style, bpm })` din `public/kinetic.js`, desenat în `#kin` (main.html) din `hallLine(l, true)`; bpm = item.bpm /
   trackBpm / origBpm / 100. `*cuvânt*` = accent (core `noMarks`, scos pe sală/scenă/telefoane când nu e stil de concert).
   `ro()` face ş ţ cu sedilă → ș ț cu virgulă. Pe versete și imagini rămâne trecerea obișnuită.
+- ↔ „1 rând” la stilurile ✨ (2026-12-09, 2026.12.9.8): `d.oneLine` ajunge în `Kin.show(..., { one })` (main.html, `kinThumbs`, `pvKin`);
+  kinetic.js `.kin .ks.one .kl{white-space:nowrap}`, iar `fitAll` micșorează până încape în 90% din lățime.
 - 🪟 O fereastră odată (2026-12-09, 2026.12.9.6): în `control.html`, după `createInspector`, un `MutationObserver` pe fiecare `.modal`:
   când una primește `show` (în afară de `#modal`, întrebarea mică) închide `insp` și salvează editorul de slide (`sedOk`); al doilea
   observer pe `#insp`: panoul deschis salvează editorul. `showView` închide panoul. (`.insp` are z-index 35, peste `.modal` 30.)
