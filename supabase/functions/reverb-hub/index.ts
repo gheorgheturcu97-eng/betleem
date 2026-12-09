@@ -44,6 +44,28 @@ Deno.serve(async req => {
       if (url && LAN.test(url) && dev.main) await admin.from('churches').update({ hub_url: url }).eq('id', church);   // only the church computer: the phones open it
       return out(200, { ok: true });
     }
+    // 🔗 9 Dec 2026 („un singur clic și gata”): a linked church computer, after a person pressed „Permite” on it, makes the key
+    // for a computer next to it (a coordinator's laptop). The key goes to that laptop over the church Wi-Fi; nobody copies it.
+    if (m.action === 'mintExtra') {
+      if (!dev.main) return out(403, { error: 'Doar calculatorul bisericii poate lega alt calculator.' });
+      const { count } = await admin.from('hub_devices').select('id', { count: 'exact', head: true }).eq('church_id', church).is('revoked_at', null);
+      if ((count || 0) >= 10) return out(400, { error: 'Sunt deja 10 calculatoare legate. Scoate unul din Reverb online.' });
+      const b = new Uint8Array(24); crypto.getRandomValues(b);
+      const extra = btoa(String.fromCharCode(...b)).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' }[c] as string));
+      const { error } = await admin.from('hub_devices').insert({ church_id: church, token_hash: await sha256(extra), main: false,
+        name: String(m.name || 'Alt calculator').slice(0, 60) });
+      if (error) throw new Error(error.message);
+      return out(200, { key: extra });
+    }
+    // 📝 9 Dec 2026: „nu pot să schimb asta”: what a volunteer missed, told to the assistant → for the developer to read
+    if (m.action === 'request') {
+      const text = String(m.text || '').trim().slice(0, 2000);
+      if (!text) return out(400, { error: 'Gol' });
+      const { error } = await admin.from('reverb_requests').insert({ church_id: church, text, place: String(m.place || '').slice(0, 120) || null,
+        kind: ['lipsa', 'problema', 'idee'].includes(m.kind) ? m.kind : 'lipsa' });
+      if (error) throw new Error(error.message);
+      return out(200, { ok: true });
+    }
     if (m.action === 'pull') {
       const [{ data: c }, { data: plan }, { data: own }, { data: guests }, { data: deps }] = await Promise.all([
         admin.from('churches').select('id, name').eq('id', church).single(),

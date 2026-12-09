@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 🔗 Alt calculator legat dintr-un clic · ✦ Asistentul: fundaluri AI, „unde e…”, cereri · 2026.12.9.13
+- **Înainte:** un laptop nou (ex. al Ileanei) se lega de biserică doar cu cheia din Reverb online, copiată și lipită în Setări.
+  **Acum:** când laptopul vede în rețea calculatorul bisericii, sus apare „⇄ Ia tot de acolo”. Apeși, iar pe calculatorul
+  bisericii apare „„Laptopul X” vrea să fie calculatorul bisericii · ✓ Permite”. Un clic acolo și laptopul primește
+  programele, cântările, fundalurile și aspectul și rămân la fel. Cheia o face Reverb online, nu se vede nicăieri.
+  Varianta cu cheia rămâne pentru calculatoarele de acasă.
+- **Înainte:** asistentul avea doar cheia Claude; nu putea face fundaluri și nu știa să arate unde e o funcție.
+  **Acum:** la ✦ Asistent → ⚙: și **cheia OpenAI** (pentru fundaluri făcute cu AI) și calitatea lor. În Fundaluri:
+  „✨ Fundal cu AI” (scrii ce să se vadă). Asistentul: „fă-mi un fundal cu…”, „fundalul mai luminos / alt contrast / altă
+  nuanță”, „fără tranziție” / „tranziția de 1,5 secunde”, „unde schimb tranziția?” (deschide locul și îl luminează),
+  iar când ceva lipsește trimite o cerere (o vede cel care face aplicația). Cheile stau doar pe calculator (0600).
+
 ## 2026-12-09 · ⏱ Timpul tranziției · 🎨 Fundalurile reglate de mână · 2026.12.9.12
 - **Înainte:** tranziția avea doar 0,25 / 0,5 / 1 / 2 s, iar „Tăiere” nu spunea că înseamnă fără tranziție; o valoare
   necunoscută lăsa căsuța goală (în editorul de slide).

@@ -222,6 +222,8 @@
   .ruler{position:relative;height:14px;font-size:10px;color:var(--faint)} .ruler span{position:absolute;transform:translateX(-50%)}
   .mixer{display:flex;gap:10px;padding:12px;overflow-x:auto;min-height:250px}
   /* 🧩 9 Dec 2026: the mixer can become the song's sections, big pads to jump between on the beat */
+  .rv-glow{outline:3px solid var(--acc)!important;outline-offset:3px;border-radius:12px;animation:rvGlow 1s ease-in-out 4}
+  @keyframes rvGlow{50%{outline-color:transparent}}
   .mixtabs{display:flex;gap:6px;margin:8px 0 6px;flex:none}
   .mixtabs button{padding:6px 14px;border-radius:999px;border:1px solid var(--stroke);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;opacity:.75}
   .mixtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff;opacity:1}
@@ -1405,7 +1407,7 @@
           <button id="bDress" class="btn" title="Pune singur un fundal la fiecare cântare din program și altul, din același set, pe refrene și bridge. Ce ai ales tu de mână rămâne."><i data-ic="sparkles"></i><span class="lbl"> Automat</span></button>
           <button id="bPin" class="btn" title="Fundalul ales apare automat la această cântare"><i data-ic="pin"></i><span class="lbl"> Fixează</span></button>
           <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*,audio/*" multiple hidden></label>
-          <button id="bStudio" class="btn" title="Studio fundal viu: șase scene desenate pe loc la rezoluția ecranului (4K pe un ecran 4K). Alegi scena, reglezi momentul, lumina, particulele, barele LED și salvezi un preset."><i data-ic="sun"></i><span class="lbl"> Fundal viu</span></button>
+          <button id="bAiBg" class="btn" title="Un fundal nou făcut cu AI: scrii ce să se vadă (ex. „stele aurii pe cer albastru-închis, lumină caldă”). Are nevoie de cheia OpenAI la ✦ Asistent → ⚙.">✨ Fundal cu AI</button><button id="bStudio" class="btn" title="Studio fundal viu: șase scene desenate pe loc la rezoluția ecranului (4K pe un ecran 4K). Alegi scena, reglezi momentul, lumina, particulele, barele LED și salvezi un preset."><i data-ic="sun"></i><span class="lbl"> Fundal viu</span></button>
           <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
         </div>
         <div id="bgFolders" class="bgfolders" hidden></div><div id="bgSub" class="bgfolders sub" hidden></div>
@@ -2162,6 +2164,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'careDone') toast(e.dismissed ? 'Bine, nu le mai propun.' : e.error || (`Gata: am aplicat ${e.applied}` + (e.merged ? `, ${e.merged} dubluri unite (sunt în coș)` : '') + '. O copie a bibliotecii e păstrată.'));
     if (e.type === 'md') mdRemote(e);
     if (e.type === 'peers') joinBar();                // 🔗 a computer appeared in the network
+    if (e.type === 'linkAsk') linkAskShow(e);          // 🔗 a computer next to this one wants to join the church (one click)
+    if (e.type === 'linkState') linkSay(e.link || {});
+    if (e.type === 'aiOpen') rvOpen(e.place);           // 🧭 the assistant opens the place it was asked about
+    if (e.type === 'aiImage') toast(e.error ? '🎨 Fundalul AI n-a mers: ' + e.error : `🎨 Fundal nou: Fundaluri → „Generate cu AI”`);
     if (e.type === 'joinAsk') joinAskShow(e.name);    // 🔗 another computer asks to work on this program: its PIN prompt is open now
     if (e.type === 'mdState') { const was = !!MDR; MDR = e.md?.playing ? { md: e.md, at: performance.now() } : null; if (was && !MDR) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; } ltRun(); }   // 🎚→💡 the tracks play on another computer: the lights here stay on them
     if (e.type === 'macroDone' && !e.ok) toast('' + e.name + ': ' + e.problems.join(' · '));
@@ -2658,10 +2664,72 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     bar.hidden = !host; if (!host) return;
     const hint = near ? 'Conectează-te ca să lucrați împreună: track-urile de aici, versurile pe ecranele de acolo.' : 'Lucrează împreună cu el: track-urile de aici, versurile și luminile acolo.';
     if (joinBar.said !== host.url) { joinBar.said = host.url; toast(`🔗 Reverb pe „${host.name}” e în rețea. Sus: „Conectează”.`); }
-    bar.innerHTML = `<i data-ic="monitor"></i><span class="t"><b>${esc(host.name)}</b> ${near ? 'are Reverb pornit lângă tine.' : 'ține programul și proiecția.'}<small id="joinSay">${hint}</small></span>
+    const linked = await fetch('/api/reverb', { headers: { 'x-pin': hub.pin?.() || '' } }).then(r => r.json()).then(j => !!j.linked).catch(() => true);
+    bar.innerHTML = `<i data-ic="monitor"></i><span class="t"><b>${esc(host.name)}</b> ${near ? 'are Reverb pornit lângă tine.' : 'ține programul și proiecția.'}<small id="joinSay">${linked ? hint : 'Apasă „Ia tot de acolo”: programele, cântările, fundalurile și aspectul vin aici și rămân la fel pe amândouă.'}</small></span>${linked ? '' : '<button class="acc" id="linkGo">⇄ Ia tot de acolo</button>'}
       <button class="acc" id="joinGo">Conectează</button><button class="icon" id="joinNo" title="Nu acum">✕</button>`;
     $('joinGo').onclick = () => joinPc(host.url, host.name, (t, bad) => { const el = $('joinSay'); if (!el) return; el.textContent = t || hint; el.classList.toggle('bad', !!bad); });
     $('joinNo').onclick = () => { bar.hidden = true; try { sessionStorage.setItem('betleem.joinBarOff', '1'); } catch {} };
+    if ($('linkGo')) $('linkGo').onclick = async () => {
+      $('linkGo').disabled = true;
+      const r = await fetch('/api/link/start', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': hub.pin?.() || '' }, body: JSON.stringify({ url: host.url }) }).then(x => x.json()).catch(() => ({ error: 'N-a mers' }));
+      if (r.error) { $('linkGo').disabled = false; return linkSay({ state: 'error', error: r.error }); }
+      linkSay(r);
+    };
+  }
+  // 🔗 9 Dec 2026: the one-click join. Here (the new computer): what is happening; there (the linked one): „Permite”.
+  // 🧭 9 Dec 2026 („când nu știu, asistentul să-mi deschidă exact locul”): open a place and make it glow a few seconds
+  function rvGlow(el) { if (!el) return; el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); el.classList.add('rv-glow'); setTimeout(() => el.classList.remove('rv-glow'), 4000); }
+  window.rvOpen = place => rvOpen(place);
+  function rvOpen(place) {
+    const door = m => document.querySelector(`#doors:not([hidden]) .door[data-m="${m}"]`)?.click();
+    const later = (f, ms = 500) => setTimeout(f, ms);
+    const settings = sec => { $('bSettings').click(); later(() => { const b = document.querySelector(`#setModal [data-s="${sec}"]`); b?.click(); rvGlow(b); }); };
+    switch (place) {
+      case 'ecrane': case 'monitoare': door('proiectez'); later(() => { if (place === 'monitoare' && !$('monBar').hidden) return rvGlow($('monBar')); $('bLook').click(); later(() => rvGlow($('look'))); }); break;
+      case 'fundal': door('proiectez'); later(() => { $('bLook').click(); later(() => rvGlow($('lBgBr')?.closest('.lf'))); }); break;
+      case 'tranzitie': door('proiectez'); later(() => rvGlow($('qTr')?.closest('.ql') || $('qTr'))); break;
+      case 'goale': door('proiectez'); later(() => rvGlow($('qEmpty'))); break;
+      case 'televizor': door('proiectez'); later(() => tvBrowser()); break;
+      case 'md': door('cant'); break;
+      case 'sectiuni': door('cant'); later(() => { $('mixTabs').querySelector('[data-mx="sec"]')?.click(); rvGlow($('secPads')); }, 900); break;
+      case 'lumini': door('lumini'); break;
+      case 'proiectie': door('proiectez'); break;
+      case 'planificare': door('pregatesc'); break;
+      case 'biblioteca': door('proiectez'); later(() => { $('bLibTools')?.click(); rvGlow($('bLibTools')); }); break;
+      case 'setari': $('bSettings').click(); break;
+      case 'reverb_online': settings('reverb'); break;
+      case 'asistent_setari': $('aiSet')?.click(); break;
+      case 'comenzi': $('bMacro')?.click(); break;
+      case 'telefoane': $('bPhones')?.click(); break;
+      case 'verificare': $('bCheck')?.click(); break;
+      case 'ghid': window.rvGuide?.(true); break;
+    }
+  }
+  $('bAiBg').onclick = async () => {
+    const v = await ask('✨ Fundal nou cu AI: ce să se vadă? (culori, lumină, stare; fără text)', [{ label: 'Descrierea', value: '', placeholder: 'ex. stele aurii pe cer albastru-închis, lumină caldă de Crăciun' }, { label: 'Îl pun și pe ecran când e gata', type: 'checkbox', value: false }], 'Fă fundalul');
+    if (!v?.[0]?.trim()) return;
+    const r = await api('/api/ai/background', { method: 'POST', body: JSON.stringify({ description: v[0], put: !!v[1] }) }).catch(e => ({ error: e.message }));
+    toast(r.error ? '⚠ ' + r.error : '🎨 Fac fundalul (cam 30 de secunde)…');
+  };
+  function linkSay(st) {
+    const el = $('joinSay'), t = st.state === 'waiting' ? `Am cerut. Pe „${st.from}” apasă „✓ Permite” (sus, pe ecranul lui).`
+      : st.state === 'done' ? `✓ Gata: acest calculator e al bisericii ${st.church || ''}. Programele și cântările vin în 1–2 minute, fundalurile în câteva minute.`
+      : st.state === 'refused' ? 'Celălalt calculator a spus „Nu”.' : st.state === 'timeout' ? 'Nu a răspuns nimeni în 5 minute. Mai încearcă.' : '⚠ ' + (st.error || 'N-a mers');
+    if (el) { el.textContent = t; el.classList.toggle('bad', !['waiting', 'done'].includes(st.state)); }
+    if (st.state === 'done') { toast(t); $('linkGo')?.remove(); }
+    else if (st.state !== 'waiting') { if ($('linkGo')) $('linkGo').disabled = false; toast(t); }
+  }
+  function linkAskShow(e) {
+    if (REMOTE) return;
+    const el = $('joinAsk');
+    el.innerHTML = `<i data-ic="link"></i><span class="t"><b>„${esc(e.name)}”</b> vrea să fie calculatorul bisericii ${esc(e.church || '')}.<small>Primește programele, cântările, fundalurile și aspectul și rămân la fel pe amândouă. Track-urile audio nu.</small></span>
+      <button class="acc" id="linkYes">✓ Permite</button><button class="icon" id="linkNo" title="Nu">✕</button>`;
+    el.hidden = false; clearTimeout(linkAskShow.t); linkAskShow.t = setTimeout(() => { el.hidden = true; }, 5 * 60e3);
+    const answer = async ok => {
+      const r = await fetch('/api/link/answer', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': hub.pin?.() || '' }, body: JSON.stringify({ id: e.id, ok }) }).then(x => x.json()).catch(() => ({ error: 'N-a mers' }));
+      el.hidden = true; toast(r.error ? '⚠ ' + r.error : ok ? `✓ „${e.name}” se leagă acum (1–2 minute)` : 'Nu l-am legat');
+    };
+    $('linkYes').onclick = () => answer(true); $('linkNo').onclick = () => answer(false);
   }
   setTimeout(joinBar, 1500); addEventListener('focus', () => { if (!REMOTE && $('joinBar').hidden) joinBar(); });
   // …and on the computer that holds the program: „X vrea să se conecteze” with the leader PIN, on its own screen, for a minute
@@ -3610,6 +3678,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { label: 'Ce AI folosesc: auto / claude / ollama. Comenzile scurte („negru”, „pune Ioan 3:16”, „următoarea cântare”, „stinge muzica”) merg mereu, fără AI. auto = Claude când are cheie și internet, altfel AI local. Cheia Claude trebuie pentru sarcinile mari: un program întreg dintr-o poză sau dintr-un PDF, mulți pași într-o frază, echipa pe o lună. AI-ul local (Ollama) e bun pentru o cerere pe rând.', value: st.provider || 'auto' },
       { label: 'Cheia Claude (de pe console.anthropic.com)' + (st.hasKey ? ' — salvată ' + st.keyHint + ', lasă gol ca s-o păstrezi' : ''), type: 'password' },
       { label: 'Model Claude: claude-sonnet-5-5 (cel mai bun) sau claude-haiku-5-5 (mai ieftin)', value: st.claudeModel || 'claude-sonnet-5-5' },
+      { label: '🎨 Cheia OpenAI (de pe platform.openai.com → API keys): pentru fundaluri făcute cu AI' + (st.hasOpenai ? ' — salvată ' + st.openaiHint + ', lasă gol ca s-o păstrezi' : ''), type: 'password' },
+      { label: 'Calitatea fundalurilor AI', type: 'select', value: st.openaiQuality || 'medium', options: [{ value: 'low', label: 'Rapidă, ieftină (schițe)' }, { value: 'medium', label: 'Bună (recomandat)' }, { value: 'high', label: 'Cea mai bună (mai scumpă)' }] },
       { label: 'Model local (Ollama)', value: st.ollamaModel || 'qwen2.5:7b' },
       { label: 'Adresa Ollama', value: st.ollamaUrl || 'http://localhost:11434' },
       { label: 'Model local care vede poze (pentru liste fotografiate)', value: st.ollamaVisionModel || 'qwen2.5vl:7b' },
@@ -3617,9 +3687,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         options: [{ value: '', label: 'Cel obișnuit al calculatorului' }, ...mics.filter(x => x.id).map(x => ({ value: x.id, label: x.name }))] },
     ], 'Salvează');
     if (!v) return;
-    V.setAiMic(v[6] || '');
+    V.setAiMic(v[8] || '');
     const provider = ['auto', 'claude', 'ollama'].includes(v[0].trim().toLowerCase()) ? v[0].trim().toLowerCase() : 'auto';
-    await api('/api/ai/settings', { method: 'POST', body: JSON.stringify({ provider, claudeKey: v[1], claudeModel: v[2], ollamaModel: v[3], ollamaUrl: v[4], ollamaVisionModel: v[5] }) });
+    await api('/api/ai/settings', { method: 'POST', body: JSON.stringify({ provider, claudeKey: v[1], claudeModel: v[2], openaiKey: v[3], openaiQuality: v[4], ollamaModel: v[5], ollamaUrl: v[6], ollamaVisionModel: v[7] }) });
     aiLoadSettings(); toast('Setări salvate');
   };
 

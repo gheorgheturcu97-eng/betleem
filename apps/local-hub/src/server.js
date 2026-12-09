@@ -1993,12 +1993,50 @@ const mediaList = () => fs.readdirSync(MEDIA_DIR).filter(f => /^(image|video)\//
 const AI_FILE = path.join(DATA_DIR, 'ai.json');
 let aiSettings = { provider: 'auto', claudeModel: 'claude-sonnet-5-5', ollamaUrl: 'http://localhost:11434', ollamaModel: 'qwen2.5:7b', ollamaVisionModel: 'qwen2.5vl:7b' };
 try { aiSettings = { ...aiSettings, ...JSON.parse(fs.readFileSync(AI_FILE, 'utf8')) }; } catch {}
-const aiPublic = () => ({ ...aiSettings, claudeKey: undefined, hasKey: !!aiSettings.claudeKey, keyHint: aiSettings.claudeKey ? '…' + aiSettings.claudeKey.slice(-4) : '' });
+const aiPublic = () => ({ ...aiSettings, claudeKey: undefined, openaiKey: undefined, hasKey: !!aiSettings.claudeKey, keyHint: aiSettings.claudeKey ? '…' + aiSettings.claudeKey.slice(-4) : '',
+  hasOpenai: !!aiSettings.openaiKey, openaiHint: aiSettings.openaiKey ? '…' + aiSettings.openaiKey.slice(-4) : '' });
+// 🔐 the assistant's keys stay on this computer, readable only by it (0600), never in the updates or the cloud
+const aiSave = () => { fs.writeFileSync(AI_FILE, JSON.stringify(aiSettings, null, 2), { mode: 0o600 }); try { fs.chmodSync(AI_FILE, 0o600); } catch {} };
+// 🎨 9 Dec 2026: a new background made with AI (OpenAI images, the church's own key), saved in Fundaluri → „Generate cu AI”
+async function genBackgroundNow(desc, put) {
+  const prompt = `${desc}. A calm, high-quality wide background for worship song lyrics in a church: 16:9, soft light, gentle depth, ` +
+    'no text, no letters, no logos, no faces, room in the middle for white words.';
+  const r = await fetch('https://api.openai.com/v1/images/generations', { method: 'POST', signal: AbortSignal.timeout(120000),
+    headers: { authorization: 'Bearer ' + aiSettings.openaiKey, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: aiSettings.openaiImageModel || 'gpt-image-1', prompt, size: '1536x1024', n: 1, quality: aiSettings.openaiQuality || 'medium' }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message || 'OpenAI a răspuns ' + r.status);
+  const b64 = j.data?.[0]?.b64_json; if (!b64) throw new Error('OpenAI nu a trimis imaginea');
+  const slug = String(desc).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'fundal';
+  const name = `ai-${slug}-${Date.now().toString(36)}.png`;
+  fs.writeFileSync(path.join(MEDIA_DIR, name), Buffer.from(b64, 'base64'));
+  db.mediaFolders ||= {}; db.mediaFolders[name] = 'Generate cu AI'; save();
+  if (put) { live.background = name; }
+  broadcast(); tellOperators({ type: 'aiImage', name });
+  return name;
+}
 const aiSocket = { send(t) { try { const o = JSON.parse(t); if (o.type === 'error' || (o.type === 'church' && !o.ok)) this.last = o.error; } catch {} } };
 sessions.set(aiSocket, { role: 'leader' });
 const catalogNames = () => ({ commands: (db.macros || []).map(x => x.name), light_scenes: [...(db.lights?.scenes || []), ...lights.snapshot().scenes].map(x => x.name), props: (db.props || []).map(x => x.name),
   timers: (db.timers || []).map(x => x.name), saved_messages: (db.messages || []).map(x => x.name) });
 const aiHub = {
+  /** 🎨 a new background with AI (OpenAI): started now, it shows up in Fundaluri when ready */
+  genBackground(desc, put) {
+    if (!aiSettings.openaiKey) return { error: 'Pentru fundaluri generate pune cheia OpenAI la ✦ Asistent → ⚙ (Setările asistentului).' };
+    if (!desc.trim()) return { error: 'Spune-mi ce să se vadă pe fundal.' };
+    genBackgroundNow(desc, put).catch(e => { logError('fundal AI', e); tellOperators({ type: 'aiImage', error: e.message }); });
+    return { ok: 'fac fundalul; apare în Fundaluri → „Generate cu AI” în cam 30 de secunde' + (put ? ' și îl pun pe ecran' : '') };
+  },
+  /** 🧭 „unde schimb…?”: the page that asked opens the place and shows it */
+  uiOpen(place) { tellOperators({ type: 'aiOpen', place }); return { ok: 'am deschis locul: ' + place }; },
+  /** 📝 what a volunteer could not do: kept here (cereri.json) and sent to Reverb online for the one who makes the app */
+  request(what, where, kind) {
+    const F = path.join(DATA_DIR, 'cereri.json'), all = (() => { try { return JSON.parse(fs.readFileSync(F, 'utf8')); } catch { return []; } })();
+    const x = { at: new Date().toISOString(), what: what.slice(0, 2000), where: where.slice(0, 120), kind: ['lipsa', 'problema', 'idee'].includes(kind) ? kind : 'lipsa' };
+    all.push(x); try { fs.writeFileSync(F, JSON.stringify(all.slice(-500), null, 1)); } catch {}
+    if (reverb.status().linked) reverb.call('request', { text: x.what, place: x.where, kind: x.kind }).catch(() => {});
+    return { ok: 'am trimis cererea celui care face aplicația' };
+  },
   lights,                                            // 💡 Lumini DMX (the assistant's lights_ tools: src/lights/ai-tools.js)
   makeProgram(text, startsAt, title) { const d = startsAt ? new Date(startsAt) : null; return makeProgram(text, { date: d && !isNaN(d) ? d : null, title: String(title || '') }); },
   /** 🗓 leaders' meetings and tasks, for the assistant ("pune pe agenda de marți…", "dă-i lui Andrei sarcina…") */
@@ -3389,9 +3427,17 @@ async function handle(req, res) {
         for (const k of ['provider', 'claudeModel', 'ollamaUrl', 'ollamaModel', 'ollamaVisionModel']) if (typeof v[k] === 'string' && v[k].length < 200) aiSettings[k] = v[k].trim();
         if (typeof v.claudeKey === 'string' && v.claudeKey.trim()) aiSettings.claudeKey = v.claudeKey.trim();
         if (v.clearKey) delete aiSettings.claudeKey;
-        fs.writeFileSync(AI_FILE, JSON.stringify(aiSettings, null, 2));
+        if (typeof v.openaiKey === 'string' && v.openaiKey.trim()) aiSettings.openaiKey = v.openaiKey.trim();
+        if (v.clearOpenai) delete aiSettings.openaiKey;
+        for (const k of ['openaiImageModel', 'openaiQuality']) if (typeof v[k] === 'string' && v[k].length < 60) aiSettings[k] = v[k].trim();
+        aiSave();
       }
       return json(res, 200, aiPublic());
+    }
+    if (p === '/api/ai/background' && req.method === 'POST') {   // 🎨 „✨ Fundal cu AI” in Fundaluri
+      if (req.viaDoor || !checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const v = JSON.parse(await body(req, 5000) || '{}'), r = aiHub.genBackground(String(v.description || '').slice(0, 600), !!v.put);
+      return json(res, r.error ? 400 : 200, r);
     }
     if (p === '/api/ai/chat' && req.method === 'POST') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
@@ -3715,6 +3761,71 @@ async function handle(req, res) {
           tasks: plan.tasks.filter(tk => tk.meeting === mt.id).map(tk => ({ text: tk.text, who: name(tk.who), due: tk.due, done: tk.done })) })) : [] });
     }
     // 📦 give Betleem (with the song library) to the churches around: personal links made by the leader on this Mac
+    // 🔗 9 Dec 2026 („un singur clic și gata”): a computer next to a linked one joins the church without keys or sites.
+    //   the new one (B): POST /api/link/start {url}  → asks the linked one, then waits for its answer and links itself
+    //   the linked one (A): POST /api/link/ask {name, nonce} ← B · a person presses „Permite” (POST /api/link/answer)
+    //                        GET /api/link/take?nonce=  ← B takes the key once (made by Reverb online for B only)
+    // The key never shows on a screen. Only on the church network (never through the door), at most 3 asks at a time.
+    if (p === '/api/link/ask' && req.method === 'POST') {
+      if (req.viaDoor) return json(res, 403, { error: 'Doar pe rețeaua bisericii.' });
+      if (!reverb.status().linked) return json(res, 409, { error: 'Acest calculator nu e legat de Reverb online.' });
+      const m = JSON.parse(await body(req, 2000) || '{}'), nonce = String(m.nonce || '');
+      if (!/^[a-f0-9]{48}$/.test(nonce)) return json(res, 400, { error: 'Cerere greșită' });
+      for (const [k, x] of linkAsks) if (Date.now() - x.at > 5 * 60e3) linkAsks.delete(k);
+      if (linkAsks.size >= 3) return json(res, 429, { error: 'Sunt deja cereri care așteaptă.' });
+      const id = crypto.randomUUID(), name = String(m.name || 'Alt calculator').replace(/[^\p{L}\p{N} ._'-]/gu, '').slice(0, 60) || 'Alt calculator';
+      linkAsks.set(nonce, { id, name, at: Date.now() });
+      tellOperators({ type: 'linkAsk', id, name, church: activeChurch()?.name || '' });
+      return json(res, 200, { ok: true, church: activeChurch()?.name || '' });
+    }
+    if (p === '/api/link/answer' && req.method === 'POST') {
+      if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe calculatorul bisericii.' });
+      const m = JSON.parse(await body(req, 2000) || '{}'), hit = [...linkAsks.entries()].find(([, x]) => x.id === m.id);
+      if (!hit) return json(res, 404, { error: 'Cererea a expirat. Apasă din nou „Leagă” pe celălalt calculator.' });
+      const [, x] = hit;
+      if (!m.ok) { x.refused = true; return json(res, 200, { ok: true }); }
+      try { const r = await reverb.call('mintExtra', { name: x.name }); x.key = r.key; x.at = Date.now(); }
+      catch (e) { return json(res, 502, { error: e.message }); }
+      return json(res, 200, { ok: true });
+    }
+    if (p === '/api/link/take' && req.method === 'GET') {
+      if (req.viaDoor) return json(res, 403, { error: 'Doar pe rețeaua bisericii.' });
+      const nonce = new URL(req.url, 'http://x').searchParams.get('nonce') || '', x = linkAsks.get(nonce);
+      if (!x) return json(res, 404, { gone: true });
+      if (x.refused) { linkAsks.delete(nonce); return json(res, 200, { refused: true }); }
+      if (!x.key) return json(res, 200, { waiting: true });
+      linkAsks.delete(nonce); return json(res, 200, { key: x.key, church: activeChurch()?.name || '' });
+    }
+    if (p === '/api/link/start') {
+      if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe acest calculator.' });
+      if (req.method === 'GET') return json(res, 200, linkStart);
+      const m = JSON.parse(await body(req, 2000) || '{}'), peer = peerList().find(x => x.url === m.url);
+      if (!peer) return json(res, 404, { error: 'Nu mai văd acel calculator în rețea.' });
+      if (reverb.status().linked) return json(res, 409, { error: 'Acest calculator e deja legat de biserică.' });
+      const nonce = crypto.randomBytes(24).toString('hex');
+      try {
+        const r = await fetch(peer.url + '/api/link/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({ name: os.hostname().replace(/\.local$/, ''), nonce }) });
+        const j = await r.json().catch(() => ({})); if (!r.ok) return json(res, r.status, { error: j.error || 'N-a mers' });
+        Object.assign(linkStart, { state: 'waiting', from: peer.name, church: j.church || '', error: '', at: Date.now() });
+      } catch { return json(res, 502, { error: 'Nu pot vorbi cu ' + peer.name + '. E pe același Wi-Fi?' }); }
+      (async () => {                                         // wait for „Permite” (at most 5 minutes), then link with the key
+        for (let k = 0; k < 150 && linkStart.state === 'waiting'; k++) {
+          await new Promise(ok => setTimeout(ok, 2000));
+          try {
+            const j = await fetch(peer.url + '/api/link/take?nonce=' + nonce, { signal: AbortSignal.timeout(5000) }).then(r => r.json());
+            if (j.refused || j.gone) { linkStart.state = 'refused'; break; }
+            if (j.key) {
+              await reverb.link(j.key, activeChurch().id); setTimeout(mediaSyncNow, 20e3).unref?.();
+              Object.assign(linkStart, { state: 'done', church: j.church || linkStart.church }); break;
+            }
+          } catch {}
+        }
+        if (linkStart.state === 'waiting') linkStart.state = 'timeout';
+        tellOperators({ type: 'linkState', link: { ...linkStart } });   // (not „state”: that word is the whole snapshot for the pages)
+      })();
+      return json(res, 200, linkStart);
+    }
     if (p === '/api/reverb') {                              // 🔗 Reverb online: link this computer (leader, on the church network)
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe calculatorul bisericii.' });
       if (req.method === 'POST') {
@@ -4465,6 +4576,7 @@ async function pullTracks(peer) {
   trackPull.running = false; broadcast();
 }
 const DISCOVERY_PORT = Number(process.env.DISCOVERY_PORT) || 45454, instanceId = crypto.randomUUID();
+const linkAsks = new Map(), linkStart = { state: 'off', from: '', church: '', error: '', at: 0 };   // 🔗 the one-click join (/api/link/…)
 const peers = new Map();                              // id → { name, church, address, port, seen, test }
 // 🧪 A Reverb started outside the installed app (a copy for tests or development: plain node, usually another port) says
 // so when it announces itself. The installed app does not list such copies: on 5 Dec 2026 three test copies left open on

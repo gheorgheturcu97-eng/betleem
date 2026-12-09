@@ -80,3 +80,15 @@ test('assistant arranges a song by section names and changes a track', async () 
   assert.ok(runTool(hub, 'set_track', { position: 1, track: 'tobe', volume: 50 }).ok);
   assert.equal(sent.at(-1).stems[0].vol, 0.5);
 });
+
+test('9 Dec 2026: the assistant sets the background look and the transition, opens places, sends what is missing', () => {
+  const h = fakeHub(), opened = [], asked = [];
+  h.uiOpen = p => { opened.push(p); return { ok: 'am deschis' }; };
+  h.request = (w, where, k) => { asked.push([w, where, k]); return { ok: 'trimis' }; };
+  runTool(h, 'set_display', { screen: 'main', bg_brightness: 70, bg_contrast: 130, bg_hue: -20, bg_fade: 1.5, transition: 'cut', transition_seconds: 0 });
+  assert.deepEqual(h.log.at(-1), { type: 'display', screen: 'main', patch: { bgBr: 70, bgCon: 130, bgHue: -20, bgFade: 1500, tr: 'cut', trDur: 0 } });
+  assert.deepEqual(runTool(h, 'open_place', { place: 'fundal' }), { ok: 'am deschis' }); assert.deepEqual(opened, ['fundal']);
+  runTool(h, 'report_missing', { what: 'Vreau să schimb fontul doar pe un rând', where: 'editorul de slide' });
+  assert.deepEqual(asked, [['Vreau să schimb fontul doar pe un rând', 'editorul de slide', undefined]]);
+  assert.match(runTool(fakeHub(), 'generate_background', { description: 'stele' }).error, /Nu e disponibil/);
+});

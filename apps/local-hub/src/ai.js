@@ -10,6 +10,10 @@ const SYSTEM = `Ești asistentul aplicației Betleem, folosită de o biserică p
 Vorbești în română, scurt și prietenos. Faci lucrurile cerute folosind uneltele, apoi spui în una-două propoziții ce ai făcut.
 Reguli:
 - Când nu știi ce e acum în program sau pe ecrane, apelează întâi get_state.
+- „Unde schimb…?”, „cum fac…?”, „nu găsesc…”: deschide locul cu open_place și spune pe scurt ce apeși acolo.
+- Fundalul (luminozitate, contrast, nuanță, culori, încețoșare, trecere lină) și tranziția versurilor (fără, stingere, text animat, secunde): set_display.
+- Un fundal nou (ex. „fă-mi un fundal cu stele aurii”): generate_background.
+- Omul vrea ceva ce aplicația nu poate face sau ceva nu merge: ajută-l cu ce există, apoi report_missing (o propoziție clară), ca să ajungă la cel care face aplicația.
 - Cântările le PUI EFECTIV în program, niciodată nu scrii doar titlurile în răspuns. Ai titluri → add_songs (o singură dată, cu toată lista, în ordine). Vrei „N cântări de laudă / necântate de mult / cele mai cântate” → pick_songs. Altfel search_songs + add_song_to_program. Nu inventa id-uri.
 - Nu întreba utilizatorul după o listă dacă poți alege singur din bibliotecă cu pick_songs.
 - Pozițiile din program încep de la 1.
@@ -52,7 +56,18 @@ export const TOOLS = [
       align: { type: 'string', enum: ['left', 'center', 'right'] }, valign: { type: 'string', enum: ['top', 'middle', 'bottom'], description: 'doar main' },
       weight: { type: 'number', enum: [400, 600, 700, 800] }, upper: { type: 'boolean' }, shadow: { type: 'boolean' },
       dim: { type: 'number', description: 'cât se întunecă fundalul, 0-90' }, dim_step: { type: 'number', description: 'fundalul mai întunecat (+) / mai luminos (−) față de acum, ex. 10' }, show_next: { type: 'boolean', description: 'doar stage' },
+      bg_brightness: { type: 'number', description: 'luminozitatea fundalului, 20-180 (100 = cum e)' }, bg_contrast: { type: 'number', description: 'contrastul fundalului, 20-200 (100 = cum e)' },
+      bg_hue: { type: 'number', description: 'nuanța fundalului: rotește culorile, -180…180 grade (0 = culorile lui)' }, bg_saturation: { type: 'number', description: 'cât de vii sunt culorile fundalului, 0-200 (0 = alb-negru)' },
+      bg_blur: { type: 'number', description: 'fundal încețoșat, 0-30' }, bg_fade: { type: 'number', description: 'cum trece un fundal în altul, în secunde (0 = imediat, până la 3)' },
+      transition: { type: 'string', enum: ['cut', 'fade', 'crossfade', 'dissolve', 'kin:clasic', 'kin:puls', 'kin:cinema', 'kin:ecou', 'kin:lumina', 'kin:crep', 'kin:hartie', 'kin:editorial', 'kin:colaj'], description: 'cum se schimbă versurile: cut = fără tranziție; kin:… = text animat de concert' },
+      transition_seconds: { type: 'number', description: 'durata tranziției în secunde, 0-3' },
     }, required: ['screen'] },
+  { name: 'generate_background', description: 'Face un fundal NOU cu AI (imagine generată, are nevoie de cheia OpenAI în setările asistentului): descrierea pe scurt (ce să se vadă, culori, stare). Apare în Fundaluri, dosarul „Generate cu AI”, în ~30 de secunde; cu put_on_screen = true îl pune și pe ecran.',
+    params: { description: { type: 'string' }, put_on_screen: { type: 'boolean' } }, required: ['description'] },
+  { name: 'open_place', description: 'Deschide în aplicație locul unde se face un lucru și îl arată (când omul întreabă „unde schimb…?”, „cum fac…?”). place: ecrane (aspectul sălii/scenei), fundal (culori, luminozitate, contrast, nuanță, schimbare lină), tranzitie, monitoare, televizor, md (track-uri), sectiuni (butoanele de secțiuni din MD), lumini, proiectie, planificare, biblioteca (unelte bibliotecă), setari, reverb_online, asistent_setari, comenzi, telefoane, verificare (Duminica e gata?), ghid, goale (slide-urile fără versuri).',
+    params: { place: { type: 'string', enum: ['ecrane', 'fundal', 'tranzitie', 'monitoare', 'televizor', 'md', 'sectiuni', 'lumini', 'proiectie', 'planificare', 'biblioteca', 'setari', 'reverb_online', 'asistent_setari', 'comenzi', 'telefoane', 'verificare', 'ghid', 'goale'] } }, required: ['place'] },
+  { name: 'report_missing', description: 'Când omul vrea ceva ce aplicația NU poate face (sau nu merge): trimite cererea celui care face aplicația, scurt și clar: ce voia, unde, ce lipsește. Întâi încearcă să-l ajuți cu ce există; spune-i că ai trimis cererea.',
+    params: { what: { type: 'string' }, where: { type: 'string' }, kind: { type: 'string', enum: ['lipsa', 'problema', 'idee'] } }, required: ['what'] },
   { name: 'set_song_tags', description: 'Pune etichetele unei cântări (înlocuiește lista).', params: { song_id: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } } }, required: ['song_id', 'tags'] },
   { name: 'list_backgrounds', description: 'Lista fundalurilor disponibile.', params: {} },
   { name: 'apply_look', description: 'Schimbă tot aspectul ecranelor dintr-o dată cu un Look (vezi looks din get_state, ex. Predică, Închinare). Cu position: acel moment din program trece singur la Look când intră pe ecran (gol = fără).', params: { look: { type: 'string', description: 'id sau nume' }, position: { type: 'number' } }, required: ['look'] },
@@ -212,6 +227,9 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
     }
     case 'schedule_person': return hub.schedulePerson ? hub.schedulePerson(a) : { error: 'Nu e disponibil aici' };
     case 'find_program_songs': return hub.linkSongs ? hub.linkSongs(!!a.web) : { error: 'Nu e disponibil aici' };
+    case 'generate_background': return hub.genBackground ? hub.genBackground(String(a.description || ''), !!a.put_on_screen) : { error: 'Nu e disponibil aici' };
+    case 'open_place': return hub.uiOpen ? hub.uiOpen(String(a.place || '')) : { error: 'Nu e disponibil aici' };
+    case 'report_missing': return hub.request ? hub.request(String(a.what || ''), String(a.where || ''), a.kind) : { error: 'Nu e disponibil aici' };
     case 'pco_sync': return hub.pcoSync ? hub.pcoSync(a.what === 'songs' ? 'songs' : 'plans') : { error: 'Nu e disponibil aici' };
     case 'get_state': return hub.state();
     case 'search_songs': {
@@ -250,7 +268,8 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
     case 'set_key': return done(hub.run({ type: 'updateItem', item: pos(a.position), patch: { key: String(a.key || '') } }));
     case 'set_display': {
       const patch = { font: a.font, size: a.size, color: a.color, chordColor: a.chord_color, align: a.align, valign: a.valign,
-        weight: a.weight, upper: a.upper, shadow: a.shadow, dim: a.dim, next: a.show_next };
+        weight: a.weight, upper: a.upper, shadow: a.shadow, dim: a.dim, next: a.show_next, bgBr: a.bg_brightness, bgCon: a.bg_contrast, bgHue: a.bg_hue, bgSat: a.bg_saturation,
+        bgBlur: a.bg_blur, bgFade: a.bg_fade != null ? Math.round(+a.bg_fade * 1000) : undefined, tr: a.transition, trDur: a.transition_seconds != null ? Math.round(+a.transition_seconds * 1000) : undefined };
       for (const k of Object.keys(patch)) if (patch[k] === undefined) delete patch[k];
       const scr = a.screen === 'stage' ? 'stage' : 'main', now = hub.state().display?.[scr] || {};
       if (patch.size > 16) patch.size = toVh(patch.size);                      // 🔤 „mărimea 120” = puncte pe 1080p, ca în ProPresenter
