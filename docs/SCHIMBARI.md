@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · ⚡ Mai multe comenzi fără AI (gratuite, instant) · 2026.12.9.14
+- **Înainte:** „fundalul mai contrastat”, „fără tranziție”, „unde schimb tranziția?”, „stinge lumina în sală” mergeau doar
+  prin AI (Ollama sau Claude). **Acum:** Reverb le înțelege singur, fără AI și fără internet: fundalul (contrast, culori
+  vii/șterse, alb-negru, cald/rece, încețoșat/clar, aprins/stins, „ca la început”, trecere lină/imediată), tranziția
+  („fără tranziție”, „tranziție lină”, „tranziția de 1,5 secunde”, „mai lentă/rapidă”, „text animat colaj/cinema…”),
+  „unde schimb/găsesc …?” (deschide locul) și lumina în sală (o scenă „Sală” dacă există, altfel Blackout / revin).
+
 ## 2026-12-09 · 🔗 Alt calculator legat dintr-un clic · ✦ Asistentul: fundaluri AI, „unde e…”, cereri · 2026.12.9.13
 - **Înainte:** un laptop nou (ex. al Ileanei) se lega de biserică doar cu cheia din Reverb online, copiată și lipită în Setări.
   **Acum:** când laptopul vede în rețea calculatorul bisericii, sus apare „⇄ Ia tot de acolo”. Apeși, iar pe calculatorul

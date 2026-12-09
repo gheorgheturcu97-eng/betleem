@@ -185,3 +185,21 @@ test('🎤 a spoken piece that is a moment, not a song: „predica”, „îndem
   assert.deepEqual(spokenMoment('Indemn fratele Ion.'), { kind: 'other', title: 'Indemn fratele Ion', minutes: 5 }, 'no diacritics, a full stop from the dictation');
   for (const t of ['Mii de laude', 'Cuvântul Tău', 'Isus, răsplata mea', '']) assert.equal(spokenMoment(t), null, t + ': may be a song, never made a moment by guess');
 });
+
+test('9 Dec 2026: the background look, the transition and „unde e…”, without AI', async () => {
+  const { quickRoute } = await import('../src/quick.js');
+  const c = (s, ctx) => quickRoute(s, ctx)?.calls?.[0];
+  assert.deepEqual(c('fundalul mai contrastat'), { tool: 'set_display', args: { screen: 'main', bg_contrast_step: 20 } });
+  assert.deepEqual(c('culori mai vii').args.bg_saturation_step, 25);
+  assert.deepEqual(c('fundal alb-negru').args.bg_saturation, 0);
+  assert.deepEqual(c('fundalul ca la început').args.bg_reset, true);
+  assert.deepEqual(c('fundalurile să treacă lin').args.bg_fade, 1);
+  assert.deepEqual(c('fără tranziție').args.transition, 'cut');
+  assert.deepEqual(c('tranziția de 1,5 secunde').args.transition_seconds, 1.5);
+  assert.deepEqual(c('tranziția mai lentă').args.transition_step, 0.25);
+  assert.deepEqual(c('text animat colaj').args.transition, 'kin:colaj');
+  assert.deepEqual(c('unde schimb tranziția'), { tool: 'open_place', args: { place: 'tranzitie' } });
+  assert.deepEqual(c('deschide setările').args.place, 'setari');
+  assert.deepEqual(c('stinge lumina în sală'), { tool: 'lights_control', args: { action: 'blackout' } });
+  assert.deepEqual(c('aprinde lumina pe sală', { names: { scenes: [{ name: 'Sală' }] } }), { tool: 'run_command', args: { name: 'Sală', kind: 'light' } });
+});

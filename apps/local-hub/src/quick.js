@@ -138,6 +138,51 @@ export function quickRoute(text, ctx = {}) {
   if (/^(?:alt fundal|schimba fundalul|(?:urmatorul|fundalul) (?:fundal|urmator)|pune alt fundal|fundal(?:ul)? nou)$/.test(t)) return one('set_background', { step: 1 }, 'Alt fundal.');
   if (/^(?:fundalul (?:anterior|dinainte)|fundalul de dinainte|inapoi la fundalul de dinainte)$/.test(t)) return one('set_background', { step: -1 }, 'Fundalul de dinainte.');
 
+  // 🎨 9 Dec 2026 („comenzile fără AI”): the background's light, contrast, colours, hue, blur and how it changes
+  const bg = (args, say) => one('set_display', { screen: 'main', ...args }, say);
+  if (/^(?:fundal(?:ul)? (?:ca la inceput|normal|original)|reseteaza fundalul|fundalul cum era)$/.test(t)) return bg({ bg_reset: true }, 'Fundalul e ca la început.');
+  if (/^(?:(?:fa |da )?(?:fundalul|fundal) (?:mai )?contrastat|(?:mai mult|creste) contrast(?:ul)?(?: la fundal| fundalului)?|fundalul cu mai mult contrast)$/.test(t)) return bg({ bg_contrast_step: 20 }, 'Mai mult contrast.');
+  if (/^(?:(?:mai putin|scade) contrast(?:ul)?(?: la fundal| fundalului)?|fundalul (?:mai )?(?:sters|moale|cu mai putin contrast))$/.test(t)) return bg({ bg_contrast_step: -20 }, 'Mai puțin contrast.');
+  if (/^(?:culori(?:le)? (?:mai )?vii|fundalul (?:mai )?(?:viu|colorat)|(?:mai multa|creste) culoare(?: la fundal)?)$/.test(t)) return bg({ bg_saturation_step: 25 }, 'Culori mai vii.');
+  if (/^(?:culori(?:le)? (?:mai )?(?:sterse|palide|stinse)|fundalul (?:mai )?(?:palid|sters)|(?:mai putina|scade) culoare(?:a)?(?: la fundal)?)$/.test(t)) return bg({ bg_saturation_step: -25 }, 'Culori mai șterse.');
+  if (/^(?:fundal(?:ul)? (?:alb[- ]negru|in alb[- ]negru|fara culoare))$/.test(t)) return bg({ bg_saturation: 0 }, 'Fundal alb-negru.');
+  if (/^(?:fundal(?:ul)? (?:mai )?(?:cald|calduros)|nuanta (?:mai )?calda|(?:mai )?cald fundalul)$/.test(t)) return bg({ bg_hue_step: -15 }, 'Nuanță mai caldă.');
+  if (/^(?:fundal(?:ul)? (?:mai )?rece|nuanta (?:mai )?rece|(?:mai )?rece fundalul)$/.test(t)) return bg({ bg_hue_step: 15 }, 'Nuanță mai rece.');
+  if (/^(?:fundal(?:ul)? (?:mai )?(?:incetosat|estompat|blurat|neclar)|estompeaza fundalul|blur(?:eaza)? fundalul)$/.test(t)) return bg({ bg_blur_step: 4 }, 'Fundalul mai încețoșat.');
+  if (/^(?:fundal(?:ul)? (?:mai )?(?:clar|neted|fara blur|fara ceata)|scoate (?:blur-?ul|ceata|incetosarea))$/.test(t)) return bg({ bg_blur: 0 }, 'Fundalul clar.');
+  if (/^(?:fundal(?:ul)? (?:mai )?(?:aprins|stralucitor)|(?:mai multa|creste) lumina(?: la| pe)? fundal(?:ul)?)$/.test(t)) return bg({ bg_brightness_step: 15 }, 'Fundalul mai aprins.');
+  if (/^(?:fundal(?:ul)? (?:mai )?(?:stins|fad)|(?:mai putina|scade) lumina(?: la| pe)? fundal(?:ul)?)$/.test(t)) return bg({ bg_brightness_step: -15 }, 'Fundalul mai stins.');
+  if (/^(?:fundalurile? (?:sa (?:treaca|se schimbe) )?(?:lin|usor|incet)|trecere lina (?:la|intre) fundaluri)$/.test(t)) return bg({ bg_fade: 1 }, 'Fundalurile trec lin.');
+  if (/^(?:fundalurile? (?:sa (?:treaca|se schimbe) )?(?:imediat|brusc|direct)|fundal(?:ul)? fara trecere)$/.test(t)) return bg({ bg_fade: 0 }, 'Fundalurile se schimbă imediat.');
+  // ⏱ the transition of the words
+  if (/^(?:fara tranzitie|tranzitie(?:a)? (?:off|oprita|zero|deloc)|scoate tranzitia|taiere|taie direct|schimba direct)$/.test(t)) return bg({ transition: 'cut' }, 'Fără tranziție.');
+  if (/^(?:tranzitie(?:a)? (?:lina|usoara|cu stingere|fade|dizolvare)|cu tranzitie|pune tranzitie|(?:pune )?(?:stingere|fade|dizolvare))$/.test(t)) return bg({ transition: 'fade' }, 'Tranziție lină.');
+  m = t.match(/^(?:pune |fa )?tranzitia?(?: (?:de|la|pe))? (\d+(?: \d)?|[a-z]+)(?: (?:si (?:o )?jumatate))? ?(?:secunde|secunda|sec|s)$/);   // „1,5” arrives as „1 5”
+  if (m) { let sec = Number(m[1].replace(' ', '.')); if (!Number.isFinite(sec)) sec = num(m[1]) ?? NaN; if (/jumatate/.test(t)) sec += 0.5;
+    if (Number.isFinite(sec) && sec >= 0 && sec <= 3) return bg({ transition_seconds: sec }, `Tranziția: ${String(sec).replace('.', ',')} secunde.`); }
+  if (/^(?:tranzitie(?:a)? (?:mai )?(?:lenta|lunga|incet)|tranzitia mai (?:lenta|lunga))$/.test(t)) return bg({ transition_step: 0.25 }, 'Tranziția mai lentă.');
+  if (/^(?:tranzitie(?:a)? (?:mai )?(?:rapida|scurta|repede)|tranzitia mai (?:rapida|scurta))$/.test(t)) return bg({ transition_step: -0.25 }, 'Tranziția mai rapidă.');
+  m = t.match(/^(?:(?:pune |fa )?(?:text(?:ul)? animat|stil(?:ul)?|tranzitia?)(?: (?:in stil|stil|pe|ca la))?|stilul) (clasic|puls|cinema|ecou|lumina|crep|creponat|hartie|editorial|colaj)$/);
+  if (m) { const st = m[1] === 'creponat' ? 'crep' : m[1]; return bg({ transition: 'kin:' + st }, 'Text animat: ' + st + '.'); }
+  // 🧭 „unde schimb tranziția?”, „deschide setările”: the place itself, opened and lit (no AI)
+  const PLACES = [['fundal', /fundal/], ['tranzitie', /tranziti/], ['monitoare', /monitoar/], ['televizor', /televizor|\btv\b/], ['sectiuni', /sectiun|butoanele de sectiun/],
+    ['md', /\bmd\b|track/], ['lumini', /lumini/], ['planificare', /planific|program(?:ul|ele)? (?:de|pe) (?:luna|viitor)/], ['reverb_online', /reverb online|alt calculator|leaga/],
+    ['asistent_setari', /cheia|asistent/], ['setari', /setari/], ['verificare', /duminica e gata|verific/], ['ghid', /ghid|tur(?:ul)?\b/], ['goale', /slide-?uri(?:le)? goale/],
+    ['ecrane', /ecran|aspect|font|text/], ['biblioteca', /bibliotec|acorduri|dubluri/], ['comenzi', /comenzi|macro/], ['telefoane', /telefoane|qr/]];
+  if (/^(?:unde (?:schimb|gasesc|e|este|sunt|pot|fac|se)|cum (?:schimb|fac|gasesc|ajung la)|deschide|arata-?mi|du-?ma la)\b/.test(t)) {
+    const hit = PLACES.find(([, re]) => re.test(t.replace(/^(?:unde \w+|cum \w+(?: \w+)?|deschide|arata-?mi|du-?ma la)\s*/, '')));
+    if (hit) return one('open_place', { place: hit[0] }, 'Uite aici.');
+  }
+  // 💡 the hall's light, said simply: „stinge lumina în sală”, „aprinde lumina pe sală”
+  if (/^(?:stinge|inchide) (?:lumina|luminile)(?: (?:in|pe|din) sala| de pe sala| sala)?$/.test(t)) {
+    const sc = pickName('sala stinsa', names.scenes) || pickName('stins', names.scenes);
+    return sc ? one('run_command', { name: sc.name, kind: 'light' }, 'Lumini: ' + sc.name + '.') : one('lights_control', { action: 'blackout' }, 'Luminile sunt stinse.');
+  }
+  if (/^(?:aprinde|deschide|porneste) (?:lumina|luminile)(?: (?:in|pe|din) sala| de pe sala| sala)?$/.test(t)) {
+    const sc = pickName('sala', names.scenes);
+    return sc ? one('run_command', { name: sc.name, kind: 'light' }, 'Lumini: ' + sc.name + '.') : one('lights_control', { action: 'blackout_off' }, 'Luminile revin.');
+  }
+
   // 🖼 background, 🎭 Look, ⏱ timer, ⚡ command / 💡 lights, 🏷 prop
   if (/^(?:fara fundal|scoate fundalul|sterge fundalul)$/.test(t)) return one('set_background', { name: '' }, 'Fără fundal.');
   v = rest(/^(?:pune )?fundal(?:ul)?\s+/); if (v) return one('set_background', { name: v }, 'Fundal: ' + v + '.');

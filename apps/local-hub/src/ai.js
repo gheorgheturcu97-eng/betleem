@@ -60,7 +60,9 @@ export const TOOLS = [
       bg_hue: { type: 'number', description: 'nuanța fundalului: rotește culorile, -180…180 grade (0 = culorile lui)' }, bg_saturation: { type: 'number', description: 'cât de vii sunt culorile fundalului, 0-200 (0 = alb-negru)' },
       bg_blur: { type: 'number', description: 'fundal încețoșat, 0-30' }, bg_fade: { type: 'number', description: 'cum trece un fundal în altul, în secunde (0 = imediat, până la 3)' },
       transition: { type: 'string', enum: ['cut', 'fade', 'crossfade', 'dissolve', 'kin:clasic', 'kin:puls', 'kin:cinema', 'kin:ecou', 'kin:lumina', 'kin:crep', 'kin:hartie', 'kin:editorial', 'kin:colaj'], description: 'cum se schimbă versurile: cut = fără tranziție; kin:… = text animat de concert' },
-      transition_seconds: { type: 'number', description: 'durata tranziției în secunde, 0-3' },
+      transition_seconds: { type: 'number', description: 'durata tranziției în secunde, 0-3' }, transition_step: { type: 'number', description: 'tranziția mai lungă (+) / mai scurtă (−) în secunde, ex. 0.25' },
+      bg_brightness_step: { type: 'number' }, bg_contrast_step: { type: 'number' }, bg_hue_step: { type: 'number' }, bg_saturation_step: { type: 'number' }, bg_blur_step: { type: 'number' },
+      bg_reset: { type: 'boolean', description: 'fundalul cum e el: fără reglaje de culoare, lumină, contrast, încețoșare' },
     }, required: ['screen'] },
   { name: 'generate_background', description: 'Face un fundal NOU cu AI (imagine generată, are nevoie de cheia OpenAI în setările asistentului): descrierea pe scurt (ce să se vadă, culori, stare). Apare în Fundaluri, dosarul „Generate cu AI”, în ~30 de secunde; cu put_on_screen = true îl pune și pe ecran.',
     params: { description: { type: 'string' }, put_on_screen: { type: 'boolean' } }, required: ['description'] },
@@ -276,6 +278,12 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
       if (Number.isFinite(+a.grow) && +a.grow) patch.size = Math.round(Math.min(16, Math.max(2, (+now.size || 6.2) + +a.grow)) * 10) / 10;
       if (Number.isFinite(+a.dim_step) && +a.dim_step) patch.dim = Math.min(90, Math.max(0, (+now.dim || 0) + +a.dim_step));
       if (patch.size) patch.size = Math.round(Math.min(16, Math.max(2, patch.size)) * 10) / 10;
+      // 🎨 „fundalul mai contrastat”, „culori mai vii”, „nuanță mai caldă”, „tranziția mai lentă”: relative to what is now
+      const step = (k, by, lo, hi, base) => { if (Number.isFinite(+by) && +by) patch[k] = Math.min(hi, Math.max(lo, Math.round((+(now[k] ?? base)) + +by))); };
+      step('bgBr', a.bg_brightness_step, 20, 180, 100); step('bgCon', a.bg_contrast_step, 20, 200, 100); step('bgHue', a.bg_hue_step, -180, 180, 0);
+      step('bgSat', a.bg_saturation_step, 0, 200, 100); step('bgBlur', a.bg_blur_step, 0, 30, 0);
+      if (Number.isFinite(+a.transition_step) && +a.transition_step) patch.trDur = Math.min(3000, Math.max(0, Math.round((+(now.trDur ?? 500)) + +a.transition_step * 1000)));
+      if (a.bg_reset) Object.assign(patch, { bgBr: 100, bgCon: 100, bgHue: 0, bgSat: 100, bgBlur: 0 });
       if (a.position && a.screen !== 'stage') {
         const it = hub.state().program[pos(a.position)];
         if (!it) return { error: 'Nu există poziția ' + a.position };

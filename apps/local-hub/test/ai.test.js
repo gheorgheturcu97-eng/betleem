@@ -92,3 +92,11 @@ test('9 Dec 2026: the assistant sets the background look and the transition, ope
   assert.deepEqual(asked, [['Vreau să schimb fontul doar pe un rând', 'editorul de slide', undefined]]);
   assert.match(runTool(fakeHub(), 'generate_background', { description: 'stele' }).error, /Nu e disponibil/);
 });
+
+test('9 Dec 2026: relative steps for the background and the transition', () => {
+  const h = fakeHub(); h.state = () => ({ program: [], display: { main: { bgCon: 120, trDur: 500 } } });
+  runTool(h, 'set_display', { screen: 'main', bg_contrast_step: 20, transition_step: 0.25 });
+  assert.deepEqual(h.log.at(-1).patch, { bgCon: 140, trDur: 750 });
+  runTool(h, 'set_display', { screen: 'main', bg_reset: true });
+  assert.deepEqual(h.log.at(-1).patch, { bgBr: 100, bgCon: 100, bgHue: 0, bgSat: 100, bgBlur: 0 });
+});
