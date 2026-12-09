@@ -1388,8 +1388,8 @@
             <button data-q="pos" id="qPos" title="Unde stau versurile: sus / mijloc / jos"><i data-ic="move-vertical"></i></button>
             <button data-q="upper" id="qUpper" title="MAJUSCULE">AA</button>
             <button data-q="oneLine" id="qOneLine" title="Un rând din cântare = un singur rând pe ecran (literele se micșorează, nu se rupe rândul în două)"><i data-ic="move-horizontal"></i> 1 rând</button>
-            <button data-q="collect" id="qCollect" title="Cântarea de la colectă: versurile sus, cu majuscule, și codul QR mare dedesubt. Doar la cântarea aleasă din acest program; încă un clic o face la loc."><i data-ic="hand-heart"></i> Colectă</button>
-            <span class="ql" title="Cum se schimbă versurile pe ecranul din sală (pe un slide anume: dublu-clic pe slide → Tranziție)"><small>Tranziție</small><select id="qTr"><option value="cut">Tăiere</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option><optgroup label="🎬 Text animat"><option value="kin">Automat (după secțiune)</option><option value="kin:CINEMATIC_MINIMAL">Cinematic</option><option value="kin:HEAVENLY_REVEAL">Descoperire</option><option value="kin:GOLDEN_LIGHT">Lumină aurie</option><option value="kin:EPIC_CHORUS">Refren amplu</option><option value="kin:TYPEWRITER_ELEGANT">Literă cu literă</option><option value="kin:DRAMATIC_BRIDGE">Dramatic</option><option value="kin:BREATHING_PULSE">Respirație</option></optgroup><optgroup label="✨ Stiluri de concert (font + mișcare, în ritmul piesei)"><option value="kin:clasic">✨ Clasic</option><option value="kin:puls">✨ Puls</option><option value="kin:cinema">✨ Cinema</option><option value="kin:ecou">✨ Ecou</option><option value="kin:lumina">✨ Lumină</option><option value="kin:crep">✨ Crep</option><option value="kin:hartie">✨ Hârtie</option><option value="kin:editorial">✨ Editorial</option><option value="kin:colaj">✨ Colaj</option></optgroup></select><select id="qTrDur"><option value="250">0,25 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></span>
+            <button data-q="collect" id="qCollect" title="Cântarea de la colectă: versurile sus, cu majuscule, și codul QR mare dedesubt. Doar la cântarea aleasă din acest program; încă un clic o face la loc."><i data-ic="hand-heart"></i> Colectă</button><button id="qEmpty" title="Slide-urile fără versuri (instrumental, interludiu): le ascunzi din listă ca să vezi doar ce se cântă. Pe ecran și pe track rămân la locul lor (sala vede doar fundalul)."><i data-ic="eye-off"></i> Goale</button>
+            <span class="ql" title="Cum se schimbă versurile pe ecranul din sală (pe un slide anume: dublu-clic pe slide → Tranziție)"><small>Tranziție</small><select id="qTr"><option value="cut">Fără tranziție</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option><optgroup label="🎬 Text animat"><option value="kin">Automat (după secțiune)</option><option value="kin:CINEMATIC_MINIMAL">Cinematic</option><option value="kin:HEAVENLY_REVEAL">Descoperire</option><option value="kin:GOLDEN_LIGHT">Lumină aurie</option><option value="kin:EPIC_CHORUS">Refren amplu</option><option value="kin:TYPEWRITER_ELEGANT">Literă cu literă</option><option value="kin:DRAMATIC_BRIDGE">Dramatic</option><option value="kin:BREATHING_PULSE">Respirație</option></optgroup><optgroup label="✨ Stiluri de concert (font + mișcare, în ritmul piesei)"><option value="kin:clasic">✨ Clasic</option><option value="kin:puls">✨ Puls</option><option value="kin:cinema">✨ Cinema</option><option value="kin:ecou">✨ Ecou</option><option value="kin:lumina">✨ Lumină</option><option value="kin:crep">✨ Crep</option><option value="kin:hartie">✨ Hârtie</option><option value="kin:editorial">✨ Editorial</option><option value="kin:colaj">✨ Colaj</option></optgroup></select><select id="qTrDur"><option value="0">0 s (imediat)</option><option value="150">0,15 s</option><option value="250">0,25 s</option><option value="400">0,4 s</option><option value="500">0,5 s</option><option value="750">0,75 s</option><option value="1000">1 s</option><option value="1500">1,5 s</option><option value="2000">2 s</option><option value="3000">3 s</option><option value="other">Alt timp…</option></select></span>
             <span class="ql stq" title="Ce vede trupa pe ecranul de scenă (pentru toate cântările)"><small>Scenă</small><button id="stChords" title="Acordurile pe ecranul de scenă: apasă ca să le scoți / pui (pentru toate cântările)"><i data-ic="guitar"></i> Acorduri</button><button id="stNums" title="Numerele acordurilor în tonul cântării, în paranteză: G (1), C (4), D (5)"><i data-ic="list-ordered"></i> 1·4·5</button></span>
             <button data-q="more" title="Toate setările ecranelor (culori, umbră, scenă…)"><i data-ic="settings"></i></button>
           </div>
@@ -2001,6 +2001,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="lf main-only"><span>Întunecă fundalul</span><input type="range" id="lDim" min="0" max="90" step="5"><b id="lDimV"></b></div>
   <div class="lf main-only"><span>Fundal încețoșat</span><input type="range" id="lBgBlur" min="0" max="30" step="1" title="Fundalul puțin neclar, ca versurile să se citească mai ușor"><b id="lBgBlurV"></b></div>
   <div class="lf main-only"><span>Culorile fundalului</span><input type="range" id="lBgSat" min="0" max="200" step="10" title="0 = alb-negru, 100 = cum e, 200 = mai vii"><b id="lBgSatV"></b></div>
+  <div class="lf main-only"><span>Luminozitate fundal</span><input type="range" id="lBgBr" min="20" max="180" step="5" title="100 = cum e; mai puțin = mai închis, mai mult = mai luminos"><b id="lBgBrV"></b></div>
+  <div class="lf main-only"><span>Contrast fundal</span><input type="range" id="lBgCon" min="20" max="200" step="5" title="100 = cum e"><b id="lBgConV"></b></div>
+  <div class="lf main-only"><span>Nuanța fundalului</span><input type="range" id="lBgHue" min="-180" max="180" step="5" title="0 = culorile lui; rotește culorile (de ex. auriu → roșiatic sau albastru)"><b id="lBgHueV"></b></div>
+  <div class="lf main-only"><span>Schimbarea fundalului</span><select id="lBgFade" title="Cum trece un fundal în altul (la altă cântare sau secțiune)"><option value="0">Imediat (tăiere)</option><option value="500">Lină · 0,5 s</option><option value="1000">Lină · 1 s</option><option value="2000">Lină · 2 s</option><option value="3000">Lină · 3 s</option></select></div>
+  <div class="lf main-only"><span></span><button class="mini" id="lBgReset" title="Fundalul cum e el: culori, luminozitate, contrast, nuanță, încețoșare">↺ Fundalul ca la început</button></div>
   <div class="lf main-only"><span title="Margini negre: când proiectorul iese din perete sau peste o grindă"><i data-ic="square"></i> Margini negre</span><div class="mask-in"><input type="number" id="mkT" min="0" max="45" step="1" title="Sus (%)"><input type="number" id="mkR" min="0" max="45" step="1" title="Dreapta (%)"><input type="number" id="mkB" min="0" max="45" step="1" title="Jos (%)"><input type="number" id="mkL" min="0" max="45" step="1" title="Stânga (%)"></div></div>
   <label class="check main-only"><input type="checkbox" id="lUpper"> MAJUSCULE</label>
   <label class="check main-only"><input type="checkbox" id="lShadow"> Umbră la text</label>
@@ -2066,7 +2071,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="lf"><span>Întunecă fundal</span><input type="range" id="sDim" min="0" max="90" step="5"><b id="sDimV"></b></div>
       <label class="check"><input type="checkbox" id="sShadow"> Umbră la text</label>
       <div class="sed-ly"><h4><i data-ic="layers"></i> Straturi <small class="hint">texte, imagini, video, forme pe acest slide</small></h4><div id="sedLayers"></div></div>
-      <div class="lf" title="Cum apare acest slide pe ecran (Tăiere = imediat, ca înainte)"><span>Tranziție</span><select id="sTr"><option value="cut">Tăiere</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option><optgroup label="🎬 Text animat"><option value="kin">Automat (după secțiune)</option><option value="kin:CINEMATIC_MINIMAL">Cinematic</option><option value="kin:HEAVENLY_REVEAL">Descoperire</option><option value="kin:GOLDEN_LIGHT">Lumină aurie</option><option value="kin:EPIC_CHORUS">Refren amplu</option><option value="kin:TYPEWRITER_ELEGANT">Literă cu literă</option><option value="kin:DRAMATIC_BRIDGE">Dramatic</option><option value="kin:BREATHING_PULSE">Respirație</option></optgroup><optgroup label="✨ Stiluri de concert (font + mișcare, în ritmul piesei)"><option value="kin:clasic">✨ Clasic</option><option value="kin:puls">✨ Puls</option><option value="kin:cinema">✨ Cinema</option><option value="kin:ecou">✨ Ecou</option><option value="kin:lumina">✨ Lumină</option><option value="kin:crep">✨ Crep</option><option value="kin:hartie">✨ Hârtie</option><option value="kin:editorial">✨ Editorial</option><option value="kin:colaj">✨ Colaj</option></optgroup></select><select id="sTrDur"><option value="250">0,25 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
+      <div class="lf" title="Cum apare acest slide pe ecran (Tăiere = imediat, ca înainte)"><span>Tranziție</span><select id="sTr"><option value="cut">Fără tranziție</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option><optgroup label="🎬 Text animat"><option value="kin">Automat (după secțiune)</option><option value="kin:CINEMATIC_MINIMAL">Cinematic</option><option value="kin:HEAVENLY_REVEAL">Descoperire</option><option value="kin:GOLDEN_LIGHT">Lumină aurie</option><option value="kin:EPIC_CHORUS">Refren amplu</option><option value="kin:TYPEWRITER_ELEGANT">Literă cu literă</option><option value="kin:DRAMATIC_BRIDGE">Dramatic</option><option value="kin:BREATHING_PULSE">Respirație</option></optgroup><optgroup label="✨ Stiluri de concert (font + mișcare, în ritmul piesei)"><option value="kin:clasic">✨ Clasic</option><option value="kin:puls">✨ Puls</option><option value="kin:cinema">✨ Cinema</option><option value="kin:ecou">✨ Ecou</option><option value="kin:lumina">✨ Lumină</option><option value="kin:crep">✨ Crep</option><option value="kin:hartie">✨ Hârtie</option><option value="kin:editorial">✨ Editorial</option><option value="kin:colaj">✨ Colaj</option></optgroup></select><select id="sTrDur"><option value="0">0 s (imediat)</option><option value="150">0,15 s</option><option value="250">0,25 s</option><option value="400">0,4 s</option><option value="500">0,5 s</option><option value="750">0,75 s</option><option value="1000">1 s</option><option value="1500">1,5 s</option><option value="2000">2 s</option><option value="3000">3 s</option><option value="other">Alt timp…</option></select></div>
       <div class="lf" id="sKinInRow" hidden title="Cum intră versurile la un stil ✨: stilul își păstrează literele și culorile, tu alegi mișcarea. „Tot odată” = toate rândurile apar împreună, cu un fade."><span>Intrare</span><select id="sKinIn"><option value="">Ca stilul (cuvânt cu cuvânt)</option><option value="tot">Tot odată (fade)</option><option value="centru">Din mijloc spre margini</option><option value="margini">Din margini spre mijloc</option><option value="rand">Rând cu rând</option></select></div>
     </div>
   </div>
@@ -2730,7 +2735,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('lFont').value = d.font; $('lSize').value = d.size; $('lSizeV').textContent = (+d.size).toFixed(1);
     $('lColor').value = d.color; $('lChord').value = d.chordColor || '#f5b301';
     $('lWeight').value = String(d.weight || 700); $('lDim').value = d.dim ?? 35; $('lDimV').textContent = (d.dim ?? 35) + '%';
-    $('lBgBlur').value = d.bgBlur || 0; $('lBgBlurV').textContent = d.bgBlur || 0; $('lBgSat').value = d.bgSat ?? 100; $('lBgSatV').textContent = (d.bgSat ?? 100) + '%';
+    $('lBgBlur').value = d.bgBlur || 0; $('lBgBlurV').textContent = d.bgBlur || 0; $('lBgSat').value = d.bgSat ?? 100; $('lBgSatV').textContent = (d.bgSat ?? 100) + '%'; $('lBgBr').value = d.bgBr ?? 100; $('lBgBrV').textContent = (d.bgBr ?? 100) + '%'; $('lBgCon').value = d.bgCon ?? 100; $('lBgConV').textContent = (d.bgCon ?? 100) + '%'; $('lBgHue').value = d.bgHue ?? 0; $('lBgHueV').textContent = (d.bgHue ?? 0) + '°'; $('lBgFade').value = String(d.bgFade ?? 0);
     for (const k of ['t', 'r', 'b', 'l']) { const el = $('mk' + k.toUpperCase()); if (document.activeElement !== el) el.value = S.display.main.mask?.[k] || 0; }
     $('lUpper').checked = !!d.upper; $('lShadow').checked = d.shadow !== false; $('lNext').checked = d.next !== false; $('lVelvet').checked = !!d.velvet;
     $('lLine').value = d.lineHeight || 1.3; $('lLineV').textContent = (+(d.lineHeight || 1.3)).toFixed(2);
@@ -2746,6 +2751,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   $('lBgBlur').oninput = e => { $('lBgBlurV').textContent = e.target.value; setLook({ bgBlur: +e.target.value }); };
   $('lBgSat').oninput = e => { $('lBgSatV').textContent = e.target.value + '%'; setLook({ bgSat: +e.target.value }); };
+  // 🎨 9 Dec 2026 („la fundaluri să pot schimba eu culorile, tranzițiile, contrastul”): the background's light, contrast and hue,
+  // and how one background passes into the next (a soft change instead of a cut). Part of the look, like the blur and colours.
+  $('lBgBr').oninput = e => { $('lBgBrV').textContent = e.target.value + '%'; setLook({ bgBr: +e.target.value }); };
+  $('lBgCon').oninput = e => { $('lBgConV').textContent = e.target.value + '%'; setLook({ bgCon: +e.target.value }); };
+  $('lBgHue').oninput = e => { $('lBgHueV').textContent = e.target.value + '°'; setLook({ bgHue: +e.target.value }); };
+  $('lBgFade').onchange = e => setLook({ bgFade: +e.target.value });
+  $('lBgReset').onclick = () => setLook({ bgBr: 100, bgCon: 100, bgHue: 0, bgSat: 100, bgBlur: 0 });
   for (const k of ['T', 'R', 'B', 'L']) $('mk' + k).onchange = () => send({ type: 'display', screen: 'main', patch: { mask: Object.fromEntries(['t', 'r', 'b', 'l'].map(x => [x, +$('mk' + x.toUpperCase()).value || 0])) } });
   function setLook(patch) {
     if (itemMode()) send({ type: 'itemDisplay', item: sel, patch: { ...(S.setlist[sel].display || {}), ...patch } });
@@ -2764,7 +2776,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('qRows').textContent = it?.kind === 'song' ? (it.maxLines || S.linesDefault || 4) : '–';
     if (!$('qFont').options.length) $('qFont').innerHTML = $('lFont').innerHTML;
     $('qFont').value = d.font; $('qUpper').classList.toggle('on', !!d.upper); $('qOneLine').classList.toggle('on', !!d.oneLine); $('qCollect').classList.toggle('on', !!S.setlist[sel]?.collect);
-    $('qTr').value = d.tr || 'cut'; $('qTrDur').value = String(d.trDur ?? 500); $('qTrDur').disabled = !d.tr || d.tr === 'cut' || d.tr.startsWith('kin');
+    trSel($('qTr'), d.tr || 'cut'); durSel($('qTrDur'), d.trDur ?? 500); $('qTrDur').disabled = !d.tr || d.tr === 'cut' || d.tr.startsWith('kin');
     $('qPos').innerHTML = '<i data-ic="move-vertical"></i> ' + { top: 'sus', middle: 'mijloc', bottom: 'jos' }[d.valign || 'middle'];
   }
   $('qLook').addEventListener('click', e => {
@@ -2784,7 +2796,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   });
   $('qFont').onchange = e => send({ type: 'display', screen: 'main', patch: { font: e.target.value } });
   $('qTr').onchange = e => send({ type: 'display', screen: 'main', patch: { tr: e.target.value } });
-  $('qTrDur').onchange = e => send({ type: 'display', screen: 'main', patch: { trDur: +e.target.value } });
+  $('qTrDur').onchange = async e => { let v = e.target.value; if (v === 'other') { v = await durAsk(e.target, S?.display?.main?.trDur ?? 500); if (v == null) return; } send({ type: 'display', screen: 'main', patch: { trDur: +v } }); };
   document.querySelectorAll('[data-test-p]').forEach(b => b.onclick = () => send({ type: 'testPattern', value: b.dataset.testP }));
   // ---- 🖥 more screens (ProPresenter's Screens + Looks per screen): a lobby TV with the announcements, a stream page for
   // OBS with a transparent background, another room. Each one opens ecran.html?s=<id> in a browser, here or on another computer.
@@ -4215,6 +4227,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       K.still(box, lines, { style, bpm: 100, entry: d.kinIn || '', one: !!d.oneLine });
     });
   }
+  $('qEmpty').onclick = () => { let on = false; try { on = localStorage.getItem('rv.hideEmpty') !== '1'; localStorage.setItem('rv.hideEmpty', on ? '1' : '0'); } catch {}
+    toast(on ? 'Slide-urile fără versuri sunt ascunse din listă (pe ecran și pe track rămân)' : 'Se văd iar toate slide-urile'); renderSlides(); };
   async function renderSlides() {
     const it = S.setlist[sel];
     $('arrRow').style.display = it && it.kind === 'song' ? 'contents' : 'none';
@@ -4261,7 +4275,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const golHtml = it.kind === 'song' ? `<div class="slide pp gol ${sel === S.live.item && S.live.pre ? 'live' : ''} ${cue?.pre ? 'cued' : ''}" data-pre="1" style="--sc:#3a3d44" title="Slide gol: sala nu vede nimic, scena arată deja cântarea">
         <div class="thumb"><div class="txt empty">Gol · ${esc(it.title || '')}</div></div><div class="foot"><span class="n">▢</span><span class="lb none">Gol (sala nu vede nimic)</span></div></div>` : '';
       queueMicrotask(() => kinThumbs(slides, look, it));   // ✨ the thumbnails of a concert style look like the hall
-      $('slides').innerHTML = golHtml + slides.map((sl, i) => `<div class="slide pp ${sel === S.live.item && i === S.live.slide && !S.live.pre ? 'live' : ''} ${cue && !cue.pre && cue.slide === i ? 'cued' : ''} ${i === pickedSlide ? 'picked' : ''}" data-s="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
+      // 👁 9 Dec 2026 („slide-urile goale să am opțiunea să nu le mai văd”): a slide with no words (Interlude, Instrumental…)
+      // can be hidden from this list only; it stays in the song, on the screens (background only) and on the tracks
+      let hideEmpty = false; try { hideEmpty = localStorage.getItem('rv.hideEmpty') === '1'; } catch {}
+      $('qEmpty')?.classList.toggle('on', hideEmpty);
+      const gone = (sl, i) => hideEmpty && it.kind === 'song' && !sl.bible && !words(sl) && !band(sl) && !(sel === S.live.item && i === S.live.slide && !S.live.pre);
+      $('slides').innerHTML = golHtml + slides.map((sl, i) => gone(sl, i) ? '' : `<div class="slide pp ${sel === S.live.item && i === S.live.slide && !S.live.pre ? 'live' : ''} ${cue && !cue.pre && cue.slide === i ? 'cued' : ''} ${i === pickedSlide ? 'picked' : ''}" data-s="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
         ${it.kind === 'song' ? `<span class="tools">
           <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${mediaVideo(sl.image) ? `<img data-poster="${esc(mediaVideo(sl.image))}" alt="">` : /\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="none"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}</div>`
           : `<div class="thumb"${bgVidOf(bgOwn(sl, i) ?? bgName0)} style="--bgimg:${bgImgOf(bgOwn(sl, i) ?? bgName0)};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : band(sl) ? `<div class="txt empty" title="Rânduri doar pentru trupă: sala nu le vede, monitorul de scenă da"><small>doar pe scenă</small><br>${band(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
@@ -7774,14 +7793,31 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     });
   }
   $('sedSec').oninput = renderSecs;
+  // ⏱ 9 Dec 2026 („să setez eu timpul la tranziție sau s-o anulez”): the times from 0 to 3 s, and „Alt timp…” for any
+  // other (in seconds); a value that is not in the list (an old one, or an exact time) gets its own line, never a blank box
+  function durSel(sel, ms) {
+    const v = String(Math.round(+ms || 0));
+    if (![...sel.options].some(o => o.value === v)) { sel.querySelector('option[data-x]')?.remove(); const o = new Option((+v / 1000).toString().replace('.', ',') + ' s', v); o.dataset.x = '1'; sel.add(o, sel.querySelector('option[value="other"]')); }
+    sel.value = v;
+  }
+  async function durAsk(sel, was) {
+    const r = await ask('Cât durează tranziția? (în secunde, de la 0 la 3; 0 = fără tranziție)', [{ label: 'Secunde', value: String((+was || 500) / 1000).replace('.', ',') }], 'Pune');
+    const sec = parseFloat(String(r?.[0] ?? '').replace(',', '.'));
+    if (!Number.isFinite(sec)) { durSel(sel, was); return null; }
+    const ms = Math.round(Math.min(3, Math.max(0, sec)) * 1000); durSel(sel, ms); return ms;
+  }
+  function trSel(sel, tr) {                              // a transition the list does not have (e.g. from another computer): shown by its name
+    if (![...sel.options].some(o => o.value === tr)) { const o = new Option(tr.replace(/^kin:/, '✨ '), tr); o.dataset.x = '1'; sel.add(o); }
+    sel.value = tr;
+  }
   function fillSlideEditor() {
     const d = ed.st;
     $('sFont').value = d.font; $('sSize').value = d.size; $('sSizeV').textContent = (+d.size).toFixed(1);
     $('sWeight').value = String(d.weight || 700); $('sColor').value = d.color; $('sItalic').checked = !!d.italic; $('sUpper').checked = !!d.upper;
     $('sLine').value = d.lineHeight || 1.3; $('sLineV').textContent = (+(d.lineHeight || 1.3)).toFixed(2);
-    $('sTr').value = d.tr || 'cut'; $('sTrDur').value = String(d.trDur ?? 500); $('sTrDur').disabled = !d.tr || d.tr === 'cut';
+    trSel($('sTr'), d.tr || 'cut'); durSel($('sTrDur'), d.trDur ?? 500); $('sTrDur').disabled = !d.tr || d.tr === 'cut';
     const kinTr = /^kin:/.test(d.tr || ''), KS = { 250: 'Rapid (×2)', 500: 'Ritmul piesei', 1000: 'Lent (½)', 2000: 'Foarte lent (¼)' };   // ✨ for a concert style the seconds are its speed
-    [...$('sTrDur').options].forEach(o => o.textContent = kinTr ? KS[o.value] : (+o.value / 1000).toString().replace('.', ',') + ' s');
+    [...$('sTrDur').options].forEach(o => o.textContent = o.value === 'other' ? 'Alt timp…' : kinTr ? (KS[o.value] || (+o.value ? 'Viteză ×' + (Math.round(500 / +o.value * 100) / 100).toString().replace('.', ',') : 'Fără mișcare')) : +o.value ? (+o.value / 1000).toString().replace('.', ',') + ' s' : '0 s (imediat)');
     $('sKinInRow').hidden = !kinTr; $('sKinIn').value = d.kinIn || '';   // ✨ how the words come in   // ✨ kinetic: the song's tempo sets the speed
     $('sDim').value = d.dim ?? 35; $('sDimV').textContent = (d.dim ?? 35) + '%'; $('sShadow').checked = d.shadow !== false;
     document.querySelectorAll('#sAlign button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.align));
@@ -7853,7 +7889,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('sShadow').onchange = e => setSt({ shadow: e.target.checked });
   $('sTr').onchange = e => setSt({ tr: e.target.value });
   $('sedKinPlay').onclick = () => ed && pvKin(ed.st, ed.st.box || FULL_BOX, true);
-  $('sTrDur').onchange = e => setSt({ trDur: +e.target.value });
+  $('sTrDur').onchange = async e => { let v = e.target.value; if (v === 'other') { v = await durAsk(e.target, ed?.st?.trDur ?? 500); if (v == null) return; } setSt({ trDur: +v }); };
   $('sKinIn').onchange = e => setSt({ kinIn: e.target.value });
   document.querySelectorAll('#sAlign button').forEach(b => b.onclick = () => setSt({ align: b.dataset.v }));
   document.querySelectorAll('#sValign button').forEach(b => b.onclick = () => setSt({ valign: b.dataset.v }));

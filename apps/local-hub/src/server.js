@@ -267,6 +267,10 @@ function cleanDisplay(screen, patch) {
   if (Number.isFinite(+p.dim)) d.dim = Math.min(90, Math.max(0, +p.dim));
   if (Number.isFinite(+p.bgBlur)) d.bgBlur = Math.min(30, Math.max(0, +p.bgBlur));            // 🌫 the background a bit out of focus
   if (Number.isFinite(+p.bgSat)) d.bgSat = Math.min(200, Math.max(0, +p.bgSat));              // …and its colours (100 = as it is)
+  if (Number.isFinite(+p.bgBr)) d.bgBr = Math.min(180, Math.max(20, +p.bgBr));                // 🎨 its light, contrast and hue (9 Dec 2026)
+  if (Number.isFinite(+p.bgCon)) d.bgCon = Math.min(200, Math.max(20, +p.bgCon));
+  if (Number.isFinite(+p.bgHue)) d.bgHue = Math.min(180, Math.max(-180, Math.round(+p.bgHue)));
+  if (Number.isFinite(+p.bgFade)) d.bgFade = Math.min(3000, Math.max(0, Math.round(+p.bgFade)));   // one background into the next: 0 = a cut
   if (p.mask === null) d.mask = null;                                                          // ⬛ black edges (a projector wider than the wall)
   else if (p.mask && ['t', 'r', 'b', 'l'].every(k => Number.isFinite(+p.mask[k]))) d.mask = Object.fromEntries(['t', 'r', 'b', 'l'].map(k => [k, Math.min(45, Math.max(0, +p.mask[k]))]));
   if (Number.isFinite(+p.lineHeight)) d.lineHeight = Math.min(2.2, Math.max(0.8, +p.lineHeight));

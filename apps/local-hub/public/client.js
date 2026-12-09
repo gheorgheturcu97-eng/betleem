@@ -43,7 +43,15 @@ export function paintBackground(el, name, opts = {}) {
   if (el.dataset.bg === (name || '')) return;
   el.dataset.bg = name || '';
   el._viu?.destroy(); el._viu = null; el._viuReload = null;
-  el.innerHTML = '';
+  // 🎨 9 Dec 2026: a soft change (opts.fade ms): the old background stays on top a moment and fades out over the new one
+  const old = opts.fade > 0 ? [...el.childNodes].filter(n => !n.dataset?.going) : [];
+  if (old.length) {
+    const wrap = document.createElement('div'); wrap.dataset.going = '1';
+    wrap.style.cssText = `position:absolute;inset:0;z-index:1;opacity:1;transition:opacity ${opts.fade}ms ease;pointer-events:none`;
+    old.forEach(n => { if (n.style) Object.assign(n.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'cover' }); wrap.append(n); }); el.innerHTML = ''; el.append(wrap);
+    requestAnimationFrame(() => requestAnimationFrame(() => { wrap.style.opacity = '0'; }));
+    setTimeout(() => wrap.remove(), opts.fade + 120);
+  } else el.innerHTML = '';
   if (!name) return;
   const src = '/media/' + encodeURIComponent(name);
   if (/\.viu$/i.test(name)) {

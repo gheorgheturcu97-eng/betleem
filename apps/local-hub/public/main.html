@@ -134,7 +134,7 @@
     if (b) Object.assign(t, { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' });
     else Object.assign(t, { inset: '6vh 6vw', left: '', top: '', width: '', height: '' });
     $('shade').style.background = `rgba(0,0,0,${(d.dim ?? 35) / 100})`;
-    $('bg').style.filter = [d.bgBlur ? `blur(${d.bgBlur / 10}vh)` : '', d.bgSat != null && d.bgSat !== 100 ? `saturate(${d.bgSat}%)` : ''].join(' ').trim();
+    $('bg').style.filter = [d.bgBlur ? `blur(${d.bgBlur / 10}vh)` : '', d.bgSat != null && d.bgSat !== 100 ? `saturate(${d.bgSat}%)` : '', d.bgBr != null && d.bgBr !== 100 ? `brightness(${d.bgBr}%)` : '', d.bgCon != null && d.bgCon !== 100 ? `contrast(${d.bgCon}%)` : '', d.bgHue ? `hue-rotate(${d.bgHue}deg)` : ''].join(' ').trim();
     $('bg').style.transform = d.bgBlur ? 'scale(1.06)' : '';                     // no light edge around a blurred picture
     const mk = d.mask, ms = $('mask').style;
     ms.display = mk && (mk.t || mk.r || mk.b || mk.l) ? 'block' : 'none';
@@ -163,7 +163,7 @@
   // the preview inside Proiectez shows a motion as a still picture while the real hall window is open (it moves there);
   // with no hall window (a laptop alone) the preview keeps moving, so you see how it looks
   const PREVIEW = window.top !== window && !/[?&]ecran\b/.test(location.search);
-  function bgNow(name) { name = name || ''; if ($('bg').dataset.now !== name) { $('bg').dataset.now = name; paintBackground($('bg'), name); }
+  function bgNow(name) { name = name || ''; if ($('bg').dataset.now !== name) { $('bg').dataset.now = name; paintBackground($('bg'), name, { fade: +(S?.display?.main?.bgFade || 0) }); }
     if (S && $('bg')._viuS !== S) { $('bg')._viuS = S; $('bg')._viu?.live(S); }   // ✨ the live background follows the section and the LED bars
     if (S?.live.viuRev && $('bg')._viuRev !== S.live.viuRev) { $('bg')._viuRev = S.live.viuRev; $('bg')._viuReload?.(); }   // ✨ a live background changed in the studio
     if (PREVIEW) restVideo($('bg'), !!S?.screensOpen?.main); }

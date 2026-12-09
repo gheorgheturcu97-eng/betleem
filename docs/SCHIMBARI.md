@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · ⏱ Timpul tranziției · 🎨 Fundalurile reglate de mână · 2026.12.9.12
+- **Înainte:** tranziția avea doar 0,25 / 0,5 / 1 / 2 s, iar „Tăiere” nu spunea că înseamnă fără tranziție; o valoare
+  necunoscută lăsa căsuța goală (în editorul de slide).
+  **Acum:** „Fără tranziție (imediat)” e prima; timpul: 0 s, 0,15 … 3 s și „Alt timp…” (scrii secundele, ex. 1,25).
+  La fel în bara de sus din Proiecție și în editorul de slide (dublu-clic pe slide). Căsuța nu mai rămâne goală.
+- **Înainte:** la fundal se puteau regla doar încețoșarea și culorile (saturația), iar un fundal intra peste altul brusc.
+  **Acum:** în Ecrane (Sală · proiector) și: Luminozitate, Contrast, Nuanța fundalului, „Schimbarea fundalului”
+  (Imediat sau lin 0,5–3 s) și „↺ Fundalul ca la început”. Implicit rămâne ca înainte (imediat, culorile lui).
+- **Înainte:** slide-urile fără versuri (Interlude, Instrumental) apăreau mereu în listă ca „slide gol”.
+  **Acum:** butonul „👁 Goale” (lângă Colectă) le ascunde din listă; pe ecran și pe track rămân la locul lor (sala vede
+  fundalul). Se ține minte pe calculator; încă un clic și se văd iar.
+
 ## 2026-12-09 · 📺 Televizorul cu adresă scurtă · 2026.12.9.11
 - **Înainte:** pentru un televizor cu browser trebuia scrisă cu telecomanda o adresă lungă (`http://…:4545/main.html`).
   **Acum:** pe televizor scrii doar `<ip>/tv` (pe Mac: fără `:4545`; dacă macOS nu dă portul, `<ip>:4545/tv`). Apare o

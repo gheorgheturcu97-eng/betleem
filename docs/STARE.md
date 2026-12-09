@@ -725,6 +725,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `placeSlides` (clipă ≤0,35 s înainte, fără rotunjire pe bătaie; neauziții pe onset-uri). control.html `aiSlides` le dă `onsets`. Teste în lyric-align.test.js.
   Fără Whisper aici: verificat doar onset-urile pe Vocals reale (Mac mini, Lumina lumii); potrivirea întreagă se verifică pe MacBook.
 - **Secțiuni ca butoane (9 dec.)**: control.html `#mixTabs` / `#secPads`, `renderPads`/`padsNow`/`onBar` lângă `renderMixer`; apăsarea = `jumpTo` (pe măsură), ⟳ = `setLoopSec`. Verificat cu Playwright.
+- **Tranziții și fundal (9 dec.)**: control.html `durSel`/`durAsk`/`trSel` (sTrDur, qTrDur: 0–3 s + „Alt timp…”); aspect: `lBgBr`, `lBgCon`, `lBgHue`, `lBgFade`, `lBgReset`; server `cleanDisplay` bgBr/bgCon/bgHue/bgFade; main.html filtrul #bg; client.js `paintBackground(el, name, { fade })`. Verificat cu Playwright.
 - **Televizor (9 dec.)**: server.js `/tv` (`tvPage`), portul 80 doar redirecționează spre PORT (`tv80`, oprit cu TV80=0), `GET /api/tv` (`?find=1` = `findTvs`, SSDP). control.html `tvBrowser` (fereastra `#tvPop`), buton `#monTv`. Verificat cu Playwright (fără televizor real).
 - **Încă o Sală (9 dec.)**: bara Monitoare, opțiunea `new-hall` creează un ecran `kind: 'hall'` și îl pune pe monitor.
 - **Bara „Conectează” (9 dec.)**: `joinBar` oferă orice alt Reverb al bisericii văzut în rețea (+ toast prima dată).
