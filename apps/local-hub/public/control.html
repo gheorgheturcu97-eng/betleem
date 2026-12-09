@@ -1833,15 +1833,27 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   </div>
 </div></div>
 <div class="modal" id="brandModal"><div class="glass canva" id="brandBox"></div></div>
+<style>.share-steps li{margin:0 0 12px}.share-steps code{font-size:12.5px;padding:6px 8px;border-radius:8px;background:var(--glass-2,rgba(127,127,127,.12));user-select:all}.share-old{margin-top:6px}.share-old summary{cursor:pointer;margin-bottom:8px}</style>
 <div class="modal" id="shareModal"><div class="glass canva">
   <div class="look-head"><b><i data-ic="package"></i> Dă aplicația altor biserici</b><span class="grow"></span><button id="shareClose" class="icon" title="Închide">✕</button></div>
-  <p class="hint">Acest Mac devine „magazinul” zonei: faci un link personal pentru fiecare lider, iar el descarcă de aici aplicația Reverb pentru Mac
-    <b>cu toate cântările din bibliotecă</b> (fără track-uri, programe, oameni sau PIN-uri). Linkul expiră și îl poți anula oricând.
-    Merge cât timp Reverb e pornit pe acest Mac.</p>
+  <p class="hint">Cealaltă biserică primește <b>aplicația ei, de sine stătătoare</b>: biserica, PIN-urile, oamenii și programul ei.
+    Nu vede nimic de la voi și nu depinde de acest calculator; actualizările le ia singură.</p>
+  <ol class="cv-steps share-steps">
+    <li><b>Aplicația</b>: trimite-i liderului adresa de unde o descarcă (Mac):
+      <div class="row"><code class="grow" id="siteUrl">https://app.reverbw.com/descarca.html</code><button class="mini" data-copy="https://app.reverbw.com/descarca.html">Copiază</button></div>
+      <small class="hint" id="siteState"></small></li>
+    <li><b>Cântările</b> (dacă vrei să i le dai): <button class="mini acc" id="shareSongs"><i data-ic="download"></i> Salvează cântările într-un fișier</button>
+      <small class="hint" style="display:block">Doar cântările (versuri, acorduri, ton, tempo), fără track-uri, programe sau oameni. Trimite fișierul pe WhatsApp sau e-mail;
+      el îl pune în Reverb la Cântări → Unelte → „Adaugă cântările altui Reverb…”. Cele pe care le are deja nu se dublează.</small></li>
+  </ol>
+  <details class="share-old"><summary class="hint">Varianta veche: pachet cu link personal de pe acest Mac</summary>
+  <p class="hint">Liderul descarcă de pe acest Mac aplicația <b>cu toate cântările</b>, printr-un link personal care expiră.
+    Merge doar cât timp Reverb e pornit aici. După instalare, aplicația lui e la fel de sine stătătoare.</p>
   <div class="row" id="sharePkg"></div>
   <div class="row"><input id="shareName" class="grow" placeholder="Pentru cine? ex. Ionuț · Biserica Peștera"><select id="shareDays" style="width:auto"><option value="3">3 zile</option><option value="14" selected>14 zile</option><option value="30">30 de zile</option></select><button id="shareNew" class="acc">＋ Link nou</button></div>
   <div id="shareList"></div>
   <p class="hint" id="shareWhere"></p>
+  </details>
 </div></div>
 <div class="modal" id="secModal"><div class="glass canva">
   <div class="look-head"><b><i data-ic="lock"></i> Acces de acasă și backup</b><span class="grow"></span><button id="secClose" class="icon" title="Închide">✕</button></div>
@@ -2206,6 +2218,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
 
   // small dialog — window.prompt/confirm do not work in the desktop app
+  window.rvAsk = (...a) => ask(...a);
   function ask(title, fields = [], okText = 'OK') {
     return new Promise(done => {
       $('mTitle').textContent = title; $('mOk').textContent = okText;
@@ -4907,6 +4920,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j;
   }
   function shareShow(j) {
+    const si = j.site || {};
+    $('siteState').textContent = si.building ? '⏳ Se face acum varianta pentru site (fără cântări)…' : si.error ? '⚠ ' + si.error
+      : si.ready ? `Varianta pentru site e făcută (${si.version}); după ce e pusă pe reverbw.com, se descarcă de acolo.` : '';
     const k = j.package, mb = k.size ? Math.round(k.size / 1048576) + ' MB' : '';
     $('sharePkg').innerHTML = k.building ? '<span class="hint"><i data-ic="hourglass"></i> Se face pachetul (aplicația + cântările)… cam un minut.</span>'
       : `<span class="hint">${k.ready ? `Pachet gata: ${k.songs} cântări · ${esc(k.version)} · ${mb}${k.stale ? ' · <b>s-au schimbat cântări sau aplicația</b>' : ''}` : 'Pachetul nu e făcut încă.'}${k.error ? ' ⚠ ' + esc(k.error) : ''}</span><span class="grow"></span><button id="shareBuild" class="mini">${k.ready ? 'Refă pachetul' : 'Fă pachetul'}</button>`;
@@ -4919,10 +4935,19 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       : 'Linkurile merg pe Wi-Fi-ul bisericii și prin Tailscale (pentru liderii din contul vostru). Ca să meargă de oriunde, deschide ușa din Setări → Acces de acasă.';
     clearTimeout(shareT); if (k.building && $('shareModal').classList.contains('show')) shareT = setTimeout(async () => shareShow(await shareApi().catch(() => j)), 4000);
   }
-  window.rvOpenShare = () => openShare();
+  window.rvOpenShare = () => { document.querySelector('#doors:not([hidden]) .door[data-m="proiectez"]')?.click(); openShare(); };
   async function openShare() { $('shareModal').classList.add('show'); try { shareShow(await shareApi()); } catch (e) { toast(e.message); } }
   const shareDo = async b => { try { shareShow(await shareApi(b)); } catch (e) { toast(e.message); } };
   $('shareClose').onclick = () => { $('shareModal').classList.remove('show'); clearTimeout(shareT); };
+  $('shareSongs').onclick = async () => {
+    try {
+      const r = await fetch('/api/export/songs', { headers: { 'x-pin': hub.pin?.() || '' } });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'N-a mers');
+      const name = decodeURIComponent(r.headers.get('x-file-name') || 'Cantari.json');
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await r.blob()), download: name }); document.body.append(a); a.click(); a.remove();
+      toast('Fișierul cu cântări e salvat: ' + name);
+    } catch (e) { toast(e.message); }
+  };
   $('shareNew').onclick = () => { if (!$('shareName').value.trim()) return toast('Scrie pentru cine e linkul'); shareDo({ new: true, name: $('shareName').value, days: +$('shareDays').value }); $('shareName').value = ''; };
   $('shareModal').addEventListener('click', async e => {
     if (e.target.id === 'shareBuild') return shareDo({ build: true });
@@ -8782,13 +8807,21 @@ function rvGuideMenu() {
 }
 function rvShareGuide() {
   RvTour.start({ key: 'rv.tour.share', welcome: { title: 'Dă Reverb cuiva', skip: 'Închide', go: 'Am înțeles',
-    choices: [{ label: '📦 Pachet pentru altă biserică', sub: 'aplicația + cântările, link personal', run: () => window.rvOpenShare?.() }],
+    choices: [{ label: '⛪ Dă Reverb altei biserici', sub: 'adresa aplicației + cântările într-un fișier', run: () => window.rvOpenShare?.() }],
     html: `<div class="z"><div><b>👤 Un om din biserica ta</b><small>Planificare → Voluntari → omul → „Linkul lui personal” → WhatsApp. Din link intră pe telefon în Reverb online (app.reverbw.com): își vede programarea, cântările, repetițiile, și răspunde dacă poate. Nu instalează nimic.</small></div>
       <div><b>💻 Un al doilea calculator al bisericii</b><small>Reverb online (app.reverbw.com) → „＋ Alt calculator” → copiezi cheia → pe celălalt calculator: ⚙ Setări → Reverb online → lipești. Programul, cântările, aspectul și pozele se potrivesc singure.</small></div>
-      <div><b>⛪ Altă biserică</b><small>Butonul de mai jos: faci pachetul (aplicația pentru Mac + cântările, fără oameni sau PIN-uri) și un link personal pentru liderul lor. Îl descarcă de pe acest Mac, cât Reverb e pornit (pe Wi-Fi-ul bisericii sau prin ușa de acasă). Când deschide Reverb prima dată, îl întâmpină ghidul.</small></div></div>
+      <div><b>⛪ Altă biserică</b><small>Primește aplicația ei, de sine stătătoare: o descarcă de pe app.reverbw.com/descarca.html și își face biserica ei. Nu vede nimic de la voi. Dacă vrei, îi dai și cântările într-un fișier (butonul de mai jos). Când deschide Reverb prima dată, îl întâmpină ghidul.</small></div></div>
       <p class="sub" style="margin:0">Linkurile sunt personale: cine are linkul intră ca acel om. Dacă se pierde un telefon, „Link nou” (cel vechi nu mai merge).</p>` }, steps: [] });
 }
-setTimeout(() => { try { const S = window.rvS; if (!RvTour.done('rv.tour.desktop') && S && !(S.setlist || []).length && !(S.plan?.services || []).length) rvGuide(false); } catch {} }, 2500);
+// a church that downloaded Reverb from reverbw.com starts as „Biserica mea”: first its own name, then the guide
+setTimeout(async () => { try { const S = window.rvS; if (!S) return;
+  if (S.church?.name === 'Biserica mea' && !localStorage.getItem('rv.named')) {
+    const v = await window.rvAsk?.('Bun venit în Reverb! Cum se numește biserica voastră?', [{ label: 'Numele bisericii', value: '' }, { label: 'Localitatea', value: '' }], 'Mai departe');
+    localStorage.setItem('rv.named', '1');
+    if (v && v[0]?.trim()) window.send?.({ type: 'editChurch', id: S.church.id, name: v[0].trim(), city: (v[1] || '').trim() });
+  }
+  if (!RvTour.done('rv.tour.desktop') && !(S.setlist || []).length && !(S.plan?.services || []).length) rvGuide(false);
+} catch {} }, 2500);
 </script>
 </body>
 </html>

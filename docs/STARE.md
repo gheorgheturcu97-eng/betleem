@@ -675,6 +675,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Proiectez și MD & Track; miniaturi în `apps/web/bg/`, cărțile Bibliei în `apps/web/core/bibleref.js` (copie din hub).
   Liderii salvează cu `setItems`; Închinarea cu `reverb_plan_item` (migrarea 20261125140000, doar ton + ordine la cântări).
   Verificat cu Playwright (lider + muzician, telefon și desktop). **Neverificat:** pe Mac mini, cu programul sincronizat.
+- **Aplicația publică, fără cântări** (9 dec.): `buildPackage(true)` → `Documents/Betleem/descarca/site/Reverb.dmg` (șterge orice
+  `starter/` și `library*.json` din pachet), făcută singură în orele libere (o dată; după o versiune nouă cel mult săptămânal);
+  `/api/shares` întoarce `site`. Se urcă manual pe GitHub Releases (`releases/latest/download/Reverb.dmg`); pagina publică:
+  `apps/web/descarca.html` (app.reverbw.com/descarca.html). `GET /api/export/songs` (lider) = fișierul cu cântări
+  (`kind: reverb-cantari`), test în hub.test.js. Instalare nouă fără bibliotecă = „Biserica mea” + întrebare de nume (control.html, la final).
+  Verificat local cu Playwright; dmg-ul real neverificat încă (se face pe Mac).
 - **Reverb.dmg** (`buildPackage` în `src/server.js`, `public/descarca.html`): ditto → plutil (nume Reverb) → codesign ad hoc --deep → hdiutil UDZO, cu scurtătură „Aplicații”. Se face doar pe Mac. **Neverificat pe Mac** (scris aici, pe Linux).
 - **Sincronizarea stem-urilor** (`public/music.js` `alignAt`, `keepInStep`): pornire aliniată, corecție prin viteză (±2 %), salt doar peste 150 ms. Test: `test/music-sync.test.js`; măsurat în Chromium fără placă. **Neverificat pe Mac mini.**
 - **Motor nou** (implicit din 2026-12-02, etapa 2; `public/stem-worklet.js` StemCore/StemProcessor, `public/music.js` StemEngine + `stemData`; ⚙ Rutare → Motor audio, debifat = `betleem.music.engine = "vechi"`): un ceas, WSOLA comun, salturi pe ceas (`mt.jumpAt`), stem-uri Int16 (mono când L = R), cântarea următoare decodată din timp (`mt.preload` din `syncTracks`), peaks din motor (`mt.peaksOf`, folosit de `peaksFor`), `latency` = `outputLatency` pentru cursor și bătăi. Teste: `test/stem-engine.test.js`, `test/engine-stage2.test.js`. Verificat în browserul aplicației (Chromium) cu track-uri generate. **Neverificat pe Mac mini / placă.**

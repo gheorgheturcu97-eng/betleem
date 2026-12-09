@@ -96,7 +96,9 @@ let db = load();
 // db.setlist / db.service always hold the ACTIVE church; the others wait in db.churchData.
 if (!Array.isArray(db.churches) || !db.churches.length) {
   const id = crypto.randomUUID();
-  db.churches = [{ id, name: 'Betleem', city: '', code: null }];
+  // the installers of Betleem carry its song library; the public app (reverbw.com) has none: there the church names itself
+  const ownInstaller = [path.join(ROOT, 'starter', 'library.json'), process.env.BUILTIN_HUB && path.join(process.env.BUILTIN_HUB, 'starter', 'library.json')].some(f => f && fs.existsSync(f));
+  db.churches = [{ id, name: ownInstaller || db.songs?.length ? 'Betleem' : 'Biserica mea', city: '', code: null }];
   db.activeChurch = id;
 }
 db.churchData ||= {};
@@ -3153,6 +3155,15 @@ async function handle(req, res) {
     }
     // 📥 the songs of another Betleem (its library.json, a backup or the leaders' package): only the songs are taken,
     // the ones already here are skipped (same name or same first lines), never overwritten
+    // 💾 all the songs in one file, for another church that has its own Reverb (9 Dec 2026): only song fields
+    // (title, lyrics, chords, key, tempo…), never tracks, programs, people or PINs. They add it with „Adaugă cântările altui Reverb”.
+    if (p === '/api/export/songs' && req.method === 'GET') {
+      if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe calculatorul bisericii.' });
+      const songs = db.songs.filter(x => x && x.title && x.body).map(x => Object.fromEntries(SHARE_SONG_KEYS.filter(k => x[k] != null).map(k => [k, x[k]])));
+      const name = `Cantari ${String(activeChurch().name || 'Reverb').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 _-]/g, '').trim() || 'Reverb'} ${new Date().toISOString().slice(0, 10)}.json`;
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`, 'x-file-name': encodeURIComponent(name), 'cache-control': 'no-store' });
+      return res.end(JSON.stringify({ kind: 'reverb-cantari', from: activeChurch().name || '', at: new Date().toISOString(), count: songs.length, songs }));
+    }
     if (p === '/api/import/betleem' && req.method === 'POST') {
       if (req.viaDoor || !checkPin(req)) return json(res, 403, { error: 'Doar pe calculatorul bisericii, cu PIN' });
       let src; try { src = JSON.parse(await body(req, 80_000_000)); } catch { return json(res, 400, { error: 'Nu e un fișier de bibliotecă Betleem' }); }
@@ -3715,10 +3726,11 @@ async function handle(req, res) {
         }
         if (m.off) db.shares = db.shares.filter(x => x.id !== m.off);
         if (m.build) buildPackage();
+        if (m.buildSite) buildPackage(true);
         save();
       }
       const bases = [...lanIPs().map(i => `http://${i.address}:${PORT}`), ...(db.security.door && db.security.publicUrl ? [db.security.publicUrl] : [])];
-      return json(res, 200, { package: pkgInfo(), door: !!(db.security.door && db.security.publicUrl), bases,
+      return json(res, 200, { package: pkgInfo(), site: siteInfo(), door: !!(db.security.door && db.security.publicUrl), bases,
         shares: db.shares.filter(x => Date.parse(x.expires) > Date.now()).map(x => ({ ...x })) });
     }
     if (p === '/api/descarca' || p === '/api/descarca/Reverb.dmg' || p === '/api/descarca/Betleem-Mac.zip') {   // the leader who got a link (church Wi-Fi, Tailscale or the 🔒 door)
@@ -4117,24 +4129,42 @@ const shareOf = t => typeof t === 'string' && t.length >= 20 ? db.shares.find(x 
 const SHARE_SONG_KEYS = ['id', 'title', 'author', 'key', 'body', 'source', 'createdAt', 'updatedAt', 'ccli', 'chordsSource', 'arrangement', 'bpm', 'tags'];
 const pkgStale = () => !pkg.ready || pkg.version !== VERSION || pkg.songs !== db.songs.length;
 const pkgInfo = () => ({ ready: pkg.ready, building: pkg.building, error: pkg.error, version: pkg.version, songs: pkg.songs, size: pkg.size, at: pkg.at, stale: pkgStale() });
-function buildPackage() {
-  if (pkg.building) return;
+// 🌐 The app for the site (9 Dec 2026, „aplicația trebuie să fie de sine stătătoare”): the same disk image, but WITHOUT
+// any song (no starter library anywhere in it), so it can be public on reverbw.com (GitHub Releases). Another church
+// downloads it from there, not from this Mac; the songs go separately, as a file („💾 Cântările într-un fișier”).
+const SITE_FILE = path.join(SHARE_DIR, 'site', 'Reverb.dmg');
+const site = { building: false, ready: false, error: '', version: '', size: 0, at: '' };
+try { Object.assign(site, JSON.parse(fs.readFileSync(path.join(SHARE_DIR, 'site', 'site.json'), 'utf8')), { building: false }); site.ready = site.ready && fs.existsSync(SITE_FILE); } catch {}
+const siteInfo = () => ({ ready: site.ready, building: site.building, error: site.error, version: site.version, size: site.size, at: site.at });
+// once (and again after a new version, at most weekly), in the quiet hours, on the Mac app: the public app gets made by itself
+setInterval(() => { try {
+  if (process.platform !== 'darwin' || !process.versions.electron || pkg.building || site.building || !careFreeTime()) return;
+  if (!site.ready || (site.version !== VERSION && Date.now() - Date.parse(site.at || 0) > 7 * 864e5)) buildPackage(true);
+} catch {} }, 3600e3).unref?.();
+function buildPackage(gol = false) {
+  const st8 = gol ? site : pkg, OUT = gol ? SITE_FILE : PKG_FILE;
+  if (pkg.building || site.building) return;
   const run = (cmd, args) => new Promise((ok, bad) => execFile(cmd, args, { maxBuffer: 1 << 20 }, e => e ? bad(e) : ok()));
-  pkg.building = true; pkg.error = ''; broadcast();
+  st8.building = true; st8.error = ''; broadcast();
   (async () => {
     // the app bundle this hub runs in: …/Betleem.app/Contents/MacOS/<exe>
     const bundle = path.resolve(process.execPath, '../../..');
     if (process.platform !== 'darwin' || !process.versions.electron || !bundle.endsWith('.app')) throw new Error('Pachetul se face doar din aplicația Betleem de pe Mac.');
-    const work = path.join(SHARE_DIR, 'lucru'), stage = path.join(work, 'Reverb'), app = path.join(stage, 'Reverb.app');
+    const work = path.join(SHARE_DIR, gol ? 'lucru-site' : 'lucru'), stage = path.join(work, 'Reverb'), app = path.join(stage, 'Reverb.app');
     fs.mkdirSync(stage, { recursive: true });
     fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(stage, { recursive: true });
     await run('ditto', [bundle, app]);
     const hubDst = path.join(app, 'Contents/Resources/app/hub');
     fs.rmSync(hubDst, { recursive: true, force: true });             // the newest code (this running hub), not the one from the installer
     fs.cpSync(ROOT, hubDst, { recursive: true, filter: f => !['starter', '.git', 'test'].includes(path.relative(ROOT, f).split(path.sep)[0]) });
-    const songs = db.songs.map(x => Object.fromEntries(SHARE_SONG_KEYS.filter(k => x[k] != null).map(k => [k, x[k]])));
-    fs.mkdirSync(path.join(hubDst, 'starter'), { recursive: true });
-    fs.writeFileSync(path.join(hubDst, 'starter/library.json'), JSON.stringify({ songs }));
+    const songs = gol ? [] : db.songs.map(x => Object.fromEntries(SHARE_SONG_KEYS.filter(k => x[k] != null).map(k => [k, x[k]])));
+    if (!gol) { fs.mkdirSync(path.join(hubDst, 'starter'), { recursive: true }); fs.writeFileSync(path.join(hubDst, 'starter/library.json'), JSON.stringify({ songs })); }
+    else {   // nothing with lyrics may stay in the public app: any song library anywhere in the bundle goes
+      const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name);
+        if (e.isDirectory() && !e.isSymbolicLink()) { if (e.name === 'starter') fs.rmSync(f, { recursive: true, force: true }); else walk(f); }
+        else if (/^library.*\.json$/i.test(e.name)) fs.rmSync(f, { force: true }); } };
+      walk(app);
+    }
     // the name on the Mac: Reverb (each church still sees its own name inside)
     const plist = path.join(app, 'Contents/Info.plist');
     for (const k of ['CFBundleName', 'CFBundleDisplayName']) await run('plutil', ['-replace', k, '-string', 'Reverb', plist]).catch(() => {});
@@ -4142,13 +4172,13 @@ function buildPackage() {
     await run('codesign', ['--force', '--deep', '--sign', '-', app]);           // one valid signature for the whole app (ad hoc)
     await run('codesign', ['--verify', '--deep', '--strict', app]);
     fs.symlinkSync('/Applications', path.join(stage, 'Aplicații'));            // drag Reverb here
-    const tmp = PKG_FILE.replace(/\.dmg$/, '.tmp.dmg');
+    const tmp = OUT.replace(/\.dmg$/, '.tmp.dmg'); fs.mkdirSync(path.dirname(OUT), { recursive: true });
     fs.rmSync(tmp, { force: true });
     await run('hdiutil', ['create', '-volname', 'Reverb', '-srcfolder', stage, '-ov', '-fs', 'HFS+', '-format', 'UDZO', tmp]);
-    fs.renameSync(tmp, PKG_FILE); fs.rmSync(work, { recursive: true, force: true });
-    Object.assign(pkg, { ready: true, version: VERSION, songs: songs.length, size: fs.statSync(PKG_FILE).size, at: new Date().toISOString() });
-  })().catch(e => { pkg.error = e.message; logError('pachetul pentru alte biserici', e); })
-    .finally(() => { pkg.building = false; try { fs.writeFileSync(path.join(SHARE_DIR, 'pachet.json'), JSON.stringify({ ...pkg, building: false })); } catch {} broadcast(); });
+    fs.renameSync(tmp, OUT); fs.rmSync(work, { recursive: true, force: true });
+    Object.assign(st8, { ready: true, version: VERSION, size: fs.statSync(OUT).size, at: new Date().toISOString() }, gol ? {} : { songs: songs.length });
+  })().catch(e => { st8.error = e.message; logError(gol ? 'aplicația pentru site' : 'pachetul pentru alte biserici', e); })
+    .finally(() => { st8.building = false; try { fs.writeFileSync(path.join(SHARE_DIR, gol ? 'site/site.json' : 'pachet.json'), JSON.stringify({ ...st8, building: false })); } catch {} broadcast(); });
 }
 
 /** Called by the internet server for anything that isn't the file sending. Returns false if not one of the door's pages. */

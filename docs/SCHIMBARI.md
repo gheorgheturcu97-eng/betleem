@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · ⛪ Reverb de sine stătător pentru alte biserici · 2026.12.9.1
+- **Înainte:** altă biserică primea Reverb doar ca pachet (aplicația + toate cântările) printr-un link personal,
+  descărcat de pe Mac-ul Betleem, cât Reverb era pornit acolo.
+  **Acum:** în „Dă aplicația altor biserici” sunt doi pași: (1) adresa publică app.reverbw.com/descarca.html, de unde
+  liderul descarcă aplicația **fără cântări** (GitHub Releases, nu depinde de Mac-ul Betleem); (2) „💾 Salvează
+  cântările într-un fișier”, pe care îl trimiți și el îl adaugă cu „Adaugă cântările altui Reverb…”. Varianta veche
+  (link personal) a rămas, strânsă dedesubt. Varianta pentru site se face singură pe Mac, în orele libere.
+- **Înainte:** o instalare nouă pornea cu biserica numită „Betleem”.
+  **Acum:** instalările Betleem (cu biblioteca inclusă) la fel; aplicația de pe site pornește ca „Biserica mea” și
+  întreabă la prima deschidere numele bisericii și localitatea, apoi pornește ghidul.
+
 ## 2026-12-08 · 🧭 Ghidul pe zone și „Dă Reverb cuiva” · 2026.12.8.6
 - **Înainte:** Ajutor → Ghidul aplicației pornea direct un singur tur general (ecranul Proiecție).
   **Acum:** Ajutor → Ghidul aplicației deschide o alegere: Turul general, Ecrane și fundaluri, MD & Track, Biblioteca

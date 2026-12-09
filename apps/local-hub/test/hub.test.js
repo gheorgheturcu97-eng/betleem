@@ -904,6 +904,16 @@ test('📥 songs from another Betleem: only songs are taken, the ones already he
   assert.equal((await fetch(`http://localhost:${PORT}/api/import/betleem`, { method: 'POST', body: '{}' })).status, 403);
 });
 
+test('💾 songs into a file for another church: only song fields, leader only, and they import back', async () => {
+  assert.equal((await fetch(`http://localhost:${PORT}/api/export/songs`, { headers: { 'x-pin': '1111' } })).status, 403, 'operator: no');
+  const r = await fetch(`http://localhost:${PORT}/api/export/songs`, { headers: { 'x-pin': '2222' } });
+  assert.equal(r.status, 200); assert.match(r.headers.get('content-disposition'), /attachment; filename="Cantari .+\.json"/);
+  const j = await r.json(); assert.equal(j.kind, 'reverb-cantari'); assert.ok(j.songs.length >= 1);
+  for (const x of j.songs) for (const k of Object.keys(x)) assert.ok(['id', 'title', 'author', 'key', 'body', 'source', 'createdAt', 'updatedAt', 'ccli', 'chordsSource', 'arrangement', 'bpm', 'tags'].includes(k), 'no ' + k);
+  const back = await fetch(`http://localhost:${PORT}/api/import/betleem`, { method: 'POST', headers: { 'x-pin': '1111' }, body: JSON.stringify(j) }).then(r => r.json());
+  assert.equal(back.added.length, 0, 'the same library: nothing doubled');
+});
+
 test('one click shows a slide only on the stage; the double-click (go) takes it to the hall; a song starts on its empty slide', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="reverb-mark.css">
+<title>Descarcă Reverb</title>
+<style>
+  /* The public download of Reverb (9 Dec 2026): the app WITHOUT songs, from GitHub Releases; every church gets its own
+     app, standalone. Same look as Reverb online (graphite, one blue accent). */
+  :root{--bg:#0b0b0c;--surface:#17171a;--fill:rgba(255,255,255,.05);--line:rgba(255,255,255,.08);--text:#f5f5f7;--text-2:#a1a1a6;--accent:#4d7cff;--accent-soft:rgba(77,124,255,.14);color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+  main{max-width:680px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 64px max(20px,env(safe-area-inset-left))}
+  .logo{width:56px;height:56px;border-radius:14px;display:block;margin-bottom:20px}
+  h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}
+  .lead{color:var(--text-2);font-size:17px;margin:0 0 28px}
+  .dl{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:14px 22px;border-radius:14px}
+  .dl:hover{filter:brightness(1.08)}
+  .meta{color:var(--text-2);font-size:13px;margin:10px 0 36px}
+  ol{list-style:none;counter-reset:s;padding:0;margin:0}
+  ol li{counter-increment:s;position:relative;padding:16px 18px 16px 58px;margin-bottom:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+  ol li::before{content:counter(s);position:absolute;left:18px;top:15px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:#8fb0ff;font-weight:700;font-size:13px;display:grid;place-items:center}
+  ol b{display:block;margin-bottom:2px}
+  ol small{color:var(--text-2);font-size:14px;display:block}
+  .box{margin-top:28px;padding:16px 18px;border-radius:14px;background:var(--fill);color:var(--text-2);font-size:14px}
+  .box b{color:var(--text)}
+  footer{margin-top:40px;color:#6e6e73;font-size:13px}
+  footer a{color:#8fb0ff}
+</style>
+</head>
+<body>
+<div class="rv-mark" aria-hidden="true"></div>
+<main>
+  <img class="logo" src="icon.svg" alt="">
+  <h1>Reverb pentru biserica ta</h1>
+  <p class="lead">Programul serviciului, versurile pe ecrane, track-urile și luminile, într-o singură aplicație gratuită.
+    Merge și fără internet. Aplicația e a bisericii tale: oamenii, programul și cântările tale rămân la voi.</p>
+
+  <a class="dl" href="https://github.com/gheorgheturcu97-eng/betleem/releases/latest/download/Reverb.dmg">⬇ Descarcă pentru Mac</a>
+  <p class="meta">Pentru Mac cu procesor Apple (M1 sau mai nou) · gratuit</p>
+
+  <ol>
+    <li><b>Deschide fișierul Reverb.dmg</b><small>Trage Reverb în dosarul Aplicații.</small></li>
+    <li><b>Prima deschidere, o singură dată</b><small>macOS poate spune că nu poate verifica aplicația. Deschide Setări sistem → Confidențialitate și securitate,
+      coboară până jos și apasă „Deschide oricum”. De acum se deschide normal.</small></li>
+    <li><b>Scrie numele bisericii</b><small>Ghidul îți arată pe rând locurile principale. Îl găsești oricând la Ajutor → Ghidul aplicației.</small></li>
+    <li><b>Cântările</b><small>Ai primit un fișier cu cântări de la o altă biserică? În Reverb: Cântări → Unelte → „Adaugă cântările altui Reverb…”.
+      Sau îți scrii, lipești ori imporți cântările tale (PowerPoint, ProPresenter, FreeShow).</small></li>
+  </ol>
+
+  <div class="box"><b>Actualizările vin singure.</b> Reverb le caută pe internet și le instalează doar dacă sunt semnate, la următoarea pornire.
+    Duminica nu depinde de internet.</div>
+
+  <footer>Reverb · făcut în Biserica Betleem · <a href="./">Reverb online</a></footer>
+</main>
+</body>
+</html>
