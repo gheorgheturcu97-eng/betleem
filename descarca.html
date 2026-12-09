@@ -41,7 +41,9 @@
   <p class="lead">Programul serviciului, versurile pe ecrane, track-urile și luminile, într-o singură aplicație gratuită.
     Merge și fără internet. Aplicația e a bisericii tale: oamenii, programul și cântările tale rămân la voi.</p>
 
-  <a class="dl" href="https://github.com/gheorgheturcu97-eng/betleem/releases/latest/download/Reverb.dmg">⬇ Descarcă pentru Mac</a>
+  <a class="dl" id="dl" href="https://github.com/gheorgheturcu97-eng/betleem/releases/latest/download/Reverb.dmg">⬇ Descarcă pentru Mac</a>
+  <p class="box" id="soon" hidden><b>Aplicația pentru descărcare se pregătește.</b> Până e gata, cere-i fișierul Reverb.dmg celui care ți-a dat
+    această adresă (îl poate trimite prin AirDrop, WeTransfer sau Google Drive). Pașii de mai jos sunt aceiași.</p>
   <p class="meta">Pentru Mac cu procesor Apple (M1 sau mai nou) · gratuit</p>
 
   <ol>
@@ -58,5 +60,12 @@
 
   <footer>Reverb · făcut în Biserica Betleem · <a href="./">Reverb online</a></footer>
 </main>
+<script>
+// 9 Dec 2026: before the first app is on GitHub, the button gave a 404 page; now it says the app is coming
+fetch('https://api.github.com/repos/gheorgheturcu97-eng/betleem/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  var ok = j && (j.assets || []).some(function (a) { return a.name === 'Reverb.dmg'; });
+  if (!ok) { document.getElementById('dl').hidden = true; document.getElementById('soon').hidden = false; }
+}).catch(function () {});
+</script>
 </body>
 </html>
