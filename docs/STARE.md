@@ -529,7 +529,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     Pe datele din Ableton: **65 / 84** cu grila exactă (Ableton: 64), **59 / 84** doar din muzică (detalii în
     `docs/CLICK-GUIDE-AUTO.md` 6.7). „Click + Guide” arată o singură propunere (`#cuePop`: tempo, măsura, timpul 1 cu
     ± un timp, pre-roll, secțiunile cu motivul), „▶ Ascult cu click-ul nou”, „✓ Pune-le”; face doar ce lipsește din
-    pachet. La încărcarea track-urilor fără Click și Guide: o întrebare discretă (setarea „singur” e oprită).
+    pachet (doar pe buton și la asistent).
+  - **Structura și slide-urile singure (2026-12-09, decizia proprietarului):** la importul track-urilor pe o cântare
+    fără slide-uri puse, Auto pune singur secțiunile (ghid → vocea cântată → muzica) și slide-urile pe voce, fără
+    confirmare; mesaj cu rezumatul, ce lipsește și „Anulează”. Așteaptă ■ dacă ceva cântă sau cântarea e pe ecran;
+    semnele puse de mână rămân.
     Pre-roll: `trackMap.preroll`, vocea primei secțiuni peste numărătoare (testat în motor, nu cu urechea).
   - **Neverificat cu urechea și nici pe o cântare reală în aplicație** (verificat pe hubul de test cu un track sintetic:
     timpul 1 găsit la 0,49 s față de 0,5 s, ± un timp, „Pune-le”, harta cu pre-roll, ▶). A6 nefăcut.

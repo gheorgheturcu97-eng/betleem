@@ -134,8 +134,10 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
     regulile în asistent.
   - [x] A4 (2026-12-09): timpul 1 din muzică (`public/downbeat.js`, 6 din 7 față de click), plus R9 din 6.7 (repetările
     timp cu timp: măsurile de 2/4 intră în hartă).
-  - [x] A5 (2026-12-09): propunerea (`#cuePop`), întrebarea la încărcare, pre-roll; tot 6.7. Pe datele din Ableton: 65/84
+  - [x] A5 (2026-12-09): propunerea (`#cuePop`), pre-roll; tot 6.7. Pe datele din Ableton: 65/84
     cu grila exactă (ținta 64), 59/84 doar din muzică. Rămân: corectarea tempoului / măsurii din propunere, „Anunță echipa”.
+  - [x] A5b (2026-12-09, cerința proprietarului): la import, structura și slide-urile se pun singure (fără confirmare,
+    cu „Anulează”); înlocuiește întrebarea la încărcare.
   - [ ] A6: validarea pe cele 7 cântări din 8.2, apoi cu proprietarul.
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 

@@ -301,7 +301,10 @@ Doar partea 1 (R1, R4–R8, ce era în 2026.12.8, fără cuvinte): 34 / 84. „D
 ## 7. Ce NU se face
 - Nu se întinde și nu se mută niciun track (fără time-stretch). Harta se potrivește pe muzică, nu invers.
 - Nu se suprascriu fișierele venite în pachet (Click, Cues, stem-uri). Click-ul și guide-ul generate au „(Reverb)” în nume.
-- Nu se pune nimic fără confirmare. Nu se blochează pagina (Worker) și nimic nu are nevoie de internet, în afară de
+- ~~Nu se pune nimic fără confirmare.~~ **Schimbat 2026-12-09 (decizia proprietarului):** la încărcarea track-urilor,
+  structura și slide-urile se pun singure, fără comandă și fără confirmare (vezi A5b); un mesaj cu „Anulează”. Ce e
+  pus de mână (lock) nu se mută; nu pornește cât cântă ceva sau cât cântarea e pe ecran. Click-ul și guide-ul
+  generate rămân pe butonul „Click + Guide”, cu propunerea. Nu se blochează pagina (Worker) și nimic nu are nevoie de internet, în afară de
   prima descărcare Whisper (deja existentă).
 - Nu se copiază cod din alte proiecte; idei citate în comentarii (Ellis 2007, Foote 2000), cod propriu.
 - Track-urile profesionale de probă **nu intră în repo și nici în actualizări** (sunt ale proprietarului).
@@ -360,8 +363,15 @@ Până nu spune el „sună bine”, în STARE rămâne **neverificat cu urechea
   `guide_from_recording` folosește același drum, iar cue-urile se pun după 6.7 (toate regulile; ținta 64/84 din 8.2). Prompt: „Etapa A5 …”
   **Făcut 2026-12-09:** „Click + Guide” (butonul, asistentul și întrebarea la încărcare) → propunerea în `#cuePop`
   (tempo, măsura, timpul 1 cu ± un timp, pre-roll, secțiunile cu motivul) → „▶ Ascult cu click-ul nou” / „✓ Pune-le”.
-  Setarea „Click + Guide singur la încărcare” e oprită implicit. Pre-roll: `trackMap.preroll` + vocea primei secțiuni
+  Întrebarea la încărcare și setarea „Click + Guide singur” au fost scoase în aceeași zi (A5b). Pre-roll: `trackMap.preroll` + vocea primei secțiuni
   peste numărătoare. Nefăcut: corectarea tempoului și a măsurii din propunere, „Anunță echipa” (5.6).
+- **A5b. Structura și slide-urile singure (2026-12-09, cerința proprietarului):** „Automat când am integrat un track
+  nou … by default, rapid, fără comandă.” La orice import pe o cântare fără slide-uri puse (pachet .zip, .als, un fișier)
+  pornește Auto cu „pune”: secțiunile din Guide/Cues (doar anunțurile ascultate), altfel din vocea cântată, altfel din
+  muzică; apoi slide-urile pe voce (`lyric-align.js`). Se salvează direct; un mesaj spune câte secțiuni și slide-uri,
+  ce n-a fost destul de sigur (nepus) și are „Anulează”. Nu pornește cât cântă ceva sau cât cântarea e pe ecran
+  (așteaptă ■); o dată pe cântare și set de track-uri; semnele puse de mână rămân. Setarea „Structura și slide-urile
+  singure la încărcare” (pornită) îl poate opri; butonul Auto arată în continuare lista de bifat.
 - **A6. Validarea:** 8.2 pe toate 7, apoi 8.3 cu proprietarul; reglaje la praguri.
 
 Sunday safety: până la A5, nimic nu se schimbă pentru o cântare care are deja track-uri și nu apasă nimeni butonul.

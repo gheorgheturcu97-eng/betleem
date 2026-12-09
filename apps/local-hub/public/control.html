@@ -1584,8 +1584,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="pop glass mtools" id="mToolsPop">
         <b class="hint" style="margin:0">Secțiunile cântării</b>
         <button id="aiAuto" class="pill acc" title="Auto: alege singur ce are cântarea. Cu ghid vorbit + track de voce: ghidul pune secțiunile pe structură, vocea (Whisper) pune fiecare slide unde începe să se cânte. Doar ghid: secțiunile din ghid. Fără ghid: structura din muzică (părțile care se repetă). Tu confirmi lista."><i data-ic="sparkles"></i> Auto: secțiuni + slide-uri</button>
-        <label class="check" title="Când încarci track-urile unei cântări care n-are încă slide-uri puse (și nu cântă nimic), Reverb ia tempo-ul din click și pornește singur Auto; tu doar confirmi lista."><input type="checkbox" id="autoOnLoad"> Auto singur la încărcarea track-urilor</label>
-        <label class="check" title="Când încarci track-urile unei cântări fără Click și Guide (și nu cântă nimic), Reverb face singur analiza și îți arată propunerea; nu pune nimic până nu apeși „Pune-le”. Oprit: doar te întreabă."><input type="checkbox" id="cgOnLoad"> Click + Guide singur la încărcare</label>
+        <label class="check" title="Când încarci track-urile unei cântări care n-are încă slide-uri puse, Reverb pune singur secțiunile (din ghid, altfel din cuvintele cântate, altfel din muzică) și slide-urile pe voce. Nu pornește cât cântă ceva sau cât cântarea e pe ecran; „Anulează” din mesaj le scoate."><input type="checkbox" id="autoOnLoad"> Structura și slide-urile singure la încărcare</label>
         <button id="mdMidiBtn" class="pill" title="Un pad, o pedală sau Ableton (prin IAC Driver) pornește track-urile, sare la secțiuni, pornește click-ul sau bucla. Învață: apeși acțiunea, apoi butonul de pe controller."><i data-ic="piano"></i> Butoane MIDI (Învață)</button>
         <button id="mdCheckBtn" class="pill" title="Măsoară dacă acest calculator și placa de sunet duc track-urile: motorul cu 16 stem-uri, sacadările în timpul redării (lasă 2 ore), memoria. Raportul se salvează în Documents/Betleem/rapoarte."><i data-ic="activity"></i> Verificare (calculator și placă)</button>
         <button id="aiBuild" class="pill" title="Ai pus o înregistrare a cântării (ex. de pe YouTube sau de la repetiție)? Aplicația îi află tempo-ul și unde începe fiecare secțiune (ascultă versurile) și face în jurul ei track-urile Click și Guide."><i data-ic="sliders-horizontal"></i> Click + Guide pe o înregistrare</button>
@@ -5115,21 +5114,21 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const it = S.setlist[mtItem];
       const meter = it?.trackBeats || prefs.beats || 4; if (it?.kind === 'song' && met.beats !== meter) setBeats(meter, false);
       const beat = it?.kind === 'song' && (!it.trackBpm || !it.trackBeats) && mt.ch.length && !beatTried.has(it.songId) ? (beatTried.add(it.songId), detectTrackBeat(false)) : null;
-      // ✦ a song with tracks and no slides placed yet: Auto starts by itself (only while preparing: MD&TRACK open, nothing playing)
-      if (it?.kind === 'song' && mt.ch.length && !(it.cues || []).length && prefs.autoOnLoad !== false && !autoTried.has(it.songId)
-          && !$('musicView').hidden && !anyPlaying()) { autoTried.add(it.songId); Promise.resolve(beat).then(() => setTimeout(() => { if (S.setlist[mtItem]?.songId === it.songId && !anyPlaying()) aiAuto(); }, 600)); }
-      // ⏱ A5: tracks without a Click or a Guide: one discreet question (or, with „Click + Guide singur”, the proposal); nothing is placed without „Pune-le”
-      else if (it?.kind === 'song' && mt.ch.length && !cgTried.has(it.songId) && !$('musicView').hidden && !anyPlaying()
-          && !(mt.ch.some(isClickTrack) && mt.ch.some(isGuideTrack)) && mt.ch.some(c => !isClickTrack(c) && !isGuideTrack(c))) {
-        cgTried.add(it.songId);
-        Promise.resolve(beat).then(() => setTimeout(() => { if (S.setlist[mtItem]?.songId !== it.songId || anyPlaying() || $('cuePop').classList.contains('show')) return;
-          if (prefs.cgOnLoad === true) clickGuideFlow({ auto: true }); else toast(`Fac Click și Guide pentru „${it.title}”? (1–3 minute, tu confirmi)`, () => clickGuideFlow(), 'Da', 12000); }, 1500));
+      // ✦ 2026-12-09 (the owner): tracks just put on a song with no slides placed → Auto PUTS the structure (from the guide,
+      // else the sung words, else the music) and the slides on the voice by itself, no command, no confirmation: one toast
+      // with what it did and „Anulează”. Never while something plays or while the song is on the screen (waits for ■);
+      // once per song and set of tracks; marks put by hand (lock) keep their place. „Auto” / „Click + Guide” redo it by hand.
+      const akey = it?.songId + '|' + mt.ch.map(c => c.file).join(',');
+      const placed = (it?.cues || []).some(c => c.slide != null && !c.mark && !c.song);
+      if (it?.kind === 'song' && mt.ch.length && !placed && prefs.autoOnLoad !== false && !autoTried.has(akey)) {
+        if (anyPlaying() || S.live?.item === mtItem) autoLater = true;
+        else { autoTried.add(akey); autoLater = false;
+          Promise.resolve(beat).then(() => setTimeout(() => { if (S.setlist[mtItem]?.songId === it.songId && !anyPlaying() && S.live?.item !== mtItem) aiAuto({ put: true }); else { autoTried.delete(akey); autoLater = true; } }, 600)); }
       }
     }).catch(() => {});
     $('toMusic').classList.toggle('playing', anyPlaying());
     if (!$('musicView').hidden) renderMusic();
   }
-  const cgTried = new Set();
   async function renderMusic() {
     const i = musicItemIndex(), it = S.setlist[i];
     const listHtml = S.setlist.map((x, j) => x.kind !== 'song' ? '' : `<div class="it" data-i="${j}">
@@ -5389,7 +5388,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const laneTimeRaw = e => { const r = $('blocks').getBoundingClientRect(), v = view(); return Math.max(0, Math.min(mt.duration, v.a + (e.clientX - r.left) / r.width * (v.b - v.a))); };
   const laneTime = e => snapT(laneTimeRaw(e), e);
   // 🎯 exact tempo and bar 1 from the click (or drums) track: the click and the grid then stay on the tracks to the end
-  var beatTried = new Set(), autoTried = new Set();   // (var: used by syncMusic, which may run first)
+  var beatTried = new Set(), autoTried = new Set(), autoLater = false, autoPut = false;   // (var: used by syncMusic, which may run first)
   /** ⏱ A3: what the library knows, to choose double / half: the tempo in counting units (6/8 at 78 → 156) and the meter */
   function mapHint(it) {
     const beats = it?.trackBeats || met.beats || 4, b = +$('bpm').value || it?.bpm || it?.origBpm || 0;
@@ -5632,6 +5631,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   /** the list to confirm: one row per section (where from, how sure, how many slides came from the voice) */
   function showSlideProposal(i, res, parsed, core, maxL) {
+    if (autoPut) return putSlides(i, res.filter(p => p.use), parsed, core, maxL, res.filter(p => !p.use).map(p => p.label));
     const pop = $('cuePop'), pct = c => Math.round(c * 100), col = c => c >= 0.75 ? '#4fd1a5' : c >= 0.5 ? '#ffbf2f' : '#ff6b6b';
     const SRC = { ghid: 'ghid', 'ghid+voce': 'ghid + voce', voce: 'voce' };
     pop.innerHTML = `<b class="hint" style="margin:0"><i data-ic="sparkles"></i> Secțiunile și slide-urile, din ghid și din voce</b>
@@ -5643,22 +5643,24 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     pop.classList.add('show');
     $('cpNo').onclick = () => pop.classList.remove('show');
     $('cpPlay').onclick = async () => { const f = res.find((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked); if (f) { mt.seek(Math.max(0, f.t - 4)); if (!mt.playing) await mt.play(); setPlay(true); } };
-    $('cpOk').onclick = () => {
-      const pick = res.filter((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked);
-      pop.classList.remove('show'); if (!pick.length) return toast('N-am pus nimic');
-      const order = pick.map(p => p.label), r2 = t => Math.round(t * 100) / 100;
-      send({ type: 'arrangement', item: i, value: order });
-      mtSlides = core.toSlides(core.arrange(parsed, order), maxL);
-      const cues = (S.setlist[i]?.cues || []).filter(c => c.song); let from = 0, found = 0, total = 0;
-      pick.forEach((p, k) => {
-        const end = pick[k + 1]?.t ?? mt.duration;
-        p.slides.forEach((x, j) => { total++; if (x.found) found++;
-          cues.push({ t: r2(j ? Math.min(x.t, end - 0.05) : p.t), slide: from + j, ...(j === 0 ? { mark: true, src: p.src === 'ghid' ? 'ghid' : p.src, conf: p.conf } : x.found ? { fix: true } : {}) }); });
-        from += p.slides.length;
-      });
-      send({ type: 'setCues', item: i, cues: cues.sort((a, b) => a.t - b.t) });
-      toast(`${pick.length} secțiuni, ${total} slide-uri puse (${found} după voce)`, () => send({ type: 'undo' }));
-    };
+    $('cpOk').onclick = () => { pop.classList.remove('show'); putSlides(i, res.filter((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked), parsed, core, maxL); };
+  }
+  function putSlides(i, pick, parsed, core, maxL, left = null) {   // left: what Auto did not put (not sure enough)
+    if (!pick.length) return toast(left ? 'Auto: n-am găsit nimic destul de sigur; apasă Auto ca să vezi lista' : 'N-am pus nimic');
+    const order = pick.map(p => p.label), r2 = t => Math.round(t * 100) / 100;
+    const locked = (S.setlist[i]?.cues || []).filter(c => c.mark && c.lock);
+    send({ type: 'arrangement', item: i, value: order });
+    mtSlides = core.toSlides(core.arrange(parsed, order), maxL);
+    const cues = (S.setlist[i]?.cues || []).filter(c => c.song); let from = 0, found = 0, total = 0;
+    pick.forEach((p, k) => {
+      const end = pick[k + 1]?.t ?? mt.duration, hand = left && locked.find(c => Math.abs(c.t - p.t) < 12);   // a mark put by hand stays where it is
+      p.slides.forEach((x, j) => { total++; if (x.found) found++;
+        cues.push({ t: r2(j ? Math.min(x.t, end - 0.05) : hand ? hand.t : p.t), slide: from + j, ...(j === 0 ? (hand ? { mark: true, lock: true, src: hand.src || 'mana' } : { mark: true, src: p.src === 'ghid' ? 'ghid' : p.src, conf: p.conf }) : x.found ? { fix: true } : {}) }); });
+      from += p.slides.length;
+    });
+    send({ type: 'setCues', item: i, cues: cues.sort((a, b) => a.t - b.t) });
+    const miss = left?.length ? ` · nesigure, nepuse: ${left.map(l => abbr(l)).join(' ')}` : '';
+    toast(`${left ? 'Auto: ' : ''}${pick.length} secțiuni, ${total} slide-uri puse (${found} după voce)${miss}`, left ? undoAuto : () => send({ type: 'undo' }), 'Anulează', left ? 12000 : undefined);
   }
   /** ✦ etapa 7: without a spoken guide, the parts of the song from the music (all tracks but click / guide, mixed),
    *  on the song's bars; the same confirmation list. Needs the tempo grid (🎯 from the click track, or the BPM). */
@@ -5690,6 +5692,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   /** ✦ etapa 6: the proposal, one row per section: confidence, bar, why; ticked rows are saved on „Pune-le” */
   function showCueProposal(i, props, how, parsed, core, src = '') {
+    if (autoPut) return putMarks(i, props.filter(p => p.use && p.label), parsed, core, src, props.filter(p => !p.use && p.label).map(p => p.label), how);
     const pop = $('cuePop'), pct = c => Math.round(c * 100), col = c => c >= 0.75 ? '#4fd1a5' : c >= 0.5 ? '#ffbf2f' : '#ff6b6b';
     pop.innerHTML = `<b class="hint" style="margin:0"><i data-ic="sparkles"></i> Secțiunile găsite ${esc(how)}</b>
       <small class="hint">Bifează ce e bine. Verde = sigur, galben / roșu = ascultă înainte (ce nu e în versuri sau e sub 50% vine nebifat). După „Pune-le” poți muta orice secțiune trăgând de marginea ei.</small>
@@ -5700,17 +5703,19 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     pop.classList.add('show');
     $('cpNo').onclick = () => pop.classList.remove('show');
     $('cpPlay').onclick = async () => { const f = props.find((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked); if (f) { mt.seek(Math.max(0, f.t - 4)); if (!mt.playing) await mt.play(); setPlay(true); } };
-    $('cpOk').onclick = () => {
-      const pick = props.filter((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked && p.label);
-      pop.classList.remove('show'); if (!pick.length) return toast('N-am pus nimic');
-      const order = pick.map(p => p.label);
-      send({ type: 'arrangement', item: i, value: order });
-      mtSlides = core.toSlides(core.arrange(parsed, order), S.setlist[i]?.maxLines || S.linesDefault || 4);
-      const locked = marksNow().filter(m => m.lock).map(m => ({ ...m, label: sectionNames()[m.p]?.label }));
-      saveMarks(pick.map((p, k) => { const l = locked.find(m => m.label === p.label && !m.used && Math.abs(m.t - p.t) < 12); if (l) l.used = true;
-        return l ? { t: l.t, p: k, lock: true, src: l.src || 'mana' } : { t: Math.min(p.t, mt.duration), p: k, conf: p.conf, src: src || 'ghid' }; }));
-      toast(`${pick.length} secțiuni puse: ${order.map(l => abbr(l)).join(' ')}`, () => send({ type: 'undo' }));
-    };
+    $('cpOk').onclick = () => { pop.classList.remove('show'); putMarks(i, props.filter((p, k) => pop.querySelector(`[data-cp="${k}"]`)?.checked && p.label), parsed, core, src); };
+  }
+  function putMarks(i, pick, parsed, core, src, left = null, how = '') {
+    if (!pick.length) return toast(left ? 'Auto: n-am găsit secțiunile destul de sigur; apasă Auto ca să vezi lista' : 'N-am pus nimic');
+    const order = pick.map(p => p.label);
+    send({ type: 'arrangement', item: i, value: order });
+    mtSlides = core.toSlides(core.arrange(parsed, order), S.setlist[i]?.maxLines || S.linesDefault || 4);
+    const locked = marksNow().filter(m => m.lock).map(m => ({ ...m, label: sectionNames()[m.p]?.label }));
+    saveMarks(pick.map((p, k) => { const l = locked.find(m => m.label === p.label && !m.used && Math.abs(m.t - p.t) < 12); if (l) l.used = true;
+      return l ? { t: l.t, p: k, lock: true, src: l.src || 'mana' } : { t: Math.min(p.t, mt.duration), p: k, conf: p.conf, src: src || 'ghid' }; }));
+    const miss = left?.length ? ` · nesigure, nepuse: ${left.map(l => abbr(l)).join(' ')}` : '';
+    toast(left ? `Auto (${how}): ${pick.length} secțiuni puse: ${order.map(l => abbr(l)).join(' ')}${miss} · fără track de voce, slide-urile pornesc cu secțiunea`
+      : `${pick.length} secțiuni puse: ${order.map(l => abbr(l)).join(' ')}`, left ? undoAuto : () => send({ type: 'undo' }), 'Anulează', left ? 12000 : undefined);
   }
   // 🎚 ⏱ Click + Guide automat (A3–A5, docs/CLICK-GUIDE-AUTO.md): the song's map from its tracks (the pack's Click when
   // it has one, else the music), bar 1 and the odd bars from the music (A4), the sections where a professional puts the
@@ -5867,13 +5872,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('aiBuild').onclick = () => { $('mToolsPop').classList.remove('show'); buildAroundRecording(); };
   // ✦ Auto: one button for the three ways. Guide + vocals → sections from the guide, slides from the voice (aiSlides);
   // guide only → sections (aiCues); no spoken guide → aiCues goes on to the structure from the music (aiStructure).
-  function aiAuto() { return vocalTrack() ? aiSlides() : aiCues(); }
+  async function aiAuto({ put = false } = {}) {     // put: no list to confirm, it is saved with one „Anulează” (the load)
+    autoPut = put; try { return await (vocalTrack() ? aiSlides() : aiCues()); } finally { autoPut = false; } }
+  const undoAuto = () => { send({ type: 'undo' }); send({ type: 'undo' }); };   // the cues, then the order of the sections
   $('aiAuto').onclick = () => { $('mToolsPop').classList.remove('show'); aiAuto(); };
   $('aiCues2').onclick = e => { e.stopPropagation(); aiAuto(); };
   $('autoOnLoad').checked = prefs.autoOnLoad !== false;
   $('autoOnLoad').onchange = e => { prefs.autoOnLoad = e.target.checked; savePrefs(); };
-  $('cgOnLoad').checked = prefs.cgOnLoad === true;
-  $('cgOnLoad').onchange = e => { prefs.cgOnLoad = e.target.checked; savePrefs(); };
   $('repOpen').onclick = async () => { $('mToolsPop').classList.remove('show'); const it = S.setlist[mtItem];
     if (it?.kind !== 'song') return toast('Alege întâi o cântare în MD&TRACK.');
     (await import('/rehearsal.js')).openRehearsal({ songId: it.songId, title: it.title || S.songs?.find?.(x => x.id === it.songId)?.title || '', pin: () => hub.pin?.() || '', toast }); };
@@ -7198,7 +7203,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   mt.onEnd = () => { setPlay(false); if (learning) finishLearning(); if (ptlRun && !ptlRun.ended && ptlRun.i === mtItem && prefs.ptl) ptlEnded(); };
   // 💡 the pulse never leaves the room dark on pause / stop
   const ltIdle = () => { if (!mt.playing) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; setTimeout(ltRun, 80); } };
-  const setPlay = on => { ltIdle(); on = on || mt.playing || pad.playing; $('tlPlay').innerHTML = on ? '<i data-ic="pause"></i>' : '<i data-ic="play"></i>'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying()); };
+  const setPlay = on => { ltIdle(); on = on || mt.playing || pad.playing; $('tlPlay').innerHTML = on ? '<i data-ic="pause"></i>' : '<i data-ic="play"></i>'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying());
+    if (!on && autoLater) { autoLater = false; setTimeout(() => S && !anyPlaying() && syncMusic(), 1500); } };
   // ▶ / ❚❚ is for everything that sounds: the tracks and the pad stop together and start together
   // (the pad alone keeps its own ▶ in the mixer; without tracks, ▶ starts just the pad)
   $('tlPlay').onclick = async () => {
@@ -7425,6 +7431,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       el.classList.toggle('now', !!cur && Math.abs(cur.start - t) < 0.01); el.classList.toggle('loop', !!loopSec && Math.abs(loopSec.a - t) < 0.01); });
   }
   function renderMixer() {
+    if (autoLater && !anyPlaying()) { autoLater = false; setTimeout(() => S && !anyPlaying() && syncMusic(), 1500); }   // ✦ the Auto that waited for ■
     setTimeout(showMixTab);
     const stems = mt.ch;
     $('mixer').innerHTML =

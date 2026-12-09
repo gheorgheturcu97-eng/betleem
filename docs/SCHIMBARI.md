@@ -1,6 +1,20 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · Structura și slide-urile se pun singure când încarci track-urile
+- **Înainte:** după ce încărcai track-urile unei cântări, Auto pornea singur, dar arăta o listă pe care trebuia s-o
+  bifezi și s-o confirmi cu „Pune-le”.
+  **Acum:** la orice import (pachet .zip, .als sau un fișier) pe o cântare care n-are încă slide-uri puse, Reverb pune
+  singur secțiunile (din ghid, altfel din vocea cântată, altfel din muzică) și slide-urile exact pe voce. Apare doar un
+  mesaj cu ce a pus, ce n-a fost sigur (rămâne nepus) și „Anulează”.
+  - Nu pornește cât cântă ceva sau cât cântarea e pe ecran: așteaptă până apeși ■.
+  - Secțiunile puse de mână (fixate) rămân unde sunt.
+  - Butonul Auto arată în continuare lista de bifat; setarea „Structura și slide-urile singure la încărcare” îl oprește.
+  - Întrebarea „Fac Click și Guide?” la încărcare a fost scoasă; Click + Guide rămâne pe buton.
+  Încercat pe hubul de test cu pachetul real „Noel” (.zip, 8 track-uri): a pus singur 11 secțiuni și 26 de slide-uri
+  (18 după voce) în cam 2 minute; cât mergea metronomul a așteptat, după ■ a pornit; „Anulează” a adus cântarea înapoi.
+  Neverificat dacă secțiunile sunt cele bune (cu ochiul pe versuri) și nici pe hubul adevărat.
+
 ## 2026-12-09 · 🎚 MD&TRACK la fel pe toate calculatoarele bisericii (Pasul R4)
 - **Înainte:** marcajele, slide-urile pe cronologie, tempo-ul și mixul fiecărei cântări rămâneau pe calculatorul unde
   au fost făcute; pe celălalt ajungeau doar cu „Adu track-urile” de la un calculator din aceeași rețea, pentru programul
@@ -49,8 +63,6 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   - Pe datele din Ableton: 65 din 84 de cue-uri (Ableton: 64), 59 când tempoul vine doar din muzică.
   - **O singură propunere** înainte să se pună ceva: tempo, măsura, timpul 1 (cu ◀ ▶ câte un timp), pre-roll,
     secțiunile cu motivul; „▶ Ascult cu click-ul nou”, „✓ Pune-le”, „Anulează”. Se face doar ce lipsește din pachet.
-  - **La încărcarea track-urilor** fără Click și Guide: o întrebare discretă „Fac Click și Guide?”. Setarea „Click +
-    Guide singur la încărcare” (oprită) arată direct propunerea.
   - **Pre-roll:** dacă muzica începe imediat, la ▶ de la început click-ul și cue-ul primei secțiuni vin cu 1–2 măsuri
     înaintea track-urilor; track-urile nu se schimbă.
   Neverificat cu urechea și nici pe o cântare reală în aplicație.
