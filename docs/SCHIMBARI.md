@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 📺 Televizorul cu adresă scurtă · 2026.12.9.11
+- **Înainte:** pentru un televizor cu browser trebuia scrisă cu telecomanda o adresă lungă (`http://…:4545/main.html`).
+  **Acum:** pe televizor scrii doar `<ip>/tv` (pe Mac: fără `:4545`; dacă macOS nu dă portul, `<ip>:4545/tv`). Apare o
+  pagină cu butoane mari (Sala, Scena, celelalte ecrane): alegi cu săgețile și OK; televizorul ține minte și data viitoare
+  merge singur acolo după 4 secunde. În bara 🖥 Monitoare: „📺 Televizor” arată adresa mare și „🔎 Caută televizoare în
+  rețea” (nume, model și ce pot primi: DLNA, DIAL, Chromecast; salvat în `televizoare.json`). Nu trimite nimic la televizoare.
+
 ## 2026-12-09 · Structura și slide-urile se pun singure când încarci track-urile
 - **Înainte:** după ce încărcai track-urile unei cântări, Auto pornea singur, dar arăta o listă pe care trebuia s-o
   bifezi și s-o confirmi cu „Pune-le”.

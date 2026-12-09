@@ -3755,13 +3755,28 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       : 'Am deschis Setări → Afișaj. La „Mai multe afișaje” apasă „Conectează” (sau Windows + K) și alege televizorul (Miracast). Apoi alege „Extindere”, nu „Duplicare”. Când apare, îl găsești în lista de aici cu numele lui.', [], 'Am înțeles');
     monitors();
   }
-  async function tvBrowser(kind) {
-    let base = location.origin;
-    try { const t = await fetch('/api/this').then(r => r.ok ? r.json() : null); if (t?.urls?.length) base = t.urls[0]; } catch {}
-    const page = kind === 'stage' ? '/stage.html' : '/main.html';
-    await ask('Pe televizorul cu browser (Smart TV, Fire TV, tabletă), în aceeași rețea Wi-Fi, deschide adresa de mai jos. Dublu-clic (sau OK pe telecomandă) = ecran complet. Merge singur după ce proiectezi.',
-      [{ label: kind === 'stage' ? 'Adresa pentru Scenă' : 'Adresa pentru Sală', value: base + page }], 'Gata');
-    monitors();
+  // 📺 9 Dec 2026: the TV's browser gets a short address (<ip>/tv: a page where the remote chooses Sala, Scena or another
+  // screen, and the TV remembers it), and „Caută televizoare” lists the TVs on the network with what they can take.
+  async function tvBrowser() {
+    const H = { 'x-pin': hub.pin?.() || '' };
+    const t = await fetch('/api/tv', { headers: H }).then(r => r.json()).catch(() => ({}));
+    let pop = $('tvPop');
+    if (!pop) { pop = document.createElement('div'); pop.id = 'tvPop'; pop.className = 'glass';
+      pop.style.cssText = 'background:var(--panel,rgba(22,22,26,.98));position:fixed;z-index:400;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:80vh;overflow:auto;padding:18px 20px;border-radius:18px;display:none;flex-direction:column;gap:8px;box-shadow:0 20px 60px rgba(0,0,0,.5)';
+      document.body.append(pop); pop.classList.add = function () { pop.style.display = 'flex'; }; pop.classList.remove = function () { pop.style.display = 'none'; }; }
+    const list = tvs => tvs == null ? '' : tvs.length ? tvs.map(x => `<div class="cp-row"><b>📺 ${esc(x.name || x.model || 'Televizor')}</b><span>${esc([x.maker, x.model].filter(Boolean).join(' · '))} · ${esc(x.ip)}</span><small>${x.kinds.length ? 'poate primi: ' + esc(x.kinds.join(', ')) : 'nu spune ce poate primi'}</small></div>`).join('')
+      : '<small class="hint">N-am găsit niciun televizor. Verifică să fie pornit și pe același Wi-Fi.</small>';
+    const draw = (tvs) => { pop.innerHTML = `<b class="hint" style="margin:0">📺 Televizorul ca ecran</b>
+      <small class="hint">În browserul televizorului (aceeași rețea Wi-Fi) scrie doar:</small>
+      <div style="font-size:30px;font-weight:800;letter-spacing:.5px;margin:6px 0 2px;user-select:all">${esc(t.short || '—')}</div>
+      <small class="hint">Pe televizor alegi cu săgețile Sala, Scena sau alt ecran și apeși OK; data viitoare merge singur acolo. Merge cât Reverb e pornit pe acest calculator.</small>
+      <div class="cp-list" id="tvList">${list(tvs)}</div>
+      <div class="row" style="gap:8px"><button class="pill acc" id="tvFind">🔎 Caută televizoare în rețea</button><span class="grow"></span><button class="pill" id="tvClose">Închide</button></div>`;
+      $('tvClose').onclick = () => pop.classList.remove('show');
+      $('tvFind').onclick = async () => { $('tvFind').disabled = true; $('tvFind').textContent = 'Caut… (4 secunde)';
+        const r = await fetch('/api/tv?find=1', { headers: H }).then(r => r.json()).catch(() => ({ tvs: [] })); draw(r.tvs || []); };
+    };
+    draw(null); pop.classList.add('show'); monitors();
   }
   for (const [id, kind] of [['monMain', 'main'], ['monStage', 'stage']]) $(id).onchange = () => {
     const v = $(id).value;
@@ -3781,11 +3796,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!r?.inApp || !outs.length) { bar.hidden = true; return; }
     const extra = (S?.screens || []).filter(x => x.kind !== 'stream');
     const roleOf = d => d.pick?.includes('main') || d.main ? 'main' : d.pick?.includes('stage') || (d.stage && !S?.stageOff) ? 'stage' : (d.extra || [])[0] ? 'x:' + d.extra[0] : '';
-    bar.innerHTML = '<b>🖥 Monitoare</b>' + outs.map(d => { const v = roleOf(d); return `<span class="mb${v ? ' on' : ''}" data-id="${d.id}" data-was="${esc(v)}">${esc(d.name || 'Monitor')}
+    bar.innerHTML = '<b>🖥 Monitoare</b><button class="mini" id="monTv" title="Un televizor prin Wi-Fi: adresa scurtă și căutarea în rețea">📺 Televizor</button>' + outs.map(d => { const v = roleOf(d); return `<span class="mb${v ? ' on' : ''}" data-id="${d.id}" data-was="${esc(v)}">${esc(d.name || 'Monitor')}
       <select>${[['', '— nimic —'], ['main', 'Sala (versuri)'], ['stage', 'Scena (monitor scenă)'], ...extra.map(x => ['x:' + x.id, x.name]), ['new-side', extra.some(x => x.kind === 'side') ? '＋ Încă un ecran lateral' : 'Laterale (fundal, fără versuri)'], ['new-hall', '＋ Încă o Sală (aceleași versuri)']]
         .map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></span>`; }).join('');
     bar.hidden = false;
   }
+  $('monBar').addEventListener('click', e => { if (e.target.closest('#monTv')) tvBrowser(); });
   $('monBar').onchange = async e => {
     const mb = e.target.closest('.mb'); if (!mb) return;
     const id = mb.dataset.id, was = mb.dataset.was, v = e.target.value;

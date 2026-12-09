@@ -3506,6 +3506,11 @@ async function handle(req, res) {
     }
     if (p === '/api/bibles' && req.method === 'GET') return json(res, 200, bibleList());
     if (p === '/api/peers' && req.method === 'GET') return json(res, 200, peerList());
+    if (p === '/api/tv' && req.method === 'GET') {            // 📺 the short TV address, and (?find=1) the TVs on the network
+      if (req.viaDoor || !checkPin(req)) return json(res, 403, { error: 'Doar pe rețeaua bisericii, cu PIN' });
+      const find = new URL(req.url, 'http://x').searchParams.get('find') === '1';
+      return json(res, 200, { short: tvShort(), port80: tv80, ...(find ? { tvs: await findTvs().catch(() => []) } : {}) });
+    }
     // ⇩ the backgrounds of another Betleem on the church network (the main computer): only the missing ones are copied here
     if (p === '/api/media/pull') {
       if (req.method === 'GET') return json(res, 200, { ...mediaPull });
@@ -3951,7 +3956,16 @@ async function handle(req, res) {
       const chunks = []; let n = 0; for await (const c of req) { n += c.length; if (n > 300e6) return json(res, 413, { error: 'Fișier prea mare' }); chunks.push(c); }
       try { return json(res, 200, pptxText(Buffer.concat(chunks))); } catch (e) { return json(res, 400, { error: e.message }); }
     }
-    if (p === '/ecran.html') return file(res, PUBLIC, 'main.html', req);      // 🖥 another screen (hol, stream): the hall page with ?s=<id>
+    if (p === '/ecran.html') return file(res, PUBLIC, 'main.html', req);
+    // 📺 9 Dec 2026 („mi-e greu să scriu cu telecomanda tot linkul”): the TV's browser needs only <ip>/tv. A page with big
+    // buttons (the remote's arrows + OK): Sala, then every other screen; the choice is kept on the TV, so the next time
+    // it goes there by itself after 4 seconds.
+    if (p.toLowerCase() === '/tv' || p.toLowerCase() === '/tv/') {
+      const list = [{ name: 'Sala (versuri)', url: '/main.html' }, { name: 'Scena (muzicieni)', url: '/stage.html' },
+        ...(db.screens || []).filter(x => x.kind !== 'stream').map(x => ({ name: x.name, url: '/ecran.html?s=' + encodeURIComponent(x.id) }))];
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      return res.end(tvPage(list, activeChurch()?.name || 'Reverb'));
+    }      // 🖥 another screen (hol, stream): the hall page with ?s=<id>
     if (p === '/control.html') trialPageOpened();             // ↩ a version on trial: the control page must start
     return file(res, PUBLIC, p.slice(1), req);
   } catch (e) {
@@ -4285,6 +4299,73 @@ setTimeout(backup, 20_000).unref?.(); setInterval(backup, 6 * 3600_000).unref?.(
 const nasAuto = () => { try { if (db.security?.libraryDir && !mdPlaying()) syncNasLibrary({ auto: true }); } catch {} };
 setTimeout(nasAuto, 240_000).unref?.(); setInterval(nasAuto, 6 * 3600_000).unref?.();
 
+function tvPage(list, church) {
+  const h = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return `<!doctype html><html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reverb · televizor</title>
+<style>body{margin:0;background:#0b0b0c;color:#f5f5f7;font:28px/1.3 -apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}
+h1{font-size:40px;margin:0 0 8px}p{opacity:.7;margin:0 0 28px;font-size:24px}a{display:block;width:min(720px,86vw);margin:10px 0;padding:22px 28px;border-radius:18px;background:#1c1c20;color:#fff;text-decoration:none;font-weight:600;border:4px solid transparent;outline:none}
+a:focus{border-color:#4d7cff;background:#24304f}#go{color:#8fb0ff;min-height:1.4em}</style></head><body>
+<h1>${h(church)} · Reverb</h1><p>Alege cu săgețile și apasă OK. Televizorul ține minte alegerea.</p>
+${list.map(x => `<a href="${h(x.url)}">${h(x.name)}</a>`).join('')}<p id="go"></p>
+<script>
+var A=[].slice.call(document.querySelectorAll('a')),k=0,saved=null,t=null;try{saved=localStorage.getItem('rv.tv')}catch(e){}
+A.forEach(function(a,i){a.onclick=function(){try{localStorage.setItem('rv.tv',a.getAttribute('href'))}catch(e){}};if(a.getAttribute('href')===saved)k=i});
+A[k].focus();
+document.onkeydown=function(e){clearInterval(t);document.getElementById('go').textContent='';var c=e.keyCode;
+if(c===40||c===39){k=Math.min(A.length-1,k+1);A[k].focus();e.preventDefault()}if(c===38||c===37){k=Math.max(0,k-1);A[k].focus();e.preventDefault()}};
+if(saved&&A.some(function(a){return a.getAttribute('href')===saved})){var n=4,g=document.getElementById('go');g.textContent='Merg pe „'+A[k].textContent+'” în '+n+'… (apasă o săgeată ca să alegi altul)';
+t=setInterval(function(){n--;if(n<=0){clearInterval(t);location.href=saved}else g.textContent='Merg pe „'+A[k].textContent+'” în '+n+'… (apasă o săgeată ca să alegi altul)'},1000)}
+</script></body></html>`;
+}
+// 📺 the short address: on the Mac app the port 80 is also opened, only to send the TV on to this port (<ip>/tv instead of
+// <ip>:4545/tv). macOS lets an app open it; if it is taken or refused, nothing happens (the long address still works).
+let tv80 = false;
+if (process.versions.electron && process.env.TV80 !== '0' || process.env.TV80 === '1') {
+  try {
+    const r80 = http.createServer((req, res) => {
+      const host = String(req.headers.host || '').replace(/:\d+$/, '') || (lanIPs()[0]?.address ?? 'localhost');
+      res.writeHead(302, { location: `http://${host}:${PORT}${req.url === '/' ? '/tv' : req.url}` }); res.end();
+    });
+    r80.on('error', () => { tv80 = false; });
+    r80.listen(80, '0.0.0.0', () => { tv80 = true; });
+  } catch {}
+}
+const tvShort = () => { const ip = lanIPs()[0]?.address; return ip ? (tv80 ? `${ip}/tv` : `${ip}:${PORT}/tv`) : ''; };
+// 📺 the TVs on the network (SSDP, the way TVs and Chromecasts say they are there): name, maker, model and what they can
+// take (DLNA = photos/films, DIAL = apps like YouTube, Chromecast). Kept in televizoare.json, to see which one can be
+// sent the screen by itself. Nothing is sent to them here.
+async function findTvs(ms = 3500) {
+  const dgram = await import('node:dgram'), sock = dgram.createSocket({ type: 'udp4', reuseAddr: true }), seen = new Map();
+  await new Promise(ok => sock.bind(0, ok));
+  sock.on('message', (buf, r) => {
+    const t = String(buf), loc = (t.match(/^location:\s*(.+)$/im) || [])[1]?.trim(), st = (t.match(/^st:\s*(.+)$/im) || [])[1]?.trim() || '', srv = (t.match(/^server:\s*(.+)$/im) || [])[1]?.trim() || '';
+    const x = seen.get(r.address) || { ip: r.address, locs: new Set(), st: new Set(), server: srv };
+    if (loc) x.locs.add(loc); if (st) x.st.add(st); seen.set(r.address, x);
+  });
+  const msg = st => Buffer.from(`M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: "ssdp:discover"\r\nMX: 2\r\nST: ${st}\r\n\r\n`);
+  for (const st of ['ssdp:all', 'urn:dial-multiscreen-org:service:dial:1', 'urn:schemas-upnp-org:device:MediaRenderer:1'])
+    for (let k = 0; k < 2; k++) sock.send(msg(st), 1900, '239.255.255.250', () => {});
+  await new Promise(ok => setTimeout(ok, ms)); try { sock.close(); } catch {}
+  const out = [];
+  for (const x of seen.values()) {
+    const d = { ip: x.ip, name: '', maker: '', model: '', kinds: [] };
+    for (const loc of [...x.locs].slice(0, 3)) {
+      try {
+        const xml = await fetch(loc, { signal: AbortSignal.timeout(2000) }).then(r => r.text());
+        const tag = n => (xml.match(new RegExp(`<${n}>([^<]{0,120})</${n}>`, 'i')) || [])[1] || '';
+        d.name ||= tag('friendlyName'); d.maker ||= tag('manufacturer'); d.model ||= tag('modelName');
+        if (/MediaRenderer/i.test(xml)) d.kinds.push('DLNA');
+      } catch {}
+    }
+    const all = [...x.st].join(' ') + ' ' + x.server;
+    if (/dial/i.test(all)) d.kinds.push('DIAL'); if (/MediaRenderer/i.test(all)) d.kinds.push('DLNA'); if (/cast|chromecast/i.test(all + d.model)) d.kinds.push('Chromecast');
+    d.kinds = [...new Set(d.kinds)];
+    if (/router|gateway|internetgatewaydevice|nas|printer/i.test(all + d.model) && !d.kinds.length) continue;
+    out.push(d);
+  }
+  try { fs.writeFileSync(path.join(DATA_DIR, 'televizoare.json'), JSON.stringify({ at: new Date().toISOString(), tvs: out }, null, 1)); } catch {}
+  return out;
+}
 server.listen(PORT, '0.0.0.0', () => {
   setTimeout(() => { try { prepLibrary(); } catch {} }, 120_000).unref?.();                       // 🪄 two minutes after start, then once a day
   setInterval(() => { try { prepLibrary(); } catch {} }, 24 * 3600_000).unref?.();
