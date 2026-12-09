@@ -569,6 +569,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     ieșiri Art-Net / sACN / Simulat cu starea lor, aparate din profilele generice (adresa se pune singură, limită %),
     greșelile de patch cu roșu, harta universurilor cu valorile de acum (5/s, doar cât e fereastra deschisă),
     Identifică (clipește), test de canal, Master, Blackout. Verificat în Simulat; neverificat cu un nod real.
+  - **Documentația luminilor DMX (F10, 2026-12-09):** [`docs/LUMINI.md`](LUMINI.md), totul pe scurt: hardware, pornire, profile,
+    scene, automat, ⚡ Comenzi, Asistent, date, roluri, limite. Rămâne F9 (USB-DMX) și proba pe un nod real.
   - **Scene DMX, grupuri, panoul live (F3, 2026-12-02)**: grupuri în ⚙ Instalația DMX (un aparat în mai multe grupuri);
     panoul „💡 Lumini DMX” sus în tabul Lumini (`public/lights-live.js`; apare doar după ce liderul are aparate DMX):
     butoane mari de scenă cu bulinele culorilor, „Acum: …”, ⟲ Automat, Master, Blackout (și lângă taburi), fader de mână

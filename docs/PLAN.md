@@ -261,7 +261,7 @@ apps/local-hub/test/lights-*.test.js
 - [x] **F8 Unelte AI** (2026-12-02; încercat cu Ollama qwen3:8b pe hub-ul de test). Uneltele de mai sus în `ai.js`, cu teste că AI-ul nu poate folosi canale/fixture-uri
   inexistente și nu poate trimite pe Live nevalidat.
 - [ ] **F9 USB-DMX.** Enttec USB Pro și compatibile, prin aceeași interfață de transport; listă clară cu ce e verificat.
-- [ ] **F10 Documentație.** `docs/LUMINI.md`: hardware, Art-Net, sACN, patch, fluxul AI, limitări; STARE la zi.
+- [x] **F10 Documentație** (2026-12-09). [`docs/LUMINI.md`](LUMINI.md): hardware, Art-Net, sACN, patch, profile, scene, automat, ⚡ Comenzi, fluxul AI, date, roluri, limitări; STARE la zi.
 
 #### Întrebări pentru tine (înainte de F2)
 1. Ce aparate de lumini sunt (model, câte, câte canale / ce mod) și ce primește DMX (nod Art-Net/sACN, consolă, USB)?

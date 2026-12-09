@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 📘 Documentația luminilor DMX (doar text, fără versiune nouă)
+- **Înainte:** motorul de lumini DMX (Art-Net, sACN, scene, automat, Asistent) era descris doar în PLAN și STARE, pe
+  bucăți. **Acum:** `docs/LUMINI.md` le spune pe toate într-un loc: ce aparatură trebuie, cum îl pornești, ce poate
+  fiecare rol, unde stau datele și ce nu merge încă. Aplicația nu se schimbă.
+
 ## 2026-12-09 · 🧠 Reverb învață comenzile noi · 🖥 monitoarele și fundalurile din vorbă · 2026.12.9.15
 - **Înainte:** o frază pe care Reverb n-o știa mergea la AI de fiecare dată (și costa, cu Claude).
   **Acum:** când AI-ul a făcut-o cu unelte simple și sigure (ecrane, aspect, fundal, lumini, mesaje, navigare), Reverb
