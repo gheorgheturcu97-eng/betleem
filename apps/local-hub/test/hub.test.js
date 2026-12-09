@@ -373,6 +373,10 @@ test('presentations: pages are slides; the stage timer starts when an item goes 
   const K = await import('../public/kinetic.js');
   assert.deepEqual(Object.keys(K.ENTRY), ['', 'tot', 'centru', 'margini', 'rand']);
   for (const v of Object.keys(K.ENTRY).filter(Boolean)) assert.match(fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'control.html'), 'utf8'), new RegExp(`<option value="${v}">`), 'every entry can be chosen in the slide editor');
+  // 🪟 one window at a time: a window that opens closes the Detalii panel and saves the slide editor; the question box may stack
+  const ctl = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'control.html'), 'utf8');
+  assert.match(ctl, /m\.id === 'modal'\) continue;\s*if \(insp\.current\) insp\.close\(\);/);
+  assert.match(ctl, /sed\?\.classList\.contains\('show'\)\) \$\('sedOk'\)\.click\(\)/);
   a.send({ type: 'display', screen: 'main', patch: { velvet: false } });
   await a.next(m => m.type === 'state' && m.state.display.main.velvet === false);
   const r = await fetch(`http://localhost:${PORT}/api/convert?name=x.pptx`, { method: 'POST', body: 'x' });

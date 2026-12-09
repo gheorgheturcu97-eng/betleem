@@ -1,6 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 🪟 O singură fereastră deschisă odată · 2026.12.9.6
+- **Înainte:** panoul „Detalii” din dreapta (dublu-clic pe un slide: Pe ecran, Repetă, Editor mare, secțiunea, aspectul)
+  stătea **deasupra** oricărei ferestre. Dacă apăsai „Editor mare”, creionul unui slide sau ⌘E, editorul de slide se
+  deschidea sub panou și le vedeai pe amândouă una peste alta. Panoul rămânea deschis și când treceai pe altă pagină
+  (Lumini, MD&TRACK).
+  **Acum:**
+  - orice fereastră care se deschide (editorul de slide, Setări, Comenzi, Telefoane…) închide singură panoul „Detalii”;
+  - dacă deschizi panoul „Detalii” sau altă fereastră cât editorul de slide e deschis, editorul **se salvează** (ca la
+    „Gata”) și se închide;
+  - trecerea pe altă pagină închide panoul;
+  - doar fereastra mică de întrebare (de ex. „Numele secțiunii”) poate apărea peste ele, fiindcă pune o întrebare și pleacă.
+  Pozele de pe hub-ul de test: `Documents/Betleem/test - ferestre inainte (panoul peste editor).jpg` și
+  `test - ferestre acum (editorul singur).jpg`.
+
+  (control.html: un `MutationObserver` pe `.modal` și pe `#insp`; `showView` închide panoul. În Stil → Sală, explicația
+  de la „Pe catifea” spune acum că, pe catifea, cuvântul cheie e alb pur.)
 ## 2026-12-09 · ⤒ Piesa următoare se deschide de la primul slide · 2026.12.9.5
 - **Înainte:** când treceai la altă piesă (o alegeai din program sau ecranul trecea singur la ea), lista de slide-uri
   rămânea derulată unde fusese în piesa veche. Vedeai piesa nouă de la mijloc sau de la sfârșit, nu de la slide-ul 1.

@@ -720,6 +720,8 @@ Hotărâri (din cerere și din ce există deja în aplicație):
 - Scena (`stage.html`) și telefoanele (`live.html`) rămân fără animație: trupa are nevoie de text imediat.
 - Proiecția e pe voal alb, cu catifea burgund în jur: text mare și gros; tablourile din centru pot avea variante mai
   luminoase după proba pe voal.
+- [x] **🪟 O fereastră odată** (2026-12-09, 2026.12.9.6): panoul „Detalii” nu mai rămâne peste editorul de slide sau peste
+  alte ferestre; ce se deschide închide (și salvează) ce era deschis. Tot pentru „flow”: piesa nouă de la slide-ul 1 (2026.12.9.5).
 - [x] **✨ Intrarea versurilor** (2026-12-09, 2026.12.9.3): proprietarul alege cum intră versurile la stilurile de concert (tot odată,
   din mijloc, din margini, rând cu rând), nu doar cuvânt cu cuvânt de la stânga.
 - [x] **🟥 Pe catifea** (2026-12-09, 2026.12.9.2): proprietarul vrea să proiecteze direct pe catifeaua burgund, poate fără fundal.

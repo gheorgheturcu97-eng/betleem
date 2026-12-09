@@ -54,6 +54,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   { style, bpm })` din `public/kinetic.js`, desenat în `#kin` (main.html) din `hallLine(l, true)`; bpm = item.bpm /
   trackBpm / origBpm / 100. `*cuvânt*` = accent (core `noMarks`, scos pe sală/scenă/telefoane când nu e stil de concert).
   `ro()` face ş ţ cu sedilă → ș ț cu virgulă. Pe versete și imagini rămâne trecerea obișnuită.
+- 🪟 O fereastră odată (2026-12-09, 2026.12.9.6): în `control.html`, după `createInspector`, un `MutationObserver` pe fiecare `.modal`:
+  când una primește `show` (în afară de `#modal`, întrebarea mică) închide `insp` și salvează editorul de slide (`sedOk`); al doilea
+  observer pe `#insp`: panoul deschis salvează editorul. `showView` închide panoul. (`.insp` are z-index 35, peste `.modal` 30.)
 - ⤒ Lista de slide-uri la piesă nouă (2026-12-09, 2026.12.9.5): la sfârșitul `renderSlides`, `slidesFor` (id-ul piesei) decide dacă e piesă
   nouă; atunci lista merge sus (sau la slide-ul live, la centru) imediat, în rAF și după 120 ms, cu o intrare de 240 ms.
 - ✨ Miniaturile ca sala (2026-12-09, 2026.12.9.4): `kinThumbs` (control.html) desenează pe miniaturile pieselor cu `kin:<stil>`

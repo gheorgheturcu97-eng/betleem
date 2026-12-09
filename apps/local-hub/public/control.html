@@ -1985,7 +1985,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="lf main-only"><span title="Margini negre: când proiectorul iese din perete sau peste o grindă"><i data-ic="square"></i> Margini negre</span><div class="mask-in"><input type="number" id="mkT" min="0" max="45" step="1" title="Sus (%)"><input type="number" id="mkR" min="0" max="45" step="1" title="Dreapta (%)"><input type="number" id="mkB" min="0" max="45" step="1" title="Jos (%)"><input type="number" id="mkL" min="0" max="45" step="1" title="Stânga (%)"></div></div>
   <label class="check main-only"><input type="checkbox" id="lUpper"> MAJUSCULE</label>
   <label class="check main-only"><input type="checkbox" id="lShadow"> Umbră la text</label>
-  <label class="check main-only" title="Proiectezi direct pe catifea roșie (fără ecran alb): literele devin groase, alb cald și auriu, fără umbre, granulație sau linii subțiri, și puțin mai mari. Se vede la scrisul animat (✨) și la cel simplu."><input type="checkbox" id="lVelvet"> 🟥 Pe catifea (pânză roșie)</label>
+  <label class="check main-only" title="Proiectezi direct pe catifea roșie (fără ecran alb): literele devin groase, alb cald (cuvântul cheie alb pur, mai mare), fără umbre, granulație sau linii subțiri, și puțin mai mari. Se vede la scrisul animat (✨) și la cel simplu."><input type="checkbox" id="lVelvet"> 🟥 Pe catifea (pânză roșie)</label>
   <div class="look-sec stage-only">Partea de jos (urmează)</div>
   <div class="lf stage-only"><span>Urmează · mărime</span><input type="range" id="lNextSize" min="1.5" max="10" step="0.1"><b id="lNextSizeV"></b></div>
   <div class="lf stage-only"><span>Urmează · loc</span><input type="range" id="lNextShare" min="10" max="55" step="1" title="Cât din înălțimea ecranului"><b id="lNextShareV"></b></div>
@@ -4485,6 +4485,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const mdOn = () => mdWoken || (ZONE.list && zoneHas('md'));
   ZONE.ready.then(() => { if (mdOn() && S) syncMusic(); });
   function showView(v) {
+    if ($('insp')?.classList.contains('show')) $('inX').click();      // 🪟 another page: the Detalii panel closes
     if (v === 'music' && !mdOn()) { mdWoken = true; if (ZONE.chosen) toast('Acest calculator nu are zona MD&TRACK: pornesc motorul audio aici, cum ai cerut.'); setTimeout(() => S && syncMusic(), 0); }
     $('musicView').hidden = v !== 'music'; document.querySelector('.main').hidden = v !== 'live';
     { // 💡 Lumini: the lights panel itself moves to its own page (large) and back to its tab in Proiecție
@@ -8603,6 +8604,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     openArrangement: i => { sel = i; render(); const p = document.querySelector('.slides-panel'); p?.classList.remove('ord-off'); $('arrPick')?.focus(); },
     addSong: async id => addSongToProgram(await fetch('/api/songs/' + id).then(r => r.json())),
   });
+  // 🪟 one window at a time: a window that opens closes the Detalii panel (it sits above the windows) and the slide
+  // editor (saved first, as its ✓ does). The small question box (#modal) still opens over anything: it asks and goes.
+  { const mo = new MutationObserver(ms => { for (const { target: m, oldValue } of ms) {
+    if (!m.classList.contains('show') || /\bshow\b/.test(oldValue || '') || m.id === 'modal') continue;
+    if (insp.current) insp.close();
+    const sed = $('sedModal'); if (m !== sed && sed?.classList.contains('show')) $('sedOk').click();
+  } }); document.querySelectorAll('.modal').forEach(m => mo.observe(m, { attributeFilter: ['class'], attributeOldValue: true }));
+    // …and the other way round: the Detalii panel that opens saves and closes the slide editor under it
+    new MutationObserver(([r]) => { if (r.target.classList.contains('show') && !/\bshow\b/.test(r.oldValue || '') && $('sedModal').classList.contains('show')) $('sedOk').click(); })
+      .observe($('insp'), { attributeFilter: ['class'], attributeOldValue: true }); }
   // the sticky bar over the slides: a slide scrolled into view is never hidden under it
   { const panel = document.querySelector('.slides-panel'), head = panel?.querySelector('.slides-head');
     if (head && 'ResizeObserver' in window) new ResizeObserver(() => panel.style.setProperty('--headH', head.offsetHeight + 'px')).observe(head); }
