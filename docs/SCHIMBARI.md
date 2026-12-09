@@ -1,6 +1,20 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 🟥 Scrisul pentru catifea roșie · 2026.12.9.2
+- **Înainte:** scrisul animat era gândit pentru un ecran alb. Pe catifeaua burgund, literele subțiri (Clasic, Editorial)
+  se pierdeau în fire și falduri. Auriul cuvântului cheie arăta la fel ca restul, pentru că pânza roșie înghite verdele
+  și albastrul. Umbrele, granulația (Crep), hârtia (Hârtie) și cuvântul uriaș în contur (Ecou, Colaj) încărcau imaginea.
+  **Acum:** în **Stil → Sală** e bifa **„🟥 Pe catifea (pânză roșie)”**. Cu ea:
+  - literele sunt groase și alb cald, puțin mai mari;
+  - cuvântul cheie e alb curat, mai mare și mai gros: accentul vine din lumină, nu din culoare;
+  - dispar umbrele, granulația, conturul și foaia de hârtie din spate;
+  - Colaj își păstrează fâșia de hârtie, iar Puls bara luminoasă, pentru că acolo scrisul închis pe lumină se vede bine;
+  - scrisul simplu (fără animație) devine și el gros.
+  Simularea pe poza cortinei voastre: `Documents/Betleem/Scris pe catifea - inainte si dupa (simulare).jpg`.
+
+  **Neverificat:** pe proiector, pe catifea. Simularea e aproximativă.
+  (`kinetic.js`: regulile `.catifea .kin …`; `display.main.velvet`; main.html pune clasa `catifea` pe pagină.)
 ## 2026-12-09 · ⛪ Reverb de sine stătător pentru alte biserici · 2026.12.9.1
 - **Înainte:** altă biserică primea Reverb doar ca pachet (aplicația + toate cântările) printr-un link personal,
   descărcat de pe Mac-ul Betleem, cât Reverb era pornit acolo.

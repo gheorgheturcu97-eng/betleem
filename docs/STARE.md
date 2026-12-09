@@ -54,6 +54,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   { style, bpm })` din `public/kinetic.js`, desenat în `#kin` (main.html) din `hallLine(l, true)`; bpm = item.bpm /
   trackBpm / origBpm / 100. `*cuvânt*` = accent (core `noMarks`, scos pe sală/scenă/telefoane când nu e stil de concert).
   `ro()` face ş ţ cu sedilă → ș ț cu virgulă. Pe versete și imagini rămâne trecerea obișnuită.
+- 🟥 Pe catifea (2026-12-09, 2026.12.9.2): `display.main.velvet` (cleanDisplay, boolean; se poate pune și pe o piesă). main.html pune
+  clasa `catifea` pe `<html>` (în `style()`); regulile `.catifea .kin …` din kinetic.js fac literele groase, alb cald,
+  cuvântul cheie alb, mai mare și mai gros, fără umbre, granulație, contur, `kbig` și `kpaper`. Textul simplu (`#text`)
+  devine gros 800. Cuvintele animate sunt ×1,12. Comutatorul `lVelvet` stă în Stil → Sală. Încercat doar prin
+  simulare pe poza cortinei, nu pe proiector.
 - Text animat, etapa K1 (2026-12-05, **nelegat de niciun ecran**): `public/kinetic.js` = `PRESETS` (8), `BY_SECTION`,
   `LEVELS`, `plan(lines, preset, { level, beat, total, max, keywords })` (pur: ce intră pe rând și când; limita de 2,6 s
   fără tempo, jumătăți de bătaie cu tempo, 60% din durata slide-ului), `wrap` / `unwrap` (rânduri `.kl` > cuvinte `.kw`

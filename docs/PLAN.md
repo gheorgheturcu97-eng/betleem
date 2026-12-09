@@ -720,6 +720,9 @@ Hotărâri (din cerere și din ce există deja în aplicație):
 - Scena (`stage.html`) și telefoanele (`live.html`) rămân fără animație: trupa are nevoie de text imediat.
 - Proiecția e pe voal alb, cu catifea burgund în jur: text mare și gros; tablourile din centru pot avea variante mai
   luminoase după proba pe voal.
+- [x] **🟥 Pe catifea** (2026-12-09, 2026.12.9.2): proprietarul vrea să proiecteze direct pe catifeaua burgund, poate fără fundal.
+  Comutatorul din Stil → Sală face scrisul gros și cald, cu accentul din strălucire, nu din culoare. Urmează: proba pe
+  cortină cu proiectorul (de unde vine lumina, despărțitura din mijloc, barele LED stinse pe zona cu text).
 
 Etape:
 - [x] **K1. Modulul** (2026-12-05, nepus pe ecran): `public/kinetic.js` (8 preseturi, `plan()` pur + `enter()` /

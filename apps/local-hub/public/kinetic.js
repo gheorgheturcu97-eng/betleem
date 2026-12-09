@@ -227,6 +227,33 @@ const css = `
 .kin.colaj .kbig{top:38%;font-family:'Bebas Neue',Oswald,sans-serif;font-weight:400;font-size:5.4em;letter-spacing:.01em;-webkit-text-stroke:.012em rgba(255,255,255,.42)}
 /* poster styles: every line as wide as the text area (short lines get bigger) */
 .kin.crep .kl,.kin.hartie .kl,.kin.colaj .kl{white-space:nowrap;text-wrap:nowrap;width:max-content;max-width:none;margin:0 auto;padding-top:.06em}
+/* 🟥 Pe catifea (9 Dec 2026): projected straight on the burgundy velvet. The pile swallows thin strokes, and the red cloth
+   eats green and blue, so gold looks the same as white there: thick warm-white letters, the key word pure white, bigger
+   and heavier (brightness, not colour), no shadows, grain, outlines or thin lines, and nothing light behind the words
+   (the paper sheet, the giant outlined word). Colaj keeps its paper strip. */
+.catifea .kin .ks{color:#fff3e0;text-shadow:none;filter:none}
+.catifea .kin .kw{text-shadow:none;-webkit-mask-image:none;mask-image:none}
+.catifea .kin .kw.em{color:#fff;font-weight:900;font-size:1.14em}
+.catifea .kin.clasic .ks{font-weight:700;letter-spacing:.01em}
+.catifea .kin.clasic .kw.sm,.catifea .kin.clasic .kw.em{font-family:inherit;font-style:normal;font-weight:800;text-shadow:none}
+.catifea .kin.clasic .kw.sm{font-size:1em}
+.catifea .kin.clasic .kw.em{font-weight:900;font-size:1.14em}
+.catifea .kin.clasic .kw.sm{color:#ffe7c2}
+.catifea .kin.cinema .ks,.catifea .kin.ecou .ks{font-weight:800}
+.catifea .kin.lumina .ks{font-weight:800;letter-spacing:.16em}
+.catifea .kin.lumina .kw.em{font-weight:900}
+.catifea .kin .kray{height:.09em;margin-top:-.045em;box-shadow:none}
+.catifea .kin.crep .kw.em{color:#fff}
+.catifea .kin.hartie .ks{color:#fff3e0}
+.catifea .kin.hartie .kw{background:none;color:#fff3e0;-webkit-text-fill-color:currentColor}
+.catifea .kin.hartie .kw.em{color:#fff}
+.catifea .kin.editorial .ks{font-weight:700;color:#fff1da}
+.catifea .kin.editorial .kw.em{font-style:normal;font-weight:800}
+.catifea .kin .krule{height:.07em}
+.catifea .kin .kbig,.catifea .kin .kpaper{display:none}
+.catifea .kin.colaj .ks{color:#121110}
+.catifea .kin.colaj .kw.em{color:#8a1d14}
+.catifea .kin.puls .kw.em{color:#120d06;font-size:1em}   /* dark letters cut out of the light bar: the velvet shows through */
 `;
 // Romanian: ş ţ written with a cedilla (old keyboards) become ș ț with a comma, the correct letters, which every font here has
 // 🎄 1 December – 7 January: the Christmas look of the styles that have one (colaj)

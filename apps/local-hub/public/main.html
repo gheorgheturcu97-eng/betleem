@@ -13,6 +13,7 @@
   .txt{position:fixed;inset:6vh 6vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
         font-weight:700;font-size:6.2vh;line-height:1.3;text-shadow:0 .3vh 1.2vh rgba(0,0,0,.8);transition:opacity .25s}
   .txt.hide{opacity:0}
+  html.catifea #text{font-weight:800!important;color:#fff3e0!important;text-shadow:none!important}   /* 🟥 Pe catifea */
   #kin{position:fixed;inset:0;pointer-events:none}   /* ✨ the kinetic words (kinetic.js), instead of #text */
   .txt.ghost{pointer-events:none;z-index:1}          /* the old words while they leave (fade / crossfade / dissolve) */
   /* Bible: the verse, its reference, and a second language under it */
@@ -126,6 +127,7 @@
     t.textAlign = d.align; t.alignItems = H[d.align]; t.justifyContent = V[d.valign];
     t.textTransform = d.upper ? 'uppercase' : 'none';
     t.textShadow = d.shadow ? '0 .3vh 1.2vh rgba(0,0,0,.85)' : 'none';
+    document.documentElement.classList.toggle('catifea', !!d.velvet);   // 🟥 Pe catifea: thick warm words (kinetic.js + #text below)
     t.lineHeight = d.lineHeight || 1.3; t.fontStyle = d.italic ? 'italic' : 'normal';
     oneLine = !!d.oneLine; t.whiteSpace = oneLine ? 'nowrap' : '';            // ↔ a line of the song stays one line: smaller letters instead of wrapping
     const b = d.box;                                 // text area chosen in the slide editor
@@ -241,7 +243,7 @@
     Kin ||= K.styled($('kin'));
     const k = $('kin').style, b = d.box;
     Object.assign(k, b ? { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' } : { inset: '0', left: '', top: '', width: '', height: '' });
-    k.fontSize = ((d.size || 6.2) * 1.35).toFixed(2) + 'vh';
+    k.fontSize = ((d.size || 6.2) * 1.35 * (d.velvet ? 1.12 : 1)).toFixed(2) + 'vh';   // 🟥 on velvet a little bigger
     const sp = Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ the seconds set the speed: 0,5 s = the song's tempo, 1 s = half as fast
     const key = lines ? d.tr + '|' + sp + '|' + lines.join('\n') : '';
     if (key === kinKey) return; kinKey = key;

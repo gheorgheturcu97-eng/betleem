@@ -360,6 +360,14 @@ test('presentations: pages are slides; the stage timer starts when an item goes 
   a.send({ type: 'display', screen: 'main', patch: { tr: 'kin:puls' } });
   const kin = await a.next(m => m.type === 'state' && /^kin:/.test(m.state.display.main.tr));
   assert.equal(kin.state.display.main.tr, 'kin:puls', '✨ the kinetic styles are kept, an unknown one is not');
+  a.send({ type: 'display', screen: 'main', patch: { velvet: 'da' } });   // not a yes/no
+  a.send({ type: 'display', screen: 'main', patch: { velvet: true } });
+  const vel = await a.next(m => m.type === 'state' && m.state.display.main.velvet === true);
+  assert.equal(vel.state.display.main.tr, 'kin:puls', '🟥 Pe catifea is kept beside the style');
+  const kcss = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'kinetic.js'), 'utf8');
+  assert.match(kcss, /\.catifea \.kin \.kbig,\.catifea \.kin \.kpaper\{display:none\}/, 'on velvet nothing light stays behind the words');
+  a.send({ type: 'display', screen: 'main', patch: { velvet: false } });
+  await a.next(m => m.type === 'state' && m.state.display.main.velvet === false);
   const r = await fetch(`http://localhost:${PORT}/api/convert?name=x.pptx`, { method: 'POST', body: 'x' });
   assert.equal(r.status, 401, 'converting needs the PIN');
   a.ws.close();

@@ -1985,6 +1985,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="lf main-only"><span title="Margini negre: când proiectorul iese din perete sau peste o grindă"><i data-ic="square"></i> Margini negre</span><div class="mask-in"><input type="number" id="mkT" min="0" max="45" step="1" title="Sus (%)"><input type="number" id="mkR" min="0" max="45" step="1" title="Dreapta (%)"><input type="number" id="mkB" min="0" max="45" step="1" title="Jos (%)"><input type="number" id="mkL" min="0" max="45" step="1" title="Stânga (%)"></div></div>
   <label class="check main-only"><input type="checkbox" id="lUpper"> MAJUSCULE</label>
   <label class="check main-only"><input type="checkbox" id="lShadow"> Umbră la text</label>
+  <label class="check main-only" title="Proiectezi direct pe catifea roșie (fără ecran alb): literele devin groase, alb cald și auriu, fără umbre, granulație sau linii subțiri, și puțin mai mari. Se vede la scrisul animat (✨) și la cel simplu."><input type="checkbox" id="lVelvet"> 🟥 Pe catifea (pânză roșie)</label>
   <div class="look-sec stage-only">Partea de jos (urmează)</div>
   <div class="lf stage-only"><span>Urmează · mărime</span><input type="range" id="lNextSize" min="1.5" max="10" step="0.1"><b id="lNextSizeV"></b></div>
   <div class="lf stage-only"><span>Urmează · loc</span><input type="range" id="lNextShare" min="10" max="55" step="1" title="Cât din înălțimea ecranului"><b id="lNextShareV"></b></div>
@@ -2705,7 +2706,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('lWeight').value = String(d.weight || 700); $('lDim').value = d.dim ?? 35; $('lDimV').textContent = (d.dim ?? 35) + '%';
     $('lBgBlur').value = d.bgBlur || 0; $('lBgBlurV').textContent = d.bgBlur || 0; $('lBgSat').value = d.bgSat ?? 100; $('lBgSatV').textContent = (d.bgSat ?? 100) + '%';
     for (const k of ['t', 'r', 'b', 'l']) { const el = $('mk' + k.toUpperCase()); if (document.activeElement !== el) el.value = S.display.main.mask?.[k] || 0; }
-    $('lUpper').checked = !!d.upper; $('lShadow').checked = d.shadow !== false; $('lNext').checked = d.next !== false;
+    $('lUpper').checked = !!d.upper; $('lShadow').checked = d.shadow !== false; $('lNext').checked = d.next !== false; $('lVelvet').checked = !!d.velvet;
     $('lLine').value = d.lineHeight || 1.3; $('lLineV').textContent = (+(d.lineHeight || 1.3)).toFixed(2);
     $('lLabels').checked = d.labels !== false; $('lChords').checked = d.chords !== false; $('lNumbers').checked = !!d.numbers; $('lSameFont').checked = d.sameFont !== false;
     $('lFont').disabled = lookScreen === 'stage' && d.sameFont !== false; $('lFont').title = $('lFont').disabled ? 'Scena are fontul din sală (debifează „Aa Fontul ca în sală” ca să alegi altul)' : '';
@@ -3272,6 +3273,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('lDim').oninput = e => { $('lDimV').textContent = e.target.value + '%'; setLook({ dim: +e.target.value }); };
   $('lUpper').onchange = e => setLook({ upper: e.target.checked });
   $('lShadow').onchange = e => setLook({ shadow: e.target.checked });
+  $('lVelvet').onchange = e => setLook({ velvet: e.target.checked });
   $('lNext').onchange = e => setLook({ next: e.target.checked });
   $('lLabels').onchange = e => setLook({ labels: e.target.checked });
   $('lLine').oninput = e => { $('lLineV').textContent = (+e.target.value).toFixed(2); setLook({ lineHeight: +e.target.value }); };
@@ -7603,7 +7605,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const K = style ? await import('/kinetic.js').catch(() => null) : null, on = !!K?.STYLES[style];
     $('pv').classList.toggle('kinon', on); $('sedKinPlay').hidden = !on;
     if (!on) { if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
-    pvK ||= K.styled($('pvKin'));
+    pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);   // 🟥 the same velvet look as the hall
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
     const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + lines.join('\n');
     if (key === pvKKey && !again) return; pvKKey = key;
