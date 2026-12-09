@@ -478,3 +478,9 @@ test('🎼 detectKey: the key from all the chords, not the first one', async () 
   assert.equal(detectKey('fără acorduri').key, '');
   assert.ok(detectKey('[C]a [F]b [G]c [C]d').sure > 0.2);
 });
+
+test('Planning Center section names: Instrumental, Interlude, Solo, Post-Chorus, Vamp, Refrain are sections', () => {
+  const body = 'Chorus 1:\n[A9]a\n\nInterlude:\n[A9] [C#m7]\n\nPost-Chorus:\n[F#]b\n\nInstrumental:\n[B9]\n\nSolo:\n[E]\n\nVamp:\n[D]\n\nRefrain:\nc';
+  assert.deepEqual(parseSong(body).map(s => s.label), ['Chorus 1', 'Interlude', 'Post-Chorus', 'Instrumental', 'Solo', 'Vamp', 'Refrain']);
+  assert.equal(parseSong('Verse 1:\nSolo Tu ești Domn\nRefrain from nothing').length, 1, 'words in a verse stay words');
+});

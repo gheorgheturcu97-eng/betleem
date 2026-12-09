@@ -7,7 +7,7 @@ export type Section = { label: string; lines: string[] };
 export type Slide = { label: string; lines: string[] };
 
 const SECTION_LABEL =
-  /^\s*(\{(?:c|comment|soc|sov|sob)?:?\s*)?(verse|vers|strofa|strofă|chorus|refren|bridge|punte|pre-?chorus|pre-?refren|intro|outro|final|tag|ending)\b[^\n]*$/i;
+  /^\s*(\{(?:c|comment|soc|sov|sob)?:?\s*)?(verse|vers|strofa|strofă|chorus|refren|bridge|punte|pre-?chorus|pre-?refren|post-?chorus|intro|outro|final|tag|ending|instrumental|interlude|solo|vamp|refrain)\b[^\n]*$/i;
 
 const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const NOTES_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -22,7 +22,7 @@ function normalizeNote(n: string): string {
 /** A line that is only a section name ("Refren", "Strofa 2:", "{c: Bridge}") — not a lyric that starts with such a word. */
 function isLabelLine(t: string): boolean {
   if (!SECTION_LABEL.test(t) || t.length >= 40) return false;
-  return /:\s*$/.test(t) || /^\{/.test(t) || /^(verse|vers|strofa|strofă|chorus|refren|bridge|punte|pre-?chorus|pre-?refren|intro|outro|final|tag|ending)\s*\d*\s*$/i.test(t);
+  return /:\s*$/.test(t) || /^\{/.test(t) || /^(verse|vers|strofa|strofă|chorus|refren|bridge|punte|pre-?chorus|pre-?refren|post-?chorus|intro|outro|final|tag|ending|instrumental|interlude|solo|vamp|refrain)\s*\d*\s*$/i.test(t);
 }
 
 function cleanLabel(raw: string): string {

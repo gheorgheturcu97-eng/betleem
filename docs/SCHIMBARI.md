@@ -1,6 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 🎼 Secțiunile din Planning Center · 2026.12.9.7
+- **Înainte:** „Instrumental:”, „Interlude:”, „Solo:”, „Post-Chorus:”, „Vamp:”, „Refrain:” nu erau recunoscute ca secțiuni
+  (rămâneau rânduri în secțiunea de dinainte). **Acum:** sunt secțiuni, cu nume, în ordinea cântării și pe track.
+
 ## 2026-12-09 · 🪟 O singură fereastră deschisă odată · 2026.12.9.6
 - **Înainte:** panoul „Detalii” din dreapta (dublu-clic pe un slide: Pe ecran, Repetă, Editor mare, secțiunea, aspectul)
   stătea **deasupra** oricărei ferestre. Dacă apăsai „Editor mare”, creionul unui slide sau ⌘E, editorul de slide se
