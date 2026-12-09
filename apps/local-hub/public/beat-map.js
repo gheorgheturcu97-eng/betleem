@@ -20,13 +20,13 @@ export function mono(chans) {
 }
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 /** about 22 kHz by averaging whole groups of samples (enough for onsets) */
-function down(x, rate) {
+export function down(x, rate) {
   const f = Math.max(1, Math.round(rate / 22050)); if (f === 1) return { x, r: rate };
   const n = Math.floor(x.length / f), y = new Float32Array(n);
   for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < f; j++) s += x[i * f + j]; y[i] = s / f; }
   return { x: y, r: rate / f };
 }
-function fft(re, im) {                                // in place, radix 2
+export function fft(re, im) {                              // in place, radix 2
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
   for (let len = 2; len <= n; len <<= 1) {

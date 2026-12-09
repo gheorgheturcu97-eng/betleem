@@ -506,10 +506,17 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     - Folosită de `detectTrackBeat` (când track-ul e Click) și `buildAroundRecording` (calea veche rămâne de rezervă).
     - Teste: `test/click-guide-auto.test.js`. Cele 7 cântări ale concertului: tempo corect; bătăile din muzică 100 % la
       ±15 ms de click; măsura 1 bună la 5 din 7.
-  - **Cue-urile după muzică (2026-12-08, 6.7):** `public/cue-rules.js` (R1, R4–R8 și strângerea la final) în „Click +
-    Guide pe o înregistrare”; regulile și în instrucțiunile asistentului. Încă fără croma, R2, R3, R9, R10 (A4/A5).
-    Neverificat pe cele 7 cântări (ținta 64/84 din Ableton).
-  - **Neverificat cu urechea.** A4–A6 nefăcute.
+  - **Cue-urile după muzică (2026-12-08, 6.7, 2026.12.8.4):** partea 1 (R1, R4–R8); pe cele 7 cântări: 34 din 84 de cue-uri.
+  - **A4 + A5 (2026-12-09):** `public/downbeat.js` (timpul 1 din lovitura de jos + schimbarea de acord: 6 din 7 față de
+    accentul click-ului), `public/cue-rules.js` cu toate regulile 6.7 (R1–R10: croma, Instrumental, refrenul din nou,
+    repetările aliniate timp cu timp → măsurile de 2/4 intră în hartă, Outro, Ending), într-un Worker.
+    Pe datele din Ableton: **65 / 84** cu grila exactă (Ableton: 64), **59 / 84** doar din muzică (detalii în
+    `docs/CLICK-GUIDE-AUTO.md` 6.7). „Click + Guide” arată o singură propunere (`#cuePop`: tempo, măsura, timpul 1 cu
+    ± un timp, pre-roll, secțiunile cu motivul), „▶ Ascult cu click-ul nou”, „✓ Pune-le”; face doar ce lipsește din
+    pachet. La încărcarea track-urilor fără Click și Guide: o întrebare discretă (setarea „singur” e oprită).
+    Pre-roll: `trackMap.preroll`, vocea primei secțiuni peste numărătoare (testat în motor, nu cu urechea).
+  - **Neverificat cu urechea și nici pe o cântare reală în aplicație** (verificat pe hubul de test cu un track sintetic:
+    timpul 1 găsit la 0,49 s față de 0,5 s, ± un timp, „Pune-le”, harta cu pre-roll, ▶). A6 nefăcut.
 - ⏱ Sunetul de click **„Sec (studio)”** (2026-12-05, 2026.12.5.6): tic de lemn foarte scurt și uscat, accent mai sus
   pe 1, sintetizat (fără mostre). Neverificat pe placă și în căști.
 

@@ -213,6 +213,16 @@ cu tipurile 2/4, 3/4, 4/4, 6/8 (2 pulsuri × 3 optimi), plus 5/8 și 7/8 doar ca
   lent e 40–70 BPM; altfel 3/4.
 Încrederea = cât de des timpul 1 găsit coincide cu atacul jos și cu schimbarea de acord.
 
+**Făcut în A4 (`public/downbeat.js`, 2026-12-09):** pe fiecare bătaie a hărții, lovitura de jos (< 200 Hz, în cadrele
+centrate 0–70 ms după bătaie) + schimbarea de acord (croma, despărțită la +46 ms), fiecare în scor z unde cântă
+formația; faza măsurii = cea cu cele mai multe dovezi. Ferestrele de mai devreme făceau ca timpul 1 să sară la o
+schimbare de 3 ms a grilei. Pe cele 7 cântări (stem-uri), comparat cu accentul din `Click.wav`: 6 din 7 (A3: 5);
+Să răsune iese pe faza majorității cântării (după m. 12, unde click-ul lui rămâne în urmă cu o optime). Măsurile
+neregulate **nu** se pun din Viterbi-ul pe faze (`phaseChanges`, doar informativ: la Noel e prea slab), ci din R9
+(6.7), unde s-au dovedit: o secțiune repetată aliniată cu câțiva timpi alături → o măsură de 2/4 (sau 7/8 în 6/8)
+în `trackMap.meter`. Măsura (2/3/4/6) vine din bibliotecă; omul o vede în propunere. Click-ul pachetului cu accent
+își păstrează timpul 1.
+
 ### 6.6 Secțiunile
 Ordinea care există (ghid vorbit → voce + versuri → structura din muzică), dar pe grila din 6.4–6.5. Granițele se
 pun pe **linii de măsură**. Numele vin din ordinea cântării (`song.ts`), traduse în vocile din `ghid/`. Secțiunile
@@ -268,10 +278,23 @@ urma 7/14, Lumina lumii 8/9, Să răsune 7/9, Mesia 9/12, Noel 11/12, Peste păm
 nu e realist: cheia are dubluri (aceeași frază numărată de două ori) și câteva alegeri de gust (Mesia: Verse 1 cu 4
 măsuri înaintea vocii).
 
-**În cod acum** (`public/cue-rules.js`, teste în `test/cue-rules.test.js`): R1, R4, R5, R6, R7, R8, sfârșitul, cu
-noutatea din nivel și cântat (croma când există); „Click + Guide pe o înregistrare” le aplică și spune ce a mutat.
-**Rămân:** croma (bas + armonie) în noutate, R2, R3, R9 (are nevoie de croma vocii pe timpi, din stem-ul Vocals)
-și R10: la A4 (R9, odată cu măsurile de 2/4) și A5 (restul, pe drumul de la încărcare).
+**În cod** (`public/cue-rules.js`: `planSections` = toate regulile R1–R10, `finishPlan`, `planSong`; teste în
+`test/cue-rules.test.js` și `test/click-guide-a4.test.js`). Măsurat local (2026-12-09) pe aceleași date ca în Ableton
+(multitrack-ul concertului, secțiunile proprietarului, cuvintele Whisper, cheia din `Cues.wav` cu `score.py` al lui):
+
+| Cântarea | Ableton | Reverb, grila exactă (ca din Click-ul pachetului) | Reverb, doar din muzică |
+|---|---|---|---|
+| Lumina o vom urma | 7 / 14 | 7 / 14 | 4 / 14 |
+| Lumina lumii | 8 / 9 | 8 / 9 | 8 / 9 |
+| Să răsune cântări | 7 / 9 | 7 / 9 | 6 / 9 |
+| S-a născut Mesia | 9 / 12 | 10 / 12 | 10 / 12 |
+| Noel | 11 / 12 | 11 / 12 | 9 / 12 |
+| Peste pământ | 8 / 12 | 8 / 12 | 8 / 12 |
+| Prințul păcii a venit | 14 / 16 | 14 / 16 | 14 / 16 |
+| **Total** | **64 / 84** | **65 / 84** | **59 / 84** |
+
+Doar partea 1 (R1, R4–R8, ce era în 2026.12.8, fără cuvinte): 34 / 84. „Doar din muzică” pierde la Lumina o vom urma
+(un singur mix, timpul 1 nesigur) și la Noel (A3 vede un salt de tempo fals în ultimele 25 s).
 
 ---
 
@@ -329,11 +352,16 @@ Până nu spune el „sună bine”, în STARE rămâne **neverificat cu urechea
   (5.6). Încă fără detectare automată: se poate scrie de mână și vine din .als. Prompt: „Etapa A2 …”
 - **A3. Analiza** 6.1–6.4 (bătăi + tempo cu schimbări) în Worker, cu cache; click-ul din pachet ca scurtătură (5.2).
   Prompt: „Etapa A3 … verifică pe cântările din 8.2.”
-- **A4. Timpul 1 și măsura** (6.5), cu măsura neregulată din „Să răsune cântări” ca test real. Tot aici R9 din 6.7
+- **A4. Timpul 1 și măsura** (6.5), cu măsura neregulată din „Să răsune cântări” ca test real. Tot aici R9 din 6.7.
+  **Făcut 2026-12-09** (vezi 6.5 și 6.7).
   (repetările aliniate timp cu timp: măsurile de 2/4, ca în Noel). Prompt: „Etapa A4 …”
 - **A5. Totul la încărcare:** după import, un mesaj discret „Fac Click și Guide? (1–3 min)” → analiza → propunerea
   (5.4) → randarea (5.5) + pre-roll. O setare „Fă-le singur la încărcare” (oprită implicit). Unealta AI
   `guide_from_recording` folosește același drum, iar cue-urile se pun după 6.7 (toate regulile; ținta 64/84 din 8.2). Prompt: „Etapa A5 …”
+  **Făcut 2026-12-09:** „Click + Guide” (butonul, asistentul și întrebarea la încărcare) → propunerea în `#cuePop`
+  (tempo, măsura, timpul 1 cu ± un timp, pre-roll, secțiunile cu motivul) → „▶ Ascult cu click-ul nou” / „✓ Pune-le”.
+  Setarea „Click + Guide singur la încărcare” e oprită implicit. Pre-roll: `trackMap.preroll` + vocea primei secțiuni
+  peste numărătoare. Nefăcut: corectarea tempoului și a măsurii din propunere, „Anunță echipa” (5.6).
 - **A6. Validarea:** 8.2 pe toate 7, apoi 8.3 cu proprietarul; reglaje la praguri.
 
 Sunday safety: până la A5, nimic nu se schimbă pentru o cântare care are deja track-uri și nu apasă nimeni butonul.

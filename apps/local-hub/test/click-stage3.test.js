@@ -59,3 +59,13 @@ test('⏱ A2: with a song map (grid + pos) a 2/4 bar gets its accent on its own 
   const h = hits(run(k, SR * 5.6).click).map(x => x[1] === 0.5 ? 'U' : 'd').join('');
   assert.equal(h.slice(0, 12), 'UdddUdUdddUd');
 });
+
+test('⏱ 5.5 pre-roll: the first cue spoken over the count-in ends exactly where the song starts', () => {
+  const k = core({ on: false }), voice = new Float32Array(SR * 2).fill(0); voice[SR * 2 - 1] = 0.7; voice[SR] = 0.3;   // as long as the count-in
+  k.preVoice = voice; k.playing = true; k.countIn(1);
+  const { stem, click } = run(k, SR * 3);
+  assert.ok(Math.abs(click[SR * 2 - 1] - 0.7) < 1e-6, 'its last sample just before the music');
+  assert.ok(click[SR] >= 0.3 - 1e-6, 'the middle of the cue on the 3rd beat, over the tick');
+  assert.ok(stem.slice(0, SR * 2).every(v => v === 0) && Math.abs(stem[SR * 2 + 10] - 0.1) < 1e-6, 'the stems still wait, then start');
+  const q = core({ on: false }); q.playing = true; q.countIn(1); assert.equal(hits(run(q, SR * 2).click).length, 4, 'no voice set: only the four ticks');
+});

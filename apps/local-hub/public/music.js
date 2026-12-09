@@ -578,9 +578,21 @@ export async function beatMapOff(kind, pcm, rate, hint = {}, key = '') {
   const own = pcm.slice(), r = await prep(kind === 'click' ? 'clickmap' : 'mixmap', { pcm: own, rate, hint }, [own.buffer]);
   let data = r.error ? null : r.data;
   if (r.error) { const B = await import('./beat-map.js'); data = kind === 'click' ? B.clickMap(pcm, rate, hint) : B.analyzeMix(pcm, rate, hint); }
-  if (data) data = { map: data.map, conf: data.conf, why: data.why, downConf: data.downConf };   // the beat list stays out of the cache
+  if (data) data = { map: data.map, conf: data.conf, why: data.why, downConf: data.downConf, ...(data.accent ? { accent: true } : {}) };   // the beat list stays out of the cache
   if (ck && data) { try { localStorage.setItem(ck, JSON.stringify(data)); } catch {} }
   return data;
+}
+
+/**
+ * ⏱ A4 + 6.7: bar 1, the irregular bars and where the cues go, in the Worker (cue-rules.js planSong). pcm: { mix, low?,
+ * harm?, voc?, band? } (copies are moved there). → { map, sections, preroll, phase, margin, why, moves, first }
+ */
+export async function cuePlanOff({ map, pcm, rate, marks = [], words = [], beats, opts = {} }) {
+  const own = {}, moved = [], seen = new Map();          // one copy per array (the mix can also be the low part, …)
+  for (const [k, v] of Object.entries(pcm)) if (v) { if (!seen.has(v)) { const c = v.slice(); seen.set(v, c); moved.push(c.buffer); } own[k] = seen.get(v); }
+  const r = await prep('cueplan', { map, pcm: own, rate, marks, words, beats, opts }, moved);
+  if (!r.error) return r.data;
+  return (await import('./cue-rules.js')).planSong({ map, pcm, rate, marks, words, beats, opts });
 }
 
 export class StemEngine extends Multitrack {
@@ -681,6 +693,8 @@ export class StemEngine extends Multitrack {
     return Math.max(0, Math.min(t, this._dur || 0));
   }
   setRate(r) { this.rate = Math.min(2, Math.max(0.5, r || 1)); this._pos = this.time; this._ct = (this.ctx?.currentTime || 0) - (this.playing ? this.latency : 0); this.node?.port.postMessage({ t: 'speed', v: this.rate }); }
+  /** ⏱ 5.5 the cue spoken over the count-in (Float32Array at the engine's rate, as long as the count-in), or null */
+  preVoice(s) { this.init(); this.node?.port.postMessage({ t: 'preVoice', s: s || null }); }
   /** ▶ with an optional count-in (bars, on the click's grid: give it with clickCfg first) */
   async play(count = 0) {
     if (!this.ch.length || !this.node) return;

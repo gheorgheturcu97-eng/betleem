@@ -36,7 +36,7 @@ export function voiceParts(key, voices) {
  * then „2, 3, 4”; with a song map (map) the tempo changes and odd bars are followed. marks[].bar is 0-based from offset.
  * Without a recording, bar 1 starts after a pre-roll of one bar (two when a bar is shorter than 1.4 s).
  */
-export async function renderGuide({ marks, names, bpm, beats = 4, voices, bars, offset, duration, rate = 44100, sound = 'profesional', map = null }) {
+export async function renderGuide({ marks, names, bpm, beats = 4, voices, bars, offset, duration, rate = 44100, sound = 'profesional', map = null, raw = false }) {
   const CG = await import('./click-guide.js');
   const beat = 60 / bpm, bar = beat * beats; offset ??= bar < 1.4 ? 2 * bar : bar;
   const grid = CG.makeGrid(map ? { ...map, offset: map.offset ?? offset } : { bpm, beats, offset });
@@ -50,6 +50,7 @@ export async function renderGuide({ marks, names, bpm, beats = 4, voices, bars, 
       vs[key] = CG.prepVoice(r.getChannelData(0)); } catch {}
   }
   const r = CG.renderTracks({ grid, sections, voices: vs, duration: total, rate, sound });
+  if (raw) return { click: r.click, guide: r.guide, offset, duration: total };   // ⏱ 5.5: the pre-roll cue, straight to the engine
   return { click: wav(r.click, rate), guide: wav(r.guide, rate), offset, bar, duration: total, words: r.words };
 }
 function wav(d, r) {                                    // 16-bit mono WAV

@@ -1,6 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · Click + Guide: timpul 1 din muzică, toate regulile pentru cue-uri, o singură propunere (A4 + A5)
+- **Înainte:** „Click + Guide pe o înregistrare” punea direct track-urile, fără să arate nimic. Timpul 1 era o
+  ghicire (bun la 5 din 7 cântări), iar secțiunile se mutau doar după regulile simple (34 din 84 de cue-uri nimerite
+  pe cântările concertului). O măsură de 2/4 în mijlocul cântării nu se vedea deloc.
+  **Acum:**
+  - **Timpul 1** se află din lovitura de jos și din schimbarea de acord (6 din 7 față de click-ul pachetului).
+  - **Toate regulile din Ableton** (6.7): refrenul anunțat din nou doar când se repetă, Instrumental pe linia de 8
+    măsuri, Outro după ultimul refren. O strofă sau un refren repetat se aliniază cu prima apariție timp cu timp; dacă
+    asta înseamnă o jumătate de măsură, harta primește o măsură de 2/4 și click-ul o urmează.
+  - Pe datele din Ableton: 65 din 84 de cue-uri (Ableton: 64), 59 când tempoul vine doar din muzică.
+  - **O singură propunere** înainte să se pună ceva: tempo, măsura, timpul 1 (cu ◀ ▶ câte un timp), pre-roll,
+    secțiunile cu motivul; „▶ Ascult cu click-ul nou”, „✓ Pune-le”, „Anulează”. Se face doar ce lipsește din pachet.
+  - **La încărcarea track-urilor** fără Click și Guide: o întrebare discretă „Fac Click și Guide?”. Setarea „Click +
+    Guide singur la încărcare” (oprită) arată direct propunerea.
+  - **Pre-roll:** dacă muzica începe imediat, la ▶ de la început click-ul și cue-ul primei secțiuni vin cu 1–2 măsuri
+    înaintea track-urilor; track-urile nu se schimbă.
+  Neverificat cu urechea și nici pe o cântare reală în aplicație.
+
 ## 2026-12-09 · ↔ „1 rând” merge și la stilurile de concert · 2026.12.9.8
 - **Înainte:** butonul „1 rând” (un vers din cântare rămâne un singur rând pe ecran, cu litere mai mici) mergea doar
   la scrisul simplu. Stilurile ✨ (Clasic, Puls, Cinema, Ecou, Editorial) rupeau versurile lungi: la „Noel”, două versuri
@@ -118,7 +136,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Înainte:** pozele nu plecau spre Reverb online (lipsea un drept în baza de date).
   **Acum:** reparat; fundalurile noi stau în dosarul **Crăciun** (fostul Premium) pe toate calculatoarele.
 
-## 2026-12-08 · Click + Guide: cue-urile pe timpul 1 unde se schimbă muzica (regulile din Ableton, 6.7)
+## 2026-12-08 · Click + Guide: cue-urile pe timpul 1 unde se schimbă muzica (regulile din Ableton, 6.7) · 2026.12.8.4
 - **Înainte:** „Click + Guide pe o înregistrare” punea fiecare secțiune pe măsura cea mai apropiată de locul unde
   intră vocea. Anacruzele („Lumina să | o urmezi”) trăgeau secțiunea cu o măsură mai devreme, iar un marcaj la mijlocul
   măsurii putea cădea pe oricare parte.

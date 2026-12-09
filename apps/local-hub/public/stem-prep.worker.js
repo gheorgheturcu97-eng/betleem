@@ -6,12 +6,14 @@
 //   op 'bench': { opts } → md-check.js benchEngine: how much of the real time the engine needs on this computer
 //   op 'beat': { pcm: Float32Array, rate, beats } → detectBeat (exact tempo and bar 1 from a click / drums track)
 //   op 'clickmap' / 'mixmap': { pcm, rate, hint } → beat-map.js clickMap / analyzeMix (⏱ A3: the song map, tempo changes too)
+//   op 'cueplan': { map, pcm: { mix, low?, harm?, voc?, band? }, rate, marks, words, beats } → cue-rules.js planSong (⏱ A4 + 6.7)
 import { stemData, parseWav } from './stem-data.js';
 import { detectBeat } from './music.js';
 import { barFeatures, structure } from './structure.js';
 import { StemCore } from './stem-worklet.js';
 import { benchEngine } from './md-check.js';
 import { clickMap, analyzeMix } from './beat-map.js';
+import { planSong } from './cue-rules.js';
 
 self.onmessage = ({ data: m }) => {
   try {
@@ -31,6 +33,7 @@ self.onmessage = ({ data: m }) => {
     else if (m.op === 'beat') self.postMessage({ id: m.id, data: detectBeat(m.pcm, m.rate, m.beats) });
     else if (m.op === 'clickmap') self.postMessage({ id: m.id, data: clickMap(m.pcm, m.rate, m.hint || {}) });
     else if (m.op === 'mixmap') self.postMessage({ id: m.id, data: analyzeMix(m.pcm, m.rate, m.hint || {}) });
+    else if (m.op === 'cueplan') self.postMessage({ id: m.id, data: planSong(m) });
     else self.postMessage({ id: m.id, error: true });
   } catch { self.postMessage({ id: m.id, error: true }); }
 };

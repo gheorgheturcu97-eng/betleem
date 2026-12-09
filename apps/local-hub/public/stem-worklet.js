@@ -81,6 +81,8 @@ export class StemCore {
     if (!bars || !c.spf) return;
     const L = bars * c.beats * (c.grid ? Math.abs(this.beatAt(1) - this.beatAt(0)) || c.spf : c.spf);   // song frames
     this.pre = Math.ceil(L / this.speed / block) * block; this.preFrom = this.pos - L;
+    // ⏱ 5.5 pre-roll: the cue of the first section (made for these bars) ends exactly where the song starts
+    this.preTot = this.pre; this.pvAt = this.preVoice ? this.pre - this.preVoice.length : 0;
   }
   /** stems: [[L, (R)], …] at this sample rate; Float32Array, or Int16Array (half the memory, etapa 2: 2026-12-02) */
   load(stems) {
@@ -137,6 +139,8 @@ export class StemCore {
       const co = outs[this.stems.length], P = this.pos, m = Math.min(n, this.pre);
       this.pos = P - this.pre * this.speed; this.clickSync();
       if (co) this.renderClick(co, m, true, this.preFrom);
+      const pv = this.preVoice;
+      if (co && pv) for (let f = 0; f < m; f++) { const i = this.preTot - this.pre + f - this.pvAt; if (i >= 0 && i < pv.length) for (let c = 0; c < co.length; c++) co[c][f] += pv[i]; }
       this.pos = P; this.pre -= m; this.clickSync();
       if (this.pre > 0 || m === n) return;
     }
@@ -184,6 +188,7 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
         else if (m.t === 'speed') k.speed = Math.min(2, Math.max(0.5, m.v || 1));
         else if (m.t === 'jump') k.jumps.push({ at: m.at * sampleRate, to: m.to * sampleRate, id: m.id });
         else if (m.t === 'click') k.setClick(m.spb ? { on: m.on, off: m.off * sampleRate, spf: m.spb * sampleRate, beats: m.beats, grid: m.grid ? m.grid.map(x => x * sampleRate) : null, pos: m.pos || null, a: m.a, b: m.b, sub: m.sub, accent: m.accent, until: m.until } : null);
+        else if (m.t === 'preVoice') k.preVoice = m.s instanceof Float32Array && m.s.length ? m.s : null;
         else if (m.t === 'loop') k.loop = m.a != null && m.b > m.a ? { a: m.a * sampleRate, b: m.b * sampleRate } : null;
         else if (m.t === 'cancel') k.jumps = m.id == null ? [] : k.jumps.filter(x => x.id !== m.id);
         this.say();

@@ -1568,6 +1568,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <b class="hint" style="margin:0">Secțiunile cântării</b>
         <button id="aiAuto" class="pill acc" title="Auto: alege singur ce are cântarea. Cu ghid vorbit + track de voce: ghidul pune secțiunile pe structură, vocea (Whisper) pune fiecare slide unde începe să se cânte. Doar ghid: secțiunile din ghid. Fără ghid: structura din muzică (părțile care se repetă). Tu confirmi lista."><i data-ic="sparkles"></i> Auto: secțiuni + slide-uri</button>
         <label class="check" title="Când încarci track-urile unei cântări care n-are încă slide-uri puse (și nu cântă nimic), Reverb ia tempo-ul din click și pornește singur Auto; tu doar confirmi lista."><input type="checkbox" id="autoOnLoad"> Auto singur la încărcarea track-urilor</label>
+        <label class="check" title="Când încarci track-urile unei cântări fără Click și Guide (și nu cântă nimic), Reverb face singur analiza și îți arată propunerea; nu pune nimic până nu apeși „Pune-le”. Oprit: doar te întreabă."><input type="checkbox" id="cgOnLoad"> Click + Guide singur la încărcare</label>
         <button id="mdMidiBtn" class="pill" title="Un pad, o pedală sau Ableton (prin IAC Driver) pornește track-urile, sare la secțiuni, pornește click-ul sau bucla. Învață: apeși acțiunea, apoi butonul de pe controller."><i data-ic="piano"></i> Butoane MIDI (Învață)</button>
         <button id="mdCheckBtn" class="pill" title="Măsoară dacă acest calculator și placa de sunet duc track-urile: motorul cu 16 stem-uri, sacadările în timpul redării (lasă 2 ore), memoria. Raportul se salvează în Documents/Betleem/rapoarte."><i data-ic="activity"></i> Verificare (calculator și placă)</button>
         <button id="aiBuild" class="pill" title="Ai pus o înregistrare a cântării (ex. de pe YouTube sau de la repetiție)? Aplicația îi află tempo-ul și unde începe fiecare secțiune (ascultă versurile) și face în jurul ei track-urile Click și Guide."><i data-ic="sliders-horizontal"></i> Click + Guide pe o înregistrare</button>
@@ -5087,10 +5088,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       // ✦ a song with tracks and no slides placed yet: Auto starts by itself (only while preparing: MD&TRACK open, nothing playing)
       if (it?.kind === 'song' && mt.ch.length && !(it.cues || []).length && prefs.autoOnLoad !== false && !autoTried.has(it.songId)
           && !$('musicView').hidden && !anyPlaying()) { autoTried.add(it.songId); Promise.resolve(beat).then(() => setTimeout(() => { if (S.setlist[mtItem]?.songId === it.songId && !anyPlaying()) aiAuto(); }, 600)); }
+      // ⏱ A5: tracks without a Click or a Guide: one discreet question (or, with „Click + Guide singur”, the proposal); nothing is placed without „Pune-le”
+      else if (it?.kind === 'song' && mt.ch.length && !cgTried.has(it.songId) && !$('musicView').hidden && !anyPlaying()
+          && !(mt.ch.some(isClickTrack) && mt.ch.some(isGuideTrack)) && mt.ch.some(c => !isClickTrack(c) && !isGuideTrack(c))) {
+        cgTried.add(it.songId);
+        Promise.resolve(beat).then(() => setTimeout(() => { if (S.setlist[mtItem]?.songId !== it.songId || anyPlaying() || $('cuePop').classList.contains('show')) return;
+          if (prefs.cgOnLoad === true) clickGuideFlow({ auto: true }); else toast(`Fac Click și Guide pentru „${it.title}”? (1–3 minute, tu confirmi)`, () => clickGuideFlow(), 'Da', 12000); }, 1500));
+      }
     }).catch(() => {});
     $('toMusic').classList.toggle('playing', anyPlaying());
     if (!$('musicView').hidden) renderMusic();
   }
+  const cgTried = new Set();
   async function renderMusic() {
     const i = musicItemIndex(), it = S.setlist[i];
     const listHtml = S.setlist.map((x, j) => x.kind !== 'song' ? '' : `<div class="it" data-i="${j}">
@@ -5673,92 +5682,157 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       toast(`${pick.length} secțiuni puse: ${order.map(l => abbr(l)).join(' ')}`, () => send({ type: 'undo' }));
     };
   }
-  // 🎚 a recording of the song (any mix): its tempo and bar 1 from the beat, its sections from the sung words (Whisper,
-  // matched to our lyrics), then a Click and a Guide made around it. The recording stays a track; nothing else changes.
-  async function buildAroundRecording() {
+  // 🎚 ⏱ Click + Guide automat (A3–A5, docs/CLICK-GUIDE-AUTO.md): the song's map from its tracks (the pack's Click when
+  // it has one, else the music), bar 1 and the odd bars from the music (A4), the sections where a professional puts the
+  // cues (6.7: the band's marks or the sung words, moved after the music), then ONE proposal (5.4) to listen to and confirm.
+  // Nothing is placed before „Pune-le”; the pack's own Click / Guide are never replaced, only what is missing is made.
+  const isClickTrack = c => /click|metro|clic/i.test(c.name || c.file), isGuideTrack = c => /guide|ghid|cue/i.test(c.name || c.file);
+  const ownTrack = c => !/\(Reverb\)/.test(c.file || '');
+  let cgBusy = false;
+  async function clickGuideFlow({ auto = false } = {}) {
     const i = mtItem, it = S.setlist[i]; if (!it || it.kind !== 'song') return toast('Alege cântarea');
-    const rec = mt.ch.filter(c => !/click|metro|guide|ghid|cue/i.test(c.name || c.file)).sort((a, b) => (b.el.duration || 0) - (a.el.duration || 0))[0];
-    if (!rec) return toast('Pune întâi înregistrarea cântării cu ＋ Track-uri (mp3, wav, m4a)');
+    if (cgBusy) return toast('Lucrez deja la Click + Guide…');
+    const music = mt.ch.filter(c => !isClickTrack(c) && !isGuideTrack(c) && !c.muted);
+    if (!music.length) return toast('Pune întâi înregistrarea cântării sau stem-urile cu ＋ Track-uri (mp3, wav, m4a)');
+    const packClick = mt.ch.find(c => isClickTrack(c) && ownTrack(c)), packGuide = mt.ch.find(c => isGuideTrack(c) && ownTrack(c));
+    if (packClick && packGuide) return auto ? null : toast('Pachetul are deja Click și Guide: nu fac altele (ale lui rămân neatinse).');
     const say = t => { $('voiceSay').hidden = !t; $('voiceSay').textContent = t || ''; };
+    cgBusy = true;
     try {
-      say('1/3 Aflu tempo-ul din „' + (rec.name || rec.file) + '”…');
-      const { detectBeatOff } = await import('/music.js');      // ⚙ etapa 5: the analysis runs in a Worker
-      const raw = await fetch('/media/' + encodeURIComponent(rec.file)).then(r => r.arrayBuffer());
-      const audio = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(raw), beats = met.beats || 4;
-      // ⏱ A3: the map from the music itself (beats, tempo changes; bar 1 only a guess until A4); the old way if it is not sure
-      let det = null;
-      { const { beatMapOff } = await import('/music.js'), m = await beatMapOff('mix', audio.getChannelData(0), audio.sampleRate, mapHint(it), rec.file + ':' + audio.length);
-        if (m?.map && m.conf >= 0.5) det = { bpm: m.map.tempo[0].bpm, offset: m.map.offset, confidence: m.conf, map: m.map }; }
-      if (!det) {
-      const low = await (async () => { const ac = new OfflineAudioContext(1, audio.length, audio.sampleRate), src = ac.createBufferSource(), f = ac.createBiquadFilter();
-        src.buffer = audio; f.type = 'lowpass'; f.frequency.value = 160; src.connect(f).connect(ac.destination); src.start(); return ac.startRendering(); })();
-      const cands = (await Promise.all([detectBeatOff(low.getChannelData(0), low.sampleRate, beats), detectBeatOff(audio.getChannelData(0), audio.sampleRate, beats)])).filter(Boolean).sort((a, b) => b.confidence - a.confidence);
-      det = cands[0]; const told = +$('bpm').value || songBpmNow();
-      if (det && told) { for (const k of [2, 0.5]) if (Math.abs(det.bpm * k - told) < Math.abs(det.bpm - told) && Math.abs(det.bpm * k - told) < 4) det = { ...det, bpm: Math.round(det.bpm * k * 100) / 100 }; }   // half / double tempo
-      if (!det || det.confidence < 0.3) {
-        if (!told) { say(''); return toast('Nu am găsit tempo-ul sigur. Pune BPM-ul (apasă ♩ în ritm) și încearcă din nou.'); }
-        det = { bpm: told, offset: it.beatOffset || 0 };
+      const RATE = 22050, dec = async c => { try { const a = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await fetch('/media/' + encodeURIComponent(c.file)).then(r => r.arrayBuffer()));
+        const x = a.getChannelData(0); if (a.numberOfChannels > 1) { const y = a.getChannelData(1), m = new Float32Array(x.length); for (let k = 0; k < x.length; k++) m[k] = (x[k] + y[k]) / 2; return m; } return x; } catch { return null; } };
+      say('1/3 Citesc track-urile…');
+      const parts = { mix: null, low: null, harm: null, voc: null, band: null }, add = (k, x, v) => { if (!parts[k] || parts[k].length < x.length) { const m = new Float32Array(x.length); if (parts[k]) m.set(parts[k]); parts[k] = m; } const d = parts[k]; for (let q = 0; q < x.length; q++) d[q] += x[q] * v; };
+      const role = c => /drum|tobe|kick|percu/i.test(c.name || c.file) ? 'drums' : /bass|\bbas\b/i.test(c.name || c.file) ? 'bass' : /voc|voce|lead|bgv|choir|\bcor\b/i.test(c.name || c.file) ? 'voc' : 'other';
+      let vocTrack = null;
+      for (const c of music.slice(0, 12)) {
+        const x = await dec(c); if (!x) continue; const r = role(c), v = c.vol ?? 1;
+        add('mix', x, v); if (r !== 'voc') add('band', x, v); if (r === 'drums' || r === 'bass') add('low', x, v); if (r !== 'drums' && r !== 'voc') add('harm', x, v); if (r === 'voc') { add('voc', x, v); vocTrack = vocTrack || c; }
       }
+      if (!parts.mix) { say(''); return toast('Nu am putut citi track-urile'); }
+      const hint = mapHint(it), beats = hint.beats || met.beats || 4, { beatMapOff, cuePlanOff } = await import('/music.js');
+      say(packClick ? '1/3 Iau tempo-ul din click-ul pachetului…' : '1/3 Aflu tempo-ul din muzică…');
+      let base = null, fromClick = false;
+      if (packClick) { const x = await dec(packClick); const m = x && await beatMapOff('click', x, RATE, hint, packClick.file + ':' + x.length); if (m?.map && m.conf >= 0.8) { base = m; fromClick = !!m.accent; } }
+      if (!base) { const m = await beatMapOff('mix', parts.mix, RATE, hint, music.map(c => c.file).join('+') + ':' + parts.mix.length); if (m?.map && m.conf >= 0.5) base = m; }
+      if (!base) { const told = +$('bpm').value || songBpmNow(); if (!told) { say(''); return toast('Nu am găsit tempo-ul sigur. Pune BPM-ul (apasă ♩ în ritm) și încearcă din nou.'); }
+        base = { map: { tempo: [{ beat: 0, bpm: told }], meter: [{ bar: 1, beats, unit: CG.unitOf(beats) }], offset: it.beatOffset || 0 }, conf: 0.3, why: 'tempo-ul scris (nu l-am auzit sigur)' }; }
+      // the band's marks: the sections already on the tracks (where the owner put them), else where the lines are sung
+      const names = sectionNames(), have = marksNow();
+      let chunks = [];
+      say('2/3 Ascult versurile (poate dura 1–3 minute)…');
+      try { const V = await import('/voice.js'), song = await getSong(it), src = vocTrack || music.slice().sort((a, b) => (b.el?.duration || 0) - (a.el?.duration || 0))[0];
+        chunks = await V.transcribeTimed('/media/' + encodeURIComponent(src.file), st => st.note && say('2/3 ' + st.note), { language: /[ăâîșțşţ]/i.test(song.body) ? 'romanian' : 'english' });
+      } catch (e) { toast('Versurile nu au putut fi ascultate (' + e.message + '). Pun secțiunile doar după muzică.'); }
+      let marks = have.length >= 2 ? have.map(m => ({ t: m.t, name: names[m.p]?.label || '', p: m.p, lock: !!m.lock })) : [];
+      if (!marks.length && chunks.length) {
+        const starts = sectionStarts(mtSlides), words = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2);
+        let from = 0;
+        names.forEach(({ p, label }) => {
+          const first = words(stripChords((mtSlides[starts[p]]?.lines || []).join(' '))).slice(0, 6); if (!first.length) return;
+          for (let c = from; c < chunks.length; c++) { const w = new Set(words(chunks[c].text + ' ' + (chunks[c + 1]?.text || ''))); if (first.filter(x => w.has(x)).length / first.length >= 0.5) { marks.push({ t: chunks[c].start, name: label, p }); from = c + 1; break; } }
+        });
       }
-      say('2/3 Ascult versurile ca să găsesc secțiunile (poate dura 1–3 minute)…');
-      const V = await import('/voice.js'), url = '/media/' + encodeURIComponent(rec.file), song = await getSong(it);
-      const ro = /[ăâîșțşţ]/i.test(song.body);
-      let chunks = [];                                // without the voice model (no internet the first time) the tracks are still made, without sections
-      try { chunks = await V.transcribeTimed(url, st => st.note && say('2/3 ' + st.note), { language: ro ? 'romanian' : 'english' }); } catch (e) { toast('Versurile nu au putut fi ascultate (' + e.message + '). Fac track-urile fără secțiuni.'); }
-      const words = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2);
-      const names = sectionNames(), starts = sectionStarts(mtSlides), bar = 60 / det.bpm * beats, marks = [];
-      let from = 0;
-      names.forEach(({ p }) => {                      // each section in order: the first place after the previous one where its first line is sung
-        const first = words(stripChords((mtSlides[starts[p]]?.lines || []).join(' '))).slice(0, 6); if (!first.length) return;
-        for (let c = from; c < chunks.length; c++) {
-          const w = new Set(words(chunks[c].text + ' ' + (chunks[c + 1]?.text || ''))), hit = first.filter(x => w.has(x)).length / first.length;
-          if (hit >= 0.5) { const x = Math.max(0, (chunks[c].start - det.offset) / bar), b = Math.round(x); if (!marks.length || b > marks.at(-1).bar) marks.push({ bar: b, x, line: x, p }); from = c + 1; break; }
-        }
-      });
-      // ⏱ 6.7: the voice comes in after the section starts: each mark goes to the real 1 after the music (pickups, mid-bar
-      // marks, pairs of 2 bars from the first music bar, where the band changes); the toast says what moved
-      let moved = [];
-      if (marks.length) try {
-        const CR = await import('/cue-rules.js'), n = Math.ceil((audio.duration - det.offset) / bar) + 1, bt = Array.from({ length: n + 1 }, (_, k) => det.offset + k * bar);
-        const L = CR.barLevels(audio.getChannelData(0), audio.sampleRate, bt), sung = L.bars.map((_, k) => chunks.some(c => c.start < bt[k + 1] && (c.end ?? c.start + 4) > bt[k]));
-        const r = CR.placeCues(marks, { level: L.bars, sung, frames: L.frames, barOf: t => (t - det.offset) / bar });
-        marks.splice(0, marks.length, ...r.marks.map(m => ({ bar: m.bar, p: m.p }))); moved = r.moved;
-      } catch (e) { console.warn('cue-rules', e); marks.forEach(m => { delete m.x; delete m.line; }); }
-      // 🎤 words sung on the recording that are not from this song (a medley: the bridge of another song): find that song,
-      // put that part in the program right after this one, and let the tracks switch the lyrics to it and back
-      const own = new Set(words(song.body)), groups = [];
-      chunks.forEach(c => { const w = words(c.text); if (w.length < 3) return; const mine = w.filter(x => own.has(x)).length / w.length;
-        if (mine < 0.35) { const g = groups.at(-1); if (g && c.start - g.end < 12) { g.text += ' ' + c.text; g.end = c.end ?? c.start + 4; } else groups.push({ start: c.start, end: c.end ?? c.start + 4, text: c.text }); } });
-      const foreign = [];
-      for (const g of groups) {
-        const hit = (await api('/api/songs/match', { method: 'POST', body: JSON.stringify({ text: g.text, except: it.songId }) }))[0]; if (!hit) continue;
-        const b = Math.max(0, Math.round((g.start - det.offset) / bar)); foreign.push({ ...hit, t: det.offset + b * bar });
-      }
-      for (const f of foreign) {
-        if (!S.setlist.some((x, n) => n > i && x.songId === f.songId)) {
-          send({ type: 'addItem', kind: 'song', songId: f.songId, key: it.key || it.origKey || '', minutes: 2, at: i + 1 });
-          await new Promise(r => setTimeout(r, 400));
-          const j = S.setlist.findIndex((x, n) => n > i && x.songId === f.songId); if (j >= 0 && f.sections.length) send({ type: 'arrangement', item: j, value: f.sections });
-        }
-      }
-      if (foreign.length) {
-        const keep = (S.setlist[i]?.cues || []).filter(c => !c.song);
-        send({ type: 'setCues', item: i, cues: [...keep, ...foreign.map(f => ({ t: Math.round(f.t * 100) / 100, slide: 0, mark: true, song: f.songId, label: f.title }))] });
-        await new Promise(r => setTimeout(r, 300));
-      }
-      say('3/3 Fac track-urile Click și Guide…');
-      const v = await vtGet(), { renderGuide } = await import('/guide.js');
-      const r = await renderGuide({ marks, names: names.map(n => n.label), bpm: det.bpm, beats, voices: v.voices, offset: det.offset, duration: audio.duration, map: det.map || null });
-      const base = (it.title || 'cantare').normalize('NFD').replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'cantare';
-      const up = async (blob, name) => (await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob })).name || name;
-      const fc = await up(r.click, base + ' - 00 Click (Reverb).wav'), fg = await up(r.guide, base + ' - 00 Guide (Reverb).wav');   // ⏱ „(Reverb)”: never a pack's own file
-      const keep = (it.stems || []).filter(x => x.file !== fc && x.file !== fg && x.file !== base + ' - Click.wav' && x.file !== base + ' - Guide.wav');
-      send({ type: 'setStems', item: i, stems: [...keep, { file: fc, name: 'Click', vol: 1 }, { file: fg, name: 'Guide', vol: 1 }] });
-      send({ type: 'trackBase', item: i, bpm: det.bpm, offset: det.offset, ...(det.map ? { map: det.map } : {}) });
-      if (marks.length) setTimeout(() => saveMarks(marks.map(m => ({ t: det.offset + m.bar * bar, p: m.p }))), 1500);
+      say('3/3 Caut timpul 1 și unde intră secțiunile…');
+      const CR = await import('/cue-rules.js');
+      const run = async (map, keep) => cuePlanOff({ map, pcm: parts, rate: RATE, marks, words: CR.chunkWords(chunks), beats, opts: { keepBarOne: keep } });
+      let plan = await run(base.map, fromClick);
       say('');
-      toast(`Gata: ${det.bpm} BPM, măsura 1 la ${fmt(det.offset)}, ${marks.length} din ${names.length} secțiuni găsite în versuri${moved.length ? ' (mutate după muzică: ' + moved.map(m => `${names.find(q => q.p === m.p)?.label || '?'} pe m. ${m.to + 1}, vocea intra la ${Math.round(m.from * 10) / 10 + 1}`).join('; ') + ')' : ''}${foreign.length ? '; în plus: ' + foreign.map(f => f.sections.join('+') + ' din „' + f.title + '”').join(', ') + ' (pus în program după cântare)' : ''}. Click și Guide sunt lângă înregistrare; mută secțiunile dacă trebuie, apoi din nou.`);
+      showClickGuideProposal(i, { plan, base, fromClick, marks, names, packClick, packGuide, chunks, duration: parts.mix.length / RATE, rerun: async (map, keep) => { say('Refac propunerea…'); try { return await run(map, keep); } finally { say(''); } } });
     } catch (e) { say(''); toast('Nu am reușit: ' + e.message); }
+    finally { cgBusy = false; }
+  }
+  /** ⏱ 5.4: one screen: tempo, meter, bar 1 (each with ● and why), the sections, ▶ listen, ✓ place, cancel */
+  function showClickGuideProposal(i, ctx) {
+    const pop = $('cuePop'), dot = c => `<i style="color:${c >= 0.75 ? '#4fd1a5' : c >= 0.5 ? '#ffbf2f' : '#ff6b6b'}">●</i>`;
+    let { plan } = ctx, audio = [];
+    const stopAudio = () => { audio.forEach(a => { a.pause(); URL.revokeObjectURL(a.src); }); audio = []; if (mt.playing) { mt.pause(); setPlay(false); } };
+    const draw = () => {
+      const m = plan.map, g = CG.makeGrid(m), barOfBeat = k => g.barAt(k).bar, B = m.meter[0].beats, sig = n => `${n}/${m.meter[0].unit || 4}`;
+      const tp = m.tempo, tempoTxt = tp.length === 1 ? `${tp[0].bpm} · constant` : tp.map((x, k) => k ? `${x.ramp ? '→ treptat ' : '→ '}${x.bpm} la m. ${barOfBeat(x.beat)}` : `${x.bpm}`).join(' ');
+      const odd = m.meter.filter((x, k) => k && x.beats !== B), meterTxt = sig(B) + (odd.length ? ', cu ' + odd.map(x => `o măsură de ${sig(x.beats)} la m. ${x.bar}`).join(', ') : '');
+      const tConf = ctx.base.map.src === 'click' ? 1 : ctx.base.conf || 0.5, bConf = ctx.fromClick ? 1 : plan.margin >= 0.5 ? 0.9 : plan.margin >= 0.2 ? 0.6 : 0.3;
+      const rows = plan.sections.map((s, k) => {
+        const moved = s.from != null && Math.abs(s.from - s.t) > 0.25 * (g.time(g.barStart(s.bar + 1)) - g.time(g.barStart(s.bar)));
+        return `<label class="cp-row" title="${esc(s.why || '')}"><input type="checkbox" data-cg="${k}" checked><b>${esc(s.label || s.name || s.kind)}</b><span>m. ${s.bar} · ${fmt(s.t)}</span><i></i><small>${esc([s.why, moved ? `vocea intra la ${fmt(s.from)}` : '', s.p == null ? 'doar în ghid (fără slide)' : ''].filter(Boolean).join(' · '))}</small></label>`;
+      }).join('');
+      pop.innerHTML = `<b class="hint" style="margin:0"><i data-ic="sliders-horizontal"></i> Click + Guide: propunerea</b>
+        <div class="cp-list" style="max-height:none">
+          <div class="cp-row"><span>${dot(tConf)}</span><b>Tempo</b><span>${esc(tempoTxt)}</span><i></i><small>${esc(ctx.base.map.src === 'click' ? 'din click-ul pachetului' : ctx.base.why || 'din muzică')}</small></div>
+          <div class="cp-row"><span>${dot(odd.length ? 0.6 : 0.9)}</span><b>Măsura</b><span>${esc(meterTxt)}</span><i></i><small>${odd.length ? 'unde o secțiune repetată se potrivește cu prima ei apariție doar mutată cu câțiva timpi' : 'din biblioteca cântării'}</small></div>
+          <div class="cp-row"><span>${dot(bConf)}</span><b>Timpul 1</b><span>la ${fmt(m.offset)} (${(m.offset % 60).toFixed(2)} s)</span><span><button class="pill" id="cgB1m" title="Timpul 1 cu un timp mai devreme">◀ 1 timp</button> <button class="pill" id="cgB1p" title="Timpul 1 cu un timp mai târziu">1 timp ▶</button></span><small>${esc(ctx.fromClick ? 'din accentul click-ului' : plan.why || '')}</small></div>
+          ${plan.preroll ? `<div class="cp-row"><span>${dot(0.9)}</span><b>Pre-roll</b><span>${plan.preroll} ${plan.preroll > 1 ? 'măsuri' : 'măsură'}</span><i></i><small>muzica începe direct: la ▶ de la început, click-ul și cue-ul pornesc înaintea track-urilor (track-urile nu se schimbă)</small></div>` : ''}
+        </div>
+        <small class="hint">Secțiunile: unde pune un profesionist cue-ul (pe timpul 1 unde se schimbă muzica, nu unde intră vocea). Bifează ce e bine.</small>
+        <div class="cp-list">${rows || '<small class="hint">Nicio secțiune găsită: fac doar click-ul.</small>'}</div>
+        <div class="row" style="gap:8px"><button class="pill acc" id="cgOk">✓ Pune-le</button><button class="pill" id="cgPlay">▶ Ascult cu click-ul nou</button><span class="grow"></span><button class="pill" id="cgNo">Anulează</button></div>`;
+      pop.classList.add('show');
+      const shift = async d => { const D = await import('/downbeat.js'), m0 = { ...plan.map, meter: [plan.map.meter[0]] }; delete m0.preroll;   // the odd bars are found again
+        stopAudio(); plan = await ctx.rerun(D.shiftBarOne(m0, d), true); ctx.fromClick = false; draw(); };
+      $('cgB1m').onclick = e => { e.preventDefault(); shift(-1); }; $('cgB1p').onclick = e => { e.preventDefault(); shift(1); };
+      $('cgNo').onclick = () => { stopAudio(); pop.classList.remove('show'); };
+      $('cgPlay').onclick = async () => {
+        if (audio.length) return stopAudio();
+        const r = await render(true); if (!r) return;
+        audio = [r.click, ...(r.guide ? [r.guide] : [])].map(b => { const a = new Audio(URL.createObjectURL(b)); a.volume = 0.9; return a; });
+        mt.seek(0); await Promise.all([mt.play(), ...audio.map(a => a.play())]); setPlay(true); toast('Ascult de la început cu click-ul nou (apasă din nou ca să opresc)');
+      };
+      $('cgOk').onclick = () => { stopAudio(); pop.classList.remove('show'); place(); };
+    };
+    const picked = () => plan.sections.filter((s, k) => pop.querySelector(`[data-cg="${k}"]`)?.checked !== false);
+    const render = async (preview = false) => {
+      const v = await vtGet(), { renderGuide } = await import('/guide.js'), sec = picked();
+      const r = await renderGuide({ marks: sec.map((s, k) => ({ bar: s.bar - 1, p: k })), names: sec.map(s => s.label || s.name || s.kind), bpm: plan.map.tempo[0].bpm, beats: plan.map.meter[0].beats, voices: v.voices, offset: plan.map.offset, duration: ctx.duration, map: plan.map });
+      return preview ? { click: r.click, guide: ctx.packGuide ? null : r.guide } : r;
+    };
+    const place = async () => {
+      const it = S.setlist[i]; if (!it) return;
+      try {
+        toast('Fac track-urile…');
+        const r = await render(), base = (it.title || 'cantare').normalize('NFD').replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 40) || 'cantare';
+        const up = async (blob, name) => (await api('/api/media?name=' + encodeURIComponent(name), { method: 'POST', body: blob })).name || name;
+        const fc = ctx.packClick ? null : await up(r.click, base + ' - 00 Click (Reverb).wav'), fg = ctx.packGuide ? null : await up(r.guide, base + ' - 00 Guide (Reverb).wav');
+        const keep = (it.stems || []).filter(x => x.file !== fc && x.file !== fg && !/ - 00 (Click|Guide) \(Reverb\)\.wav$/.test(x.file));
+        send({ type: 'setStems', item: i, stems: [...keep, ...(fc ? [{ file: fc, name: 'Click', vol: 1 }] : []), ...(fg ? [{ file: fg, name: 'Guide', vol: 1 }] : [])] });
+        send({ type: 'trackBase', item: i, map: plan.map });
+        const sec = picked(), withSlides = sec.filter(s => s.p != null), lock = new Map(ctx.marks.filter(m => m.lock).map(m => [m.p, m.t]));
+        if (withSlides.length) setTimeout(() => saveMarks(withSlides.map(s => ({ t: lock.get(s.p) ?? s.t, p: s.p, src: 'analiza', ...(lock.has(s.p) ? { lock: true } : {}) }))), 1500);
+        await medleyParts(i, ctx.chunks, plan.map);
+        toast(`Gata: ${fc ? 'Click' : ''}${fc && fg ? ' și ' : ''}${fg ? 'Guide' : ''} lângă track-uri, ${sec.length} secțiuni${plan.preroll ? `, pre-roll de ${plan.preroll} măsuri` : ''}.`, () => send({ type: 'undo' }));
+      } catch (e) { toast('Nu am reușit: ' + e.message); }
+    };
+    draw();
+  }
+  // 🎤 words sung on the recording that are not from this song (a medley: the bridge of another song): find that song,
+  // put that part in the program right after this one, and let the tracks switch the lyrics to it and back
+  async function medleyParts(i, chunks, map) {
+    const it = S.setlist[i]; if (!it || !chunks.length) return;
+    const song = await getSong(it), words = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2);
+    const own = new Set(words(song.body)), groups = [], g = CG.makeGrid(map);
+    chunks.forEach(c => { const w = words(c.text); if (w.length < 3) return; const mine = w.filter(x => own.has(x)).length / w.length;
+      if (mine < 0.35) { const x = groups.at(-1); if (x && c.start - x.end < 12) { x.text += ' ' + c.text; x.end = c.end ?? c.start + 4; } else groups.push({ start: c.start, end: c.end ?? c.start + 4, text: c.text }); } });
+    const foreign = [];
+    for (const x of groups) { const hit = (await api('/api/songs/match', { method: 'POST', body: JSON.stringify({ text: x.text, except: it.songId }) }))[0]; if (!hit) continue;
+      const b = g.barAt(Math.round(g.beatAt(x.start))); foreign.push({ ...hit, t: g.time(g.barStart(b.bar)) }); }
+    for (const f of foreign) if (!S.setlist.some((x, n) => n > i && x.songId === f.songId)) {
+      send({ type: 'addItem', kind: 'song', songId: f.songId, key: it.key || it.origKey || '', minutes: 2, at: i + 1 });
+      await new Promise(r => setTimeout(r, 400));
+      const j = S.setlist.findIndex((x, n) => n > i && x.songId === f.songId); if (j >= 0 && f.sections.length) send({ type: 'arrangement', item: j, value: f.sections });
+    }
+    if (foreign.length) { const keep = (S.setlist[i]?.cues || []).filter(c => !c.song); await new Promise(r => setTimeout(r, 1800));
+      send({ type: 'setCues', item: i, cues: [...(S.setlist[i]?.cues || keep).filter(c => !c.song), ...foreign.map(f => ({ t: Math.round(f.t * 100) / 100, slide: 0, mark: true, song: f.songId, label: f.title }))] });
+      toast('În plus: ' + foreign.map(f => f.sections.join('+') + ' din „' + f.title + '”').join(', ') + ' (pus în program după cântare)'); }
+  }
+  const buildAroundRecording = () => clickGuideFlow();
+  /** ⏱ 5.5: the cue of the first section, spoken over the pre-roll (only when that section starts on bar 1); cached per map */
+  let preCache = { key: '', s: null };
+  async function prerollVoice(it, pr) {
+    const m = it.trackMap, first = marksNow()[0], label = first && sectionNames()[first.p]?.label, g = CG.makeGrid(m);
+    if (!label || Math.abs(first.t - m.offset) > 0.5 * (g.time(m.meter[0].beats) - g.time(0))) return null;
+    const key = JSON.stringify([m, label, mt.ctx?.sampleRate]); if (preCache.key === key) return preCache.s;
+    const B = m.meter[0].beats, bpm = m.tempo[0].bpm, rate = mt.ctx.sampleRate, len = Math.round(pr * B * 60 / bpm * rate), v = await vtGet(), { renderGuide } = await import('/guide.js');
+    const r = await renderGuide({ marks: [{ bar: pr, p: 0 }], names: [label], bpm, beats: B, voices: v.voices, offset: 0, duration: pr * B * 60 / bpm + 0.05, rate, map: { tempo: [{ beat: 0, bpm }], meter: [{ bar: 1, beats: B, unit: m.meter[0].unit || 4 }], offset: 0 }, raw: true });
+    preCache = { key, s: r.guide.slice(0, len) }; return preCache.s;
   }
   $('aiBuild').onclick = () => { $('mToolsPop').classList.remove('show'); buildAroundRecording(); };
   // ✦ Auto: one button for the three ways. Guide + vocals → sections from the guide, slides from the voice (aiSlides);
@@ -5768,6 +5842,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('aiCues2').onclick = e => { e.stopPropagation(); aiAuto(); };
   $('autoOnLoad').checked = prefs.autoOnLoad !== false;
   $('autoOnLoad').onchange = e => { prefs.autoOnLoad = e.target.checked; savePrefs(); };
+  $('cgOnLoad').checked = prefs.cgOnLoad === true;
+  $('cgOnLoad').onchange = e => { prefs.cgOnLoad = e.target.checked; savePrefs(); };
   $('repOpen').onclick = async () => { $('mToolsPop').classList.remove('show'); const it = S.setlist[mtItem];
     if (it?.kind !== 'song') return toast('Alege întâi o cântare în MD&TRACK.');
     (await import('/rehearsal.js')).openRehearsal({ songId: it.songId, title: it.title || S.songs?.find?.(x => x.id === it.songId)?.title || '', pin: () => hub.pin?.() || '', toast }); };
@@ -7102,6 +7178,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // ⏱ etapa 3: the click's grid goes to the engine before ▶, so the count-in counts on the song's own beats
     let count = 0;
     if (mt.clickCfg && trackTempo()) { const { a, b } = met.samples(); mt.clickCfg({ offset: S.setlist[mtItem]?.beatOffset || 0, bpm: trackTempo(), beats: met.beats, a, b, vol: met.vol, out: met.out, ...met.opts(), ...mapClick(S.setlist[mtItem]) }); count = met.countBars; }
+    // ⏱ 5.5 pre-roll: the music starts at once: from the start, the click and the first cue come that many bars before the tracks
+    { const pr = S.setlist[mtItem]?.trackMap?.preroll; if (pr && count >= 0 && mt.clickCfg && trackTempo() && mt.time < 0.05) { count = Math.max(count, pr); mt.preVoice?.(await prerollVoice(S.setlist[mtItem], pr).catch(() => null)); } else mt.preVoice?.(null); }
     const fin = ptlBeforePlay(); mt.stemEnvAt(mt.time);                       // 🧭 the program's trims and fades (timeline on); off: nothing changes
     lastCue = -2; await mt.play(count); ptlAfterPlay(fin); setPlay(true);
     if ((met.playing && !met.synced) || metWait) { metWait = false; await met.playWith(mt, S.setlist[mtItem]?.beatOffset || 0, trackTempo()); }   // a running (or paused) click locks onto the tracks
