@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 🧩 Secțiunile ca butoane mari · 🖥 Încă o Sală · 2026.12.9.10
+- **Înainte:** în MD & Track, sub track-uri era doar mixerul; săritul în altă secțiune se făcea cu ⇧-clic pe rândul SECȚIUNI.
+  **Acum:** deasupra mixerului: „🎚 Mixer | 🧩 Secțiuni”. La Secțiuni, fiecare secțiune a cântării e un buton mare;
+  apeși Chorus/Bridge… și sare acolo **la următoarea măsură**, pe timp (click-ul nu se strică). „⟳ Repetă” ține secțiunea
+  în buclă până apeși din nou. Mixerul rămâne implicit; alegerea se ține minte pe calculator.
+- **Înainte:** în bara 🖥 Monitoare, un al doilea monitor putea fi doar Laterale (fundal, fără versuri).
+  **Acum:** și „＋ Încă o Sală (aceleași versuri)”: televizorul de pe perete arată aceleași versuri ca sala.
+
 ## 2026-12-09 · 🎯 Slide-urile exact pe voce · 🔔 Alt Reverb în rețea · 2026.12.9.9
 - **Înainte:** la ✦ Auto (slide-uri după voce), două versuri cântate fără pauză erau o singură frază; doar primul primea
   timp, slide-ul care începea cu al doilea ajungea „ghicit” (puțin înainte sau după). Fiecare slide venea cu o bătaie

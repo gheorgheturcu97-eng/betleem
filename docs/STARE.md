@@ -704,6 +704,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **Slide-uri după voce (9 dec.)**: `lyric-align.js` `alignLines` (o frază = 1–3 versuri), `onsetsOf` (respirații + văi în Vocals),
   `placeSlides` (clipă ≤0,35 s înainte, fără rotunjire pe bătaie; neauziții pe onset-uri). control.html `aiSlides` le dă `onsets`. Teste în lyric-align.test.js.
   Fără Whisper aici: verificat doar onset-urile pe Vocals reale (Mac mini, Lumina lumii); potrivirea întreagă se verifică pe MacBook.
+- **Secțiuni ca butoane (9 dec.)**: control.html `#mixTabs` / `#secPads`, `renderPads`/`padsNow`/`onBar` lângă `renderMixer`; apăsarea = `jumpTo` (pe măsură), ⟳ = `setLoopSec`. Verificat cu Playwright.
+- **Încă o Sală (9 dec.)**: bara Monitoare, opțiunea `new-hall` creează un ecran `kind: 'hall'` și îl pune pe monitor.
 - **Bara „Conectează” (9 dec.)**: `joinBar` oferă orice alt Reverb al bisericii văzut în rețea (+ toast prima dată).
 - **Aplicația publică, fără cântări** (9 dec.): `buildPackage(true)` → `Documents/Betleem/descarca/site/Reverb.dmg` (șterge orice
   `starter/` și `library*.json` din pachet), făcută singură în orele libere (o dată; după o versiune nouă cel mult săptămânal);

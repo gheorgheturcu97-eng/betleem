@@ -221,6 +221,23 @@
   .lane-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);font-size:12.5px;padding:10px;line-height:1.5}
   .ruler{position:relative;height:14px;font-size:10px;color:var(--faint)} .ruler span{position:absolute;transform:translateX(-50%)}
   .mixer{display:flex;gap:10px;padding:12px;overflow-x:auto;min-height:250px}
+  /* 🧩 9 Dec 2026: the mixer can become the song's sections, big pads to jump between on the beat */
+  .mixtabs{display:flex;gap:6px;margin:8px 0 6px;flex:none}
+  .mixtabs button{padding:6px 14px;border-radius:999px;border:1px solid var(--stroke);background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;opacity:.75}
+  .mixtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff;opacity:1}
+  #secPads[hidden]{display:none}
+  .secpads{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:12px;min-height:250px;align-content:start;overflow:auto;flex:none}
+  .secpads .pad{position:relative;min-height:110px;border-radius:16px;padding:14px 12px 10px;cursor:pointer;user-select:none;border:1px solid var(--stroke);
+    background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 26%,transparent),color-mix(in srgb,var(--sc) 8%,transparent));border-top:4px solid var(--sc);display:flex;flex-direction:column;gap:4px;transition:transform .08s}
+  .secpads .pad:active{transform:scale(.97)}
+  .secpads .pad b{font-size:17px;line-height:1.15}.secpads .pad small{opacity:.7;font-variant-numeric:tabular-nums}
+  .secpads .pad.now{box-shadow:0 0 0 2px var(--sc),0 0 22px color-mix(in srgb,var(--sc) 55%,transparent)}
+  .secpads .pad.now::after{content:'acum';position:absolute;top:10px;right:10px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--sc);color:#111}
+  .secpads .pad.armed{animation:armedPad .45s ease-in-out infinite alternate}
+  @keyframes armedPad{to{background:color-mix(in srgb,var(--sc) 45%,transparent)}}
+  .secpads .pad .padloop{margin-top:auto;align-self:flex-start;border:1px solid var(--stroke);background:rgba(127,127,127,.12);color:inherit;border-radius:10px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
+  .secpads .pad.loop .padloop{background:var(--sc);color:#111;border-color:var(--sc);font-weight:700}
+  .secpads .padhint{grid-column:1/-1;opacity:.65;font-size:12.5px}
   .strip{flex:none;width:86px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--stroke)}
   .strip.master{background:rgba(77,124,255,.08);border-color:rgba(77,124,255,.4)}
   .strip .nm{font-size:11.5px;font-weight:650;text-align:center;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1604,7 +1621,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <div class="playhead" id="playhead"></div>
         <div class="lane-empty" id="laneEmpty"></div>
       </div>
+      <div class="mixtabs" id="mixTabs" role="tablist"><button data-mx="mix" class="on">🎚 Mixer</button><button data-mx="sec" title="Secțiunile cântării ca butoane mari: apeși și sare acolo la următoarea măsură, pe timp">🧩 Secțiuni</button></div>
       <div class="glass mixer" id="mixer"></div>
+      <div class="glass secpads" id="secPads" hidden></div>
     </div>
   </section>
 </div>
@@ -3764,7 +3783,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const extra = (S?.screens || []).filter(x => x.kind !== 'stream');
     const roleOf = d => d.pick?.includes('main') || d.main ? 'main' : d.pick?.includes('stage') || (d.stage && !S?.stageOff) ? 'stage' : (d.extra || [])[0] ? 'x:' + d.extra[0] : '';
     bar.innerHTML = '<b>🖥 Monitoare</b>' + outs.map(d => { const v = roleOf(d); return `<span class="mb${v ? ' on' : ''}" data-id="${d.id}" data-was="${esc(v)}">${esc(d.name || 'Monitor')}
-      <select>${[['', '— nimic —'], ['main', 'Sala (versuri)'], ['stage', 'Scena (monitor scenă)'], ...extra.map(x => ['x:' + x.id, x.name]), ['new-side', extra.some(x => x.kind === 'side') ? '＋ Încă un ecran lateral' : 'Laterale (fundal, fără versuri)']]
+      <select>${[['', '— nimic —'], ['main', 'Sala (versuri)'], ['stage', 'Scena (monitor scenă)'], ...extra.map(x => ['x:' + x.id, x.name]), ['new-side', extra.some(x => x.kind === 'side') ? '＋ Încă un ecran lateral' : 'Laterale (fundal, fără versuri)'], ['new-hall', '＋ Încă o Sală (aceleași versuri)']]
         .map(([k, l]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></span>`; }).join('');
     bar.hidden = false;
   }
@@ -3781,6 +3800,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       send({ type: 'saveScreen', screen: { name: n ? 'Laterale ' + (n + 1) : 'Laterale', kind: 'side', show: { background: true, message: false } } });
       await new Promise(ok => setTimeout(ok, 900));
       const x = (S?.screens || []).find(z => !before.has(z.id)); if (x) await post({ extra: x.id, id });
+    } else if (v === 'new-hall') {                     // 9 Dec 2026: a second monitor with the same lyrics as the hall (the TV on the wall)
+      const before = new Set((S?.screens || []).map(z => z.id)), n = (S?.screens || []).filter(z => z.kind === 'hall').length;
+      send({ type: 'saveScreen', screen: { name: n ? 'Sala ' + (n + 2) : 'Sala 2', kind: 'hall' } });
+      await new Promise(ok => setTimeout(ok, 900));
+      const x = (S?.screens || []).find(z => !before.has(z.id)); if (x) { await post({ extra: x.id, id }); toast(`„${x.name}” arată aceleași versuri ca sala`); }
     } else if (was === 'main') toast('Sala trebuie să fie pe un monitor: alege „Sala” pe alt monitor și se mută de aici.');
     toast('🖥 ' + mb.firstChild.textContent.trim() + ': ' + (e.target.selectedOptions[0]?.textContent || ''));
     setTimeout(() => { monBar(); monitors(); }, 1200);
@@ -5925,7 +5949,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     let label = '';
     if (mt.duration && mtItem === musicItemIndex()) { const { b, k } = curSection(); label = b[k]?.label || ''; }
     else if (S.live.item === musicItemIndex()) label = S.live.slides[S.live.slide]?.label || '';
-    $('secNow').textContent = label; $('secNow').style.setProperty('--sc', sectionColor(label || ''));
+    $('secNow').textContent = label; $('secNow').style.setProperty('--sc', sectionColor(label || '')); padsNow?.();
     const live = S.live?.item === mtItem ? S.live.slide : -1;      // 🏷 the slide on the screens now, lit on its tag
     $('slideTags')?.querySelectorAll('.sltag').forEach(t => t.classList.toggle('now', +t.dataset.sl === live));
   }
@@ -6175,6 +6199,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('slideTags').addEventListener('pointercancel', () => { if (dragTag) { dragTag.tg.classList.remove('drag'); dragTag = null; renderLane(); } });
   $('slideTags').addEventListener('click', e => { const tg = e.target.closest('.sltag'); if (tg?.dataset.moved) { delete tg.dataset.moved; e.stopImmediatePropagation(); } }, true);
   function renderLane() {
+    setTimeout(() => renderPads?.());
     const dur = mt.duration, cues = cuesNow(), has = mt.ch.length > 0;
     $('laneEmpty').style.display = has && (cues.length || learning) ? 'none' : 'grid';
     $('laneEmpty').classList.toggle('inhead', has);            // with tracks: the hint sits in the sections row, not on the waveforms
@@ -7128,14 +7153,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // into a section "fluently": while playing, the jump waits for the next bar and fades, so the band stays on time
   let pendingJump = null;
   function jumpTo(t, label = '') {
-    clearTimeout(pendingJump?.timer); pendingJump?.cancel?.(); document.querySelectorAll('#blocks .blk.armed').forEach(x => x.classList.remove('armed'));
+    clearTimeout(pendingJump?.timer); pendingJump?.cancel?.(); document.querySelectorAll('#blocks .blk.armed, #secPads .pad.armed').forEach(x => x.classList.remove('armed'));
     if (!mt.playing) { mt.seek(t); lastCue = -2; followCues(t, true); markSection(); return; }
     const it = S.setlist[mtItem], bpm = trackTempo(), off = it?.beatOffset || 0;   // the bar in the tracks' own time (their recorded tempo)
     let wait = 0;
     if (bpm) { const bar = 60 / bpm * (met.beats || 4), now = mt.time, next = off + Math.ceil((now - off + 0.02) / bar) * bar; wait = Math.max(0, (next - now) / (mt.rate || 1)); }
     const el = [...document.querySelectorAll('#blocks .blk')].find(x => Math.abs(+x.dataset.t - t) < 0.05); el?.classList.add('armed');
+    const pd = [...document.querySelectorAll('#secPads .pad')].find(x => Math.abs(+x.dataset.t - t) < 0.3); pd?.classList.add('armed');
     say2(`→ ${label || 'secțiunea'}${wait > 0.05 ? ' la următoarea măsură' : ''}`);
-    const landed = () => { el?.classList.remove('armed'); lastCue = -2; followCues(t, true); markSection(); say2(''); };
+    const landed = () => { el?.classList.remove('armed'); pd?.classList.remove('armed'); lastCue = -2; followCues(t, true); markSection(); say2(''); };
     if (mt.jumpAt) { const at = wait > 0.05 ? mt.time + wait * (mt.rate || 1) : mt.time; pendingJump = { t, cancel: mt.jumpAt(at, t, landed) }; return; }   // on the audio clock, exactly on the bar
     pendingJump = { t, timer: setTimeout(async () => { await mt.seekSmooth(t); landed(); }, wait * 1000) };
   }
@@ -7361,7 +7387,45 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <span class="meter"><i data-m="${id}"></i></span>${cls === 'master' ? `<span class="meter"><i data-m="${id}"></i></span>` : ''}</div>
       <div class="nm" title="${esc(name)}">${esc(name)}</div></div>`;
   }
+  // 🧩 9 Dec 2026 („să pot sări ușor în altă secțiune… dar să rămână pe timp”): the mixer's place can show the sections
+  // as big pads. A pad = jumpTo: while playing it waits for the next bar on the audio clock and lands there, so the band
+  // and the click stay on the beat (a section that starts a hair off the bar is taken on the bar, to keep the click's
+  // phase). ⟳ = the same loop as „Buclă pe secțiune” (until it is pressed again). The choice is kept on this computer.
+  var padsOn = prefs.mixTab === 'sec';
+  function showMixTab() {
+    $('mixer').hidden = padsOn; $('secPads').hidden = !padsOn; $('mixer').style.display = padsOn ? 'none' : ''; $('secPads').style.display = padsOn ? '' : 'none';
+    $('mixTabs').querySelectorAll('[data-mx]').forEach(b => b.classList.toggle('on', (b.dataset.mx === 'sec') === padsOn));
+    if (padsOn) renderPads();
+  }
+  $('mixTabs').onclick = e => { const b = e.target.closest('[data-mx]'); if (!b) return; padsOn = b.dataset.mx === 'sec'; prefs.mixTab = padsOn ? 'sec' : 'mix'; savePrefs(); showMixTab(); };
+  function onBar(t) {                                // a section start a little off the bar → on the bar (the click keeps its phase)
+    const bpm = trackTempo(); if (!bpm) return t;
+    const bar = 60 / bpm * (met.beats || 4), off = S.setlist[mtItem]?.beatOffset || 0, q = off + Math.round((t - off) / bar) * bar;
+    return Math.abs(q - t) < bar * 0.2 && q >= 0 ? Math.round(q * 1000) / 1000 : t;
+  }
+  function renderPads() {
+    if (!padsOn) return;
+    const box = $('secPads'), bl = mt.ch.length ? sectionBlocks() : [];
+    if (!bl.length) { box.innerHTML = `<div class="padhint">${mt.ch.length ? 'Cântarea nu are încă secțiuni pe track-uri: apasă ✦ auto sau pune-le pe rândul SECȚIUNI.' : 'Alege o cântare cu track-uri.'}</div>`; return; }
+    box.innerHTML = bl.map((b, k) => `<div class="pad" data-k="${k}" data-t="${b.start}" style="--sc:${sectionColor(b.label)}"><b>${esc(b.label)}</b><small>${fmt(b.start)}</small>
+      <button class="padloop" data-loop="${k}" title="Repetă secțiunea până apeși din nou">⟳ Repetă</button></div>`).join('')
+      + '<div class="padhint">Apasă o secțiune: sare acolo la următoarea măsură, pe timp (click-ul nu se strică). ⟳ Repetă = o ține în buclă până apeși din nou.</div>';
+    box.querySelectorAll('.pad').forEach(el => el.onclick = e => {
+      const b = bl[+el.dataset.k]; if (!b) return;
+      if (e.target.closest('[data-loop]')) { const on = loopSec && Math.abs(loopSec.a - b.start) < 0.01; setLoopSec(on ? null : b); return padsNow(); }
+      if (loopSec && Math.abs(loopSec.a - b.start) >= 0.01) setLoopSec(null);   // another section: the loop stops, the jump goes
+      jumpTo(onBar(b.start), b.label);
+    });
+    padsNow();
+  }
+  function padsNow() {                               // only the lit pad and the loop change while playing (no rebuild)
+    if (!padsOn) return;
+    const cur = mt.duration ? blockAt(mt.time) : null;
+    $('secPads').querySelectorAll('.pad').forEach(el => { const t = +el.dataset.t;
+      el.classList.toggle('now', !!cur && Math.abs(cur.start - t) < 0.01); el.classList.toggle('loop', !!loopSec && Math.abs(loopSec.a - t) < 0.01); });
+  }
   function renderMixer() {
+    setTimeout(showMixTab);
     const stems = mt.ch;
     $('mixer').innerHTML =
       strip('click', 'Metronom', met.vol, `<button class="bigplay sm ${(met.playing || metWait) ? 'on' : ''}" id="metPlay"><i data-ic="${(met.playing || metWait) ? 'pause' : 'play'}"></i></button>
