@@ -4151,6 +4151,24 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
 
   let slidesDraw = 0;
+  // ✨ A slide in a concert style (Tranziție = ✨ Clasic, Cinema…) is drawn by kinetic.js on the hall: its own font, size,
+  // line breaks and spacing. The thumbnail draws that same last frame (with „Pe catifea” too), so the list shows what
+  // the hall shows. Bible verses and pictures keep the plain look, as on the hall.
+  async function kinThumbs(slides, look, it) {
+    const want = slides.some((sl, i) => /^kin:[a-z]/.test({ ...look, ...(it.slideStyles?.[i] || {}) }.tr || ''));
+    const K = want ? await import('/kinetic.js').catch(() => null) : null; if (!K) return;
+    slides.forEach((sl, i) => {
+      const d = { ...look, ...(it.slideStyles?.[i] || {}) }, style = /^kin:(.+)$/.exec(d.tr || '')?.[1];
+      const th = document.querySelector(`#slides .slide[data-s="${i}"] .thumb`), txt = th?.querySelector('.txt.scr');
+      if (!K.STYLES[style] || !txt || sl.bible || sl.image || th.querySelector('.kthumb')) return;
+      const lines = sl.lines.map(l => hallLine(l, true)).filter(Boolean); if (!lines.length) return;
+      const vh = x => (x * 0.5625).toFixed(3) + 'cqw', b = d.box;
+      const box = Object.assign(document.createElement('div'), { className: 'kthumb' + (S.display?.main?.velvet ? ' catifea' : '') });
+      box.style.cssText = `position:absolute;${b ? `left:${b.x}cqw;top:${vh(b.y)};width:${b.w}cqw;height:${vh(b.h)}` : 'inset:0'};font-size:${vh((d.size || 6.2) * 1.35 * (S.display?.main?.velvet ? 1.12 : 1))}`;
+      txt.style.visibility = 'hidden'; th.append(box);
+      K.still(box, lines, { style, bpm: 100, entry: d.kinIn || '' });
+    });
+  }
   async function renderSlides() {
     const it = S.setlist[sel];
     $('arrRow').style.display = it && it.kind === 'song' ? 'contents' : 'none';
@@ -4196,6 +4214,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const cue = S.live.cue && S.live.cue.item === sel ? S.live.cue : null;
       const golHtml = it.kind === 'song' ? `<div class="slide pp gol ${sel === S.live.item && S.live.pre ? 'live' : ''} ${cue?.pre ? 'cued' : ''}" data-pre="1" style="--sc:#3a3d44" title="Slide gol: sala nu vede nimic, scena arată deja cântarea">
         <div class="thumb"><div class="txt empty">Gol · ${esc(it.title || '')}</div></div><div class="foot"><span class="n">▢</span><span class="lb none">Gol (sala nu vede nimic)</span></div></div>` : '';
+      queueMicrotask(() => kinThumbs(slides, look, it));   // ✨ the thumbnails of a concert style look like the hall
       $('slides').innerHTML = golHtml + slides.map((sl, i) => `<div class="slide pp ${sel === S.live.item && i === S.live.slide && !S.live.pre ? 'live' : ''} ${cue && !cue.pre && cue.slide === i ? 'cued' : ''} ${i === pickedSlide ? 'picked' : ''}" data-s="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
         ${it.kind === 'song' ? `<span class="tools">
           <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${mediaVideo(sl.image) ? `<img data-poster="${esc(mediaVideo(sl.image))}" alt="">` : /\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="none"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}</div>`

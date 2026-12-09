@@ -54,6 +54,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   { style, bpm })` din `public/kinetic.js`, desenat în `#kin` (main.html) din `hallLine(l, true)`; bpm = item.bpm /
   trackBpm / origBpm / 100. `*cuvânt*` = accent (core `noMarks`, scos pe sală/scenă/telefoane când nu e stil de concert).
   `ro()` face ş ţ cu sedilă → ș ț cu virgulă. Pe versete și imagini rămâne trecerea obișnuită.
+- ✨ Miniaturile ca sala (2026-12-09, 2026.12.9.4): `kinThumbs` (control.html) desenează pe miniaturile pieselor cu `kin:<stil>`
+  ultimul cadru, prin `still(root, lines, o)` din kinetic.js (`show` + `finish`). `wide()` număra `el.scrollWidth` (banda de
+  90 %, rotunjită în sus) și micșora mereu la 0,36; acum numără doar o depășire reală.
 - ✨ Intrarea versurilor (2026-12-09, 2026.12.9.3): `display.kinIn` ('' / tot / centru / margini / rand; cleanDisplay; în `STYLE_KEYS`).
   `show(lines, { entry })` sare peste animația proprie a stilului și cheamă `enterAs`: fade pe tot, pe rânduri sau pe
   cuvinte, cu întârzierea după distanța de la mijlocul cuvintelor (y cântărit ×0,35). `leave` scoate tot odată când

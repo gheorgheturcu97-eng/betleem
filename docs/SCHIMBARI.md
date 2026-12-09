@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · ✨ Sala arată versurile ca pe slide (stilurile de concert) · 2026.12.9.4
+- **Înainte:** la stilurile ✨ (Clasic, Cinema, Puls, Ecou, Lumină, Editorial), sala micșora mereu versurile la cam
+  o treime din mărimea aleasă. Aplicația măsura greșit lățimea textului și credea că nu încape. În plus, miniaturile
+  slide-urilor din program arătau scrisul simplu (alt font, alte rânduri). Așa că pe slide vedeai versuri mari, pe două
+  rânduri, iar pe ecran apăreau mici, pe un rând.
+  **Acum:**
+  - sala folosește mărimea pe care ai ales-o; micșorează doar când versurile chiar nu încap;
+  - miniaturile pieselor cu stil ✨ arată exact ultimul cadru din sală: același font, aceeași mărime, aceleași
+    rânduri, și aspectul „Pe catifea” când e bifat.
+  **Atenție:** la piesele cu stil ✨ versurile vor ieși **mai mari** decât până acum, adică exact cât ai ales. Dacă o piesă
+  pare prea mare, scade Mărimea la ea; miniatura îți arată pe loc cum iese.
+  Pozele de pe hub-ul de test: `Documents/Betleem/test - sala inainte (scris micsorat).jpg` și `test - sala acum (ca pe slide).jpg`.
+
+  **Neverificat:** pe proiector.
+  (`kinetic.js`: `wide()` numără doar ce iese cu adevărat din bandă; `still()` și `finish()`; `kinThumbs` în control.html.)
 ## 2026-12-09 · ✨ Tu alegi cum intră versurile la stilurile de concert · 2026.12.9.3
 - **Înainte:** fiecare stil ✨ (Cinema, Clasic, Puls…) își aducea singur cuvintele, unul după altul de la stânga la
   dreapta, iar la Cinema chiar literă cu literă. Rândurile se construiau pe rând și nu puteai schimba asta.

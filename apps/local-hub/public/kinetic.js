@@ -337,7 +337,9 @@ export function styled(root) {
     if (big) el.before(big);
     // width without the moves (a line that lands from 130 % must not shrink the slide): crep lines by their own width
     const POSTER = style === 'crep' || style === 'hartie' || style === 'colaj', KL = () => [...el.querySelectorAll(':scope > .kl')];
-    const wide = () => POSTER ? Math.max(...KL().map(c => c.offsetWidth)) : el.scrollWidth;
+    // (9 Dec 2026: el.scrollWidth is always the whole 90 % band, rounded up, so it always looked too wide and every
+    //  non-poster style shrank to the 0.36 floor: the hall showed a third of the size chosen. Only a real overflow counts.)
+    const wide = () => POSTER ? Math.max(...KL().map(c => c.offsetWidth)) : el.scrollWidth > el.clientWidth + 1 ? box.clientWidth : 0;
     const fitAll = () => {
       // 🪧 crep: every line as wide as the screen (short lines get bigger), like a poster
       if (POSTER) KL().forEach(ln => { ln.style.fontSize = '1em'; const w = ln.offsetWidth || 1;
@@ -399,5 +401,9 @@ export function styled(root) {
     if (style === 'cinema') A(el, [{ transform: 'translateY(-50%) scale(1)' }, { transform: 'translateY(-50%) scale(1.05)' }], { duration: 12000, delay: gap, easing: 'linear', composite: 'replace' });
     if (big) A(big, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.96)' }, { opacity: style === 'ecou' ? .9 : 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 1400, delay: gap, easing: ease });
   }
-  return { show, clear: () => show([]) };
+  // 🖼 the last frame at once (the slide thumbnails): every move jumps to its end; endless drifts stay where they start
+  const finish = () => anims.forEach(a => { try { if (a.effect?.getTiming().iterations !== Infinity) a.finish(); } catch {} });
+  return { show, finish, clear: () => show([]) };
 }
+/** 🖼 A still of a concert style, as the hall shows it when the words are in (for the slide thumbnails). */
+export function still(root, lines, o = {}) { const k = styled(root); k.show(lines, o); k.finish(); return k; }
