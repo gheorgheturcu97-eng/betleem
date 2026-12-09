@@ -121,34 +121,63 @@ export function mergeSections(guide, runs, { grid = null, duration = Infinity } 
 }
 
 /**
- * The phrases sung in a section, in order, against its lines, in order (an alignment: a phrase goes to a line after
- * the line of the phrase before; phrases or lines may be skipped). A phrase understood only by half still gets its
- * line from its place in the order. → [{ line, t, score }]
+ * The phrases sung in a section, in order, against its lines, in order (an alignment: a phrase goes to the lines after
+ * the lines of the phrase before; phrases or lines may be skipped). A phrase understood only by half still gets its
+ * line from its place in the order. 9 Dec 2026: one phrase may be two or three lines sung without a breath (Whisper
+ * writes them as one piece): every line in it gets its own time, by where its words sit in the phrase and then on the
+ * nearest place where the voice starts again (onsets). Before, only the first got a time and the next slide went to
+ * a guessed place, a little before or after the voice. → [{ line, t, score, inside }]
  */
-export function alignLines(P, lines, { bonus = 0.15 } = {}) {
+export function alignLines(P, lines, { bonus = 0.15, onsets = null } = {}) {
   const n = P.length, m = lines.length; if (!n || !m) return [];
-  const L = lines.map(wordsOf), S = P.map(p => { const h = wordsOf(p.text); return L.map(l => score(h, l)); });
+  const L = lines.map(wordsOf), H = P.map(p => wordsOf(p.text)), K = 3;
+  const S = (i, j, k) => score(H[i], L.slice(j, j + k).flat());
   const dp = Array.from({ length: n + 1 }, () => new Float64Array(m + 1)), how = Array.from({ length: n + 1 }, () => new Int8Array(m + 1));
   for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
     if (!i && !j) continue;
     let best = -1, h = 0;
     if (i > 0 && dp[i - 1][j] > best) { best = dp[i - 1][j]; h = 1; }                 // a phrase not in the lyrics (an ad-lib)
     if (j > 0 && dp[i][j - 1] > best) { best = dp[i][j - 1]; h = 2; }                 // a line not heard
-    if (i > 0 && j > 0) { const v = dp[i - 1][j - 1] + S[i - 1][j - 1] + bonus; if (v > best) { best = v; h = 3; } }
+    for (let k = 1; k <= K && i > 0 && j - k >= 0; k++) {                              // the phrase is lines j-k … j-1
+      const sc = S(i - 1, j - k, k), v = dp[i - 1][j - k] + (k === 1 ? sc : k * sc * sc) + bonus;   // more lines only when the phrase really is all of them
+      if (v > best + 1e-9) { best = v; h = 2 + k; }
+    }
     dp[i][j] = best; how[i][j] = h;
   }
   const out = []; let i = n, j = m;
-  while (i > 0 || j > 0) { const h = how[i][j]; if (h === 3) { out.push({ line: j - 1, t: P[i - 1].a, score: S[i - 1][j - 1] }); i--; j--; } else if (h === 1) i--; else j--; }
+  while (i > 0 || j > 0) {
+    const h = how[i][j];
+    if (h >= 3) {
+      const k = h - 2, p = P[i - 1], sc = S(i - 1, j - k, k), cnt = L.slice(j - k, j).map(w => Math.max(1, w.length)), tot = cnt.reduce((x, y) => x + y, 0);
+      const end = p.b > p.a ? p.b : p.a + 2.5 * k; let acc = tot;
+      for (let q = k - 1; q >= 0; q--) {
+        acc -= cnt[q];
+        let t = p.a + (end - p.a) * acc / tot;
+        if (q > 0) t = nearOnset(t, onsets, p.a + 0.3, end - 0.2, Math.max(0.6, (end - p.a) * 0.15));
+        out.push({ line: j - k + q, t: Math.round(t * 1000) / 1000, score: sc, ...(q > 0 ? { inside: true } : {}) });
+      }
+      i--; j -= k;
+    } else if (h === 1) i--; else j--;
+  }
   return out.reverse();
+}
+/** the place where the voice starts again nearest to t, between lo and hi, at most `within` away; else t */
+function nearOnset(t, onsets, lo, hi, within) {
+  let best = null;
+  for (const o of onsets || []) if (o >= lo && o <= hi && Math.abs(o - t) <= within && (best == null || Math.abs(o - t) < Math.abs(best - t))) best = o;
+  return best ?? t;
 }
 
 /**
  * The slides of each section on time. slidesOf(label) → [{ lines }] (the slides of that section, as on the screens).
  * → per section: [{ t, line, found }] (the first at the section start)
  */
-export function placeSlides(sections, slidesOf, { grid = null, duration = Infinity, lead = null, phrases = null } = {}) {
-  const beat = grid?.beat || 0.5, before = lead ?? (grid ? beat : 0.5);
-  const snap = t => grid ? grid.off + Math.round((t - grid.off) / beat) * beat : Math.round(t * 100) / 100;
+export function placeSlides(sections, slidesOf, { grid = null, duration = Infinity, lead = null, phrases = null, onsets = null } = {}) {
+  // 9 Dec 2026, „slide-urile exact pe voce”: a slide heard in the voice comes a moment before its first word (a third of
+  // a second, never more than half a beat), NOT rounded to the beat: at a slow song the rounding alone moved it up to
+  // half a beat before or after the singer.
+  const beat = grid?.beat || 0.5, before = lead ?? Math.min(0.35, beat * 0.5);
+  const snap = t => Math.round(t * 100) / 100;
   return sections.map((s, k) => {
     const end = sections[k + 1]?.t ?? duration, sl = slidesOf(s.label) || [];
     let line = 0; const firsts = sl.map(x => { const f = line; line += x.lines?.length || 1; return f; });
@@ -156,7 +185,7 @@ export function placeSlides(sections, slidesOf, { grid = null, duration = Infini
     const inside = phrases ? phrases.filter(p => p.a >= s.t - beat && p.a < end - 0.1) : null;
     // a weak match counts only after a sure one in the section (the order then gives its place); before any, it may be
     // a line of the section before, sung over the border
-    const al = inside?.length ? alignLines(inside, sl.flatMap(x => x.lines || [])) : null;
+    const al = inside?.length ? alignLines(inside, sl.flatMap(x => x.lines || []), { onsets }) : null;
     const hits = al ? al.filter((h, q) => h.score >= 0.3 || al.slice(0, q).some(x => x.score >= 0.45)) : (s.run?.hits || []);
     const at = firsts.map((f, j) => {
       if (j === 0) return { t: s.t, line: f, found: hits.some(h => h.line === f) };
@@ -168,18 +197,27 @@ export function placeSlides(sections, slidesOf, { grid = null, duration = Infini
       if (at[j].t != null) continue;
       let n = j; while (n < at.length && at[n].t == null) n++;
       const a = at[j - 1].t, b = n < at.length ? at[n].t : end, steps = n - j + 1;
-      for (let q = j; q < n; q++) at[q].t = grid ? snap(a + (b - a) * (q - j + 1) / steps) : Math.round((a + (b - a) * (q - j + 1) / steps) * 100) / 100;
-      for (let q = j; q < n; q++) if (at[q].t <= at[q - 1].t || at[q].t >= b) at[q].t = Math.round((a + (b - a) * (q - j + 1) / steps) * 100) / 100;
+      // on the places where the voice starts again between them (the singer breathes before a new line), in order;
+      // only where there are none near, the even spread
+      const free = (onsets || []).filter(o => o - before > a + 0.5 && o - before < b - 0.5);
+      let last = a;
+      for (let q = j; q < n; q++) {
+        const want = a + (b - a) * (q - j + 1) / steps, room = (b - a) / steps * 0.45;
+        const o = free.filter(x => x - before > last + 0.3).sort((x, y) => Math.abs(x - before - want) - Math.abs(y - before - want))[0];
+        at[q].t = o != null && Math.abs(o - before - want) <= room ? snap(o - before) : snap(want);
+        if (at[q].t <= last) at[q].t = snap(last + (b - last) / (n - q + 1));
+        last = at[q].t;
+      }
     }
     return at.map(x => ({ ...x, t: Math.round(x.t * 1000) / 1000 }));
   });
 }
 
 /** everything: the guide's sections + the sung phrases → sections with their slides on time */
-export function alignSong({ guide = [], phrases = [], sections, slidesOf, grid = null, duration = Infinity }) {
+export function alignSong({ guide = [], phrases = [], sections, slidesOf, grid = null, duration = Infinity, onsets = null }) {
   const runs = vocalRuns(phrases, sections);
   const secs = mergeSections(guide, runs, { grid, duration });
-  const slides = placeSlides(secs, slidesOf, { grid, duration, phrases });
+  const slides = placeSlides(secs, slidesOf, { grid, duration, phrases, onsets });
   return secs.map((s, k) => {
     const found = slides[k].filter(x => x.found).length, why = [...s.why];
     if (slides[k].length > 1) why.push(`slide-uri după voce: ${found} din ${slides[k].length}`);
@@ -224,4 +262,27 @@ export function snapOnset(t, rms, hop = 0.05) {
     if (quiet && (best == null || Math.abs(i * hop - t) < Math.abs(best - t))) best = i * hop;
   }
   return best ?? t;
+}
+
+/**
+ * Every place where the voice starts again (9 Dec 2026): after a breath (quiet ≥ 0.12 s) or after a clear dip inside a
+ * long phrase (the level falls under half of what is around it, then rises; checked on the Vocals of „Lumina lumii”: the chorus is one long loud stretch, the dips are where the lines change). Finer than the phrases: a singer who
+ * goes from one line to the next without a real pause still leaves a dip. → [seconds]
+ */
+export function onsetsOf(rms, hop = 0.05, { gap = 0.12 } = {}) {
+  if (!rms?.length) return [];
+  const sorted = [...rms].sort((a, b) => a - b), th = Math.max(sorted[Math.floor(sorted.length * 0.1)] * 3, sorted[Math.floor(sorted.length * 0.95)] * 0.12, 1e-4);
+  const out = [], quietN = Math.max(1, Math.round(gap / hop)), W = Math.round(0.6 / hop);
+  let quiet = quietN;
+  for (let k = 0; k < rms.length; k++) {
+    if (rms[k] <= th) { quiet++; continue; }
+    if (quiet >= quietN) out.push(k);                // after a breath
+    else if (k >= 2 && rms[k - 1] < rms[k]) {        // a dip inside the singing: the lowest point of a valley, then up
+      let lo = k - 1; while (lo > 0 && rms[lo - 1] <= rms[lo]) lo--;
+      const around = Math.max(...rms.slice(Math.max(0, lo - W), lo), 0), after = Math.max(...rms.slice(k, k + W), 0);
+      if (rms[lo] < around / 2 && rms[lo] < after / 2 && (!out.length || k - out.at(-1) > Math.round(0.8 / hop))) out.push(k);
+    }
+    quiet = 0;
+  }
+  return out.map(k => Math.round(k * hop * 1000) / 1000);
 }

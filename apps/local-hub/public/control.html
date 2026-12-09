@@ -2627,9 +2627,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     let host = null;
     if (ZONE.chosen) { if (!zoneHas('proiectie')) host = list.find(p => p.zonesKnown && (p.zones || []).includes('proiectie')) || null; }
     else { const mine = ZONE.me?.cap?.displays || 1; host = list.filter(p => (p.displays || 0) > mine).sort((a, b) => b.displays - a.displays)[0] || null; }   // nothing chosen yet: the one with more screens
+    // 🔔 9 Dec 2026 („când vede un alt Reverb să-mi dea o notificare”): any other Reverb of this church on the network is
+    // offered too, even when this computer also has the projection (the MacBook next to the Mac mini): the tracks here, the
+    // lyrics on the screens there. Said once with a toast as well, the first time it shows up.
+    let near = false;
+    if (!host) { const mine = S?.church?.name || ''; host = list.find(p => p.church && p.church === mine) || list[0] || null; near = !!host; }
     bar.hidden = !host; if (!host) return;
-    const hint = 'Lucrează împreună cu el: track-urile de aici, versurile și luminile acolo.';
-    bar.innerHTML = `<i data-ic="monitor"></i><span class="t"><b>${esc(host.name)}</b> ține programul și proiecția.<small id="joinSay">${hint}</small></span>
+    const hint = near ? 'Conectează-te ca să lucrați împreună: track-urile de aici, versurile pe ecranele de acolo.' : 'Lucrează împreună cu el: track-urile de aici, versurile și luminile acolo.';
+    if (joinBar.said !== host.url) { joinBar.said = host.url; toast(`🔗 Reverb pe „${host.name}” e în rețea. Sus: „Conectează”.`); }
+    bar.innerHTML = `<i data-ic="monitor"></i><span class="t"><b>${esc(host.name)}</b> ${near ? 'are Reverb pornit lângă tine.' : 'ține programul și proiecția.'}<small id="joinSay">${hint}</small></span>
       <button class="acc" id="joinGo">Conectează</button><button class="icon" id="joinNo" title="Nu acum">✕</button>`;
     $('joinGo').onclick = () => joinPc(host.url, host.name, (t, bad) => { const el = $('joinSay'); if (!el) return; el.textContent = t || hint; el.classList.toggle('bad', !!bad); });
     $('joinNo').onclick = () => { bar.hidden = true; try { sessionStorage.setItem('betleem.joinBarOff', '1'); } catch {} };
@@ -5587,13 +5593,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         const lang = /[ăâîșşțţ]|\b(si|și|in|în|de|la|cu|pe|lui|nu)\b/i.test(song.body) ? 'romanian' : 'english';
         say('Ascult vocea din „' + (voc.name || voc.file) + '”… (1–2 minute; poți folosi aplicația între timp)');
         // the phrases from the loudness of the voice (their real start), each one heard by Whisper on its own
-        const env = await V.envelopeOf(url).catch(() => null), spans = env ? LA.phrasesOf(env) : null;
+        const env = await V.envelopeOf(url).catch(() => null), spans = env ? LA.phrasesOf(env) : null, onsets = env ? LA.onsetsOf(env) : null;
         const words = await V.transcribeTimed(url, st => (st.note || st.error) && say((st.note || st.error).replace('anunțul', 'fraza')), { language: lang, spans });
         const phrases = words.filter(w => w.text).map((w, k, all) => ({ a: spans ? w.start : env ? LA.snapOnset(w.start, env) : w.start, b: w.end ?? all[k + 1]?.start ?? w.start + 3, text: w.text }));
         // no guide (or nothing understood in it): the sections already on the song are the start, the voice adjusts them
         let guide = props.map(p => ({ t: p.t, label: p.label, conf: p.conf, why: p.why }));
         if (!guide.some(g => g.label) && i === mtItem) guide = marksNow().map(m => ({ t: m.t, label: sectionNames()[m.p]?.label || '', conf: m.lock ? 1 : 0.8, why: ['secțiunea pusă deja pe track-uri'] })).filter(g => g.label);
-        const res = LA.alignSong({ guide, phrases, sections, slidesOf, grid: gr, duration: mt.duration });
+        const res = LA.alignSong({ guide, phrases, sections, slidesOf, grid: gr, duration: mt.duration, onsets });
         say('');
         if (!res.length) return toast('Nu am putut potrivi versurile cu vocea');
         showSlideProposal(i, res, parsed, core, maxL);
@@ -5605,7 +5611,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const pop = $('cuePop'), pct = c => Math.round(c * 100), col = c => c >= 0.75 ? '#4fd1a5' : c >= 0.5 ? '#ffbf2f' : '#ff6b6b';
     const SRC = { ghid: 'ghid', 'ghid+voce': 'ghid + voce', voce: 'voce' };
     pop.innerHTML = `<b class="hint" style="margin:0"><i data-ic="sparkles"></i> Secțiunile și slide-urile, din ghid și din voce</b>
-      <small class="hint">Bifează ce e bine. Fiecare slide vine cu un timp înainte de primul lui vers cântat; cele pe care vocea nu le-a auzit, între vecinii lor. După „Pune-le” poți trage orice slide pe rândul SLIDE-URI.</small>
+      <small class="hint">Bifează ce e bine. Fiecare slide vine cu o clipă (cam o treime de secundă) înainte de primul lui cuvânt cântat; cele pe care vocea nu le-a înțeles, unde vocea începe din nou între vecinii lor. După „Pune-le” poți trage orice slide pe rândul SLIDE-URI.</small>
       <div class="cp-list">${res.map((p, k) => `<label class="cp-row" title="${esc(p.why.join(' · '))}"><input type="checkbox" data-cp="${k}" ${p.use ? 'checked' : ''}>
         <b>${esc(p.label)}</b><span>${p.bar > 0 ? 'măsura ' + p.bar + ' · ' : ''}${fmt(p.t)} · ${SRC[p.src] || p.src}</span>
         <i style="color:${col(p.conf)}">● ${pct(p.conf)}%</i><small>${esc(p.why.join(' · '))}</small></label>`).join('')}</div>

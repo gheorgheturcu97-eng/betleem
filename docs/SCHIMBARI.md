@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · 🎯 Slide-urile exact pe voce · 🔔 Alt Reverb în rețea · 2026.12.9.9
+- **Înainte:** la ✦ Auto (slide-uri după voce), două versuri cântate fără pauză erau o singură frază; doar primul primea
+  timp, slide-ul care începea cu al doilea ajungea „ghicit” (puțin înainte sau după). Fiecare slide venea cu o bătaie
+  înainte și era rotunjit pe bătaie (la o cântare lentă, până la jumătate de bătaie înainte sau după cântăreț).
+  **Acum:** o frază poate fi 2–3 versuri, fiecare cu timpul lui, pus unde vocea începe din nou (Reverb caută în track-ul
+  de voce fiecare respirație și fiecare „vale” dintre versuri; verificat pe Vocals de la „Lumina lumii”, unde refrenul e
+  o singură bucată lungă). Slide-ul vine cu o clipă (cel mult o treime de secundă) înainte de primul cuvânt, fără
+  rotunjire. Un slide neînțeles merge unde vocea începe din nou, nu la mijloc. Pentru cântările puse deja: încă o dată ✦ Auto.
+- **Înainte:** bara „Conectează” apărea doar dacă celălalt calculator avea mai multe ecrane sau singurul ecran de Proiecție.
+  **Acum:** orice alt Reverb al bisericii pornit în aceeași rețea apare sus („… are Reverb pornit lângă tine · Conectează”),
+  cu o notificare prima dată. Conectat: track-urile de pe acest calculator, versurile pe ecranele celuilalt.
+
 ## 2026-12-09 · Click + Guide: timpul 1 din muzică, toate regulile pentru cue-uri, o singură propunere (A4 + A5)
 - **Înainte:** „Click + Guide pe o înregistrare” punea direct track-urile, fără să arate nimic. Timpul 1 era o
   ghicire (bun la 5 din 7 cântări), iar secțiunile se mutau doar după regulile simple (34 din 84 de cue-uri nimerite

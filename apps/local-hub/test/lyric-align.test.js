@@ -55,13 +55,13 @@ test('a sure guide keeps its name; a voice section never lands on top of a guide
   assert.deepEqual(s.map(x => x.label), ['Bridge']);
 });
 
-test('the slides: each a beat before its first line is sung; one not heard goes between its neighbours', () => {
+test('the slides: each a moment before its first line is sung; one not heard goes between its neighbours', () => {
   const runs = vocalRuns([
     { a: 10, b: 13, text: 'Tacere in infinit' }, { a: 13.5, b: 16, text: 'se naste un erou' }, { a: 18.3, b: 21, text: 'Se aude un ecou printre soapte' },
   ], SONG);
   const secs = mergeSections([{ t: 8, label: 'Strofa 1', conf: 0.9 }, { t: 24, label: 'Refren', conf: 0.9 }], runs, { grid: G, duration: 60 });
   const p = placeSlides(secs, slidesOf, { grid: G, duration: 60 });
-  assert.deepEqual(p[0].map(x => [x.t, x.found]), [[8, true], [18, true]], 'line 3 sung at 18.3 → slide at 17.8 → on the beat 18');
+  assert.deepEqual(p[0].map(x => [x.t, x.found]), [[8, true], [18.05, true]], 'line 3 sung at 18.3 → the slide a quarter of a second before (half a beat at most), not rounded to the beat');
   assert.deepEqual(p[1].map(x => x.found), [false, false]);
   assert.ok(p[1][1].t > 24 && p[1][1].t < 60, 'no voice: spread in the section');
   const all = alignSong({ guide: [{ t: 8, label: 'Strofa 1', conf: 0.9 }], phrases: [{ a: 10, b: 13, text: 'Tacere in infinit' }, { a: 18.3, b: 21, text: 'Se aude un ecou printre soapte' }], sections: SONG, slidesOf, grid: G, duration: 60 });
@@ -104,4 +104,38 @@ test('a line of the section before, sung over the border, is not taken as a slid
   const p = placeSlides(secs, slidesOf, { grid: G, duration: 80, phrases: P });
   assert.equal(p[1][0].found, false);
   assert.equal(p[0][0].found, true);
+});
+
+test('9 Dec 2026: two lines sung without a breath (one Whisper phrase): the second line gets its own time, on the voice', async () => {
+  const { alignLines, onsetsOf } = await import('../public/lyric-align.js');
+  // one phrase 10–18 s = lines 1+2 of Strofa 1; the voice dips at 13.6 s (between „infinit” and „se naște”)
+  const P = [{ a: 10, b: 18, text: 'Tacere in infinit se naste un erou' }, { a: 19, b: 23, text: 'Se aude un ecou printre soapte' }];
+  const h = alignLines(P, SONG[0].lines, { onsets: [10, 13.6, 19] });
+  assert.deepEqual(h.map(x => [x.line, x.t]), [[0, 10], [1, 13.6], [2, 19]]);
+  assert.equal(h[1].inside, true);
+  const noOnsets = alignLines(P, SONG[0].lines);
+  assert.ok(noOnsets[1].t > 12 && noOnsets[1].t < 15, 'without onsets: by where its words are in the phrase');
+  // the slide that starts with line 3 when lines 2+3 are one phrase: before, it went to a guessed place
+  const secs = [{ t: 8, label: 'Strofa 1', conf: 0.9, why: [] }];
+  const P2 = [{ a: 10, b: 13, text: 'Tacere in infinit' }, { a: 13.5, b: 21, text: 'se naste un erou se aude un ecou printre soapte' }];
+  const pl = placeSlides(secs, slidesOf, { grid: G, duration: 40, phrases: P2, onsets: [10, 13.5, 16.9] });
+  assert.deepEqual(pl[0].map(x => [x.t, x.found]), [[8, true], [16.65, true]], 'line 3 starts at the dip 16.9 → slide 0.25 s before');
+});
+
+test('9 Dec 2026: the places where the voice starts again: after a breath and at a clear dip', async () => {
+  const { onsetsOf } = await import('../public/lyric-align.js');
+  const rms = new Array(400).fill(0.001);
+  for (let i = 20; i < 100; i++) rms[i] = 0.3;           // 1–5 s
+  for (let i = 103; i < 200; i++) rms[i] = 0.3;          // a short breath (0.15 s) → 5.15 s
+  for (let i = 200; i < 300; i++) rms[i] = 0.3;
+  rms[249] = 0.06; rms[250] = 0.02; rms[251] = 0.06;     // no silence, but a dip at 12.5 s → the rise at 12.55 s
+  assert.deepEqual(onsetsOf(rms), [1, 5.15, 12.55]);
+});
+
+test('9 Dec 2026: a slide the voice did not understand goes where the voice starts again, not at an even spread', () => {
+  const secs = [{ t: 0, label: 'Strofa 2', conf: 0.9, why: [] }, { t: 40, label: 'Bridge', conf: 0.9, why: [] }];
+  const P = [{ a: 2, b: 6, text: 'Pastori pe camp vegheaza' }];      // the second slide („Îngerii vestesc”) was not heard
+  const p = placeSlides(secs, slidesOf, { grid: G, duration: 80, phrases: P, onsets: [2, 7, 23.4] });
+  assert.equal(p[0][1].found, false);
+  assert.equal(p[0][1].t, 23.15, 'on the voice at 23.4 (the even spread would say 20)');
 });
