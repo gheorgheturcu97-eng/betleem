@@ -158,6 +158,8 @@ export const STYLES = {
   colaj: 'Colaj – fâșie de hârtie ruptă, litere tipărite, cuvântul uriaș în spate',
 };
 // the values of „Tranziția → Felul”: 'kin:clasic' … 'kin:crep'
+// ✨ how the words of a concert style come in, chosen by the operator (the style keeps its letters, colours and decor)
+export const ENTRY = { '': 'Ca stilul (cuvânt cu cuvânt)', tot: 'Tot odată (fade)', centru: 'Din mijloc spre margini', margini: 'Din margini spre mijloc', rand: 'Rând cu rând' };
 export const KIN = Object.keys(STYLES).map(k => ['kin:' + k, '✨ ' + STYLES[k].split(' – ')[0]]);
 const KEY = /^(lumin|domn|doamn|isus|hristos|împăr|mesia|slav|glori|noel|pace|păci|dumnezeu|copil|rege|stea|cer|iubir|mântui|osana|aleluia|fiu|sfânt|har|viaț|bucuri|născut|nascut|închin|izbăvit|atotputernic|trăi)/i;
 const SMALL = /^(și|in|în|pe|de|la|a|o|un|cu|ne|te|îl|el|e|ce|din|să|că|ca|nu|al|ai|mi|ți|l|s|n|eu|tu)$/i;
@@ -263,7 +265,7 @@ export function styled(root) {
   if (!document.getElementById('kin-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'kin-css', textContent: css }));
   if (!document.getElementById('kin-svg')) document.body.insertAdjacentHTML('beforeend', '<svg id="kin-svg" width="0" height="0" style="position:absolute"><filter id="kin-rough"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter></svg>');
   const box = Object.assign(document.createElement('div'), { className: 'kin', lang: 'ro' }); root.append(box);   // lang=ro: correct capitals (î → Î)
-  let cur = null, curStyle = '', anims = [];
+  let cur = null, curStyle = '', curEntry = '', anims = [];
   const A = (el, kf, o) => { const a = el.animate(kf, { fill: 'both', ...o }); anims.push(a); return a; };
   function words(lines) {
     // *marked* words; without marks, one key word per slide (the first that matches), or none
@@ -283,8 +285,9 @@ export function styled(root) {
       return out;
     });
   }
-  function leave(el, style) {
+  function leave(el, style, entry) {
     if (!el) return;
+    if (entry) { el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(.08em)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => el.remove(), 320); return; }   // a chosen entry leaves whole
     const ws = [...el.querySelectorAll('.kw')], big = el.querySelector('.kbig');
     const done = () => el.remove();
     if (style === 'puls') ws.forEach((w, i) => w.animate([{ transform: 'none' }, { transform: 'translateY(-115%)' }], { duration: 220, delay: Math.min(i * 10, 60), easing: 'cubic-bezier(.6,0,.9,.4)', fill: 'forwards' }));
@@ -295,9 +298,9 @@ export function styled(root) {
     setTimeout(done, 520);
   }
   function show(lines, o = {}) {
-    const style = STYLES[o.style] ? o.style : 'clasic', beat = 60 / (o.bpm || 100) * 1000;
+    const style = STYLES[o.style] ? o.style : 'clasic', beat = 60 / (o.bpm || 100) * 1000, entry = ENTRY[o.entry] && o.entry ? o.entry : '';
     anims = [];
-    leave(cur, curStyle);
+    leave(cur, curStyle, curEntry); curEntry = entry;
     box.querySelectorAll('.kbig').forEach(b => { b.getAnimations().forEach(a => a.cancel()); b.animate([{ opacity: .9, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.25)' }], { duration: 500, fill: 'forwards' }); setTimeout(() => b.remove(), 520); });
     lines = (lines || []).map(l => ro(l).trim()).filter(Boolean);
     box.className = 'kin ' + style + (style === 'colaj' && xmasSeason() ? ' xmas' : ''); curStyle = style;
@@ -347,6 +350,7 @@ export function styled(root) {
     const cs = getComputedStyle(el), want = `${cs.fontStyle} ${cs.fontWeight} 1em ${cs.fontFamily}`;   // measured again once this style's font is in
     if (document.fonts && !document.fonts.check(want, lines.join(' '))) Promise.all([document.fonts.load(want, lines.join(' ')), document.fonts.ready]).then(() => { if (cur === el) { el.style.fontSize = ''; fitAll(); } }, () => {});
     const gap = style === 'lumina' ? 360 : 260;     // the old one leaves first, the new one starts right after: no waiting
+    if (entry) return enterAs(entry, el, all, KL(), big, style, gap, beat);
     const step = { hartie: beat / 2, editorial: beat / 2.5, colaj: beat / 2, crep: beat / 2, clasic: beat / 3, puls: beat / 6, cinema: beat / 4, ecou: beat / 4, lumina: beat / 3 }[style];
     if (style === 'clasic') all.forEach(({ s, i }) => A(s, [{ opacity: 0, filter: 'blur(.25em)', transform: 'translateY(.3em)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 700, delay: gap + i * step, easing: 'cubic-bezier(.2,.7,.2,1)' }));
     if (style === 'puls') all.forEach(({ s, t, i }) => { A(s, [{ transform: 'translateY(115%) rotate(4deg)' }, { transform: 'none' }], { duration: 520, delay: gap + i * step, easing: 'cubic-bezier(.16,1,.3,1)' });
@@ -371,6 +375,29 @@ export function styled(root) {
     if (style === 'lumina') [...el.children].forEach((ln, k) => { const d = gap + k * beat * .75, ray = ln.querySelector('.kray');
       A(ray, [{ transform: 'scaleX(0)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1, offset: .45 }, { transform: 'scaleX(1.05)', opacity: 0 }], { duration: 900, delay: d, easing: 'cubic-bezier(.2,.7,.2,1)' });
       A(ln, [{ clipPath: 'inset(50% 0 50% 0)', filter: 'brightness(2.2)' }, { clipPath: 'inset(0 0 0 0)', filter: 'brightness(1)' }], { duration: 700, delay: d + 250, easing: 'cubic-bezier(.2,.7,.2,1)' }); });
+  }
+  // ✨ the operator's entry: all the lines are on the screen together (no line is built word by word from the left);
+  // they appear by fading, all at once, from the middle out, from the edges in, or one whole line after the other.
+  // The decor of the style (the rules, the paper strip, the big word, the slow zoom) comes with them, softly.
+  function enterAs(entry, el, all, lines, big, style, gap, beat) {
+    const dur = Math.min(1600, Math.max(380, beat * 1.15)), spread = Math.min(1800, Math.max(300, beat * 1.3)), ease = 'cubic-bezier(.2,.7,.2,1)';
+    const fade = (x, delay, d = dur) => A(x, [{ opacity: 0, filter: 'blur(.12em)' }, { opacity: 1, filter: 'blur(0)' }], { duration: d, delay, easing: ease });
+    if (entry === 'tot') fade(el, gap);
+    else if (entry === 'rand') lines.forEach((ln, k) => fade(ln, gap + k * beat * .75));
+    else {                                           // by the distance of each word from the middle of the words
+      const rs = all.map(({ s }) => s.getBoundingClientRect());   // the middle of the words themselves, mostly across (the lines are short in height)
+      const L = Math.min(...rs.map(b => b.left)), R = Math.max(...rs.map(b => b.right)), T = Math.min(...rs.map(b => b.top)), B = Math.max(...rs.map(b => b.bottom));
+      const cx = (L + R) / 2, cy = (T + B) / 2, hw = (R - L) / 2 || 1;
+      const dist = rs.map(b => Math.hypot(b.left + b.width / 2 - cx, (b.top + b.height / 2 - cy) * .35) / hw);
+      const lo = Math.min(...dist), span = Math.max(.001, Math.max(...dist) - lo);
+      all.forEach(({ s }, k) => { const t = (dist[k] - lo) / span; fade(s, gap + (entry === 'centru' ? t : 1 - t) * spread); });
+    }
+    if (style === 'puls') setTimeout(() => all.forEach(({ s, t }) => t.em && s.style.setProperty('--hl', 1)), gap + dur);
+    if (style === 'editorial') el.querySelectorAll('.krule').forEach(x => A(x, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 900, delay: gap, easing: ease }));
+    if (style === 'colaj') A(el.querySelector('.kstrip'), [{ opacity: 0 }, { opacity: 1 }], { duration: dur, delay: gap, easing: ease });
+    if (style === 'lumina') el.querySelectorAll('.kray').forEach(x => x.style.display = 'none');
+    if (style === 'cinema') A(el, [{ transform: 'translateY(-50%) scale(1)' }, { transform: 'translateY(-50%) scale(1.05)' }], { duration: 12000, delay: gap, easing: 'linear', composite: 'replace' });
+    if (big) A(big, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.96)' }, { opacity: style === 'ecou' ? .9 : 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 1400, delay: gap, easing: ease });
   }
   return { show, clear: () => show([]) };
 }

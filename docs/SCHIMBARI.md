@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-09 · ✨ Tu alegi cum intră versurile la stilurile de concert · 2026.12.9.3
+- **Înainte:** fiecare stil ✨ (Cinema, Clasic, Puls…) își aducea singur cuvintele, unul după altul de la stânga la
+  dreapta, iar la Cinema chiar literă cu literă. Rândurile se construiau pe rând și nu puteai schimba asta.
+  **Acum:** în editorul de slide (dublu-clic pe slide), sub **Tranziție**, apare **„Intrare”** când ai ales un stil ✨:
+  - **Ca stilul (cuvânt cu cuvânt)**: ca înainte;
+  - **Tot odată (fade)**: toate rândurile apar împreună, cu un fade;
+  - **Din mijloc spre margini**: cuvintele din mijlocul versurilor apar primele, iar fade-ul se întinde spre margini;
+  - **Din margini spre mijloc**: invers;
+  - **Rând cu rând**: fiecare rând apare întreg, unul după altul.
+  Stilul își păstrează literele, culorile și decorul (liniile la Editorial, fâșia la Colaj, apropierea lentă la Cinema).
+  Când alegi o intrare, slide-ul vechi pleacă tot odată, cu un fade. Viteza (Rapid / Ritmul piesei / Lent) se aplică și aici.
+  Alegerea merge pe un slide, pe toată cântarea sau pe toate cântările, ca restul stilului.
+
+  **Neverificat:** pe proiector.
+  (`kinetic.js`: `ENTRY`, `enterAs`; `display.kinIn`; `sKinIn` în editorul de slide.)
 ## 2026-12-09 · 🟥 Scrisul pentru catifea roșie · 2026.12.9.2
 - **Înainte:** scrisul animat era gândit pentru un ecran alb. Pe catifeaua burgund, literele subțiri (Clasic, Editorial)
   se pierdeau în fire și falduri. Auriul cuvântului cheie arăta la fel ca restul, pentru că pânza roșie înghite verdele

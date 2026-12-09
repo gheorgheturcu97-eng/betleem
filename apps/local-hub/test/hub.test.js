@@ -366,6 +366,13 @@ test('presentations: pages are slides; the stage timer starts when an item goes 
   assert.equal(vel.state.display.main.tr, 'kin:puls', '🟥 Pe catifea is kept beside the style');
   const kcss = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'kinetic.js'), 'utf8');
   assert.match(kcss, /\.catifea \.kin \.kbig,\.catifea \.kin \.kpaper\{display:none\}/, 'on velvet nothing light stays behind the words');
+  a.send({ type: 'display', screen: 'main', patch: { kinIn: 'spirala' } });   // not an entry
+  a.send({ type: 'display', screen: 'main', patch: { kinIn: 'centru' } });
+  const ent = await a.next(m => m.type === 'state' && m.state.display.main.kinIn === 'centru');
+  assert.equal(ent.state.display.main.tr, 'kin:puls', '✨ the entry is kept beside the style');
+  const K = await import('../public/kinetic.js');
+  assert.deepEqual(Object.keys(K.ENTRY), ['', 'tot', 'centru', 'margini', 'rand']);
+  for (const v of Object.keys(K.ENTRY).filter(Boolean)) assert.match(fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'control.html'), 'utf8'), new RegExp(`<option value="${v}">`), 'every entry can be chosen in the slide editor');
   a.send({ type: 'display', screen: 'main', patch: { velvet: false } });
   await a.next(m => m.type === 'state' && m.state.display.main.velvet === false);
   const r = await fetch(`http://localhost:${PORT}/api/convert?name=x.pptx`, { method: 'POST', body: 'x' });

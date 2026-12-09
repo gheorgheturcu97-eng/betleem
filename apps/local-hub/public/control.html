@@ -2048,6 +2048,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <label class="check"><input type="checkbox" id="sShadow"> Umbră la text</label>
       <div class="sed-ly"><h4><i data-ic="layers"></i> Straturi <small class="hint">texte, imagini, video, forme pe acest slide</small></h4><div id="sedLayers"></div></div>
       <div class="lf" title="Cum apare acest slide pe ecran (Tăiere = imediat, ca înainte)"><span>Tranziție</span><select id="sTr"><option value="cut">Tăiere</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option><optgroup label="🎬 Text animat"><option value="kin">Automat (după secțiune)</option><option value="kin:CINEMATIC_MINIMAL">Cinematic</option><option value="kin:HEAVENLY_REVEAL">Descoperire</option><option value="kin:GOLDEN_LIGHT">Lumină aurie</option><option value="kin:EPIC_CHORUS">Refren amplu</option><option value="kin:TYPEWRITER_ELEGANT">Literă cu literă</option><option value="kin:DRAMATIC_BRIDGE">Dramatic</option><option value="kin:BREATHING_PULSE">Respirație</option></optgroup><optgroup label="✨ Stiluri de concert (font + mișcare, în ritmul piesei)"><option value="kin:clasic">✨ Clasic</option><option value="kin:puls">✨ Puls</option><option value="kin:cinema">✨ Cinema</option><option value="kin:ecou">✨ Ecou</option><option value="kin:lumina">✨ Lumină</option><option value="kin:crep">✨ Crep</option><option value="kin:hartie">✨ Hârtie</option><option value="kin:editorial">✨ Editorial</option><option value="kin:colaj">✨ Colaj</option></optgroup></select><select id="sTrDur"><option value="250">0,25 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
+      <div class="lf" id="sKinInRow" hidden title="Cum intră versurile la un stil ✨: stilul își păstrează literele și culorile, tu alegi mișcarea. „Tot odată” = toate rândurile apar împreună, cu un fade."><span>Intrare</span><select id="sKinIn"><option value="">Ca stilul (cuvânt cu cuvânt)</option><option value="tot">Tot odată (fade)</option><option value="centru">Din mijloc spre margini</option><option value="margini">Din margini spre mijloc</option><option value="rand">Rând cu rând</option></select></div>
     </div>
   </div>
   <div class="btns"><button id="sedReset" class="ghost" title="Slide-ul arată din nou ca restul cântării"><i data-ic="undo-2"></i> Ca restul</button>
@@ -7580,7 +7581,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('sLine').value = d.lineHeight || 1.3; $('sLineV').textContent = (+(d.lineHeight || 1.3)).toFixed(2);
     $('sTr').value = d.tr || 'cut'; $('sTrDur').value = String(d.trDur ?? 500); $('sTrDur').disabled = !d.tr || d.tr === 'cut';
     const kinTr = /^kin:/.test(d.tr || ''), KS = { 250: 'Rapid (×2)', 500: 'Ritmul piesei', 1000: 'Lent (½)', 2000: 'Foarte lent (¼)' };   // ✨ for a concert style the seconds are its speed
-    [...$('sTrDur').options].forEach(o => o.textContent = kinTr ? KS[o.value] : (+o.value / 1000).toString().replace('.', ',') + ' s');   // ✨ kinetic: the song's tempo sets the speed
+    [...$('sTrDur').options].forEach(o => o.textContent = kinTr ? KS[o.value] : (+o.value / 1000).toString().replace('.', ',') + ' s');
+    $('sKinInRow').hidden = !kinTr; $('sKinIn').value = d.kinIn || '';   // ✨ how the words come in   // ✨ kinetic: the song's tempo sets the speed
     $('sDim').value = d.dim ?? 35; $('sDimV').textContent = (d.dim ?? 35) + '%'; $('sShadow').checked = d.shadow !== false;
     document.querySelectorAll('#sAlign button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.align));
     document.querySelectorAll('#sValign button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.valign));
@@ -7607,9 +7609,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!on) { if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
     pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);   // 🟥 the same velvet look as the hall
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
-    const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + lines.join('\n');
+    const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + (d.kinIn || '') + '|' + lines.join('\n');
     if (key === pvKKey && !again) return; pvKKey = key;
-    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d) });
+    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d), entry: d.kinIn || '' });
   }
   let stLast = { k: '', at: 0 };
   const setSt = patch => {                           // the lyrics look is in the same ↶ / ↷ history as the layers
@@ -7652,6 +7654,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('sTr').onchange = e => setSt({ tr: e.target.value });
   $('sedKinPlay').onclick = () => ed && pvKin(ed.st, ed.st.box || FULL_BOX, true);
   $('sTrDur').onchange = e => setSt({ trDur: +e.target.value });
+  $('sKinIn').onchange = e => setSt({ kinIn: e.target.value });
   document.querySelectorAll('#sAlign button').forEach(b => b.onclick = () => setSt({ align: b.dataset.v }));
   document.querySelectorAll('#sValign button').forEach(b => b.onclick = () => setSt({ valign: b.dataset.v }));
   document.querySelectorAll('#sedScope button').forEach(b => b.onclick = () => {
@@ -7674,7 +7677,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     };
     $('pvBox').onpointerup = () => { $('pvBox').onpointermove = null; };
   };
-  const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'oneLine', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur'];
+  const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'oneLine', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur', 'kinIn'];
   const diff = (a, b) => Object.fromEntries(STYLE_KEYS.filter(k => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)).map(k => [k, a[k] ?? null]));
   /** Send what changed on the open slide. Returns true if something was sent. */
   function saveSlideEdit() {
