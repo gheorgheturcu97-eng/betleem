@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.12 · Butoanele de lumini din bara de sus și „Program: toate / doar culori / oprite”
+- **Înainte:** în bara de sus era doar BLACKOUT cu ▾; luminile din program (tranzițiile) mergeau mereu, și la repetiție.
+- **Acum:** „Închide tot”, „Scenă”, „Sală”, „Scenă + Sală” (Bank 3 / Scena 4) și „Program: …”:
+  - **toate**: ca până acum;
+  - **doar culori** (repetiție): programul schimbă doar culorile barelor; sala și proiectoarele rămân cum le pui tu;
+  - **oprite**: programul nu mai trimite nicio lumină până îl pornești la loc.
+  Butoanele apăsate de mână merg mereu. Setarea e a bisericii (aceeași pe toate calculatoarele).
+
 ## 2026-12-10 · 2026.12.10.11 · Editorul de slide arată efectul și schimbă fiecare cuvânt
 - **Înainte:** pe o cântare cu ✨ text animat, în editor scriai text simplu și efectul îl vedeai abia în sală. Cuvântul
   evidențiat îl alegea Reverb singur, cu mărimea și culoarea stilului.

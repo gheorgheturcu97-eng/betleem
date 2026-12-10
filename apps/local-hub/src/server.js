@@ -837,7 +837,7 @@ function countdownLight() {
     if ((c.fired || []).includes(k) || left > x.at * 1000) continue;
     (c.fired ||= []).push(k); if (left < -5000) continue;  // started again long after the end: nothing
     if (c.lights.some((y, j) => j !== k && !(c.fired || []).includes(j) && y.at < x.at && left <= y.at * 1000)) continue;   // a later step is already due: only that one
-    live.light = { id: x.id, at: Date.now() }; broadcast();
+    live.light = { id: x.id, at: Date.now(), auto: true }; broadcast();   // auto: the program sent it (it obeys „Lumini automate”)
   }
 }
 if (!process.env.NODE_TEST_CONTEXT) setInterval(countdownLight, 500);
@@ -1058,6 +1058,8 @@ function handleMessage(ws, m) {
         break;
       }
       case 'deleteLightScene': db.lights ||= { scenes: [] }; db.lights.scenes = db.lights.scenes.filter(z => z.id !== m.id); break;
+      case 'lightsAuto':                             // 💡 10 Dec 2026: the program's lights: all · only the colours (rehearsal) · none
+        db.lights ||= { scenes: [] }; db.lights.autoMode = ['all', 'colors', 'off'].includes(m.mode) ? m.mode : 'all'; save(); break;
       case 'lightPort': db.lights ||= { scenes: [] }; db.lights.port = String(m.port || '').slice(0, 120); break;
       case 'lightScene':                             // 💡 a DMX scene goes through the hub's light engine; a MIDI one is sent by the computer with the cable
         if (m.id === '@dmx-auto' || lights.isScene(m.id)) { const r = lights.handle({ type: 'dmxGo', id: m.id === '@dmx-auto' ? '' : m.id }, sessions.get(ws)?.role || 'viewer'); if (r && !r.ok) return reply({ type: 'error', error: r.error }); break; }

@@ -34,7 +34,8 @@
   .aurora{position:fixed;inset:-20%;z-index:-1;filter:blur(110px) saturate(130%);opacity:.42;pointer-events:none}
   /* 💡 10 Dec 2026: the lights' BLACKOUT always at hand in the top bar (the MIDI scenes of the desk) */
   .lx-bar{display:inline-flex;gap:2px;margin-left:6px} .lx-bar[hidden]{display:none}
-  .lx-off{background:#d92d3a!important;color:#fff!important;font-weight:800;letter-spacing:.06em;border-radius:10px 0 0 10px!important;padding:0 12px}
+.lx-off{background:#d92d3a!important;color:#fff!important;font-weight:800;letter-spacing:.02em;border-radius:10px 0 0 10px!important;padding:0 12px}
+  .lx-q{padding:0 10px;font-weight:600} .lx-auto{padding:0 10px;font-weight:700} .lx-auto.colors{background:#b7791f!important;color:#fff!important} .lx-auto.off{background:#555!important;color:#fff!important}
   .lx-more{background:#a8222d!important;color:#fff!important;border-radius:0 10px 10px 0!important;padding:0 8px}
   .aurora i{position:absolute;border-radius:50%;animation:none   /* still: a drifting blur behind glass kept the graphics chip busy all the time (60% GPU) */}
   .aurora i:nth-child(1){width:46vw;height:46vw;left:2%;top:4%;background:#5b3cff}
@@ -1306,7 +1307,11 @@
     <div class="seg navtabs"><button class="sel" id="toLive">Live</button><button id="toLights" hidden></button><button id="toMusic" title="MD&TRACK: track-uri, ton, tempo, metronom, pad și mixer pentru trupă">MD&amp;TRACK <i class="playing-dot"></i></button><button id="toPlan" title="Planificarea serviciilor și a echipelor">Planificare</button><button id="bLook" title="Ecranele: sală și scenă — aspect, ce apare pe ele, timer">Ecrane</button></div>
     <div class="transport">
       <button id="bOff" class="off-btn" title="Ecran gol: nimic pe ecrane. Apasă iar (sau Esc) ca să revină ce era.">⏻ Ecran gol</button>
-      <span id="lxBar" class="lx-bar" hidden><button id="lxOff" class="lx-off" title="BLACKOUT lumini: pornește scena de stins (pupitrul o face lin, după FADE)">BLACKOUT</button><button id="lxMore" class="lx-more" title="Alte lumini de urgență: doar scena, sala…">▾</button></span>
+      <span id="lxBar" class="lx-bar" hidden>
+        <button id="lxOff" class="lx-off" title="Închide tot: pornește scena „Stins” (pupitrul o face lin, după FADE)">Închide tot</button>
+        <button data-lx="scena" class="lx-q" title="Doar proiectoarele de pe scenă">Scenă</button><button data-lx="sala" class="lx-q" title="Doar sala">Sală</button><button data-lx="ambele" class="lx-q" title="Scena și sala împreună (Bank 3 / Scena 4)">Scenă + Sală</button>
+        <button id="lxAuto" class="lx-auto" title="Luminile din program (tranzițiile): toate · doar culorile (repetiție: sala și proiectoarele rămân cum le pui tu) · oprite">Program: toate</button>
+        <button id="lxMore" class="lx-more" title="Alte lumini: proiectoarele scenetelor, predica…">▾</button></span>
       <button id="bPreach" hidden title="Predicatorul schimbă singur slide-urile predicii din telefon. Apasă ca să preiei tu controlul (sau să i-l dai înapoi)."><i data-ic="mic"></i></button>
       <button id="bScrT" class="icon" title="Arată / ascunde previzualizarea ecranelor (Ctrl/⌘+2)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1"/><rect x="2" y="8" width="14" height="10" rx="2"/><path d="M6 21.5h6M9 18v3.5"/></svg></button>
       <span class="old-t" hidden><button id="bPrev">◀</button><button id="bNext">▶</button></span>
@@ -3754,6 +3759,22 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const lxFind = re => (S?.lights?.scenes || []).find(x => re.test(x.name));
   const lxStins = () => lxFind(/^stins$/i) || lxFind(/stins/i);
   $('lxOff').onclick = () => { const z = lxStins(); if (!z) return toast('Nu am o scenă „Stins” la Lumini'); send({ type: 'lightScene', id: z.id }); toast('Lumini: ' + z.name); };
+  const lxNorm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const LX_Q = { scena: /^scena \(proiectoare\)|^scena$/i, sala: /^sala$/i, ambele: /scena \+ sala|sala \+ scena|colinde/i };
+  document.querySelectorAll('[data-lx]').forEach(b => b.onclick = () => {
+    const z = (S?.lights?.scenes || []).find(x => LX_Q[b.dataset.lx].test(lxNorm(x.name)));
+    if (!z) return toast(b.dataset.lx === 'ambele' ? 'Salvează pe pupitru Bank 3 / Scena 4 cu scena și sala împreună' : 'Nu găsesc scena la Lumini');
+    send({ type: 'lightScene', id: z.id }); toast('Lumini: ' + z.name);
+  });
+  // 💡 the program's lights: all · only the colours (a rehearsal: the hall and the projectors stay as you put them) · none
+  const LX_MODE = { all: 'Program: toate', colors: 'Program: doar culori', off: 'Program: oprite' };
+  $('lxAuto').onclick = e => ctxOpen(e.clientX, e.clientY, [
+    { l: '✓ Toate luminile din program (sala, proiectoarele, culorile)', run: () => send({ type: 'lightsAuto', mode: 'all' }) },
+    { l: '◐ Doar culorile (repetiție: sala și proiectoarele nu se schimbă)', run: () => send({ type: 'lightsAuto', mode: 'colors' }) },
+    { l: '⏸ Oprite: programul nu mai schimbă nicio lumină', run: () => send({ type: 'lightsAuto', mode: 'off' }) }]);
+  /** a scene of the hall or the projectors (not a colour of the LED bars) */
+  const lxRoom = z => /stins|sala|scen|predic|colind|bun venit|intrare|aplauze/i.test(lxNorm(z?.name));
+  const lxAllowed = z => { const m = S?.lights?.autoMode || 'all'; return m === 'all' || (m === 'colors' && !lxRoom(z)); };
   $('lxMore').onclick = e => {
     e.stopPropagation();
     const pick = [[/^stins$/i, 'Totul stins (blackout)'], [/scen/i, 'Doar scena (proiectoarele)'], [/^sala$/i, 'Sala aprinsă'], [/sceneta dreapta/i, 'Proiectorul din dreapta'], [/sceneta st/i, 'Proiectorul din stânga'], [/^predic/i, 'Predica']]
@@ -4294,6 +4315,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('bBlank').classList.toggle('on', S.live.blank); $('bOff').classList.toggle('on', !!S.live.blank);
     $('bPreach').hidden = !S.live.preachers; $('bPreach').classList.toggle('off', !!S.live.preacherOff);
     $('lxBar').hidden = !(S.lights?.scenes || []).length;   // 💡 the lights' BLACKOUT, when the church has light scenes
+    { const m = S.lights?.autoMode || 'all'; $('lxAuto').textContent = LX_MODE[m]; $('lxAuto').className = 'lx-auto ' + m; }
     $('bPreach').innerHTML = '<i data-ic="mic"></i> ' + (S.live.preacherOff ? 'Dă-i controlul' : 'Predicatorul · Preia'); { const h = S.live.blank ? '<i data-ic="power"></i><span class="lbl"> Ecran gol <small>· Esc ca să revină</small></span>' : '<i data-ic="power"></i><span class="lbl"> Ecran gol</span>'; if ($('bOff').innerHTML !== h) $('bOff').innerHTML = h; } $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
     if (document.activeElement !== $('msgTo')) $('msgTo').value = S.live.messageTo || 'both';
     renderMediaBar();
@@ -5106,11 +5128,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const own = !!(it && (it.light || it.lightOut || (it.slideLights && Object.keys(it.slideLights).length) || (it.lights && Object.keys(it.lights).length)));
     if (LT.bg && (L.background || '') !== LT.lastBg) { LT.lastBg = L.background || ''; if (!own) ltFromBg(LT.lastBg); }
     let id = '';
-    if (L.light?.at && L.light.at !== LT.lastManual) { LT.lastManual = L.light.at; id = L.light.id; LT.lastKey = L.item + ':' + label; }
+    if (L.light?.at && L.light.at !== LT.lastManual) { LT.lastManual = L.light.at; id = L.light.id; LT.lastKey = L.item + ':' + label;
+      if (L.light.auto && !lxAllowed(S.lights.scenes.find(x => x.id === id))) return; }   // the countdown's step obeys „Program: …”
     else { const last = !L.pre && it?.lightOut && (L.slides?.length || 0) > 1 && L.slide === L.slides.length - 1;   // 💡 the last slide of the moment (10 Dec 2026)
       const sl = !L.pre && (it?.slideLights?.[L.slide] || (last ? it.lightOut : '')), key = L.item + ':' + label + (sl ? ':s' + L.slide : ''); if (key === LT.lastKey) return; LT.lastKey = key;
       id = sl || (label && (LLx ? LLx.forSection(it?.lights, label) : it?.lights?.[label])) || (L.slide === 0 || !LT.active ? it?.light : '') || ''; }   // 💡 a scene put on this very slide comes first
     const z = S.lights.scenes.find(x => x.id === id); if (!z || z.id === LT.active) return;
+    if (!(L.light?.at && L.light.at === LT.lastManual && !L.light.auto && L.light.id === id) && !lxAllowed(z)) return;   // 💡 „Program: doar culori / oprite”; a scene pressed by hand always goes
     try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender(); } catch (e) { toast('Lumini: ' + e.message); }
   }
   /** 🎨 the background's colour → the nearest colour scene (public/lights-presets.js). A picture is read once, small; a
@@ -5126,7 +5150,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (name !== LT.lastBg) return;                                          // the background changed again meanwhile
       const col = P.dominantColor(x.getImageData(0, 0, 48, 27).data);
       const z = col && P.sceneForColor(col.hex, S.lights?.scenes || [], col.bright);
-      if (!z || z.id === LT.active) return;
+      if (!z || z.id === LT.active || (S?.lights?.autoMode || 'all') === 'off') return;   // ⏸ „Program: oprite”
       const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender();
     } catch (e) { console.warn('LED după fundal:', e.message); if (/MIDI/.test(e.message) && !ltFromBg.said) { ltFromBg.said = 1; toast('Lumini: ' + e.message); } }
   }
