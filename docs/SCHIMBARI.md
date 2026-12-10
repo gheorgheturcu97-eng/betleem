@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · Rutarea audio, aceeași pe calculatoarele cu aceeași placă de sunet (R4b)
+- **Înainte:** rutarea din ⚙ Rutare (sala, in-ear, grupurile, fiecare track) era ținută doar în browserul calculatorului
+  pe care o făceai. Pe celălalt calculator al bisericii o luai de la capăt.
+- **Acum:**
+  - Rutarea fiecărei plăci de sunet (după numele ei, de ex. „Scarlett 18i20”) e a bisericii: se sincronizează prin Reverb
+    online odată cu aspectul.
+  - Pe un calculator cu aceeași placă se aplică singură, dar doar când nu cântă nimic; dacă cântă, se aplică la ⏹.
+  - Pe un calculator cu altă placă nu se aplică nimic. ⚙ Rutare doar spune „Biserica mai are rutare pentru placa X”.
+  - Ieșirea implicită a calculatorului (fără placă aleasă) își ține rutarea doar pe acel calculator.
+
 ## 2026-12-10 · Auto verificat pe 13 cântări reale; tempo-ul din click și orele libere
 - **Înainte:**
   - dacă alegeai altă cântare cât Auto asculta, Auto termina pe cântarea nouă, cu track-urile ei;

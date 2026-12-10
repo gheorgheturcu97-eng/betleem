@@ -2139,7 +2139,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   const hub = connect(s => { const was = S?.live?.item; S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item;
     else if (sel >= 0 && was === sel && s.live.item >= 0 && s.live.item !== sel) { sel = s.live.item; pickedSlide = -1; pickedMany.clear(); }   // ⏭ the screen went on to the next moment: its slides come with it
-    render(); try { ltFollow(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {}
+    render(); try { ltFollow(); } catch {} try { routesFromHub(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {}
     { const d = s.door, k = d ? (d.ok === false ? 'bad:' + (d.msg || '') : d.ok ? 'ok' : '') : '';   // 🩺 the home door: say it once when it changes
       if (k !== (window.__rvDoor ?? k)) toast(d?.ok === false ? '🩺 Ușa de acasă nu răspunde. ' + (d.msg || 'Încerc s-o repornesc singur.') : '🩺 Ușa de acasă merge din nou.', null, '', 10000);
       window.__rvDoor = k; }
@@ -4607,7 +4607,28 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!p) { p = prefs.routesMigrated ? AR.defaultPreset(mt.outCount) : AR.fromLegacy(prefs.routes || {}, prefs.masterOut || 'main'); prefs.routesMigrated = true; prefs.audioPresets[devKey()] = p; savePrefs(); }
     return AR.cleanPreset(p, mt.outCount);
   }
-  function savePreset(change) { const p = presetNow(); change(p); prefs.audioPresets[devKey()] = AR.cleanPreset(p, mt.outCount); savePrefs(); mt.setPreset(prefs.audioPresets[devKey()]); renderMixer(); }
+  function savePreset(change) { const p = presetNow(); change(p); prefs.audioPresets[devKey()] = AR.cleanPreset(p, mt.outCount); savePrefs(); mt.setPreset(prefs.audioPresets[devKey()]); renderMixer(); pushRoutes(); }
+  // 🎛 R4b: the routing of a NAMED card is the church's (the hub keeps it, Reverb syncs it with the look): what changes here
+  // goes to the hub; what comes from another computer for THIS card applies only when nothing plays (Sunday: the sound
+  // never moves under a song). Another card's routing never applies here: ⚙ Rutare only says the church has one.
+  // The computer's default output ('implicit') stays on this computer.
+  let routesSentAt = 0, routesTimer = 0; const routesUp = new Set();
+  function pushRoutes() {
+    const k = devKey(); if (k === 'implicit' || !prefs.audioPresets?.[k]) return;
+    routesSentAt = Date.now(); clearTimeout(routesTimer);
+    routesTimer = setTimeout(() => { routesSentAt = Date.now(); send({ type: 'saveRoutes', key: k, preset: prefs.audioPresets[k] }); }, 600);
+  }
+  function routesFromHub() {
+    const k = devKey(); if (k === 'implicit' || !S?.audioRoutes || Date.now() - routesSentAt < 3000) return;
+    const hubP = S.audioRoutes[k], mine = prefs.audioPresets?.[k];
+    if (!hubP) { if (mine && !routesUp.has(k)) { routesUp.add(k); pushRoutes(); } return; }      // the church has none yet: ours goes up
+    const want = AR.cleanPreset(hubP, mt.outCount);
+    if (mine && JSON.stringify(AR.cleanPreset(mine, mt.outCount)) === JSON.stringify(want)) return;
+    if (mt.playing || pad.playing) return;                                                          // waits for ⏹ (setPlay)
+    prefs.audioPresets ||= {}; prefs.audioPresets[k] = want; prefs.routesMigrated = true; savePrefs(); mt.setPreset(want); mt.setInearVol?.(want.inearVol); renderMixer();
+    if ($('routeModal')?.classList.contains('show')) renderRouteGrid();
+    toast('🎛 Rutarea plăcii „' + k + '” a venit de pe alt calculator al bisericii.');
+  }
   mt.setPreset(presetNow());
   // the click and the pad play inside the tracks' sound, so they can go to any output of the interface too
   met.graph = () => ({ ctx: mt.bus('click').context, out: mt.bus('click') });
@@ -7343,7 +7364,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   mt.onEnd = () => { setPlay(false); if (learning) finishLearning(); if (ptlRun && !ptlRun.ended && ptlRun.i === mtItem && prefs.ptl) ptlEnded(); };
   // 💡 the pulse never leaves the room dark on pause / stop
   const ltIdle = () => { if (!mt.playing) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; setTimeout(ltRun, 80); } };
-  const setPlay = on => { ltIdle(); on = on || mt.playing || pad.playing; $('tlPlay').innerHTML = on ? '<i data-ic="pause"></i>' : '<i data-ic="play"></i>'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying());
+  const setPlay = on => { ltIdle(); on = on || mt.playing || pad.playing; if (!on) setTimeout(() => { try { routesFromHub(); } catch {} }, 0);   /* 🎛 R4b: a routing that waited for ⏹ */ $('tlPlay').innerHTML = on ? '<i data-ic="pause"></i>' : '<i data-ic="play"></i>'; $('tlPlay').classList.toggle('on', on); $('toMusic').classList.toggle('playing', anyPlaying());
     if (!on && autoLater) { autoLater = false; setTimeout(() => S && !anyPlaying() && syncMusic(), 1500); } };
   // ▶ / ❚❚ is for everything that sounds: the tracks and the pad stop together and start together
   // (the pad alone keeps its own ▶ in the mixer; without tracks, ▶ starts just the pad)
@@ -7436,10 +7457,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         return `<label style="--tc:${color}"><i></i><b>${esc(label)} <small class="hint">${esc(AR.routeLabel(r, outName))}</small></b><select data-r="${esc(key)}">${sendOptions(n, p.tracks[key] || '', r.group)}</select></label>`; }).join('')}
       ${mt.ch.length ? '' : '<p class="hint rt-wide">Alege o cântare cu track-uri ca să le rutezi. Rutarea se ține minte după numele track-ului (Click, Guide, Tobe…), pentru toate cântările, separat pentru fiecare placă de sunet.</p>'}
       ${warn.length ? `<p class="hint rt-wide" style="color:#ffb347"><i data-ic="triangle-alert"></i> Aceeași ieșire e folosită de două ori: ${warn.map(w => esc(w.a) + ' și ' + esc(w.b)).join('; ')}.</p>` : ''}
+      ${devKey() === 'implicit' ? '<p class="hint rt-wide"><i data-ic="cloud-off"></i> Ieșirea implicită a calculatorului își ține rutarea doar aici. Alege placa după nume ca rutarea ei să fie a bisericii (și pe celelalte calculatoare cu aceeași placă).</p>' : ''}
+      ${(() => { const o = Object.keys(S?.audioRoutes || {}).filter(x => x !== devKey()); return o.length ? `<p class="hint rt-wide"><i data-ic="cloud"></i> Biserica mai are rutare pentru: ${o.map(x => 'placa „' + esc(x) + '”').join(', ')}. Se aplică doar pe un calculator cu acea placă.</p>` : ''; })()}
       <p class="hint rt-wide">Presetul plăcii „${esc(devKey())}”. <button class="mini ghost" id="rtReset"><i data-ic="undo-2"></i> Pune rutarea implicită pentru această placă</button></p>`;
     $('rtSala').onchange = () => { savePreset(x => { x.sala = $('rtSala').value; }); renderRouteGrid(); toast('Sala pe ' + outName($('rtSala').value)); };
     $('rtInear').onchange = () => { savePreset(x => { x.inear = $('rtInear').value || null; }); renderRouteGrid(); toast($('rtInear').value ? 'In-ear pe ' + outName($('rtInear').value) : 'In-ear-ul se aude pe sală'); };
-    $('rtInearVol').oninput = () => { const v = +$('rtInearVol').value; mt.setInearVol(v); prefs.audioPresets[devKey()].inearVol = v; savePrefs(); };
+    $('rtInearVol').oninput = () => { const v = +$('rtInearVol').value; mt.setInearVol(v); prefs.audioPresets[devKey()].inearVol = v; savePrefs(); pushRoutes(); };
     $('rtReset').onclick = () => { savePreset(x => Object.assign(x, AR.defaultPreset(n))); renderRouteGrid(); toast('Rutarea implicită: ' + (n >= 4 ? 'sala 1-2, in-ear 3-4' : 'totul pe sală')); };
     $('rtGrid').querySelectorAll('[data-g]').forEach(sel => sel.onchange = () => { savePreset(x => { x.groups[sel.dataset.g] = sel.value; }); renderRouteGrid(); });
     $('rtGrid').querySelectorAll('[data-r]').forEach(sel => sel.onchange = () => {
@@ -7453,7 +7476,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     toast(mt.playing ? 'Se aplică la următoarea pornire a aplicației.' : 'Repornesc pagina ca să se aplice…'); if (!mt.playing && !pad.playing) setTimeout(() => location.reload(), 900); };
   $('rtDev').onchange = async () => {
     const o = $('rtDev').selectedOptions[0]; prefs.trDev = $('rtDev').value; prefs.audioDevKey = o && o.value !== 'default' ? AR.presetKey(o.textContent) : 'implicit'; prefs.audioDevName = o?.textContent || ''; savePrefs();
-    await mt.output(prefs.trDev); const had = !!prefs.audioPresets?.[devKey()]; mt.setPreset(presetNow()); renderRouteGrid(); renderMixer();
+    await mt.output(prefs.trDev); const had = !!prefs.audioPresets?.[devKey()]; mt.setPreset(presetNow()); renderRouteGrid(); renderMixer(); routesFromHub();
     toast(had ? 'Rutarea acestei plăci: ' + (o?.textContent || '') : 'Placă nouă: ' + (mt.outCount >= 4 ? 'in-ear pe 3-4, sala pe 1-2' : 'are 2 ieșiri, deci totul pe sală'));
   };
   const mdPrefs = () => { prefs.mdIn = $('rtIn').value; prefs.mdCh = +$('rtInCh').value || 1; prefs.mdOut = $('rtTalk').value; prefs.mdSens = +$('rtSens').value; savePrefs(); };
@@ -7615,7 +7638,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (id === 'click') { met.vol = v; prefs.metVol = v; savePrefs(); }
       else if (id === 'pad') { pad.setVolume(v); prefs.padVol = v; savePrefs(); }
       else if (id === 'master') { mt.vol = v; mt.apply(); prefs.mtVol = v; savePrefs(); }
-      else if (id === 'inear') { mt.setInearVol(v); if (prefs.audioPresets?.[devKey()]) { prefs.audioPresets[devKey()].inearVol = v; savePrefs(); } }
+      else if (id === 'inear') { mt.setInearVol(v); if (prefs.audioPresets?.[devKey()]) { prefs.audioPresets[devKey()].inearVol = v; savePrefs(); pushRoutes(); } }
       else { mt.ch[+id].vol = v; mt.apply(); const tv = $('tracks').querySelector(`[data-tv="${id}"]`); if (tv) tv.value = v; saveStemsSoon(); }
     }
     $('mixer').querySelectorAll('[data-mute]').forEach(b => b.onclick = () => { const c = mt.ch[+b.dataset.mute]; c.muted = !c.muted; mt.apply(); renderMixer(); saveStemsSoon(); });

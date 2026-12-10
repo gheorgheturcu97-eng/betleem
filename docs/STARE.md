@@ -36,7 +36,19 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   tempo-ul; versurile neatinse; backup făcut.
 - **Neverificat / de făcut de proprietar:** migrarea `supabase/migrations/20261209150000_reverb_church_tracks.sql` și
   funcția `reverb-hub` cu `tracksPull/tracksPush` nu sunt publicate (până atunci hubul scrie o dată în jurnal „funcția
-  online e veche” și merge ca înainte). Apoi probă cu laptopul + Mac mini. Rutarea audio nu e încă sincronizată (R4b).
+  online e veche” și merge ca înainte). Apoi probă cu laptopul + Mac mini.
+- R4b (2026-12-10) rutarea audio: `src/routesync.js` (`cleanRoutes`, `putRoute`; cheia = `AR.presetKey`, fără
+  'implicit', cel mult 30 de plăci). Pagina trimite `saveRoutes` la fiecare schimbare (`pushRoutes`, după 600 ms); hubul
+  ține `db.audioRoutes`, îl dă în snapshot și în `settings.get/apply` (R2, `church_settings`, deja publicat). Pagina ia
+  presetul plăcii ei din `S.audioRoutes` (`routesFromHub`) doar când nu cântă nimic (altfel la ⏹, din `setPlay`); dacă
+  biserica nu are încă presetul plăcii, îl urcă pe al ei. Ce se șterge de un hub vechi nu șterge localStorage-ul paginii,
+  care îl urcă din nou.
+  Verificat: 4 teste noi + `npm test` (460, verde); două huburi de test (4631 / 4633; hubul ocupă și PORT+1, deci nu
+  4623/4624): pagina a urcat presetul plăcii, nu și pe cel implicit; pagina B a luat presetul venit pentru aceeași placă,
+  a arătat „Biserica mai are rutare pentru: placa „focusrite 4i4””, iar o schimbare de grup a ajuns în hub.
+  **Neverificat:** drumul prin Reverb online între două calculatoare reale (e același drum ca R2) și așteptarea până la ⏹
+  cu track-uri care chiar cântă. Atenție: un hub fără R4b care sincronizează aspectul șterge `audioRoutes` din documentul
+  online; paginile cu R4b îl urcă din nou la deschidere.
 
 ## 🖥 Zonele calculatoarelor (`src/zones.js`, `public/zones.js`, `test/zones.test.js`; Pasul 2++ în PLAN)
 - Z1 (2026-12-02): în 🖥 (Mai multe calculatoare) fiecare calculator își bifează zonele: Planificare, Proiecție,

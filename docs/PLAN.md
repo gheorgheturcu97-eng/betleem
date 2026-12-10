@@ -438,8 +438,9 @@ track-uri de la alt Reverb (`pullMedia`, `pullTracks`, „Conectează la …”)
 - [x] R4 (2026-12-09; neverificat cu Reverb online real: tabelul `church_tracks` și funcția reverb-hub nu sunt încă
   publicate) MD&TRACK pe cântare se sincronizează: marcaje, slide-uri (lock/fix), `cueOrder`, tempo/hartă, `beatOffset`,
   ton, ghid, setările track-urilor; WAV-urile se aduc din rețea când celălalt calculator e văzut; Sunday safety + backup.
-  [ ] R4b rutarea audio: e în `control.html` (localStorage, pe placa de sunet); de legat când se poate atinge pagina
-  (preset pe numele plăcii, ca document al bisericii). [ ] R4c WAV-urile de pe NAS (etapa 6), când rețeaua nu le are.
+  [x] R4b (2026-12-10) rutarea audio: presetul fiecărei plăci (după nume) e document al bisericii (`db.audioRoutes`, în
+  documentul de aspect R2, deci merge fără nimic nou online); o altă placă nu primește nimic, ⚙ Rutare doar spune că
+  biserica are rutare pentru placa X; ieșirea implicită rămâne pe calculator. [ ] R4c WAV-urile de pe NAS (etapa 6), când rețeaua nu le are.
 - [ ] R5 Roluri pe zone: „dă-i MD / Proiecție / Lumini / Planificare” unei persoane din 👥 Oameni; calculatorul ei vede și
   schimbă doar zona dată; retragere cu un clic.
 

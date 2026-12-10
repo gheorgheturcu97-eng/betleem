@@ -41,6 +41,7 @@ import { tracksDoc, takeTracksDoc, missingFiles } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
 import { keepClips } from '../public/clips.js';
 import { cleanMap } from '../public/click-guide.js';                           // ⏱ Click + Guide automat A2: the song's tempo + meter map                                // ✂ a track cut in clips: its original (src) and the clips            // 🧭 the program's timeline: gaps, trims, fades of a moment
+import { cleanRoutes, putRoute } from './routesync.js';  // 🎛 R4b: the routing per sound card, a church document
 import { createRehearsal, sectionMap } from './rehearsal.js';
 import { readProgram, looksLikeProgram, parseRoDate } from './program-text.js';
 import * as pco from './pco.js';
@@ -672,6 +673,7 @@ function snapshot() {
     screensOpen: { main: open('main'), stage: open('stage') },
     stageOff: !!db.stageOff,
     stageLayouts: db.stageLayouts || [], stageLayoutOn: db.stageLayoutOn || null,
+    audioRoutes: db.audioRoutes || {},                              // 🎛 R4b: the church's routing, one preset per sound card
     screens: db.screens || [], screenOnIds: Object.keys(db.screenOn || {}), messages: db.messages || [], timers: db.timers || [],   // 💬 saved messages, ⏱ named timers                                     // 🖥 more screens: hol, stream (OBS), another room
     macros: db.macros || [], macroRun: macroState,
     proApi: { on: !!db.proApi?.on, port: db.proApi?.port || 50001, ok: proApi.ok, error: proApi.error, addrs: db.proApi?.on ? Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address) : [] },   // 🎛 Companion / Stream Deck                  // ⚡ Comenzi: the buttons, and the one running now   // 🧩 the stage arranged as the church wants                                        // 🖥 „Nu folosesc ecranul de scenă”
@@ -1099,6 +1101,11 @@ function handleMessage(ws, m) {
       }
       case 'deleteLook': db.looks = (db.looks || []).filter(z => z.id !== m.id); if (db.lookOn === m.id) db.lookOn = null;
         for (const it of db.setlist) if (it.look === m.id) delete it.look; save(); break;
+      case 'saveRoutes': {                           // 🎛 R4b: this card's routing, from the page that changed it (the default output stays local)
+        db.audioRoutes = cleanRoutes(db.audioRoutes);
+        if (putRoute(db.audioRoutes, m.key, m.preset)) save();
+        break;
+      }
       case 'saveStageLayout': {                      // 🧩 a stage layout, new or changed
         const l = cleanStageLayout(m.layout); db.stageLayouts ||= [];
         const i = db.stageLayouts.findIndex(x => x.id === l.id); if (i >= 0) db.stageLayouts[i] = l; else db.stageLayouts.push(l);
@@ -4718,7 +4725,8 @@ var reverb = createReverbSync({
     ready(id) { return activeChurch().id === id; },
     get() { const main = { ...db.display.main }; delete main.fix;
       return structuredClone({ display: { main, stage: db.display.stage }, looks: db.looks || [], stageLayouts: db.stageLayouts || [], mediaFolders: db.mediaFolders || {},
-        lights: { scenes: db.lights?.scenes || [] }, macros: db.macros || [], messages: db.messages || [], props: db.props || [], labelStd: db.labelStd ?? null, linesDefault: db.linesDefault ?? null }); },
+        lights: { scenes: db.lights?.scenes || [] }, macros: db.macros || [], messages: db.messages || [], props: db.props || [], labelStd: db.labelStd ?? null, linesDefault: db.linesDefault ?? null,
+        audioRoutes: cleanRoutes(db.audioRoutes) }); },
     apply(d) {
       // the hall is in use (a slide changed in the last 3 minutes): the look of the screens waits, the rest comes now
       const busy = !live.blank && live.item >= 0 && Date.now() - liveChangedAt < 180e3, now = this.get();
@@ -4728,6 +4736,7 @@ var reverb = createReverbSync({
       if (d.display) db.display = { main: { ...DISPLAY_DEFAULTS.main, ...(d.display.main || {}), ...(fix ? { fix } : {}) }, stage: { ...DISPLAY_DEFAULTS.stage, ...(d.display.stage || {}) } };
       for (const k of ['looks', 'stageLayouts', 'mediaFolders', 'macros', 'messages', 'props']) if (d[k] !== undefined) db[k] = d[k];
       if (d.lights) db.lights = { ...(db.lights || {}), scenes: d.lights.scenes || [] };
+      if (d.audioRoutes !== undefined) db.audioRoutes = cleanRoutes(d.audioRoutes);   // 🎛 R4b: each page applies its own card's routing when nothing plays
       for (const k of ['labelStd', 'linesDefault']) if (d[k] != null) db[k] = d[k];
       if (db.stageLayoutOn && !db.stageLayouts?.some(l => l.id === db.stageLayoutOn)) db.stageLayoutOn = null;
       reverbQuiet = true; save(); reverbQuiet = false; broadcast(); return true;
