@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.10 · Ecranul de scenă: litere groase, versuri mai mari
+- **Înainte:** „Litere groase” pe versurile din aranjările de scenă era doar semi-gros; caseta versurilor avea 53 % din ecran.
+- **Acum:** chiar gros (700); rândurile mai apropiate; în „Trupa: versuri mari” versurile au 61 % din ecran, slide-ul
+  următor 22 %.
+
 ## 2026-12-10 · 2026.12.10.9 · „LED-uri după fundal” nu mai calcă luminile momentului
 - **Înainte:** cu „LED-uri după fundal” bifat, la fiecare fundal nou Reverb trimitea și o scenă de culoare (Auriu,
   Albastru…), după scena momentului. Aceea câștiga, deci se aprindea ce avea salvat ea (ex. proiectoarele laterale).

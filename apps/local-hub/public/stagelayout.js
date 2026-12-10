@@ -46,7 +46,7 @@ export function templates() {
     // 🎤 10 Dec 2026, for the band at the back: the lyrics as big as they fit, the next slide under them, a thin row with
     // the moment before and the ones after; on top the title · key · soloist and a big timer that changes colour when over
     L('Trupa: versuri mari', [['title', 0, 0, 74, 9, { size: 6, bold: true }], ['timer', 74, 0, 26, 9, { size: 7.5 }],
-      ['now', 1, 9.5, 98, 53, { size: 30, fit: 'fill', align: 'center', valign: 'middle' }], ['next', 1, 63, 98, 28.5, { size: 30, fit: 'fill', align: 'center', valign: 'middle', color: '#7fb2ff' }],
+      ['now', 0.5, 9, 99, 61, { size: 30, fit: 'fill', align: 'center', valign: 'middle' }], ['next', 0.5, 70, 99, 22, { size: 30, fit: 'fill', align: 'center', valign: 'middle', color: '#7fb2ff' }],
       ['program', 1, 92, 98, 8, { size: 4.4, count: 2, prev: true, color: '#c9ced6' }]]),
     L('Predicator', [['now', 3, 4, 60, 60, { size: 5 }], ['notes', 3, 66, 60, 30], ['clock', 66, 4, 31, 22, { size: 11 }], ['timer', 66, 28, 31, 22, { size: 11 }], ['message', 66, 52, 31, 20, { size: 4 }], ['next', 66, 74, 31, 22, { size: 3 }]]),
     L('Ceasuri mari', [['clock', 5, 10, 90, 40, { size: 26 }], ['timer', 5, 55, 44, 30, { size: 14 }], ['service', 51, 55, 44, 30, { size: 10 }]]),
@@ -58,7 +58,7 @@ export const CSS = `
 .sl{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding:.6cqh 1cqw;line-height:1.15;border-radius:1cqh}
 .sl .in{width:100%} .sl.c{text-align:center} .sl.r{text-align:right}
 .sl.c .line{justify-content:center} .sl.r .line{justify-content:flex-end}
-.sl .line{display:flex;flex-wrap:wrap;align-items:flex-end;margin-bottom:.3em}   /* 10 Dec 2026: was .14em, a bit of air between a lyric line and the chords of the next */ .sl .w{display:inline-flex;align-items:flex-end;white-space:nowrap} .sl .seg{text-align:left} .sl .seg.j i{display:flex} .sl .seg.j i::after{content:"";flex:1;height:.07em;background:currentColor;opacity:.45;align-self:center} .sl .seg{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;display:inline-flex;flex-direction:column;white-space:pre} .sl .seg b{color:var(--chord,#f5b301);font-size:.7em;height:1.2em;line-height:1.2em;font-weight:700;margin-bottom:.12em} .sl .seg i{font-style:normal} .sl .seg b .nn{font-size:1em;font-weight:700;opacity:1}   /* 🔢 10 Dec 2026: the number (1) as big as its chord (was smaller and faint) */ .sl .ly{white-space:pre-wrap} .sl .ly.nc{white-space:normal}
+.sl .line{display:flex;flex-wrap:wrap;align-items:flex-end;margin-bottom:.2em}   /* 10 Dec 2026: was .14em, a bit of air between a lyric line and the chords of the next */ .sl .w{display:inline-flex;align-items:flex-end;white-space:nowrap} .sl .seg{text-align:left} .sl .seg.j i{display:flex} .sl .seg.j i::after{content:"";flex:1;height:.07em;background:currentColor;opacity:.45;align-self:center} .sl .seg{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;display:inline-flex;flex-direction:column;white-space:pre} .sl .seg b{color:var(--chord,#f5b301);font-size:.7em;height:1.2em;line-height:1.2em;font-weight:700;margin-bottom:.12em} .sl .seg i{font-style:normal} .sl .seg b .nn{font-size:1em;font-weight:700;opacity:1}   /* 🔢 10 Dec 2026: the number (1) as big as its chord (was smaller and faint) */ .sl .ly{white-space:pre-wrap} .sl .ly.nc{white-space:normal}
 .sl .lab{font-size:.5em;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.25em;color:var(--lc,#f5b301)} .sl .lab .up{color:#8a8f95;margin-right:.6em}
 .sl .num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .sl.t1{background:#f5d90a!important;color:#111!important} .sl.t2{background:#ff8c1a!important;color:#111!important} .sl.t3{background:#e5243b!important;color:#fff!important}
@@ -172,7 +172,7 @@ export function renderStage(box, layout, x) {
       background: c.bg ? c.bg : e.bg ? hex2rgba(e.bg, e.bgAlpha ?? 1) : 'transparent', justifyContent: { top: 'flex-start', bottom: 'flex-end' }[e.valign] || 'center',
       fontFamily: e.font ? `"${e.font}", var(--sl-font)` : '', opacity: e.opacity ?? '', transform: e.rot ? `rotate(${e.rot}deg)` : '',
       border: e.border ? `${e.border}cqh solid ${e.borderColor || '#ffffff'}` : '', borderRadius: e.radius != null ? e.radius + 'cqh' : '', textTransform: e.upper ? 'uppercase' : '',
-      display: c.hide || (full && !onTop.includes(e.type)) ? 'none' : 'flex', fontWeight: e.bold === false ? 400 : ['clock', 'timer', 'service', 'countdown'].includes(e.type) ? 700 : 500 });
+      display: c.hide || (full && !onTop.includes(e.type)) ? 'none' : 'flex', fontWeight: e.bold === false ? 400 : 700 });   // „Litere groase” = really bold (10 Dec 2026: it was 500 for the lyrics, too thin from the stage)
     const inn = el.firstChild;
     if (c.mirror) { if (!inn.querySelector('iframe')) inn.innerHTML = '<iframe src="/main.html?mirror=1" title="Sala"></iframe>'; inn.style.height = '100%'; return; }
     if (inn.dataset.h !== c.html) { inn.dataset.h = c.html; inn.innerHTML = c.html; inn.dataset.fit = ''; }
