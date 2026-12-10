@@ -1,6 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.14 · Cuvântul mare din spate nu mai iese din ecran
+- **Înainte:** la stilurile cu un cuvânt mare în spate (ex. Colaj), pe slide-uri cu mai multe rânduri cuvântul ieșea tăiat sus.
+- **Acum:** se micșorează până încape și în înălțime.
+
 ## 2026-12-10 · 2026.12.10.13 · Cuvintele: font, gros, înclinat; scrii direct pe slide
 - **Înainte (2026.12.10.11):** sub previzualizare era o casetă „Textul slide-ului” în care scriai.
 - **Acum:** caseta a dispărut, scrii direct pe slide (când ieși din el, vezi iar efectul). Fiecare cuvânt are în plus
