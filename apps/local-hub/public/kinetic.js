@@ -419,8 +419,12 @@ export function styled(root) {
  *  fx: 'glow' | 'line' | 'stroke' } for the i-th word of the slide; o.emColor / o.emSize for every stressed word. */
 export function dress(s, i, style, o = {}) {
   const w = o.words?.[i] || o.words?.[String(i)];
-  if (w?.em === 1) s.classList.add('em'); else if (w?.em === 0) s.classList.remove('em');
-  const em = s.classList.contains('em'), col = w?.c || (em ? o.emColor : ''), size = +(w?.s || (em ? o.emSize : 0));
+  if (w?.em === 1) s.classList.add('em'); else if (w?.em === 0) s.classList.remove('em', 'sm');
+  if (o.smPlain) s.classList.remove('sm');          // the small words (de, cu, în…) in the font of the text, not the accent one
+  const em = s.classList.contains('em'), col = w?.c || (em ? o.emColor : ''), size = +(w?.s || (em ? o.emSize : 0)), font = w?.f || (em ? o.emFont : '');
+  if (font === 'text') Object.assign(s.style, { fontFamily: 'inherit', fontStyle: 'normal' });   // „ca restul textului”: no other font for this word
+  else if (font) s.style.fontFamily = `"${font}", sans-serif`;
+  if (w?.b === 1) s.style.fontWeight = '800'; if (w?.i === 1) s.style.fontStyle = 'italic';
   if (col) { if (style === 'hartie') s.style.backgroundColor = col; else { s.style.color = col; s.style.webkitTextFillColor = col; } }
   if (size > 0) s.style.fontSize = Math.min(2.5, Math.max(.4, size)) + 'em';
   const glow = col || '#ffd56b';

@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.13 · Cuvintele: font, gros, înclinat; scrii direct pe slide
+- **Înainte (2026.12.10.11):** sub previzualizare era o casetă „Textul slide-ului” în care scriai.
+- **Acum:** caseta a dispărut, scrii direct pe slide (când ieși din el, vezi iar efectul). Fiecare cuvânt are în plus
+  **font** (sau „ca restul textului”), **gros** și **înclinat**; toate cuvintele evidențiate pot avea un font; bifa „Cuvintele
+  mici (de, cu, în…) cu fontul textului” scoate fontul înclinat diferit pe care unele stiluri (ex. Clasic) îl pun pe ele.
+
 ## 2026-12-10 · 2026.12.10.12 · Butoanele de lumini din bara de sus și „Program: toate / doar culori / oprite”
 - **Înainte:** în bara de sus era doar BLACKOUT cu ▾; luminile din program (tranzițiile) mergeau mereu, și la repetiție.
 - **Acum:** „Închide tot”, „Scenă”, „Sală”, „Scenă + Sală” (Bank 3 / Scena 4) și „Program: …”:

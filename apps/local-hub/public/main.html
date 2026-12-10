@@ -298,9 +298,9 @@
       : { left: '', top: '', width: '', height: '', inset: mk ? `${+mk.t || 0}vh ${+mk.r || 0}vw ${+mk.b || 0}vh ${+mk.l || 0}vw` : '0' });   // inset last: left:'' after it would clear it
     k.fontSize = ((d.size || 6.2) * 1.35 * (d.velvet ? 1.6 : 1)).toFixed(2) + 'vh';   // 🟥 on velvet much bigger (10 Dec 2026: was ×1.12); kinetic.js shrinks what does not fit
     const sp = Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ the seconds set the speed: 0,5 s = the song's tempo, 1 s = half as fast
-    const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + JSON.stringify([d.words || null, d.emColor || '', d.emSize || 0]) + '|' + lines.join('\n') : '';
+    const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + JSON.stringify([d.words || null, d.emColor || '', d.emSize || 0, d.emFont || '', !!d.smPlain]) + '|' + lines.join('\n') : '';
     if (key === kinKey) return; kinKey = key;
-    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm: bpm * sp, entry: d.kinIn || '', one: !!d.oneLine, words: d.words, emColor: d.emColor, emSize: d.emSize });   // ✏️ the words as chosen in the editor   // ↔ one: „1 rând”; ✨ entry: how the words come in (chosen by the operator)
+    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm: bpm * sp, entry: d.kinIn || '', one: !!d.oneLine, words: d.words, emColor: d.emColor, emSize: d.emSize, emFont: d.emFont, smPlain: !!d.smPlain });   // ✏️ the words as chosen in the editor   // ↔ one: „1 rând”; ✨ entry: how the words come in (chosen by the operator)
   }
   const picTr = d => !d.tr || d.tr === 'cut' ? null : { type: 'fade', dur: Number.isFinite(+d.trDur) ? +d.trDur : TR_DEF };
   const outHub = connect(s => {

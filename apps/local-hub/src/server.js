@@ -260,7 +260,7 @@ function cleanDisplay(screen, patch) {
   if (['left', 'center', 'right'].includes(p.align)) d.align = p.align;
   if (['top', 'middle', 'bottom'].includes(p.valign)) d.valign = p.valign;
   if ([400, 500, 600, 700, 800].includes(+p.weight)) d.weight = +p.weight;
-  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove', 'halo']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
+  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove', 'halo', 'smPlain']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
   if (Number.isFinite(+p.upNext)) d.upNext = Math.min(5, Math.max(0, Math.round(+p.upNext)));        // how many program items the stage shows ahead
   if (Number.isFinite(+p.headSize)) d.headSize = Math.min(8, Math.max(2, +p.headSize));
   if (['cut', 'fade', 'crossfade', 'dissolve'].includes(p.tr) || /^kin(:([A-Z_]{3,30}|clasic|puls|cinema|ecou|lumina|crep|hartie|editorial|colaj))?$/.test(p.tr || '')) d.tr = p.tr;   // kin = 🎬 text animat (kin:PRESET = one style for all) · kin:clasic… = ✨ stilurile de concert (kinetic.js)
@@ -275,10 +275,13 @@ function cleanDisplay(screen, patch) {
   // ✏️ 10 Dec 2026: the stressed words (all) and each word of a slide: { "<index>": { em: 1|0, c: '#hex', s: 0.4–2.5, fx } }
   if (/^#[0-9a-f]{6}$/i.test(p.emColor || '')) d.emColor = p.emColor; else if (p.emColor === null) d.emColor = null;
   if (Number.isFinite(+p.emSize) && +p.emSize > 0) d.emSize = Math.min(2.5, Math.max(.4, +p.emSize));
+  if (typeof p.emFont === 'string' && /^[\w \-]{1,60}$/.test(p.emFont)) d.emFont = p.emFont; else if (p.emFont === null) d.emFont = null;
   if (p.words && typeof p.words === 'object') { const w = {};
     for (const [k, v] of Object.entries(p.words).slice(0, 120)) { if (!/^\d{1,3}$/.test(k) || !v || typeof v !== 'object') continue; const o = {};
       if (v.em === 1 || v.em === 0) o.em = v.em; if (/^#[0-9a-f]{6}$/i.test(v.c || '')) o.c = v.c; if (Number.isFinite(+v.s) && +v.s > 0) o.s = Math.min(2.5, Math.max(.4, +v.s));
-      if (['glow', 'line', 'stroke'].includes(v.fx)) o.fx = v.fx; if (Object.keys(o).length) w[k] = o; }
+      if (['glow', 'line', 'stroke'].includes(v.fx)) o.fx = v.fx;
+      if (typeof v.f === 'string' && /^[\w \-]{1,60}$/.test(v.f)) o.f = v.f; if (v.b === 1) o.b = 1; if (v.i === 1) o.i = 1;   // font, bold, italic of the word
+      if (Object.keys(o).length) w[k] = o; }
     if (Object.keys(w).length) d.words = w; }
   if (Number.isFinite(+p.bgFade)) d.bgFade = Math.min(3000, Math.max(0, Math.round(+p.bgFade)));   // one background into the next: 0 = a cut
   if (p.mask === null) d.mask = null;                                                          // ⬛ black edges (a projector wider than the wall)
