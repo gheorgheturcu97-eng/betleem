@@ -435,8 +435,8 @@ track-uri de la alt Reverb (`pullMedia`, `pullTracks`, „Conectează la …”)
 - [ ] R3 Media (rest): lista + folderele se sincronizează; pozele mici (≤ 5 MB) urcă în Reverb online; filmele mari (motion 4K,
   15–25 MB fiecare, sute) nu încap gratuit online (1 GB): se aduc automat din rețea când calculatoarele se văd, apoi de pe
   NAS (etapa 6).
-- [x] R4 (2026-12-09; neverificat cu Reverb online real: tabelul `church_tracks` și funcția reverb-hub nu sunt încă
-  publicate) MD&TRACK pe cântare se sincronizează: marcaje, slide-uri (lock/fix), `cueOrder`, tempo/hartă, `beatOffset`,
+- [x] R4 (2026-12-09; tabelul `church_tracks` și reverb-hub v12 sunt publicate; neverificat cu două calculatoare
+  reale) MD&TRACK pe cântare se sincronizează: marcaje, slide-uri (lock/fix), `cueOrder`, tempo/hartă, `beatOffset`,
   ton, ghid, setările track-urilor; WAV-urile se aduc din rețea când celălalt calculator e văzut; Sunday safety + backup.
   [x] R4b (2026-12-10) rutarea audio: presetul fiecărei plăci (după nume) e document al bisericii (`db.audioRoutes`, în
   documentul de aspect R2, deci merge fără nimic nou online); o altă placă nu primește nimic, ⚙ Rutare doar spune că

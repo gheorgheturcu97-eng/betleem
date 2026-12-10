@@ -34,9 +34,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Verificat: 9 teste noi + `npm test` (450, verde); două huburi de test (4623 / 4624, DATA_DIR temporar, `DISCOVERY_PORT` separat
   ca să nu le vadă hubul real): B a adus singur cele 2 WAV-uri de la A și a pus track-urile, marcajele cu lock/fix, ordinea,
   tempo-ul; versurile neatinse; backup făcut.
-- **Neverificat / de făcut de proprietar:** migrarea `supabase/migrations/20261209150000_reverb_church_tracks.sql` și
-  funcția `reverb-hub` cu `tracksPull/tracksPush` nu sunt publicate (până atunci hubul scrie o dată în jurnal „funcția
-  online e veche” și merge ca înainte). Apoi probă cu laptopul + Mac mini.
+- Online (verificat 2026-12-10, doar citit): tabelul `church_tracks` e aplicat (migrarea `reverb_church_tracks`) și
+  `reverb-hub` v12 are `tracksPull/tracksPush`. **Neverificat:** proba cu laptopul + Mac mini prin Reverb online real.
 - R4b (2026-12-10) rutarea audio: `src/routesync.js` (`cleanRoutes`, `putRoute`; cheia = `AR.presetKey`, fără
   'implicit', cel mult 30 de plăci). Pagina trimite `saveRoutes` la fiecare schimbare (`pushRoutes`, după 600 ms); hubul
   ține `db.audioRoutes`, îl dă în snapshot și în `settings.get/apply` (R2, `church_settings`, deja publicat). Pagina ia
