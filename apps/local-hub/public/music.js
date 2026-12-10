@@ -573,7 +573,7 @@ export async function detectBeatOff(pcm, rate, beatsPerBar = 4) {
  * the music. Kept in this computer's memory by `key` (file name + length): the same file is not listened to twice.
  */
 export async function beatMapOff(kind, pcm, rate, hint = {}, key = '') {
-  const ck = key && 'bm1:' + kind + ':' + key + ':' + (hint.bpm || '') + ':' + (hint.beats || '');
+  const ck = key && 'bm2:' + kind + ':' + key + ':' + (hint.bpm || '') + ':' + (hint.beats || '');   // bm2 (10 Dec 2026): the click no longer halves to 41.5 on a wrong library BPM
   if (ck) { try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c) return c; } catch {} }
   const own = pcm.slice(), r = await prep(kind === 'click' ? 'clickmap' : 'mixmap', { pcm: own, rate, hint }, [own.buffer]);
   let data = r.error ? null : r.data;

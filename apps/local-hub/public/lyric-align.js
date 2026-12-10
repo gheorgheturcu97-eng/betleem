@@ -107,7 +107,10 @@ export function mergeSections(guide, runs, { grid = null, duration = Infinity } 
     const cands = out.filter(g => !g.run && r.t - g.t >= -bar - 0.05 && r.t - g.t <= bar * 4 + 0.05);
     const g = same.sort((x, y) => Math.abs(r.t - x.t) - Math.abs(r.t - y.t))[0] || cands.sort((x, y) => Math.abs(r.t - x.t) - Math.abs(r.t - y.t))[0];
     if (g && g.label === r.label) { g.run = r; g.src = 'ghid+voce'; g.conf = Math.max(g.conf, 0.95); g.why = g.why.filter(w => !/nu e în versuri|nu are|nu știu/.test(w)); g.why.push('confirmat de voce'); }
-    else if (g && (!g.label || g.conf < 0.75) && r.hits.length >= 2) {   // a sure guide keeps its name; a doubtful one takes the voice's
+    // a sure guide keeps its name; a doubtful one takes the voice's. 9 Dec 2026 (A6, „Prințul Păcii”): the pack says
+    // „Verse” where the song's lyrics call it „Pre-Chorus”: the slides are the lyrics, so a voice clearly singing
+    // another section (two lines or more, well understood) wins over the guide's name
+    else if (g && r.hits.length >= 2 && (!g.label || g.conf < 0.75 || r.score >= 0.6)) {
       g.why = [`ghidul: ${g.label || 'neînțeles'}, vocea cântă ${r.label}`]; g.label = r.label; g.run = r; g.src = 'ghid+voce'; g.conf = 0.8;
     } else {
       const t = startOf(r.t);
@@ -216,7 +219,11 @@ export function placeSlides(sections, slidesOf, { grid = null, duration = Infini
 /** everything: the guide's sections + the sung phrases → sections with their slides on time */
 export function alignSong({ guide = [], phrases = [], sections, slidesOf, grid = null, duration = Infinity, onsets = null }) {
   const runs = vocalRuns(phrases, sections);
-  const secs = mergeSections(guide, runs, { grid, duration });
+  // 9 Dec 2026 (A6): a sung section of the guide where the Vocals track is silent is the band playing that melody (the
+  // pack's „Intro · Pre-chorus · Chorus” before anyone sings): no lyrics there. Intros / instrumentals keep their place.
+  const quiet = (t, end) => onsets?.length > 8 && !onsets.some(o => o >= t - 0.3 && o < end - 0.5);
+  const all = mergeSections(guide, runs, { grid, duration });
+  const secs = all.filter((s, k) => s.run || /intro|instr|interlud|solo|outro|end|final|tag/i.test(s.label) || !quiet(s.t, all[k + 1]?.t ?? duration));
   const slides = placeSlides(secs, slidesOf, { grid, duration, phrases, onsets });
   return secs.map((s, k) => {
     const found = slides[k].filter(x => x.found).length, why = [...s.why];

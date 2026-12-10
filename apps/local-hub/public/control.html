@@ -5736,6 +5736,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   /** the list to confirm: one row per section (where from, how sure, how many slides came from the voice) */
   function showSlideProposal(i, res, parsed, core, maxL) {
+    if (i !== mtItem) return autoMoved(i);
     if (autoPut) return putSlides(i, res.filter(p => p.use), parsed, core, maxL, res.filter(p => !p.use).map(p => p.label));
     const pop = $('cuePop'), pct = c => Math.round(c * 100), col = c => c >= 0.75 ? '#4fd1a5' : c >= 0.5 ? '#ffbf2f' : '#ff6b6b';
     const SRC = { ghid: 'ghid', 'ghid+voce': 'ghid + voce', voce: 'voce' };
@@ -5797,6 +5798,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   /** ✦ etapa 6: the proposal, one row per section: confidence, bar, why; ticked rows are saved on „Pune-le” */
   function showCueProposal(i, props, how, parsed, core, src = '') {
+    if (i !== mtItem) return autoMoved(i);
     if (autoPut) return putMarks(i, props.filter(p => p.use && p.label), parsed, core, src, props.filter(p => !p.use && p.label).map(p => p.label), how);
     const pop = $('cuePop'), pct = c => Math.round(c * 100), col = c => c >= 0.75 ? '#4fd1a5' : c >= 0.5 ? '#ffbf2f' : '#ff6b6b';
     pop.innerHTML = `<b class="hint" style="margin:0"><i data-ic="sparkles"></i> Secțiunile găsite ${esc(how)}</b>
@@ -5977,8 +5979,41 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('aiBuild').onclick = () => { $('mToolsPop').classList.remove('show'); buildAroundRecording(); };
   // ✦ Auto: one button for the three ways. Guide + vocals → sections from the guide, slides from the voice (aiSlides);
   // guide only → sections (aiCues); no spoken guide → aiCues goes on to the structure from the music (aiStructure).
+  let autoRunning = false;
   async function aiAuto({ put = false } = {}) {     // put: no list to confirm, it is saved with one „Anulează” (the load)
-    autoPut = put; try { return await (vocalTrack() ? aiSlides() : aiCues()); } finally { autoPut = false; } }
+    if (autoRunning) return toast('Auto lucrează deja la o cântare');
+    autoRunning = true; autoPut = put;
+    const i = mtItem;
+    try { return await (vocalTrack() ? aiSlides() : aiCues()); }
+    finally { autoPut = false; autoRunning = false; idleDone(); document.dispatchEvent(new CustomEvent('reverb:auto', { detail: { item: i } })); } }
+  // another song was chosen while Auto listened: what it heard is mixed with the new song's tracks, so nothing is saved;
+  // the load Auto tries that song again the next time it is opened (or in the quiet hours)
+  function autoMoved(i) {
+    const it = S.setlist[i]; if (it) for (const k of [...autoTried]) if (k.startsWith(it.songId + '|')) autoTried.delete(k);
+    toast(`Auto s-a oprit pentru „${it?.title || 'cântarea'}”: ai ales altă cântare cât asculta. Reîncearcă singur data viitoare.`);
+  }
+  // ✦ Maturizarea, etapa 2 rest (2026-12-09): the program's songs that already have tracks but no slides (tracks that came
+  // from another computer, songs put in before the automatic import) get the same Auto in the quiet hours: after 5 minutes
+  // with no touch here, nothing playing and nothing on the screen, one song at a time (the same single Whisper / Worker);
+  // then the song you had stays chosen. No loop: the next one waits for another 5 quiet minutes, and it all stops when
+  // none is left. Never on a computer without MD&TRACK, and „Structura și slide-urile singure” off stops it too.
+  let idleT = 0, idleRun = null;
+  const slidesPlaced = it => (it?.cues || []).some(c => c.slide != null && !c.mark && !c.song);
+  function idleKick() { clearTimeout(idleT); if (!idleRun) idleT = setTimeout(idleAuto, 5 * 60e3); }
+  function idleAuto() {
+    if (!S || !mdOn() || prefs.autoOnLoad === false || autoRunning || cgBusy || anyPlaying() || S.live?.item >= 0) return;
+    const k = S.setlist.findIndex(x => x.kind === 'song' && stemsOf(x).length && !slidesPlaced(x) && !autoTried.has(x.songId + '|' + stemsOf(x).map(c => c.file).join(',')));
+    if (k < 0) return;
+    idleRun = { k, mSel, follow: $('mFollow').checked };
+    mSel = k; $('mFollow').checked = false; syncMusic();             // the load trigger in syncMusic starts Auto (put)
+    setTimeout(() => { if (idleRun?.k === k && !autoRunning) idleDone(); }, 60e3);   // it did not start (no audio…): give the song back
+  }
+  function idleDone() {
+    if (!idleRun) return; const r = idleRun; idleRun = null;
+    mSel = r.mSel; $('mFollow').checked = r.follow; if (!anyPlaying()) syncMusic(); idleKick();
+  }
+  ['pointerdown', 'keydown', 'wheel'].forEach(e => addEventListener(e, () => { if (!idleRun) idleKick(); }, { passive: true, capture: true }));
+  idleKick();
   const undoAuto = () => { send({ type: 'undo' }); send({ type: 'undo' }); };   // the cues, then the order of the sections
   $('aiAuto').onclick = () => { $('mToolsPop').classList.remove('show'); aiAuto(); };
   $('aiCues2').onclick = e => { e.stopPropagation(); aiAuto(); };

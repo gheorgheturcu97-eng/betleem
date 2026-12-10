@@ -373,5 +373,6 @@ Până nu spune el „sună bine”, în STARE rămâne **neverificat cu urechea
   (așteaptă ■); o dată pe cântare și set de track-uri; semnele puse de mână rămân. Setarea „Structura și slide-urile
   singure la încărcare” (pornită) îl poate opri; butonul Auto arată în continuare lista de bifat.
 - **A6. Validarea:** 8.2 pe toate 7, apoi 8.3 cu proprietarul; reglaje la praguri.
+  **2026-12-10:** partea fără proprietar făcută pe 13 cântări (vezi `docs/PLAN.md`, A6): 37/74 secțiuni la ± 1 s.
 
 Sunday safety: până la A5, nimic nu se schimbă pentru o cântare care are deja track-uri și nu apasă nimeni butonul.

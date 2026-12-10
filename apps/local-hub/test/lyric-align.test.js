@@ -49,10 +49,22 @@ test('the voice confirms the guide, fixes what it did not understand, adds what 
   assert.equal(s[3].bar, 26, 'the bar where the singing starts');
 });
 
-test('a sure guide keeps its name; a voice section never lands on top of a guide section', () => {
+test('a voice section never lands on top of a guide section; a clear voice names it, a weak one leaves the guide name', () => {
+  // 9 Dec 2026 (A6, „Prințul Păcii”): the pack's names are not the lyrics' names; two lines clearly sung are the slides
   const runs = vocalRuns([{ a: 21, b: 24, text: 'Azi sa nascut lumina lumii' }, { a: 25, b: 28, text: 'Cerul canta osanale' }], SONG);
   const s = mergeSections([{ t: 20, label: 'Bridge', conf: 0.9 }], runs, { grid: G, duration: 120 });
-  assert.deepEqual(s.map(x => x.label), ['Bridge']);
+  assert.deepEqual(s.map(x => x.label), ['Refren']); assert.equal(s.length, 1);
+  const weak = vocalRuns([{ a: 21, b: 24, text: 'Azi sa nascut lumina lumii' }], SONG);
+  assert.deepEqual(mergeSections([{ t: 20, label: 'Bridge', conf: 0.9 }], weak, { grid: G, duration: 120 }).map(x => x.label), ['Bridge']);
+});
+
+test('no lyrics where the Vocals track is silent: the band plays the chorus before anyone sings', () => {
+  const sections = [{ label: 'Refren', lines: ['Azi s-a nascut lumina lumii', 'Cerul canta osanale'] }], slidesOf = l => [{ lines: sections.find(x => x.label === l).lines }];
+  const onsets = [40, 42, 44, 46, 48, 50, 52, 54, 56, 58];       // the voice comes in at 40
+  const res = alignSong({ guide: [{ t: 10, label: 'Refren', conf: 0.9 }, { t: 40, label: 'Refren', conf: 0.9 }], phrases: [], sections, slidesOf, duration: 70, onsets });
+  assert.deepEqual(res.map(x => x.t), [40], 'the chorus at 10 s is only the band');
+  const intro = alignSong({ guide: [{ t: 0, label: 'Intro', conf: 0.9 }, { t: 40, label: 'Refren', conf: 0.9 }], phrases: [], sections: [...sections, { label: 'Intro', lines: ['(titlul)'] }], slidesOf: l => [{ lines: ['x'] }], duration: 70, onsets });
+  assert.deepEqual(intro.map(x => x.label), ['Intro', 'Refren'], 'an intro keeps its place');
 });
 
 test('the slides: each a moment before its first line is sung; one not heard goes between its neighbours', () => {

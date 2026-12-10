@@ -292,8 +292,11 @@ export function clickMap(pcm, rate, hint = {}) {
   const gapBpm = 60 / median(ticks.slice(1).map((x, i) => (x.t - ticks[i].t) / (tks[i + 1] - tks[i])));
   // the beat: every tick, or every second one (eighths with UP on the quarters)
   let step = 1;
-  if (hint.bpm > 0) step = Math.abs(Math.log(gapBpm / 2 / hint.bpm)) < Math.abs(Math.log(gapBpm / hint.bpm)) ? 2 : 1;
+  // the library's BPM halves the ticks only when it is clearly nearer half, or the click itself says so (UP every second
+  // tick). 9 Dec 2026: „Acum e timpul” ticks 83 with 58 in the library (a wrong number): 41.5 is hardly nearer, it was halved
+  if (hint.bpm > 0) { const d1 = Math.abs(Math.log(gapBpm / hint.bpm)), d2 = Math.abs(Math.log(gapBpm / 2 / hint.bpm)); step = d2 < d1 && (acc?.n === 2 || d1 - d2 > Math.log(1.3)) ? 2 : 1; }
   else if (acc?.n === 2 && gapBpm > 140) step = 2;
+  if (step === 2 && gapBpm / 2 < 50 && !(hint.bpm > 0 && hint.bpm < 55)) step = 1;   // UP on 1 and 3 at 83 is not 41.5 („Acum e timpul”)
   const beats = [2, 3, 4, 6, 7, 9, 12].includes(hint.beats) ? hint.beats : acc?.n === 3 ? 6 : 4, unit = hint.unit || unitOf(beats);
   const ph = step === 2 ? (acc?.n === 2 ? acc.phase : 0) : 0;
   const keep = ticks.map((x, i) => ({ t: x.t, k: tks[i] })).filter(x => step === 1 || ((x.k - ph) % 2 + 2) % 2 === 0);

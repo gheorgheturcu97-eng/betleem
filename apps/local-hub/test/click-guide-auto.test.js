@@ -64,6 +64,12 @@ test('⏱ A3 the click: eighths with UP on the quarters are a slow song (the bea
   const flat = clickMap(clickTrack({ ...A, tempo: [{ beat: 0, bpm: 160 }] }, 30, { accent: false }), R, { bpm: 160, beats: 6 });
   assert.equal(flat.accent, null); sameTempo(flat.map, [{ bpm: 160 }], 0.01); assert.deepEqual(flat.map.meter[0], { bar: 1, beats: 6, unit: 8 });
   const half = clickMap(clickTrack(eighths, 30), R, { bpm: 180 }); assert.equal(half.step, 1, 'the library says 180: every tick is a beat');
+  const wrong = clickMap(clickTrack({ ...A, tempo: [{ beat: 0, bpm: 83 }] }, 30), R, { bpm: 58 });   // „Acum e timpul”: 58 in the library, 83 on the click
+  assert.equal(wrong.step, 1, 'a wrong library BPM about as far from 83 as from 41.5 does not halve the click'); sameTempo(wrong.map, [{ bpm: 83 }], 0.01);
+  const twos = { tempo: [{ beat: 0, bpm: 83 }], meter: [{ bar: 1, beats: 2 }], offset: 0 };   // UP every second tick at 83
+  assert.equal(clickMap(clickTrack(twos, 30), R, { bpm: 58 }).step, 1, 'never under 50 BPM unless the library says so');
+  const slow = clickMap(clickTrack({ ...A, tempo: [{ beat: 0, bpm: 140 }] }, 30, { accent: false }), R, { bpm: 70 });
+  assert.equal(slow.step, 2, 'the library clearly says half (eighths without an accent)');
 });
 
 test('⏱ A3 the music (a): drums at 127 → 127, the grid within 10 ms of the true beats', () => {

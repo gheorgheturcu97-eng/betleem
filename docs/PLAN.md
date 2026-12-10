@@ -138,7 +138,40 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
     cu grila exactă (ținta 64), 59/84 doar din muzică. Rămân: corectarea tempoului / măsurii din propunere, „Anunță echipa”.
   - [x] A5b (2026-12-09, cerința proprietarului): la import, structura și slide-urile se pun singure (fără confirmare,
     cu „Anulează”); înlocuiește întrebarea la încărcare.
-  - [ ] A6: validarea pe cele 7 cântări din 8.2, apoi cu proprietarul.
+  - [~] A6 (2026-12-10, partea fără proprietar făcută): importul automat rulat pe toate cele 13 cântări cu track-uri și
+    cue-uri de pe hubul real (cele 7 ale concertului + 6), pe hubul de test 4613 cu o copie a bibliotecii, comparat cu
+    cue-urile de pe hubul real (doar citire). Același loc, ± 1 s / ± 2 s:
+
+    | Cântarea | secțiuni (1 s) | secțiuni (2 s) | slide-uri (1 s) | slide-uri (2 s) |
+    |---|---|---|---|---|
+    | Acum e timpul | 6/7 | 6/7 | 7/8 | 7/8 |
+    | Prințul păcii a venit | 11/12 | 11/12 | 23/34 | 26/34 |
+    | Lumina lumii | 2/4 | 4/4 | 7/16 | 9/16 |
+    | S-a născut Mesia | 3/10 | 6/10 | 11/24 | 16/24 |
+    | WHY GOD? | 5/7 | 5/7 | 14/22 | 19/22 |
+    | Peste Pământ | 2/6 | 3/6 | 8/21 | 12/21 |
+    | Slava pentru împărat | 3/6 | 3/6 | 3/18 | 3/18 |
+    | Noel | 2/3 | 2/3 | 2/6 | 2/6 |
+    | Apocalipsa | 1/2 | 1/2 | 1/4 | 2/4 |
+    | Nimeni nu este ca El | 1/3 | 1/3 | 3/6 | 4/6 |
+    | Domnul Miracolelor | 0/1 | 0/1 | 0/2 | 0/2 |
+    | O, cine este-acest Copil | 0/7 | 2/7 | 0/12 | 2/12 |
+    | Tu mi-ești Lumina | 1/6 | 1/6 | 1/8 | 2/8 |
+    | **Total** | **37/74** | **45/74** | **80/181** | **104/181** |
+
+    Reparat pe parcurs: Auto care continua pe altă cântare (dacă alegi alta cât ascultă, nu mai salvează nimic și
+    reîncearcă); click-ul înjumătățit la 41,5 BPM de un tempo greșit din bibliotecă („Acum e timpul”: 0/7 → 6/7) și
+    cache-ul vechi al hărților (`bm2`); numele din voce câștigă în fața numelui din ghid când vocea cântă clar alt
+    fragment; fără versuri unde track-ul Vocals tace. Unde mai greșește:
+    - **Referința nu e mereu adevărul:** la „Prințul păcii” vocea cântă de la 15,6 s (Pre-chorus, Chorus), dar hubul
+      real n-are slide-uri înainte de 75,7 s; „Domnul Miracolelor” și „Nimeni nu este ca El” au doar 1–3 secțiuni
+      marcate pe hubul real (restul „+” de la Auto nu sunt neapărat greșeli).
+    - **Secțiunile pe grila 4/4 din click** cad cu 1–3 s după locul ales în Ableton unde muzica se schimbă (Mesia: ordinea
+      și numele toate corecte, timpii nu). Următorul pas: regulile 6.7 (`planSections`, cu măsurile neregulate din A4)
+      și în Auto, nu doar în Click + Guide.
+    - **Fără Vocals** (Slava, O cine, Tu mi-ești: doar Click + Guide) slide-urile pornesc toate cu secțiunea; ghidul
+      lor anunță mai puține secțiuni decât are cântarea.
+    Rămâne cu proprietarul: o privire pe cântările de mai sus și dacă referința de pe hubul real e cea dorită.
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 
 **Primul patch (2026-12-02): sunetul click-ului la alegere.** `public/click-sounds.js` generează sunetele (fără fișiere,
@@ -379,7 +412,10 @@ Concluzii:
 - [x] Etapa 1 (noaptea de 7 dec.): poarta de publicare, întoarcerea automată, erorile în erori.log, copiile vechi.
 - [x] Din etapa 2: verificarea dinaintea slujbei (cu track-uri, singură), cântările-titlu din program, CCLI după ecran,
       fundaluri premium.
-- [ ] Etapa 2 rest: marcajele Auto pentru piesele noi în orele libere (cere încărcarea piesei în motor: de gândit).
+- [x] Etapa 2 rest (2026-12-10): piesele noi primesc marcajele și slide-urile la import (Auto singur); cântările din
+      program cu track-uri dar fără slide-uri (venite de pe alt calculator, puse înainte) le primesc în orele libere:
+      după 5 minute fără atingere, nimic live, nimic pe ecran, una câte una, fără buclă de verificare. Piesele vechi din
+      bibliotecă care nu sunt în niciun program nu sunt analizate (n-au nevoie de slide-uri până intră într-un program).
 - [ ] Mutarea slide-urilor de pe telefon fără link: trece prin internet → întâi pasul de securitate (conturi + roluri
       pe zone, comenzi semnate prin funcția reverb-hub), apoi telefonul trimite, hub-ul ascultă.
 - [ ] Etapa 4: `control.html` împărțit pe zone (după Crăciun). Etapa 5–6 ca în raport.

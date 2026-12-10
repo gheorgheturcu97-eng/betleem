@@ -534,6 +534,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     fără slide-uri puse, Auto pune singur secțiunile (ghid → vocea cântată → muzica) și slide-urile pe voce, fără
     confirmare; mesaj cu rezumatul, ce lipsește și „Anulează”. Așteaptă ■ dacă ceva cântă sau cântarea e pe ecran;
     semnele puse de mână rămân.
+  - **A6 fără proprietar (2026-12-10):** pe 13 cântări cu track-uri, Auto față de cue-urile de pe hubul real: 37/74
+    secțiuni la ± 1 s, 45/74 la ± 2 s (tabel în PLAN). Reparat: Auto pe cântarea greșită, click-ul înjumătățit,
+    numele din voce, fără versuri unde vocea tace. Cântările din program fără slide-uri primesc Auto în orele libere
+    (neverificat în browser).
     Pre-roll: `trackMap.preroll`, vocea primei secțiuni peste numărătoare (testat în motor, nu cu urechea).
   - **Neverificat cu urechea și nici pe o cântare reală în aplicație** (verificat pe hubul de test cu un track sintetic:
     timpul 1 găsit la 0,49 s față de 0,5 s, ± un timp, „Pune-le”, harta cu pre-roll, ▶). A6 nefăcut.

@@ -1,6 +1,25 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · Auto verificat pe 13 cântări reale; tempo-ul din click și orele libere
+- **Înainte:**
+  - dacă alegeai altă cântare cât Auto asculta, Auto termina pe cântarea nouă, cu track-urile ei;
+  - un click de 83 BPM putea ieși 41,5 BPM când în bibliotecă scria alt tempo, iar secțiunile din ghid cădeau o măsură
+    mai târziu („Acum e timpul”);
+  - când ghidul spunea „Verse” și vocea cânta versurile pe care biblioteca le numește „Pre-Chorus”, rămânea numele din
+    ghid;
+  - cântările din program cu track-uri dar fără slide-uri rămâneau așa până apăsai Auto.
+  **Acum:**
+  - Auto nu salvează nimic dacă ai schimbat cântarea cât asculta și o reia data viitoare.
+  - Click-ul se înjumătățește doar când e clar (și niciodată sub 50 BPM fără ca biblioteca să spună asta); analizele
+    vechi din cache se refac o dată.
+  - Când vocea cântă clar alt fragment decât spune ghidul, slide-urile urmează vocea; unde track-ul Vocals tace (formația
+    cântă melodia refrenului înainte), nu se pun versuri.
+  - În orele libere (5 minute fără atingere, nimic live, nimic pe ecran) cântările din program cu track-uri și fără
+    slide-uri primesc Auto, una câte una; cântarea aleasă de tine rămâne aleasă.
+  Pe 13 cântări cu track-uri și cue-uri de pe hubul real (copie, hubul de test): 37 din 74 de secțiuni în același loc
+  la ± 1 s (45 la ± 2 s); tabelul și ce mai greșește în `docs/PLAN.md` (A6). Orele libere: neverificate în browser.
+
 ## 2026-12-09 · 📘 Documentația luminilor DMX (doar text, fără versiune nouă)
 - **Înainte:** motorul de lumini DMX (Art-Net, sACN, scene, automat, Asistent) era descris doar în PLAN și STARE, pe
   bucăți. **Acum:** `docs/LUMINI.md` le spune pe toate într-un loc: ce aparatură trebuie, cum îl pornești, ce poate
