@@ -208,7 +208,7 @@ const css = `
 .kin.hartie .ks{gap:0;font-family:Montserrat,Inter,sans-serif;font-weight:900;text-transform:uppercase;letter-spacing:-.015em;line-height:1;color:#f3eee4;filter:url(#kin-rough) drop-shadow(0 .035em .05em rgba(0,0,0,.55)) drop-shadow(0 .06em .35em rgba(0,0,0,.45))}
 .kin.hartie .kw{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='p' x='0' y='0' width='100%' height='100%'><feTurbulence type='turbulence' baseFrequency='.009 .013' numOctaves='5' seed='11' stitchTiles='stitch'/><feDiffuseLighting lighting-color='%23ffffff' surfaceScale='7'><feDistantLight azimuth='235' elevation='38'/></feDiffuseLighting></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>") 0 0/9em auto;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 .kin.hartie .kw{-webkit-mask-image:none;mask-image:none}
-.kin.hartie .kw.em{background-color:#b8463a;background-blend-mode:multiply}
+.kin.hartie .kw.em{background-color:#d6a23e;background-blend-mode:multiply}   /* 10 Dec 2026: gold paper (was brick red): the words of the pain stand out warm */
 /* editorial: a quiet page — serif, cream and gold, air around it */
 .kin.editorial .ks{gap:.16em;font-family:'Playfair Display',Lora,serif;font-weight:400;letter-spacing:.005em;line-height:1.18;color:#f2e9d8;text-shadow:0 .04em .5em rgba(0,0,0,.55)}
 .kin.editorial .kw.em{font-style:italic}

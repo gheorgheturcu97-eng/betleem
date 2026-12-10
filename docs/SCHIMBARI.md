@@ -1,6 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.6 · Cuvintele marcate în stilul Hârtie sunt aurii
+- **Înainte:** în ✨ Hârtie, cuvintele marcate cu *steluțe* erau pe hârtie roșu-cărămiziu.
+- **Acum:** sunt pe hârtie aurie (la Why God: cuvintele durerii ies în evidență, cald).
+
 ## 2026-12-10 · 2026.12.10.5 · Numărătoarea stinge luminile la final
 - **Înainte:** ⏱ Numărătoarea arăta doar timpul; luminile le schimbai de mână. Butoane: 2, 5, 10, 15 min.
 - **Acum:** în ⏱ alegi și o scenă de lumini („💡 la 10 s înainte de 0”, de ex. „Stins”): pornește singură cu atâtea secunde
