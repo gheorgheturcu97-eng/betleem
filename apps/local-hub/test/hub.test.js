@@ -381,6 +381,10 @@ test('presentations: pages are slides; the stage timer starts when an item goes 
   { const mh = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'main.html'), 'utf8');
     assert.match(mh, /T\.inset = `\$\{6 \+ \(\+m4\.t/); assert.match(mh, /height: '', inset: mk \?/);
     assert.match(kjs, /big\.scrollWidth > box\.clientWidth \* \.94/); }
+  // 🟥 on the velvet the words fill the screen and a lone line gets its key word bigger (10 Dec 2026)
+  { const mh = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'main.html'), 'utf8');
+    assert.match(mh, /function velvetLines\(raw\)/); assert.match(mh, /class="vk"/); assert.match(mh, /textWrap = 'balance'/);
+    assert.match(kjs, /export const isKey = w => KEY\.test\(w\)/); }
   // 🪟 one window at a time: a window that opens closes the Detalii panel and saves the slide editor; the question box may stack
   const ctl = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'control.html'), 'utf8');
   assert.match(ctl, /m\.id === 'modal'\) continue;\s*if \(insp\.current\) insp\.close\(\);/);

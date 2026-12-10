@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.2 · 🟥 Pe catifea: versuri cât ecranul, cuvântul principal evidențiat
+- **Înainte:** cu „🟥 Pe catifea” literele erau doar mai groase și calde, la mărimea aleasă din Aspect (în poza de pe
+  cortină versurile ocupau cam o treime din lățime). Textul animat era cu 12 % mai mare.
+- **Acum (doar cu 🟥 Pe catifea bifat):**
+  - Versurile cresc singure cât încap pe ecran (până la 24vh), albe, groase, cu puțin spațiu între litere ca să treacă
+    peste faldurile catifelei.
+  - Un rând lung se rupe în două rânduri echilibrate când așa iese mai mare.
+  - Un slide cu un singur vers: cuvântul principal (marcat cu *steluțe*, altfel Doamne / lumina / Isus…, altfel cel
+    mai lung) e mai mare, mai gros, cu o linie sub el.
+  - Textul animat pornește de la ×1,6 (era ×1,12) și se micșorează doar cât să încapă.
+  - Fără catifea, totul arată ca înainte.
+
 ## 2026-12-10 · 2026.12.10.1 · Versurile rămân înăuntrul marginilor (proiectorul care taie)
 - **Înainte:** ✨ Aspect → Margini negre doar vopsea negru peste margini. Un rând lung (sau cuvântul mare din textul animat,
   care putea ieși cu 10 % peste lățime) trecea pe sub margini și proiectorul tăia literele.

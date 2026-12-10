@@ -13,7 +13,9 @@
   .txt{position:fixed;inset:6vh 6vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
         font-weight:700;font-size:6.2vh;line-height:1.3;text-shadow:0 .3vh 1.2vh rgba(0,0,0,.8);transition:opacity .25s}
   .txt.hide{opacity:0}
-  html.catifea #text{font-weight:800!important;color:#fff3e0!important;text-shadow:none!important}   /* 🟥 Pe catifea */
+  html.catifea #text{font-weight:800!important;color:#fff!important;text-shadow:none!important;letter-spacing:.03em;line-height:1.16!important}   /* room for Ă Î above and Ș Ț below */   /* 🟥 Pe catifea */
+  /* 🟥 10 Dec 2026: one line alone on the velvet: its key word bigger and heavier, with a short bar under it */
+  html.catifea #text .vk{display:inline-block;font-size:1.28em;font-weight:900;border-bottom:.07em solid currentColor;line-height:1;padding-bottom:.04em}
   #kin{position:fixed;inset:0;pointer-events:none}   /* ✨ the kinetic words (kinetic.js), instead of #text */
   .txt.ghost{pointer-events:none;z-index:1}          /* the old words while they leave (fade / crossfade / dissolve) */
   /* Bible: the verse, its reference, and a second language under it */
@@ -129,7 +131,8 @@
     t.textShadow = d.shadow ? '0 .3vh 1.2vh rgba(0,0,0,.85)' : 'none';
     document.documentElement.classList.toggle('catifea', !!d.velvet);   // 🟥 Pe catifea: thick warm words (kinetic.js + #text below)
     t.lineHeight = d.lineHeight || 1.3; t.fontStyle = d.italic ? 'italic' : 'normal';
-    oneLine = !!d.oneLine; t.whiteSpace = oneLine ? 'nowrap' : '';            // ↔ a line of the song stays one line: smaller letters instead of wrapping
+    velvet = !!d.velvet;                                                     // 🟥 on the velvet: every line as big as the screen allows
+    oneLine = !!d.oneLine || velvet; t.whiteSpace = oneLine ? 'nowrap' : '';            // ↔ a line of the song stays one line: smaller letters instead of wrapping
     const b = d.box;                                 // text area chosen in the slide editor
     if (b) Object.assign(t, { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' });
     else Object.assign(t, { inset: '6vh 6vw', left: '', top: '', width: '', height: '' });
@@ -146,9 +149,22 @@
     kinKey = '';
   }
   // a long verse (or two languages) gets smaller letters instead of running off the screen
-  let baseSize = 6.2, oneLine = false;
+  let baseSize = 6.2, oneLine = false, velvet = false;
   function fit() {
-    const t = $('text'); t.style.fontSize = baseSize + 'vh';
+    const t = $('text');
+    if (velvet) {   // 🟥 10 Dec 2026: on the velvet the words grow to fill the screen (up to 24vh), each song line on one line
+      const rg = document.createRange(); rg.selectNodeContents(t);
+      const over = () => rg.getBoundingClientRect().height > t.clientHeight * .92 || t.scrollWidth > t.clientWidth + 2;   // the words' own height, with a little air
+      const best = () => { let lo = 3, hi = 24; t.style.fontSize = hi + 'vh'; if (!over()) return hi;
+        while (hi - lo > .2) { const m = (lo + hi) / 2; t.style.fontSize = m + 'vh'; if (over()) hi = m; else lo = m; } return lo; };
+      t.style.whiteSpace = 'nowrap'; t.style.textWrap = ''; const one = best();
+      // a long line gets small on one row: broken into two balanced rows it can be bigger; the bigger of the two wins
+      let two = 0; if (one < 12) { t.style.whiteSpace = 'normal'; t.style.textWrap = 'balance'; two = best(); }
+      if (two > one * 1.15) t.style.fontSize = two.toFixed(1) + 'vh';
+      else { t.style.whiteSpace = 'nowrap'; t.style.textWrap = ''; t.style.fontSize = one.toFixed(1) + 'vh'; }
+      return;
+    }
+    t.style.fontSize = baseSize + 'vh';
     for (let v = baseSize; v > 2 && (t.scrollHeight > t.clientHeight + 2 || (oneLine && t.scrollWidth > t.clientWidth + 2)); v -= 0.2) t.style.fontSize = v.toFixed(1) + 'vh';
   }
   // countdown: "Începem în 4:59", hides itself at zero
@@ -214,6 +230,18 @@
   // 🎬 Text animat (K2): the words come in as in a lyric video (kinetic.js). 'kin' = the style chosen by the section
   // (strofa calm, refrenul cu lumină aurie, bridge dramatic…), 'kin:NAME' = one style for everything. Bible verses come calm.
   let kinRun = null, curLabel = '', K = null;
+  // 🟥 on the velvet (10 Dec 2026): a slide with one line → its key word bigger (.vk): a *marked* word, else the kinetic key
+  // words (Doamne, lumina, Isus…), else the longest word. Two lines or more stay as they are, only big.
+  function velvetLines(raw) {
+    const ls = raw.map(l => hallLine(l, true)).filter(Boolean);
+    if (ls.length !== 1) return ls.map(l => esc(l.replace(/\*/g, ''))).join('<br>');
+    const ws = ls[0].split(/\s+/).filter(Boolean), bare = w => w.replace(/[^\p{L}-]/gu, '');
+    let k = ws.findIndex(w => /\*/.test(w));
+    if (k < 0 && K?.isKey) k = ws.findIndex(w => K.isKey(bare(w)));
+    if (k < 0 && ws.length > 1) { let best = -1; ws.forEach((w, i) => { if (bare(w).length > 3 && (best < 0 || bare(w).length > bare(ws[best]).length)) best = i; }); k = best; }
+    return ws.map((w, i) => { w = esc(w.replace(/\*/g, '')); if (i !== k) return w;
+      const m = w.match(/^([^\p{L}]*)(.*?)([^\p{L}]*)$/u); return `${m[1]}<span class="vk">${m[2]}</span>${m[3]}`; }).join(' ').replace(/^/, '<div>') + '</div>';   // one block: #text is a flex column
+  }
   import('/kinetic.js').then(m => { K = m; }).catch(() => {});
   const secKind = l => { l = String(l || '').toLowerCase(); return /pre/.test(l) ? 'prechorus' : /chorus|refren|cor\b/.test(l) ? 'chorus' : /bridge|punte/.test(l) ? 'bridge'
     : /outro|final|ending/.test(l) ? 'outro' : /tag/.test(l) ? 'tag' : /intro/.test(l) ? 'intro' : 'verse'; };
@@ -250,7 +278,7 @@
     const mk = d.mask && (d.mask.t || d.mask.r || d.mask.b || d.mask.l) ? d.mask : null;   // 📐 inside the margins too (10 Dec 2026)
     Object.assign(k, b ? { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' }
       : { left: '', top: '', width: '', height: '', inset: mk ? `${+mk.t || 0}vh ${+mk.r || 0}vw ${+mk.b || 0}vh ${+mk.l || 0}vw` : '0' });   // inset last: left:'' after it would clear it
-    k.fontSize = ((d.size || 6.2) * 1.35 * (d.velvet ? 1.12 : 1)).toFixed(2) + 'vh';   // 🟥 on velvet a little bigger
+    k.fontSize = ((d.size || 6.2) * 1.35 * (d.velvet ? 1.6 : 1)).toFixed(2) + 'vh';   // 🟥 on velvet much bigger (10 Dec 2026: was ×1.12); kinetic.js shrinks what does not fit
     const sp = Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ the seconds set the speed: 0,5 s = the song's tempo, 1 s = half as fast
     const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n') : '';
     if (key === kinKey) return; kinKey = key;
@@ -280,6 +308,7 @@
       ? `<div class="bv">${slide.verse ? `<sup class="vn">${slide.verse}</sup>` : ''}${lines(slide)}</div>`
         + (slide.second?.lines?.some(Boolean) ? `<div class="bv">${slide.verse ? `<sup class="vn">${slide.verse}</sup>` : ''}${lines(slide.second)}</div>` : '')
         + `<div class="bref">${esc(slide.label)} · ${esc(slide.bible)}${slide.second?.bible ? ' / ' + esc(slide.second.bible) : ''}</div>`
+      : dd.velvet && !slide.second ? velvetLines(slide.lines)   // 🟥 on the velvet: one line alone gets its key word
       : lines(slide) + (slide.second ? `<div class="v2 en">${lines(slide.second)}</div>` : '');   // 🌐 a song with its English under it
     video(L);
     const kinOn = !!K?.STYLES[(dd.tr || '').slice(4)] && /^kin:/.test(dd.tr) && !!slide && !slide.bible && !slide.image;   // ✨ a concert style (kin:clasic…)

@@ -100,6 +100,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   cuvântul cheie alb, mai mare și mai gros, fără umbre, granulație, contur, `kbig` și `kpaper`. Textul simplu (`#text`)
   devine gros 800. Cuvintele animate sunt ×1,12. Comutatorul `lVelvet` stă în Stil → Sală. Încercat doar prin
   simulare pe poza cortinei, nu pe proiector.
+- 🟥 Catifea, mărime maximă (2026-12-10, 2026.12.10.2): main.html `fit()` cu `velvet` caută (binar) cea mai mare
+  mărime ≤24vh care încape (92 % din înălțime), fiecare vers pe un rând; dacă iese sub 12vh încearcă și `text-wrap:balance`.
+  `velvetLines()`: un singur vers → `.vk` pe cuvântul cheie (*marcat*, `K.isKey` din kinetic.js, altfel cel mai lung).
+  Text animat ×1,6. Verificat cu Playwright pe 1280×720 (17vh un vers, 15vh două versuri lungi), nu încă pe proiector.
 - 📐 Margini care țin versurile înăuntru (2026-12-10, 2026.12.10.1): `display.main.mask` {t,r,b,l} (în %) pe lângă negru
   mută și `#text` (inset 6 + marginea) și `#kin` (în `kin()`), iar `fit()` micșorează fontul. kinetic.js: cuvântul mare
   `big` intră în 94 % din lățime (era 110 %). Verificat cu Playwright (marginea 6 % → textul începe la 12 %), test în hub.test.js.
