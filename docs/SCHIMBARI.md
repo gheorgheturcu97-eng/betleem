@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.15 · Scena momentului se trimite mereu
+- **Înainte:** dacă Reverb credea că o scenă e deja aprinsă (ex. „Scenă”), nu o mai trimitea; dacă între timp cineva
+  apăsase alt buton pe pupitru, scena nu se mai aprindea.
+- **Acum:** scena momentului (și cea apăsată în Reverb) se trimite de fiecare dată.
+
 ## 2026-12-10 · 2026.12.10.14 · Cuvântul mare din spate nu mai iese din ecran
 - **Înainte:** la stilurile cu un cuvânt mare în spate (ex. Colaj), pe slide-uri cu mai multe rânduri cuvântul ieșea tăiat sus.
 - **Acum:** se micșorează până încape și în înălțime.
