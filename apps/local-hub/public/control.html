@@ -5078,7 +5078,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!LT.here || !S?.lights?.scenes?.length) return;
     ltBpmFill(); ltRun();
     const L = S.live, it = S.setlist[L.item], label = L.slides?.[L.slide]?.label || '';
-    if (LT.bg && (L.background || '') !== LT.lastBg) { LT.lastBg = L.background || ''; ltFromBg(LT.lastBg); }
+    // 🎨 the LEDs take the background's colour only in moments that have no lights of their own (10 Dec 2026: the colour
+    // scene came after the moment's own scene and won, so a scene with the side projectors lit them in the concert)
+    const own = !!(it && (it.light || it.lightOut || (it.slideLights && Object.keys(it.slideLights).length) || (it.lights && Object.keys(it.lights).length)));
+    if (LT.bg && (L.background || '') !== LT.lastBg) { LT.lastBg = L.background || ''; if (!own) ltFromBg(LT.lastBg); }
     let id = '';
     if (L.light?.at && L.light.at !== LT.lastManual) { LT.lastManual = L.light.at; id = L.light.id; LT.lastKey = L.item + ':' + label; }
     else { const last = !L.pre && it?.lightOut && (L.slides?.length || 0) > 1 && L.slide === L.slides.length - 1;   // 💡 the last slide of the moment (10 Dec 2026)

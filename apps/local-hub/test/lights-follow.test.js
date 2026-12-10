@@ -98,3 +98,8 @@ test('💡 the scene of the last slide (lightOut) is kept by Planificare and fir
   assert.match(src, /live\.slide === slidesFor\(live\.item\)\.length - 1 \? it\.lightOut/);
   assert.match(ctl, /L\.slide === L\.slides\.length - 1/); assert.match(ctl, /function lightOutAsk/);
 });
+
+test('🎨 the background colour never overrides a moment that has its own lights (10 Dec 2026)', async () => {
+  const fs = await import('node:fs'), ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8');
+  assert.match(ctl, /const own = !!\(it && \(it\.light \|\| it\.lightOut/); assert.match(ctl, /if \(!own\) ltFromBg\(LT\.lastBg\)/);
+});

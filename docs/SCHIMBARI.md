@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.9 · „LED-uri după fundal” nu mai calcă luminile momentului
+- **Înainte:** cu „LED-uri după fundal” bifat, la fiecare fundal nou Reverb trimitea și o scenă de culoare (Auriu,
+  Albastru…), după scena momentului. Aceea câștiga, deci se aprindea ce avea salvat ea (ex. proiectoarele laterale).
+- **Acum:** culoarea fundalului se trimite doar la momentele care n-au lumini puse de voi.
+
 ## 2026-12-10 · 2026.12.10.8 · Numărătoarea de început, BLACKOUT pentru lumini sus
 - **⏱ Numărătoarea:**
   - **Înainte:** o singură scenă de lumini la final; cifrele rămâneau „0:09”, mici.
