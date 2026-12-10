@@ -272,6 +272,14 @@ function cleanDisplay(screen, patch) {
   if (Number.isFinite(+p.bgBr)) d.bgBr = Math.min(180, Math.max(20, +p.bgBr));                // 🎨 its light, contrast and hue (9 Dec 2026)
   if (Number.isFinite(+p.bgCon)) d.bgCon = Math.min(200, Math.max(20, +p.bgCon));
   if (Number.isFinite(+p.bgHue)) d.bgHue = Math.min(180, Math.max(-180, Math.round(+p.bgHue)));
+  // ✏️ 10 Dec 2026: the stressed words (all) and each word of a slide: { "<index>": { em: 1|0, c: '#hex', s: 0.4–2.5, fx } }
+  if (/^#[0-9a-f]{6}$/i.test(p.emColor || '')) d.emColor = p.emColor; else if (p.emColor === null) d.emColor = null;
+  if (Number.isFinite(+p.emSize) && +p.emSize > 0) d.emSize = Math.min(2.5, Math.max(.4, +p.emSize));
+  if (p.words && typeof p.words === 'object') { const w = {};
+    for (const [k, v] of Object.entries(p.words).slice(0, 120)) { if (!/^\d{1,3}$/.test(k) || !v || typeof v !== 'object') continue; const o = {};
+      if (v.em === 1 || v.em === 0) o.em = v.em; if (/^#[0-9a-f]{6}$/i.test(v.c || '')) o.c = v.c; if (Number.isFinite(+v.s) && +v.s > 0) o.s = Math.min(2.5, Math.max(.4, +v.s));
+      if (['glow', 'line', 'stroke'].includes(v.fx)) o.fx = v.fx; if (Object.keys(o).length) w[k] = o; }
+    if (Object.keys(w).length) d.words = w; }
   if (Number.isFinite(+p.bgFade)) d.bgFade = Math.min(3000, Math.max(0, Math.round(+p.bgFade)));   // one background into the next: 0 = a cut
   if (p.mask === null) d.mask = null;                                                          // ⬛ black edges (a projector wider than the wall)
   else if (p.mask && ['t', 'r', 'b', 'l'].every(k => Number.isFinite(+p.mask[k]))) d.mask = Object.fromEntries(['t', 'r', 'b', 'l'].map(k => [k, Math.min(45, Math.max(0, +p.mask[k]))]));
@@ -887,7 +895,7 @@ wss.on('connection', (ws, req) => {
 /** One command from a screen, a phone or the AI assistant. `ws` only needs send(); its role is in `sessions`. */
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
-const UNDOABLE = new Set(['dressProgram', 'copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
+const UNDOABLE = new Set(['dressProgram', 'slideWords', 'copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
   'tagSlides', 'autoLabel', 'cleanLibrary', 'mergeDuplicates', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'reflow', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
@@ -1345,6 +1353,13 @@ function handleMessage(ws, m) {
           it.slideStyles ||= {};
           if (m.patch) it.slideStyles[n] = cleanDisplay('main', m.patch); else delete it.slideStyles[n];
         }
+        save(); break;
+      }
+      case 'slideWords': {                           // ✏️ the words of one slide as chosen in the editor (colour, size, effect, stressed)
+        const it = db.setlist[m.item], n = Number(m.slide); if (!it || !Number.isInteger(n) || n < 0 || n > 500) break;
+        const w = cleanDisplay('main', { words: m.words }).words;
+        it.slideWords ||= {}; if (w) it.slideWords[n] = w; else delete it.slideWords[n];
+        if (!Object.keys(it.slideWords).length) delete it.slideWords;
         save(); break;
       }
       case 'copyLook': {                             // 🎨 the look of this moment (text, Look, background) on every song of the program, or on every moment
@@ -1805,7 +1820,7 @@ function handleMessage(ws, m) {
         if (m.type === 'addItem') {
           const kind = ['song', 'sermon', 'prayer', 'announcement', 'other', 'media', 'bible'].includes(m.kind) ? m.kind : 'other';
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
-            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'lightOut', 'countdown', 'tl']), id: m.item.id || crypto.randomUUID() }
+            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'lightOut', 'countdown', 'slideWords', 'tl']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
                 ...(kind === 'media' || (kind === 'announcement' && Array.isArray(m.slides)) ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
                 ...(kind === 'announcement' && m.news ? { news: String(m.news).slice(0, 4000) } : {}),

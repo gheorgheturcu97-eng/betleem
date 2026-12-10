@@ -602,6 +602,15 @@
   .pv{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--stroke);container-type:size}
   .pv #pvBg,.pv #pvBg>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .pv #pvShade{position:absolute;inset:0}
   #pvBox{position:absolute;display:flex;flex-direction:column;outline:1.5px dashed rgba(77,124,255,.85);cursor:move;touch-action:none}
+  /* ✏️ the words panel of the slide editor (animated styles) */
+  .kw-panel{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--stroke)} .kw-panel[hidden]{display:none}
+  .kw-t{display:flex;flex-direction:column;gap:4px} .kw-t textarea{width:100%;font:inherit;font-size:14px;border-radius:8px;padding:6px 8px;resize:vertical;background:rgba(0,0,0,.25);color:inherit;border:1px solid var(--stroke)}
+  .kw-h{font-weight:600;font-size:13px} .kw-h small,.kw-t small{font-weight:400;opacity:.6}
+  .kw-chips{display:flex;flex-wrap:wrap;gap:4px} .kw-chips button{padding:3px 9px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.07)}
+  .kw-chips button.em{color:#f5c542;font-weight:700} .kw-chips button.sel{outline:2px solid #4da3ff} .kw-chips button.set::after{content:"•";color:#4da3ff;margin-left:3px}
+  .kw-one{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(77,163,255,.08)} .kw-one[hidden]{display:none}
+  .kw-cols{display:inline-flex;gap:4px} .kw-cols button{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
+  #pvKin .kw.kw-sel{outline:2px dashed #4da3ff;outline-offset:.05em}
   #pvKin{position:absolute;pointer-events:none} .pv.kinon #pvText{color:transparent!important;text-shadow:none!important} .pv.kinon #pvText:focus{color:var(--pvc,#fff)!important;text-shadow:0 .3cqh 1.2cqh rgba(0,0,0,.85)!important}   /* 10 Dec 2026: writing on a ✨ slide showed nothing (the !important above kept the letters transparent) */ .pv.kinon:has(#pvText:focus) #pvKin{visibility:hidden}   /* ✨ the concert style drawn on the preview; typing shows the plain words */
   #pvBox .h{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:6px;background:var(--acc);cursor:nwse-resize}
   #pvText{white-space:pre-wrap;pointer-events:auto;outline:none;cursor:text;min-height:1em}
@@ -2066,6 +2075,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvKin"></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta">✥</i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
       <div class="row" style="align-items:center"><span class="hint grow">Scrie direct pe slide. ✥ mută caseta, colțul o mărește. Se salvează singur când închizi.</span><button id="sedKinPlay" class="ghost" hidden title="Arată din nou cum intră versurile în stilul ales">▶ Vezi stilul</button><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><i data-ic="scissors"></i> Rupe aici</button><button id="sedBoxReset" class="ghost"><i data-ic="undo-2"></i> Caseta pe tot ecranul</button></div>
       <textarea id="sedText" spellcheck="false" hidden></textarea>
+      <!-- ✏️ 10 Dec 2026: the animated words, edited as they look in the hall (the space under the preview) -->
+      <div id="kwPanel" class="kw-panel" hidden>
+        <label class="kw-t"><span>Textul slide-ului <small>(scrii aici, vezi efectul sus)</small></span><textarea id="kwText" rows="3" spellcheck="false"></textarea></label>
+        <div class="kw-h">Cuvintele <small>apasă unul ca să-l schimbi</small></div>
+        <div id="kwChips" class="kw-chips"></div>
+        <div id="kwOne" class="kw-one" hidden>
+          <div class="row"><b id="kwWord"></b><span class="grow"></span><div class="seg mini" id="kwEm"><button data-v="0">Normal</button><button data-v="1">Evidențiat</button></div></div>
+          <div class="row"><span class="hint">Culoare</span><span id="kwCols" class="kw-cols"></span><input type="color" id="kwCol" value="#f5c542" title="Altă culoare"><button class="mini ghost" id="kwColX" title="Culoarea stilului">✕</button></div>
+          <div class="row"><span class="hint">Mărime</span><input type="range" id="kwSize" min="40" max="200" step="5"><span id="kwSizeV" class="hint" style="width:44px"></span><button class="mini ghost" id="kwSizeX" title="Mărimea stilului">✕</button></div>
+          <div class="row"><span class="hint">Efect</span><div class="seg mini" id="kwFx"><button data-v="">Ca stilul</button><button data-v="glow">Strălucire</button><button data-v="line">Subliniat</button><button data-v="stroke">Contur</button></div></div>
+          <div class="row"><button class="mini ghost" id="kwReset">↺ Cuvântul ca la început</button></div>
+        </div>
+        <div class="row kw-all"><span class="hint">Toate cuvintele evidențiate:</span><input type="color" id="kwEmCol" value="#f5c542" title="Culoarea lor"><button class="mini ghost" id="kwEmColX" title="Culoarea stilului">✕</button><span class="hint">mărime</span><input type="range" id="kwEmSize" min="60" max="200" step="5" style="width:110px"><span id="kwEmSizeV" class="hint"></span></div>
+      </div>
     </div>
     <div class="sed-right">
       <div class="lf"><span>Secțiune</span><input id="sedSec" list="secList" placeholder="ex. Refren" style="flex:1"></div>
@@ -7945,6 +7968,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const base = { ...S.display.main, ...(it.display || {}) };
     const st = { ...base, ...(it.slideStyles?.[i] || {}) };
     ed = { i, it, base, st, scope: scope || 'slide', text: sl.lines.map(l => stripChords(l)).join('\n'), label: sl.label || '', total: slides.length };
+    kwWords = structuredClone(it.slideWords?.[i] || {}); kwSel = -1;   // ✏️ this slide's words
     $('sedTitle').textContent = `${it.title} · slide ${i + 1} din ${slides.length}`;
     $('sedPrev').disabled = i === 0; $('sedNext').disabled = i >= slides.length - 1;
     $('sedText').value = ed.text; $('sedSec').value = ed.label;
@@ -8016,9 +8040,48 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);   // 🟥 the same velvet look as the hall
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
     const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n');
-    if (key === pvKKey && !again) return; pvKKey = key;
-    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d), entry: d.kinIn || '', one: !!d.oneLine });
+    const kw = JSON.stringify([kwWords, d.emColor || '', d.emSize || 0]);
+    if (key + kw === pvKKey && !again) return kwRender(); const play = again === 'play'; pvKKey = key + kw;
+    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d), entry: d.kinIn || '', one: !!d.oneLine, words: kwWords, emColor: d.emColor, emSize: d.emSize });
+    if (!play) setTimeout(() => pvK.finish(), 30);   // ✏️ while editing: the words as they end up; ▶ Vezi stilul plays the entry
+    kwRender();
   }
+  // ✏️ 10 Dec 2026: the words of an animated slide. The text is typed in the panel and the preview shows it already
+  // animated; a word is picked from the chips; its colour, size, effect and „stressed” are kept per slide (it.slideWords).
+  let kwSel = -1, kwWords = {};
+  const kwTokens = () => $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean).flatMap(l => l.split(/\s+/)).map(w => w.replace(/\*/g, '')).filter(Boolean);
+  const KW_COLS = ['#f5c542', '#d6a23e', '#e5484d', '#ffffff', '#7fb2ff', '#c084fc'];
+  function kwRender() {
+    const on = $('pv').classList.contains('kinon'); $('kwPanel').hidden = !on; $('pvText').contentEditable = on ? 'false' : 'plaintext-only';
+    if (!on) return;
+    if (document.activeElement !== $('kwText')) $('kwText').value = $('sedText').value;
+    const toks = kwTokens(), ems = [...$('pvKin').querySelectorAll('.ks .kw')];
+    $('kwChips').innerHTML = toks.map((w, i) => `<button data-i="${i}" class="${ems[i]?.classList.contains('em') ? 'em' : ''}${i === kwSel ? ' sel' : ''}${kwWords[i] ? ' set' : ''}">${esc(w)}</button>`).join('');
+    ems.forEach((e, i) => e.classList.toggle('kw-sel', i === kwSel));
+    $('kwOne').hidden = kwSel < 0 || kwSel >= toks.length;
+    if (!$('kwOne').hidden) {
+      const w = kwWords[kwSel] || {}, em = w.em ?? (ems[kwSel]?.classList.contains('em') ? 1 : 0);
+      $('kwWord').textContent = '„' + toks[kwSel] + '”';
+      $('kwEm').querySelectorAll('button').forEach(b => b.classList.toggle('sel', +b.dataset.v === em));
+      $('kwCol').value = w.c || '#f5c542'; $('kwSize').value = Math.round((w.s || 1) * 100); $('kwSizeV').textContent = Math.round((w.s || 1) * 100) + '%';
+      $('kwFx').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (w.fx || '')));
+    }
+    $('kwEmCol').value = ed.st.emColor || '#f5c542'; $('kwEmSize').value = Math.round((ed.st.emSize || 1.14) * 100); $('kwEmSizeV').textContent = Math.round((ed.st.emSize || 1.14) * 100) + '%';
+  }
+  const kwSet = patch => { if (kwSel < 0) return; const w = { ...(kwWords[kwSel] || {}), ...patch };
+    for (const k of Object.keys(w)) if (w[k] === null || w[k] === undefined || w[k] === '') delete w[k];
+    if (Object.keys(w).length) kwWords[kwSel] = w; else delete kwWords[kwSel]; pvKin(ed.st, ed.st.box || FULL_BOX, true); };
+  $('kwChips').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; kwSel = +b.dataset.i; kwRender(); };
+  $('kwText').oninput = () => { $('sedText').value = $('kwText').value; paintPreview(); };
+  $('kwEm').onclick = e => { const b = e.target.closest('[data-v]'); if (b) kwSet({ em: +b.dataset.v }); };
+  $('kwCols').innerHTML = KW_COLS.map(c => `<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('');
+  $('kwCols').onclick = e => { const b = e.target.closest('[data-c]'); if (b) kwSet({ c: b.dataset.c }); };
+  $('kwCol').oninput = () => kwSet({ c: $('kwCol').value }); $('kwColX').onclick = () => kwSet({ c: null });
+  $('kwSize').oninput = () => kwSet({ s: +$('kwSize').value / 100 }); $('kwSizeX').onclick = () => kwSet({ s: null });
+  $('kwFx').onclick = e => { const b = e.target.closest('[data-v]'); if (b) kwSet({ fx: b.dataset.v || null }); };
+  $('kwReset').onclick = () => { delete kwWords[kwSel]; pvKin(ed.st, ed.st.box || FULL_BOX, true); };
+  $('kwEmCol').oninput = () => setSt({ emColor: $('kwEmCol').value }); $('kwEmColX').onclick = () => setSt({ emColor: null });
+  $('kwEmSize').oninput = () => setSt({ emSize: +$('kwEmSize').value / 100 });
   let stLast = { k: '', at: 0 };
   const setSt = patch => {                           // the lyrics look is in the same ↶ / ↷ history as the layers
     const k = Object.keys(patch).join(); if (!(k === stLast.k && Date.now() - stLast.at < 1200)) LE.record(); stLast = { k, at: Date.now() };
@@ -8058,7 +8121,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('sDim').oninput = e => setSt({ dim: +e.target.value });
   $('sShadow').onchange = e => setSt({ shadow: e.target.checked });
   $('sTr').onchange = e => setSt({ tr: e.target.value });
-  $('sedKinPlay').onclick = () => ed && pvKin(ed.st, ed.st.box || FULL_BOX, true);
+  $('sedKinPlay').onclick = () => ed && pvKin(ed.st, ed.st.box || FULL_BOX, 'play');
   $('sTrDur').onchange = async e => { let v = e.target.value; if (v === 'other') { v = await durAsk(e.target, ed?.st?.trDur ?? 500); if (v == null) return; } setSt({ trDur: +v }); };
   $('sKinIn').onchange = e => setSt({ kinIn: e.target.value });
   document.querySelectorAll('#sAlign button').forEach(b => b.onclick = () => setSt({ align: b.dataset.v }));
@@ -8083,7 +8146,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     };
     $('pvBox').onpointerup = () => { $('pvBox').onpointermove = null; };
   };
-  const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'oneLine', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur', 'kinIn'];
+  const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'oneLine', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur', 'kinIn', 'emColor', 'emSize'];
   const diff = (a, b) => Object.fromEntries(STYLE_KEYS.filter(k => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)).map(k => [k, a[k] ?? null]));
   /** Send what changed on the open slide. Returns true if something was sent. */
   function saveSlideEdit() {
@@ -8096,6 +8159,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (JSON.stringify(Object.keys(d).length ? d : null) !== JSON.stringify(had ? diff({ ...base, ...had }, base) : null)) out({ type: 'slideStyle', item: sel, slide: i, patch: Object.keys(d).length ? d : null }); } }
     else if (scope === 'song') out({ type: 'slideStyle', item: sel, scope: 'song', patch: { ...(it.display || {}), ...diff(st, S.display.main) } });
     else out({ type: 'slideStyle', item: sel, scope: 'all', patch: st });
+    if (JSON.stringify(kwWords) !== JSON.stringify(it.slideWords?.[i] || {})) out({ type: 'slideWords', item: sel, slide: i, words: Object.keys(kwWords).length ? kwWords : null });   // ✏️
     const lay = LE.get();
     if (!sameLayers(lay, ed.layers0)) out(scope === 'slide' ? { type: 'slideLayers', item: sel, slide: i, layers: lay } : { type: 'slideLayers', item: sel, scope, layers: lay });
     if (sent) songCache.delete(it.songId);

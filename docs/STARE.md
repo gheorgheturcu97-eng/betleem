@@ -100,6 +100,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   cuvântul cheie alb, mai mare și mai gros, fără umbre, granulație, contur, `kbig` și `kpaper`. Textul simplu (`#text`)
   devine gros 800. Cuvintele animate sunt ×1,12. Comutatorul `lVelvet` stă în Stil → Sală. Încercat doar prin
   simulare pe poza cortinei, nu pe proiector.
+- ✏️ Cuvintele în editor (2026-12-10, 2026.12.10.11): `kinetic.js dress()` aplică `o.words[i]` {em,c,s,fx}, `o.emColor`, `o.emSize`;
+  `it.slideWords[slide]` (op `slideWords`, cleanDisplay `words`, plan.js), `emColor/emSize` în stilul slide-ului/cântării;
+  control.html `#kwPanel` (kwText, kwChips, kwOne) sub previzualizare; preview-ul arată starea finală, ▶ = intrarea.
 - ⏱ `startCountdown(m)` (2026-12-10, 2026.12.10.8): `title`, `lights:[{at,id}]` (până la 4 pași; `countdownLight` îi trimite o
   dată fiecare), `it.countdown` pornește la intrarea momentului (`go` și săgețile), păstrat de `plan.js`. main.html `#countTitle`,
   `#count.final` (≤10 s). control.html `#cTitle`, `#cLight2`; 💡 `#lxBar` (BLACKOUT = scena „Stins”, ▾ `lxMore`).

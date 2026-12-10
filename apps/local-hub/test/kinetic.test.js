@@ -59,3 +59,14 @@ test('📖 „Din mijloc” and „Rând cu rând, lin” keep the reading order
   const m = fs.readFileSync(new URL('../public/main.html', import.meta.url), 'utf8');
   assert.match(m, /#kin\.halo \.kin/); assert.match(m, /classList\.toggle\('halo', !!d\.halo && !d\.velvet\)/);
 });
+
+test('✏️ the words of a slide: colour, size, effect and stressed, kept by the hub and the planner (10 Dec 2026)', async () => {
+  const fs = await import('node:fs'), k = fs.readFileSync(new URL('../public/kinetic.js', import.meta.url), 'utf8');
+  assert.match(k, /export function dress\(s, i, style, o = \{\}\)/); assert.match(k, /dress\(s, n, style, o\)/);
+  const src = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+  assert.match(src, /case 'slideWords':/); assert.match(src, /\['glow', 'line', 'stroke'\]\.includes\(v\.fx\)/);
+  const { cleanItems } = await import('../src/plan.js');
+  assert.deepEqual(cleanItems([{ id: 'w', kind: 'other', title: 'x', slideWords: { 2: { 0: { em: 1, c: '#e5484d' } }, bad: {} } }])[0].slideWords, { 2: { 0: { em: 1, c: '#e5484d' } } });
+  const ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8');
+  assert.match(ctl, /id="kwPanel"/); assert.match(ctl, /type: 'slideWords', item: sel, slide: i/);
+});

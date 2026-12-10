@@ -320,7 +320,7 @@ export function styled(root) {
         if (style === 'cinema') for (const ch of t.w) s.append(Object.assign(document.createElement('span'), { className: 'kc', textContent: ch }));
         else s.textContent = t.w;
         if (ln.childNodes.length) ln.append(' ');
-        ln.append(s); all.push({ s, t, i: n++ });
+        dress(s, n, style, o); ln.append(s); all.push({ s, t, i: n++ });
       }
       if (style === 'lumina') ln.append(Object.assign(document.createElement('i'), { className: 'kray' }));
       el.append(ln);
@@ -415,4 +415,17 @@ export function styled(root) {
   return { show, finish, clear: () => show([]) };
 }
 /** 🖼 A still of a concert style, as the hall shows it when the words are in (for the slide thumbnails). */
+/** ✏️ 10 Dec 2026, the words as the operator chose them (slide editor → Cuvinte): o.words[i] = { em: 1 | 0, c: '#hex', s: size,
+ *  fx: 'glow' | 'line' | 'stroke' } for the i-th word of the slide; o.emColor / o.emSize for every stressed word. */
+export function dress(s, i, style, o = {}) {
+  const w = o.words?.[i] || o.words?.[String(i)];
+  if (w?.em === 1) s.classList.add('em'); else if (w?.em === 0) s.classList.remove('em');
+  const em = s.classList.contains('em'), col = w?.c || (em ? o.emColor : ''), size = +(w?.s || (em ? o.emSize : 0));
+  if (col) { if (style === 'hartie') s.style.backgroundColor = col; else { s.style.color = col; s.style.webkitTextFillColor = col; } }
+  if (size > 0) s.style.fontSize = Math.min(2.5, Math.max(.4, size)) + 'em';
+  const glow = col || '#ffd56b';
+  if (w?.fx === 'glow') s.style.setProperty('text-shadow', `0 0 .22em ${glow}, 0 0 .6em ${glow}, 0 .04em .1em rgba(0,0,0,.8)`, 'important');
+  if (w?.fx === 'line') Object.assign(s.style, { textDecorationLine: 'underline', textDecorationThickness: '.08em', textUnderlineOffset: '.14em', textDecorationColor: glow });
+  if (w?.fx === 'stroke') s.style.webkitTextStroke = '.035em ' + glow;
+}
 export function still(root, lines, o = {}) { const k = styled(root); k.show(lines, o); k.finish(); return k; }

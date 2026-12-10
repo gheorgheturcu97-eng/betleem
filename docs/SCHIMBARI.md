@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.11 · Editorul de slide arată efectul și schimbă fiecare cuvânt
+- **Înainte:** pe o cântare cu ✨ text animat, în editor scriai text simplu și efectul îl vedeai abia în sală. Cuvântul
+  evidențiat îl alegea Reverb singur, cu mărimea și culoarea stilului.
+- **Acum (doar la stilurile ✨):** sub previzualizare e panoul „Cuvintele”: scrii textul în casetă și sus vezi deja
+  efectul; apeși un cuvânt și îi alegi: Normal / Evidențiat, culoarea (galben, auriu, roșu, alb, albastru, violet sau
+  oricare), mărimea (40–200 %), efectul (strălucire, subliniat, contur). Plus o culoare și o mărime pentru toate
+  cuvintele evidențiate. Se păstrează pe fiecare slide; „▶ Vezi stilul” arată intrarea.
+
 ## 2026-12-10 · 2026.12.10.10 · Ecranul de scenă: litere groase, versuri mai mari
 - **Înainte:** „Litere groase” pe versurile din aranjările de scenă era doar semi-gros; caseta versurilor avea 53 % din ecran.
 - **Acum:** chiar gros (700); rândurile mai apropiate; în „Trupa: versuri mari” versurile au 61 % din ecran, slide-ul

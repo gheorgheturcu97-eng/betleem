@@ -298,9 +298,9 @@
       : { left: '', top: '', width: '', height: '', inset: mk ? `${+mk.t || 0}vh ${+mk.r || 0}vw ${+mk.b || 0}vh ${+mk.l || 0}vw` : '0' });   // inset last: left:'' after it would clear it
     k.fontSize = ((d.size || 6.2) * 1.35 * (d.velvet ? 1.6 : 1)).toFixed(2) + 'vh';   // 🟥 on velvet much bigger (10 Dec 2026: was ×1.12); kinetic.js shrinks what does not fit
     const sp = Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ the seconds set the speed: 0,5 s = the song's tempo, 1 s = half as fast
-    const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n') : '';
+    const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + JSON.stringify([d.words || null, d.emColor || '', d.emSize || 0]) + '|' + lines.join('\n') : '';
     if (key === kinKey) return; kinKey = key;
-    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm: bpm * sp, entry: d.kinIn || '', one: !!d.oneLine });   // ↔ one: „1 rând”; ✨ entry: how the words come in (chosen by the operator)
+    Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm: bpm * sp, entry: d.kinIn || '', one: !!d.oneLine, words: d.words, emColor: d.emColor, emSize: d.emSize });   // ✏️ the words as chosen in the editor   // ↔ one: „1 rând”; ✨ entry: how the words come in (chosen by the operator)
   }
   const picTr = d => !d.tr || d.tr === 'cut' ? null : { type: 'fade', dur: Number.isFinite(+d.trDur) ? +d.trDur : TR_DEF };
   const outHub = connect(s => {
@@ -309,7 +309,7 @@
     const L = s.live, item = s.setlist[L.item];
     colorFix(s.display?.main?.fix);
     const base = SCR?.look ? { ...s.display?.main, ...((s.looks || []).find(l => l.id === SCR.look)?.main || {}) } : s.display?.main;
-    const dd = s.display ? { ...base, ...(item?.display || {}), ...(item?.slideStyles?.[L.slide] || {}) } : {};
+    const dd = s.display ? { ...base, ...(item?.display || {}), ...(item?.slideStyles?.[L.slide] || {}), ...(item?.slideWords?.[L.slide] ? { words: item.slideWords[L.slide] } : {}) } : {};   // ✏️ the words chosen in the editor
     if (SCR?.kind === 'lobby') { if (s.display) style(base); tick(); renderLayers($('props'), (s.props || []).filter(p => p.on).flatMap(p => p.layers.map(l => ({ ...l, id: p.id + '-' + l.id }))), { animate: true }); return lobby(s); }
     if (s.display) style(dd);
     tick();
