@@ -802,6 +802,15 @@ function liveRestore() {
 }
 // 🤖 Lumini DMX: the scene linked to the moment / the section on screen (src/lights/follow.js); only when the screens move
 let lightsAt = '';
+// 💡 10 Dec 2026: the countdown's light: its scene goes out (once) `lightAt` seconds before 0, like a scene pressed by hand
+// (the computer with the MIDI cable sends it). Ex. „Stins” at 10 s: the hall goes dark softly, at 0:00 everything is dark.
+function countdownLight() {
+  const c = live.countdown; if (!c?.light || c.lightDone) return;
+  const left = c.to - Date.now(); if (left > c.lightAt * 1000) return;
+  c.lightDone = true; if (left < -5000) return;        // started again long after the end: nothing
+  live.light = { id: c.light, at: Date.now() }; broadcast();
+}
+if (!process.env.NODE_TEST_CONTEXT) setInterval(countdownLight, 500);
 function lightsFollow() {
   const it = db.setlist[live.item], at = (it?.id || '') + ':' + live.slide + ':' + (live.pre ? 1 : 0);
   if (at === lightsAt) return; lightsAt = at;
@@ -1056,7 +1065,8 @@ function handleMessage(ws, m) {
         }
         if (!to) return reply({ type: 'error', error: 'Scrie minutele sau ora' });
         const bg = typeof m.bg === 'string' && (!m.bg || fs.existsSync(path.join(MEDIA_DIR, path.basename(m.bg)))) ? path.basename(m.bg) : '';
-        live.countdown = { to, label: String(m.label ?? 'Începem în').slice(0, 60), screens: ['both', 'main', 'stage'].includes(m.screens) ? m.screens : 'both', bg };
+        live.countdown = { to, label: String(m.label ?? 'Începem în').slice(0, 60), screens: ['both', 'main', 'stage'].includes(m.screens) ? m.screens : 'both', bg,
+          ...(m.light ? { light: String(m.light).slice(0, 60), lightAt: Math.min(120, Math.max(1, Math.round(+m.lightAt) || 10)) } : {}) };   // 💡 a scene in the last seconds
         break;
       }
       case 'serviceTimer': {                         // the whole service: planned minutes, counting down from the first song

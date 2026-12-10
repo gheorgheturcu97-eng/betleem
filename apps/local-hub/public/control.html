@@ -1663,11 +1663,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 <div class="pop glass" id="countPop">
   <div class="look-head"><b><i data-ic="timer"></i> Numărătoare inversă</b></div>
   <input id="cLabel" value="Începem în" placeholder="Textul de deasupra">
-  <div class="row"><button class="mini" data-min="2">2 min</button><button class="mini" data-min="5">5 min</button><button class="mini" data-min="10">10 min</button><button class="mini" data-min="15">15 min</button></div>
+  <div class="row"><button class="mini" data-min="2">2 min</button><button class="mini" data-min="5">5 min</button><button class="mini" data-min="10">10 min</button><button class="mini" data-min="15">15 min</button><button class="mini" data-min="30">30 min</button></div>
   <div class="row"><span class="hint">sau până la ora</span><input id="cAt" type="time" style="width:auto"><button id="cAtGo" class="mini">Pornește</button></div>
   <div class="row"><span class="hint">pe</span><select id="cScreens" style="width:auto"><option value="both">sală și scenă</option><option value="main">doar sală</option><option value="stage">doar scenă</option></select>
     <span class="grow"></span><button id="cStop" class="mini">Oprește</button></div>
   <div class="row"><span class="hint">fundal</span><select id="cBg" style="flex:1;min-width:0" title="Fundalul din spatele numărătorii (din Fundaluri)"><option value="">cel de acum</option></select></div>
+  <div class="row" title="Lumina la sfârșitul numărătorii: scena pornește cu atâtea secunde înainte de 0 (ex. „Stins” la 10 secunde: sala se stinge lin și la 0:00 e întuneric). Cât de lin se stinge ține de FADE-ul de pe pupitru."><span class="hint">💡 la</span><input id="cLightAt" type="number" min="1" max="120" value="10" style="width:56px"><span class="hint">s înainte de 0</span><select id="cLight" style="flex:1;min-width:0"><option value="">fără lumini</option></select></div>
   <p class="hint" id="cNow"></p>
   <div class="sep" style="height:1px;background:var(--stroke);margin:6px 0"></div>
   <div class="look-head"><b><i data-ic="hourglass"></i> Timer slujbă</b><span class="grow"></span><span id="svcState" class="hint"></span></div>
@@ -3723,7 +3724,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const cPop = $('countPop');
   $('bCount').onclick = e => { e.stopPropagation(); cPop.classList.toggle('show'); const r = $('bCount').getBoundingClientRect(); cPop.style.left = Math.max(10, r.left - 140) + 'px'; cPop.style.top = (r.bottom + 10) + 'px'; };
   addEventListener('click', e => { if (cPop.classList.contains('show') && !cPop.contains(e.target) && e.target !== $('bCount')) cPop.classList.remove('show'); });
-  const countSend = o => send({ type: 'countdown', label: $('cLabel').value, screens: $('cScreens').value, bg: $('cBg').value, ...o });
+  const countSend = o => send({ type: 'countdown', label: $('cLabel').value, screens: $('cScreens').value, bg: $('cBg').value, light: $('cLight').value, lightAt: +$('cLightAt').value || 10, ...o });
   // by default: until the service starts, on a background from Fundaluri
   $('bCount').addEventListener('click', () => {
     const st = S?.service?.startsAt ? new Date(S.service.startsAt) : null;
@@ -3732,6 +3733,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('cBg').innerHTML = '<option value="">cel de acum</option>' + (media || []).filter(m => /\.(jpe?g|png|webp|gif|mp4|webm|mov)$/i.test(m) && !m.startsWith('logo')).map(m =>
       `<option value="${esc(m)}">${esc(m.replace(/\.[^.]+$/, '').replace(/^(fundal|miscare)-/, '').replace(/^\d+\s*/, '').replace(/-/g, ' '))}</option>`).join('');
     $('cBg').value = cur; svcPop();
+    const cl = $('cLight').value;                    // 💡 10 Dec 2026: a light scene for the last seconds (ex. the hall going dark)
+    $('cLight').innerHTML = '<option value="">fără lumini</option>' + lightScenes().map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+    $('cLight').value = cl || S?.live.countdown?.light || '';
   });
   $('cAt').oninput = () => { $('cAt').dataset.touched = '1'; };
   // ⏳ the service timer

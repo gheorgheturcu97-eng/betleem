@@ -70,3 +70,10 @@ test('💡 Art-Net: channels and values become one DMX packet; a command sends i
   assert.equal(b.readUInt16BE(16), 4); assert.equal(b[18], 255); assert.equal(b[21], 10);
   assert.equal(cleanAction({ do: 'artnet', host: '10.0.0.5', values: 'nimic' }), null);
 });
+
+test('⏱ a countdown can carry a light scene for its last seconds (10 Dec 2026)', async () => {
+  const fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+  assert.match(src, /function countdownLight\(\)/); assert.match(src, /lightAt: Math\.min\(120, Math\.max\(1/);
+  const ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8');
+  assert.match(ctl, /id="cLight"/); assert.match(ctl, /data-min="30"/);
+});

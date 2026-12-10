@@ -27,7 +27,7 @@ export function cleanAction(a) {
     case 'background': o.value = str(a.value, 200); break;
     case 'prop': o.id = str(a.id, 60); if (!o.id) return null; o.on = a.on === false || a.on === 'off' ? false : a.on === 'toggle' ? 'toggle' : true; break;
     case 'message': o.value = str(a.value, 200); o.to = ['both', 'main', 'stage'].includes(a.to) ? a.to : 'both'; break;
-    case 'countdown': if (a.off) o.off = true; else if (/^\d{1,2}:\d{2}$/.test(a.at || '')) o.at = a.at; else o.minutes = num(a.minutes, 0.1, 600, 5); if (a.label != null) o.label = str(a.label, 60); break;
+    case 'countdown': if (a.off) o.off = true; else if (/^\d{1,2}:\d{2}$/.test(a.at || '')) o.at = a.at; else o.minutes = num(a.minutes, 0.1, 600, 5); if (a.label != null) o.label = str(a.label, 60); if (a.light) { o.light = str(a.light, 60); o.lightAt = num(a.lightAt, 1, 120, 10); } break;   // 💡 10 Dec 2026
     case 'go': o.to = ['next', 'prev', 'first', 'item'].includes(a.to) ? a.to : 'next'; if (o.to === 'item') { o.item = str(a.item, 60); o.slide = num(a.slide, 0, 999, 0); } break;
     case 'blank': case 'logo': o.on = a.on !== false; break;
     case 'wait': o.sec = num(a.sec, 0.1, 120, 1); break;
@@ -82,7 +82,7 @@ export function toCommands(a, { setlist = [], props = [], live = {} } = {}) {
     case 'background': return [{ type: 'background', value: a.value }];
     case 'prop': { const p = props.find(x => x.id === a.id); if (!p) return []; return [{ type: 'toggleProp', id: a.id, ...(a.on === 'toggle' ? {} : { on: a.on }) }]; }
     case 'message': return [{ type: 'message', value: a.value, to: a.to }];
-    case 'countdown': return [{ type: 'countdown', ...(a.off ? { off: true } : a.at ? { at: a.at } : { minutes: a.minutes }), ...(a.label != null ? { label: a.label } : {}) }];
+    case 'countdown': return [{ type: 'countdown', ...(a.off ? { off: true } : a.at ? { at: a.at } : { minutes: a.minutes }), ...(a.label != null ? { label: a.label } : {}), ...(a.light ? { light: a.light, lightAt: a.lightAt || 10 } : {}) }];
     case 'light': return [{ type: 'lightScene', id: a.id }];          // a MIDI scene, a DMX scene, or „@dmx-auto” (DMX back to automat)
     case 'dmxbo': return [{ type: 'dmxBlackout', ...(a.on === 'toggle' ? {} : { on: a.on }) }];
     case 'dmxauto': return [{ type: 'dmxAuto', on: a.on }];

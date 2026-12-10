@@ -100,6 +100,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   cuvântul cheie alb, mai mare și mai gros, fără umbre, granulație, contur, `kbig` și `kpaper`. Textul simplu (`#text`)
   devine gros 800. Cuvintele animate sunt ×1,12. Comutatorul `lVelvet` stă în Stil → Sală. Încercat doar prin
   simulare pe poza cortinei, nu pe proiector.
+- ⏱💡 Numărătoarea cu lumini (2026-12-10, 2026.12.10.5): `live.countdown.light/lightAt`, `countdownLight()` în server (o dată,
+  pune `live.light` ca o scenă apăsată de mână), `#cLight`/`#cLightAt` în ⏱; și pasul ⚡ „countdown” din macros.js le duce.
 - 📖 kinetic.js `enterAs` (2026-12-10, 2026.12.10.4): `centru` = fiecare `.kl` se deschide cu clip-path din mijloc, rând după
   rând; `margini` = rând cu rând, fade. 🌑 `display.halo` (cleanDisplay) → `#kin.halo` / `html.halo #text` (main.html), nu cu
   `velvet`; bifa `lHalo`. Test în kinetic.test.js.

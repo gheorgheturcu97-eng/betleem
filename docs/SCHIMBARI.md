@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.5 · Numărătoarea stinge luminile la final
+- **Înainte:** ⏱ Numărătoarea arăta doar timpul; luminile le schimbai de mână. Butoane: 2, 5, 10, 15 min.
+- **Acum:** în ⏱ alegi și o scenă de lumini („💡 la 10 s înainte de 0”, de ex. „Stins”): pornește singură cu atâtea secunde
+  înainte de final, deci la 0:00 e întuneric. Buton nou: 30 min. Cât de lin se stinge ține de FADE-ul de pe pupitru.
+
 ## 2026-12-10 · 2026.12.10.4 · Versurile în ordinea citirii, umbră în jurul literelor
 - **Intrarea „Din mijloc”** (✨ text animat):
   - **Înainte:** cuvintele apăreau de la mijlocul rândului spre margini, deci primul cuvânt venea ultimul (ex. „cineva”
