@@ -51,3 +51,11 @@ test('✨ concert styles: *marks* close before punctuation, open after a quote',
   const open = new RegExp(src.match(/if \(\/(\^\[„"“\(\]\*\\\*)\/\.test\(w\)\)/)[1]), close = /\*[.,!?;:…"”)]*$/;
   assert.ok(open.test('„*Lumina')); assert.ok(close.test('ce*,')); assert.ok(close.test('Lumina*')); assert.ok(!close.test('Lumina'));
 });
+
+test('📖 „Din mijloc” and „Rând cu rând, lin” keep the reading order: whole lines, one after the other (10 Dec 2026)', async () => {
+  const fs = await import('node:fs'), k = fs.readFileSync(new URL('../public/kinetic.js', import.meta.url), 'utf8');
+  assert.match(k, /else if \(entry === 'centru' \|\| entry === 'margini'\)/);
+  assert.match(k, /lines\.forEach\(\(ln, k\) => A\(ln, entry === 'centru'/);
+  const m = fs.readFileSync(new URL('../public/main.html', import.meta.url), 'utf8');
+  assert.match(m, /#kin\.halo \.kin/); assert.match(m, /classList\.toggle\('halo', !!d\.halo && !d\.velvet\)/);
+});

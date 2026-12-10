@@ -159,7 +159,7 @@ export const STYLES = {
 };
 // the values of „Tranziția → Felul”: 'kin:clasic' … 'kin:crep'
 // ✨ how the words of a concert style come in, chosen by the operator (the style keeps its letters, colours and decor)
-export const ENTRY = { '': 'Ca stilul (cuvânt cu cuvânt)', tot: 'Tot odată (fade)', centru: 'Din mijloc spre margini', margini: 'Din margini spre mijloc', rand: 'Rând cu rând' };
+export const ENTRY = { '': 'Ca stilul (cuvânt cu cuvânt)', tot: 'Tot odată (fade)', centru: 'Din mijloc (rând cu rând, se deschide)', margini: 'Rând cu rând, lin', rand: 'Rând cu rând' };
 export const KIN = Object.keys(STYLES).map(k => ['kin:' + k, '✨ ' + STYLES[k].split(' – ')[0]]);
 const KEY = /^(lumin|domn|doamn|isus|hristos|împăr|mesia|slav|glori|noel|pace|păci|dumnezeu|copil|rege|stea|cer|iubir|mântui|osana|aleluia|fiu|sfânt|har|viaț|bucuri|născut|nascut|închin|izbăvit|atotputernic|trăi)/i;
 const SMALL = /^(și|in|în|pe|de|la|a|o|un|cu|ne|te|îl|el|e|ce|din|să|că|ca|nu|al|ai|mi|ți|l|s|n|eu|tu)$/i;
@@ -388,6 +388,13 @@ export function styled(root) {
     const fade = (x, delay, d = dur) => A(x, [{ opacity: 0, filter: 'blur(.12em)' }, { opacity: 1, filter: 'blur(0)' }], { duration: d, delay, easing: ease });
     if (entry === 'tot') fade(el, gap);
     else if (entry === 'rand') lines.forEach((ln, k) => fade(ln, gap + k * beat * .75));
+    else if (entry === 'centru' || entry === 'margini') {
+      // 📖 10 Dec 2026 („primul cuvânt să apară primul”): the light opens each whole line from its middle (or closes in from
+      // its edges), line after line, quickly: every word of a line is there together, so it reads from its first word
+      const d = Math.min(700, Math.max(320, beat * .6));
+      lines.forEach((ln, k) => A(ln, entry === 'centru' ? [{ clipPath: 'inset(-60% 50% -60% 50%)', opacity: .2 }, { clipPath: 'inset(-60% -8% -60% -8%)', opacity: 1 }]   // negative: Î above, Ș below and the halo stay whole
+        : [{ opacity: 0, filter: 'blur(.15em)' }, { opacity: 1, filter: 'blur(0)' }], { duration: d, delay: gap + k * d * .55, easing: ease }));
+    }
     else {                                           // by the distance of each word from the middle of the words
       const rs = all.map(({ s }) => s.getBoundingClientRect());   // the middle of the words themselves, mostly across (the lines are short in height)
       const L = Math.min(...rs.map(b => b.left)), R = Math.max(...rs.map(b => b.right)), T = Math.min(...rs.map(b => b.top)), B = Math.max(...rs.map(b => b.bottom));

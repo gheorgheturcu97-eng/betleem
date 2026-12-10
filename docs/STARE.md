@@ -100,6 +100,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   cuvântul cheie alb, mai mare și mai gros, fără umbre, granulație, contur, `kbig` și `kpaper`. Textul simplu (`#text`)
   devine gros 800. Cuvintele animate sunt ×1,12. Comutatorul `lVelvet` stă în Stil → Sală. Încercat doar prin
   simulare pe poza cortinei, nu pe proiector.
+- 📖 kinetic.js `enterAs` (2026-12-10, 2026.12.10.4): `centru` = fiecare `.kl` se deschide cu clip-path din mijloc, rând după
+  rând; `margini` = rând cu rând, fade. 🌑 `display.halo` (cleanDisplay) → `#kin.halo` / `html.halo #text` (main.html), nu cu
+  `velvet`; bifa `lHalo`. Test în kinetic.test.js.
 - 🎤 Scena pentru trupă (2026-12-10, 2026.12.10.3): `stagelayout.js`: template „Trupa: versuri mari”, `fit:'fill'` cu căutare
   binară, `next` ≤ 80 % din `now`, `program.prev` (← momentul de dinainte; `cleanStageLayout` îl păstrează), `.nn` = 1em.
   `adu.js` primește `stageLayouts` (după id; cea veche rămâne „(înainte)”), `stageLayoutOn`, `lightScenesSet`.

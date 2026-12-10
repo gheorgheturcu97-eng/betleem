@@ -260,7 +260,7 @@ function cleanDisplay(screen, patch) {
   if (['left', 'center', 'right'].includes(p.align)) d.align = p.align;
   if (['top', 'middle', 'bottom'].includes(p.valign)) d.valign = p.valign;
   if ([400, 500, 600, 700, 800].includes(+p.weight)) d.weight = +p.weight;
-  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
+  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove', 'halo']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
   if (Number.isFinite(+p.upNext)) d.upNext = Math.min(5, Math.max(0, Math.round(+p.upNext)));        // how many program items the stage shows ahead
   if (Number.isFinite(+p.headSize)) d.headSize = Math.min(8, Math.max(2, +p.headSize));
   if (['cut', 'fade', 'crossfade', 'dissolve'].includes(p.tr) || /^kin(:([A-Z_]{3,30}|clasic|puls|cinema|ecou|lumina|crep|hartie|editorial|colaj))?$/.test(p.tr || '')) d.tr = p.tr;   // kin = 🎬 text animat (kin:PRESET = one style for all) · kin:clasic… = ✨ stilurile de concert (kinetic.js)

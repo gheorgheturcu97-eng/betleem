@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.4 · Versurile în ordinea citirii, umbră în jurul literelor
+- **Intrarea „Din mijloc”** (✨ text animat):
+  - **Înainte:** cuvintele apăreau de la mijlocul rândului spre margini, deci primul cuvânt venea ultimul (ex. „cineva”
+    înaintea lui „Există”). Cântărețul nu putea citi fraza.
+  - **Acum:** fiecare rând se deschide întreg din mijloc, rând după rând, repede. Toate cuvintele unui rând sunt acolo
+    împreună și se citesc de la primul. „Din margini spre mijloc” devine „Rând cu rând, lin”.
+- **🌑 Umbră în jurul versurilor** (✨ Aspect, oprită implicit): o umbră moale în jurul fiecărei litere. Versurile se
+  citesc pe un fundal luminos și viu fără să întuneci tot fundalul. Nu se aplică pe catifea.
+
 ## 2026-12-10 · 2026.12.10.3 · Ecranul de scenă mare, lumini la ultimul slide, asistentul pe telefon, poze în mișcare
 - **Ecranul de scenă (aranjările din Ecrane → Scenă):**
   - **Înainte:** cifrele din paranteză de lângă acorduri, „G (1)”, erau mai mici și șterse. Între un rând de versuri și

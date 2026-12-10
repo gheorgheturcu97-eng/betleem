@@ -19,7 +19,11 @@
   html.catifea #text{font-weight:800!important;color:#fff!important;text-shadow:none!important;letter-spacing:.03em;line-height:1.16!important}   /* room for Ă Î above and Ș Ț below */   /* 🟥 Pe catifea */
   /* 🟥 10 Dec 2026: one line alone on the velvet: its key word bigger and heavier, with a short bar under it */
   html.catifea #text .vk{display:inline-block;font-size:1.28em;font-weight:900;border-bottom:.07em solid currentColor;line-height:1;padding-bottom:.04em}
-  #kin{position:fixed;inset:0;pointer-events:none}   /* ✨ the kinetic words (kinetic.js), instead of #text */
+  #kin{position:fixed;inset:0;pointer-events:none}
+  /* 🌑 10 Dec 2026, „Umbră în jurul versurilor”: a soft dark halo around every letter, so the words read on a bright, living
+     background without darkening the whole picture (the styles with their own paper or strip keep their look) */
+  #kin.halo .kin:not(.crep):not(.colaj):not(.hartie):not(.puls) .kw{text-shadow:0 0 .32em rgba(0,0,0,.8),0 0 .9em rgba(0,0,0,.55),0 .04em .1em rgba(0,0,0,.9)!important}
+  html.halo #text{text-shadow:0 0 .32em rgba(0,0,0,.8),0 0 .9em rgba(0,0,0,.55),0 .04em .1em rgba(0,0,0,.9)!important}   /* ✨ the kinetic words (kinetic.js), instead of #text */
   .txt.ghost{pointer-events:none;z-index:1}          /* the old words while they leave (fade / crossfade / dissolve) */
   /* Bible: the verse, its reference, and a second language under it */
   .txt .v2.en{font-style:italic;font-size:.7em}
@@ -132,7 +136,8 @@
     t.textAlign = d.align; t.alignItems = H[d.align]; t.justifyContent = V[d.valign];
     t.textTransform = d.upper ? 'uppercase' : 'none';
     t.textShadow = d.shadow ? '0 .3vh 1.2vh rgba(0,0,0,.85)' : 'none';
-    document.documentElement.classList.toggle('catifea', !!d.velvet);   // 🟥 Pe catifea: thick warm words (kinetic.js + #text below)
+    document.documentElement.classList.toggle('catifea', !!d.velvet);
+    document.documentElement.classList.toggle('halo', !!d.halo && !d.velvet); $('kin').classList.toggle('halo', !!d.halo && !d.velvet);   // 🌑 the halo (not on the velvet: no dark there)   // 🟥 Pe catifea: thick warm words (kinetic.js + #text below)
     t.lineHeight = d.lineHeight || 1.3; t.fontStyle = d.italic ? 'italic' : 'normal';
     velvet = !!d.velvet;                                                     // 🟥 on the velvet: every line as big as the screen allows
     oneLine = !!d.oneLine || velvet; t.whiteSpace = oneLine ? 'nowrap' : '';            // ↔ a line of the song stays one line: smaller letters instead of wrapping
