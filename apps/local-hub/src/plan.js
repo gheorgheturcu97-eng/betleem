@@ -86,6 +86,7 @@ export function cleanItems(items) {
         : ['fill', 'padKey', 'after'].includes(k) && typeof v === 'string' && /^[A-Za-z#]{1,9}$/.test(v)).map(([k, v]) => k === 'vamp' ? [k, { a: v.a, b: v.b }] : k === 'vol' ? [k, v.map(p => [p[0], p[1]])] : [k, v]))) : {}),
     // 💡 the light scene of the moment and of single slides (set in Proiectez): kept when the program is edited here
     ...(it.light ? { light: str(it.light, 60) } : {}),
+    ...(it.lightOut ? { lightOut: str(it.lightOut, 60) } : {}),            // 💡 the scene at the last slide of the moment (10 Dec 2026)
     ...(it.slideLights && typeof it.slideLights === 'object' ? (o => Object.keys(o).length ? { slideLights: o } : {})(Object.fromEntries(Object.entries(it.slideLights)
       .filter(([k, v]) => /^\d{1,3}$/.test(k) && v).slice(0, 200).map(([k, v]) => [k, str(v, 60)]))) : {}),                       // 🎬 a new act starts here (Act I, Act II…)
     ...(Array.isArray(it.cues) && it.cues.length ? { cues: it.cues.slice(0, 12).map(c => ({ team: str(c?.team, 20) || 'Toți', text: str(c?.text, 200),

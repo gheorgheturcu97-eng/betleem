@@ -234,7 +234,7 @@ function cleanStageLayout(l) {
       color: col(e.color, '#ffffff'), bg: col(e.bg, ''), bgAlpha: n(e.bgAlpha, 0, 1, 1),
       align: ['left', 'center', 'right'].includes(e.align) ? e.align : 'left', valign: ['top', 'middle', 'bottom'].includes(e.valign) ? e.valign : 'middle',
       chords: e.chords !== false, labels: e.labels !== false, bold: e.bold !== false, seconds: !!e.seconds,
-      ...(e.type === 'text' ? { text: String(e.text || '').slice(0, 500) } : {}), ...(e.type === 'program' ? { count: Math.round(n(e.count, 1, 8, 3)) } : {}),
+      ...(e.type === 'text' ? { text: String(e.text || '').slice(0, 500) } : {}), ...(e.type === 'program' ? { count: Math.round(n(e.count, 1, 8, 3)), ...(e.prev ? { prev: true } : {}) } : {}),
       // 🧩 pro: font, letters as big as the box, capitals, border, corners, rotation, transparency, section colour, slides left
       ...(typeof e.font === 'string' && e.font ? { font: e.font.slice(0, 60).replace(/[^\w\s-]/g, '') } : {}), ...(e.fit === 'fill' ? { fit: 'fill' } : {}),
       ...(e.upper ? { upper: true } : {}), ...(n(e.border, 0, 5, 0) ? { border: n(e.border, 0, 5, 0), borderColor: col(e.borderColor, '#ffffff') } : {}),
@@ -260,7 +260,7 @@ function cleanDisplay(screen, patch) {
   if (['left', 'center', 'right'].includes(p.align)) d.align = p.align;
   if (['top', 'middle', 'bottom'].includes(p.valign)) d.valign = p.valign;
   if ([400, 500, 600, 700, 800].includes(+p.weight)) d.weight = +p.weight;
-  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
+  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
   if (Number.isFinite(+p.upNext)) d.upNext = Math.min(5, Math.max(0, Math.round(+p.upNext)));        // how many program items the stage shows ahead
   if (Number.isFinite(+p.headSize)) d.headSize = Math.min(8, Math.max(2, +p.headSize));
   if (['cut', 'fade', 'crossfade', 'dissolve'].includes(p.tr) || /^kin(:([A-Z_]{3,30}|clasic|puls|cinema|ecou|lumina|crep|hartie|editorial|colaj))?$/.test(p.tr || '')) d.tr = p.tr;   // kin = 🎬 text animat (kin:PRESET = one style for all) · kin:clasic… = ✨ stilurile de concert (kinetic.js)
@@ -807,7 +807,7 @@ function lightsFollow() {
   if (at === lightsAt) return; lightsAt = at;
   const song = it?.kind === 'song' ? db.songs.find(s => s.id === it.songId) : null;
   try { lights.follow({ id: it?.id || '', slide: live.slide, label: it && !live.pre ? slidesFor(live.item)[live.slide]?.label || '' : '', light: it?.light || '', lights: song?.lights || null,
-    slideLight: it && !live.pre ? it.slideLights?.[live.slide] || '' : '' }); }
+    slideLight: it && !live.pre ? it.slideLights?.[live.slide] || (it.lightOut && slidesFor(live.item).length > 1 && live.slide === slidesFor(live.item).length - 1 ? it.lightOut : '') : '' }); }   // 💡 lightOut: the last slide
   catch (e) { logError('lumini: automat', e); }
 }
 // 🖼 a section with its own background (dropped on a slide, slideBg): it comes on with the slide and goes when the
@@ -1031,6 +1031,7 @@ function handleMessage(ws, m) {
           if (!Object.keys(song.lightFx).length) delete song.lightFx; }
         else if (m.section) { const song = it.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break; song.lights ||= {};
           if (m.id) song.lights[String(m.section).slice(0, 40)] = String(m.id); else delete song.lights[String(m.section)]; }
+        else if ('out' in m) { if (m.out) it.lightOut = String(m.out).slice(0, 60); else delete it.lightOut; }   // 💡 at the last slide of the moment (10 Dec 2026)
         else if (Number.isInteger(m.slide) && m.slide >= 0) {             // 💡 a scene on one slide of this moment (the operator sees 💡 on it)
           it.slideLights ||= {}; if (m.id) it.slideLights[m.slide] = String(m.id).slice(0, 60); else delete it.slideLights[m.slide];
           if (!Object.keys(it.slideLights).length) delete it.slideLights;
@@ -1781,7 +1782,7 @@ function handleMessage(ws, m) {
         if (m.type === 'addItem') {
           const kind = ['song', 'sermon', 'prayer', 'announcement', 'other', 'media', 'bible'].includes(m.kind) ? m.kind : 'other';
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
-            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'tl']), id: m.item.id || crypto.randomUUID() }
+            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'lightOut', 'tl']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
                 ...(kind === 'media' || (kind === 'announcement' && Array.isArray(m.slides)) ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
                 ...(kind === 'announcement' && m.news ? { news: String(m.news).slice(0, 4000) } : {}),
@@ -5032,10 +5033,10 @@ function bringPrograms() {   // „.program” / „.reverb” = files that olde
   for (const f of files) {
     const src = path.join(ADU_DIR, f), to = d => { fs.mkdirSync(path.join(ADU_DIR, d), { recursive: true }); fs.renameSync(src, path.join(ADU_DIR, d, new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + ' ' + f)); };
     try {
-      const patch = JSON.parse(fs.readFileSync(src, 'utf8')), copy = structuredClone({ songs: db.songs, plan: db.plan, lights: db.lights, mediaFolders: db.mediaFolders });
+      const patch = JSON.parse(fs.readFileSync(src, 'utf8')), copy = structuredClone({ songs: db.songs, plan: db.plan, lights: db.lights, mediaFolders: db.mediaFolders, stageLayouts: db.stageLayouts, stageLayoutOn: db.stageLayoutOn });
       if (patch.needs && newer(String(patch.needs), VERSION)) continue;                   // made for a newer Reverb: it waits here until this computer is updated
       const r = applyProgram(copy, patch, undefined, x => fs.existsSync(path.join(MEDIA_DIR, x)));   // on a copy first: a refused file changes nothing
-      libraryBackup(); db.songs = copy.songs; db.plan = copy.plan; if (copy.lights) db.lights = copy.lights; if (copy.mediaFolders) db.mediaFolders = copy.mediaFolders;
+      libraryBackup(); db.songs = copy.songs; db.plan = copy.plan; if (copy.lights) db.lights = copy.lights; if (copy.mediaFolders) db.mediaFolders = copy.mediaFolders; if (copy.stageLayouts) { db.stageLayouts = copy.stageLayouts.map(cleanStageLayout); db.stageLayoutOn = copy.stageLayoutOn || null; }   // 🎤 stage layouts (10 Dec 2026)
       if (db.service?.planId === r.serviceId) { planToLive(); if (r.renamed) db.service.title = r.name; }
       save(); to('facut'); broadcast(); libSay(programReport(r)); console.log('  📥 ' + programReport(r));
     } catch (e) { logError('program adus: ' + f, e); try { fs.writeFileSync(src + '.eroare.txt', String(e.message || e)); to('respins'); } catch {} libSay('Programul adus „' + f + '” nu s-a putut pune: ' + (e.message || e)); }

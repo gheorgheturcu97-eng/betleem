@@ -100,6 +100,13 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   cuvântul cheie alb, mai mare și mai gros, fără umbre, granulație, contur, `kbig` și `kpaper`. Textul simplu (`#text`)
   devine gros 800. Cuvintele animate sunt ×1,12. Comutatorul `lVelvet` stă în Stil → Sală. Încercat doar prin
   simulare pe poza cortinei, nu pe proiector.
+- 🎤 Scena pentru trupă (2026-12-10, 2026.12.10.3): `stagelayout.js`: template „Trupa: versuri mari”, `fit:'fill'` cu căutare
+  binară, `next` ≤ 80 % din `now`, `program.prev` (← momentul de dinainte; `cleanStageLayout` îl păstrează), `.nn` = 1em.
+  `adu.js` primește `stageLayouts` (după id; cea veche rămâne „(înainte)”), `stageLayoutOn`, `lightScenesSet`.
+- 💡 `it.lightOut` (2026-12-10): scena de pe ultimul slide (server `lightsFollow`, control `ltFollow`, `plan.js`,
+  `lightOutAsk` din meniul slide-ului, op `linkLight {out}`). Test în lights-follow.test.js.
+- ✦ Asistent pe telefon (2026-12-10): tabul `tAi` din `m.html` → `/api/ai/chat` cu PIN-ul echipei; 🎙 doar pe pagină sigură.
+- 🎞 `display.main.bgMove` (2026-12-10): `#bg.misca img` animație CSS `bgDrift` 46 s; bifa `lBgMove`.
 - 🟥 Catifea, mărime maximă (2026-12-10, 2026.12.10.2): main.html `fit()` cu `velvet` caută (binar) cea mai mare
   mărime ≤24vh care încape (92 % din înălțime), fiecare vers pe un rând; dacă iese sub 12vh încearcă și `text-wrap:balance`.
   `velvetLines()`: un singur vers → `.vk` pe cuvântul cheie (*marcat*, `K.isKey` din kinetic.js, altfel cel mai lung).

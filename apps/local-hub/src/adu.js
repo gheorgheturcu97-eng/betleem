@@ -21,6 +21,8 @@
 //                                                               a look written anew; with lights / lightFx in the same file, only the new ones remain)
 //                                                              (arrangement: the song's own order of sections, for moments without an order of their own)
 //     lightScenes: [{ id, name, color, fade, msgs }],          // MIDI light scenes added if their id is not here yet
+//     lightScenesSet: [{ id, name, color, fade }],             // …or changed, if they are (10 Dec 2026)
+//     stageLayouts: [{ id, name, bg, els }], stageLayoutOn: id   // stage layouts by id (the old one kept as „(înainte)”)
 //     mediaFolders: { '<file in media>': '<folder>' },         // Fundaluri: files that are here and have no folder yet go into that folder
 //     items: [{ id, set: {…}, unset: ['act'] } | { new: { id, kind, title, … } }] }   // the order of the service
 // Moments of the service that the file does not name stay, after the named ones, in the order they had.
@@ -87,6 +89,25 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
       msgs: z.msgs.slice(0, 16).map(m => ({ type: ['cc', 'note', 'pc'].includes(m.type) ? m.type : 'note', ch: Math.max(1, Math.min(16, Math.round(+m.ch) || 1)), n: Math.max(0, Math.min(127, Math.round(+m.n) || 0)), v: Math.max(0, Math.min(127, Math.round(+m.v) || 0)) })) });
     out.scenes = (out.scenes || 0) + 1;
   }
+  // 🎤 10 Dec 2026: stage layouts (Ecrane → Scenă → Aranjări) by id: a new one is added, an old one with the same id is
+  // replaced (the old one is kept as „… (înainte)” so nothing is lost); stageLayoutOn chooses the one the stage shows
+  for (const l of Array.isArray(patch.stageLayouts) ? patch.stageLayouts.slice(0, 12) : []) {
+    if (!l?.id || !Array.isArray(l.els)) continue;
+    db.stageLayouts ||= [];
+    const i = db.stageLayouts.findIndex(x => x.id === l.id), lay = { id: str(l.id, 60), name: str(l.name || 'Scena', 60), bg: /^#[0-9a-f]{6}$/i.test(l.bg || '') ? l.bg : '#0b0b0d', els: structuredClone(l.els.slice(0, 40)) };
+    if (i >= 0) { const old = db.stageLayouts[i]; if (JSON.stringify(old.els) !== JSON.stringify(lay.els) && !db.stageLayouts.some(x => x.id === old.id + '-inainte'))
+        db.stageLayouts.push({ ...structuredClone(old), id: old.id + '-inainte', name: str(old.name + ' (înainte)', 60) });
+      db.stageLayouts[i] = lay; } else db.stageLayouts.push(lay);
+    out.layouts = (out.layouts || 0) + 1;
+  }
+  if (patch.stageLayoutOn && (db.stageLayouts || []).some(x => x.id === patch.stageLayoutOn)) db.stageLayoutOn = patch.stageLayoutOn;
+  // 💡 MIDI light scenes that are already here, changed (name, color, fade): by id
+  for (const z of Array.isArray(patch.lightScenesSet) ? patch.lightScenesSet.slice(0, 64) : []) {
+    const sc = (db.lights?.scenes || []).find(x => x.id === z?.id); if (!sc) continue;
+    if (z.name) sc.name = str(z.name, 40); if (/^#[0-9a-f]{6}$/i.test(z.color || '')) sc.color = z.color;
+    if (Number.isFinite(+z.fade)) sc.fade = Math.max(0, Math.min(30, +z.fade));
+    out.scenesSet = (out.scenesSet || 0) + 1;
+  }
   if (patch.mediaFolders && typeof patch.mediaFolders === 'object') for (const [f, folder] of Object.entries(patch.mediaFolders).slice(0, 500)) {
     const name = String(f).split(/[\\/]/).pop(), to = String(folder || '').replace(/[\\/]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
     db.mediaFolders ||= {};
@@ -114,4 +135,4 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
 
 /** one line for the operator */
 export const programReport = r => `Am adus „${r.name}”: ${r.added} momente noi, ${r.changed} completate${r.moved ? ', ordinea schimbată' : ''}`
-  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.cleared ? '; luminile legate de secțiuni scoase' : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.filed ? `; ${r.filed} fundaluri puse în folder` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';
+  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.cleared ? '; luminile legate de secțiuni scoase' : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.scenesSet ? `; ${r.scenesSet} scene de lumini schimbate` : '') + (r.layouts ? `; aranjarea ecranului de scenă pusă` : '') + (r.filed ? `; ${r.filed} fundaluri puse în folder` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';

@@ -1,6 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.3 · Ecranul de scenă mare, lumini la ultimul slide, asistentul pe telefon, poze în mișcare
+- **Ecranul de scenă (aranjările din Ecrane → Scenă):**
+  - **Înainte:** cifrele din paranteză de lângă acorduri, „G (1)”, erau mai mici și șterse. Între un rând de versuri și
+    acordurile rândului următor era puțin loc. „Cât încap în casetă” se oprea cu până la 8 % mai mic decât se putea.
+  - **Acum:** cifrele au mărimea acordurilor. Între rânduri e mai mult aer. „Cât încap” umple exact caseta. Slide-ul
+    următor nu e niciodată mai mare de 80 % din versurile de acum. Programul de jos poate arăta și momentul de dinainte
+    (bifa „← și momentul de dinainte”). Aranjare nouă gata făcută: „Trupa: versuri mari”.
+- **💡 Lumini la ultimul slide al momentului** (clic dreapta pe slide → „Lumini la ultimul slide al momentului…”):
+  - **Înainte:** o scenă se putea pune doar pe un slide anume.
+  - **Acum:** o scenă pe ultimul slide, oricâte slide-uri are momentul (de ex. „Stins”: luminile se sting lin pe ultimele
+    cuvinte, apoi momentul următor își aprinde scena lui).
+- **📥 Programele aduse** (`Documents/Betleem/adu`) pot aduce și aranjări de scenă și pot schimba scene de lumini.
+- **✦ Asistent pe telefon** (aplicația de pe telefon, al patrulea tab): scrii sau dictezi cu 🎤 de pe tastatură.
+- **🎞 Poze în mișcare lentă** (✨ Aspect, bifa de sub „Schimbarea fundalului”, oprită implicit): pozele de fundal se
+  apropie și se depărtează foarte încet.
+
 ## 2026-12-10 · 2026.12.10.2 · 🟥 Pe catifea: versuri cât ecranul, cuvântul principal evidențiat
 - **Înainte:** cu „🟥 Pe catifea” literele erau doar mai groase și calde, la mărimea aleasă din Aspect (în poza de pe
   cortină versurile ocupau cam o treime din lățime). Textul animat era cu 12 % mai mare.

@@ -10,6 +10,9 @@
   html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;cursor:none;font-family:"Helvetica Neue",Arial,sans-serif}
   #bg,#bg>*{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
   #shade{position:fixed;inset:0;background:rgba(0,0,0,.35)}
+  /* 🎞 10 Dec 2026: a still picture moves very slowly (closer, a little to the side, back), on the graphics chip only */
+  #bg.misca img{animation:bgDrift 46s ease-in-out infinite alternate;will-change:transform}
+  @keyframes bgDrift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.11) translate(-1.6%,-1%)}}
   .txt{position:fixed;inset:6vh 6vw;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
         font-weight:700;font-size:6.2vh;line-height:1.3;text-shadow:0 .3vh 1.2vh rgba(0,0,0,.8);transition:opacity .25s}
   .txt.hide{opacity:0}
@@ -138,7 +141,8 @@
     else Object.assign(t, { inset: '6vh 6vw', left: '', top: '', width: '', height: '' });
     $('shade').style.background = `rgba(0,0,0,${(d.dim ?? 35) / 100})`;
     $('bg').style.filter = [d.bgBlur ? `blur(${d.bgBlur / 10}vh)` : '', d.bgSat != null && d.bgSat !== 100 ? `saturate(${d.bgSat}%)` : '', d.bgBr != null && d.bgBr !== 100 ? `brightness(${d.bgBr}%)` : '', d.bgCon != null && d.bgCon !== 100 ? `contrast(${d.bgCon}%)` : '', d.bgHue ? `hue-rotate(${d.bgHue}deg)` : ''].join(' ').trim();
-    $('bg').style.transform = d.bgBlur ? 'scale(1.06)' : '';                     // no light edge around a blurred picture
+    $('bg').style.transform = d.bgBlur ? 'scale(1.06)' : '';
+    $('bg').classList.toggle('misca', !!d.bgMove);                               // 🎞 still pictures in slow motion                     // no light edge around a blurred picture
     const mk = d.mask, ms = $('mask').style;
     ms.display = mk && (mk.t || mk.r || mk.b || mk.l) ? 'block' : 'none';
     if (mk) ms.boxShadow = `inset 0 ${mk.t}vh 0 #000, inset -${mk.r}vw 0 0 #000, inset 0 -${mk.b}vh 0 #000, inset ${mk.l}vw 0 0 #000`;

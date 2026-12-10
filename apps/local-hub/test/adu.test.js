@@ -81,3 +81,15 @@ test('tracks.replaces: put back only over the tracks the file came to replace; t
   assert.deepEqual(b.songs[0].stems.map(x => x.file), ['noile-mele.wav']); assert.deepEqual(b.plan.services[0].items[0].arrangement, ['Chorus']); assert.equal(rb.tracksKept, 1); assert.equal(rb.tracks, undefined);
   assert.match(programReport(rb), /1 cântare are între timp alte track-uri/);
 });
+
+test('stage layouts by id (the old one kept as „înainte”), the one shown, and light scenes changed', () => {
+  const db = DB(); db.stageLayouts = [{ id: 'L1', name: 'Muzicieni', bg: '#000000', els: [{ id: 'e1', type: 'now' }] }]; db.stageLayoutOn = 'L1';
+  db.lights = { scenes: [{ id: 'k', name: 'Stins', color: '#444444', fade: 0, msgs: [] }] };
+  const r = applyProgram(db, { v: 1, serviceId: 'v1', stageLayouts: [{ id: 'L1', name: 'Trupa', els: [{ id: 'e2', type: 'now', fit: 'fill' }] }, { id: 'L2', name: 'Nou', els: [] }],
+    stageLayoutOn: 'L1', lightScenesSet: [{ id: 'k', name: 'Stins lin', fade: 3 }, { id: 'nu-e', fade: 2 }] });
+  assert.equal(db.stageLayouts.find(x => x.id === 'L1').els[0].fit, 'fill');
+  assert.equal(db.stageLayouts.find(x => x.id === 'L1-inainte').els[0].id, 'e1');
+  assert.ok(db.stageLayouts.some(x => x.id === 'L2')); assert.equal(db.stageLayoutOn, 'L1');
+  assert.deepEqual([db.lights.scenes[0].name, db.lights.scenes[0].fade], ['Stins lin', 3]);
+  assert.match(programReport(r), /scenă pusă/); assert.match(programReport(r), /1 scene de lumini schimbate/);
+});

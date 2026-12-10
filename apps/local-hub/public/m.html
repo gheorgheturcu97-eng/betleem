@@ -32,6 +32,16 @@
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .tab{position:fixed;inset:0 0 calc(62px + var(--bot)) 0;display:none;flex-direction:column}
   .tab.on{display:flex}
+  /* ✦ 10 Dec 2026: the assistant on the phone (dictate with the keyboard's 🎤, or the 🎙 button where the phone allows it) */
+  #tAi header{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--top)) 14px 10px} #tAi h1{font-size:20px;margin:0;flex:1}
+  #aiLog{flex:1;overflow:auto;padding:6px 14px 10px;display:flex;flex-direction:column;gap:10px}
+  #aiLog .m{max-width:86%;padding:11px 14px;border-radius:18px;font-size:16px;line-height:1.35;white-space:pre-wrap}
+  #aiLog .u{align-self:flex-end;background:var(--blue);color:#fff} #aiLog .a{align-self:flex-start;background:var(--card2)} #aiLog .w{opacity:.6;font-style:italic}
+  #aiLog .tip{color:var(--mute);font-size:14px;text-align:center;margin:18px 8px;line-height:1.45}
+  .aibar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--bar)}
+  .aibar textarea{flex:1;min-height:48px;max-height:120px;resize:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.3;padding:12px}
+  .aibar button{min-width:52px;border-radius:14px;font-size:20px;background:var(--card2);color:var(--ink)} .aibar #aiSend{background:var(--acc);color:#111;font-weight:700}
+  .aibar #aiMic.on{background:var(--red);color:#fff}
   header{padding:calc(var(--top) + 10px) 14px 10px;background:var(--bar);display:flex;align-items:center;gap:10px;min-height:56px}
   header h1{margin:0;font-size:19px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   header .ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px}
@@ -165,11 +175,20 @@
   <div class="ctl"><button id="mPrev">⏮</button><button id="mPlay" class="play">▶</button><button id="mStop">⏹</button><button id="mClick">♩</button><button id="mNext">⏭</button></div>
 </section>
 
+<!-- ✦ Asistentul: you say what you want, the church computer does it (the same assistant as on the laptop) -->
+<section class="tab" id="tAi">
+  <header><span class="dot" id="dot3"></span><h1>✦ Asistent</h1><button class="ib" id="aPin" title="PIN">🔑</button></header>
+  <div id="aiLog"><p class="tip">Spune ce vrei: „pune fundalul cu stele”, „mărește versurile”, „deschide proiectorul”, „ce urmează?”.<br><br>
+    Ca să vorbești: atinge căsuța de jos și apasă 🎤 de pe tastatura telefonului, apoi ➤.</p></div>
+  <div class="aibar"><button id="aiMic" title="Vorbește (unde telefonul permite)" hidden>🎙</button><textarea id="aiIn" rows="1" placeholder="Scrie sau dictează…" enterkeyhint="send"></textarea><button id="aiSend">➤</button></div>
+</section>
+
 <div id="tapHint">Atinge piesa ca să vezi meniul</div>
 <nav class="tabs">
   <button data-t="tPlan"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></b>Planificare</button>
   <button data-t="tLive"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M10 7.5v5l4-2.5z"/><path d="M8 21l4-4 4 4"/></svg></b>Proiectez</button>
   <button data-t="tMd"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></b>MD&amp;TRACK</button>
+  <button data-t="tAi"><b>✦</b>Asistent</button>
 </nav>
 
 <div class="sheet" id="keySheet"><div class="box"><h3>Tonul tău <button id="kClose">✕</button></h3><div class="keys" id="keys"></div></div></div>
@@ -184,7 +203,7 @@
   import { chordLineToHtml, sectionColor, originalKey, keyDistance, toSlides, arrange, parseSong, transpose, prefersFlats, stripChords } from '/core/song.js';
   const $ = id => document.getElementById(id);
   const store = { get: (k, d) => { try { const v = localStorage.getItem('m.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('m.' + k, JSON.stringify(v)); } catch {} } };
-  let S = null, tab = store.get('tab', 'tLive'); if (!['tPlan', 'tLive', 'tMd'].includes(tab)) tab = 'tLive';
+  let S = null, tab = store.get('tab', 'tLive'); if (!['tPlan', 'tLive', 'tMd', 'tAi'].includes(tab)) tab = 'tLive';
   stayAwake();
 
   // ---------------- 🚪 who are you (one QR for everyone)
@@ -204,12 +223,13 @@
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     if (t === 'tPlan' && !$('planFrame').src) $('planFrame').src = '/planning.html';
     if (t === 'tMd') { if (!can()) $('pinSheet').classList.add('on'); else hub.send({ type: 'mdAsk' }); }
+    if (t === 'tAi' && !can()) $('pinSheet').classList.add('on');
     render();
   }
   document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
   const can = () => hub.role === 'operator' || hub.role === 'leader';
   const hub = connect(s => { S = s; if (s?.church?.name) document.title = s.church.name; render(); }, e => {
-    if (e.type === 'online' || e.type === 'offline') for (const d of ['dot', 'dot2']) $(d).classList.toggle('on', e.type === 'online');
+    if (e.type === 'online' || e.type === 'offline') for (const d of ['dot', 'dot2', 'dot3']) $(d).classList.toggle('on', e.type === 'online');
     if (e.type === 'login') { if (e.ok) { $('pinSheet').classList.remove('on'); hub.send({ type: 'mdAsk' }); } else $('pin').value = ''; }
     if (e.type === 'mdState') { MD = e.md; renderMd(); }
     if (e.role) render();
@@ -218,7 +238,7 @@
   $('pin').onkeydown = e => { if (e.key === 'Enter') $('pOk').click(); };
   $('pClose').onclick = () => $('pinSheet').classList.remove('on');
   if (window.Capacitor) { $('pChange').hidden = false; $('pChange').onclick = () => { location.href = 'capacitor://localhost/index.html?change=1'; }; }   // in the iPhone app
-  $('lPin').onclick = $('mPin').onclick = () => $('pinSheet').classList.add('on');
+  $('lPin').onclick = $('mPin').onclick = $('aPin').onclick = () => $('pinSheet').classList.add('on');
   const go = m => { if (!can()) return $('pinSheet').classList.add('on'); hub.send(m); navigator.vibrate?.(8); };
 
   // songs of the program: their slides (the same as on the screen) and their chord chart
@@ -385,6 +405,37 @@
   $('mBpm').onclick = () => { const v = prompt('Tempo (BPM)', MD?.bpm || ''); if (v) mdBpm(+v); };
   $('mBpmReset').onclick = () => MD?.orig && mdBpm(MD.orig, true);
   $('mNow').checked = store.get('mnow', false); $('mNow').onchange = () => store.set('mnow', $('mNow').checked);
+
+  // ---------------- ✦ the assistant (10 Dec 2026): the same /api/ai/chat as on the laptop, with the team PIN
+  const aiHist = []; let aiConfirm = null, aiBusy = false;
+  const aiAdd = (cls, t) => { const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = t; $('aiLog').append(d); $('aiLog').scrollTop = 1e9; return d; };
+  async function aiAsk() {
+    const t = $('aiIn').value.trim(); if (!t || aiBusy) return;
+    if (!can()) return $('pinSheet').classList.add('on');
+    $('aiIn').value = ''; aiAdd('u', t); aiHist.push({ role: 'user', content: t }); aiBusy = true;
+    const w = aiAdd('a w', '…');
+    try {
+      const r = await fetch('/api/ai/chat', { method: 'POST', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' },
+        body: JSON.stringify({ history: aiHist.slice(-12), ...(aiConfirm ? { confirm: aiConfirm } : {}) }) }).then(x => x.json());
+      const a = r.reply || r.error || 'N-am primit răspuns.'; w.classList.remove('w'); w.textContent = a; aiHist.push({ role: 'assistant', content: a }); aiConfirm = r.confirm || null;
+      navigator.vibrate?.(8);
+    } catch { w.classList.remove('w'); w.textContent = 'Nu ajung la calculatorul bisericii. Ești pe același Wi-Fi?'; }
+    aiBusy = false;
+  }
+  $('aiSend').onclick = aiAsk;
+  $('aiIn').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiAsk(); } };
+  // 🎙 the phone's own speech recognition, where it is allowed (Chrome on Android, a secure page); else the keyboard's 🎤
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR && window.isSecureContext) {
+    $('aiMic').hidden = false; let rec = null;
+    $('aiMic').onclick = () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'ro-RO'; rec.interimResults = true; $('aiMic').classList.add('on');
+      rec.onresult = e => { $('aiIn').value = [...e.results].map(x => x[0].transcript).join(' '); if (e.results[e.results.length - 1].isFinal) { rec.stop(); aiAsk(); } };
+      rec.onend = () => { rec = null; $('aiMic').classList.remove('on'); };
+      rec.start();
+    };
+  }
 
   // ---------------- one render
   function render() {

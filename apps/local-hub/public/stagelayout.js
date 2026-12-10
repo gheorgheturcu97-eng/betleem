@@ -43,6 +43,11 @@ export function templates() {
     L('Ecran mic: versuri cât încap', [['title', 0, 0, 80, 6, { size: 4 }], ['timer', 80, 0, 20, 6, { size: 4 }], ['now', 0, 6, 100, 62, { size: 30, align: 'center', valign: 'middle' }], ['next', 0, 68, 100, 32, { size: 30, align: 'center', valign: 'middle', color: '#4d96e0' }]]),
     L('Doar versuri mari', [['now', 3, 4, 94, 84, { size: 8, align: 'center', valign: 'middle', chords: false }], ['clock', 80, 89, 18, 9, { size: 4.5 }]]),
     L('Muzicieni: acorduri', [['chart', 2, 11, 60, 87, { size: 2.8 }], ['title', 2, 2, 60, 8], ['now', 64, 11, 34, 46, { size: 4 }], ['next', 64, 58, 34, 22, { size: 3 }], ['clock', 64, 82, 16, 14, { size: 5 }], ['timer', 81, 82, 17, 14, { size: 5 }]]),
+    // 🎤 10 Dec 2026, for the band at the back: the lyrics as big as they fit, the next slide under them, a thin row with
+    // the moment before and the ones after; on top the title · key · soloist and a big timer that changes colour when over
+    L('Trupa: versuri mari', [['title', 0, 0, 74, 9, { size: 6, bold: true }], ['timer', 74, 0, 26, 9, { size: 7.5 }],
+      ['now', 1, 9.5, 98, 53, { size: 30, fit: 'fill', align: 'center', valign: 'middle' }], ['next', 1, 63, 98, 28.5, { size: 30, fit: 'fill', align: 'center', valign: 'middle', color: '#7fb2ff' }],
+      ['program', 1, 92, 98, 8, { size: 4.4, count: 2, prev: true, color: '#c9ced6' }]]),
     L('Predicator', [['now', 3, 4, 60, 60, { size: 5 }], ['notes', 3, 66, 60, 30], ['clock', 66, 4, 31, 22, { size: 11 }], ['timer', 66, 28, 31, 22, { size: 11 }], ['message', 66, 52, 31, 20, { size: 4 }], ['next', 66, 74, 31, 22, { size: 3 }]]),
     L('Ceasuri mari', [['clock', 5, 10, 90, 40, { size: 26 }], ['timer', 5, 55, 44, 30, { size: 14 }], ['service', 51, 55, 44, 30, { size: 10 }]]),
   ];
@@ -53,13 +58,13 @@ export const CSS = `
 .sl{position:absolute;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;padding:.6cqh 1cqw;line-height:1.15;border-radius:1cqh}
 .sl .in{width:100%} .sl.c{text-align:center} .sl.r{text-align:right}
 .sl.c .line{justify-content:center} .sl.r .line{justify-content:flex-end}
-.sl .line{display:flex;flex-wrap:wrap;align-items:flex-end;margin-bottom:.14em} .sl .w{display:inline-flex;align-items:flex-end;white-space:nowrap} .sl .seg{text-align:left} .sl .seg.j i{display:flex} .sl .seg.j i::after{content:"";flex:1;height:.07em;background:currentColor;opacity:.45;align-self:center} .sl .seg{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;display:inline-flex;flex-direction:column;white-space:pre} .sl .seg b{color:var(--chord,#f5b301);font-size:.7em;height:1.2em;line-height:1.2em;font-weight:700} .sl .seg i{font-style:normal} .sl .seg b .nn{font-size:.72em;font-weight:600;opacity:.8} .sl .ly{white-space:pre-wrap} .sl .ly.nc{white-space:normal}
+.sl .line{display:flex;flex-wrap:wrap;align-items:flex-end;margin-bottom:.3em}   /* 10 Dec 2026: was .14em, a bit of air between a lyric line and the chords of the next */ .sl .w{display:inline-flex;align-items:flex-end;white-space:nowrap} .sl .seg{text-align:left} .sl .seg.j i{display:flex} .sl .seg.j i::after{content:"";flex:1;height:.07em;background:currentColor;opacity:.45;align-self:center} .sl .seg{background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;display:inline-flex;flex-direction:column;white-space:pre} .sl .seg b{color:var(--chord,#f5b301);font-size:.7em;height:1.2em;line-height:1.2em;font-weight:700;margin-bottom:.12em} .sl .seg i{font-style:normal} .sl .seg b .nn{font-size:1em;font-weight:700;opacity:1}   /* 🔢 10 Dec 2026: the number (1) as big as its chord (was smaller and faint) */ .sl .ly{white-space:pre-wrap} .sl .ly.nc{white-space:normal}
 .sl .lab{font-size:.5em;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.25em;color:var(--lc,#f5b301)} .sl .lab .up{color:#8a8f95;margin-right:.6em}
 .sl .num{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .sl.t1{background:#f5d90a!important;color:#111!important} .sl.t2{background:#ff8c1a!important;color:#111!important} .sl.t3{background:#e5243b!important;color:#fff!important}
 .sl .media{width:100%;height:100%;object-fit:contain;display:block} .sl-full{position:absolute;inset:0;z-index:40;background:#000} .sl-full .media{width:100%;height:100%;object-fit:contain;display:block} .sl iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
 .sl .sec{margin-top:.5em;padding-top:.4em;border-top:1px solid rgba(255,255,255,.2);font-size:.75em;opacity:.8}
-.sl .prog{display:flex;gap:1.6em;white-space:nowrap;align-items:baseline} .sl .prog small{opacity:.6;font-size:.8em;margin-left:.4em} .sl .prog span+span::before{content:"›";opacity:.4;margin-right:1.2em}
+.sl .prog{display:flex;gap:1.6em;white-space:nowrap;align-items:baseline} .sl .prog .pv{opacity:.55} .sl .prog .pv+span::before{content:"";margin:0} .sl .prog small{opacity:.6;font-size:.8em;margin-left:.4em} .sl .prog span+span::before{content:"›";opacity:.4;margin-right:1.2em}
 .sl .cols{columns:2;column-gap:1.4em} .sl .blk{break-inside:avoid;margin-bottom:.5em} .sl .blk.on{background:rgba(245,179,1,.14);border-radius:.3em;box-shadow:0 0 0 .25em rgba(245,179,1,.14)}
 .sl-edit .sl{cursor:move;touch-action:none;outline:1px dashed rgba(255,255,255,.25)} .sl-edit .sl:hover{outline-color:rgba(120,180,255,.8)}
 .sl-edit .sl.sel{outline:2px solid #4da3ff;outline-offset:1px;z-index:5} .sl-edit .sl .h{display:none}
@@ -131,6 +136,8 @@ function content(e, x) {
     case 'slideno': return { html: L && slides.length ? `<span class="num">${L.pre ? 'Gol' : e.remain ? `${slides.length - L.slide - 1}` : e.total ? `${slides.length}` : `${L.slide + 1} / ${slides.length}`}</span>` : ph(e.remain ? '5' : '3 / 8') };
     case 'program': {
       const ahead = (S?.setlist || []).slice((L?.item ?? -1) + 1, (L?.item ?? -1) + 1 + (e.count || 3));
+      const pv = e.prev && L?.item > 0 ? S.setlist[L.item - 1] : null;   // ← 10 Dec 2026: the moment before too, faint, at the start of the row
+      if (pv) return { html: `<div class="prog"><span class="pv">← ${esc(pv.title || KIND[pv.kind] || '')}</span>${e.labels !== false && ahead.length ? '<span style="opacity:.6;font-size:.8em;text-transform:uppercase">Urmează</span>' : ''}${ahead.map(y => `<span><b>${esc(y.title || KIND[y.kind] || '')}</b><small>${[y.key ? 'ton ' + y.key : '', y.leader || ''].filter(Boolean).map(esc).join(' · ')}</small></span>`).join('')}</div>` };
       return { html: ahead.length ? `<div class="prog">${e.labels !== false ? '<span style="opacity:.6;font-size:.8em;text-transform:uppercase">În program</span>' : ''}${ahead.map(y => `<span><b>${esc(y.title || KIND[y.kind] || '')}</b><small>${[y.key ? 'ton ' + y.key : '', y.minutes ? y.minutes + ' min' : ''].filter(Boolean).map(esc).join(' · ')}</small></span>`).join('')}</div>` : ph('În program: …') };
     }
     case 'notes': { const n = [sl?.notes, typeof item?.notes === 'string' ? item.notes : (item?.notes || []).join?.('\n')].filter(Boolean).join('\n'); return { html: n ? esc(n).replace(/\n/g, '<br>') : ph('Notițele momentului') }; }
@@ -175,9 +182,19 @@ export function renderStage(box, layout, x) {
     if (inn.dataset.fit === key || c.hide) return;
     inn.dataset.fit = key;
     const H = box.clientHeight || 1080;
-    let px = e.fit === 'fill' ? Math.max(e.size * H / 100, el.clientHeight) : e.size * H / 100; inn.style.fontSize = px + 'px';   // 'fill': as big as the box lets
+    const over = () => inn.scrollHeight > el.clientHeight + 1 || inn.scrollWidth > el.clientWidth + 1;
+    if (e.fit === 'fill') {   // 'fill': as big as the box lets (10 Dec 2026: found exactly, it used to stop up to 8 % short)
+      let lo = 6, hi = Math.max(e.size * H / 100, el.clientHeight); inn.style.fontSize = hi + 'px';
+      if (over()) { for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; inn.style.fontSize = m + 'px'; if (over()) hi = m; else lo = m; } inn.style.fontSize = lo + 'px'; }
+      return;
+    }
+    let px = e.size * H / 100; inn.style.fontSize = px + 'px';
     for (let k = 0; k < 40 && (inn.scrollHeight > el.clientHeight + 1 || inn.scrollWidth > el.clientWidth + 1) && px > 6; k++) { px *= 0.92; inn.style.fontSize = px + 'px'; }
   });
+  // 🎤 the lyrics stay the biggest: a filled next slide gets at most 80 % of the letters of the lyrics now (10 Dec 2026)
+  const nowE = els.find(e => e.type === 'now' && e.fit === 'fill'), nowIn = nowE && box.querySelector(`:scope>.sl[data-id="${nowE.id}"]>.in`);
+  const cap = nowIn && parseFloat(nowIn.style.fontSize) * 0.8;
+  if (cap) for (const e of els.filter(e => e.type === 'next' && e.fit === 'fill')) { const n = box.querySelector(`:scope>.sl[data-id="${e.id}"]>.in`); if (n && parseFloat(n.style.fontSize) > cap) n.style.fontSize = cap + 'px'; }
 }
 
 /** The editor: drag, resize, snap to the middle and to the other elements; the panel on the right edits the selected one. */

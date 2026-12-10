@@ -90,3 +90,11 @@ test('💡 Planificare keeps the light of a moment and of its slides (editing th
   assert.deepEqual(a.slideLights, { 0: 'sc-E', 4: 'sc-H' });
   assert.equal(cleanItems([{ kind: 'other', title: 'x' }])[0].slideLights, undefined);
 });
+
+test('💡 the scene of the last slide (lightOut) is kept by Planificare and fires on the last slide only', async () => {
+  const { cleanItems } = await import('../src/plan.js');
+  assert.equal(cleanItems([{ id: 'y', kind: 'other', title: 'Poezie', lightOut: 'op192-15' }])[0].lightOut, 'op192-15');
+  const fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8'), ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8');
+  assert.match(src, /live\.slide === slidesFor\(live\.item\)\.length - 1 \? it\.lightOut/);
+  assert.match(ctl, /L\.slide === L\.slides\.length - 1/); assert.match(ctl, /function lightOutAsk/);
+});
