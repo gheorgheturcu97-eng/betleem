@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.7 · Editorul de slide: literele se văd când scrii pe un slide animat
+- **Înainte:** pe o cântare cu stil ✨ (text animat), când dădeai clic în slide ca să scrii, versurile dispăreau de tot
+  (literele rămâneau transparente).
+- **Acum:** când scrii, apar versurile simple în culoarea aleasă; când ieși din casetă, se vede iar stilul animat.
+
 ## 2026-12-10 · 2026.12.10.6 · Cuvintele marcate în stilul Hârtie sunt aurii
 - **Înainte:** în ✨ Hârtie, cuvintele marcate cu *steluțe* erau pe hârtie roșu-cărămiziu.
 - **Acum:** sunt pe hârtie aurie (la Why God: cuvintele durerii ies în evidență, cald).
