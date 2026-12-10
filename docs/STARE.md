@@ -100,6 +100,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   cuvântul cheie alb, mai mare și mai gros, fără umbre, granulație, contur, `kbig` și `kpaper`. Textul simplu (`#text`)
   devine gros 800. Cuvintele animate sunt ×1,12. Comutatorul `lVelvet` stă în Stil → Sală. Încercat doar prin
   simulare pe poza cortinei, nu pe proiector.
+- 📐 Margini care țin versurile înăuntru (2026-12-10, 2026.12.10.1): `display.main.mask` {t,r,b,l} (în %) pe lângă negru
+  mută și `#text` (inset 6 + marginea) și `#kin` (în `kin()`), iar `fit()` micșorează fontul. kinetic.js: cuvântul mare
+  `big` intră în 94 % din lățime (era 110 %). Verificat cu Playwright (marginea 6 % → textul începe la 12 %), test în hub.test.js.
 - Text animat, etapa K1 (2026-12-05, **nelegat de niciun ecran**): `public/kinetic.js` = `PRESETS` (8), `BY_SECTION`,
   `LEVELS`, `plan(lines, preset, { level, beat, total, max, keywords })` (pur: ce intră pe rând și când; limita de 2,6 s
   fără tempo, jumătăți de bătaie cu tempo, 60% din durata slide-ului), `wrap` / `unwrap` (rânduri `.kl` > cuvinte `.kw`

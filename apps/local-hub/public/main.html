@@ -139,6 +139,11 @@
     const mk = d.mask, ms = $('mask').style;
     ms.display = mk && (mk.t || mk.r || mk.b || mk.l) ? 'block' : 'none';
     if (mk) ms.boxShadow = `inset 0 ${mk.t}vh 0 #000, inset -${mk.r}vw 0 0 #000, inset 0 -${mk.b}vh 0 #000, inset ${mk.l}vw 0 0 #000`;
+    // 📐 10 Dec 2026: the words stay inside the margins too (a projector that cuts the edges: overscan, a curtain, a beam).
+    // Before, the margins only painted black over the edges and a long line ran under them.
+    const m4 = mk || {}, T = $('text').style;            // (the animated words: in kin() below)
+    T.inset = `${6 + (+m4.t || 0)}vh ${6 + (+m4.r || 0)}vw ${6 + (+m4.b || 0)}vh ${6 + (+m4.l || 0)}vw`;
+    kinKey = '';
   }
   // a long verse (or two languages) gets smaller letters instead of running off the screen
   let baseSize = 6.2, oneLine = false;
@@ -242,7 +247,9 @@
   function kin(lines, d, bpm) {
     Kin ||= K.styled($('kin'));
     const k = $('kin').style, b = d.box;
-    Object.assign(k, b ? { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' } : { inset: '0', left: '', top: '', width: '', height: '' });
+    const mk = d.mask && (d.mask.t || d.mask.r || d.mask.b || d.mask.l) ? d.mask : null;   // 📐 inside the margins too (10 Dec 2026)
+    Object.assign(k, b ? { inset: 'auto', left: b.x + 'vw', top: b.y + 'vh', width: b.w + 'vw', height: b.h + 'vh' }
+      : { left: '', top: '', width: '', height: '', inset: mk ? `${+mk.t || 0}vh ${+mk.r || 0}vw ${+mk.b || 0}vh ${+mk.l || 0}vw` : '0' });   // inset last: left:'' after it would clear it
     k.fontSize = ((d.size || 6.2) * 1.35 * (d.velvet ? 1.12 : 1)).toFixed(2) + 'vh';   // 🟥 on velvet a little bigger
     const sp = Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ the seconds set the speed: 0,5 s = the song's tempo, 1 s = half as fast
     const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n') : '';

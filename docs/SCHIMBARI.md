@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.1 · Versurile rămân înăuntrul marginilor (proiectorul care taie)
+- **Înainte:** ✨ Aspect → Margini negre doar vopsea negru peste margini. Un rând lung (sau cuvântul mare din textul animat,
+  care putea ieși cu 10 % peste lățime) trecea pe sub margini și proiectorul tăia literele.
+- **Acum:** marginile împing și versurile înăuntru (textul simplu și textul animat), iar fontul se micșorează să încapă.
+  Cuvântul mare din textul animat nu mai iese peste lățimea ecranului. Fără margini, totul arată ca înainte.
+
 ## 2026-12-10 · Rutarea audio, aceeași pe calculatoarele cu aceeași placă de sunet (R4b)
 - **Înainte:** rutarea din ⚙ Rutare (sala, in-ear, grupurile, fiecare track) era ținută doar în browserul calculatorului
   pe care o făceai. Pe celălalt calculator al bisericii o luai de la capăt.

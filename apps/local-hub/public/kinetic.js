@@ -347,7 +347,7 @@ export function styled(root) {
         ln.style.fontSize = Math.min(4, Math.max(.8, el.clientWidth * .92 / w)).toFixed(3) + 'em'; });
       // too many words: smaller letters until it fits (88% of the height, 90% of the width)
       for (let f = 1; f > .35 && (el.scrollHeight > box.clientHeight * .88 || wide() > box.clientWidth * .9); f -= .04) el.style.fontSize = f.toFixed(2) + 'em';
-      if (big) { big.style.fontSize = ''; for (let f = 4.2; f > 1.5 && big.scrollWidth > box.clientWidth * 1.1; f -= .2) big.style.fontSize = f.toFixed(1) + 'em'; }
+      if (big) { big.style.fontSize = ''; for (let f = 4.2; f > 1.5 && big.scrollWidth > box.clientWidth * .94; f -= .2) big.style.fontSize = f.toFixed(1) + 'em'; }   // (10 Dec 2026: was 1.1 × the width: the big word ran off the edges)
     };
     fitAll();
     const cs = getComputedStyle(el), want = `${cs.fontStyle} ${cs.fontWeight} 1em ${cs.fontFamily}`;   // measured again once this style's font is in
