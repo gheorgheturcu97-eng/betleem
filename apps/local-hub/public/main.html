@@ -48,6 +48,13 @@
   #count{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2vh;z-index:3;
          text-shadow:0 .4vh 2vh rgba(0,0,0,.7);font-family:Inter,"Helvetica Neue",Arial,sans-serif}
   #count small{font-size:4vh;font-weight:500;letter-spacing:.02em;opacity:.9}
+  /* ⏱ 10 Dec 2026: a greeting above the countdown (ex. „Bine ați venit · Crăciunul tinerilor”), and the last 10 seconds
+     as one big number that lands softly each second */
+  #count i{font-style:italic;font-family:"Playfair Display",Georgia,serif;font-size:8vh;font-weight:700;letter-spacing:.01em;text-align:center;line-height:1.1;max-width:88vw}
+  #count i:empty{display:none}
+  #count.final small,#count.final i{opacity:0;transition:opacity .8s}
+  #count.final b{font-size:42vh;font-weight:800;animation:cntPop 1s ease-out both}
+  @keyframes cntPop{from{opacity:.25;transform:scale(1.18);filter:blur(.6vh)}to{opacity:1;transform:none;filter:none}}
   #count b{font-size:20vh;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
   #mask{position:fixed;inset:0;z-index:8;pointer-events:none;display:none}
   /* 🎯 model de test pentru reglat proiectorul */
@@ -74,7 +81,7 @@
 <div id="lyOver" class="ly-box"></div>
 <div id="props" class="ly-box"></div>
 <div id="logo"></div>
-<div id="count"><small id="countLabel"></small><b id="countTime"></b></div>
+<div id="count"><i id="countTitle"></i><small id="countLabel"></small><b id="countTime"></b></div>
 <div id="black"></div>
 <div id="msg"></div>
 <div id="test"></div>
@@ -183,11 +190,13 @@
     const left = show ? Math.ceil((c.to - Date.now() - skew) / 1000) : 0;
     $('count').style.display = show && left > 0 ? 'flex' : 'none';
     if (show && left > 0) {
-      $('countLabel').textContent = c.label;
-      const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60;
-      $('countTime').textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+      $('countLabel').textContent = c.label; $('countTitle').textContent = c.title || '';
+      const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60, fin = left <= 10;
+      const txt = fin ? String(left) : (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+      $('count').classList.toggle('final', fin);
+      if ($('countTime').textContent !== txt) { $('countTime').textContent = txt; if (fin) { const b = $('countTime'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } }
     }
-    $('text').style.visibility = $('pic').style.visibility = show && left > 0 ? 'hidden' : '';   // the countdown stands alone on the background
+    $('text').style.visibility = $('pic').style.visibility = $('kin').style.visibility = show && left > 0 ? 'hidden' : '';   // (10 Dec 2026: the animated words too)   // the countdown stands alone on the background
     bgNow(show && left > 0 && c.bg ? c.bg : S?.live.background);                                // …on its own background, if one was chosen
   }
   // the preview inside Proiectez shows a motion as a still picture while the real hall window is open (it moves there);

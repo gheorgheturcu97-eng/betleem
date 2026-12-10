@@ -802,13 +802,35 @@ function liveRestore() {
 }
 // 🤖 Lumini DMX: the scene linked to the moment / the section on screen (src/lights/follow.js); only when the screens move
 let lightsAt = '';
+/** ⏱ Starts the countdown on the screens. m = { minutes } | { at: "19:00" }, label, title, screens, bg, and the lights:
+ *  lights: [{ at: seconds before 0, id: scene }] (or the older light + lightAt). Returns an error text, or ''. */
+function startCountdown(m) {
+  let to = 0;
+  if (Number(m.minutes) > 0) to = Date.now() + Math.min(600, Number(m.minutes)) * 60000;
+  else if (/^\d{1,2}:\d{2}$/.test(m.at || '')) {
+    const [h, mm] = m.at.split(':').map(Number), d = new Date(); d.setHours(h, mm, 0, 0);
+    if (d < Date.now() - 60000) d.setDate(d.getDate() + 1);
+    to = d.getTime();
+  }
+  if (!to) return 'Scrie minutele sau ora';
+  const bg = typeof m.bg === 'string' && (!m.bg || fs.existsSync(path.join(MEDIA_DIR, path.basename(m.bg)))) ? path.basename(m.bg) : '';
+  const lights = (Array.isArray(m.lights) ? m.lights : m.light ? [{ at: m.lightAt, id: m.light }] : []).filter(x => x?.id).slice(0, 4)
+    .map(x => ({ at: Math.min(120, Math.max(1, Math.round(+x.at) || 10)), id: String(x.id).slice(0, 60) }));
+  live.countdown = { to, label: String(m.label ?? 'Începem în').slice(0, 60), ...(m.title ? { title: String(m.title).slice(0, 80) } : {}),
+    screens: ['both', 'main', 'stage'].includes(m.screens) ? m.screens : 'both', bg, ...(lights.length ? { lights } : {}) };
+  return '';
+}
 // 💡 10 Dec 2026: the countdown's light: its scene goes out (once) `lightAt` seconds before 0, like a scene pressed by hand
 // (the computer with the MIDI cable sends it). Ex. „Stins” at 10 s: the hall goes dark softly, at 0:00 everything is dark.
 function countdownLight() {
-  const c = live.countdown; if (!c?.light || c.lightDone) return;
-  const left = c.to - Date.now(); if (left > c.lightAt * 1000) return;
-  c.lightDone = true; if (left < -5000) return;        // started again long after the end: nothing
-  live.light = { id: c.light, at: Date.now() }; broadcast();
+  const c = live.countdown; if (!c?.lights?.length) return;
+  const left = c.to - Date.now();
+  for (const [k, x] of c.lights.entries()) {             // several steps: ex. 10 s „Stins”, 5 s „Scenă” (the stage opens for 5, 4, 3, 2, 1)
+    if ((c.fired || []).includes(k) || left > x.at * 1000) continue;
+    (c.fired ||= []).push(k); if (left < -5000) continue;  // started again long after the end: nothing
+    if (c.lights.some((y, j) => j !== k && !(c.fired || []).includes(j) && y.at < x.at && left <= y.at * 1000)) continue;   // a later step is already due: only that one
+    live.light = { id: x.id, at: Date.now() }; broadcast();
+  }
 }
 if (!process.env.NODE_TEST_CONTEXT) setInterval(countdownLight, 500);
 function lightsFollow() {
@@ -974,7 +996,8 @@ function handleMessage(ws, m) {
     switch (m.type) {
       case 'go': {                                   // go to item + slide
         const item = clamp(m.item ?? live.item, -1, db.setlist.length - 1);
-        if (item !== live.item) { applyItemBackground(item); live.video = { ...live.video, cmd: 'play', at: Date.now() };
+        if (item !== live.item) { applyItemBackground(item); if (db.setlist[item]?.countdown) startCountdown(db.setlist[item].countdown);   // ⏱ a moment that starts the countdown
+          live.video = { ...live.video, cmd: 'play', at: Date.now() };
           const lk = db.setlist[item]?.look; if (lk && lk !== db.lookOn) { applyLook(lk); if (db.setlist[item].background) live.background = db.setlist[item].background; } }
         live.item = item;
         live.slide = clamp(m.slide ?? 0, 0, Math.max(0, slidesFor(item).length - 1));
@@ -997,7 +1020,7 @@ function handleMessage(ws, m) {
         else if (!live.pre && s >= 0 && s < n) live.slide = s;
         else if (live.item !== -2) {                 // jump to neighbouring item (a passage from the Bible tab stays alone)
           const item = clamp(live.item + dir, 0, db.setlist.length - 1);
-          if (item !== live.item) { applyItemBackground(item); live.item = item; live.slide = dir > 0 ? 0 : Math.max(0, slidesFor(item).length - 1);
+          if (item !== live.item) { applyItemBackground(item); if (db.setlist[item]?.countdown) startCountdown(db.setlist[item].countdown); live.item = item; live.slide = dir > 0 ? 0 : Math.max(0, slidesFor(item).length - 1);
             live.pre = dir > 0 && isSong(item) && !(isSong(item - 1) && !live.pre); }   // a new song starts on its empty slide; ⏭ right after another song it goes straight to its first verse
         }
         live.blank = false; live.logo = false;
@@ -1056,17 +1079,7 @@ function handleMessage(ws, m) {
       case 'clearAll': Object.assign(live, { noText: false, blank: false, logo: false, background: '', message: '', countdown: null }); break;
       case 'countdown': {                            // { minutes } or { at: "10:00" } or { off: true }
         if (m.off) { live.countdown = null; break; }
-        let to = 0;
-        if (Number(m.minutes) > 0) to = Date.now() + Math.min(600, Number(m.minutes)) * 60000;
-        else if (/^\d{1,2}:\d{2}$/.test(m.at || '')) {
-          const [h, mm] = m.at.split(':').map(Number), d = new Date(); d.setHours(h, mm, 0, 0);
-          if (d < Date.now() - 60000) d.setDate(d.getDate() + 1);
-          to = d.getTime();
-        }
-        if (!to) return reply({ type: 'error', error: 'Scrie minutele sau ora' });
-        const bg = typeof m.bg === 'string' && (!m.bg || fs.existsSync(path.join(MEDIA_DIR, path.basename(m.bg)))) ? path.basename(m.bg) : '';
-        live.countdown = { to, label: String(m.label ?? 'Începem în').slice(0, 60), screens: ['both', 'main', 'stage'].includes(m.screens) ? m.screens : 'both', bg,
-          ...(m.light ? { light: String(m.light).slice(0, 60), lightAt: Math.min(120, Math.max(1, Math.round(+m.lightAt) || 10)) } : {}) };   // 💡 a scene in the last seconds
+        { const err = startCountdown(m); if (err) return reply({ type: 'error', error: err }); }
         break;
       }
       case 'serviceTimer': {                         // the whole service: planned minutes, counting down from the first song
@@ -1792,7 +1805,7 @@ function handleMessage(ws, m) {
         if (m.type === 'addItem') {
           const kind = ['song', 'sermon', 'prayer', 'announcement', 'other', 'media', 'bible'].includes(m.kind) ? m.kind : 'other';
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
-            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'lightOut', 'tl']), id: m.item.id || crypto.randomUUID() }
+            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'lightOut', 'countdown', 'tl']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
                 ...(kind === 'media' || (kind === 'announcement' && Array.isArray(m.slides)) ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
                 ...(kind === 'announcement' && m.news ? { news: String(m.news).slice(0, 4000) } : {}),

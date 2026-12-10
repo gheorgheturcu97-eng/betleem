@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-10 · 2026.12.10.8 · Numărătoarea de început, BLACKOUT pentru lumini sus
+- **⏱ Numărătoarea:**
+  - **Înainte:** o singură scenă de lumini la final; cifrele rămâneau „0:09”, mici.
+  - **Acum:** un salut deasupra (ex. „Bine ați venit · Crăciunul tinerilor”), două pași de lumini (ex. la 10 s „Stins”,
+    la 5 s „Scenă”), ultimele 10 secunde ca o cifră mare care intră lin. Un moment din program poate porni singur
+    numărătoarea când îl pui pe ecran (`countdown` pe moment). Sub numărătoare nu se mai văd versurile animate.
+- **💡 BLACKOUT** (bara de sus, lângă „Ecran gol”, doar dacă biserica are scene de lumini):
+  - **Înainte:** BLACKOUT-ul din tabul Lumini oprea doar luminile DMX (nu și scenele pupitrului).
+  - **Acum:** butonul roșu pornește scena „Stins” a pupitrului; ▾ dă: doar scena, sala, proiectoarele scenetelor, predica.
+
 ## 2026-12-10 · 2026.12.10.7 · Editorul de slide: literele se văd când scrii pe un slide animat
 - **Înainte:** pe o cântare cu stil ✨ (text animat), când dădeai clic în slide ca să scrii, versurile dispăreau de tot
   (literele rămâneau transparente).

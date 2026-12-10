@@ -32,6 +32,10 @@
   body{margin:0;color:var(--fg);background:var(--bg);font-size:14px;line-height:1.4;overflow:hidden;-webkit-font-smoothing:antialiased}
   /* soft colour drifting behind the glass */
   .aurora{position:fixed;inset:-20%;z-index:-1;filter:blur(110px) saturate(130%);opacity:.42;pointer-events:none}
+  /* 💡 10 Dec 2026: the lights' BLACKOUT always at hand in the top bar (the MIDI scenes of the desk) */
+  .lx-bar{display:inline-flex;gap:2px;margin-left:6px} .lx-bar[hidden]{display:none}
+  .lx-off{background:#d92d3a!important;color:#fff!important;font-weight:800;letter-spacing:.06em;border-radius:10px 0 0 10px!important;padding:0 12px}
+  .lx-more{background:#a8222d!important;color:#fff!important;border-radius:0 10px 10px 0!important;padding:0 8px}
   .aurora i{position:absolute;border-radius:50%;animation:none   /* still: a drifting blur behind glass kept the graphics chip busy all the time (60% GPU) */}
   .aurora i:nth-child(1){width:46vw;height:46vw;left:2%;top:4%;background:#5b3cff}
   .aurora i:nth-child(2){width:40vw;height:40vw;right:4%;top:0;background:#00b3a4;animation-delay:-9s}
@@ -1293,6 +1297,7 @@
     <div class="seg navtabs"><button class="sel" id="toLive">Live</button><button id="toLights" hidden></button><button id="toMusic" title="MD&TRACK: track-uri, ton, tempo, metronom, pad și mixer pentru trupă">MD&amp;TRACK <i class="playing-dot"></i></button><button id="toPlan" title="Planificarea serviciilor și a echipelor">Planificare</button><button id="bLook" title="Ecranele: sală și scenă — aspect, ce apare pe ele, timer">Ecrane</button></div>
     <div class="transport">
       <button id="bOff" class="off-btn" title="Ecran gol: nimic pe ecrane. Apasă iar (sau Esc) ca să revină ce era.">⏻ Ecran gol</button>
+      <span id="lxBar" class="lx-bar" hidden><button id="lxOff" class="lx-off" title="BLACKOUT lumini: pornește scena de stins (pupitrul o face lin, după FADE)">BLACKOUT</button><button id="lxMore" class="lx-more" title="Alte lumini de urgență: doar scena, sala…">▾</button></span>
       <button id="bPreach" hidden title="Predicatorul schimbă singur slide-urile predicii din telefon. Apasă ca să preiei tu controlul (sau să i-l dai înapoi)."><i data-ic="mic"></i></button>
       <button id="bScrT" class="icon" title="Arată / ascunde previzualizarea ecranelor (Ctrl/⌘+2)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1"/><rect x="2" y="8" width="14" height="10" rx="2"/><path d="M6 21.5h6M9 18v3.5"/></svg></button>
       <span class="old-t" hidden><button id="bPrev">◀</button><button id="bNext">▶</button></span>
@@ -1662,6 +1667,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 </div></div>
 <div class="pop glass" id="countPop">
   <div class="look-head"><b><i data-ic="timer"></i> Numărătoare inversă</b></div>
+  <input id="cTitle" value="" placeholder="Salutul de sus (ex. Bine ați venit · Crăciunul tinerilor)">
   <input id="cLabel" value="Începem în" placeholder="Textul de deasupra">
   <div class="row"><button class="mini" data-min="2">2 min</button><button class="mini" data-min="5">5 min</button><button class="mini" data-min="10">10 min</button><button class="mini" data-min="15">15 min</button><button class="mini" data-min="30">30 min</button></div>
   <div class="row"><span class="hint">sau până la ora</span><input id="cAt" type="time" style="width:auto"><button id="cAtGo" class="mini">Pornește</button></div>
@@ -1669,6 +1675,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <span class="grow"></span><button id="cStop" class="mini">Oprește</button></div>
   <div class="row"><span class="hint">fundal</span><select id="cBg" style="flex:1;min-width:0" title="Fundalul din spatele numărătorii (din Fundaluri)"><option value="">cel de acum</option></select></div>
   <div class="row" title="Lumina la sfârșitul numărătorii: scena pornește cu atâtea secunde înainte de 0 (ex. „Stins” la 10 secunde: sala se stinge lin și la 0:00 e întuneric). Cât de lin se stinge ține de FADE-ul de pe pupitru."><span class="hint">💡 la</span><input id="cLightAt" type="number" min="1" max="120" value="10" style="width:56px"><span class="hint">s înainte de 0</span><select id="cLight" style="flex:1;min-width:0"><option value="">fără lumini</option></select></div>
+  <div class="row" title="Încă un pas, mai aproape de 0 (ex. „Scenă” la 5 secunde: scena se deschide pe 5, 4, 3, 2, 1)"><span class="hint">💡 apoi la</span><input id="cLightAt2" type="number" min="1" max="120" value="5" style="width:56px"><span class="hint">s</span><select id="cLight2" style="flex:1;min-width:0"><option value="">—</option></select></div>
   <p class="hint" id="cNow"></p>
   <div class="sep" style="height:1px;background:var(--stroke);margin:6px 0"></div>
   <div class="look-head"><b><i data-ic="hourglass"></i> Timer slujbă</b><span class="grow"></span><span id="svcState" class="hint"></span></div>
@@ -3720,11 +3727,22 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('bScrT').onclick = e => { e.stopPropagation(); if (!$('musicView').hidden) showView('live');
     setVis($('screens').dataset.vis === 'none' ? (lastVis || 'both') : 'none'); };
   $('msgTo').onchange = e => { if ($('msg').value) send({ type: 'message', value: $('msg').value, to: e.target.value }); else send({ type: 'message', value: '', to: e.target.value }); };
+  // 💡 10 Dec 2026: BLACKOUT for the lights, always in the top bar; ▾ = the other quick ones (only the stage, the hall, all)
+  const lxFind = re => (S?.lights?.scenes || []).find(x => re.test(x.name));
+  const lxStins = () => lxFind(/^stins$/i) || lxFind(/stins/i);
+  $('lxOff').onclick = () => { const z = lxStins(); if (!z) return toast('Nu am o scenă „Stins” la Lumini'); send({ type: 'lightScene', id: z.id }); toast('Lumini: ' + z.name); };
+  $('lxMore').onclick = e => {
+    e.stopPropagation();
+    const pick = [[/^stins$/i, 'Totul stins (blackout)'], [/scen/i, 'Doar scena (proiectoarele)'], [/^sala$/i, 'Sala aprinsă'], [/sceneta dreapta/i, 'Proiectorul din dreapta'], [/sceneta st/i, 'Proiectorul din stânga'], [/^predic/i, 'Predica']]
+      .map(([re, l]) => { const z = (S?.lights?.scenes || []).find(x => re.test(x.name.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))); return z && { l: l + ' · ' + z.name, run: () => { send({ type: 'lightScene', id: z.id }); toast('Lumini: ' + z.name); } }; }).filter(Boolean);
+    ctxOpen(e.clientX, e.clientY, pick.length ? pick : [{ l: 'Nu sunt scene de lumini', run: () => {} }]);
+  };
   // ⏱ countdown
   const cPop = $('countPop');
   $('bCount').onclick = e => { e.stopPropagation(); cPop.classList.toggle('show'); const r = $('bCount').getBoundingClientRect(); cPop.style.left = Math.max(10, r.left - 140) + 'px'; cPop.style.top = (r.bottom + 10) + 'px'; };
   addEventListener('click', e => { if (cPop.classList.contains('show') && !cPop.contains(e.target) && e.target !== $('bCount')) cPop.classList.remove('show'); });
-  const countSend = o => send({ type: 'countdown', label: $('cLabel').value, screens: $('cScreens').value, bg: $('cBg').value, light: $('cLight').value, lightAt: +$('cLightAt').value || 10, ...o });
+  const countSend = o => send({ type: 'countdown', label: $('cLabel').value, title: $('cTitle').value.trim(), screens: $('cScreens').value, bg: $('cBg').value,
+    lights: [[$('cLightAt').value, $('cLight').value], [$('cLightAt2').value, $('cLight2').value]].filter(([, id]) => id).map(([at, id]) => ({ at: +at || 10, id })), ...o });
   // by default: until the service starts, on a background from Fundaluri
   $('bCount').addEventListener('click', () => {
     const st = S?.service?.startsAt ? new Date(S.service.startsAt) : null;
@@ -3734,8 +3752,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       `<option value="${esc(m)}">${esc(m.replace(/\.[^.]+$/, '').replace(/^(fundal|miscare)-/, '').replace(/^\d+\s*/, '').replace(/-/g, ' '))}</option>`).join('');
     $('cBg').value = cur; svcPop();
     const cl = $('cLight').value;                    // 💡 10 Dec 2026: a light scene for the last seconds (ex. the hall going dark)
-    $('cLight').innerHTML = '<option value="">fără lumini</option>' + lightScenes().map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
-    $('cLight').value = cl || S?.live.countdown?.light || '';
+    const opts = lightScenes().map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join(''), cl2 = $('cLight2').value;
+    $('cLight').innerHTML = '<option value="">fără lumini</option>' + opts; $('cLight2').innerHTML = '<option value="">—</option>' + opts;
+    $('cLight').value = cl || S?.live.countdown?.lights?.[0]?.id || ''; $('cLight2').value = cl2 || S?.live.countdown?.lights?.[1]?.id || '';
   });
   $('cAt').oninput = () => { $('cAt').dataset.touched = '1'; };
   // ⏳ the service timer
@@ -4251,6 +4270,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('mainGrid').classList.toggle('auto', layout.auto === true && S.live.item >= 0 && !S.live.blank);   // ⇔ on screen: side panels retract
     $('bBlank').classList.toggle('on', S.live.blank); $('bOff').classList.toggle('on', !!S.live.blank);
     $('bPreach').hidden = !S.live.preachers; $('bPreach').classList.toggle('off', !!S.live.preacherOff);
+    $('lxBar').hidden = !(S.lights?.scenes || []).length;   // 💡 the lights' BLACKOUT, when the church has light scenes
     $('bPreach').innerHTML = '<i data-ic="mic"></i> ' + (S.live.preacherOff ? 'Dă-i controlul' : 'Predicatorul · Preia'); { const h = S.live.blank ? '<i data-ic="power"></i><span class="lbl"> Ecran gol <small>· Esc ca să revină</small></span>' : '<i data-ic="power"></i><span class="lbl"> Ecran gol</span>'; if ($('bOff').innerHTML !== h) $('bOff').innerHTML = h; } $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
     if (document.activeElement !== $('msgTo')) $('msgTo').value = S.live.messageTo || 'both';
     renderMediaBar();

@@ -73,7 +73,17 @@ test('💡 Art-Net: channels and values become one DMX packet; a command sends i
 
 test('⏱ a countdown can carry a light scene for its last seconds (10 Dec 2026)', async () => {
   const fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
-  assert.match(src, /function countdownLight\(\)/); assert.match(src, /lightAt: Math\.min\(120, Math\.max\(1/);
+  assert.match(src, /function countdownLight\(\)/); assert.match(src, /at: Math\.min\(120, Math\.max\(1/);
   const ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8');
   assert.match(ctl, /id="cLight"/); assert.match(ctl, /data-min="30"/);
+});
+
+test('⏱ the countdown: several light steps, a greeting, a moment that starts it, the lights BLACKOUT in the top bar', async () => {
+  const fs = await import('node:fs'), src = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+  assert.match(src, /function startCountdown\(m\)/); assert.match(src, /startCountdown\(db\.setlist\[item\]\.countdown\)/);
+  const { cleanItems } = await import('../src/plan.js');
+  const [it] = cleanItems([{ id: 'c', kind: 'other', title: 'Începem', countdown: { at: '19:00', title: 'Bine ați venit', lights: [{ at: 10, id: 'stins' }, { at: 5, id: 'scena' }, { at: 3 }] } }]);
+  assert.deepEqual(it.countdown, { at: '19:00', label: 'Începem în', title: 'Bine ați venit', lights: [{ at: 10, id: 'stins' }, { at: 5, id: 'scena' }] });
+  const ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8'), main = fs.readFileSync(new URL('../public/main.html', import.meta.url), 'utf8');
+  assert.match(ctl, /id="lxOff"/); assert.match(ctl, /id="cLight2"/); assert.match(main, /#count\.final b/);
 });
