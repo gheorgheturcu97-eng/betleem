@@ -610,6 +610,7 @@
   .kw-chips{display:flex;flex-wrap:wrap;gap:4px} .kw-chips button{padding:3px 9px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.07)}
   .kw-chips button.em{color:#f5c542;font-weight:700} .kw-chips button.sel{outline:2px solid #4da3ff} .kw-chips button.set::after{content:"•";color:#4da3ff;margin-left:3px}
   .kw-one{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(77,163,255,.08)} .kw-one[hidden]{display:none}
+  #lContrastRow[hidden],#lBgDuo[hidden]{display:none!important}
   .kw-style{border-top:1px solid var(--stroke);padding-top:6px;margin-top:4px} .kw-style summary{cursor:pointer;font-weight:700;font-size:13px} .kw-style summary small{font-weight:400;opacity:.65}
   .kw-style .row{margin-top:5px;flex-wrap:wrap} #kwStyle [hidden]{display:none!important} #kwStyle .row{display:flex;align-items:center;gap:8px} #kwStyle select{width:auto;min-width:96px;flex:0 0 auto} #kwStyle select#ksFont,#kwStyle select#ksSmFont,#kwStyle select#ksBigFont{flex:1 1 140px} .kw-h{font-size:12px;font-weight:700;opacity:.75;margin-top:8px} .kw-info{font-size:12.5px;opacity:.9;margin:6px 0;line-height:1.5;background:rgba(127,127,127,.1);border-radius:8px;padding:6px 8px}
   #kwB.on,#kwI.on{background:#4da3ff!important;color:#fff!important}
@@ -1985,7 +1986,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="looks main-only" id="looksBox">
     <div class="look-sec"><i data-ic="drama"></i> Looks · tot aspectul dintr-un clic</div>
     <div class="lk-row" id="lkList"></div>
-    <div class="lk-row"><button id="lkSave" class="mini" title="Ține minte aspectul de acum ca Look (textul din sală; la alegere scena, fundalul și Props)">＋ Salvează aspectul de acum</button>
+    <div class="lk-row"><button id="lkSave" class="mini" title="Ține minte aspectul de acum ca Look (textul din sală; la alegere scena, fundalul, Props și lumina)">＋ Salvează aspectul de acum</button><button id="lkThemes" class="mini ghost" title="Adaugă 5 teme gata făcute (Crăciun, Paște, Cina Domnului, Închinare liniștită, Tineret) lângă Looks-urile tale. Nu schimbă nimic până nu apeși pe una.">🎨 Teme gata făcute</button>
       <span class="grow"></span><span class="lk-item" id="lkItemRow" title="Când acest moment din program intră pe ecran, trece singur la Look-ul ales"><small>Momentul ales trece la</small><select id="lkItem"></select></span></div>
   </div>
   <div class="lk-row main-only" style="gap:6px"><small class="hint"><i data-ic="target"></i> Model de test pentru reglat proiectorul:</small><button class="mini" data-test-p="grid">Grilă</button><button class="mini" data-test-p="colors">Culori</button></div>
@@ -2034,6 +2035,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="lf main-only"><span>Schimbarea fundalului</span><select id="lBgFade" title="Cum trece un fundal în altul (la altă cântare sau secțiune)"><option value="0">Imediat (tăiere)</option><option value="500">Lină · 0,5 s</option><option value="1000">Lină · 1 s</option><option value="2000">Lină · 2 s</option><option value="3000">Lină · 3 s</option></select></div>
   <label class="check main-only" title="O umbră moale în jurul fiecărei litere: versurile se citesc pe un fundal luminos și plin de viață, fără să întuneci tot fundalul (pune Întunecare mai mică)."><input type="checkbox" id="lHalo"> 🌑 Umbră în jurul versurilor</label>
   <label class="check main-only" title="Pozele de fundal (nu filmele) se mișcă foarte încet: se apropie și se depărtează, ca un film. Placa video face mișcarea, nu încarcă procesorul."><input type="checkbox" id="lBgMove"> 🎞 Poze în mișcare lentă</label>
+  <div class="lf main-only"><span>Filtru gata făcut</span><select id="lBgLook" title="Un aspect gata făcut peste fundal, ca în programele de montaj"><option value="">— fără —</option><option value="cald">Cald (auriu)</option><option value="cinematic">Cinematic (turcoaz + portocaliu)</option><option value="rece">Rece (albastru)</option><option value="albnegru">Alb-negru</option><option value="sepia">Sepia (vechi)</option><option value="vis">Vis (lumină moale)</option><option value="duo">Două tonuri (culoarea aleasă)</option></select><input type="color" id="lBgDuo" value="#c9a24a" title="Culoarea pentru „Două tonuri”" hidden></div>
+  <div class="lf main-only"><span>Vignetă (margini întunecate)</span><input type="range" id="lBgVig" min="0" max="100" step="5" title="0 = fără; marginile fundalului mai închise, privirea merge spre versuri"><b id="lBgVigV"></b></div>
+  <div class="lf main-only"><span>Efect peste fundal</span><select id="lBgFx" title="Se mișcă peste orice fundal, sub versuri"><option value="">— fără —</option><option value="praf">Praf de lumină</option><option value="zapada">Zăpadă</option><option value="raze">Raze de sus</option><option value="lumina">Lumină caldă care plutește</option><option value="grain">Granulație de film</option></select></div>
+  <div class="lf main-only" id="lContrastRow" hidden><span></span><small id="lContrast" class="hint"></small><button class="mini" id="lContrastFix">Repară</button></div>
   <div class="lf main-only"><span></span><button class="mini" id="lBgReset" title="Fundalul cum e el: culori, luminozitate, contrast, nuanță, încețoșare">↺ Fundalul ca la început</button></div>
   <div class="lf main-only"><span title="Margini negre: când proiectorul iese din perete sau peste o grindă, sau taie marginile (overscan). Versurile rămân înăuntru."><i data-ic="square"></i> Margini (% sus·dr·jos·st)</span><div class="mask-in"><input type="number" id="mkT" min="0" max="45" step="1" title="Sus (%)"><input type="number" id="mkR" min="0" max="45" step="1" title="Dreapta (%)"><input type="number" id="mkB" min="0" max="45" step="1" title="Jos (%)"><input type="number" id="mkL" min="0" max="45" step="1" title="Stânga (%)"></div></div>
   <label class="check main-only"><input type="checkbox" id="lUpper"> MAJUSCULE</label>
@@ -2863,6 +2868,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('lFont').value = d.font; $('lSize').value = d.size; $('lSizeV').textContent = (+d.size).toFixed(1);
     $('lColor').value = d.color; $('lChord').value = d.chordColor || '#f5b301';
     $('lWeight').value = String(d.weight || 700); $('lDim').value = d.dim ?? 35; $('lDimV').textContent = (d.dim ?? 35) + '%';
+    $('lBgLook').value = d.bgLook || ''; $('lBgDuo').value = d.bgDuo || '#c9a24a'; $('lBgDuo').hidden = d.bgLook !== 'duo'; $('lBgVig').value = d.bgVig || 0; $('lBgVigV').textContent = d.bgVig || 0; $('lBgFx').value = d.bgFx || ''; contrastCheck(d);
     $('lBgBlur').value = d.bgBlur || 0; $('lBgBlurV').textContent = d.bgBlur || 0; $('lBgSat').value = d.bgSat ?? 100; $('lBgSatV').textContent = (d.bgSat ?? 100) + '%'; $('lBgBr').value = d.bgBr ?? 100; $('lBgBrV').textContent = (d.bgBr ?? 100) + '%'; $('lBgCon').value = d.bgCon ?? 100; $('lBgConV').textContent = (d.bgCon ?? 100) + '%'; $('lBgHue').value = d.bgHue ?? 0; $('lBgHueV').textContent = (d.bgHue ?? 0) + '°'; $('lBgFade').value = String(d.bgFade ?? 0);
     for (const k of ['t', 'r', 'b', 'l']) { const el = $('mk' + k.toUpperCase()); if (document.activeElement !== el) el.value = S.display.main.mask?.[k] || 0; }
     $('lUpper').checked = !!d.upper; $('lShadow').checked = d.shadow !== false; $('lNext').checked = d.next !== false; $('lVelvet').checked = !!d.velvet; $('lBgMove').checked = !!d.bgMove; $('lHalo').checked = !!d.halo;
@@ -2887,7 +2893,35 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('lBgFade').onchange = e => setLook({ bgFade: +e.target.value });
   $('lBgMove').onchange = e => setLook({ bgMove: e.target.checked });
   $('lHalo').onchange = e => setLook({ halo: e.target.checked });   // 🌑 10 Dec 2026   // 🎞 10 Dec 2026
-  $('lBgReset').onclick = () => setLook({ bgBr: 100, bgCon: 100, bgHue: 0, bgSat: 100, bgBlur: 0 });
+  $('lBgReset').onclick = () => setLook({ bgBr: 100, bgCon: 100, bgHue: 0, bgSat: 100, bgBlur: 0, bgLook: '', bgVig: 0, bgFx: '' });
+  // ⚖️ 11 Dec 2026: can the words be read on this background? The picture (or a video's poster) is measured where the words
+  // sit, darkened as the hall darkens it, against the colour of the words. Below 4.5 : 1 a hint and a „Repară” (more dark).
+  let ctKey = '', ctFix = null;
+  async function contrastCheck(d) {
+    const name = S?.live?.background || '', key = name + '|' + (d.dim ?? 35) + '|' + (d.color || '') + '|' + (d.bgBr ?? 100) + '|' + !!d.halo;
+    if (key === ctKey) return; ctKey = key; $('lContrastRow').hidden = true; ctFix = null;
+    if (!name || name.startsWith('viu:') || !/\.\w+$/.test(name)) return;
+    const img = new Image(); img.src = /\.(jpe?g|png|webp|gif|avif)$/i.test(name) ? '/media/' + encodeURIComponent(name) : '/api/poster?f=' + encodeURIComponent(name);
+    try { await img.decode(); } catch { return; }
+    if (ctKey !== key) return;
+    const c = Object.assign(document.createElement('canvas'), { width: 48, height: 27 }), x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, 48, 27); const px = x.getImageData(8, 6, 32, 15).data;   // the middle, where the words are
+    const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, lum = (r, g, b) => .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b);
+    let L = 0; for (let i = 0; i < px.length; i += 4) L += lum(px[i], px[i + 1], px[i + 2]); L /= px.length / 4;
+    L *= (d.bgBr ?? 100) / 100; const dim = (d.dim ?? 35) / 100, Lb = L * (1 - dim);
+    const hex = (d.color || '#ffffff').replace('#', ''), Lt = lum(parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16));
+    const ratio = (Math.max(Lt, Lb) + .05) / (Math.min(Lt, Lb) + .05);
+    if (ratio >= 4.5 || d.halo) return;
+    const want = Lt > Lb ? (Lt + .05) / 4.5 - .05 : null;
+    const need = want != null && L > 0 ? Math.min(85, Math.ceil((1 - want / L) * 100 / 5) * 5 + 5) : null;
+    $('lContrast').textContent = `⚖️ Versurile se citesc greu pe acest fundal (contrast ${ratio.toFixed(1)} : 1, bine e peste 4,5).` + (need ? ` Întunecă fundalul la ${need} % sau pune 🌑 Umbră.` : ' Pune 🌑 Umbră în jurul versurilor.');
+    ctFix = need ? { dim: need } : { halo: true }; $('lContrastRow').hidden = false;
+  }
+  $('lContrastFix').onclick = () => { if (ctFix) { setLook(ctFix); toast('Am întunecat fundalul ca versurile să se citească'); } };
+  $('lBgLook').onchange = e => { $('lBgDuo').hidden = e.target.value !== 'duo'; setLook({ bgLook: e.target.value }); };
+  $('lBgDuo').oninput = e => setLook({ bgDuo: e.target.value });
+  $('lBgVig').oninput = e => { $('lBgVigV').textContent = e.target.value; setLook({ bgVig: +e.target.value }); };
+  $('lBgFx').onchange = e => setLook({ bgFx: e.target.value });
   for (const k of ['T', 'R', 'B', 'L']) $('mk' + k).onchange = () => send({ type: 'display', screen: 'main', patch: { mask: Object.fromEntries(['t', 'r', 'b', 'l'].map(x => [x, +$('mk' + x.toUpperCase()).value || 0])) } });
   function setLook(patch) {
     if (itemMode()) send({ type: 'itemDisplay', item: sel, patch: { ...(S.setlist[sel].display || {}), ...patch } });
@@ -2988,7 +3022,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!S) return;
     const L = S.looks || [], on = S.lookOn;
     const opts = L.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
-    $('lkList').innerHTML = L.map(l => `<span class="lk${l.id === on ? ' on' : ''}" data-id="${esc(l.id)}"><button class="go" title="Pune acest Look${l.stage ? ' (și scena)' : ''}${l.background != null ? ' (și fundalul)' : ''}${l.props ? ' (și Props)' : ''} · dublu-clic = redenumește">${esc(l.name)}</button><button class="x" title="Șterge Look-ul">✕</button></span>`).join('')
+    $('lkList').innerHTML = L.map(l => `<span class="lk${l.id === on ? ' on' : ''}" data-id="${esc(l.id)}"><button class="go" title="${l.note ? esc(l.note) + ' · ' : ''}Pune acest Look${l.light ? ' (și lumina)' : ''}${l.stage ? ' (și scena)' : ''}${l.background != null ? ' (și fundalul)' : ''}${l.props ? ' (și Props)' : ''} · dublu-clic = redenumește">${esc(l.name)}</button><button class="x" title="Șterge Look-ul">✕</button></span>`).join('')
       || '<small style="color:var(--mute)">Niciun Look încă: aranjează ecranul, apoi „Salvează aspectul de acum”.</small>';
     const it = S.setlist[sel];
     $('lkItemRow').style.display = it ? '' : 'none';
@@ -3003,14 +3037,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const c = e.target.closest('.lk'); if (!c) return; const l = (S.looks || []).find(x => x.id === c.dataset.id); if (!l) return;
     const r = await ask('Numele Look-ului', [{ label: 'Nume', value: l.name }], 'Redenumește'); if (r?.[0]?.trim()) send({ type: 'saveLook', look: { id: l.id, name: r[0].trim() } });
   };
+  $('lkThemes').onclick = () => send({ type: 'addThemes' });
   $('lkSave').onclick = async () => {
     const r = await ask('Salvezi aspectul de acum ca Look. Scrie un nume nou sau numele unui Look existent (îl înlocuiește). Textul din sală e mereu inclus.',
       [{ label: 'Nume', value: (S.looks || []).find(x => x.id === S.lookOn)?.name || '' },
        { label: 'și aspectul scenei (monitorul)', type: 'checkbox', value: false }, { label: 'și fundalul de acum', type: 'checkbox', value: !!S.live?.background },
-       { label: 'și Props pornite acum (logo, anunț…)', type: 'checkbox', value: false }], 'Salvează');
+       { label: 'și Props pornite acum (logo, anunț…)', type: 'checkbox', value: false },
+       { label: 'și scena de lumini de acum' + (S.live?.light?.id ? '' : ' (nicio scenă acum)'), type: 'checkbox', value: false }], 'Salvează');
     if (!r?.[0]?.trim()) return; const yes = v => v === true;
     const old = (S.looks || []).find(x => x.name.toLowerCase() === r[0].trim().toLowerCase());
-    send({ type: 'saveLook', look: { id: old?.id, name: r[0].trim(), take: { stage: yes(r[1]), background: yes(r[2]), props: yes(r[3]) } } });
+    send({ type: 'saveLook', look: { id: old?.id, name: r[0].trim(), take: { stage: yes(r[1]), background: yes(r[2]), props: yes(r[3]), light: yes(r[4]) } } });
     toast('Look salvat: ' + r[0].trim());
   };
   $('lkItem').onchange = e => { if (S.setlist[sel]) { send({ type: 'itemLook', item: sel, id: e.target.value }); toast(e.target.value ? 'Când intră pe ecran, trece singur la ' + e.target.selectedOptions[0].textContent : 'Momentul rămâne cu aspectul de atunci'); } };

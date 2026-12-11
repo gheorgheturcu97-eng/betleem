@@ -844,7 +844,13 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - 📺 Ecrane în plus, 11 dec. 2026 (2026.12.11.5, verificat cu captură): `cleanScreen` are `band` și `own` (false din oficiu).
   main.html: `own` = doar aspectul ecranului (Look-ul lui), fără stilul cântării/slide-ului; `band` = `#band` (umbră jos) +
   text în 4vw/72vh/92vw/24vh, mărime ≤ 4.2, stil ✨ → fade. control.html `screenEdit` are cele două bife.
-- ⚠️ Cunoscut, NEREPARAT (pentru după concert, cu acordul proprietarului): din 10 dec. marginile (`T.inset` în `style()`,
-  main.html) suprascriu caseta de text aleasă în editor (`d.box`) pe Sală. Pe Mac mini doar caseta generală (aproape tot
-  ecranul) e afectată; reparat ar muta puțin textul din sală.
+- ✅ Caseta din editor pe Sală (reparat 2026.12.11.6, cu acordul proprietarului): `style()` pune marginile doar fără `d.box`;
+  cu casetă, caseta e strânsă în margini.
+- 🎨 Fundal (2026.12.11.6, verificat cu captură): cleanDisplay `bgLook` ('' cald cinematic rece albnegru sepia vis duo),
+  `bgDuo`, `bgVig` 0–100, `bgFx` ('' praf zapada grain lumina raze). main.html `bgLook()`: filtru CSS pe `#bg`, `#tone`
+  (spălare de culoare cu blend), `#vig` (gradient radial), `canvas#fx` (praf/zăpadă la 30 fps, doar cât e pornit; restul CSS).
+  control.html: lBgLook/lBgDuo/lBgVig/lBgFx + `contrastCheck()` (poza sau posterul /api/poster, luminanța din mijloc vs
+  culoarea textului, < 4,5:1 → `#lContrastRow` cu „Repară” = dim).
+- 🎭 Teme (2026.12.11.6): server `THEMES` (5) + op `addThemes` (doar adaugă, ținând mărimea/caseta sălii, fără fundal);
+  Look are `light` (take.light la saveLook; applyLook o aprinde) și `note` (tooltip). Buton `#lkThemes`.
 

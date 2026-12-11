@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.6 · Fundaluri: filtre, vignetă, efecte, verificarea contrastului · Teme gata făcute · caseta din editor
+- **Înainte:** la fundal erau încețoșare, culori, luminozitate, contrast, nuanță, trecere lină. Looks țineau textul, scena,
+  fundalul și Props. Din 10 dec. Sala nu mai ținea cont de caseta de text aleasă în editor (marginile o acopereau).
+- **Acum:** Ecrane → Sală: „Filtru gata făcut” (cald, cinematic, rece, alb-negru, sepia, vis, două tonuri), „Vignetă”,
+  „Efect peste fundal” (praf de lumină, zăpadă, raze, lumină care plutește, granulație). Toate oprite din oficiu; ↺ le
+  oprește. Când versurile se citesc greu pe fundal, apare un avertisment cu „Repară” (întunecă fundalul cât trebuie).
+  Looks: „🎨 Teme gata făcute” adaugă 5 teme (Crăciun, Paște, Cina Domnului, Închinare liniștită, Tineret) lângă ale tale,
+  fără să le pună; la „Salvează aspectul de acum” se poate păstra și scena de lumini. Sala respectă din nou caseta din
+  editor (rămâne în margini). Pe Mac mini caseta generală ocupă aproape tot ecranul: versurile pot sta puțin mai larg.
+
 ## 2026-12-11 · 2026.12.11.5 · Ecranele în plus: „bandă jos” și „aspectul ecranului câștigă” (oprite din oficiu)
 - **Înainte:** un ecran de stream arăta versurile la fel ca Sala (mari, cu stilul ✨ al piesei), doar fără fundal.
 - **Acum:** la fiecare ecran în plus (Ecrane → ✏️) sunt două bife noi, nebifate: „📺 Versurile jos, pe o bandă” (ca la

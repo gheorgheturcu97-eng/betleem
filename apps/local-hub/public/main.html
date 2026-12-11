@@ -10,6 +10,17 @@
   html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;cursor:none;font-family:"Helvetica Neue",Arial,sans-serif}
   #bg,#bg>*{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
   #shade{position:fixed;inset:0;background:rgba(0,0,0,.35)}
+  /* 🎨 11 Dec 2026: over the background, under the words: a colour wash (ready filters), the vignette, an effect */
+  #tone,#vig,#fx{position:fixed;inset:0;pointer-events:none;display:none}
+  #tone.on,#vig.on,#fx.on{display:block}
+  #fx.grain{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");opacity:.22;mix-blend-mode:overlay;animation:grain .5s steps(4) infinite}
+  @keyframes grain{0%{background-position:0 0}25%{background-position:-60px 40px}50%{background-position:50px -70px}75%{background-position:-30px -20px}}
+  #fx.lumina{background:radial-gradient(40vw 50vh at 12% 20%,rgba(255,170,80,.42),transparent 70%),radial-gradient(35vw 45vh at 88% 78%,rgba(255,110,60,.3),transparent 70%);mix-blend-mode:screen;animation:leak 18s ease-in-out infinite alternate}
+  @keyframes leak{from{transform:translate(-3vw,-2vh) scale(1)}to{transform:translate(4vw,3vh) scale(1.12)}}
+  #fx.raze{background:conic-gradient(from 200deg at 50% -20%,transparent 0deg,rgba(255,236,200,.16) 8deg,transparent 16deg,rgba(255,236,200,.1) 26deg,transparent 34deg,rgba(255,236,200,.14) 44deg,transparent 52deg,transparent 360deg);mix-blend-mode:screen;animation:raze 24s ease-in-out infinite alternate;transform-origin:50% -20%}
+  @keyframes raze{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+  canvas#fx{background:none}
+  html.alpha #tone,html.alpha #vig,html.alpha #fx,html.no-bg #tone,html.no-bg #vig,html.no-bg #fx{display:none!important}
   /* 🎞 10 Dec 2026: a still picture moves very slowly (closer, a little to the side, back), on the graphics chip only */
   #bg.misca img{animation:bgDrift 46s ease-in-out infinite alternate;will-change:transform}
   @keyframes bgDrift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.11) translate(-1.6%,-1%)}}
@@ -76,7 +87,7 @@
 </style>
 </head>
 <body>
-<div id="bg"></div><div id="shade"></div><video id="cam" muted playsinline autoplay></video>
+<div id="bg"></div><div id="tone"></div><div id="shade"></div><div id="vig"></div><canvas id="fx"></canvas><video id="cam" muted playsinline autoplay></video>
 <div id="lyUnder" class="ly-box"></div>
 <div id="band"></div><div id="text" class="txt"></div>
 <div id="kin"></div>
@@ -157,6 +168,7 @@
     $('shade').style.background = `rgba(0,0,0,${(d.dim ?? 35) / 100})`;
     $('bg').style.filter = [d.bgBlur ? `blur(${d.bgBlur / 10}vh)` : '', d.bgSat != null && d.bgSat !== 100 ? `saturate(${d.bgSat}%)` : '', d.bgBr != null && d.bgBr !== 100 ? `brightness(${d.bgBr}%)` : '', d.bgCon != null && d.bgCon !== 100 ? `contrast(${d.bgCon}%)` : '', d.bgHue ? `hue-rotate(${d.bgHue}deg)` : ''].join(' ').trim();
     $('bg').style.transform = d.bgBlur ? 'scale(1.06)' : '';
+    bgLook(d);
     $('bg').classList.toggle('misca', !!d.bgMove);                               // 🎞 still pictures in slow motion                     // no light edge around a blurred picture
     const mk = d.mask, ms = $('mask').style;
     ms.display = mk && (mk.t || mk.r || mk.b || mk.l) ? 'block' : 'none';
@@ -164,8 +176,44 @@
     // 📐 10 Dec 2026: the words stay inside the margins too (a projector that cuts the edges: overscan, a curtain, a beam).
     // Before, the margins only painted black over the edges and a long line ran under them.
     const m4 = mk || {}, T = $('text').style;            // (the animated words: in kin() below)
-    T.inset = `${6 + (+m4.t || 0)}vh ${6 + (+m4.r || 0)}vw ${6 + (+m4.b || 0)}vh ${6 + (+m4.l || 0)}vw`;
+    if (!b) T.inset = `${6 + (+m4.t || 0)}vh ${6 + (+m4.r || 0)}vw ${6 + (+m4.b || 0)}vh ${6 + (+m4.l || 0)}vw`;
+    else Object.assign(T, { left: Math.max(b.x, +m4.l || 0) + 'vw', top: Math.max(b.y, +m4.t || 0) + 'vh',   // 11 Dec 2026: the box from the editor again (since 10 Dec the margins covered it), kept inside the margins
+      width: Math.max(5, Math.min(b.x + b.w, 100 - (+m4.r || 0)) - Math.max(b.x, +m4.l || 0)) + 'vw', height: Math.max(5, Math.min(b.y + b.h, 100 - (+m4.b || 0)) - Math.max(b.y, +m4.t || 0)) + 'vh' });
     kinKey = '';
+  }
+  // 🎨 11 Dec 2026: ready filters, vignette and an effect over the background. Nothing set = nothing changes.
+  const LOOKS = {   // [extra CSS filter on the picture, colour wash, how the wash mixes]
+    cald: ['saturate(1.08)', 'linear-gradient(rgba(255,160,70,.22),rgba(255,120,40,.18))', 'soft-light'],
+    cinematic: ['contrast(1.12) saturate(.9)', 'linear-gradient(135deg,rgba(0,110,130,.35),rgba(255,140,60,.3))', 'soft-light'],
+    rece: ['saturate(.9)', 'linear-gradient(rgba(70,130,255,.25),rgba(40,80,200,.2))', 'soft-light'],
+    albnegru: ['grayscale(1) contrast(1.1)', '', ''],
+    sepia: ['sepia(.75) contrast(1.05)', '', ''],
+    vis: ['saturate(1.15) brightness(1.05) blur(.15vh)', 'radial-gradient(circle at 50% 40%,rgba(255,220,240,.25),rgba(120,90,200,.2))', 'screen'],
+  };
+  let fxKind = '', fxRaf = 0;
+  function bgLook(d) {
+    const L = d.bgLook === 'duo' ? ['grayscale(1) contrast(1.15)', d.bgDuo || '#c9a24a', 'color'] : LOOKS[d.bgLook] || null;
+    if (L?.[0]) $('bg').style.filter = ($('bg').style.filter + ' ' + L[0]).trim();
+    const t = $('tone'); t.classList.toggle('on', !!L?.[1]); t.style.background = L?.[1] || ''; t.style.mixBlendMode = L?.[2] || '';
+    const v = +d.bgVig || 0, g = $('vig'); g.classList.toggle('on', v > 0);
+    g.style.background = v ? `radial-gradient(ellipse at 50% 50%,transparent ${62 - v * .32}%,rgba(0,0,0,${(v / 100 * .92).toFixed(2)}) 100%)` : '';
+    fxSet(d.bgFx || '');
+  }
+  function fxSet(k) {                                // praf / zăpadă: a few soft dots, drawn only while they are on
+    if (k === fxKind) return; fxKind = k; cancelAnimationFrame(fxRaf);
+    const c = $('fx'); c.className = k && !['praf', 'zapada'].includes(k) ? 'on ' + k : k ? 'on' : '';
+    const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+    if (!['praf', 'zapada'].includes(k)) return;
+    const W = c.width = Math.round(innerWidth / 2), H = c.height = Math.round(innerHeight / 2); c.style.width = '100%'; c.style.height = '100%';
+    const snow = k === 'zapada', N = snow ? 110 : 70, P = Array.from({ length: N }, () => ({ x: Math.random() * W, y: Math.random() * H, r: (snow ? 1 : .6) + Math.random() * (snow ? 2.4 : 1.8), s: .15 + Math.random() * (snow ? .6 : .25), p: Math.random() * 6.28 }));
+    let last = 0;
+    const step = t => { fxRaf = requestAnimationFrame(step); if (t - last < 33) return; last = t;   // 30 images a second is plenty
+      x.clearRect(0, 0, W, H);
+      for (const q of P) { q.p += .01; q.y += snow ? q.s : -q.s * .4; q.x += Math.sin(q.p) * (snow ? .35 : .25);
+        if (q.y > H + 4) q.y = -4; if (q.y < -4) q.y = H + 4; if (q.x > W + 4) q.x = -4; if (q.x < -4) q.x = W + 4;
+        const a = snow ? .75 : .35 + .35 * Math.sin(q.p * 2);
+        x.beginPath(); x.arc(q.x, q.y, q.r, 0, 6.29); x.fillStyle = snow ? `rgba(255,255,255,${a})` : `rgba(255,226,170,${a})`; x.shadowColor = snow ? 'transparent' : 'rgba(255,210,140,.9)'; x.shadowBlur = snow ? 0 : 6; x.fill(); } };
+    fxRaf = requestAnimationFrame(step);
   }
   // a long verse (or two languages) gets smaller letters instead of running off the screen
   let baseSize = 6.2, oneLine = false, velvet = false;

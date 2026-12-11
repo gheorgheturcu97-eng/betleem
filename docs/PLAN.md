@@ -828,11 +828,12 @@ Decizii:
 
 ## Grafică „top” (11 dec. 2026, în ordinea cerută de proprietar)
 - [x] 1. Ecrane cu aspectul lor + bandă jos pentru stream (2026.12.11.5; oprite din oficiu).
-- [ ] 2. Teme salvate: există deja ca Looks; proprietarul: Looks se schimbă DOAR când cere el.
-- [ ] 3. Fundaluri: filtre, vignetă/blur, efecte peste, verificare contrast, trecere lină.
+- [x] 2. Teme: Looks + lumina + 5 teme gata făcute (2026.12.11.6, cerut de proprietar).
+- [x] 3. Fundaluri: filtre, vignetă, efecte, verificarea contrastului (2026.12.11.6).
 - [ ] 4. Bandă jos animată (vorbitor, verset, anunț).
 - [ ] 5. Ecrane LED cu formă ciudată, ecrane laterale cu alt conținut.
 - [ ] 6. Unelte de designer în editor (ghidaje, zonă sigură, paletă).
 - [ ] 7. Biblioteca de fundaluri pe teme, cu căutare.
-- [ ] După concert: caseta din editor ignorată pe Sală (vezi STARE ⚠️).
+- [x] Caseta din editor pe Sală (2026.12.11.6).
+- [ ] Căutare adâncă peste tot (meniuri, fundaluri după culoare…) + asistentul (Ollama) învață toate meniurile.
 

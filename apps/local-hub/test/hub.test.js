@@ -909,6 +909,32 @@ test('🎭 Looks: seeded, applied in one click, saved from the screen, a program
 });
 
 
+test('🎨 ready themes: added next to the Looks only when asked, keep the hall size, bring a filter; a Look can bring a light', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  const size0 = (await a.next(m => m.type === 'state')).state.display.main.size;
+  a.send({ type: 'addThemes' });
+  let st = (await a.next(m => m.type === 'state' && m.state.looks.some(l => l.id === 'tema-craciun'))).state;
+  const t = st.looks.find(l => l.id === 'tema-craciun');
+  assert.equal(t.main.tr, 'kin:gratie'); assert.equal(t.main.bgFx, 'zapada'); assert.equal(t.main.size, size0, 'the hall size stays the church\'s'); assert.equal(t.background, undefined);
+  assert.equal(st.lookOn === 'tema-craciun', false, 'adding does not apply');
+  const n = st.looks.length; a.send({ type: 'addThemes' }); await a.next(m => m.type === 'toast'); 
+  a.send({ type: 'display', screen: 'main', patch: { bgLook: 'nimic', bgVig: 400, bgFx: 'foc' } });
+  st = (await a.next(m => m.type === 'state' && m.state.display.main.bgVig === 100)).state;
+  assert.equal(st.looks.length, n, 'twice = once'); assert.notEqual(st.display.main.bgLook, 'nimic'); assert.notEqual(st.display.main.bgFx, 'foc');
+  a.send({ type: 'lightScene', id: 'r-scena' }); await a.next(m => m.type === 'state' && m.state.live.light?.id === 'r-scena');
+  a.send({ type: 'saveLook', look: { name: 'Cu lumină', take: { light: true } } });
+  st = (await a.next(m => m.type === 'state' && m.state.looks.some(l => l.name === 'Cu lumină'))).state;
+  const cl = st.looks.find(l => l.name === 'Cu lumină'); assert.equal(cl.light, 'r-scena');
+  a.send({ type: 'lightScene', id: 'r-sala' }); await a.next(m => m.type === 'state' && m.state.live.light?.id === 'r-sala');
+  a.send({ type: 'applyLook', id: cl.id }); await a.next(m => m.type === 'state' && m.state.live.light?.id === 'r-scena');
+  a.send({ type: 'applyLook', id: 'tema-craciun' }); st = (await a.next(m => m.type === 'state' && m.state.lookOn === 'tema-craciun')).state;
+  assert.equal(st.display.main.bgFx, 'zapada');
+  a.send({ type: 'display', screen: 'main', patch: { bgLook: '', bgFx: '', bgVig: 0 } }); await a.next(m => m.type === 'state' && m.state.display.main.bgFx === '');
+  a.ws.close();
+});
+
+
 test('📦 links for other churches: only the leader makes them, a wrong link is refused, a good one shows the package', async () => {
   const H = { 'content-type': 'application/json', 'x-pin': '2222' };
   assert.equal((await fetch(`http://localhost:${PORT}/api/shares`, { headers: { 'x-pin': '1111' } })).status, 403, 'an operator cannot');

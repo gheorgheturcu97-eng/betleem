@@ -221,6 +221,8 @@ function cleanLook(x, old = {}) {
   if (stage) l.stage = cleanDisplay('stage', stage);
   const bg = 'background' in x ? x.background : old.background; if (bg != null) l.background = String(bg).slice(0, 500);
   const pr = 'props' in x ? x.props : old.props; if (Array.isArray(pr)) l.props = pr.map(String).slice(0, 50);
+  const li = 'light' in x ? x.light : old.light; if (li && /^[\w@:.-]{1,80}$/.test(li)) l.light = li;
+  const nt = 'note' in x ? x.note : old.note; if (nt) l.note = String(nt).slice(0, 200);
   return l;
 }
 // 🧩 Scena aranjată cum vrei (stage layouts): elemente puse oriunde; null = scena obișnuită (neschimbată)
@@ -245,12 +247,25 @@ function cleanStageLayout(l) {
     })),
   };
 }
+// 🎨 11 Dec 2026: ready themes (Looks with a concert style, a filter, an effect). Added only when asked, next to the church's
+// own Looks; they keep the hall's own font size, margins and box; they never set a background (the church picks it).
+const THEMES = [
+  { id: 'tema-craciun', name: '🎄 Crăciun', note: 'Grație (Cormorant), crem cald, filtru cald, zăpadă, vignetă', main: { tr: 'kin:gratie', color: '#fff6e8', bgLook: 'cald', bgFx: 'zapada', bgVig: 45, dim: 30, halo: true } },
+  { id: 'tema-paste', name: '✝️ Paște', note: 'Catedrală (Cinzel), auriu, lumină de vis, raze de sus', main: { tr: 'kin:catedrala', color: '#ffffff', bgLook: 'vis', bgFx: 'raze', bgVig: 35, dim: 30, halo: true } },
+  { id: 'tema-cina', name: '🍷 Cina Domnului', note: 'Editorial (Playfair), liniștit, cald, margini întunecate', main: { tr: 'kin:editorial', color: '#fff1da', bgLook: 'cald', bgFx: '', bgVig: 60, dim: 45, halo: false } },
+  { id: 'tema-liniste', name: '🙏 Închinare liniștită', note: 'Clasic, cuvintele se adună din fum, rece, praf de lumină', main: { tr: 'kin:clasic', kinIn: 'fum', color: '#ffffff', bgLook: 'rece', bgFx: 'praf', bgVig: 40, dim: 35, halo: true } },
+  { id: 'tema-tineret', name: '⚡ Tineret', note: 'Puls (Montserrat), cinematic, granulație de film', main: { tr: 'kin:puls', color: '#ffffff', bgLook: 'cinematic', bgFx: 'grain', bgVig: 30, dim: 30, halo: false } },
+];
 function applyLook(id) {
   const l = (db.looks || []).find(x => x.id === id); if (!l) return false;
   if (l.main) db.display.main = { ...DISPLAY_DEFAULTS.main, ...l.main };
   if (l.stage) db.display.stage = { ...DISPLAY_DEFAULTS.stage, ...l.stage };
   if (l.background != null) live.background = l.background;
   if (l.props) for (const pr of db.props || []) pr.on = l.props.includes(pr.id);
+  if (l.light) {                                     // 💡 11 Dec 2026: a Look (theme) can bring its light scene too, if it was saved with one
+    try { if (lights.isScene(l.light)) lights.handle({ type: 'dmxGo', id: l.light }, 'leader'); } catch {}
+    live.light = { id: l.light, at: Date.now() };
+  }
   db.lookOn = l.id; return true;
 }
 function cleanDisplay(screen, patch) {
@@ -294,6 +309,11 @@ function cleanDisplay(screen, patch) {
       if (typeof v.f === 'string' && /^[\w \-]{1,60}$/.test(v.f)) o.f = v.f; if (v.b === 1) o.b = 1; if (v.i === 1) o.i = 1;   // font, bold, italic of the word
       if (Object.keys(o).length) w[k] = o; }
     if (Object.keys(w).length) d.words = w; }
+  // 🎨 11 Dec 2026: a ready filter, a vignette, an effect over the background (all off unless chosen)
+  if (['', 'cald', 'cinematic', 'rece', 'albnegru', 'sepia', 'duo', 'vis'].includes(p.bgLook)) d.bgLook = p.bgLook;
+  if (/^#[0-9a-f]{6}$/i.test(p.bgDuo || '')) d.bgDuo = p.bgDuo;
+  if (Number.isFinite(+p.bgVig)) d.bgVig = Math.min(100, Math.max(0, Math.round(+p.bgVig)));
+  if (['', 'praf', 'zapada', 'grain', 'lumina', 'raze'].includes(p.bgFx)) d.bgFx = p.bgFx;
   if (Number.isFinite(+p.bgFade)) d.bgFade = Math.min(3000, Math.max(0, Math.round(+p.bgFade)));   // one background into the next: 0 = a cut
   if (p.mask === null) d.mask = null;                                                          // ⬛ black edges (a projector wider than the wall)
   else if (p.mask && ['t', 'r', 'b', 'l'].every(k => Number.isFinite(+p.mask[k]))) d.mask = Object.fromEntries(['t', 'r', 'b', 'l'].map(k => [k, Math.min(45, Math.max(0, +p.mask[k]))]));
@@ -1140,9 +1160,9 @@ function handleMessage(ws, m) {
         db.looks ||= []; const x = m.look || {}; const i = db.looks.findIndex(z => z.id === x.id);
         const take = x.take;                         // { stage, background, props }: what else to keep besides the hall text
         const src = take ? { ...x, main: db.display.main, ...(take.stage ? { stage: db.display.stage } : {}),
-          ...(take.background ? { background: live.background || '' } : {}), ...(take.props ? { props: (db.props || []).filter(p => p.on).map(p => p.id) } : {}) } : x;
+          ...(take.background ? { background: live.background || '' } : {}), ...(take.light && live.light?.id ? { light: live.light.id } : {}), ...(take.props ? { props: (db.props || []).filter(p => p.on).map(p => p.id) } : {}) } : x;
         const l = cleanLook(src, i >= 0 ? db.looks[i] : {});
-        if (take && i >= 0) { if (!take.stage) delete l.stage; if (!take.background) delete l.background; if (!take.props) delete l.props; }
+        if (take && i >= 0) { if (!take.stage) delete l.stage; if (!take.background) delete l.background; if (!take.props) delete l.props; if (!take.light) delete l.light; }
         if (i >= 0) db.looks[i] = l; else if (db.looks.length < 30) db.looks.push(l);
         if (take) db.lookOn = l.id;
         save(); break;
@@ -1267,6 +1287,12 @@ function handleMessage(ws, m) {
         const a = cleanAction(m.action); if (!a || !['http', 'udp', 'osc', 'tcp', 'artnet'].includes(a.do)) return reply({ type: 'actionTested', ok: false, result: 'Completează adresa și portul' });
         sendOut(a).then(r => { try { reply({ type: 'actionTested', ok: r === 'ok', result: r === 'ok' ? 'Trimis' : r }); } catch {} });
         return;
+      }
+      case 'addThemes': {                            // 🎨 the ready themes, next to the church's own Looks (none is replaced)
+        if (!need(ws, 'operator')) return; db.looks ||= []; let n = 0;
+        for (const t of THEMES) if (!db.looks.some(l => l.id === t.id) && db.looks.length < 30) { db.looks.push(cleanLook({ ...t, main: { ...db.display.main, ...t.main } })); n++; }
+        reply({ type: 'toast', text: n ? `Am adăugat ${n} teme gata făcute lângă Looks-urile tale` : 'Temele gata făcute sunt deja în listă' });
+        save(); break;
       }
       case 'applyLook': if (!applyLook(m.id)) return reply({ type: 'error', error: 'Nu găsesc acest Look' }); save(); break;
       case 'itemLook': {                             // a moment of the program switches to its Look when it goes live (sermon → 📖 Predică)
