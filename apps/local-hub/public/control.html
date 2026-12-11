@@ -5134,7 +5134,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (L.light.auto && !lxAllowed(S.lights.scenes.find(x => x.id === id))) return; }   // the countdown's step obeys „Program: …”
     else { const last = !L.pre && it?.lightOut && (L.slides?.length || 0) > 1 && L.slide === L.slides.length - 1;   // 💡 the last slide of the moment (10 Dec 2026)
       const sl = !L.pre && (it?.slideLights?.[L.slide] || (last ? it.lightOut : '')), key = L.item + ':' + label + (sl ? ':s' + L.slide : ''); if (key === LT.lastKey) return; LT.lastKey = key;
-      id = sl || (label && (LLx ? LLx.forSection(it?.lights, label) : it?.lights?.[label])) || (L.slide === 0 || !LT.active ? it?.light : '') || ''; }   // 💡 a scene put on this very slide comes first
+      const enter = L.item !== LT.itemSeen; LT.itemSeen = L.item;   // 💡 11 Dec 2026: the moment's scene when you enter it on any slide (an Intro hidden or skipped meant slide 0 never came, so the scene never went)
+      id = sl || (label && (LLx ? LLx.forSection(it?.lights, label) : it?.lights?.[label])) || (enter || L.slide === 0 || !LT.active ? it?.light : '') || ''; }   // 💡 a scene put on this very slide comes first
     const z = S.lights.scenes.find(x => x.id === id); if (!z) return;   // (10 Dec 2026: sent again even if Reverb thinks it is on: the desk may have been pressed by hand meanwhile)
     if (!(L.light?.at && L.light.at === LT.lastManual && !L.light.auto && L.light.id === id) && !lxAllowed(z)) return;   // 💡 „Program: doar culori / oprite”; a scene pressed by hand always goes
     try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender(); } catch (e) { toast('Lumini: ' + e.message); }

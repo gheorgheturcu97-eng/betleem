@@ -109,3 +109,8 @@ test('💡 the program lights: all · only the colours (rehearsal) · off; the q
   assert.match(src, /case 'lightsAuto':/); assert.match(src, /auto: true \}; broadcast\(\);/);
   assert.match(ctl, /const lxAllowed = z =>/); assert.match(ctl, /!lxAllowed\(z\)\) return;/); assert.match(ctl, /data-lx="ambele"/);
 });
+
+test('💡 the moment\'s scene goes when you enter the moment on any slide, not only on slide 1 (11 Dec 2026)', async () => {
+  const fs = await import('node:fs'), ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8');
+  assert.match(ctl, /const enter = L\.item !== LT\.itemSeen; LT\.itemSeen = L\.item;/); assert.match(ctl, /\(enter \|\| L\.slide === 0 \|\| !LT\.active \? it\?\.light : ''\)/);
+});
