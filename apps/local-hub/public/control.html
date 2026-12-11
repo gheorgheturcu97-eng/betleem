@@ -2935,7 +2935,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!S) return; const L = S.screens || [];
     const lead = hub.role === 'leader';
     $('scrList').innerHTML = L.map(x => `<div class="scr-row" data-id="${esc(x.id)}"><i data-ic="${x.kind === 'stream' ? 'cast' : x.kind === 'lobby' ? 'megaphone' : 'monitor'}"></i>
-      <span class="grow"><b>${esc(x.name)}</b><small>${esc(SCR_KIND[x.kind])}${x.look ? ' · ' + esc((S.looks || []).find(l => l.id === x.look)?.name || '') : ''}${x.camera ? ' · cameră' : ''}</small></span>
+      <span class="grow"><b>${esc(x.name)}</b><small>${esc(SCR_KIND[x.kind])}${x.look ? ' · ' + esc((S.looks || []).find(l => l.id === x.look)?.name || '') : ''}${x.camera ? ' · cameră' : ''}${x.band ? ' · bandă jos' : ''}${x.own ? ' · aspectul lui' : ''}</small></span>
       ${window.bnc && x.kind !== 'stream' ? `<button class="mini${(S.screenOnIds || []).includes(x.id) ? ' on' : ''}" data-scr="mon" title="Pe tot ecranul, pe un monitor al acestui calculator (și un televizor AirPlay)"><i data-ic="monitor"></i></button>` : ''}      <button class="mini" data-scr="open" title="Deschide în browser (pe acest calculator)"><i data-ic="external-link"></i></button><button class="mini" data-scr="link" title="Copiază linkul (pentru OBS sau alt calculator / televizor)"><i data-ic="link"></i></button>
       ${lead ? '<button class="mini" data-scr="edit" title="Schimbă"><i data-ic="pencil"></i></button><button class="mini" data-scr="del" title="Șterge"><i data-ic="trash-2"></i></button>' : ''}</div>`).join('')
       || '<small class="hint">Niciun ecran în plus. Sala și Scena rămân cum sunt.</small>';
@@ -2956,9 +2956,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
        { label: 'Cameră în spate', type: 'select', value: x.camera || '', options: [{ value: '', label: '— fără —' }, { value: 'default', label: 'Camera calculatorului' }, ...cams.filter(c => c.deviceId).map((c, i) => ({ value: c.deviceId, label: c.label || 'Cameră ' + (i + 1) }))] },
        { label: 'Arată fundalul', type: 'checkbox', value: x.show ? x.show.background : (x.kind || 'lobby') !== 'stream' },
        { label: 'Arată mesajele', type: 'checkbox', value: x.show ? x.show.message : true },
+       { label: '📺 Versurile jos, pe o bandă (ca la televizor; bun pentru stream)', type: 'checkbox', value: !!x.band },
+       { label: '🎭 Aspectul acestui ecran e mai tare decât al cântărilor (fontul, mărimea, locul)', type: 'checkbox', value: !!x.own },
        { label: 'Anunțurile se schimbă la (secunde, doar la Hol)', value: String(x.lobbySec || 8) }], x.id ? 'Salvează' : 'Adaugă');
     if (!r || !r[0].trim()) return;
-    send({ type: 'saveScreen', screen: { id: x.id, name: r[0].trim(), kind: r[1], look: r[2], camera: r[3], show: { background: r[4], message: r[5] }, transparent: r[1] === 'stream', lobbySec: +r[6] || 8 } });
+    send({ type: 'saveScreen', screen: { id: x.id, name: r[0].trim(), kind: r[1], look: r[2], camera: r[3], show: { background: r[4], message: r[5] }, band: r[6], own: r[7], transparent: r[1] === 'stream', lobbySec: +r[8] || 8 } });
     toast('' + r[0].trim() + ': apasă ↗ ca să-l deschizi, sau pentru OBS / alt calculator');
   }
   $('scrAdd').onclick = () => screenEdit();

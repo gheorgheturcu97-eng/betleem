@@ -1067,6 +1067,10 @@ test('🖥 more screens: only the leader adds them; a stream screen is transpare
   const st = await a.next(m => m.type === 'state' && m.state.screens?.some(x => x.id === 'st'));
   const x = st.state.screens.find(z => z.id === 'st');
   assert.equal(x.transparent, true); assert.equal(x.show.background, false); assert.equal(x.lobbySec, 60);
+  assert.equal(x.band, false, 'the band is off unless chosen'); assert.equal(x.own, false);
+  a.send({ type: 'saveScreen', screen: { id: 'st', name: 'Stream', kind: 'stream', band: true, own: 'da' } });
+  const st2 = await a.next(m => m.type === 'state' && m.state.screens?.find(z => z.id === 'st')?.band);
+  assert.equal(st2.state.screens.find(z => z.id === 'st').own, false, 'only a real yes turns it on');
   const page = await fetch(`http://localhost:${PORT}/ecran.html?s=st`).then(r => r.text());
   assert.match(page, /outputEvents\(SID/);
   a.send({ type: 'deleteScreen', id: 'st' }); await a.next(m => m.type === 'state' && !m.state.screens.length);

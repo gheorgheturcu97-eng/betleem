@@ -840,3 +840,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Viteză măsurată direct cu Ollama (2 110–2 780 tokeni de intrare): 1–14 s, ca la 16k.
 - 🎧 Repetițiile mele (2 dec): web `drawMyRep`, `playerFor`/`pick` (apps/web/index.html: `#myRep`, `#sPlay`), hub `rehearsal.sync` + `rehearsalSync` / `upcomingSongIds` / `/api/rehearsal/sync` + setarea `security.repAuto` (noaptea 02–05), `repetitii-trimise.json`. Migrarea `reverb_rehearsal_audio` și `reverb-hub` (audio*) erau deja aplicate. Neverificat cap-coadă (urcare reală de pe Mac mini + ascultare pe iPhone).
 - 🎼 Reverb online: tempo (BPM) + ton (±6 semitonuri) pe pagina cântării; `shiftReady` încarcă `apps/web/core/signalsmith-stretch.mjs` (npm signalsmith-stretch 1.3.2, MIT, © Geraint Luff), altfel `core/pitch-worklet.js`. Sursele merg cu `playbackRate` = tempo, shifter-ul compensează. Neîncercat pe iPhone cu track-uri reale.
+
+- 📺 Ecrane în plus, 11 dec. 2026 (2026.12.11.5, verificat cu captură): `cleanScreen` are `band` și `own` (false din oficiu).
+  main.html: `own` = doar aspectul ecranului (Look-ul lui), fără stilul cântării/slide-ului; `band` = `#band` (umbră jos) +
+  text în 4vw/72vh/92vw/24vh, mărime ≤ 4.2, stil ✨ → fade. control.html `screenEdit` are cele două bife.
+- ⚠️ Cunoscut, NEREPARAT (pentru după concert, cu acordul proprietarului): din 10 dec. marginile (`T.inset` în `style()`,
+  main.html) suprascriu caseta de text aleasă în editor (`d.box`) pe Sală. Pe Mac mini doar caseta generală (aproape tot
+  ecranul) e afectată; reparat ar muta puțin textul din sală.
+

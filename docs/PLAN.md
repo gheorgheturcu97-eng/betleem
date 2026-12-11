@@ -825,3 +825,14 @@ Decizii:
 - Asistentul și „💡 Părere” peste tot. Feedback-ul oamenilor ajunge în propuneri.md, iar AI-ul propune îmbunătățiri,
   inclusiv despre comunicarea între departamente.
 - Iconița din logo, installer refăcut cu biblioteca după importul din PCO.
+
+## Grafică „top” (11 dec. 2026, în ordinea cerută de proprietar)
+- [x] 1. Ecrane cu aspectul lor + bandă jos pentru stream (2026.12.11.5; oprite din oficiu).
+- [ ] 2. Teme salvate: există deja ca Looks; proprietarul: Looks se schimbă DOAR când cere el.
+- [ ] 3. Fundaluri: filtre, vignetă/blur, efecte peste, verificare contrast, trecere lină.
+- [ ] 4. Bandă jos animată (vorbitor, verset, anunț).
+- [ ] 5. Ecrane LED cu formă ciudată, ecrane laterale cu alt conținut.
+- [ ] 6. Unelte de designer în editor (ghidaje, zonă sigură, paletă).
+- [ ] 7. Biblioteca de fundaluri pe teme, cu căutare.
+- [ ] După concert: caseta din editor ignorată pe Sală (vezi STARE ⚠️).
+

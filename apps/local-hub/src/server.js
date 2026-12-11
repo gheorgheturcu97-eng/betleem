@@ -210,7 +210,9 @@ function cleanScreen(x = {}) {
   return { id: String(x.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name || 'Ecran').trim().slice(0, 40) || 'Ecran', kind,
     look: String(x.look || '').slice(0, 40),
     show: { text: b(sh.text, kind !== 'side'), background: b(sh.background, kind !== 'stream'), props: b(sh.props, true), message: b(sh.message, kind !== 'lobby'), countdown: b(sh.countdown, true), logo: b(sh.logo, true) },
-    transparent: b(x.transparent, kind === 'stream'), camera: String(x.camera || '').slice(0, 200), lobbySec: Math.min(60, Math.max(3, Math.round(Number(x.lobbySec) || 8))) };
+    transparent: b(x.transparent, kind === 'stream'),
+    band: b(x.band, false), own: b(x.own, false),   // 📺 11 Dec 2026, both off by default: the lyrics as a band at the bottom (TV); this screen's look wins over the songs' own
+    camera: String(x.camera || '').slice(0, 200), lobbySec: Math.min(60, Math.max(3, Math.round(Number(x.lobbySec) || 8))) };
 }
 function cleanLook(x, old = {}) {
   const l = { id: String(x.id || old.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name ?? old.name ?? 'Look').trim().slice(0, 40) || 'Look' };

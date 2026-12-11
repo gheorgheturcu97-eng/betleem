@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.5 · Ecranele în plus: „bandă jos” și „aspectul ecranului câștigă” (oprite din oficiu)
+- **Înainte:** un ecran de stream arăta versurile la fel ca Sala (mari, cu stilul ✨ al piesei), doar fără fundal.
+- **Acum:** la fiecare ecran în plus (Ecrane → ✏️) sunt două bife noi, nebifate: „📺 Versurile jos, pe o bandă” (ca la
+  televizor: text mai mic, jos, peste o umbră închisă, fără animația de concert) și „🎭 Aspectul acestui ecran e mai tare
+  decât al cântărilor”. Sala, Scena, Looks și programul nu se schimbă.
+
 ## 2026-12-11 · 2026.12.11.4 · Mișcările la modă din Premiere, ca „Intrare” + stilurile Neon și Marker
 - **Înainte:** Intrare avea 5 variante (ca stilul, tot odată, din mijloc, rând cu rând lin, rând cu rând).
 - **Acum:** se adaugă grupul „🎬 La modă (ca în Premiere)”: Din mască, Întindere, Elastic, Cascadă, Din fum. Merg la orice
