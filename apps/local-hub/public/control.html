@@ -637,6 +637,23 @@
   .secs button.on{background:var(--sc);color:#111;font-weight:650}
   .modal .btns .grow{flex:1}
   @media (max-width:900px){ .sed-body{grid-template-columns:1fr} }
+  /* 🧩 11 Dec 2026 („să-mi apară toate ca pe pagina web, fără scroll”): on a wide screen the editor fills the screen in three
+     columns (preview · words and style · settings); each column scrolls on its own only if it must, the buttons stay at the bottom */
+  .sed-mid{display:none}
+  @media (min-width:1280px){
+    .modal .glass.sed{width:98vw;height:95vh;max-height:95vh;overflow:hidden;gap:8px;padding-top:12px;padding-bottom:12px}
+    .sed-body{flex:1;min-height:0;grid-template-columns:minmax(0,1.25fr) minmax(320px,.85fr) minmax(300px,.8fr);gap:14px}
+    .sed-body.nomid{grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)} .sed-body.nomid .sed-mid{display:none}
+    .sed-body:not(.nomid) .sed-mid{display:flex;flex-direction:column;min-height:0}
+    .sed-left,.sed-mid,.sed-right{min-height:0;overflow:auto;scrollbar-width:thin;padding-right:2px}
+    .sed-mid .kw-panel{margin-top:0}
+    .sed-right{gap:6px} .sed-right .lf{gap:8px} .sed-right .lf>span{width:92px;font-size:12px}
+    .sed-right input:not([type=checkbox]):not([type=range]):not([type=color]),.sed-right select{height:30px;font-size:13px}
+    .sed-right .seg button{padding-top:4px;padding-bottom:4px}
+    .sed-right .secs button{padding:3px 9px}
+    .kw-panel{gap:5px;padding:8px} .kw-one{gap:5px;padding:6px} #kwStyle .row{margin-top:4px} #kwStyle select,#kwStyle input:not([type=checkbox]):not([type=range]){height:28px;font-size:12.5px}
+    .sed-head h3{font-size:15px}
+  }
 
   @media (max-width:1300px){ #msg{width:140px} }
   /* ---------- compact */
@@ -2122,6 +2139,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         </details>
       </div>
     </div>
+    <div class="sed-mid" id="sedMid"></div><!-- 🧩 11 Dec 2026: on a wide screen the words and the style of the letters stand here, next to the preview -->
     <div class="sed-right">
       <div class="lf"><span>Secțiune</span><input id="sedSec" list="secList" placeholder="ex. Refren" style="flex:1"></div>
       <div class="secs" id="sedSecs"></div>
@@ -8256,9 +8274,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // animated; a word is picked from the chips; its colour, size, effect and „stressed” are kept per slide (it.slideWords).
   let kwSel = -1, kwWords = {};
   const kwTokens = () => $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean).flatMap(l => l.split(/\s+/)).map(w => w.replace(/\*/g, '')).filter(Boolean);
+  $('sedMid').append($('kwPanel'));                    // 🧩 the words panel lives in the middle column (on a narrow screen the column is hidden and… see below)
+  if (!matchMedia('(min-width:1280px)').matches) document.querySelector('.sed-left').append($('kwPanel'));
+  matchMedia('(min-width:1280px)').addEventListener('change', e => (e.matches ? $('sedMid') : document.querySelector('.sed-left')).append($('kwPanel')));
   const KW_COLS = ['#f5c542', '#d6a23e', '#e5484d', '#ffffff', '#7fb2ff', '#c084fc'];
   function kwRender() {
-    const on = $('pv').classList.contains('kinon'); $('kwPanel').hidden = !on; if (!on) $('sFontKin').hidden = true;
+    const on = $('pv').classList.contains('kinon'); $('kwPanel').hidden = !on; if (!on) $('sFontKin').hidden = true; document.querySelector('#sedModal .sed-body').classList.toggle('nomid', !on);
     if (!on) return;
     if (!$('kwFont').options.length) {              // the same fonts as the look panel
       const f = $('lFont').innerHTML; $('kwFont').innerHTML = '<option value="">Ca stilul</option><option value="text">Ca restul textului</option>' + f;

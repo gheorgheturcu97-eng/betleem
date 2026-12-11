@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.12 · Editorul slide-ului pe tot ecranul, în 3 coloane, fără scroll
+- **Înainte:** editorul slide-ului era o fereastră de 1180 px în care dădeai scroll în jos ca să ajungi la cuvinte, la
+  „Stilul literelor” și la setările din dreapta.
+- **Acum:** pe un ecran lat (de la 1280 px) editorul ocupă tot ecranul, în 3 coloane: previzualizarea · cuvintele și stilul
+  literelor · setările. Rândurile sunt mai strânse. Pe Mac mini (1920×1080) totul se vede deodată; dacă o coloană tot nu
+  încape (ecran mic), derulează doar ea, iar butoanele de jos rămân la locul lor. Pe un slide fără stil ✨ rămân 2 coloane.
+
 ## 2026-12-11 · 2026.12.11.11 · Luminile din bara de sus: 3 comutatoare · numărătoarea se oprește singură, „în X min Y s”
 - **Înainte:** în bara de sus erau „Închide tot”, „Scenă”, „Sală”, „Scenă + Sală”, meniul „Program: toate / doar culori /
   oprite” și ▾ cu alte scene. Numărătoarea rămânea pe ecran când puneai alt moment (trebuia oprită din ⏱). În ⏱ erau
