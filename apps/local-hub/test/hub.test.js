@@ -88,6 +88,34 @@ test('📺 the band at the bottom: new moves and a delay are kept; it hides by i
   a.ws.close();
 });
 
+test('🔒 lights: the stage and the hall can be closed from the top bar (kept), the program switched off and on', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'lightsLock', stage: true }); let st = (await a.next(m => m.type === 'state' && m.state.lights?.lockStage === true)).state;
+  assert.equal(!!st.lights.lockHall, false);
+  a.send({ type: 'lightsLock', hall: true, stage: 'da' }); st = (await a.next(m => m.type === 'state' && m.state.lights?.lockHall === true)).state;
+  assert.equal(st.lights.lockStage, true, 'only a real true / false changes it');
+  a.send({ type: 'lightsLock', stage: false, hall: false }); await a.next(m => m.type === 'state' && m.state.lights?.lockHall === false && m.state.lights?.lockStage === false);
+  a.send({ type: 'lightsAuto', mode: 'off' }); await a.next(m => m.type === 'state' && m.state.lights?.autoMode === 'off');
+  a.send({ type: 'lightsAuto', mode: 'all' }); await a.next(m => m.type === 'state' && m.state.lights?.autoMode === 'all');
+  a.ws.close();
+});
+
+test('⏱ the countdown in seconds; another moment put on the screens ends it by itself', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'addItem', kind: 'other', title: 'Proba numărătoare A' }); a.send({ type: 'addItem', kind: 'other', title: 'Proba numărătoare B' });
+  let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(x => x.title === 'Proba numărătoare B'))).state;
+  const ia = st.setlist.findIndex(x => x.title === 'Proba numărătoare A'), ib = st.setlist.findIndex(x => x.title === 'Proba numărătoare B');
+  a.send({ type: 'go', item: ia, slide: 0 }); await a.next(m => m.type === 'state' && m.state.live.item === ia);
+  a.send({ type: 'countdown', seconds: 90 }); st = (await a.next(m => m.type === 'state' && m.state.live.countdown)).state;
+  const left = (st.live.countdown.to - Date.now()) / 1000; assert.ok(left > 80 && left <= 91, 'about 90 s: ' + left);
+  a.send({ type: 'go', item: ib, slide: 0 }); st = (await a.next(m => m.type === 'state' && m.state.live.item === ib)).state;
+  assert.equal(st.live.countdown, null, 'a double-click on another moment ends the countdown');
+  for (const t of ['Proba numărătoare B', 'Proba numărătoare A']) { const i = st.setlist.findIndex(x => x.title === t); a.send({ type: 'removeItem', item: i }); st = (await a.next(m => m.type === 'state' && !m.state.setlist.some(x => x.title === t))).state; }
+  a.ws.close();
+});
+
 test('path traversal blocked', async () => {
   const r = await fetch(`http://localhost:${PORT}/media/..%2F..%2Fpackage.json`);
   assert.equal(r.status, 404);

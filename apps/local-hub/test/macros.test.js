@@ -85,5 +85,5 @@ test('⏱ the countdown: several light steps, a greeting, a moment that starts i
   const [it] = cleanItems([{ id: 'c', kind: 'other', title: 'Începem', countdown: { at: '19:00', title: 'Bine ați venit', lights: [{ at: 10, id: 'stins' }, { at: 5, id: 'scena' }, { at: 3 }] } }]);
   assert.deepEqual(it.countdown, { at: '19:00', label: 'Începem în', title: 'Bine ați venit', lights: [{ at: 10, id: 'stins' }, { at: 5, id: 'scena' }] });
   const ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8'), main = fs.readFileSync(new URL('../public/main.html', import.meta.url), 'utf8');
-  assert.match(ctl, /id="lxOff"/); assert.match(ctl, /id="cLight2"/); assert.match(main, /#count\.final b/);
+  assert.match(ctl, /id="lxProg"/); assert.match(ctl, /id="cLight2"/); assert.match(main, /#count\.final b/);
 });

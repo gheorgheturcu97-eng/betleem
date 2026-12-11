@@ -876,4 +876,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (cuvinte din nume/folder, cuvintele bisericii din bgtags, primele 2 culori); control.html `#bgThemes` + `bgTheme`
   (peste toate folderele, se combină cu `#bgQ`), previzualizare `video.bg-pv` doar la pointerover; server findAnything pune
   temele printre cuvintele fundalului (import `THEMES as BG_THEMES`: `THEMES` din server sunt temele de Looks).
+- 💡 Bara de sus (2026.12.11.11, verificat cu captură): `#lxProg` (autoMode all/off; „colors” scris „doar culori”), `#lxStage`,
+  `#lxHall` (op `lightsLock` → `db.lights.lockStage/lockHall`). control.html `lxParts()`/`lxApply()` scot partea închisă din
+  scena trimisă (r-* : culoare+scenă → culoare; Colinde → Sală când scena e închisă …); în `ltFollow` o schimbare de comutator
+  retrimite pe loc scena dorită (`LT.want`). Vechile lxOff / data-lx / lxAuto / lxMore au fost scoase.
+- ⏱ Numărătoare: `go` / săgețile pe alt moment (fără `countdown`) → `live.countdown = null`; `startCountdown` primește și
+  `seconds`; ⏱ are `#cMin`/`#cSec`/`#cMinGo`.
 

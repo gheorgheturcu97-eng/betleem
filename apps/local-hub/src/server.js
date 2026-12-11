@@ -861,7 +861,7 @@ let lightsAt = '';
  *  lights: [{ at: seconds before 0, id: scene }] (or the older light + lightAt). Returns an error text, or ''. */
 function startCountdown(m) {
   let to = 0;
-  if (Number(m.minutes) > 0) to = Date.now() + Math.min(600, Number(m.minutes)) * 60000;
+  if (Number(m.minutes) > 0 || Number(m.seconds) > 0) to = Date.now() + Math.min(36000, (Number(m.minutes) || 0) * 60 + (Number(m.seconds) || 0)) * 1000;   // „în 7 minute”, „în 90 de secunde”
   else if (/^\d{1,2}:\d{2}$/.test(m.at || '')) {
     const [h, mm] = m.at.split(':').map(Number), d = new Date(); d.setHours(h, mm, 0, 0);
     if (d < Date.now() - 60000) d.setDate(d.getDate() + 1);
@@ -1051,7 +1051,7 @@ function handleMessage(ws, m) {
     switch (m.type) {
       case 'go': {                                   // go to item + slide
         const item = clamp(m.item ?? live.item, -1, db.setlist.length - 1);
-        if (item !== live.item) { applyItemBackground(item); if (db.setlist[item]?.countdown) startCountdown(db.setlist[item].countdown);   // ⏱ a moment that starts the countdown
+        if (item !== live.item) { applyItemBackground(item); if (db.setlist[item]?.countdown) startCountdown(db.setlist[item].countdown); else live.countdown = null;   // ⏱ a moment that starts the countdown; any other moment put on the screens ends it (11 Dec 2026)
           live.video = { ...live.video, cmd: 'play', at: Date.now() };
           const lk = db.setlist[item]?.look; if (lk && lk !== db.lookOn) { applyLook(lk); if (db.setlist[item].background) live.background = db.setlist[item].background; } }
         live.item = item;
@@ -1075,7 +1075,7 @@ function handleMessage(ws, m) {
         else if (!live.pre && s >= 0 && s < n) live.slide = s;
         else if (live.item !== -2) {                 // jump to neighbouring item (a passage from the Bible tab stays alone)
           const item = clamp(live.item + dir, 0, db.setlist.length - 1);
-          if (item !== live.item) { applyItemBackground(item); if (db.setlist[item]?.countdown) startCountdown(db.setlist[item].countdown); live.item = item; live.slide = dir > 0 ? 0 : Math.max(0, slidesFor(item).length - 1);
+          if (item !== live.item) { applyItemBackground(item); if (db.setlist[item]?.countdown) startCountdown(db.setlist[item].countdown); else live.countdown = null; live.item = item; live.slide = dir > 0 ? 0 : Math.max(0, slidesFor(item).length - 1);
             live.pre = dir > 0 && isSong(item) && !(isSong(item - 1) && !live.pre); }   // a new song starts on its empty slide; ⏭ right after another song it goes straight to its first verse
         }
         live.blank = false; live.logo = false;
@@ -1107,6 +1107,8 @@ function handleMessage(ws, m) {
       case 'deleteLightScene': db.lights ||= { scenes: [] }; db.lights.scenes = db.lights.scenes.filter(z => z.id !== m.id); break;
       case 'lightsAuto':                             // 💡 10 Dec 2026: the program's lights: all · only the colours (rehearsal) · none
         db.lights ||= { scenes: [] }; db.lights.autoMode = ['all', 'colors', 'off'].includes(m.mode) ? m.mode : 'all'; save(); break;
+      case 'lightsLock':                             // 🔒 11 Dec 2026: the stage / the hall closed (kept off) from the top bar
+        db.lights ||= { scenes: [] }; if (typeof m.stage === 'boolean') db.lights.lockStage = m.stage; if (typeof m.hall === 'boolean') db.lights.lockHall = m.hall; save(); break;
       case 'lightPort': db.lights ||= { scenes: [] }; db.lights.port = String(m.port || '').slice(0, 120); break;
       case 'lightScene':                             // 💡 a DMX scene goes through the hub's light engine; a MIDI one is sent by the computer with the cable
         if (m.id === '@dmx-auto' || lights.isScene(m.id)) { const r = lights.handle({ type: 'dmxGo', id: m.id === '@dmx-auto' ? '' : m.id }, sessions.get(ws)?.role || 'viewer'); if (r && !r.ok) return reply({ type: 'error', error: r.error }); break; }

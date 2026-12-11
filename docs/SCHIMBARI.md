@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.11 · Luminile din bara de sus: 3 comutatoare · numărătoarea se oprește singură, „în X min Y s”
+- **Înainte:** în bara de sus erau „Închide tot”, „Scenă”, „Sală”, „Scenă + Sală”, meniul „Program: toate / doar culori /
+  oprite” și ▾ cu alte scene. Numărătoarea rămânea pe ecran când puneai alt moment (trebuia oprită din ⏱). În ⏱ erau
+  doar 2/5/10/15/30 min sau ora.
+- **Acum:** doar 3 comutatoare, roșu = închis: „Lumini program” (programul nu mai aprinde nimic singur), „Scena” (proiectoarele
+  scenei se sting acum și programul nu le mai aprinde; culorile merg: „Auriu + scenă” devine „Auriu”), „Sala” (sala se stinge
+  și rămâne stinsă). Fiecare scrie starea (pornite/OPRITE, deschisă/ÎNCHISĂ). Un dublu-clic pe alt moment oprește singur
+  numărătoarea. În ⏱: „în __ min __ s” + Pornește (și cu Enter).
+- Programul „Crăciunul tinerilor”: numărătoarea pornește cu sală + scenă + bare calde (Colinde), la 10 s rămâne doar scena.
+
 ## 2026-12-11 · 2026.12.11.10 · Biblioteca de fundaluri pe teme, cu previzualizare în buclă
 - **Înainte:** fundalurile stăteau doar pe foldere (și, de azi, cu căutare după culoare și nume).
 - **Acum:** în Fundaluri e un rând de teme găsite singure din nume, folder și culori: Crăciun, Cruce și Paște, Rugăciune și
