@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.14 · Player video adevărat + slide dublat editat singur
+- **Înainte:** la un video pe ecran aveai doar ▶ / ⏸ / ⟲ și nu puteai derula. Pauza oprea doar sala; pe scenă filmul
+  mergea mai departe (și se lua de la capăt singur).
+- **Acum:** sub slide-uri e un player: ▶/⏸ (un singur buton), 10 s înapoi, 10 s înainte, ⏮ de la început, o bară pe care
+  tragi ca să derulezi, timpul (0:12 / 3:40) și sunetul. Sala și scena merg pe același ceas: pornesc, se opresc și sar
+  împreună. Dacă ai ales un video care nu e încă pe ecran, ▶ îl pune pe ecrane.
+- **Înainte:** când editai textul unui slide care se cântă de mai multe ori (un refren, sau un slide ⧉ dublat), schimbarea
+  apărea pe toate copiile, pentru că se scria în cântare.
+- **Acum:** dacă partea aceea apare de mai multe ori în program, schimbarea rămâne doar pe slide-ul editat (cântarea din
+  bibliotecă rămâne cum era). O parte care apare o singură dată se corectează în cântare, ca înainte.
+- **Nou în Editor:** sus apare „În program se cântă: 1 Strofa 1 · 2 Refren · 3 Refren ×2…”, cu părțile dublate marcate și
+  slide-urile editate doar la ele. Se actualizează singur când dublezi sau editezi.
+
 ## 2026-12-11 · 2026.12.11.13 · Fiecare slide al unei piese ține lumina piesei
 - **Înainte:** scena unei piese pornea doar când intrai în piesă (sau la o secțiune cu scena ei). Dacă între timp cineva
   schimba lumina de mână, ea rămânea așa până la piesa următoare.

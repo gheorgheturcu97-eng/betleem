@@ -71,7 +71,7 @@
 <div id="custom"></div>
 <div id="blank">ECRAN NEGRU</div>
 <script type="module">
-  import { connect, esc, stayAwake, outputEvents, fillMessage } from '/client.js';
+  import { connect, esc, stayAwake, outputEvents, fillMessage, syncVideo } from '/client.js';
   import { chordLineToHtml, sectionColor, guessKey, stripChords, noMarks } from '/core/song.js';
   import { renderStage } from '/stagelayout.js';
   // 🧩 the stage arranged by the church (Ecrane → Scenă → Aranjări); none chosen = the usual stage below
@@ -121,7 +121,7 @@
   let numKey = '';
   const line = l => (l = noMarks(l), `<div class="line">${D.chords === false ? `<span class="ly nc">${esc(stripChords(l))}</span>` : chordLineToHtml(l, esc, numKey, true)}</div>`);
   const render = sl => !sl ? '' : sl.image
-    ? (isVideo(sl.image) ? `<video src="${esc(sl.image)}" muted autoplay loop playsinline></video>` : `<img src="${esc(sl.image)}" alt="">`)
+    ? (isVideo(sl.image) ? `<video src="${esc(sl.image)}" muted autoplay playsinline></video>` : `<img src="${esc(sl.image)}" alt="">`)
     : (sl.label ? `<div class="label" style="--lc:${sectionColor(sl.label)}">${esc(sl.label)}${sl.bible ? ' · ' + esc(sl.bible) : ''}</div>` : '') +
       (sl.bible ? `<div class="verse">${sl.lines.map(esc).join('<br>')}</div>` : sl.lines.map(line).join('')) +
       (sl.second ? `<div class="second">${sl.second.lines.map(esc).join('<br>')}</div>` : '');
@@ -162,11 +162,13 @@
     lay = (s.stageLayouts || []).find(x => x.id === s.stageLayoutOn) || null;
     document.body.classList.toggle('custom', !!lay);
     if (lay) { document.documentElement.style.setProperty('--chord', s.display?.stage?.chordColor || '#f5b301'); $('custom').style.setProperty('--sl-font', `"${D.font || 'Helvetica Neue'}", "Segoe UI", Arial, sans-serif`);
-      lx = { S: s, L, item, slides: L.slides || [] }; drawCustom(); $('blank').style.display = L.blank ? 'block' : 'none'; return; }
+      lx = { S: s, L, item, slides: L.slides || [] }; drawCustom(); syncVideo($('custom').querySelector('.sl-full video'), s.live.video, skew); $('blank').style.display = L.blank ? 'block' : 'none'; return; }
     numKey = D.numbers && item?.kind === 'song' ? (item.key || item.origKey || guessKey((L.slides || []).map(x => (x.lines || []).join(' ')).join(' '))) : '';
     $('head').innerHTML = L.item === -2 ? `<b>${esc(L.title || 'Biblia')}</b>` : item ? `<b>${esc(item.title || KIND[item.kind] || '')}</b>${item.key ? ' · ton ' + esc(item.key) : ''}${item.leader ? ' · ' + esc(item.leader) : ''}` : '';
     $('pos').textContent = (s.live.cue ? 'Doar pe scenă · ' : '') + (L.pre ? 'Gol' : L.slides.length > 1 ? `${L.slide + 1} / ${L.slides.length}` : '');
-    $('now').innerHTML = L.pre ? `<div class="label"><span class="up">Gol</span></div><div class="line" style="opacity:.55">${esc(item?.title || '')}</div>` : render(L.slides[L.slide]);
+    { const h = L.pre ? `<div class="label"><span class="up">Gol</span></div><div class="line" style="opacity:.55">${esc(item?.title || '')}</div>` : render(L.slides[L.slide]);
+      if ($('now').dataset.h !== h) { $('now').innerHTML = h; $('now').dataset.h = h; }   // ⏯ the same film is not started again at every change of the state
+      syncVideo($('now').querySelector('video'), s.live.video, skew); }
     // what comes next: the next slide of this item (after the empty slide: the first verse); if it is the last one, the next item
     const n = L.slides[L.pre ? 0 : L.slide + 1], nextItem = s.setlist[L.item + 1];
     $('next').innerHTML = D.next === false ? '' : n

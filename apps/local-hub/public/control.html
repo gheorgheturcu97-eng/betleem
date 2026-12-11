@@ -612,6 +612,11 @@
   .kw-chips{display:flex;flex-wrap:wrap;gap:4px} .kw-chips button{padding:3px 9px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.07)}
   .kw-chips button.em{color:#f5c542;font-weight:700} .kw-chips button.sel{outline:2px solid #4da3ff} .kw-chips button.set::after{content:"•";color:#4da3ff;margin-left:3px}
   .kw-one{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(77,163,255,.08)} .kw-one[hidden]{display:none}
+  .ed-order{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 2px 6px;padding:7px 9px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);font-size:12.5px}
+  .ed-order b{font-weight:600;margin-right:3px} .ed-order .oc{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--sc,#888) 22%,transparent);border:1px solid color-mix(in srgb,var(--sc,#888) 45%,transparent)}
+  .ed-order .oc.rep{box-shadow:0 0 0 2px var(--acc)} .ed-order .oc i{font-style:normal;opacity:.7;margin-right:4px} .ed-order small{opacity:.75;width:100%}
+  #vidCtl{display:inline-flex;align-items:center;gap:6px} #vidCtl[hidden]{display:none} #vidSeek{width:clamp(140px,22vw,360px);padding:0;accent-color:var(--acc)} #vidTime{min-width:92px;font-variant-numeric:tabular-nums}
+  #vidCtl button{display:inline-flex;flex-direction:row;align-items:center;gap:1px} #vidCtl button small{font:700 10px system-ui;margin:0 1px} #vidCtl .vplay{background:var(--acc)!important;color:var(--acc-ink,#111)!important;min-width:40px}
   .bg-q{width:118px;height:28px;border-radius:9px;padding:0 10px;font-size:12.5px;margin-left:8px}
   #lContrastRow[hidden],#lBgDuo[hidden]{display:none!important}
   .kw-style{border-top:1px solid var(--stroke);padding-top:6px;margin-top:4px} .kw-style summary{cursor:pointer;font-weight:700;font-size:13px} .kw-style summary small{font-weight:400;opacity:.65}
@@ -1419,7 +1424,7 @@
             </div>
           </div>
           <div class="mediabar" id="mediaBar" hidden>
-            <span class="tool vid" id="vidCtl" hidden title="Video-ul de pe ecran"><button class="icon" data-v="play" title="Pornește">▶</button><button class="icon" data-v="pause" title="Pauză">⏸</button><button class="icon" data-v="restart" title="De la început">⟲</button><button class="icon" data-v="mute" id="vidMute" title="Sunet"><i data-ic="volume-2"></i></button></span>
+            <span class="tool vid" id="vidCtl" hidden title="Video-ul de pe ecrane (sala și scena merg împreună)"><button class="icon" data-v="back" title="Înapoi 10 secunde"><i data-ic="undo-2"></i><small>10</small></button><button class="icon vplay" data-v="toggle" id="vidPlay" title="Pornește / Pauză (pe sală și pe scenă)"><i data-ic="play"></i></button><button class="icon" data-v="fwd" title="Înainte 10 secunde"><small>10</small><i data-ic="redo-2"></i></button><button class="icon" data-v="restart" title="De la început"><i data-ic="skip-back"></i></button><input type="range" id="vidSeek" min="0" max="100" step="0.1" value="0" title="Trage ca să derulezi"><span id="vidTime" class="hint">0:00</span><button class="icon" data-v="mute" id="vidMute" title="Sunet"><i data-ic="volume-2"></i></button></span>
             <span class="tool" title="Slide-urile se schimbă singure (anunțuri înainte de serviciu)"><small>Singur la</small><input id="autoSec" type="number" min="0" max="600" placeholder="—"><small>s</small>
               <label class="check"><input type="checkbox" id="autoLoop"> buclă</label></span>
           </div>
@@ -1544,6 +1549,7 @@
           <button id="trDown" class="icon" title="Mută toate acordurile un semiton mai jos (apoi Salvează)">−</button><button id="trUp" class="icon" title="Mută toate acordurile un semiton mai sus (apoi Salvează)">＋</button></div>
         <div class="tags" id="songTags"></div>
         <div class="seg edmode" id="edMode"><button data-m="text" class="sel" title="Tot textul, cu acorduri și etichete. O linie goală între versuri = slide nou (rămâne în aceeași secțiune)."><i data-ic="pencil"></i> Text</button><button data-m="struct" title="Cum se împart versurile pe slide-uri: clic pe un rând = slide nou de acolo, Unește le pune la loc"><i data-ic="rows-3"></i> Slide-uri</button><button data-m="en" title="Engleza lângă română, bloc cu bloc, cum apar pe slide-uri"><i data-ic="globe"></i> Engleză</button></div>
+        <div id="edOrder" class="ed-order" hidden></div>
         <div id="songStruct"></div>
         <div id="songBi" hidden></div>
         <p class="hint" id="edHint" style="margin:0 2px">O linie goală între versuri = slide nou. „&gt;” în fața unui rând sau &lt;&lt;cuvinte&gt;&gt; = doar pe scenă (selectezi, clic dreapta).</p>
@@ -2185,7 +2191,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import * as BR from '/bibleref.js';
   import * as DS from '/deepsearch.js';   // 🔎 the deep search (also the assistant's)
   import { MANUAL, manualItems } from '/manual.js';     // 🧭 the map of every menu
-  import { connect, esc, paintBackground, timerText, fillMessage } from '/client.js';
+  import { connect, esc, paintBackground, timerText, fillMessage, videoPos } from '/client.js';
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
   import * as AR from '/audio-routes.js';
   import { CLICK_SOUNDS } from '/click-sounds.js';
@@ -2223,7 +2229,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         .catch(() => setTimeout(() => toast('Calculatorul principal nu răspunde: lucrezi pe acesta. (în meniul bisericii)'), 1200));
     }
   }
-  const hub = connect(s => { const was = S?.live?.item; S = s; if (sel < 0 && s.live.item >= 0) sel = s.live.item;
+  let skewC = 0;                                     // ⏯ the hub's clock minus this computer's (the film's place)
+  const hub = connect(s => { const was = S?.live?.item; S = s; if (s.now) skewC = s.now - Date.now(); if (sel < 0 && s.live.item >= 0) sel = s.live.item;
     else if (sel >= 0 && was === sel && s.live.item >= 0 && s.live.item !== sel) { sel = s.live.item; pickedSlide = -1; pickedMany.clear(); }   // ⏭ the screen went on to the next moment: its slides come with it
     render(); try { ltFollow(); } catch {} try { routesFromHub(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {}
     { const d = s.door, k = d ? (d.ok === false ? 'bad:' + (d.msg || '') : d.ok ? 'ok' : '') : '';   // 🩺 the home door: say it once when it changes
@@ -4338,15 +4345,37 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (v && v[0].trim()) send({ type: 'addItem', kind, title: v[0].trim(), minutes: Number(v[1]) || 5 });
   };
 
+  // ⏯ 11 Dec 2026: the film on the screens: ▶/⏸ (puts the chosen film on the screens if it is not there yet), ±10 s, a bar to
+  // drag, the time. One clock on the hub, so the hall and the stage play, pause and jump together.
+  const isVidSrc = x => /\.(mp4|webm|mov|m4v)$/i.test(x || '');
+  let vidDur = 0, vidDurSrc = '';
+  function vidNow() { const sl = S?.live?.slides?.[S.live.slide]; return isVidSrc(sl?.image) ? sl.image : ''; }
+  function vidPicked() { const it = S?.setlist?.[sel]; if (!it || sel === S.live.item) return null; const src = x => typeof x === 'string' ? x : x?.image, sl = (it.slides || []).findIndex(x => isVidSrc(src(x))); return sl >= 0 ? { item: sel, slide: pickedSlide >= 0 && isVidSrc(src(it.slides[pickedSlide])) ? pickedSlide : sl } : null; }
+  function vidTick() {
+    const src = vidNow(), v = S?.live?.video, fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+    if (src && src !== vidDurSrc) { vidDurSrc = src; vidDur = 0; const p = Object.assign(document.createElement('video'), { preload: 'metadata', muted: true, src }); p.onloadedmetadata = () => { vidDur = p.duration || 0; p.removeAttribute('src'); }; }
+    const pos = src ? Math.min(vidDur || 1e9, videoPos(v, skewC)) : 0;
+    { const ic = src && !v?.paused ? 'pause' : 'play'; if ($('vidPlay').dataset.st !== ic) { $('vidPlay').dataset.st = ic; $('vidPlay').innerHTML = `<i data-ic="${ic}"></i>`; } }
+    if (document.activeElement !== $('vidSeek')) { $('vidSeek').max = String(vidDur || 100); $('vidSeek').value = String(pos); }
+    $('vidTime').textContent = src ? fmt(pos) + (vidDur ? ' / ' + fmt(vidDur) : '') : 'nu e pe ecran';
+  }
+  setInterval(() => { if (!$('vidCtl').hidden) vidTick(); }, 500);
   function renderMediaBar() {
     const it = S.setlist[sel], liveSl = S.live.slides[S.live.slide];
     const vid = !!liveSl?.image && /\.(mp4|webm|mov|m4v)$/i.test(liveSl.image);
-    $('mediaBar').hidden = !((it?.slides?.length && it.kind !== 'song') || vid);
-    $('vidCtl').hidden = !vid;
+    $('mediaBar').hidden = !((it?.slides?.length && it.kind !== 'song') || vid || vidPicked());
+    $('vidCtl').hidden = !(vid || vidPicked()); if (!$('vidCtl').hidden) vidTick();
     $('vidMute').innerHTML = S.live.video?.muted ? '<i data-ic="volume-x"></i>' : '<i data-ic="volume-2"></i>';
     if (it && document.activeElement !== $('autoSec')) { $('autoSec').value = it.autoAdvance || ''; $('autoLoop').checked = !!it.loop; }
   }
-  document.querySelectorAll('#vidCtl button').forEach(b => b.onclick = () => b.dataset.v === 'mute' ? send({ type: 'video', muted: !S.live.video?.muted }) : send({ type: 'video', cmd: b.dataset.v }));
+  document.querySelectorAll('#vidCtl button').forEach(b => b.onclick = () => {
+    const k = b.dataset.v;
+    if (k === 'mute') return send({ type: 'video', muted: !S.live.video?.muted });
+    const pk = vidPicked();
+    if (pk && !vidNow() || pk && k === 'toggle' && sel !== S.live.item) { send({ type: 'go', item: pk.item, slide: pk.slide }); toast('Video-ul e pe ecrane'); return; }   // ▶ on a film not yet shown: it goes on the screens and plays
+    if (k === 'back') send({ type: 'video', cmd: 'seek', by: -10 }); else if (k === 'fwd') send({ type: 'video', cmd: 'seek', by: 10 }); else send({ type: 'video', cmd: k });
+  });
+  $('vidSeek').onchange = () => send({ type: 'video', cmd: 'seek', t: +$('vidSeek').value });
   const sendAuto = () => send({ type: 'autoAdvance', item: sel, seconds: +$('autoSec').value || 0, loop: $('autoLoop').checked });
   $('autoSec').onchange = sendAuto; $('autoLoop').onchange = sendAuto;
 
@@ -4466,7 +4495,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       $('lxHall').classList.toggle('closed', !!L.lockHall); $('lxHall').innerHTML = 'Sala<span class="st">' + (L.lockHall ? 'ÎNCHISĂ' : 'deschisă') + '</span>'; }
     $('bPreach').innerHTML = '<i data-ic="mic"></i> ' + (S.live.preacherOff ? 'Dă-i controlul' : 'Predicatorul · Preia'); { const h = S.live.blank ? '<i data-ic="power"></i><span class="lbl"> Ecran gol <small>· Esc ca să revină</small></span>' : '<i data-ic="power"></i><span class="lbl"> Ecran gol</span>'; if ($('bOff').innerHTML !== h) $('bOff').innerHTML = h; } $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
     if (document.activeElement !== $('msgTo')) $('msgTo').value = S.live.messageTo || 'both';
-    renderMediaBar();
+    renderMediaBar(); if (document.querySelector('#tab-edit.sel')) drawOrder();   // ✏️ a slide doubled or edited: the Editor shows it right away
     const slHtml = S.setlist.map((it, i) => `<div class="item ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''}" data-i="${i}" draggable="true" ${it.kind !== 'song' ? `data-k="${esc(it.kind)}"` : ''}>
       <span class="num">${i + 1}</span><i class="kd" data-ic="${KIND_IC[it.kind] || 'circle-dot'}"></i>
       ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}${it.macro ? ` <i data-ic="zap" class="mac" title="Comanda ${esc((S.macros || []).find(m => m.id === it.macro)?.name || '')} pornește când începe momentul"></i>` : ''}</b><small>${it.light ? `<span class="ltchip" title="Lumini: scena „${esc(lightName(it.light))}” pornește când începe momentul${it.slideLights ? ' (și pe slide-urile cu 💡)' : ''}"><i data-ic="lightbulb"></i>${esc(lightName(it.light))}</span> ` : it.slideLights ? '<span class="ltchip" title="Are lumini pe unele slide-uri"><i data-ic="lightbulb"></i></span> ' : ''}${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc([it.kind === 'song' ? (it.key ? 'ton ' + it.key : 'cântare') : KIND[it.kind], it.slideCount ? it.slideCount + ' slide-uri' : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în Primite"><i data-ic="paperclip"></i> prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨"><i data-ic="palette"></i> Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small></span>
@@ -4685,7 +4714,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const song = await getSong(it);
     const orig = core.originalKey(song.key, song.body);
     const steps = it.key && orig ? core.keyDistance(orig, it.key) : 0;
-    return core.toSlides(core.arrange(core.parseSong(core.transpose(song.body, steps, core.prefersFlats(it.key || orig || 'C'))), it.arrangement || song.arrangement), it.maxLines || S.linesDefault || 4);
+    const out = core.toSlides(core.arrange(core.parseSong(core.transpose(song.body, steps, core.prefersFlats(it.key || orig || 'C'))), it.arrangement || song.arrangement), it.maxLines || S.linesDefault || 4);
+    for (const [k, t] of Object.entries(it.slideText || {})) if (out[+k] && t) out[+k] = { ...out[+k], lines: core.transpose(String(t), steps, core.prefersFlats(it.key || orig || 'C')).split('\n') };   // ✏️ a slide edited on its own
+    return out;
   }
   let autoWait = null;
   $('sedAutoTag').onclick = () => {                  // labels for the whole song, from the slide editor
@@ -8736,7 +8767,24 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     };
     $('biFind').onclick = async () => { if (!id) return toast('Salvează întâi cântarea, apoi caută engleza.'); openEnglish(await fetch('/api/songs/' + id).then(r => r.json())); };
   }
+  // ✏️ 11 Dec 2026: the Editor shows the song AS IT IS SUNG in this program: the order of the parts, with the doubled ones
+  // (⧉ Dublează on the slides) and the slides edited on their own. The text below stays the song as written in the library.
+  async function drawOrder() {
+    const box = $('edOrder'), it = S?.setlist?.[sel], id = $('songId').value;
+    if (!it || it.kind !== 'song' || !id || it.songId !== id) { box.hidden = true; return; }
+    const core = await import('/core/song.js'), secs = core.parseSong($('songBody').value);
+    const order = core.arrange(secs, it.arrangement || songCache.get(id)?.arrangement), max = it.maxLines || S?.linesDefault || 4;
+    const own = Object.keys(it.slideText || {}).map(Number).sort((a, b) => a - b);
+    const plain = order.length === secs.length && order.every((x, i) => x === secs[i]);
+    if (plain && !own.length) { box.hidden = true; box.dataset.h = ''; return; }
+    let n = 0; const seen = new Map();
+    const chips = order.map(sec => { const c = (seen.get(sec) || 0) + 1; seen.set(sec, c); const from = n + 1; n += core.toSlides([sec], max).length;
+      return `<span class="oc${c > 1 ? ' rep' : ''}" style="--sc:${sectionColor(sec.label || '')}" title="${c > 1 ? 'Repetat (a ' + c + '-a oară) în acest program' : ''}"><i>${from}${n > from ? '–' + n : ''}</i>${esc(sec.label || 'fără nume')}${c > 1 ? ' ×' + c : ''}</span>`; }).join('');
+    const h = `<b>În program se cântă:</b>${chips}<small>${order.length !== secs.length || !plain ? 'Părțile repetate (⧉ Dublează) sunt doar în acest program; mai jos e cântarea așa cum e scrisă în bibliotecă. ' : ''}${own.length ? (own.length === 1 ? `Slide-ul ${own[0] + 1} are textul lui (editat doar acolo).` : `Slide-urile ${own.map(x => x + 1).join(', ')} au textul lor (editate doar acolo).`) : ''}</small>`;
+    if (box.dataset.h !== h) { box.innerHTML = h; box.dataset.h = h; } box.hidden = false;
+  }
   async function drawStruct() {
+    drawOrder();
     const box = $('songStruct'), on = edMode === 'struct', bi = edMode === 'en';
     box.hidden = !on; $('songBi').hidden = !bi; $('songBody').hidden = on || bi; $('edHint').hidden = on || bi;
     document.querySelectorAll('#edMode button').forEach(b => b.classList.toggle('sel', b.dataset.m === edMode));

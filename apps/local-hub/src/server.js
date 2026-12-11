@@ -381,7 +381,7 @@ const live = { item: -1, slide: 0, blank: false, pre: false, cue: null,   // pre
   timers: {},                // ⏱ the named timers that run now: { id: { start, end, stop } }
   countdown: null,           // { to: ms, label, screens, bg } — "Începem în 4:59" on the screens, on its own background
   serviceStart: 0,           // the service timer: starts when the first item of the program goes live
-  video: { cmd: 'play', at: 0, muted: false } };   // the video on the audience screen: play / pause / from the start / sound
+  video: { cmd: 'play', at: 0, muted: false, base: 0, since: Date.now(), paused: false } };   // ⏯ base/since/paused: one clock for the film on every screen   // the video on the audience screen: play / pause / from the start / sound
 let liveId = null;                                   // the timer on stage restarts when another program item goes live
 function trackSince() {
   const id = live.item === -2 ? 'bible' : db.setlist[live.item]?.id || null;
@@ -454,6 +454,9 @@ function slidesFor(index) {
   const body = core.transpose(song.body, steps, core.prefersFlats(it.key || orig || 'C'));
   const parsed = core.parseSong(body), sections = core.arrange(parsed, it.arrangement || song.arrangement), max = it.maxLines || db.linesDefault || 4;
   const slides = core.toSlides(sections, max);
+  for (const [k, t] of Object.entries(it.slideText || {})) {   // ✏️ 11 Dec 2026: a slide edited on its own (a chorus shown twice: only this one)
+    const i = +k; if (slides[i] && t) slides[i] = { ...slides[i], lines: core.transpose(String(t), steps, core.prefersFlats(it.key || orig || 'C')).split('\n') };
+  }
   return it.bilingual && song.en ? withEnglish(slides, sections, max, song.en, parsed) : slides;
 }
 
@@ -1051,11 +1054,13 @@ function handleMessage(ws, m) {
     switch (m.type) {
       case 'go': {                                   // go to item + slide
         const item = clamp(m.item ?? live.item, -1, db.setlist.length - 1);
+        const imgBefore = slidesFor(live.item)?.[live.slide]?.image || '';
         if (item !== live.item) { applyItemBackground(item); if (db.setlist[item]?.countdown) startCountdown(db.setlist[item].countdown); else live.countdown = null;   // ⏱ a moment that starts the countdown; any other moment put on the screens ends it (11 Dec 2026)
           live.video = { ...live.video, cmd: 'play', at: Date.now() };
           const lk = db.setlist[item]?.look; if (lk && lk !== db.lookOn) { applyLook(lk); if (db.setlist[item].background) live.background = db.setlist[item].background; } }
         live.item = item;
         live.slide = clamp(m.slide ?? 0, 0, Math.max(0, slidesFor(item).length - 1));
+        { const img = slidesFor(item)?.[live.slide]?.image || ''; if (img !== imgBefore && /\.(mp4|webm|mov|m4v)$/i.test(img)) live.video = { muted: !!live.video?.muted, cmd: 'play', at: Date.now(), base: 0, since: Date.now(), paused: false }; }   // ⏯ a new film starts from 0, on every screen
         live.pre = !!m.pre && db.setlist[item]?.kind === 'song'; live.cue = null;
         live.blank = false; live.logo = false;
         break;
@@ -1153,7 +1158,15 @@ function handleMessage(ws, m) {
         break;
       }
       case 'video': {                                // the video playing on the audience screen
-        if (['play', 'pause', 'restart'].includes(m.cmd)) live.video = { ...live.video, cmd: m.cmd, at: Date.now() };
+        { // ⏯ 11 Dec 2026: one clock for the film on every screen (hall, stage, preview): base seconds, playing since, paused
+          const now = Date.now(), v = { base: 0, since: now, paused: false, ...live.video }, pos = Math.max(0, (+v.base || 0) + (v.paused ? 0 : (now - (+v.since || now)) / 1000));
+          if (m.cmd === 'play' && v.paused) Object.assign(v, { paused: false, since: now });
+          if (m.cmd === 'pause' && !v.paused) Object.assign(v, { paused: true, base: pos, since: now });
+          if (m.cmd === 'toggle') Object.assign(v, v.paused ? { paused: false, since: now } : { paused: true, base: pos, since: now });
+          if (m.cmd === 'restart') Object.assign(v, { base: 0, since: now, paused: false });
+          if (m.cmd === 'seek') { const t = Number.isFinite(+m.t) ? +m.t : pos + (+m.by || 0); Object.assign(v, { base: Math.max(0, Math.min(36000, t)), since: now }); }
+          if (['play', 'pause', 'toggle', 'restart', 'seek'].includes(m.cmd)) live.video = { ...v, cmd: m.cmd, at: now };
+        }
         if (typeof m.muted === 'boolean') live.video = { ...live.video, muted: m.muted };
         break;
       }
@@ -1655,6 +1668,7 @@ function handleMessage(ws, m) {
         order.splice(hit.pos, 1);
         it.arrangement = order;
         if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, m.slide, -1);
+        if (it.slideText) it.slideText = shiftSlides(it.slideText, m.slide, -1);
         if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, m.slide, -1);
         if (live.item === m.item && live.slide >= slidesFor(m.item).length) live.slide = Math.max(0, slidesFor(m.item).length - 1);
         save(); break;
@@ -1674,7 +1688,7 @@ function handleMessage(ws, m) {
         const move = map => { if (!map) return map; const arr = []; const n = Math.max(from, to) + 1;
           for (let i = 0; i < n; i++) arr.push(map[i]); const [x] = arr.splice(from, 1); arr.splice(to, 0, x);
           const out = { ...map }; for (let i = 0; i < n; i++) { if (arr[i] === undefined) delete out[i]; else out[i] = arr[i]; } return out; };
-        it.slideStyles = move(it.slideStyles); it.slideLayers = move(it.slideLayers);
+        it.slideStyles = move(it.slideStyles); it.slideLayers = move(it.slideLayers); if (it.slideText) it.slideText = move(it.slideText);
         save(); break;
       }
       case 'duplicateSlide': {                       // play this slide once more, right after itself (only in this program)
@@ -1693,6 +1707,7 @@ function handleMessage(ws, m) {
         it.arrangement = order;
         // looks and layers set on later slides move one place down; the copy gets the same ones
         if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, m.slide, 1);
+        if (it.slideText) it.slideText = shiftSlides(it.slideText, m.slide, 1);
         if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, m.slide, 1);
         save(); break;
       }
@@ -1754,7 +1769,7 @@ function handleMessage(ws, m) {
         order.splice(at, 0, ...tokens);
         it.arrangement = order;
         const n0 = after ? m.after : slidesFor(m.item).length;
-        for (let j = 0; j < tokens.length; j++) { if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, n0 + j, 1); if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, n0 + j, 1); }
+        for (let j = 0; j < tokens.length; j++) { if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, n0 + j, 1); if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, n0 + j, 1); if (it.slideText) it.slideText = shiftSlides(it.slideText, n0 + j, 1); }
         save(); reply({ type: 'pasted', count: tokens.length }); break;
       }
       case 'editSlide': {                            // fix the words of one slide; chords stay on their words
@@ -1771,7 +1786,14 @@ function handleMessage(ws, m) {
         const oldLines = hit.sec.lines.slice(hit.from, hit.to);
         const newText = String(m.text || '').replace(/\r/g, '').split('\n').map(l => l.trimEnd()).filter(l => l.trim()).join('\n');
         if (!newText) return reply({ type: 'error', error: 'Slide-ul nu poate fi gol' });
-        const withChords = /\[[A-G]/.test(newText) ? newText : core.applyChords(newText, oldLines.join('\n')).body;
+        const own = it.slideText?.[m.slide];
+        const withChords = /\[[A-G]/.test(newText) ? newText : core.applyChords(newText, own ? String(own) : oldLines.join('\n')).body;
+        // ✏️ 11 Dec 2026: the same part shown more than once (a chorus, a doubled slide): the change stays ONLY on this slide
+        const shown = core.arrange(hit.parsed, it.arrangement || song.arrangement).filter(x => x === hit.sec).length;
+        if (own || shown > 1) {
+          it.slideText = { ...(it.slideText || {}), [m.slide]: withChords };
+          save(); break;
+        }
         const oldBlock = hit.sec.lines.join('\n');
         const newBlock = [...hit.sec.lines.slice(0, hit.from), ...withChords.split('\n'), ...hit.sec.lines.slice(hit.to)].join('\n');
         if (!song.body.includes(oldBlock)) return reply({ type: 'error', error: 'Nu am găsit slide-ul în cântare. Editează-l din Editor.' });
@@ -1878,7 +1900,7 @@ function handleMessage(ws, m) {
         if (m.type === 'addItem') {
           const kind = ['song', 'sermon', 'prayer', 'announcement', 'other', 'media', 'bible'].includes(m.kind) ? m.kind : 'other';
           const item = m.item && typeof m.item === 'object'                                 // undo of a removal
-            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'lightOut', 'countdown', 'slideWords', 'tl']), id: m.item.id || crypto.randomUUID() }
+            ? { notes: [], ...pick(m.item, ['id', 'kind', 'songId', 'title', 'key', 'minutes', 'leader', 'arrangement', 'maxLines', 'background', 'slideBgs', 'display', 'slideStyles', 'slideText', 'layers', 'slideLayers', 'notes', 'slides', 'ref', 'versions', 'autoAdvance', 'loop', 'bilingual', 'collect', 'texts', 'slideNotes', 'macro', 'slideMacros', 'look', 'light', 'lightOut', 'countdown', 'slideWords', 'tl']), id: m.item.id || crypto.randomUUID() }
             : { id: crypto.randomUUID(), kind, songId: m.songId, title: m.title || '', key: m.key || '', minutes: Number(m.minutes) || 5, notes: [],
                 ...(kind === 'media' || (kind === 'announcement' && Array.isArray(m.slides)) ? { slides: mediaSlides(m.slides), ...cleanFx(m) } : {}),
                 ...(kind === 'announcement' && m.news ? { news: String(m.news).slice(0, 4000) } : {}),
@@ -2852,7 +2874,7 @@ if (!db.migrated?.chordLines2) {
         if (core.parseSong(song.body).length !== before) {
           if (song.arrangement) song.arrangement = core.autoArrangement(song.body) || undefined;
           const lists = [db.setlist, db.plan?.services?.flatMap(s => s.items) || [], ...Object.values(db.churchData || {}).flatMap(c => [c.setlist || [], c.plan?.services?.flatMap(s => s.items) || []])];
-          for (const it of lists.flat()) if (it?.songId === song.id) { delete it.arrangement; delete it.slideStyles; delete it.slideLayers; }
+          for (const it of lists.flat()) if (it?.songId === song.id) { delete it.arrangement; delete it.slideStyles; delete it.slideLayers; delete it.slideText; }
         }
       }
       console.log(`Cântări curățate (acorduri pe rânduri de versuri): ${bad.length}`);

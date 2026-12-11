@@ -8,6 +8,15 @@ La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?m
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).
 Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
+## ⏯ Playerul video și slide-ul dublat editat singur (2026.12.11.14) — verificat cu Playwright (sală + scenă) și teste
+- `live.video` = { base, since, paused, muted, cmd, at }: un ceas pe hub. Comenzi `video`: play / pause / toggle / restart /
+  seek { t | by }. `go` pe un alt film pornește ceasul de la 0. `videoPos` + `syncVideo` în client.js (sare dacă diferența
+  e > 0,6 s); main.html, stage.html (#now, .sl-full) le folosesc; pe scenă filmul nu mai are `loop` și nu se reconstruiește.
+- control.html `#vidCtl`: ↶10, ▶/⏸, 10↷, ⏮, bara `#vidSeek`, `#vidTime`, sunet; apare și pentru un video ales (`vidPicked`).
+- Slide dublat: `editSlide` scrie în `it.slideText[n]` (în tonul original) când secțiunea apare de >1 ori în aranjament
+  sau slide-ul are deja text propriu; `slidesFor` și `slidesOf` (control) îl aplică, transpus. Se mută cu slide-urile
+  (shiftSlides / move), trece prin plan.js. Editorul arată `#edOrder` „În program se cântă” (`drawOrder`).
+
 ## 🪄 Îngrijitorul bibliotecii (`careRun` în server.js) — verificat local (ton, listă, aplicare); acordurile de pe net neverificate
 - Rulează la 4 min după pornire, la 6 h și la 30 s după `saveSong` / POST /api/songs fără acorduri; nu cât e ceva în sală.
 - Singur: `prepLibrary`, ton gol ← `detectKey`, acorduri pe cântările din ultimele 2 zile (`careUndo`). În `db.care.items`

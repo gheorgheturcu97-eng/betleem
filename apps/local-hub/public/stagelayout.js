@@ -158,7 +158,7 @@ export function renderStage(box, layout, x) {
   let fs = box.querySelector(':scope>.sl-full');
   if (full) {
     if (!fs) { fs = document.createElement('div'); fs.className = 'sl-full'; box.append(fs); }
-    if (fs.dataset.src !== cur.image) { fs.dataset.src = cur.image; fs.innerHTML = isVideo(cur.image) ? `<video class="media" src="${esc(cur.image)}" muted autoplay loop playsinline></video>` : `<img class="media" src="${esc(cur.image)}" alt="">`; }
+    if (fs.dataset.src !== cur.image) { fs.dataset.src = cur.image; fs.innerHTML = isVideo(cur.image) ? `<video class="media" src="${esc(cur.image)}" muted autoplay playsinline></video>` : `<img class="media" src="${esc(cur.image)}" alt="">`; }
     fs.hidden = false;
   } else if (fs) fs.hidden = true;
   const onTop = ['clock', 'timer', 'service', 'countdown', 'message'];

@@ -101,7 +101,7 @@
 <div id="test"></div>
 <div id="mask"></div>
 <script type="module">
-  import { connect, esc, paintBackground, restVideo, stayAwake, outputEvents, fillMessage } from '/client.js';
+  import { connect, esc, paintBackground, restVideo, stayAwake, outputEvents, fillMessage, syncVideo } from '/client.js';
   import { stripChords, hallLine } from '/core/song.js';
   import { renderLayers, refreshLive } from '/layers.js';
   const $ = id => document.getElementById(id);
@@ -282,10 +282,11 @@
     refreshLive(document.body, raw => fillMessage(raw, S, skew)); }, 500);   // ⏱ {timer:…}, {ceas}, {titlu} stay live (messages and text layers)   // ⏱ {timer:…} and {ceas} stay live
   // the video on screen follows Play / Pauză / De la început / Sunet from the control window
   let vidAt = 0;
-  function video(L) {
-    const v = $('pic').querySelector('video'); if (!v) return;
+  function video(L) {                                // ⏯ the film follows the hub's clock: play, pause, jump, together with the stage
+    const v = $('pic').querySelector('video:last-child'); if (!v) return;
     v.muted = !!L.video?.muted;
-    if (L.video && L.video.at !== vidAt) {
+    if (L.video?.since) syncVideo(v, L.video, skew);
+    else if (L.video && L.video.at !== vidAt) {          // (an older hub: play / pause only)
       vidAt = L.video.at;
       if (L.video.cmd === 'pause') v.pause();
       else { if (L.video.cmd === 'restart') v.currentTime = 0; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }

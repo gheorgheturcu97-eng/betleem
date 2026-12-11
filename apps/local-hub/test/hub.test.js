@@ -116,6 +116,23 @@ test('⏱ the countdown in seconds; another moment put on the screens ends it by
   a.ws.close();
 });
 
+test('⏯ the film has one clock for every screen: pause keeps the place, ±10 s and the bar move it, play goes on', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  const pos = v => (v.base || 0) + (v.paused ? 0 : (Date.now() - v.since) / 1000);
+  a.send({ type: 'video', cmd: 'restart' }); let st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'restart')).state;
+  a.send({ type: 'video', cmd: 'seek', t: 30 }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'seek')).state;
+  assert.ok(Math.abs(pos(st.live.video) - 30) < 1, 'the bar puts it at 30 s');
+  a.send({ type: 'video', cmd: 'pause' }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.paused)).state;
+  const p = pos(st.live.video); await new Promise(r => setTimeout(r, 300)); assert.equal(pos(st.live.video), p, 'paused: the place stays');
+  a.send({ type: 'video', cmd: 'seek', by: -10 }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'seek' && m.state.live.video.base < p)).state;
+  assert.ok(Math.abs(st.live.video.base - (p - 10)) < .01 && st.live.video.paused, '-10 s, still paused');
+  a.send({ type: 'video', cmd: 'seek', by: -999 }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.base === 0)).state;
+  a.send({ type: 'video', cmd: 'toggle' }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'toggle')).state;
+  assert.equal(st.live.video.paused, false, '▶ goes on');
+  a.ws.close();
+});
+
 test('path traversal blocked', async () => {
   const r = await fetch(`http://localhost:${PORT}/media/..%2F..%2Fpackage.json`);
   assert.equal(r.status, 404);
@@ -172,6 +189,29 @@ test('editSlide fixes words and keeps chords on them', async () => {
   await a.next(m => m.type === 'state');
   const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
   assert.equal(song.body, 'Strofa 1:\n[G]Mare e [D]Domnul nostru\n[C]Sfânt e Numele Lui');
+  a.ws.close();
+});
+
+test('✏️ a doubled slide edited: the change stays only on that slide, the song and the other copy stay as they were', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  const body = 'Strofa 1:\n[G]Unu doi\n\nRefren:\n[C]Osana sus\n[D]Osana jos';
+  a.send({ type: 'saveSong', song: { title: 'Dublat test', body } }); await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=dublat test`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id))).state;
+  const item = st.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'duplicateSlide', item, slide: 1 }); await a.next(m => m.type === 'state' && m.state.setlist[item]?.arrangement?.length === 3);
+  a.send({ type: 'editSlide', item, slide: 2, text: 'Osana sus de tot\nOsana jos' });
+  st = (await a.next(m => m.type === 'state' && m.state.setlist[item]?.slideText)).state;
+  const sl = await fetch(`http://localhost:${PORT}/api/slides/${item}`).then(r => r.json());
+  const lines = (Array.isArray(sl) ? sl : sl.slides).map(x => x.lines.join(' | '));
+  assert.match(lines[1], /Osana sus \| /, 'the first chorus stays');
+  assert.match(lines[2], /Osana sus de tot/, 'only the copy changed');
+  assert.match(lines[2], /\[C\]/, 'chords stay on the words');
+  const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
+  assert.ok(song.body.includes('[C]Osana sus\n'), 'the song in the library is not changed');
+  a.send({ type: 'removeItem', item }); await a.next(m => m.type === 'state');
   a.ws.close();
 });
 

@@ -86,6 +86,18 @@ export function restVideo(el, still) {
 }
 
 /** True in the projector / stage window of the desktop app (not a preview inside Live, not a phone or a TV browser). */
+/** ⏯ 11 Dec 2026: where the video on the screens is now (seconds), from the hub's state: { paused, base, since } */
+export const videoPos = (v, skew = 0) => !v ? 0 : Math.max(0, (Number(v.base) || 0) + (v.paused || !v.since ? 0 : (Date.now() + skew - v.since) / 1000));
+/** keep a <video> (hall, stage, preview) at the same place as the others: play / pause together, jump when it drifts */
+export function syncVideo(el, v, skew = 0) {
+  if (!el || !v) return;
+  const go = () => {
+    let want = videoPos(v, skew); if (el.duration && isFinite(el.duration)) want = Math.min(want, Math.max(0, el.duration - .05));
+    if (Math.abs((el.currentTime || 0) - want) > .6) { try { el.currentTime = want; } catch {} }
+    if (v.paused) { if (!el.paused) el.pause(); } else if (el.paused && !(el.duration && want >= el.duration - .1)) el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+  };
+  if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true });
+}
 export const isOutputWindow = () => window.top === window && /Electron/.test(navigator.userAgent);
 /** 🖥 The output window says it is open, and closes itself when the operator asks (double-click on its preview in Live)
  *  (Esc on the projector window does nothing: it must never close by mistake.) */
