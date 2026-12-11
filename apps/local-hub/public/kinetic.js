@@ -160,10 +160,14 @@ export const STYLES = {
   gratie: 'Grație – serif fin de carte (Cormorant), cuvintele cheie înclinate, aurii',
   revista: 'Revistă – contrast mare (Bodoni), cuvântul cheie mare și înclinat, cuvintele mici mărunte',
   caligrafie: 'Caligrafie – text subțire rărit (Tenor Sans), cuvântul cheie scris de mână (Allura)',
+  neon: 'Neon – litere subțiri care se aprind ca un tub de neon, cuvântul cheie auriu',
+  marker: 'Marker – litere groase, cuvântul cheie subliniat de mână, cu o tușă aurie',
 };
 // the values of „Tranziția → Felul”: 'kin:clasic' … 'kin:crep'
 // ✨ how the words of a concert style come in, chosen by the operator (the style keeps its letters, colours and decor)
-export const ENTRY = { '': 'Ca stilul (cuvânt cu cuvânt)', tot: 'Tot odată (fade)', centru: 'Din mijloc (rând cu rând, se deschide)', margini: 'Rând cu rând, lin', rand: 'Rând cu rând' };
+export const ENTRY = { '': 'Ca stilul (cuvânt cu cuvânt)', tot: 'Tot odată (fade)', centru: 'Din mijloc (rând cu rând, se deschide)', margini: 'Rând cu rând, lin', rand: 'Rând cu rând',
+  // 🎬 11 Dec 2026: the moves in fashion in Premiere Pro / After Effects title packs, the ones that suit a church
+  masca: 'Din mască (cuvintele urcă din linia lor)', intindere: 'Întindere (rândul se strânge la loc)', elastic: 'Elastic (cuvintele sar ușor)', cascada: 'Cascadă (cuvintele cad la locul lor)', fum: 'Din fum (se adună din ceață)' };
 /** 🎨 11 Dec 2026: what each style really writes with (the slide editor shows it, and everything here can be changed
  *  from the editor: o.look). font = the text; em = the stressed words; sm = the small words (de, cu, în…); big = the big
  *  word behind (Ecou, Colaj); extra = what else the style draws. Fonts ship with Reverb (fonts/display), no internet. */
@@ -192,6 +196,10 @@ export const STYLE_INFO = {
     em: 'Bodoni Moda înclinat 700, auriu (#e7c27d), cu 35 % mai mari', sm: 'Tenor Sans, MAJUSCULE mărunte, rărite', extra: 'rândurile ies dintr-o mască, unul după altul' },
   caligrafie: { font: 'Tenor Sans', weight: 400, upper: true, spacing: .22, color: '#f6efe3', shadow: 'moale',
     em: 'Allura (scris de mână), auriu (#ecc98a), de 2 ori mai mari', sm: 'ca textul', extra: 'textul apare încet, cuvântul cheie se „scrie” de la stânga' },
+  neon: { font: 'Josefin Sans', weight: 400, upper: true, spacing: .14, color: '#f4fbff', shadow: 'strălucire de neon albastru-rece',
+    em: 'Josefin Sans 600, neon auriu (#ffd48a)', sm: 'ca textul', extra: 'fiecare rând pâlpâie scurt și se aprinde' },
+  marker: { font: 'Montserrat', weight: 800, upper: false, spacing: -.01, color: '#ffffff', shadow: 'moale',
+    em: 'Montserrat 900, subliniat de mână cu o tușă aurie (#f0b84a) care se desenează', sm: 'ca textul', extra: 'cuvintele urcă; tușa se trage sub cuvântul cheie' },
   colaj: { font: 'Bebas Neue', weight: 400, upper: true, spacing: .01, color: '#121110', shadow: 'fără',
     em: 'roșu închis (#8a1d14)', sm: 'ca textul', big: 'Bebas Neue, în contur, în spate', extra: 'fâșie de hârtie ruptă' },
 };
@@ -276,6 +284,14 @@ const css = `
 /* caligrafie: thin spaced capitals, the key word written by hand in gold */
 .kin.caligrafie .ks{gap:.18em;font-family:'Tenor Sans',Montserrat,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.22em;line-height:1.25;font-size:.82em;color:#f6efe3;text-shadow:0 .04em .45em rgba(0,0,0,.6)}
 .kin.caligrafie .kw.em{font-family:Allura,'Great Vibes',cursive;text-transform:none;letter-spacing:0;font-size:2.05em;line-height:.6;color:#ecc98a;padding:0 .08em;vertical-align:-.12em}
+/* neon: thin tube letters that light up */
+.kin.neon .ks{gap:.2em;font-family:'Josefin Sans',Montserrat,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.14em;line-height:1.15;color:#f4fbff;text-shadow:0 0 .06em #fff,0 0 .25em rgba(120,200,255,.9),0 0 .7em rgba(80,160,255,.55),0 0 1.4em rgba(80,140,255,.3)}
+.kin.neon .kw.em{font-weight:600;color:#fff6e3;text-shadow:0 0 .06em #fff,0 0 .25em rgba(255,200,110,.95),0 0 .7em rgba(255,170,60,.6),0 0 1.4em rgba(255,150,40,.32)}
+/* marker: heavy letters, the key word underlined by hand */
+.kin.marker .ks{gap:.1em;font-family:Montserrat,Inter,sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.12;color:#fff;text-shadow:0 .04em .4em rgba(0,0,0,.55)}
+.kin.marker .kw.em{font-weight:900;position:relative}
+.kin .kscr{position:absolute;left:-6%;width:112%;bottom:-.2em;height:.36em;overflow:visible;pointer-events:none}
+.kin .kscr path{fill:none;stroke:#f0b84a;stroke-width:.11em;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 /* colaj: a strip of torn paper, printed letters on it, the big word behind */
 .kin.colaj .ks{gap:0;font-family:'Bebas Neue',Oswald,sans-serif;text-transform:uppercase;letter-spacing:.01em;line-height:.92;color:#121110;transform:translateY(-50%) rotate(-1.6deg)}
 .kin .kstrip{position:absolute;left:-9%;right:-9%;top:-.2em;bottom:-.3em;z-index:-1;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .44 0 0 0 .22 0'/></filter><rect width='100%' height='100%' fill='%23ebe5da'/><rect width='100%' height='100%' filter='url(%23g)'/></svg>");box-shadow:0 .1em .4em rgba(0,0,0,.5);transform-origin:left center}
@@ -324,6 +340,8 @@ const css = `
 .catifea .kin.gratie .kw.em{font-weight:700;font-style:italic;font-size:1.12em}
 .catifea .kin.caligrafie .kw.em{font-weight:400;font-size:2em}
 .catifea .kin.revista .kw.sm{font-weight:400;font-size:.5em}
+.catifea .kin.neon .ks{font-weight:600;text-shadow:none} .catifea .kin.neon .kw.em{color:#ffd48a;text-shadow:none}
+.catifea .kin .kscr path{stroke-width:.16em}
 .catifea .kin.puls .kw.em{color:#120d06;font-size:1em}   /* dark letters cut out of the light bar: the velvet shows through */
 `;
 // Romanian: ş ţ written with a cedilla (old keyboards) become ș ț with a comma, the correct letters, which every font here has
@@ -397,6 +415,9 @@ export function styled(root) {
     if ((style === 'ecou' || style === 'colaj') && emw && !o.look?.bigOff) box.append(Object.assign(document.createElement('div'), { className: 'kbig', textContent: emw }));
     const big = box.lastElementChild?.classList.contains('kbig') ? box.lastElementChild : null;
     if (big && o.look?.bigFont) big.style.fontFamily = fam(o.look.bigFont);
+    if (style === 'marker') all.forEach(({ s, t }) => { if (!t.em) return;   // a hand-drawn stroke under the key word, a little different each word
+      const k = s.textContent.length % 3, d = ['M2 7 C 22 3, 48 10, 70 6 S 96 4, 98 7', 'M2 6 C 30 9, 55 2, 98 6', 'M3 8 C 25 4, 60 9, 97 4'][k];
+      s.insertAdjacentHTML('beforeend', `<svg class="kscr" viewBox="0 0 100 12" preserveAspectRatio="none"><path d="${d}"/></svg>`); });
     if (style === 'catedrala' && !o.look?.rulesOff) el.append(Object.assign(document.createElement('i'), { className: 'krule' }));
     if (style === 'editorial' && !o.look?.rulesOff) { el.prepend(Object.assign(document.createElement('i'), { className: 'krule' })); el.append(Object.assign(document.createElement('i'), { className: 'krule' })); }
     if (style === 'colaj') {                         // a torn edge: the same text tears the same way every time
@@ -411,7 +432,7 @@ export function styled(root) {
     const POSTER = style === 'crep' || style === 'hartie' || style === 'colaj', KL = () => [...el.querySelectorAll(':scope > .kl')];
     // (9 Dec 2026: el.scrollWidth is always the whole 90 % band, rounded up, so it always looked too wide and every
     //  non-poster style shrank to the 0.36 floor: the hall showed a third of the size chosen. Only a real overflow counts.)
-    const wide = () => POSTER ? Math.max(...KL().map(c => c.offsetWidth)) : el.scrollWidth > el.clientWidth + 1 ? box.clientWidth : 0;
+    const wide = () => POSTER ? Math.max(...KL().map(c => c.offsetWidth)) : Math.max(0, ...KL().map(c => c.offsetWidth)) > el.clientWidth + 1 ? box.clientWidth : 0;   // the lines' own width: a stretch or zoom in the middle of its move is not counted (11 Dec 2026)
     const fitAll = () => {
       // 🪧 crep: every line as wide as the screen (short lines get bigger), like a poster
       if (POSTER) KL().forEach(ln => { ln.style.fontSize = '1em'; const w = ln.offsetWidth || 1;
@@ -426,7 +447,7 @@ export function styled(root) {
     if (document.fonts && !document.fonts.check(want, lines.join(' '))) Promise.all([document.fonts.load(want, lines.join(' ')), document.fonts.ready]).then(() => { if (cur === el) { el.style.fontSize = ''; fitAll(); } }, () => {});
     const gap = style === 'lumina' ? 360 : 260;     // the old one leaves first, the new one starts right after: no waiting
     if (entry) return enterAs(entry, el, all, KL(), big, style, gap, beat);
-    const step = { hartie: beat / 2, editorial: beat / 2.5, colaj: beat / 2, crep: beat / 2, clasic: beat / 3, catedrala: beat * .75, gratie: beat / 2.5, revista: beat * .6, caligrafie: beat / 3, puls: beat / 6, cinema: beat / 4, ecou: beat / 4, lumina: beat / 3 }[style];
+    const step = { hartie: beat / 2, editorial: beat / 2.5, colaj: beat / 2, crep: beat / 2, clasic: beat / 3, catedrala: beat * .75, neon: beat, marker: beat / 3, gratie: beat / 2.5, revista: beat * .6, caligrafie: beat / 3, puls: beat / 6, cinema: beat / 4, ecou: beat / 4, lumina: beat / 3 }[style];
     if (style === 'clasic') all.forEach(({ s, i }) => A(s, [{ opacity: 0, filter: 'blur(.25em)', transform: 'translateY(.3em)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 700, delay: gap + i * step, easing: 'cubic-bezier(.2,.7,.2,1)' }));
     if (style === 'puls') all.forEach(({ s, t, i }) => { A(s, [{ transform: 'translateY(115%) rotate(4deg)' }, { transform: 'none' }], { duration: 520, delay: gap + i * step, easing: 'cubic-bezier(.16,1,.3,1)' });
       if (t.em) setTimeout(() => s.style.setProperty('--hl', 1), gap + i * step + 280); });
@@ -449,12 +470,15 @@ export function styled(root) {
         A(big, [{ marginLeft: '-.3em' }, { marginLeft: '.3em' }], { duration: 16000, delay: gap, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' }); } }
     const E = 'cubic-bezier(.2,.7,.2,1)';
     if (style === 'catedrala') { el.querySelectorAll('.krule').forEach(r => A(r, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 1200, delay: gap + 300, easing: E }));
-      KL().forEach((ln, k) => A(ln, [{ opacity: 0, transform: 'translateY(.35em)', filter: 'blur(.14em)', letterSpacing: '.24em' }, { opacity: 1, transform: 'none', filter: 'blur(0)', letterSpacing: '.12em' }], { duration: 1400, delay: gap + k * step, easing: E })); }
+      KL().forEach((ln, k) => A(ln, [{ opacity: 0, transform: 'translateY(.35em) scaleX(1.12)', filter: 'blur(.14em)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 1400, delay: gap + k * step, easing: E })); }
     if (style === 'gratie') all.forEach(({ s, i }) => A(s, [{ opacity: 0, transform: 'translateY(.22em)', filter: 'blur(.18em)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 1100, delay: gap + i * step, easing: E }));
     if (style === 'revista') KL().forEach((ln, k) => [...ln.querySelectorAll('.kw')].forEach(s => A(s, [{ transform: 'translateY(110%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 760, delay: gap + k * step, easing: 'cubic-bezier(.16,1,.3,1)' })));
     if (style === 'caligrafie') all.forEach(({ s, t, i }) => t.em
       ? A(s, [{ clipPath: 'inset(-40% 100% -40% 0)', opacity: 1 }, { clipPath: 'inset(-40% -10% -40% 0)', opacity: 1 }], { duration: 1300, delay: gap + 450 + i * step, easing: 'cubic-bezier(.45,.05,.3,1)' })
       : A(s, [{ opacity: 0, filter: 'blur(.1em)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 900, delay: gap + i * step, easing: E }));
+    if (style === 'neon') KL().forEach((ln, k) => A(ln, [{ opacity: 0 }, { opacity: .85, offset: .1 }, { opacity: .1, offset: .18 }, { opacity: 1, offset: .3 }, { opacity: .35, offset: .38 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 900, delay: gap + k * step, easing: 'steps(1,end)' }));
+    if (style === 'marker') el.querySelectorAll('.kscr').forEach((p, j) => A(p, [{ clipPath: 'inset(-50% 100% -50% 0)' }, { clipPath: 'inset(-50% -2% -50% 0)' }], { duration: 650, delay: gap + (all.length * step) * .7 + j * 200, easing: 'cubic-bezier(.6,0,.2,1)' }));
+    if (style === 'marker') all.forEach(({ s, i }) => A(s, [{ opacity: 0, transform: 'translateY(.35em)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: gap + i * step, easing: 'cubic-bezier(.16,1,.3,1)' }));
     if (style === 'lumina') [...el.children].forEach((ln, k) => { const d = gap + k * beat * .75, ray = ln.querySelector('.kray');
       A(ray, [{ transform: 'scaleX(0)', opacity: 0 }, { transform: 'scaleX(1)', opacity: 1, offset: .45 }, { transform: 'scaleX(1.05)', opacity: 0 }], { duration: 900, delay: d, easing: 'cubic-bezier(.2,.7,.2,1)' });
       A(ln, [{ clipPath: 'inset(50% 0 50% 0)', filter: 'brightness(2.2)' }, { clipPath: 'inset(0 0 0 0)', filter: 'brightness(1)' }], { duration: 700, delay: d + 250, easing: 'cubic-bezier(.2,.7,.2,1)' }); });
@@ -474,6 +498,15 @@ export function styled(root) {
       lines.forEach((ln, k) => A(ln, entry === 'centru' ? [{ clipPath: 'inset(-60% 50% -60% 50%)', opacity: .2 }, { clipPath: 'inset(-60% -8% -60% -8%)', opacity: 1 }]   // negative: Î above, Ș below and the halo stay whole
         : [{ opacity: 0, filter: 'blur(.15em)' }, { opacity: 1, filter: 'blur(0)' }], { duration: d, delay: gap + k * d * .55, easing: ease }));
     }
+    else if (entry === 'masca') lines.forEach((ln, k) => { Object.assign(ln.style, { overflow: 'hidden', paddingBlock: '.16em', marginBlock: '-.16em' });   // room for Î above and Ș below
+      [...ln.querySelectorAll('.kw')].forEach((s, j) => A(s, [{ transform: 'translateY(120%)' }, { transform: 'none' }], { duration: Math.min(900, dur), delay: gap + k * beat * .5 + j * 45, easing: 'cubic-bezier(.16,1,.3,1)' })); })
+    else if (entry === 'intindere') lines.forEach((ln, k) => A(ln, [{ opacity: 0, transform: 'scaleX(2.2) scaleY(.35)', filter: 'blur(.08em)' }, { opacity: 1, transform: 'scaleX(.96) scaleY(1.05)', filter: 'blur(0)', offset: .7 }, { opacity: 1, transform: 'none' }],
+      { duration: Math.min(1000, dur), delay: gap + k * beat * .6, easing: 'cubic-bezier(.2,.8,.2,1)' }))
+    else if (entry === 'elastic') all.forEach(({ s }, k) => A(s, [{ opacity: 0, transform: 'translateY(.5em) scale(.6)' }, { opacity: 1, transform: 'translateY(-.08em) scale(1.08)', offset: .55 }, { transform: 'translateY(.02em) scale(.98)', offset: .8 }, { opacity: 1, transform: 'none' }],
+      { duration: 700, delay: gap + k * Math.min(110, beat / 4), easing: 'ease-out' }))
+    else if (entry === 'cascada') all.forEach(({ s }, k) => A(s, [{ opacity: 0, transform: 'translateY(-.9em) rotate(-4deg)' }, { opacity: 1, transform: 'none' }], { duration: 650, delay: gap + k * Math.min(90, beat / 5), easing: 'cubic-bezier(.2,.9,.25,1.15)' }))
+    else if (entry === 'fum') all.forEach(({ s }, k) => { const r = ((k * 7919) % 97) / 97;   // each word gathers out of the haze, in a scattered order
+      A(s, [{ opacity: 0, filter: 'blur(.45em)', transform: 'scale(1.25)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: Math.max(900, dur), delay: gap + r * spread * .8, easing: ease }); })
     else {                                           // by the distance of each word from the middle of the words
       const rs = all.map(({ s }) => s.getBoundingClientRect());   // the middle of the words themselves, mostly across (the lines are short in height)
       const L = Math.min(...rs.map(b => b.left)), R = Math.max(...rs.map(b => b.right)), T = Math.min(...rs.map(b => b.top)), B = Math.max(...rs.map(b => b.bottom));
@@ -483,6 +516,7 @@ export function styled(root) {
       all.forEach(({ s }, k) => { const t = (dist[k] - lo) / span; fade(s, gap + (entry === 'centru' ? t : 1 - t) * spread); });
     }
     if (style === 'puls') setTimeout(() => all.forEach(({ s, t }) => t.em && s.style.setProperty('--hl', 1)), gap + dur);
+    if (style === 'marker') el.querySelectorAll('.kscr').forEach(p => A(p, [{ clipPath: 'inset(-50% 100% -50% 0)' }, { clipPath: 'inset(-50% -2% -50% 0)' }], { duration: 650, delay: gap + dur * .8, easing: 'cubic-bezier(.6,0,.2,1)' }));
     if (style === 'editorial' || style === 'catedrala') el.querySelectorAll('.krule').forEach(x => A(x, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 900, delay: gap, easing: ease }));
     if (style === 'colaj') A(el.querySelector('.kstrip'), [{ opacity: 0 }, { opacity: 1 }], { duration: dur, delay: gap, easing: ease });
     if (style === 'lumina') el.querySelectorAll('.kray').forEach(x => x.style.display = 'none');

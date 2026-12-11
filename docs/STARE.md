@@ -103,6 +103,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - ✏️ Cuvintele în editor (2026-12-10, 2026.12.10.11): `kinetic.js dress()` aplică `o.words[i]` {em,c,s,fx}, `o.emColor`, `o.emSize`;
   `it.slideWords[slide]` (op `slideWords`, cleanDisplay `words`, plan.js), `emColor/emSize` în stilul slide-ului/cântării;
   control.html `#kwPanel` (kwText, kwChips, kwOne) sub previzualizare; preview-ul arată starea finală, ▶ = intrarea.
+  🎬 Intrări „la modă” (2026.12.11.4, verificate cu video): ENTRY masca, intindere, elastic, cascada, fum (kinetic.js
+  enterAs; server acceptă kinIn). Stiluri neon (Josefin Sans, sclipire în trepte) și marker (Montserrat 800, tușă SVG
+  `.kscr` desenată cu clip-path). Lățimea pentru potrivire se măsoară cu offsetWidth (nu scrollWidth, care număra transformările).
   ✨ Stiluri noi (11 dec. 2026, 2026.12.11.3, verificate cu captură): catedrala (Cinzel 600 MAJ .12em + linie aurie),
   gratie (Cormorant Garamond 500, evidențiate înclinate aurii), revista (Bodoni Moda; evidențiate înclinate ×1.35; mici
   în Tenor Sans MAJ mărunte), caligrafie (Tenor Sans MAJ .22em; evidențiate în Allura ×2, „scrise” de la stânga).

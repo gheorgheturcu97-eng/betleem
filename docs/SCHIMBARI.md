@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.4 · Mișcările la modă din Premiere, ca „Intrare” + stilurile Neon și Marker
+- **Înainte:** Intrare avea 5 variante (ca stilul, tot odată, din mijloc, rând cu rând lin, rând cu rând).
+- **Acum:** se adaugă grupul „🎬 La modă (ca în Premiere)”: Din mască, Întindere, Elastic, Cascadă, Din fum. Merg la orice
+  stil ✨. Două stiluri noi: Neon (litere de tub care se aprind) și Marker (cuvântul cheie subliniat de mână, auriu).
+  Reparat: un text care se întindea sau creștea în timpul intrării nu mai e micșorat din greșeală.
+  Ce era ales rămâne la fel.
+
 ## 2026-12-11 · 2026.12.11.3 · Fonturi elegante și 4 stiluri ✨ noi pentru concert
 - **Înainte:** 4 fonturi elegante (Playfair Display, Lora, Georgia, Times) și 9 stiluri ✨.
 - **Acum:** grupul nou „Concert · elegante” în toate listele de fonturi: Cormorant Garamond, Cinzel, Bodoni Moda,

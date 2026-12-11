@@ -371,7 +371,7 @@ test('presentations: pages are slides; the stage timer starts when an item goes 
   const ent = await a.next(m => m.type === 'state' && m.state.display.main.kinIn === 'centru');
   assert.equal(ent.state.display.main.tr, 'kin:puls', '✨ the entry is kept beside the style');
   const K = await import('../public/kinetic.js');
-  assert.deepEqual(Object.keys(K.ENTRY), ['', 'tot', 'centru', 'margini', 'rand']);
+  assert.deepEqual(Object.keys(K.ENTRY), ['', 'tot', 'centru', 'margini', 'rand', 'masca', 'intindere', 'elastic', 'cascada', 'fum']);
   for (const v of Object.keys(K.ENTRY).filter(Boolean)) assert.match(fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'control.html'), 'utf8'), new RegExp(`<option value="${v}">`), 'every entry can be chosen in the slide editor');
   // ↔ „1 rând” also holds for the concert styles: a song line is never broken, the letters get smaller
   const kjs = fs.readFileSync(path.join(import.meta.dirname, '..', 'public', 'kinetic.js'), 'utf8');

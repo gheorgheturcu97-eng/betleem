@@ -263,8 +263,8 @@ function cleanDisplay(screen, patch) {
   for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove', 'halo', 'smPlain', 'bigOff', 'rulesOff']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
   if (Number.isFinite(+p.upNext)) d.upNext = Math.min(5, Math.max(0, Math.round(+p.upNext)));        // how many program items the stage shows ahead
   if (Number.isFinite(+p.headSize)) d.headSize = Math.min(8, Math.max(2, +p.headSize));
-  if (['cut', 'fade', 'crossfade', 'dissolve'].includes(p.tr) || /^kin(:([A-Z_]{3,30}|clasic|puls|cinema|ecou|lumina|crep|hartie|editorial|colaj|catedrala|gratie|revista|caligrafie))?$/.test(p.tr || '')) d.tr = p.tr;   // kin = 🎬 text animat (kin:PRESET = one style for all) · kin:clasic… = ✨ stilurile de concert (kinetic.js)
-  if (['', 'tot', 'centru', 'margini', 'rand'].includes(p.kinIn)) d.kinIn = p.kinIn;   // ✨ how a concert style's words come in ('' = the style's own way)
+  if (['cut', 'fade', 'crossfade', 'dissolve'].includes(p.tr) || /^kin(:([A-Z_]{3,30}|clasic|puls|cinema|ecou|lumina|crep|hartie|editorial|colaj|catedrala|gratie|revista|caligrafie|neon|marker))?$/.test(p.tr || '')) d.tr = p.tr;   // kin = 🎬 text animat (kin:PRESET = one style for all) · kin:clasic… = ✨ stilurile de concert (kinetic.js)
+  if (['', 'tot', 'centru', 'margini', 'rand', 'masca', 'intindere', 'elastic', 'cascada', 'fum'].includes(p.kinIn)) d.kinIn = p.kinIn;   // ✨ how a concert style's words come in ('' = the style's own way)
   if (p.trDur != null && Number.isFinite(+p.trDur)) d.trDur = Math.round(Math.min(3000, Math.max(0, +p.trDur)));     // …in milliseconds
   if (Number.isFinite(+p.dim)) d.dim = Math.min(90, Math.max(0, +p.dim));
   if (Number.isFinite(+p.bgBlur)) d.bgBlur = Math.min(30, Math.max(0, +p.bgBlur));            // 🌫 the background a bit out of focus
