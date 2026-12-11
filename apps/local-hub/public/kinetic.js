@@ -160,6 +160,40 @@ export const STYLES = {
 // the values of „Tranziția → Felul”: 'kin:clasic' … 'kin:crep'
 // ✨ how the words of a concert style come in, chosen by the operator (the style keeps its letters, colours and decor)
 export const ENTRY = { '': 'Ca stilul (cuvânt cu cuvânt)', tot: 'Tot odată (fade)', centru: 'Din mijloc (rând cu rând, se deschide)', margini: 'Rând cu rând, lin', rand: 'Rând cu rând' };
+/** 🎨 11 Dec 2026: what each style really writes with (the slide editor shows it, and everything here can be changed
+ *  from the editor: o.look). font = the text; em = the stressed words; sm = the small words (de, cu, în…); big = the big
+ *  word behind (Ecou, Colaj); extra = what else the style draws. Fonts ship with Reverb (fonts/display), no internet. */
+export const STYLE_INFO = {
+  clasic: { font: 'Raleway', weight: 700, upper: false, spacing: .01, color: '#ffffff', shadow: 'moale',
+    em: 'Raleway 900, 114 %, alb', sm: 'Playfair Display înclinat, crem (#ffe7c2)', extra: 'cuvânt cu cuvânt, din lumină' },
+  puls: { font: 'Montserrat', weight: 800, upper: true, spacing: -.01, color: '#ffffff', shadow: 'fără',
+    em: 'text închis pe o bandă aurie care se umple', sm: 'ca textul', extra: 'rândurile sar din mască pe bătaie' },
+  cinema: { font: 'Inter', weight: 600, upper: false, spacing: -.025, color: '#ffffff', shadow: 'moale',
+    em: 'auriu pal (#ffe3ad)', sm: 'ca textul', extra: 'literă cu literă, apropiere lentă' },
+  ecou: { font: 'Montserrat', weight: 800, upper: false, spacing: .01, color: '#ffffff', shadow: 'moale',
+    em: 'auriu (#ffd896)', sm: 'ca textul', big: 'Montserrat 900, majuscule, în contur, în spate', extra: '' },
+  lumina: { font: 'Montserrat', weight: 800, upper: true, spacing: .16, color: '#ffffff', shadow: 'strălucire caldă',
+    em: 'Montserrat 900, auriu pal (#ffe5b0)', sm: 'ca textul', extra: 'o linie de lumină deschide fiecare rând' },
+  crep: { font: 'Bebas Neue', weight: 400, upper: true, spacing: .01, color: '#f4efe6', shadow: 'umbră aurie tipărită',
+    em: 'alb, umbră crem', sm: 'ca textul', extra: 'tipar granulat, fiecare rând cât ecranul' },
+  hartie: { font: 'Montserrat', weight: 900, upper: true, spacing: -.015, color: '#fff3e0', shadow: 'hârtie mototolită',
+    em: 'alb pe hârtie aurie', sm: 'ca textul', extra: 'textură de hârtie creponată' },
+  editorial: { font: 'Playfair Display', weight: 700, upper: false, spacing: .005, color: '#fff1da', shadow: 'moale',
+    em: 'Playfair Display 800, auriu (#e5c88f)', sm: 'ca textul', extra: 'două linii fine aurii, sus și jos' },
+  colaj: { font: 'Bebas Neue', weight: 400, upper: true, spacing: .01, color: '#121110', shadow: 'fără',
+    em: 'roșu închis (#8a1d14)', sm: 'ca textul', big: 'Bebas Neue, în contur, în spate', extra: 'fâșie de hârtie ruptă' },
+};
+export const LOOK_KEYS = ['kFont', 'kWeight', 'kItalic', 'kCase', 'kSpacing', 'kColor', 'kShadow', 'emWeight', 'emItalic', 'smFont', 'smColor', 'smItalic', 'bigOff', 'bigFont', 'rulesOff'];
+export const lookOf = d => Object.fromEntries(LOOK_KEYS.filter(k => d?.[k] !== undefined && d[k] !== null && d[k] !== '').map(k => [k, d[k]]));
+export const SHADOWS = { none: 'none', soft: '0 .05em .4em rgba(0,0,0,.55)', strong: '0 .04em .1em rgba(0,0,0,.9),0 0 .55em rgba(0,0,0,.7)', glow: '0 0 .35em rgba(255,214,140,.7),0 0 .9em rgba(255,200,120,.35)' };
+const fam = f => f === 'text' ? 'inherit' : `"${f}", Inter, sans-serif`;
+/** the operator's own look over the style (o.look): the text, the small words, the big word, the fine rules */
+function lookText(el, L = {}) {
+  if (L.kFont) el.style.fontFamily = fam(L.kFont); if (L.kWeight) el.style.fontWeight = L.kWeight;
+  if (L.kItalic) el.style.fontStyle = 'italic'; if (L.kCase) el.style.textTransform = L.kCase === 'upper' ? 'uppercase' : 'none';
+  if (Number.isFinite(L.kSpacing)) el.style.letterSpacing = L.kSpacing + 'em'; if (L.kColor) el.style.color = L.kColor;
+  if (L.kShadow && SHADOWS[L.kShadow]) el.style.textShadow = SHADOWS[L.kShadow];
+}
 export const KIN = Object.keys(STYLES).map(k => ['kin:' + k, '✨ ' + STYLES[k].split(' – ')[0]]);
 const KEY = /^(lumin|domn|doamn|isus|hristos|împăr|mesia|slav|glori|noel|pace|păci|dumnezeu|copil|rege|stea|cer|iubir|mântui|osana|aleluia|fiu|sfânt|har|viaț|bucuri|născut|nascut|închin|izbăvit|atotputernic|trăi)/i;
 const SMALL = /^(și|in|în|pe|de|la|a|o|un|cu|ne|te|îl|el|e|ce|din|să|că|ca|nu|al|ai|mi|ți|l|s|n|eu|tu)$/i;
@@ -312,6 +346,7 @@ export function styled(root) {
     if (paper) { paper.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: 'forwards' }); setTimeout(() => paper.remove(), 520); }
     if (!lines.length) { cur = null; return; }
     const el = Object.assign(document.createElement('div'), { className: o.one ? 'ks one' : 'ks' }); cur = el;   // ↔ o.one: „1 rând” (the operator's switch)
+    lookText(el, o.look);                            // 🎨 the operator's font, weight, case, spacing, colour, shadow
     const W = words(lines); let n = 0; const all = [];
     for (const line of W) {
       const ln = Object.assign(document.createElement('div'), { className: 'kl' });
@@ -326,9 +361,10 @@ export function styled(root) {
       el.append(ln);
     }
     const emw = W.flat().filter(t => t.em).map(t => t.w.replace(/[.,!?;:]+$/, '')).join(' ');
-    if ((style === 'ecou' || style === 'colaj') && emw) box.append(Object.assign(document.createElement('div'), { className: 'kbig', textContent: emw }));
+    if ((style === 'ecou' || style === 'colaj') && emw && !o.look?.bigOff) box.append(Object.assign(document.createElement('div'), { className: 'kbig', textContent: emw }));
     const big = box.lastElementChild?.classList.contains('kbig') ? box.lastElementChild : null;
-    if (style === 'editorial') { el.prepend(Object.assign(document.createElement('i'), { className: 'krule' })); el.append(Object.assign(document.createElement('i'), { className: 'krule' })); }
+    if (big && o.look?.bigFont) big.style.fontFamily = fam(o.look.bigFont);
+    if (style === 'editorial' && !o.look?.rulesOff) { el.prepend(Object.assign(document.createElement('i'), { className: 'krule' })); el.append(Object.assign(document.createElement('i'), { className: 'krule' })); }
     if (style === 'colaj') {                         // a torn edge: the same text tears the same way every time
       let h = 0; for (const c of lines.join('')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
       const r = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296, top = [], bot = [];
@@ -422,9 +458,16 @@ export function dress(s, i, style, o = {}) {
   const w = o.words?.[i] || o.words?.[String(i)];
   if (w?.em === 1) s.classList.add('em'); else if (w?.em === 0) s.classList.remove('em', 'sm');
   if (o.smPlain) s.classList.remove('sm');          // the small words (de, cu, în…) in the font of the text, not the accent one
+  const L = o.look || {};
+  if (s.classList.contains('sm')) {                 // 🎨 the small words, as the operator wants them
+    if (L.smFont) s.style.fontFamily = fam(L.smFont); if (L.smColor) { s.style.color = L.smColor; s.style.webkitTextFillColor = L.smColor; }
+    if (L.smItalic === false || L.smFont === 'text') s.style.fontStyle = 'normal'; else if (L.smItalic) s.style.fontStyle = 'italic';
+  }
+  if (L.kFont && !s.classList.contains('sm') && !s.classList.contains('em')) s.style.fontFamily = fam(L.kFont);   // a style that puts its font on the words, not on the text
   const em = s.classList.contains('em'), col = w?.c || (em ? o.emColor : ''), size = +(w?.s || (em ? o.emSize : 0)), font = w?.f || (em ? o.emFont : '');
   if (font === 'text') Object.assign(s.style, { fontFamily: 'inherit', fontStyle: 'normal' });   // „ca restul textului”: no other font for this word
   else if (font) s.style.fontFamily = `"${font}", sans-serif`;
+  if (em && o.look?.emWeight) s.style.fontWeight = o.look.emWeight; if (em && o.look?.emItalic !== undefined) s.style.fontStyle = o.look.emItalic ? 'italic' : 'normal';
   if (w?.b === 1) s.style.fontWeight = '800'; if (w?.i === 1) s.style.fontStyle = 'italic';
   if (col) { if (style === 'hartie') s.style.backgroundColor = col; else { s.style.color = col; s.style.webkitTextFillColor = col; } }
   if (size > 0) s.style.fontSize = Math.min(2.5, Math.max(.4, size)) + 'em';

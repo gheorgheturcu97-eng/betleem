@@ -260,7 +260,7 @@ function cleanDisplay(screen, patch) {
   if (['left', 'center', 'right'].includes(p.align)) d.align = p.align;
   if (['top', 'middle', 'bottom'].includes(p.valign)) d.valign = p.valign;
   if ([400, 500, 600, 700, 800].includes(+p.weight)) d.weight = +p.weight;
-  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove', 'halo', 'smPlain']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
+  for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove', 'halo', 'smPlain', 'bigOff', 'rulesOff']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
   if (Number.isFinite(+p.upNext)) d.upNext = Math.min(5, Math.max(0, Math.round(+p.upNext)));        // how many program items the stage shows ahead
   if (Number.isFinite(+p.headSize)) d.headSize = Math.min(8, Math.max(2, +p.headSize));
   if (['cut', 'fade', 'crossfade', 'dissolve'].includes(p.tr) || /^kin(:([A-Z_]{3,30}|clasic|puls|cinema|ecou|lumina|crep|hartie|editorial|colaj))?$/.test(p.tr || '')) d.tr = p.tr;   // kin = 🎬 text animat (kin:PRESET = one style for all) · kin:clasic… = ✨ stilurile de concert (kinetic.js)
@@ -276,6 +276,15 @@ function cleanDisplay(screen, patch) {
   if (/^#[0-9a-f]{6}$/i.test(p.emColor || '')) d.emColor = p.emColor; else if (p.emColor === null) d.emColor = null;
   if (Number.isFinite(+p.emSize) && +p.emSize > 0) d.emSize = Math.min(2.5, Math.max(.4, +p.emSize));
   if (typeof p.emFont === 'string' && /^[\w \-]{1,60}$/.test(p.emFont)) d.emFont = p.emFont; else if (p.emFont === null) d.emFont = null;
+  // 🎨 11 Dec 2026: the operator's look over an animated style (slide editor → Stilul literelor)
+  const font = v => typeof v === 'string' && /^[\w \-]{1,60}$/.test(v);
+  for (const k of ['kFont', 'smFont', 'bigFont']) if (font(p[k])) d[k] = p[k]; else if (p[k] === null) d[k] = null;
+  for (const k of ['kColor', 'smColor']) if (/^#[0-9a-f]{6}$/i.test(p[k] || '')) d[k] = p[k]; else if (p[k] === null) d[k] = null;
+  for (const k of ['kWeight', 'emWeight']) if ([100, 200, 300, 400, 500, 600, 700, 800, 900].includes(+p[k])) d[k] = +p[k]; else if (p[k] === null) d[k] = null;
+  if (['upper', 'normal'].includes(p.kCase)) d.kCase = p.kCase; else if (p.kCase === null) d.kCase = null;
+  if (['none', 'soft', 'strong', 'glow'].includes(p.kShadow)) d.kShadow = p.kShadow; else if (p.kShadow === null) d.kShadow = null;
+  if (Number.isFinite(+p.kSpacing) && p.kSpacing !== null && p.kSpacing !== '') d.kSpacing = Math.min(.5, Math.max(-.1, +p.kSpacing)); else if (p.kSpacing === null) d.kSpacing = null;
+  for (const k of ['kItalic', 'emItalic', 'smItalic']) if (typeof p[k] === 'boolean') d[k] = p[k]; else if (p[k] === null) d[k] = null;
   if (p.words && typeof p.words === 'object') { const w = {};
     for (const [k, v] of Object.entries(p.words).slice(0, 120)) { if (!/^\d{1,3}$/.test(k) || !v || typeof v !== 'object') continue; const o = {};
       if (v.em === 1 || v.em === 0) o.em = v.em; if (/^#[0-9a-f]{6}$/i.test(v.c || '')) o.c = v.c; if (Number.isFinite(+v.s) && +v.s > 0) o.s = Math.min(2.5, Math.max(.4, +v.s));

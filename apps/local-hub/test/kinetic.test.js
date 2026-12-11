@@ -70,3 +70,11 @@ test('✏️ the words of a slide: colour, size, effect and stressed, kept by th
   const ctl = fs.readFileSync(new URL('../public/control.html', import.meta.url), 'utf8');
   assert.match(ctl, /id="kwPanel"/); assert.match(ctl, /type: 'slideWords', item: sel, slide: i/);
 });
+
+test('🎨 every ✨ style says what it writes with, and the operator\'s look keeps only what was set', async () => {
+  const { STYLES, STYLE_INFO, lookOf, LOOK_KEYS } = await import('../public/kinetic.js');
+  for (const s of Object.keys(STYLES)) { const I = STYLE_INFO[s]; assert.ok(I && I.font && I.weight && I.em && I.sm, s); }
+  assert.equal(STYLE_INFO.clasic.font, 'Raleway'); assert.match(STYLE_INFO.clasic.sm, /Playfair/); assert.equal(STYLE_INFO.crep.font, 'Bebas Neue');
+  assert.deepEqual(lookOf({ kFont: 'Lora', kWeight: null, kSpacing: 0, bigOff: true, font: 'Montserrat' }), { kFont: 'Lora', kSpacing: 0, bigOff: true });
+  assert.ok(LOOK_KEYS.includes('smFont') && LOOK_KEYS.includes('rulesOff'));
+});

@@ -610,6 +610,8 @@
   .kw-chips{display:flex;flex-wrap:wrap;gap:4px} .kw-chips button{padding:3px 9px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.07)}
   .kw-chips button.em{color:#f5c542;font-weight:700} .kw-chips button.sel{outline:2px solid #4da3ff} .kw-chips button.set::after{content:"•";color:#4da3ff;margin-left:3px}
   .kw-one{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(77,163,255,.08)} .kw-one[hidden]{display:none}
+  .kw-style{border-top:1px solid var(--stroke);padding-top:6px;margin-top:4px} .kw-style summary{cursor:pointer;font-weight:700;font-size:13px} .kw-style summary small{font-weight:400;opacity:.65}
+  .kw-style .row{margin-top:5px;flex-wrap:wrap} #kwStyle [hidden]{display:none!important} #kwStyle .row{display:flex;align-items:center;gap:8px} #kwStyle select{width:auto;min-width:96px;flex:0 0 auto} #kwStyle select#ksFont,#kwStyle select#ksSmFont,#kwStyle select#ksBigFont{flex:1 1 140px} .kw-h{font-size:12px;font-weight:700;opacity:.75;margin-top:8px} .kw-info{font-size:12.5px;opacity:.9;margin:6px 0;line-height:1.5;background:rgba(127,127,127,.1);border-radius:8px;padding:6px 8px}
   #kwB.on,#kwI.on{background:#4da3ff!important;color:#fff!important}
   .kw-cols{display:inline-flex;gap:4px} .kw-cols button{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
   #pvKin .kw.kw-sel{outline:2px dashed #4da3ff;outline-offset:.05em}
@@ -2095,6 +2097,23 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         </div>
         <div class="row kw-all"><span class="hint">Toate cuvintele evidențiate:</span><input type="color" id="kwEmCol" value="#f5c542" title="Culoarea lor"><button class="mini ghost" id="kwEmColX" title="Culoarea stilului">✕</button><span class="hint">mărime</span><input type="range" id="kwEmSize" min="60" max="200" step="5" style="width:110px"><span id="kwEmSizeV" class="hint"></span><span class="hint">font</span><select id="kwEmFont" style="max-width:150px"></select></div>
         <label class="check kw-all" title="Unele stiluri scriu cuvintele mici (de, cu, în, e…) cu alt font, înclinat. Bifat: toate cuvintele au fontul textului."><input type="checkbox" id="kwSm"> Cuvintele mici (de, cu, în…) cu fontul textului, nu înclinate</label>
+        <!-- 🎨 11 Dec 2026: the style itself, every part of it, from zero -->
+        <details id="kwStyle" class="kw-style"><summary>🎨 Stilul literelor <small id="kwStyleName"></small></summary>
+          <p id="kwStyleInfo" class="kw-info"></p>
+          <div class="kw-h">Textul</div>
+          <div class="row"><span class="hint">Font</span><select id="ksFont" style="flex:1"></select><span class="hint">grosime</span><select id="ksWeight"></select></div>
+          <div class="row"><span class="hint">Litere</span><select id="ksCase"><option value="">ca stilul</option><option value="upper">MAJUSCULE</option><option value="normal">normale</option></select>
+            <label class="check"><input type="checkbox" id="ksItalic"> înclinat</label><span class="hint">culoare</span><input type="color" id="ksColor"><button class="mini ghost" data-x="kColor" title="Ca stilul">✕</button></div>
+          <div class="row"><span class="hint">Spațiu între litere</span><input type="range" id="ksSpacing" min="-10" max="40" step="1" style="flex:1"><span id="ksSpacingV" class="hint" style="width:52px"></span><button class="mini ghost" data-x="kSpacing" title="Ca stilul">✕</button></div>
+          <div class="row"><span class="hint">Umbră</span><select id="ksShadow"><option value="">ca stilul</option><option value="none">fără</option><option value="soft">moale</option><option value="strong">puternică</option><option value="glow">strălucire caldă</option></select></div>
+          <div class="kw-h">Cuvintele evidențiate</div>
+          <div class="row"><span class="hint">grosime</span><select id="ksEmWeight"></select><span class="hint">înclinate</span><select id="ksEmItalic"><option value="">ca stilul</option><option value="1">da</option><option value="0">nu</option></select><span class="hint">(fontul, culoarea și mărimea lor: mai sus)</span></div>
+          <div class="kw-h">Cuvintele mici (de, cu, în…)</div>
+          <div class="row"><span class="hint">Font</span><select id="ksSmFont" style="flex:1"></select><span class="hint">înclinate</span><select id="ksSmItalic"><option value="">ca stilul</option><option value="1">da</option><option value="0">nu</option></select><span class="hint">culoare</span><input type="color" id="ksSmColor"><button class="mini ghost" data-x="smColor" title="Ca stilul">✕</button></div>
+          <div class="row kw-big"><label class="check"><input type="checkbox" id="ksBigOff"> Fără cuvântul mare din spate</label><span class="hint">fontul lui</span><select id="ksBigFont" style="flex:1"></select></div>
+          <div class="row kw-rules"><label class="check"><input type="checkbox" id="ksRulesOff"> Fără liniile fine sus și jos</label></div>
+          <div class="row"><button class="mini ghost" id="ksReset">↺ Totul ca stilul</button></div>
+        </details>
       </div>
     </div>
     <div class="sed-right">
@@ -2103,6 +2122,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <button id="sedAutoTag" class="mini" title="Refrenul e ce se repetă, restul strofe; poți corecta apoi slide cu slide">✨ Etichete automat pentru toată cântarea</button>
       <label class="check"><input type="checkbox" id="sedAuto" checked> După ce alegi secțiunea, treci singur la slide-ul următor</label>
       <div class="lf"><span>Font</span><select id="sFont"></select></div>
+      <div id="sFontKin" class="hint" hidden style="margin:-4px 0 6px;font-size:12px"></div>
       <div class="lf"><span>Mărime</span><input type="range" id="sSize" min="2.5" max="14" step="0.1"><b id="sSizeV"></b></div>
       <div class="lf"><span>Grosime</span><select id="sWeight"><option value="400">Normal</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Foarte gros</option></select></div>
       <div class="lf"><span>Culoare</span><input type="color" id="sColor"><span class="grow"></span>
@@ -8067,9 +8087,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);   // 🟥 the same velvet look as the hall
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
     const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n');
-    const kw = JSON.stringify([kwWords, d.emColor || '', d.emSize || 0, d.emFont || '', !!d.smPlain]);
+    const kw = JSON.stringify([kwWords, d.emColor || '', d.emSize || 0, d.emFont || '', !!d.smPlain, K.lookOf ? K.lookOf(d) : null]);
     if (key + kw === pvKKey && !again) return kwRender(); const play = again === 'play'; pvKKey = key + kw;
-    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d), entry: d.kinIn || '', one: !!d.oneLine, words: kwWords, emColor: d.emColor, emSize: d.emSize, emFont: d.emFont, smPlain: !!d.smPlain });
+    const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d), entry: d.kinIn || '', one: !!d.oneLine, words: kwWords, emColor: d.emColor, emSize: d.emSize, emFont: d.emFont, smPlain: !!d.smPlain, look: K.lookOf ? K.lookOf(d) : {} });
     if (!play) setTimeout(() => pvK.finish(), 30);   // ✏️ while editing: the words as they end up; ▶ Vezi stilul plays the entry
     kwRender();
   }
@@ -8079,7 +8099,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const kwTokens = () => $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean).flatMap(l => l.split(/\s+/)).map(w => w.replace(/\*/g, '')).filter(Boolean);
   const KW_COLS = ['#f5c542', '#d6a23e', '#e5484d', '#ffffff', '#7fb2ff', '#c084fc'];
   function kwRender() {
-    const on = $('pv').classList.contains('kinon'); $('kwPanel').hidden = !on;
+    const on = $('pv').classList.contains('kinon'); $('kwPanel').hidden = !on; if (!on) $('sFontKin').hidden = true;
     if (!on) return;
     if (!$('kwFont').options.length) {              // the same fonts as the look panel
       const f = $('lFont').innerHTML; $('kwFont').innerHTML = '<option value="">Ca stilul</option><option value="text">Ca restul textului</option>' + f;
@@ -8096,7 +8116,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       $('kwFx').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === (w.fx || '')));
       $('kwFont').value = w.f || ''; $('kwB').classList.toggle('on', w.b === 1); $('kwI').classList.toggle('on', w.i === 1);
     }
-    $('kwEmFont').value = ed.st.emFont || ''; $('kwSm').checked = !!ed.st.smPlain;
+    $('kwEmFont').value = ed.st.emFont || ''; $('kwSm').checked = !!ed.st.smPlain; ksRender();
     $('kwEmCol').value = ed.st.emColor || '#f5c542'; $('kwEmSize').value = Math.round((ed.st.emSize || 1.14) * 100); $('kwEmSizeV').textContent = Math.round((ed.st.emSize || 1.14) * 100) + '%';
   }
   const kwSet = patch => { if (kwSel < 0) return; const w = { ...(kwWords[kwSel] || {}), ...patch };
@@ -8107,6 +8127,39 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('kwB').onclick = () => kwSet({ b: kwWords[kwSel]?.b === 1 ? null : 1 }); $('kwI').onclick = () => kwSet({ i: kwWords[kwSel]?.i === 1 ? null : 1 });
   $('kwEmFont').onchange = () => setSt({ emFont: $('kwEmFont').value || null });
   $('kwSm').onchange = () => setSt({ smPlain: $('kwSm').checked });
+  // 🎨 11 Dec 2026: the style's own fonts and every part of it (kinetic.js STYLE_INFO, o.look)
+  let KST = null; import('/kinetic.js').then(m => KST = m).catch(() => {});
+  function ksRender() {
+    const sty = /^kin:(.+)$/.exec(ed?.st?.tr || '')?.[1] || '', I = KST?.STYLE_INFO?.[sty]; $('kwStyle').hidden = !I;
+    $('sFontKin').hidden = !I; if (I) $('sFontKin').textContent = `✨ Acest stil scrie cu ${ed.st.kFont || I.font}${ed.st.kFont ? '' : ' ' + I.weight}. Fontul de aici e pentru slide-urile fără stil. Schimbi în 🎨 Stilul literelor, sub previzualizare.`;
+    if (!I) return;
+    const fonts = $('lFont').innerHTML, W = [100, 200, 300, 400, 500, 600, 700, 800, 900], wo = W.map(w => `<option>${w}</option>`).join('');
+    if (!$('ksSmFont').options.length) {
+      $('ksSmFont').innerHTML = '<option value="">ca stilul</option><option value="text">ca textul</option>' + fonts;
+      $('ksEmWeight').innerHTML = '<option value="">ca stilul</option>' + wo; $('ksBigFont').innerHTML = '<option value="">ca stilul</option>' + fonts;
+    }
+    if ($('ksFont').dataset.s !== sty) { $('ksFont').dataset.s = sty;
+      $('ksFont').innerHTML = `<option value="">ca stilul (${esc(I.font)})</option>` + fonts; $('ksWeight').innerHTML = `<option value="">ca stilul (${I.weight})</option>` + wo; }
+    const name = (KST.STYLES[sty] || sty).split(/ [–-] /)[0];
+    $('kwStyleName').textContent = '· ' + name + ': ' + I.font;
+    $('kwStyleInfo').innerHTML = `<b>${esc(name)}</b> scrie cu <b>${esc(I.font)}</b>, grosime ${I.weight}${I.upper ? ', MAJUSCULE' : ''}, spațiu între litere ${I.spacing}em, culoare ${esc(I.color)}, umbră: ${esc(I.shadow)}.<br>Cuvintele evidențiate: ${esc(I.em)}.<br>Cuvintele mici: ${esc(I.sm)}.${I.big ? '<br>Cuvântul mare din spate: ' + esc(I.big) + '.' : ''}${I.extra ? '<br>Mișcarea: ' + esc(I.extra) + '.' : ''}`;
+    const d = ed.st, tri = v => v === undefined || v === null ? '' : v ? '1' : '0';
+    $('ksFont').value = d.kFont || ''; $('ksWeight').value = d.kWeight || ''; $('ksCase').value = d.kCase || ''; $('ksItalic').checked = !!d.kItalic;
+    $('ksColor').value = d.kColor || I.color; const sp = d.kSpacing ?? I.spacing; $('ksSpacing').value = Math.round(sp * 100); $('ksSpacingV').textContent = sp.toFixed(2) + 'em';
+    $('ksShadow').value = d.kShadow || ''; $('ksEmWeight').value = d.emWeight || ''; $('ksEmItalic').value = tri(d.emItalic);
+    $('ksSmFont').value = d.smFont || ''; $('ksSmItalic').value = tri(d.smItalic); $('ksSmColor').value = d.smColor || '#ffe7c2';
+    $('ksBigOff').checked = !!d.bigOff; $('ksBigFont').value = d.bigFont || ''; $('ksRulesOff').checked = !!d.rulesOff;
+    document.querySelector('#kwStyle .kw-big').hidden = !I.big; document.querySelector('#kwStyle .kw-rules').hidden = sty !== 'editorial';
+  }
+  const ks = (id, key, f = v => v || null, ev = 'onchange') => $(id)[ev] = () => setSt({ [key]: f($(id).value) });
+  ks('ksFont', 'kFont'); ks('ksWeight', 'kWeight', v => +v || null); ks('ksCase', 'kCase'); ks('ksShadow', 'kShadow');
+  ks('ksColor', 'kColor', v => v, 'oninput'); ks('ksSmColor', 'smColor', v => v, 'oninput');
+  ks('ksSpacing', 'kSpacing', v => +v / 100, 'oninput'); ks('ksEmWeight', 'emWeight', v => +v || null);
+  ks('ksEmItalic', 'emItalic', v => v === '' ? null : v === '1'); ks('ksSmItalic', 'smItalic', v => v === '' ? null : v === '1'); ks('ksSmFont', 'smFont'); ks('ksBigFont', 'bigFont');
+  $('ksItalic').onchange = () => setSt({ kItalic: $('ksItalic').checked || null });
+  $('ksBigOff').onchange = () => setSt({ bigOff: $('ksBigOff').checked || null }); $('ksRulesOff').onchange = () => setSt({ rulesOff: $('ksRulesOff').checked || null });
+  document.querySelectorAll('#kwStyle [data-x]').forEach(b => b.onclick = () => setSt({ [b.dataset.x]: null }));
+  $('ksReset').onclick = () => setSt(Object.fromEntries((KST?.LOOK_KEYS || []).map(k => [k, null])));
   $('kwEm').onclick = e => { const b = e.target.closest('[data-v]'); if (b) kwSet({ em: +b.dataset.v }); };
   $('kwCols').innerHTML = KW_COLS.map(c => `<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('');
   $('kwCols').onclick = e => { const b = e.target.closest('[data-c]'); if (b) kwSet({ c: b.dataset.c }); };
@@ -8181,7 +8234,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     };
     $('pvBox').onpointerup = () => { $('pvBox').onpointermove = null; };
   };
-  const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'oneLine', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur', 'kinIn', 'emColor', 'emSize', 'emFont', 'smPlain'];
+  const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'oneLine', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur', 'kinIn', 'emColor', 'emSize', 'emFont', 'smPlain', 'kFont', 'kWeight', 'kItalic', 'kCase', 'kSpacing', 'kColor', 'kShadow', 'emWeight', 'emItalic', 'smFont', 'smColor', 'smItalic', 'bigOff', 'bigFont', 'rulesOff'];
   const diff = (a, b) => Object.fromEntries(STYLE_KEYS.filter(k => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)).map(k => [k, a[k] ?? null]));
   /** Send what changed on the open slide. Returns true if something was sent. */
   function saveSlideEdit() {

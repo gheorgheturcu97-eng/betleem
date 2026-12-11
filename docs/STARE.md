@@ -103,6 +103,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - ✏️ Cuvintele în editor (2026-12-10, 2026.12.10.11): `kinetic.js dress()` aplică `o.words[i]` {em,c,s,fx}, `o.emColor`, `o.emSize`;
   `it.slideWords[slide]` (op `slideWords`, cleanDisplay `words`, plan.js), `emColor/emSize` în stilul slide-ului/cântării;
   control.html `#kwPanel` (kwText, kwChips, kwOne) sub previzualizare; preview-ul arată starea finală, ▶ = intrarea.
+  🎨 „Stilul literelor” (`#kwStyle`, 11 dec. 2026, verificat cu captură): `STYLE_INFO` în kinetic.js = fontul real al fiecărui
+  stil (clasic Raleway 700 + mici Playfair Display înclinat; puls Montserrat 800 MAJ; cinema Inter 600; ecou Montserrat 800
+  + cuvânt mare Montserrat 900; lumina Montserrat 800 MAJ .16em; crep Bebas Neue; hartie Montserrat 900 MAJ; editorial
+  Playfair Display 700; colaj Bebas Neue). Opțiunile `LOOK_KEYS` (kFont, kWeight, kItalic, kCase, kSpacing, kColor, kShadow,
+  emWeight, emItalic, smFont, smColor, smItalic, bigOff, bigFont, rulesOff) trec prin slideStyle → cleanDisplay → main.html
+  `look` → kinetic.js `lookText`/`dress`. Sub „Font” din editor, `#sFontKin` spune fontul real al stilului.
 - ⏱ `startCountdown(m)` (2026-12-10, 2026.12.10.8): `title`, `lights:[{at,id}]` (până la 4 pași; `countdownLight` îi trimite o
   dată fiecare), `it.countdown` pornește la intrarea momentului (`go` și săgețile), păstrat de `plan.js`. main.html `#countTitle`,
   `#count.final` (≤10 s). control.html `#cTitle`, `#cLight2`; 💡 `#lxBar` (BLACKOUT = scena „Stins”, ▾ `lxMore`).

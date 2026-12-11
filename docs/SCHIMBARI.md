@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.2 · Fontul adevărat al fiecărui stil ✨ și „🎨 Stilul literelor”
+- **Înainte:** la un slide cu stil animat (✨ Clasic, Cinema…), câmpul „Font” arăta fontul de bază (ex. Montserrat), deși
+  stilul scrie cu fontul lui (Clasic = Raleway 700 + cuvinte mici Playfair Display înclinat). Stilul nu se putea schimba
+  decât la cuvintele evidențiate.
+- **Acum:** sub „Font” scrie ce font folosește de fapt stilul. Sub previzualizare, în „🎨 Stilul literelor” (închis
+  implicit), scrie exact cum e făcut stilul și se poate schimba tot: fontul textului, grosimea, majuscule, înclinat,
+  culoarea, spațiul dintre litere, umbra; la cele evidențiate grosimea și înclinarea; la cuvintele mici fontul, înclinarea
+  și culoarea; cuvântul mare din spate (Ecou, Colaj) oprit sau cu alt font; liniile fine la Editorial. „↺ Totul ca
+  stilul” revine. Fără nimic schimbat, stilurile arată exact ca înainte.
+
 ## 2026-12-11 · 2026.12.11.1 · Lumina momentului pornește oriunde intri în el
 - **Înainte:** scena unui moment pornea doar pe primul lui slide. La piesele care încep cu Intro (fără versuri), dacă
   intro-ul era ascuns („Goale”) sau sărit, scena nu mai pornea deloc (ex. S-a născut Mesia: scena rămânea stinsă).
