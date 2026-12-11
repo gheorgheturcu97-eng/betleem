@@ -9,7 +9,7 @@ export { spokenOutline };
 // lower case, no diacritics, same length as the original (so a match can cut the original text with its diacritics)
 const low = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC');
 const fold = s => low(s).replace(/[.,!?;„”"«»]/g, ' ').replace(/\s+/g, ' ').trim();
-const FONTS = ['Montserrat', 'Figtree', 'Poppins', 'Inter', 'Raleway', 'Arial', 'Segoe UI', 'Bahnschrift', 'Calibri', 'Verdana', 'Oswald', 'Bebas Neue', 'Impact', 'Playfair Display', 'Lora', 'Georgia', 'Times New Roman', 'Caveat', 'Kalam', 'Patrick Hand', 'Dancing Script', 'Great Vibes', 'Pacifico', 'Amatic SC'];
+const FONTS = ['Montserrat', 'Figtree', 'Poppins', 'Inter', 'Raleway', 'Arial', 'Segoe UI', 'Bahnschrift', 'Calibri', 'Verdana', 'Oswald', 'Bebas Neue', 'Impact', 'Playfair Display', 'Lora', 'Georgia', 'Times New Roman', 'Cormorant Garamond', 'Cinzel', 'Bodoni Moda', 'EB Garamond', 'DM Serif Display', 'Fraunces', 'Tenor Sans', 'Josefin Sans', 'Allura', 'Caveat', 'Kalam', 'Patrick Hand', 'Dancing Script', 'Great Vibes', 'Pacifico', 'Amatic SC'];
 const TEXT_COLORS = { alb: '#ffffff', alba: '#ffffff', galben: '#ffd60a', galbena: '#ffd60a', auriu: '#f5b301', aurie: '#f5b301', negru: '#000000', neagra: '#000000', rosu: '#ff453a', rosie: '#ff453a',
   albastru: '#4da3ff', albastra: '#4da3ff', verde: '#32d74b', portocaliu: '#ff9f0a', portocalie: '#ff9f0a', gri: '#a1a1a6', crem: '#f5efe0' };
 const RO = { stanga: 'la stânga', dreapta: 'la dreapta', centru: 'pe centru', mijloc: 'pe mijloc', rosu: 'roșu', rosie: 'roșie', neagra: 'neagră', galbena: 'galbenă', alba: 'albă', albastra: 'albastră' };

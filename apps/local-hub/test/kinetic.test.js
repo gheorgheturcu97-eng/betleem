@@ -40,8 +40,8 @@ test('🎬 one language: every preset is made of the same few moves; every kind 
 });
 test('✨ concert styles: six looks for Tranziție, Romanian letters made right', async () => {
   const { STYLES, KIN, ro } = await import('../public/kinetic.js');
-  assert.deepEqual(Object.keys(STYLES), ['clasic', 'puls', 'cinema', 'ecou', 'lumina', 'crep', 'hartie', 'editorial', 'colaj']);
-  assert.deepEqual(KIN.map(k => k[0]), ['kin:clasic', 'kin:puls', 'kin:cinema', 'kin:ecou', 'kin:lumina', 'kin:crep', 'kin:hartie', 'kin:editorial', 'kin:colaj']);
+  assert.deepEqual(Object.keys(STYLES), ['clasic', 'puls', 'cinema', 'ecou', 'lumina', 'crep', 'hartie', 'editorial', 'colaj', 'catedrala', 'gratie', 'revista', 'caligrafie']);
+  assert.deepEqual(KIN.map(k => k[0]), ['kin:clasic', 'kin:puls', 'kin:cinema', 'kin:ecou', 'kin:lumina', 'kin:crep', 'kin:hartie', 'kin:editorial', 'kin:colaj', 'kin:catedrala', 'kin:gratie', 'kin:revista', 'kin:caligrafie']);
   assert.equal(KIN[6][1], '✨ Hârtie');
   assert.equal(KIN[5][1], '✨ Crep');
   assert.equal(ro('Ţara îşi înalţă ŞI'), 'Țara își înalță ȘI', 'ş ţ with a cedilla become ș ț with a comma');

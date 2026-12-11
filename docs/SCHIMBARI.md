@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.3 · Fonturi elegante și 4 stiluri ✨ noi pentru concert
+- **Înainte:** 4 fonturi elegante (Playfair Display, Lora, Georgia, Times) și 9 stiluri ✨.
+- **Acum:** grupul nou „Concert · elegante” în toate listele de fonturi: Cormorant Garamond, Cinzel, Bodoni Moda,
+  EB Garamond, DM Serif Display, Fraunces, Tenor Sans, Josefin Sans, Allura. Toate merg fără internet (licență SIL OFL)
+  și au ș ț ă î â verificate. Patru stiluri ✨ noi în Tranziție: Catedrală (Cinzel), Grație (Cormorant), Revistă (Bodoni
+  + Tenor Sans), Caligrafie (Tenor Sans + Allura). Stilurile și slide-urile existente rămân neschimbate.
+
 ## 2026-12-11 · 2026.12.11.2 · Fontul adevărat al fiecărui stil ✨ și „🎨 Stilul literelor”
 - **Înainte:** la un slide cu stil animat (✨ Clasic, Cinema…), câmpul „Font” arăta fontul de bază (ex. Montserrat), deși
   stilul scrie cu fontul lui (Clasic = Raleway 700 + cuvinte mici Playfair Display înclinat). Stilul nu se putea schimba

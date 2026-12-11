@@ -50,7 +50,7 @@ export const TOOLS = [
     params: {
       screen: { type: 'string', enum: ['main', 'stage'] },
       position: { type: 'number', description: 'opțional: doar pentru cântarea de la această poziție din program (doar main)' },
-      font: { type: 'string', enum: ['Montserrat', 'Figtree', 'Poppins', 'Inter', 'Raleway', 'Arial', 'Segoe UI', 'Bahnschrift', 'Calibri', 'Verdana', 'Oswald', 'Bebas Neue', 'Impact', 'Playfair Display', 'Lora', 'Georgia', 'Times New Roman', 'Caveat', 'Kalam', 'Patrick Hand', 'Dancing Script', 'Great Vibes', 'Pacifico', 'Amatic SC'] },
+      font: { type: 'string', enum: ['Montserrat', 'Figtree', 'Poppins', 'Inter', 'Raleway', 'Arial', 'Segoe UI', 'Bahnschrift', 'Calibri', 'Verdana', 'Oswald', 'Bebas Neue', 'Impact', 'Playfair Display', 'Lora', 'Georgia', 'Times New Roman', 'Cormorant Garamond', 'Cinzel', 'Bodoni Moda', 'EB Garamond', 'DM Serif Display', 'Fraunces', 'Tenor Sans', 'Josefin Sans', 'Allura', 'Caveat', 'Kalam', 'Patrick Hand', 'Dancing Script', 'Great Vibes', 'Pacifico', 'Amatic SC'] },
       size: { type: 'number', description: 'mărimea literelor: 2-16 (% din înălțimea ecranului) sau în puncte ca în ProPresenter (ex. 120)' },
       grow: { type: 'number', description: 'mai mare (+) / mai mic (−) față de acum, ex. 0.6' }, color: { type: 'string', description: '#rrggbb' }, chord_color: { type: 'string', description: '#rrggbb, doar stage' },
       align: { type: 'string', enum: ['left', 'center', 'right'] }, valign: { type: 'string', enum: ['top', 'middle', 'bottom'], description: 'doar main' },
@@ -59,7 +59,7 @@ export const TOOLS = [
       bg_brightness: { type: 'number', description: 'luminozitatea fundalului, 20-180 (100 = cum e)' }, bg_contrast: { type: 'number', description: 'contrastul fundalului, 20-200 (100 = cum e)' },
       bg_hue: { type: 'number', description: 'nuanța fundalului: rotește culorile, -180…180 grade (0 = culorile lui)' }, bg_saturation: { type: 'number', description: 'cât de vii sunt culorile fundalului, 0-200 (0 = alb-negru)' },
       bg_blur: { type: 'number', description: 'fundal încețoșat, 0-30' }, bg_fade: { type: 'number', description: 'cum trece un fundal în altul, în secunde (0 = imediat, până la 3)' },
-      transition: { type: 'string', enum: ['cut', 'fade', 'crossfade', 'dissolve', 'kin:clasic', 'kin:puls', 'kin:cinema', 'kin:ecou', 'kin:lumina', 'kin:crep', 'kin:hartie', 'kin:editorial', 'kin:colaj'], description: 'cum se schimbă versurile: cut = fără tranziție; kin:… = text animat de concert' },
+      transition: { type: 'string', enum: ['cut', 'fade', 'crossfade', 'dissolve', 'kin:clasic', 'kin:puls', 'kin:cinema', 'kin:ecou', 'kin:lumina', 'kin:crep', 'kin:hartie', 'kin:editorial', 'kin:colaj', 'kin:catedrala', 'kin:gratie', 'kin:revista', 'kin:caligrafie'], description: 'cum se schimbă versurile: cut = fără tranziție; kin:… = text animat de concert' },
       transition_seconds: { type: 'number', description: 'durata tranziției în secunde, 0-3' }, transition_step: { type: 'number', description: 'tranziția mai lungă (+) / mai scurtă (−) în secunde, ex. 0.25' },
       bg_brightness_step: { type: 'number' }, bg_contrast_step: { type: 'number' }, bg_hue_step: { type: 'number' }, bg_saturation_step: { type: 'number' }, bg_blur_step: { type: 'number' },
       bg_reset: { type: 'boolean', description: 'fundalul cum e el: fără reglaje de culoare, lumină, contrast, încețoșare' },
