@@ -34,3 +34,12 @@ test('🎨 colorsOf names the colours of a picture', () => {
   assert.equal(colorsOf(new Uint8ClampedArray(px([30, 80, 220], 50)))[0], 'albastru');
   assert.equal(colorsOf(new Uint8ClampedArray(px([230, 180, 60], 50)))[0], 'auriu');
 });
+
+test('🗂 themes of the backgrounds: from the name, the folder, the church\'s own words and the colours', async () => {
+  const { themesOf } = await import('../public/deepsearch.js');
+  assert.deepEqual(themesOf('fundal-premium-craciun-stele.jpg'), ['craciun', 'cer']);
+  assert.ok(themesOf('IMG_0042.jpg', 'Paște 2026').includes('paste'), 'the folder counts');
+  assert.ok(themesOf('IMG_0042.jpg', '', ['craciun']).includes('craciun'), 'a word the church gave it');
+  assert.ok(themesOf('IMG_0042.jpg', '', ['albastru', 'negru']).includes('rece'), 'its main colour');
+  assert.deepEqual(themesOf('IMG_0042.jpg', '', ['negru', 'albastru', 'rosu']).includes('cald'), false, 'only the two biggest colours');
+});

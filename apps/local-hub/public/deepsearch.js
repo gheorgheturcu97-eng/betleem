@@ -122,6 +122,27 @@ export function search(items, q, { limit = 40 } = {}) {
   return (all.length ? all.sort(by) : some.sort(by)).slice(0, limit);
 }
 
+// 🗂 11 Dec 2026: the themes of the backgrounds library, found from a background's name, folder and measured colours.
+// A church can add its own words to a background (bgtags), so a theme is never more than a search.
+export const THEMES = [
+  { id: 'craciun', name: '🎄 Crăciun', words: ['craciun', 'nasterea', 'colind', 'iarna', 'zapada', 'brad', 'stea', 'steaua', 'betleem', 'ieslea', 'magi', 'fulg', 'christmas', 'snow', 'winter', 'sarbatoare', 'sarbatoarea'] },
+  { id: 'paste', name: '✝️ Cruce și Paște', words: ['paste', 'inviere', 'cruce', 'crucea', 'mormant', 'rastignire', 'easter', 'cross', 'golgota', 'miel'] },
+  { id: 'rugaciune', name: '🙏 Rugăciune și liniște', words: ['rugaciune', 'liniste', 'calm', 'pace', 'lumanare', 'lumanarea', 'prayer', 'peace', 'ceata', 'predica', 'monolog', 'poezie', 'fereastra', 'matase'] },
+  { id: 'lauda', name: '🙌 Laudă și bucurie', words: ['lauda', 'bucurie', 'energie', 'foc', 'worship', 'concert', 'sarbatoare', 'sarbatoarea', 'particule', 'praise', 'stage', 'scena'] },
+  { id: 'lumina', name: '✨ Lumină și raze', words: ['lumina', 'lumini', 'raze', 'bokeh', 'glow', 'sclipire', 'divina', 'cereasca', 'zori', 'light', 'rays', 'sus'] },
+  { id: 'cer', name: '🌌 Cer și stele', words: ['cer', 'stele', 'stea', 'noapte', 'galaxie', 'nori', 'aurora', 'sky', 'stars', 'cosmos', 'luna'] },
+  { id: 'natura', name: '🌿 Natură și apă', words: ['natura', 'padure', 'munte', 'apa', 'ocean', 'mare', 'flori', 'iarba', 'rau', 'lac', 'nature', 'forest', 'smarald', 'apus', 'valuri'] },
+  { id: 'abstract', name: '🎨 Abstract', words: ['abstract', 'forme', 'gradient', 'valuri', 'linii', 'geometric', 'fum', 'textura', 'marmura', 'matase', 'elegant', 'pastel', 'regal'] },
+  { id: 'cald', name: '🌅 Culori calde', colors: ['rosu', 'portocaliu', 'auriu', 'maro'], words: ['cald', 'calde', 'aurii', 'auriu', 'apus', 'caramiziu'] },
+  { id: 'rece', name: '🌊 Culori reci', colors: ['albastru', 'turcoaz', 'violet', 'verde'], words: ['rece', 'reci', 'albastru', 'albastre', 'albastra', 'violet', 'smarald'] },
+];
+/** the themes of one background: from the words of its name and folder, its own words (tags) and its colours */
+export function themesOf(name, folder = '', tags = []) {
+  const ws = new Set(fold(String(name).replace(/\.[^.]+$/, '') + ' ' + folder).split(/[ \-_.]+/));
+  const tg = new Set((tags || []).map(fold));
+  return THEMES.filter(t => t.words.some(w => ws.has(w) || tg.has(w)) || tg.has(t.id) || (t.colors && t.colors.some(c => [...tg].slice(0, 2).includes(c)))).map(t => t.id);
+}
+
 /**
  * The colour names of a picture, from its pixels (RGBA, a small copy is plenty: 48×27).
  * Returns the names that cover a real part of it, the biggest first, plus „luminos” / „intunecat” for the whole.

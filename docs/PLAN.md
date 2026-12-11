@@ -833,7 +833,7 @@ Decizii:
 - [x] 4. Bandă jos animată (2026.12.11.8).
 - [x] 5. Ecrane LED (zonă, rotire), laterale cu fundalul lor (2026.12.11.9).
 - [x] 6. Unelte de designer în editor (2026.12.11.9).
-- [ ] 7. Biblioteca de fundaluri pe teme, cu căutare.
+- [x] 7. Biblioteca de fundaluri pe teme, cu căutare și previzualizare (2026.12.11.10).
 - [x] Caseta din editor pe Sală (2026.12.11.6).
 - [x] Căutare adâncă peste tot + asistentul cunoaște harta (2026.12.11.7). Regulă: orice funcție nouă primește o linie în public/manual.js.
 

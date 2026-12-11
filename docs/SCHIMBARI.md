@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.10 · Biblioteca de fundaluri pe teme, cu previzualizare în buclă
+- **Înainte:** fundalurile stăteau doar pe foldere (și, de azi, cu căutare după culoare și nume).
+- **Acum:** în Fundaluri e un rând de teme găsite singure din nume, folder și culori: Crăciun, Cruce și Paște, Rugăciune și
+  liniște, Laudă și bucurie, Lumină și raze, Cer și stele, Natură și apă, Abstract, Culori calde, Culori reci. Un clic arată
+  fundalurile temei din toate folderele (se combină cu căutarea); încă un clic o scoate. Un film pornește în buclă cât ții
+  mouse-ul pe el. Căutarea ⌕ și asistentul găsesc și după temă („fundal de Crăciun”). Folderele rămân cum erau.
+
 ## 2026-12-11 · 2026.12.11.9 · Ecrane LED / verticale / laterale cu fundalul lor · unelte de designer în editor · reparat: rândul lung se micșorează din nou
 - **Înainte:** un ecran în plus folosea toată imaginea, drept, cu fundalul sălii. În editor, un strat se prindea doar de
   marginile și mijlocul ecranului. Din 2026.12.11.4 un rând prea lung într-un stil ✨ nu se mai micșora (ieșea din ecran).

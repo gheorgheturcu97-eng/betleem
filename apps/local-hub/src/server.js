@@ -34,7 +34,7 @@ import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected } from '.
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
-import { search as deepSearch, fold as deepFold } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
+import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
@@ -2106,7 +2106,7 @@ function findAnything(q, limit = 12) {
   const tags = bgTags(), folders = db.mediaFolders || {};
   const items = [
     ...MANUAL.map(m => ({ kind: 'meniu', t: m.t, d: m.w + ' ' + m.h, k: m.k, where: m.w, how: m.h, place: m.p || '', show: m.g || '' })),
-    ...mediaList().map(f => ({ kind: 'fundal', t: f.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), k: [...(tags[f] || []), folders[f] || '', /\.(mp4|webm|mov|m4v)$/i.test(f) ? 'video' : 'poza'], name: f, colors: tags[f] || [] })),
+    ...mediaList().map(f => { const th = themesOf(f, folders[f] || '', tags[f]); return { kind: 'fundal', t: f.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), k: [...(tags[f] || []), folders[f] || '', /\.(mp4|webm|mov|m4v)$/i.test(f) ? 'video' : 'poza', ...th, ...th.map(id => BG_THEMES.find(t => t.id === id).name)], name: f, colors: tags[f] || [], themes: th }; }),
     ...db.songs.map(s => ({ kind: 'cântare', t: s.title, d: String(s.body || '').slice(0, 400), k: s.tags || [], id: s.id, boost: -2 })),
     ...(db.looks || []).map(l => ({ kind: 'look', t: l.name, d: l.note || '', k: ['look', 'tema'], id: l.id })),
     ...((db.lights || {}).scenes || []).map(z => ({ kind: 'scenă de lumini', t: z.name, k: ['lumini', 'scena'], id: z.id })),

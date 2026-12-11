@@ -610,7 +610,7 @@
   .kw-chips{display:flex;flex-wrap:wrap;gap:4px} .kw-chips button{padding:3px 9px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.07)}
   .kw-chips button.em{color:#f5c542;font-weight:700} .kw-chips button.sel{outline:2px solid #4da3ff} .kw-chips button.set::after{content:"•";color:#4da3ff;margin-left:3px}
   .kw-one{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(77,163,255,.08)} .kw-one[hidden]{display:none}
-  .bg-q{width:140px;height:28px;border-radius:9px;padding:0 10px;font-size:12.5px;margin-left:8px}
+  .bg-q{width:118px;height:28px;border-radius:9px;padding:0 10px;font-size:12.5px;margin-left:8px}
   #lContrastRow[hidden],#lBgDuo[hidden]{display:none!important}
   .kw-style{border-top:1px solid var(--stroke);padding-top:6px;margin-top:4px} .kw-style summary{cursor:pointer;font-weight:700;font-size:13px} .kw-style summary small{font-weight:400;opacity:.65}
   .kw-style .row{margin-top:5px;flex-wrap:wrap} #kwStyle [hidden]{display:none!important} #kwStyle .row{display:flex;align-items:center;gap:8px} #kwStyle select{width:auto;min-width:96px;flex:0 0 auto} #kwStyle select#ksFont,#kwStyle select#ksSmFont,#kwStyle select#ksBigFont{flex:1 1 140px} .kw-h{font-size:12px;font-weight:700;opacity:.75;margin-top:8px} .kw-info{font-size:12.5px;opacity:.9;margin:6px 0;line-height:1.5;background:rgba(127,127,127,.1);border-radius:8px;padding:6px 8px}
@@ -1079,7 +1079,7 @@
   .bg-head{flex:none} #gallery{flex:0 1 auto}
   .bgfolders{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px} .bgfolders::-webkit-scrollbar{display:none}
   .bgfolders button{flex:none;min-height:0;padding:5px 11px;font-size:12.5px;border-radius:999px;white-space:nowrap} .bgfolders button small{opacity:.6;margin-left:5px}
-  .bgfolders button.sel{background:var(--acc);color:var(--acc-ink);border-color:transparent} .bgfolders.sub{padding-top:0} .bgfolders.sub button{font-size:12px;padding:4px 10px} .bgfolders .sort{margin-left:auto}
+  .bgfolders button.sel{background:var(--acc);color:var(--acc-ink);border-color:transparent} .bgfolders.sub{padding-top:0} .bgfolders.themes{padding-top:0} .bgfolders.themes button{font-size:12px;padding:4px 10px} .bg video.bg-pv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none} .bgfolders.sub button{font-size:12px;padding:4px 10px} .bgfolders .sort{margin-left:auto}
   .bgempty{grid-column:1/-1;padding:14px;color:var(--text-2);font-size:13px;line-height:1.45}
   #gallery .bg .bg-f{position:absolute;top:5px;left:5px;width:24px;height:24px;padding:0!important;border-radius:50%!important;font-size:11px;min-height:0;
     background:rgba(0,0,0,.65)!important;color:#fff!important;border:0!important;opacity:0;transition:opacity .15s} #gallery .bg:hover .bg-f{opacity:1}
@@ -1434,7 +1434,7 @@
           <button id="bAiBg" class="btn" title="Un fundal nou făcut cu AI: scrii ce să se vadă (ex. „stele aurii pe cer albastru-închis, lumină caldă”). Are nevoie de cheia OpenAI la ✦ Asistent → ⚙.">✨ Fundal cu AI</button><button id="bStudio" class="btn" title="Studio fundal viu: șase scene desenate pe loc la rezoluția ecranului (4K pe un ecran 4K). Alegi scena, reglezi momentul, lumina, particulele, barele LED și salvezi un preset."><i data-ic="sun"></i><span class="lbl"> Fundal viu</span></button>
           <button id="bPull" class="btn" title="Ia fundalurile de pe alt Reverb din rețeaua bisericii (de ex. calculatorul principal); doar cele care lipsesc"><i data-ic="download"></i><span class="lbl"> Din rețea</span></button>
         </div>
-        <div id="bgFolders" class="bgfolders" hidden></div><div id="bgSub" class="bgfolders sub" hidden></div>
+        <div id="bgFolders" class="bgfolders" hidden></div><div id="bgSub" class="bgfolders sub" hidden></div><div id="bgThemes" class="bgfolders themes" title="Temele: găsite singure din numele, folderul și culorile fundalurilor"></div>
         <div id="gallery"></div>
         <div id="audioPanel" hidden>
           <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul legat la mixer"><input type="checkbox" id="auHere"> Muzica se aude de pe acest calculator</label>
@@ -8868,6 +8868,17 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (todo.length === 6) (window.requestIdleCallback || setTimeout)(() => bgTagSome(), { timeout: 4000 });   // the next few, later
     } finally { bgTagBusy = false; }
   }
+  let bgTheme = '';
+  $('bgThemes').onclick = e => { const b = e.target.closest('[data-th]'); if (!b) return; bgTheme = bgTheme === b.dataset.th ? '' : b.dataset.th; $('bgThemes').dataset.html = ''; renderGallery(); };
+  // ▶ a film plays in its tile while the pointer is on it (only then: one small video at a time, nothing when you are away)
+  $('gallery').addEventListener('pointerover', e => {
+    const t = e.target.closest('.bg'); if (!t || t._pv || !/\.(mp4|webm|mov|m4v)$/i.test(t.dataset.n || '')) return;
+    document.querySelectorAll('#gallery video.bg-pv').forEach(v => { v.closest('.bg')._pv = null; v.remove(); });
+    const v = Object.assign(document.createElement('video'), { className: 'bg-pv', src: '/media/' + encodeURIComponent(t.dataset.n), muted: true, loop: true, autoplay: true, playsInline: true, preload: 'metadata' });
+    t._pv = v; t.prepend(v); v.play?.().catch(() => {});
+    const out = ev => { if (t.contains(ev.relatedTarget)) return; t.removeEventListener('pointerout', out); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); t._pv = null; };
+    t.addEventListener('pointerout', out);
+  });
   $('bgQ').oninput = () => { clearTimeout($('bgQ')._t); $('bgQ')._t = setTimeout(renderGallery, 150); };
   let bgFilter = 'all';        // Toate / Poze / Video (only what you see here; nothing is changed)
   function renderGallery() {
@@ -8893,7 +8904,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const isVid = m => /\.(mp4|webm|mov)$/i.test(m);
     const empty = bgFolder && !shown.some(inF) ? [`<div class="bgempty">${SPECIAL_F.includes(bgFolder) ? `Aici stau pozele pentru ${bgFolder === 'Predici' ? 'predici' : 'anunțuri'}: nu apar printre fundaluri. Le aduci cu <b>+</b> (încarcă aici) sau cu butonul 📁 de pe o poză.` : 'Folderul e gol.'}</div>`] : [];
     const bq = $('bgQ').value.trim();                 // 🔎 a search: over all the folders, the best first (colours too)
-    const list = bq ? DS.search(shown.map(m => ({ t: m.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), k: [...(bgTagMap[m] || []), bgFolders[m] || '', isVid(m) || isViu(m) ? 'video' : 'poza'], m })), bq, { limit: 200 }).map(x => x.m) : shown.filter(inF);
+    // 🗂 the themes (11 Dec 2026): a row of chips with what this church has; a theme shows its backgrounds from every folder
+    const thOf = m => DS.themesOf(m, bgFolders[m] || '', bgTagMap[m]), cnt = {};
+    for (const m of shown) for (const t of thOf(m)) cnt[t] = (cnt[t] || 0) + 1;
+    if (bgTheme && !cnt[bgTheme]) bgTheme = '';
+    const thHtml = DS.THEMES.filter(t => cnt[t.id]).map(t => `<button data-th="${t.id}" class="${bgTheme === t.id ? 'sel' : 'ghost'}">${esc(t.name)}<small>${cnt[t.id]}</small></button>`).join('');
+    if ($('bgThemes').dataset.html !== thHtml) { $('bgThemes').innerHTML = thHtml; $('bgThemes').dataset.html = thHtml; }
+    $('bgThemes').hidden = !thHtml;
+    const pool = bgTheme ? shown.filter(m => thOf(m).includes(bgTheme)) : null;
+    const items = arr => arr.map(m => ({ t: m.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), k: [...(bgTagMap[m] || []), bgFolders[m] || '', isVid(m) || isViu(m) ? 'video' : 'poza', ...thOf(m)], m }));
+    const list = bq ? DS.search(items(pool || shown), bq, { limit: 200 }).map(x => x.m) : pool || shown.filter(inF);
     const html = [tile('', 'Fără fundal', '')].concat(bq ? (list.length ? [] : ['<div class="bgempty">Niciun fundal pentru „' + esc(bq) + '”. Încearcă o culoare (roșu, albastru, auriu…) sau un cuvânt din nume.</div>']) : empty, list
       .filter(m => bgFilter === 'all' || (bgFilter === 'video') === (isVid(m) || isViu(m))).map(m => {
       const src = '/media/' + encodeURIComponent(m);

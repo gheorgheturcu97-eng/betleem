@@ -872,4 +872,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (accent din /api/brand, culorile straturilor, `localStorage.rvRecentColors`), ghidaje către celelalte straturi și 5 %.
 - 🔧 kinetic.js fit: măsurat cu `.kmeasure` (fără transform/filter/clip în timpul măsurării), din nou cu `el.scrollWidth`
   (offsetWidth din 2026.12.11.4 nu prindea rândurile prea lungi).
+- 🗂 Teme de fundaluri (2026.12.11.10, verificat cu captură): deepsearch.js `THEMES` (10) + `themesOf(name, folder, tags)`
+  (cuvinte din nume/folder, cuvintele bisericii din bgtags, primele 2 culori); control.html `#bgThemes` + `bgTheme`
+  (peste toate folderele, se combină cu `#bgQ`), previzualizare `video.bg-pv` doar la pointerover; server findAnything pune
+  temele printre cuvintele fundalului (import `THEMES as BG_THEMES`: `THEMES` din server sunt temele de Looks).
 

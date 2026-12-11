@@ -47,6 +47,7 @@ export const MANUAL = [
   { t: 'Ecrane laterale cu alt fundal', w: 'Ecrane → Alte ecrane → ✏️ → Fundalul lui', h: 'Un ecran (ex. laterale, hol) cu fundalul lui, diferit de cel din sală.', k: ['laterale', 'alt continut', 'fundal diferit'], p: 'ecrane', g: '#scrList' },
   // ── fundal
   { t: 'Fundaluri (galeria)', w: 'Proiecție → jos → Fundaluri', h: 'Clic pe un fundal = pe ecran. Foldere, Poze / Video, 📌 fixează fundalul la cântare.', k: ['poze', 'video', 'background'], g: '#gallery' },
+  { t: 'Fundaluri pe teme', w: 'Proiecție → Fundaluri → rândul de teme (Crăciun, Cruce și Paște, Rugăciune, Laudă, Lumină, Cer și stele, Natură, Abstract, Calde, Reci)', h: 'Temele se găsesc singure din nume, folder și culori; un clic arată fundalurile temei din toate folderele. Căsuța „Caută” găsește după culoare sau cuvânt. Filmele pornesc în buclă când ții mouse-ul pe ele.', k: ['teme', 'categorii', 'biblioteca fundaluri', 'craciun', 'paste', 'natura', 'cer', 'previzualizare'], g: '#bgThemes' },
   { t: 'Fundaluri automat pe tot programul', w: 'Proiecție → Fundaluri → Automat', h: 'Pune singur un fundal la fiecare cântare (refrenele au altul).', k: ['dress', 'automat'], g: '#bDress' },
   { t: 'Fundal nou cu AI', w: 'Proiecție → Fundaluri → ✨ Fundal cu AI', h: 'Scrii ce să se vadă; face o imagine nouă.', k: ['genereaza fundal', 'imagine ai'], g: '#bAiBg' },
   { t: 'Studio fundal viu', w: 'Proiecție → Fundaluri → Studio', h: 'Șase scene desenate pe loc (lumină, raze, ceață, particule), în culorile alese.', k: ['fundal viu', 'animat', 'shader'], g: '#bStudio' },
