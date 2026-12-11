@@ -271,7 +271,7 @@ const GROUPS = {
 };
 /** The tool names worth sending for this request (always get_state; at most ~22). */
 export function toolsFor(text) {
-  const t = fold(text), out = new Set(['get_state']);
+  const t = fold(text), out = new Set(['get_state', 'find_anything', 'open_place']);   // 🔎 every question can search the whole app and open the place
   // „programează-l pe Andrei la lumini” is about the team, not the lights
   // „structura duminicii” is the order of the service, not the parts of a song: the program tools first, not the song's
   const service = /duminic|serviciu|slujb|program|eveniment/.test(t) && /structur|ordine|schema|\bprogram(?:ul|ului)?\b|momente/.test(t);   // not „programează-l pe Andrei”
@@ -281,7 +281,7 @@ export function toolsFor(text) {
   // 💡 about lights: their 6 main tools come first (a word like „albastră” also wakes other groups), the rest keep their order
   if (hit.includes(GROUPS.lights)) for (const n of GROUPS.lights.tools.slice(0, hit.length > 1 ? 6 : 99)) out.add(n);
   for (const g of hit.length ? hit : [GROUPS.program, GROUPS.live]) if (g !== GROUPS.lights) for (const n of g.tools) out.add(n);
-  return [...out].slice(0, 24);
+  return [...out].slice(0, 26);   // 24 + the two that every question gets (find_anything, open_place)
 }
 /** Long, several steps, a whole program: better with Claude (when there is a key). */
 export const isComplex = text => { const t = fold(text); return t.length > 220 || /\bscen\w*\b.*\blumin|\blumin\w*\b.*\bscen|\b(?:fa|creeaza|construieste|schimba)\b.*\blumin/.test(t) ||   // 💡 a light scene has many parts: better with Claude (auto)

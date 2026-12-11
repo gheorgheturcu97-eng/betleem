@@ -610,6 +610,7 @@
   .kw-chips{display:flex;flex-wrap:wrap;gap:4px} .kw-chips button{padding:3px 9px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.07)}
   .kw-chips button.em{color:#f5c542;font-weight:700} .kw-chips button.sel{outline:2px solid #4da3ff} .kw-chips button.set::after{content:"•";color:#4da3ff;margin-left:3px}
   .kw-one{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;background:rgba(77,163,255,.08)} .kw-one[hidden]{display:none}
+  .bg-q{width:140px;height:28px;border-radius:9px;padding:0 10px;font-size:12.5px;margin-left:8px}
   #lContrastRow[hidden],#lBgDuo[hidden]{display:none!important}
   .kw-style{border-top:1px solid var(--stroke);padding-top:6px;margin-top:4px} .kw-style summary{cursor:pointer;font-weight:700;font-size:13px} .kw-style summary small{font-weight:400;opacity:.65}
   .kw-style .row{margin-top:5px;flex-wrap:wrap} #kwStyle [hidden]{display:none!important} #kwStyle .row{display:flex;align-items:center;gap:8px} #kwStyle select{width:auto;min-width:96px;flex:0 0 auto} #kwStyle select#ksFont,#kwStyle select#ksSmFont,#kwStyle select#ksBigFont{flex:1 1 140px} .kw-h{font-size:12px;font-weight:700;opacity:.75;margin-top:8px} .kw-info{font-size:12.5px;opacity:.9;margin:6px 0;line-height:1.5;background:rgba(127,127,127,.1);border-radius:8px;padding:6px 8px}
@@ -1426,7 +1427,7 @@
 
       <div class="bg-panel glass" id="bgPanel">
         <div class="bg-head">
-          <div class="seg bgtabs"><button data-bt="bg" class="sel"><i data-ic="image"></i> Fundaluri</button><button data-bt="light" data-mod="lumini" title="Scenele de lumini (MIDI), legate de program și de secțiuni"><i data-ic="lightbulb"></i> Lumini</button><button data-bt="audio" title="Muzică înainte și după serviciu: piesele din folderul de media, în buclă, pe calculatorul ales"><i data-ic="music"></i> Audio</button><button data-bt="props" title="Props: logo, bandă, text fix, anunț. Stau pe ecran peste orice slide, până le oprești"><i data-ic="layers"></i> Props</button></div><label class="zoom" title="Mărimea fundalurilor"><i data-ic="zoom-in"></i><input type="range" id="bgZoom" min="90" max="300" step="10"></label><span class="seg mini bg-filter" id="bgFilter" title="Ce fundaluri vezi aici"><button data-f="all" class="sel">Toate</button><button data-f="img">Poze</button><button data-f="video">Video</button></span><span class="grow"></span>
+          <div class="seg bgtabs"><button data-bt="bg" class="sel"><i data-ic="image"></i> Fundaluri</button><button data-bt="light" data-mod="lumini" title="Scenele de lumini (MIDI), legate de program și de secțiuni"><i data-ic="lightbulb"></i> Lumini</button><button data-bt="audio" title="Muzică înainte și după serviciu: piesele din folderul de media, în buclă, pe calculatorul ales"><i data-ic="music"></i> Audio</button><button data-bt="props" title="Props: logo, bandă, text fix, anunț. Stau pe ecran peste orice slide, până le oprești"><i data-ic="layers"></i> Props</button></div><label class="zoom" title="Mărimea fundalurilor"><i data-ic="zoom-in"></i><input type="range" id="bgZoom" min="90" max="300" step="10"></label><span class="seg mini bg-filter" id="bgFilter" title="Ce fundaluri vezi aici"><button data-f="all" class="sel">Toate</button><button data-f="img">Poze</button><button data-f="video">Video</button></span><input id="bgQ" class="bg-q" type="search" placeholder="Caută: roșu, cruce, stele…" title="Caută fundaluri după culoare, nume, folder (merge și fără diacritice)" autocomplete="off"><span class="grow"></span>
           <button id="bDress" class="btn" title="Pune singur un fundal la fiecare cântare din program și altul, din același set, pe refrene și bridge. Ce ai ales tu de mână rămâne."><i data-ic="sparkles"></i><span class="lbl"> Automat</span></button>
           <button id="bPin" class="btn" title="Fundalul ales apare automat la această cântare"><i data-ic="pin"></i><span class="lbl"> Fixează</span></button>
           <label class="btn" title="Adaugă fundaluri: imagini sau video"><i data-ic="plus"></i><span class="lbl"> Adaugă</span><input type="file" id="upload" accept="image/*,video/*,audio/*" multiple hidden></label>
@@ -2164,6 +2165,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const ICON_SUN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>', ICON_MOON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>', ICON_TIMER = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>';
   import { backdrop } from '/glass.js';
   import * as BR from '/bibleref.js';
+  import * as DS from '/deepsearch.js';   // 🔎 the deep search (also the assistant's)
+  import { MANUAL, manualItems } from '/manual.js';     // 🧭 the map of every menu
   import { connect, esc, paintBackground, timerText, fillMessage } from '/client.js';
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
   import * as AR from '/audio-routes.js';
@@ -2231,7 +2234,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'peers') joinBar();                // 🔗 a computer appeared in the network
     if (e.type === 'linkAsk') linkAskShow(e);          // 🔗 a computer next to this one wants to join the church (one click)
     if (e.type === 'linkState') linkSay(e.link || {});
-    if (e.type === 'aiOpen') rvOpen(e.place);           // 🧭 the assistant opens the place it was asked about
+    if (e.type === 'aiOpen') rvShow({ p: e.place, g: e.show });           // 🧭 the assistant opens the place it was asked about
     if (e.type === 'aiImage') toast(e.error ? '🎨 Fundalul AI n-a mers: ' + e.error : `🎨 Fundal nou: Fundaluri → „Generate cu AI”`);
     if (e.type === 'joinAsk') joinAskShow(e.name);    // 🔗 another computer asks to work on this program: its PIN prompt is open now
     if (e.type === 'mdState') { const was = !!MDR; MDR = e.md?.playing ? { md: e.md, at: performance.now() } : null; if (was && !MDR) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; } ltRun(); }   // 🎚→💡 the tracks play on another computer: the lights here stay on them
@@ -2591,6 +2594,31 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     sel = i; pickedSlide = s; pickedMany.clear(); render(); loadSongInEditor(S.setlist[i]);
     setTimeout(() => { const el = document.querySelector(`#slides .slide[data-s="${s}"]`); if (el) { document.querySelectorAll('#slides .slide').forEach(x => x.classList.toggle('picked', x === el)); el.scrollIntoView({ block: 'center' }); } }, 350);
   }
+  // 🔎 11 Dec 2026: the map of the app (every function, where it is), the backgrounds (name, folder, colours), Looks, light
+  // scenes. Enter shows it (opens the place, lights the button / the tile); ⇧Enter does it (background on screen, Look on).
+  function deepMore(raw, q) {
+    if (q.length < 2) return [];
+    const out = [], colour = DS.words(raw).length && DS.words(raw).every(w => Object.values(DS.COLORS).some(g => g.includes(w)));   // „roșu”: the backgrounds first
+    const map = () => { for (const m of DS.search(manualItems(), raw, { limit: colour ? 3 : 8 })) out.push({ menu: '🧭 ' + m.w.split('→')[0].trim().slice(0, 18), l: m.t + ' · ' + m.h, run: () => rvShow(m) }); };
+    if (!colour) map();
+    if (media) {
+      const items = media.filter(f => f !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(f))
+        .map(f => ({ t: f.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), k: [...(bgTagMap[f] || []), bgFolders[f] || '', /\.(mp4|webm|mov|m4v)$/i.test(f) ? 'video' : 'poza'], f }));
+      for (const b of DS.search(items, raw, { limit: colour ? 24 : 8 })) out.push({ menu: '🖼 Fundal', l: b.t + ((bgTagMap[b.f] || []).length ? ' · ' + bgTagMap[b.f].join(', ') : ''), run: on => on ? send({ type: 'background', value: b.f }) : bgReveal(b.f), live: 1 });
+    }
+    if (colour) map();
+    for (const l of DS.search((S?.looks || []).map(l => ({ t: l.name, d: l.note || '', k: ['look', 'tema'], id: l.id })), raw, { limit: 4 }))
+      out.push({ menu: '🎭 Look', l: l.t + (l.d ? ' · ' + l.d : ''), run: on => on ? send({ type: 'applyLook', id: l.id }) : rvShow({ p: 'ecrane', g: '#lkList' }), live: 1 });
+    for (const z of DS.search((S?.lights?.scenes || []).map(z => ({ t: z.name, k: ['lumini', 'scena'], id: z.id })), raw, { limit: 4 }))
+      out.push({ menu: '💡 Scenă', l: z.t, run: on => on ? send({ type: 'lightScene', id: z.id }) : rvOpen('lumini'), live: 1 });
+    return out;
+  }
+  function bgReveal(f) {                             // show a background in Fundaluri: its folder, lit up
+    document.querySelector('#doors:not([hidden]) .door[data-m="proiectez"]')?.click();
+    document.querySelector('.bgtabs [data-bt="bg"]')?.click();
+    bgFolder = bgFolders[f] || ''; $('bgQ').value = ''; renderGallery();
+    setTimeout(() => rvGlow([...document.querySelectorAll('#gallery .bg')].find(x => x.dataset.n === f)), 300);
+  }
   function findMore(raw, q) {
     if (q.length < 2) return [];
     const out = [], name = i => S.setlist[i]?.title || KIND[S.setlist[i]?.kind] || 'Moment';
@@ -2612,7 +2640,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function renderPalette() {
     const raw = $('palQ').value.trim(), q = foldC(raw);
     if (palLibQ && palLibQ !== q) palLib = [];
-    palItems = cmds.filter(c => (!c.on || c.on()) && (!q || foldC(c.menu + ' ' + c.l).includes(q) || foldC(c.l).split(/\W+/).some(w => w.startsWith(q)))).concat(findMore(raw, q));
+    const okC = cmds.filter(c => !c.on || c.on());
+    palItems = (!q ? okC : DS.search(okC.map(c => ({ t: c.l, d: c.menu, c })), raw, { limit: 25 }).map(x => x.c)).concat(deepMore(raw, q), findMore(raw, q));
     palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
     $('palList').innerHTML = palItems.map((c, i) => `<button class="${i === palSel ? 'sel' : ''}" data-i="${i}"><small>${esc(c.menu)}</small><span>${esc(c.l)}</span><kbd>${c.k ? esc(kb(c.k)) : c.live ? '⇧↵ pe ecran' : ''}</kbd></button>`).join('') || '<p class="hint">Nimic găsit.</p>';
     $('palList').querySelectorAll('[data-i]').forEach(b => b.onclick = e => runPal(+b.dataset.i, e.shiftKey));
@@ -2745,6 +2774,17 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 🧭 9 Dec 2026 („când nu știu, asistentul să-mi deschidă exact locul”): open a place and make it glow a few seconds
   function rvGlow(el) { if (!el) return; el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); el.classList.add('rv-glow'); setTimeout(() => el.classList.remove('rv-glow'), 4000); }
   window.rvOpen = place => rvOpen(place);
+  // 🧭 a line of the map (manual.js) or an answer of the assistant: open its place, then light up its control (opening the
+  // Ecrane panel first when the control lives there)
+  function rvShow(m) {
+    if (m?.p) rvOpen(m.p);
+    if (!m?.g) return; const el = document.querySelector(m.g); if (!el) return;
+    setTimeout(() => {
+      if (el.closest('#look') && !$('look').classList.contains('show') && !document.querySelector('#look:not([hidden])')?.offsetParent) { if (!m.p) document.querySelector('#doors:not([hidden]) .door[data-m="proiectez"]')?.click(); $('bLook').click(); }
+      setTimeout(() => rvGlow(el.closest('.lf') || el), 450);
+    }, m.p ? 650 : 50);
+  }
+  window.rvShow = rvShow;
   function rvOpen(place) {
     const door = m => document.querySelector(`#doors:not([hidden]) .door[data-m="${m}"]`)?.click();
     const later = (f, ms = 500) => setTimeout(f, ms);
@@ -8723,7 +8763,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('bgFilter').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); renderGallery(); };
   let bgFolders = {}, bgFolder = '';                    // 📁 file → folder; the folder shown ('' = the ones in no folder, as before)
   async function loadMedia() {
-    [media, bgFolders] = await Promise.all([fetch('/api/media').then(r => r.json()).catch(() => []), fetch('/api/media/folders').then(r => r.json()).then(r => r.folders || {}).catch(() => ({}))]);
+    [media, bgFolders] = await Promise.all([fetch('/api/media').then(r => r.json()).catch(() => []), fetch('/api/media/folders').then(r => r.json()).then(r => r.folders || {}).catch(() => ({}))])
+    setTimeout(() => (window.requestIdleCallback || setTimeout)(bgTagSome, { timeout: 8000 }), 3000);;
     renderGallery();
   }
   const folderNames = () => [...new Set(media.map(m => bgFolders[m]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ro'));
@@ -8753,6 +8794,26 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     setFolder({ names: [name], folder: String(r[1] || '').trim() || r[0] });
   }
   const lazyVideos = () => paintPosters($('gallery'), true);   // a film's small picture is fetched (or made, once) only when its tile is seen (a folder can have a hundred)
+  // 🎨 the colours of the backgrounds (deepsearch.colorsOf), measured here a few at a time when the computer is idle, kept
+  // by the hub (cache/bgtags.json) so the search box and the assistant find „roșu”, „albastru”…
+  let bgTagMap = {}, bgTagBusy = false;
+  fetch('/api/bgtags').then(r => r.json()).then(t => { bgTagMap = t || {}; }).catch(() => {});
+  async function bgTagSome() {
+    if (bgTagBusy || !media) return; bgTagBusy = true;
+    try {
+      const todo = media.filter(f => f !== 'logo.png' && !bgTagMap[f] && /\.(jpe?g|png|webp|avif|gif|mp4|webm|mov|m4v)$/i.test(f)).slice(0, 6), add = {};
+      for (const f of todo) {
+        const img = new Image(); img.src = /\.(mp4|webm|mov|m4v)$/i.test(f) ? '/api/poster?f=' + encodeURIComponent(f) : '/media/' + encodeURIComponent(f);
+        try { await img.decode(); } catch { add[f] = []; continue; }
+        const c = Object.assign(document.createElement('canvas'), { width: 48, height: 27 }), x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, 48, 27); add[f] = DS.colorsOf(x.getImageData(0, 0, 48, 27).data);
+        await new Promise(r => setTimeout(r, 120));   // gently: the same Mac runs sound and stream
+      }
+      if (Object.keys(add).length) { Object.assign(bgTagMap, add); await api('/api/bgtags', { method: 'POST', body: JSON.stringify(add) }).catch(() => {}); }
+      if (todo.length === 6) (window.requestIdleCallback || setTimeout)(() => bgTagSome(), { timeout: 4000 });   // the next few, later
+    } finally { bgTagBusy = false; }
+  }
+  $('bgQ').oninput = () => { clearTimeout($('bgQ')._t); $('bgQ')._t = setTimeout(renderGallery, 150); };
   let bgFilter = 'all';        // Toate / Poze / Video (only what you see here; nothing is changed)
   function renderGallery() {
     if (!S) return;
@@ -8776,7 +8837,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const tile = (name, label, inner) => `<div class="bg ${name === cur ? 'on' : ''}" data-n="${esc(name)}" title="${esc(label)}">${inner}${name && name === pinned ? '<b class="pin">📌</b>' : ''}<span>${esc(label)}</span>${name ? '<button class="bg-f" title="Mută în alt folder"><i data-ic="folder"></i></button><button class="bg-x" title="Mută în Coș (se poate anula)">✕</button>' : ''}</div>`;
     const isVid = m => /\.(mp4|webm|mov)$/i.test(m);
     const empty = bgFolder && !shown.some(inF) ? [`<div class="bgempty">${SPECIAL_F.includes(bgFolder) ? `Aici stau pozele pentru ${bgFolder === 'Predici' ? 'predici' : 'anunțuri'}: nu apar printre fundaluri. Le aduci cu <b>+</b> (încarcă aici) sau cu butonul 📁 de pe o poză.` : 'Folderul e gol.'}</div>`] : [];
-    const html = [tile('', 'Fără fundal', '')].concat(empty, shown.filter(inF)
+    const bq = $('bgQ').value.trim();                 // 🔎 a search: over all the folders, the best first (colours too)
+    const list = bq ? DS.search(shown.map(m => ({ t: m.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), k: [...(bgTagMap[m] || []), bgFolders[m] || '', isVid(m) || isViu(m) ? 'video' : 'poza'], m })), bq, { limit: 200 }).map(x => x.m) : shown.filter(inF);
+    const html = [tile('', 'Fără fundal', '')].concat(bq ? (list.length ? [] : ['<div class="bgempty">Niciun fundal pentru „' + esc(bq) + '”. Încearcă o culoare (roșu, albastru, auriu…) sau un cuvânt din nume.</div>']) : empty, list
       .filter(m => bgFilter === 'all' || (bgFilter === 'video') === (isVid(m) || isViu(m))).map(m => {
       const src = '/media/' + encodeURIComponent(m);
       const inner = isViu(m) ? `<img data-poster="${esc(m)}" alt=""><i class="bg-viu" title="Fundal viu: desenat pe loc, la rezoluția ecranului">✨</i><button class="bg-e" title="Schimbă-l în Studio fundal viu"><i data-ic="sliders-horizontal"></i></button>`

@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.7 · Căutare adâncă peste tot + asistentul cunoaște toate meniurile
+- **Înainte:** ⌕ (Ctrl/⌘+K) găsea comenzile din meniu după litere exacte, cântările, versurile și Biblia. Fundalurile nu se
+  puteau căuta; asistentul cunoștea doar o listă scurtă de locuri.
+- **Acum:** ⌕ înțelege un singur cuvânt, fără diacritice, cu sinonime (roșu = vișiniu = red), greșeli de scriere și
+  terminații (fontul → font). Găsește în plus: harta aplicației (fiecare funcție, unde e, ce apeși; Enter o deschide și
+  luminează butonul), fundalurile după nume, folder și CULOARE (culorile se măsoară singure, încet, din poze), Looks, scene
+  de lumini. ⇧Enter face lucrul (fundalul pe ecran, Look-ul pus). În Fundaluri e o căsuță de căutare. Asistentul (Ollama sau
+  Claude) are unealta find_anything, harta întreagă în instrucțiuni și reguli clare: caută înainte să spună „nu există”,
+  apoi deschide locul și luminează butonul.
+
 ## 2026-12-11 · 2026.12.11.6 · Fundaluri: filtre, vignetă, efecte, verificarea contrastului · Teme gata făcute · caseta din editor
 - **Înainte:** la fundal erau încețoșare, culori, luminozitate, contrast, nuanță, trecere lină. Looks țineau textul, scena,
   fundalul și Props. Din 10 dec. Sala nu mai ținea cont de caseta de text aleasă în editor (marginile o acopereau).

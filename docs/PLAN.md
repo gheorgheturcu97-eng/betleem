@@ -835,5 +835,5 @@ Decizii:
 - [ ] 6. Unelte de designer în editor (ghidaje, zonă sigură, paletă).
 - [ ] 7. Biblioteca de fundaluri pe teme, cu căutare.
 - [x] Caseta din editor pe Sală (2026.12.11.6).
-- [ ] Căutare adâncă peste tot (meniuri, fundaluri după culoare…) + asistentul (Ollama) învață toate meniurile.
+- [x] Căutare adâncă peste tot + asistentul cunoaște harta (2026.12.11.7). Regulă: orice funcție nouă primește o linie în public/manual.js.
 

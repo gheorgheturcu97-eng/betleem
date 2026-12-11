@@ -34,6 +34,8 @@ import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected } from '.
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { quickRoute, isYes, isNo } from './quick.js';
+import { search as deepSearch, fold as deepFold } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
+import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
@@ -2076,6 +2078,30 @@ function searchSongs(query, tag, loose = false) {
   }
   return ranked.map(({ id, title, key, author, tags, body, en }) => ({ id, title, key, author, tags: tags || [], chords: /\[[A-G]/.test(body), ...(en ? { en: true } : {}) })).slice(0, 300);
 }
+// 🎨 the colours of each background, measured once by a control page (deepsearch.js colorsOf) and kept here, so „roșu”
+// finds the red ones for the search box and for the assistant (11 Dec 2026)
+const BGTAGS = () => path.join(DATA_DIR, 'cache', 'bgtags.json');
+let bgTagsMem = null;
+const bgTags = () => bgTagsMem ||= (() => { try { return JSON.parse(fs.readFileSync(BGTAGS(), 'utf8')); } catch { return {}; } })();
+function bgTagsPut(add) {
+  const t = bgTags(); let n = 0;
+  for (const [k, v] of Object.entries(add || {})) if (typeof k === 'string' && k.length < 300 && Array.isArray(v)) { t[path.basename(k)] = v.map(String).filter(x => /^[a-z]{2,12}$/.test(x)).slice(0, 6); n++; }
+  if (n) { try { fs.mkdirSync(path.dirname(BGTAGS()), { recursive: true }); fs.writeFileSync(BGTAGS(), JSON.stringify(t)); } catch (e) { logError('culorile fundalurilor', e); } }
+  return n;
+}
+/** 🔎 everything the church has, as things to find: the app's map, songs, backgrounds (with colours), Looks, scenes, commands */
+function findAnything(q, limit = 12) {
+  const tags = bgTags(), folders = db.mediaFolders || {};
+  const items = [
+    ...MANUAL.map(m => ({ kind: 'meniu', t: m.t, d: m.w + ' ' + m.h, k: m.k, where: m.w, how: m.h, place: m.p || '', show: m.g || '' })),
+    ...mediaList().map(f => ({ kind: 'fundal', t: f.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '), k: [...(tags[f] || []), folders[f] || '', /\.(mp4|webm|mov|m4v)$/i.test(f) ? 'video' : 'poza'], name: f, colors: tags[f] || [] })),
+    ...db.songs.map(s => ({ kind: 'cântare', t: s.title, d: String(s.body || '').slice(0, 400), k: s.tags || [], id: s.id, boost: -2 })),
+    ...(db.looks || []).map(l => ({ kind: 'look', t: l.name, d: l.note || '', k: ['look', 'tema'], id: l.id })),
+    ...((db.lights || {}).scenes || []).map(z => ({ kind: 'scenă de lumini', t: z.name, k: ['lumini', 'scena'], id: z.id })),
+    ...(db.macros || []).map(x => ({ kind: 'comandă', t: x.name, k: ['comanda', 'macro'], id: x.id })),
+  ];
+  return deepSearch(items, q, { limit }).map(({ d, k, boost, score, ...x }) => x);
+}
 const mediaList = () => fs.readdirSync(MEDIA_DIR).filter(f => /^(image|video)\//.test(TYPES[path.extname(f).toLowerCase()] || '') && !f.startsWith('.') && f !== 'logo.png');
 
 // --- AI assistant -------------------------------------------------------------------
@@ -2132,7 +2158,9 @@ const aiHub = {
     return { ok: 'fac fundalul; apare în Fundaluri → „Generate cu AI” în cam 30 de secunde' + (put ? ' și îl pun pe ecran' : '') };
   },
   /** 🧭 „unde schimb…?”: the page that asked opens the place and shows it */
-  uiOpen(place) { tellOperators({ type: 'aiOpen', place }); return { ok: 'am deschis locul: ' + place }; },
+  uiOpen(place, show) { tellOperators({ type: 'aiOpen', place, show: String(show || '').slice(0, 80) }); return { ok: 'am deschis locul: ' + (place || show) }; },
+  /** 🔎 the deep search, for the assistant: the app's map, songs, backgrounds by colour, Looks, scenes, commands */
+  find: q => findAnything(String(q || '').slice(0, 120), 12),
   /** 📝 what a volunteer could not do: kept here (cereri.json) and sent to Reverb online for the one who makes the app */
   request(what, where, kind) {
     const F = path.join(DATA_DIR, 'cereri.json'), all = (() => { try { return JSON.parse(fs.readFileSync(F, 'utf8')); } catch { return []; } })();
@@ -3601,6 +3629,13 @@ async function handle(req, res) {
       const files = fs.readdirSync(MEDIA_DIR).filter(f => TYPES[path.extname(f).toLowerCase()] && !f.startsWith('.') && !f.startsWith('pres-') && !f.startsWith('logo-echipa-') && !f.startsWith('colecta-qr'));
       return json(res, 200, files);
     }
+    if (p === '/api/bgtags' && req.method === 'GET') return json(res, 200, bgTags());
+    if (p === '/api/bgtags' && req.method === 'POST') {      // 🎨 colours measured by a control page: { "<file>": ["rosu", …] }
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      let body = ''; for await (const c of req) { body += c; if (body.length > 400000) return json(res, 413, { error: 'Prea mult' }); }
+      try { return json(res, 200, { ok: true, n: bgTagsPut(JSON.parse(body)) }); } catch { return json(res, 400, { error: 'JSON greșit' }); }
+    }
+    if (p === '/api/cauta' && req.method === 'GET') return json(res, 200, findAnything(String(url.searchParams.get('q') || '').slice(0, 120), 30));
     if (p === '/api/media/folders' && req.method === 'GET') return json(res, 200, { folders: db.mediaFolders || {}, import: ppMedia });
     if (p === '/api/media/sort-motion' && req.method === 'POST') {        // 📁 films with no folder → Motion/<pack> (what is already in a folder stays)
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });

@@ -853,4 +853,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   culoarea textului, < 4,5:1 → `#lContrastRow` cu „Repară” = dim).
 - 🎭 Teme (2026.12.11.6): server `THEMES` (5) + op `addThemes` (doar adaugă, ținând mărimea/caseta sălii, fără fundal);
   Look are `light` (take.light la saveLook; applyLook o aprinde) și `note` (tooltip). Buton `#lkThemes`.
+- 🔎 Căutare adâncă (2026.12.11.7, verificat cu captură + teste): `public/deepsearch.js` (fold, sinonime GROUPS/COLORS, greșeli,
+  terminații, `search(items, q)`, `colorsOf(px)`), `public/manual.js` (`MANUAL` = harta: t/w/h/k/p/g; `manualItems`,
+  `manualLines`). control.html: `deepMore()` în ⌕ (hartă → `rvShow`, fundaluri → `bgReveal` / ⇧↵ pe ecran, Looks, scene),
+  `#bgQ` în Fundaluri, `bgTagSome()` măsoară 6 fundaluri odată când calculatorul e liber → POST `/api/bgtags`
+  (cache/bgtags.json, cu PIN). server: `findAnything()`, GET `/api/cauta?q=`, `hub.find`, `uiOpen(place, show)`.
+  ai.js: unealta `find_anything`, `open_place.show`, SYSTEM are „CUM GĂSEȘTI ORICE” + harta (`manualLines()`); quick.js dă
+  mereu find_anything + open_place (max 26 unelte). O funcție nouă = o linie nouă în manual.js.
 

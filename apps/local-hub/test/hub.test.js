@@ -61,6 +61,19 @@ test('import endpoint requires PIN', async () => {
   assert.equal(r.status, 401);
 });
 
+test('🔎 /api/cauta: the map, the backgrounds by their measured colour; colours are kept only with the PIN', async () => {
+  const U = `http://localhost:${PORT}`;
+  const f = 'proba-mov.png', png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  assert.equal((await fetch(U + '/api/media?name=' + f, { method: 'POST', headers: { 'x-pin': '2222' }, body: png })).status, 200);
+  assert.equal((await fetch(U + '/api/bgtags', { method: 'POST', body: JSON.stringify({ [f]: ['violet'] }) })).status, 401);
+  const ok = await fetch(U + '/api/bgtags', { method: 'POST', headers: { 'x-pin': '2222' }, body: JSON.stringify({ [f]: ['violet', 'BAD!'] }) }).then(r => r.json());
+  assert.equal(ok.n, 1, JSON.stringify(ok)); assert.deepEqual((await fetch(U + '/api/bgtags').then(r => r.json()))[f], ['violet']);
+  const r = await fetch(U + '/api/cauta?q=' + encodeURIComponent('mov')).then(r => r.json());
+  assert.ok(r.some(x => x.kind === 'fundal' && x.name === f), 'mov = violet');
+  const m = await fetch(U + '/api/cauta?q=' + encodeURIComponent('unde schimb fontul')).then(r => r.json());
+  assert.equal(m[0].kind, 'meniu'); assert.equal(m[0].show, '#lFont');
+});
+
 test('path traversal blocked', async () => {
   const r = await fetch(`http://localhost:${PORT}/media/..%2F..%2Fpackage.json`);
   assert.equal(r.status, 404);
@@ -1327,4 +1340,3 @@ test('🔒 the public door shows only the volunteer pages, and PIN guessing gets
   for (let i = 0; i < 5; i++) await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '000' + i } });
   assert.equal((await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } })).status, 401);
 });
-

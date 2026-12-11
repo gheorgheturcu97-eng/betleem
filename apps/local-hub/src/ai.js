@@ -4,6 +4,7 @@
 
 import { toolsFor, isComplex, pickName } from './quick.js';
 import { parseRef, formatRef } from '../public/bibleref.js';
+import { manualLines } from '../public/manual.js';   // 🧭 the map of every menu (the same one the ⌕ search uses)
 import { LIGHT_TOOLS, LIGHT_DANGER, runLightTool } from './lights/ai-tools.js';   // 💡 Lumini DMX
 
 const SYSTEM = `Ești asistentul aplicației Betleem, folosită de o biserică pentru proiecția versurilor și programul serviciului.
@@ -29,7 +30,17 @@ Reguli:
 - „Pune-l pe Andrei la sunet duminică” → schedule_person.
 - Dacă cererea e neclară sau ar șterge mult, întreabă înainte. clear_program și remove_from_program cer singure confirmarea omului.
 - Lumini DMX: apelează întâi lights_list; folosește DOAR grupurile, aparatele, culorile și pozițiile de acolo (nu inventa aparate, canale sau adrese). Cu pupitrul MIDI (scenele cu nume de culori: Roșu, Galben, Albastru, Sala, Stins…), „aprinde galben” = run_command kind "light" cu numele scenei. Dacă omul cere un aparat sau un grup care nu e acolo, spune-i simplu că nu există în instalație și ce aparate și grupuri sunt; nu-l înlocui cu alt aparat fără să-l întrebi. lights_save_scene doar face scena, n-o pornește; pornești o scenă doar dacă omul cere, cu run_command (kind "light"). Scenele pe momente și pe refren / strofă → lights_link.
-- Click + Guide (guide_from_recording, auto_sections): nu pune cue-urile direct pe secțiunile date de om; marcajele lui arată de obicei unde intră vocea. Le corectezi după muzică: secțiunea începe pe timpul 1 real de după anacruză (până la 3 timpi); un marcaj la mijlocul măsurii = linia de măsură următoare; secțiunile cad pe perechi de 2 măsuri, numărate de la prima măsură cu muzică; Intro doar cu cel puțin 2 măsuri de muzică înainte de voce, de unde începe muzica; Instrumental pe următoarea linie de 8 măsuri după ce se oprește cântatul; refrenul se anunță din nou după 8 măsuri doar dacă melodia sau cuvintele se repetă; un refren sau o strofă repetată începe pe timpul unde se potrivește cel mai bine cu prima apariție, chiar la jumătatea măsurii (măsuri de 2/4); Outro după ce ultimul refren a durat cât primul; Ending = ultima măsură înainte ca formația să scadă cu peste 6 dB. Fraza de cue: numele pe timpul 1 al măsurii dinainte, apoi „2, 3, 4”, terminată exact unde începe secțiunea (vocea la −14 dBFS, click-ul la −5 dBFS). Spune-i omului ce ai mutat față de marcajele lui și de ce, câte un rând pe secțiune; nu pune nimic fără confirmare.`;
+- Click + Guide (guide_from_recording, auto_sections): nu pune cue-urile direct pe secțiunile date de om; marcajele lui arată de obicei unde intră vocea. Le corectezi după muzică: secțiunea începe pe timpul 1 real de după anacruză (până la 3 timpi); un marcaj la mijlocul măsurii = linia de măsură următoare; secțiunile cad pe perechi de 2 măsuri, numărate de la prima măsură cu muzică; Intro doar cu cel puțin 2 măsuri de muzică înainte de voce, de unde începe muzica; Instrumental pe următoarea linie de 8 măsuri după ce se oprește cântatul; refrenul se anunță din nou după 8 măsuri doar dacă melodia sau cuvintele se repetă; un refren sau o strofă repetată începe pe timpul unde se potrivește cel mai bine cu prima apariție, chiar la jumătatea măsurii (măsuri de 2/4); Outro după ce ultimul refren a durat cât primul; Ending = ultima măsură înainte ca formația să scadă cu peste 6 dB. Fraza de cue: numele pe timpul 1 al măsurii dinainte, apoi „2, 3, 4”, terminată exact unde începe secțiunea (vocea la −14 dBFS, click-ul la −5 dBFS). Spune-i omului ce ai mutat față de marcajele lui și de ce, câte un rând pe secțiune; nu pune nimic fără confirmare.
+CUM GĂSEȘTI ORICE (citește cu atenție):
+- Omul spune adesea un singur cuvânt sau ceva vag („roșu”, „zăpadă”, „fontul”, „unde e stream-ul”, „fundalul cu cruce”). Nu ghici și nu spune „nu există” înainte să cauți: apelează find_anything cu cuvintele lui.
+- Rezultatele au „kind”: meniu (unde e și ce apeși: where, how, place, show), fundal (name, colors), cântare (id), look (id), scenă de lumini, comandă.
+- „Unde…?”, „cum fac…?”, „nu găsesc…”: find_anything, apoi open_place cu place și show din rezultat (luminează butonul), și spune în una-două propoziții ce apasă (din where/how).
+- Fundal după culoare sau după ce se vede („ceva roșu”, „fundal cu stele”): find_anything, alege din rezultatele kind fundal, apoi set_background cu name. Dacă sunt mai multe, pune-l pe primul și spune numele altor două.
+- Look / temă („pune tema de Crăciun”): find_anything, apoi apply_look. Scenă de lumini: find_anything, apoi run_command kind light.
+- Folosește numai nume, id-uri și locuri primite de la unelte; nu inventa meniuri sau butoane.
+
+HARTA APLICAȚIEI (Reverb; fiecare funcție și unde se află):
+${manualLines()}`;
 
 export const TOOLS = [
   { name: 'get_state', description: 'Programul serviciului, ce e pe ecran acum și setările de aspect ale ecranelor.', params: {} },
@@ -68,8 +79,10 @@ export const TOOLS = [
     params: { description: { type: 'string' }, put_on_screen: { type: 'boolean' } }, required: ['description'] },
   { name: 'screens', description: 'Monitoarele legate la calculator: open_main = deschide sala (proiectorul), open_stage = deschide scena (backstage / monitorul muzicienilor), swap = schimbă între ele ce arată proiectorul și scena, stage_off = oprește ecranul de scenă.',
     params: { action: { type: 'string', enum: ['open_main', 'open_stage', 'swap', 'stage_off'] } }, required: ['action'] },
+  { name: 'find_anything', description: 'CAUTĂ ORICE în aplicație dintr-un cuvânt sau o frază: meniuri și funcții (unde sunt, ce apeși), fundaluri (și după CULOARE: „roșu”, „albastru”, „auriu”; după nume, folder, poză/video), cântări (titlu, vers, etichetă), Looks/teme, scene de lumini, comenzi. Înțelege fără diacritice, sinonime și greșeli de scriere. Folosește-l ÎNAINTE să spui că ceva nu există și înainte să alegi un fundal, un Look sau o scenă.',
+    params: { query: { type: 'string', description: 'cuvintele omului, ex. „roșu”, „fundal cu cruce”, „unde schimb fontul”, „zăpadă”' } }, required: ['query'] },
   { name: 'open_place', description: 'Deschide în aplicație locul unde se face un lucru și îl arată (când omul întreabă „unde schimb…?”, „cum fac…?”). place: ecrane (aspectul sălii/scenei), fundal (culori, luminozitate, contrast, nuanță, schimbare lină), tranzitie, monitoare, televizor, md (track-uri), sectiuni (butoanele de secțiuni din MD), lumini, proiectie, planificare, biblioteca (unelte bibliotecă), setari, reverb_online, asistent_setari, comenzi, telefoane, verificare (Duminica e gata?), ghid, goale (slide-urile fără versuri).',
-    params: { place: { type: 'string', enum: ['ecrane', 'fundal', 'tranzitie', 'monitoare', 'televizor', 'md', 'sectiuni', 'lumini', 'proiectie', 'planificare', 'biblioteca', 'setari', 'reverb_online', 'asistent_setari', 'comenzi', 'telefoane', 'verificare', 'ghid', 'goale'] } }, required: ['place'] },
+    params: { show: { type: 'string', description: 'opțional: câmpul „show” dintr-un rezultat find_anything (luminează exact butonul)' }, place: { type: 'string', enum: ['ecrane', 'fundal', 'tranzitie', 'monitoare', 'televizor', 'md', 'sectiuni', 'lumini', 'proiectie', 'planificare', 'biblioteca', 'setari', 'reverb_online', 'asistent_setari', 'comenzi', 'telefoane', 'verificare', 'ghid', 'goale'] } }, required: ['place'] },
   { name: 'report_missing', description: 'Când omul vrea ceva ce aplicația NU poate face (sau nu merge): trimite cererea celui care face aplicația, scurt și clar: ce voia, unde, ce lipsește. Întâi încearcă să-l ajuți cu ce există; spune-i că ai trimis cererea.',
     params: { what: { type: 'string' }, where: { type: 'string' }, kind: { type: 'string', enum: ['lipsa', 'problema', 'idee'] } }, required: ['what'] },
   { name: 'set_song_tags', description: 'Pune etichetele unei cântări (înlocuiește lista).', params: { song_id: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } } }, required: ['song_id', 'tags'] },
@@ -233,7 +246,8 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
     case 'find_program_songs': return hub.linkSongs ? hub.linkSongs(!!a.web) : { error: 'Nu e disponibil aici' };
     case 'generate_background': return hub.genBackground ? hub.genBackground(String(a.description || ''), !!a.put_on_screen) : { error: 'Nu e disponibil aici' };
     case 'screens': return hub.screensDo ? hub.screensDo(String(a.action || '')) : { error: 'Nu e disponibil aici' };
-    case 'open_place': return hub.uiOpen ? hub.uiOpen(String(a.place || '')) : { error: 'Nu e disponibil aici' };
+    case 'open_place': return hub.uiOpen ? hub.uiOpen(String(a.place || ''), a.show) : { error: 'Nu e disponibil aici' };
+    case 'find_anything': { const r = hub.find ? hub.find(a.query) : []; return r.length ? r : { results: [], hint: 'Nimic găsit. Încearcă un singur cuvânt, sau un sinonim.' }; }
     case 'report_missing': return hub.request ? hub.request(String(a.what || ''), String(a.where || ''), a.kind) : { error: 'Nu e disponibil aici' };
     case 'pco_sync': return hub.pcoSync ? hub.pcoSync(a.what === 'songs' ? 'songs' : 'plans') : { error: 'Nu e disponibil aici' };
     case 'get_state': return hub.state();
