@@ -213,7 +213,12 @@ function cleanScreen(x = {}) {
     look: String(x.look || '').slice(0, 40),
     show: { text: b(sh.text, kind !== 'side'), background: b(sh.background, kind !== 'stream'), props: b(sh.props, true), message: b(sh.message, kind !== 'lobby'), countdown: b(sh.countdown, true), logo: b(sh.logo, true) },
     transparent: b(x.transparent, kind === 'stream'),
-    band: b(x.band, false), own: b(x.own, false),   // 📺 11 Dec 2026, both off by default: the lyrics as a band at the bottom (TV); this screen's look wins over the songs' own
+    band: b(x.band, false), own: b(x.own, false),
+    // 🧱 11 Dec 2026: a LED wall or a strip: only a part of the picture is used (area, in % of the output), turned (rotate),
+    // with a background of its own (bg; '' = the hall's). None of them is set unless chosen.
+    ...(x.area && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(+x.area[k])) && !(+x.area.x === 0 && +x.area.y === 0 && +x.area.w === 100 && +x.area.h === 100)
+      ? { area: { x: Math.min(95, Math.max(0, +x.area.x)), y: Math.min(95, Math.max(0, +x.area.y)), w: Math.min(100, Math.max(5, +x.area.w)), h: Math.min(100, Math.max(5, +x.area.h)) } } : {}),
+    ...([90, 180, 270].includes(+x.rotate) ? { rotate: +x.rotate } : {}), ...(x.bg ? { bg: String(x.bg).slice(0, 300) } : {}),   // 📺 11 Dec 2026, both off by default: the lyrics as a band at the bottom (TV); this screen's look wins over the songs' own
     camera: String(x.camera || '').slice(0, 200), lobbySec: Math.min(60, Math.max(3, Math.round(Number(x.lobbySec) || 8))) };
 }
 function cleanLook(x, old = {}) {

@@ -1124,6 +1124,12 @@ test('🖥 more screens: only the leader adds them; a stream screen is transpare
   a.send({ type: 'saveScreen', screen: { id: 'st', name: 'Stream', kind: 'stream', band: true, own: 'da' } });
   const st2 = await a.next(m => m.type === 'state' && m.state.screens?.find(z => z.id === 'st')?.band);
   assert.equal(st2.state.screens.find(z => z.id === 'st').own, false, 'only a real yes turns it on');
+  a.send({ type: 'saveScreen', screen: { id: 'st', name: 'LED', kind: 'side', area: { x: 0, y: 0, w: 100, h: 33.3 }, rotate: 45, bg: 'stele.jpg' } });
+  const st3 = await a.next(m => m.type === 'state' && m.state.screens?.find(z => z.id === 'st')?.area);
+  const led = st3.state.screens.find(z => z.id === 'st'); assert.deepEqual(led.area, { x: 0, y: 0, w: 100, h: 33.3 }); assert.equal(led.rotate, undefined, 'only 90 / 180 / 270'); assert.equal(led.bg, 'stele.jpg');
+  a.send({ type: 'saveScreen', screen: { id: 'st', name: 'LED', kind: 'side', area: { x: 0, y: 0, w: 100, h: 100 }, rotate: 90 } });
+  const st4 = await a.next(m => m.type === 'state' && m.state.screens?.find(z => z.id === 'st')?.rotate === 90);
+  assert.equal(st4.state.screens.find(z => z.id === 'st').area, undefined, 'the whole picture = no area');
   const page = await fetch(`http://localhost:${PORT}/ecran.html?s=st`).then(r => r.text());
   assert.match(page, /outputEvents\(SID/);
   a.send({ type: 'deleteScreen', id: 'st' }); await a.next(m => m.type === 'state' && !m.state.screens.length);

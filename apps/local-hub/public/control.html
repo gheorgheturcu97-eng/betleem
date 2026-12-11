@@ -3009,7 +3009,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!S) return; const L = S.screens || [];
     const lead = hub.role === 'leader';
     $('scrList').innerHTML = L.map(x => `<div class="scr-row" data-id="${esc(x.id)}"><i data-ic="${x.kind === 'stream' ? 'cast' : x.kind === 'lobby' ? 'megaphone' : 'monitor'}"></i>
-      <span class="grow"><b>${esc(x.name)}</b><small>${esc(SCR_KIND[x.kind])}${x.look ? ' · ' + esc((S.looks || []).find(l => l.id === x.look)?.name || '') : ''}${x.camera ? ' · cameră' : ''}${x.band ? ' · bandă jos' : ''}${x.own ? ' · aspectul lui' : ''}</small></span>
+      <span class="grow"><b>${esc(x.name)}</b><small>${esc(SCR_KIND[x.kind])}${x.look ? ' · ' + esc((S.looks || []).find(l => l.id === x.look)?.name || '') : ''}${x.camera ? ' · cameră' : ''}${x.band ? ' · bandă jos' : ''}${x.own ? ' · aspectul lui' : ''}${x.bg ? ' · fundalul lui' : ''}${x.area ? ' · zonă LED' : ''}${x.rotate ? ' · rotit ' + x.rotate + '°' : ''}</small></span>
       ${window.bnc && x.kind !== 'stream' ? `<button class="mini${(S.screenOnIds || []).includes(x.id) ? ' on' : ''}" data-scr="mon" title="Pe tot ecranul, pe un monitor al acestui calculator (și un televizor AirPlay)"><i data-ic="monitor"></i></button>` : ''}      <button class="mini" data-scr="open" title="Deschide în browser (pe acest calculator)"><i data-ic="external-link"></i></button><button class="mini" data-scr="link" title="Copiază linkul (pentru OBS sau alt calculator / televizor)"><i data-ic="link"></i></button>
       ${lead ? '<button class="mini" data-scr="edit" title="Schimbă"><i data-ic="pencil"></i></button><button class="mini" data-scr="del" title="Șterge"><i data-ic="trash-2"></i></button>' : ''}</div>`).join('')
       || '<small class="hint">Niciun ecran în plus. Sala și Scena rămân cum sunt.</small>';
@@ -3020,7 +3020,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (/^(localhost|127\.)/.test(location.hostname)) { const u = await fetch('/api/this').then(r => r.json()).then(j => j.urls?.[0]).catch(() => ''); if (u) host = u.replace(/^https?:\/\//, ''); }
     return `http://${host}/ecran.html?s=${encodeURIComponent(id)}`;
   }
+  // 🧱 11 Dec 2026: LED walls and strips use only a part of the picture the computer sends
+  const AREAS = [['', 'Toată imaginea (ca până acum)'], ['sus', 'Bandă lată sus (o treime)'], ['jos', 'Bandă lată jos (o treime)'], ['mijloc', 'Bandă lată la mijloc'], ['stanga', 'Jumătatea din stânga'], ['dreapta', 'Jumătatea din dreapta'], ['patrat', 'Pătrat în mijloc'], ['mea', 'Zona mea (scrisă mai jos)']];
+  const AREA_OF = { sus: [0, 0, 100, 33.3], jos: [0, 66.7, 100, 33.3], mijloc: [0, 33.3, 100, 33.4], stanga: [0, 0, 50, 100], dreapta: [50, 0, 50, 100], patrat: [21.9, 0, 56.25, 100] };
+  const areaKey = a => !a ? '' : Object.entries(AREA_OF).find(([, v]) => v.every((n, i) => Math.abs(n - [a.x, a.y, a.w, a.h][i]) < .2))?.[0] || 'mea';
+  function areaOf(k, mine) {
+    const v = k === 'mea' ? String(mine || '').split(/[,; ]+/).map(Number).filter(Number.isFinite) : AREA_OF[k];
+    return v && v.length === 4 ? { x: v[0], y: v[1], w: v[2], h: v[3] } : null;
+  }
   async function screenEdit(x = {}) {
+    if (media === null) await loadMedia().catch(() => {});   // the backgrounds, for „Fundalul lui”
     let cams = [];
     try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch {}
     const r = await ask(x.id ? 'Ecranul „' + x.name + '”' : 'Un ecran nou',
@@ -3032,9 +3041,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
        { label: 'Arată mesajele', type: 'checkbox', value: x.show ? x.show.message : true },
        { label: '📺 Versurile jos, pe o bandă (ca la televizor; bun pentru stream)', type: 'checkbox', value: !!x.band },
        { label: '🎭 Aspectul acestui ecran e mai tare decât al cântărilor (fontul, mărimea, locul)', type: 'checkbox', value: !!x.own },
+       { label: '🖼 Fundalul lui (gol = același ca în sală)', type: 'select', value: x.bg || '', options: [{ value: '', label: '— la fel ca Sala —' }, ...(media || []).filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m)).map(m => ({ value: m, label: m.replace(/\.[^.]+$/, '') }))] },
+       { label: '🧱 Ce parte din imagine folosește (ecran LED)', type: 'select', value: areaKey(x.area), options: AREAS.map(([value, label]) => ({ value, label })) },
+       { label: 'Zona mea: stânga, sus, lățime, înălțime (în %)', value: x.area ? [x.area.x, x.area.y, x.area.w, x.area.h].join(', ') : '', placeholder: 'ex. 0, 0, 100, 40' },
+       { label: '↻ Rotit (ecran pus vertical)', type: 'select', value: String(x.rotate || 0), options: [{ value: '0', label: 'Nu' }, { value: '90', label: '90° (spre dreapta)' }, { value: '270', label: '90° (spre stânga)' }, { value: '180', label: '180° (cu susul în jos)' }] },
        { label: 'Anunțurile se schimbă la (secunde, doar la Hol)', value: String(x.lobbySec || 8) }], x.id ? 'Salvează' : 'Adaugă');
     if (!r || !r[0].trim()) return;
-    send({ type: 'saveScreen', screen: { id: x.id, name: r[0].trim(), kind: r[1], look: r[2], camera: r[3], show: { background: r[4], message: r[5] }, band: r[6], own: r[7], transparent: r[1] === 'stream', lobbySec: +r[8] || 8 } });
+    send({ type: 'saveScreen', screen: { id: x.id, name: r[0].trim(), kind: r[1], look: r[2], camera: r[3], show: { background: r[4], message: r[5] }, band: r[6], own: r[7], bg: r[8], area: areaOf(r[9], r[10]), rotate: +r[11] || 0, transparent: r[1] === 'stream', lobbySec: +r[12] || 8 } });
     toast('' + r[0].trim() + ': apasă ↗ ca să-l deschizi, sau pentru OBS / alt calculator');
   }
   $('scrAdd').onclick = () => screenEdit();

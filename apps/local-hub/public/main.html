@@ -106,10 +106,30 @@
   import { renderLayers, refreshLive } from '/layers.js';
   const $ = id => document.getElementById(id);
   // 🖥 this page can also be another screen of the church: ecran.html?s=<id> (hol, stream, altă sală); ?obs = transparent
-  const Q = new URLSearchParams(location.search), SID = Q.get('s') || '', OBS = Q.has('obs');
+  const Q = new URLSearchParams(location.search), SID = Q.get('s') || '', OBS = Q.has('obs'), INNER = Q.has('inner');   // inner: the same screen inside its LED area
   let SCR = null, camOn = '', lobbyT = null, lobbyK = 0, lobbyKey = '';
+  // 🧱 a LED wall / a strip / a TV standing up: this page becomes black with the same screen inside its area, turned if
+  // asked. Inside (…&inner) every size counts from the area, so the words fit the LED, not the whole output.
+  let frameKey = '';
+  function ledFrame() {
+    const a = SCR?.area, r = SCR?.rotate || 0, key = INNER || (!a && !r) ? '' : JSON.stringify([a, r]);
+    if (key === frameKey) return !!key; frameKey = key;
+    document.getElementById('ledWrap')?.remove();
+    for (const el of document.body.children) if (el.id !== 'ledWrap') el.style.visibility = key ? 'hidden' : '';
+    if (!key) return false;
+    const A = a || { x: 0, y: 0, w: 100, h: 100 }, side = r === 90 || r === 270;
+    const W = innerWidth * A.w / 100, H = innerHeight * A.h / 100, fw = side ? H : W, fh = side ? W : H;
+    const wrap = Object.assign(document.createElement('div'), { id: 'ledWrap' });
+    wrap.style.cssText = `position:fixed;left:${A.x}vw;top:${A.y}vh;width:${W}px;height:${H}px;overflow:hidden;background:#000;z-index:50`;
+    const f = Object.assign(document.createElement('iframe'), { src: location.pathname + location.search + (location.search ? '&' : '?') + 'inner' });
+    f.style.cssText = `position:absolute;left:50%;top:50%;width:${fw}px;height:${fh}px;border:0;transform:translate(-50%,-50%) rotate(${r}deg)`;
+    wrap.append(f); document.body.append(wrap); document.documentElement.style.background = '#000';
+    return true;
+  }
+  addEventListener('resize', () => { if (frameKey) { frameKey = '-'; ledFrame(); } });
   function screenSetup(s) {
     SCR = SID ? (s.screens || []).find(x => x.id === SID) || null : null;
+    if (ledFrame()) return true;   // the outer page only holds the frame: it draws nothing itself
     const h = document.documentElement, sh = SCR?.show || {};
     h.classList.toggle('alpha', OBS || !!SCR?.transparent);
     for (const [k, c] of [['background', 'no-bg'], ['props', 'no-props'], ['message', 'no-msg'], ['countdown', 'no-count'], ['logo', 'no-logo'], ['text', 'no-text']]) h.classList.toggle(c, !!SCR && sh[k] === false);
@@ -248,7 +268,7 @@
       if ($('countTime').textContent !== txt) { $('countTime').textContent = txt; if (fin) { const b = $('countTime'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } }
     }
     $('text').style.visibility = $('pic').style.visibility = $('kin').style.visibility = show && left > 0 ? 'hidden' : '';   // (10 Dec 2026: the animated words too)   // the countdown stands alone on the background
-    bgNow(show && left > 0 && c.bg ? c.bg : S?.live.background);                                // …on its own background, if one was chosen
+    bgNow(show && left > 0 && c.bg ? c.bg : SCR?.bg || S?.live.background);   // 🧱 a screen with a background of its own keeps it                                // …on its own background, if one was chosen
   }
   // the preview inside Proiectez shows a motion as a still picture while the real hall window is open (it moves there);
   // with no hall window (a laptop alone) the preview keeps moving, so you see how it looks
@@ -356,12 +376,13 @@
   const picTr = d => !d.tr || d.tr === 'cut' ? null : { type: 'fade', dur: Number.isFinite(+d.trDur) ? +d.trDur : TR_DEF };
   const outHub = connect(s => {
     S = s; if (s.now) skew = s.now - Date.now();
-    screenSetup(s);
+    if (screenSetup(s)) return;
     const L = s.live, item = s.setlist[L.item];
     colorFix(s.display?.main?.fix);
     const base = SCR?.look ? { ...s.display?.main, ...((s.looks || []).find(l => l.id === SCR.look)?.main || {}) } : s.display?.main;
     let dd = s.display ? { ...base, ...(item?.display || {}), ...(item?.slideStyles?.[L.slide] || {}), ...(item?.slideWords?.[L.slide] ? { words: item.slideWords[L.slide] } : {}) } : {};   // ✏️ the words chosen in the editor
     if (SCR?.own) dd = { ...base, ...(item?.slideWords?.[L.slide] ? { words: item.slideWords[L.slide] } : {}) };   // 🎭 this screen's look wins (11 Dec 2026, a switch, off unless chosen)
+    if (INNER && dd.size) { const asp = innerWidth / Math.max(1, innerHeight); if (asp > 2.2) dd = { ...dd, size: +(dd.size * Math.min(2.4, asp / 1.78)).toFixed(2) }; }   // 🧱 a wide LED strip: the words grow with its width (still fitted to its height)
     if (SCR?.band) Object.assign(dd, { valign: 'bottom', align: 'center', box: { x: 4, y: 72, w: 92, h: 24 }, size: Math.min(dd.size || 6.2, 4.2), velvet: false, dim: 0, oneLine: false,
       tr: /^kin/.test(dd.tr || '') ? 'fade' : dd.tr });   // 📺 the band at the bottom, like on TV: small, readable, no concert animation
     document.documentElement.classList.toggle('band', !!SCR?.band);

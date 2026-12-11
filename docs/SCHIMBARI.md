@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.9 · Ecrane LED / verticale / laterale cu fundalul lor · unelte de designer în editor · reparat: rândul lung se micșorează din nou
+- **Înainte:** un ecran în plus folosea toată imaginea, drept, cu fundalul sălii. În editor, un strat se prindea doar de
+  marginile și mijlocul ecranului. Din 2026.12.11.4 un rând prea lung într-un stil ✨ nu se mai micșora (ieșea din ecran).
+- **Acum:** Ecrane → Alte ecrane → ✏️: „Fundalul lui”, „Ce parte din imagine folosește” (bandă sus/jos/mijloc, jumătate,
+  pătrat sau zona ta în %) și „Rotit” (90°/180°); pe o bandă LED lată versurile cresc pe măsura ei. Toate oprite din
+  oficiu. În editorul de straturi (slide și Props): „Aliniere pe ecran” (⇤ ↔ ⇥ ⤒ ↕ ⤓, pe toată lățimea/înălțimea),
+  „▭ Zonă sigură” (5 % și 10 %), liniile roz te prind și de celelalte straturi și de marginea sigură, iar sub fiecare
+  culoare e paleta: culoarea bisericii, culorile de pe slide, ultimele alese. Rândul lung se micșorează iar ca să încapă.
+
 ## 2026-12-11 · 2026.12.11.8 · Bandă jos animată (vorbitor, verset, anunț)
 - **Înainte:** o bandă jos se făcea de mână, ca Prop, din straturi care apăreau toate odată și dispăreau cu o stingere.
 - **Acum:** Props → „＋ Bandă jos”: alegi pentru ce (vorbitor, verset, anunț), scrii textele, alegi stilul (Elegant auriu,

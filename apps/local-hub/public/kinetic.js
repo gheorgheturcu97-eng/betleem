@@ -221,6 +221,7 @@ export const isKey = w => KEY.test(w);   // the hall page uses it for the key wo
 const css = `
 .kin{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .kin .ks{z-index:1}
+.kin .kmeasure,.kin .kmeasure *{transform:none!important;filter:none!important;clip-path:none!important}
 .kin .ks{position:absolute;left:5%;right:5%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff}
 .kin .kl{display:block;max-width:100%;text-wrap:balance;word-spacing:.05em}   /* balance: no word left alone on a line */
 .kin .ks.one .kl{white-space:nowrap;text-wrap:nowrap;max-width:none}   /* ↔ „1 rând”: a line of the song stays one line (smaller letters) */
@@ -432,8 +433,11 @@ export function styled(root) {
     const POSTER = style === 'crep' || style === 'hartie' || style === 'colaj', KL = () => [...el.querySelectorAll(':scope > .kl')];
     // (9 Dec 2026: el.scrollWidth is always the whole 90 % band, rounded up, so it always looked too wide and every
     //  non-poster style shrank to the 0.36 floor: the hall showed a third of the size chosen. Only a real overflow counts.)
-    const wide = () => POSTER ? Math.max(...KL().map(c => c.offsetWidth)) : Math.max(0, ...KL().map(c => c.offsetWidth)) > el.clientWidth + 1 ? box.clientWidth : 0;   // the lines' own width: a stretch or zoom in the middle of its move is not counted (11 Dec 2026)
-    const fitAll = () => {
+    const wide = () => POSTER ? Math.max(...KL().map(c => c.offsetWidth)) : el.scrollWidth > el.clientWidth + 1 ? box.clientWidth : 0;
+    const fitAll = () => { el.classList.add('kmeasure'); try { fitNow(); } finally { el.classList.remove('kmeasure'); } };
+    // 11 Dec 2026: measured as the words stand at the end (.kmeasure stops every move for the measure): a line stretched or a
+    // word zoomed in the middle of its entry is not counted, and a line too long still gets smaller letters
+    const fitNow = () => {
       // 🪧 crep: every line as wide as the screen (short lines get bigger), like a poster
       if (POSTER) KL().forEach(ln => { ln.style.fontSize = '1em'; const w = ln.offsetWidth || 1;
         ln.style.fontSize = Math.min(4, Math.max(.8, el.clientWidth * .92 / w)).toFixed(3) + 'em'; });

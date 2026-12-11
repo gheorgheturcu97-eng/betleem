@@ -831,8 +831,8 @@ Decizii:
 - [x] 2. Teme: Looks + lumina + 5 teme gata făcute (2026.12.11.6, cerut de proprietar).
 - [x] 3. Fundaluri: filtre, vignetă, efecte, verificarea contrastului (2026.12.11.6).
 - [x] 4. Bandă jos animată (2026.12.11.8).
-- [ ] 5. Ecrane LED cu formă ciudată, ecrane laterale cu alt conținut.
-- [ ] 6. Unelte de designer în editor (ghidaje, zonă sigură, paletă).
+- [x] 5. Ecrane LED (zonă, rotire), laterale cu fundalul lor (2026.12.11.9).
+- [x] 6. Unelte de designer în editor (2026.12.11.9).
 - [ ] 7. Biblioteca de fundaluri pe teme, cu căutare.
 - [x] Caseta din editor pe Sală (2026.12.11.6).
 - [x] Căutare adâncă peste tot + asistentul cunoaște harta (2026.12.11.7). Regulă: orice funcție nouă primește o linie în public/manual.js.

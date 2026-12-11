@@ -18,6 +18,11 @@ const CSS = `
 @keyframes lyTick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 .ly-guide{position:absolute;z-index:5;background:#ff4fa3;pointer-events:none}
 .ly-guide.v{top:0;bottom:0;width:1px} .ly-guide.h{left:0;right:0;height:1px}
+.ly-safe{position:absolute;pointer-events:none;z-index:4;border:1px dashed rgba(255,255,255,.45);border-radius:2px}
+.ly-safe.t{border-color:rgba(255,200,90,.55)} .ly-safe b{position:absolute;left:4px;top:2px;font:600 10px/1 Inter,sans-serif;color:rgba(255,255,255,.6)}
+.lye-al{display:flex;gap:4px;flex-wrap:wrap} .lye-al button{min-width:30px;height:28px;padding:0 6px;font-size:13px}
+.lye-sw{display:flex;gap:4px;flex-wrap:wrap;margin:2px 0 4px 100px} .lye-sw button{width:20px;height:20px;min-width:0;padding:0;border-radius:6px;border:1px solid rgba(255,255,255,.25)}
+.lye-tools .on{background:color-mix(in srgb,var(--acc,#4da3ff) 30%,transparent)}
 .ly-edit .ly.sel .h{display:block;position:absolute;right:-7px;bottom:-7px;width:13px;height:13px;border-radius:4px;background:#4da3ff;cursor:nwse-resize;z-index:2}
 .lye{display:flex;flex-direction:column;gap:8px}
 .lye-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -141,16 +146,20 @@ export class LayerEditor {
   constructor({ under, over, panel, fonts = () => '', media = async () => [], onChange = () => {}, extra = null }) {
     ensureCss();
     Object.assign(this, { under, over, panel, fonts, media, onChange, extra, layers: [], selId: null, past: [], future: [], mediaList: [] });
+    try { this.safe = localStorage.rvSafe === '1'; } catch { this.safe = false; }
+    LayerEditor.brand ||= fetch('/api/brand').then(r => r.json()).then(b => b.accent || '').catch(() => '');   // 🎨 the church's colour, for the palette
     under.classList.add('ly-edit'); over.classList.add('ly-edit');
     panel.innerHTML = `<div class="lye"><div class="lye-tools">
         <button data-add="text" title="Un text oriunde pe ecran">＋ Text</button><button data-add="image" title="O imagine din Fundaluri">＋ Imagine</button>
         <button data-add="video" title="Un video din Fundaluri (fără sunet, în buclă)">＋ Video</button><button data-add="shape" title="Bandă, chenar, cerc">＋ Formă</button>
+ <button data-u="safe" title="Zona sigură: unde nu taie niciun proiector (5 %) și unde stau bine titlurile (10 %)">▭ Zonă sigură</button>
         <span style="flex:1"></span><button data-u="undo" title="Anulează (Ctrl+Z)"><i data-ic="undo-2"></i></button><button data-u="redo" title="Refă (Ctrl+Shift+Z)"><i data-ic="redo-2"></i></button></div>
       <div class="lye-list"></div><div class="lye-props"></div></div>`;
     this.list = panel.querySelector('.lye-list'); this.props = panel.querySelector('.lye-props');
     panel.querySelector('.lye-tools').onclick = e => {
       const a = e.target.closest('[data-add]')?.dataset.add, u = e.target.closest('[data-u]')?.dataset.u;
       if (a) this.add(a); if (u === 'undo') this.undo(); if (u === 'redo') this.redo();
+      if (u === 'safe') { this.safe = !this.safe; try { localStorage.rvSafe = this.safe ? '1' : ''; } catch {} this.safeLines(); }
     };
     for (const box of [under, over]) {
       box.addEventListener('pointerdown', e => this.drag(e));
@@ -201,12 +210,30 @@ export class LayerEditor {
     renderLayers(this.under, this.layers.filter(l => l.under), { editing: true });
     renderLayers(this.over, this.layers.filter(l => !l.under), { editing: true });
     for (const el of [...this.under.children, ...this.over.children]) el.classList.toggle('sel', el.dataset.id === this.selId);
+    this.safeLines();
     this.list.innerHTML = this.layers.length ? this.layers.slice().reverse().map(l => `<div class="lye-row ${l.id === this.selId ? 'sel' : ''}" data-id="${l.id}">
         <button data-b="eye" class="${l.hidden ? 'off' : ''}" title="Arată / ascunde"><i data-ic="eye"></i></button><button data-b="lock" class="${l.locked ? '' : 'off'}" title="Blochează (nu se mai mută din greșeală)"><i data-ic="lock"></i></button>
         <span class="nm">${esc(l.name)}${l.under ? ' <small style="opacity:.6">· sub versuri</small>' : ''}</span>
         <button data-b="up" title="Mai în față">↑</button><button data-b="down" title="Mai în spate">↓</button></div>`).join('')
       : '<p class="lye-empty">Niciun strat. Adaugă text, imagine, video sau o formă (de ex. o bandă sub versuri).</p>';
     this.renderProps();
+  }
+  /** ▭ the safe area, drawn over the slide while editing (5 % = no projector cuts there, 10 % = titles sit well) */
+  safeLines() {
+    this.over.querySelectorAll('.ly-safe').forEach(x => x.remove());
+    this.panel.querySelector('[data-u=safe]')?.classList.toggle('on', !!this.safe);
+    if (!this.safe) return;
+    for (const [m, c, t] of [[5, '', '5 % · nu se taie'], [10, 't', '10 % · titluri']]) this.over.append(Object.assign(document.createElement('i'), { className: 'ly-safe ' + c, style: `left:${m}%;top:${m}%;right:${m}%;bottom:${m}%`, innerHTML: `<b>${t}</b>` }));
+  }
+  /** ⇤ ↔ ⇥ ⤒ ↕ ⤓ a layer to an edge or the middle of the screen (inside the 5 % safe area) */
+  align(id, how) {
+    this.update(id, l => {
+      const m = 5;
+      if (how === 'l') l.x = m; if (how === 'c') l.x = r1(50 - l.w / 2); if (how === 'r') l.x = r1(100 - m - l.w);
+      if (how === 't') l.y = m; if (how === 'm') l.y = r1(50 - l.h / 2); if (how === 'b') l.y = r1(100 - m - l.h);
+      if (how === 'fw') { l.x = 0; l.w = 100; } if (how === 'fh') { l.y = 0; l.h = 100; }
+      l.x = Math.max(0, Math.min(l.x, 100 - Math.min(100, l.w))); l.y = Math.max(0, Math.min(l.y, 100 - Math.min(100, l.h)));   // never off the screen
+    });
   }
   renderProps() {
     const l = this.find(this.selId);
@@ -242,7 +269,24 @@ export class LayerEditor {
     h += row('Strat', `<select data-k="under">${opt('0', 'Peste versuri', l.under ? 1 : 0)}${opt('1', 'Sub versuri', l.under ? 1 : 0)}</select>`);
     h += row('Apare cu', `<select data-k="anim">${opt('none', 'Direct', l.anim)}${opt('fade', 'Stingere', l.anim)}${opt('rise', 'Ridicare', l.anim)}${opt('zoom', 'Zoom', l.anim)}${opt('left', 'Din stânga', l.anim)}${opt('right', 'Din dreapta', l.anim)}${opt('down', 'De sus', l.anim)}${opt('blur', 'Din ceață', l.anim)}${opt('type', 'Scris pe loc', l.anim)}${opt('wipe', 'Ștergere din stânga', l.anim)}${opt('grow', 'Bară care crește', l.anim)}${opt('mask', 'Urcă din linia lui', l.anim)}</select>`);
     h += row('După (secunde)', `<input type="range" data-k="delay" data-n="1" min="0" max="3000" step="50" value="${l.delay || 0}" title="Cât așteaptă înainte să apară (ex. întâi bara, apoi numele)">`);
+    h = row('Aliniere pe ecran', `<div class="lye-al">${[['l', '⇤', 'La stânga'], ['c', '↔', 'Pe mijloc (orizontal)'], ['r', '⇥', 'La dreapta'], ['t', '⤒', 'Sus'], ['m', '↕', 'Pe mijloc (vertical)'], ['b', '⤓', 'Jos'], ['fw', '⟷', 'Pe toată lățimea'], ['fh', '⟷', 'Pe toată înălțimea']]
+      .map(([k, i, t]) => `<button data-al="${k}" title="${t}${k.length === 1 ? ' (în zona sigură)' : ''}"${k === 'fh' ? ' style="transform:rotate(90deg)"' : ''}>${i}</button>`).join('')}</div>`) + h;
     this.props.innerHTML = h;
+    this.props.querySelectorAll('[data-al]').forEach(b => b.onclick = () => this.align(l.id, b.dataset.al));
+    // 🎨 the palette under every colour: the church's colour, the colours already on this slide, the last ones picked, a few classics
+    LayerEditor.brand.then(brand => {
+      let recent = []; try { recent = JSON.parse(localStorage.rvRecentColors || '[]'); } catch {}
+      const used = this.layers.flatMap(x => [x.color, x.bg, x.border, x.grad, x.stroke]).filter(Boolean);
+      const sw = [...new Set([brand, ...used, ...recent, '#ffffff', '#000000', '#e2bd6e', '#f5c542', '#8a1d14', '#1b2a55', '#f2e9d8', '#7fd0ff'].filter(c => /^#[0-9a-f]{6}$/i.test(c || '')).map(c => c.toLowerCase()))].slice(0, 14);
+      for (const inp of this.props.querySelectorAll('input[type=color]')) {
+        if (inp.parentElement.nextElementSibling?.classList.contains('lye-sw')) continue;
+        const d = Object.assign(document.createElement('div'), { className: 'lye-sw' });
+        d.innerHTML = sw.map(c => `<button style="background:${c}" data-c="${c}" title="${c === brand ? 'Culoarea bisericii' : c}"></button>`).join('');
+        d.onclick = e => { const c = e.target.dataset.c; if (!c) return; inp.value = c; inp.dispatchEvent(new Event('input', { bubbles: true })); };
+        inp.closest('.lf')?.after(d);
+        inp.addEventListener('change', () => { try { const r = [inp.value, ...JSON.parse(localStorage.rvRecentColors || '[]').filter(x => x !== inp.value)].slice(0, 6); localStorage.rvRecentColors = JSON.stringify(r); } catch {} });
+      }
+    });
     this.props.querySelector('[data-nograd]')?.addEventListener('click', () => { this.record(); delete l.grad; this.renderProps(); renderLayers(l.under ? this.under : this.over, this.layers.filter(x => !!x.under === !!l.under), { editing: true }); this.onChange(); });
     const fs = this.props.querySelector('[data-k=font]'); if (fs) { fs.value = l.font; if (fs.value !== l.font) fs.insertAdjacentHTML('afterbegin', opt(esc(l.font), esc(l.font), l.font)); }
     let lastKey = '', lastAt = 0;
@@ -280,8 +324,16 @@ export class LayerEditor {
       else {                                              // snaps to the middle and the edges, like a design app
         let x = c(start.x + dx, -start.w + 2, 98), y = c(start.y + dy, -start.h + 2, 98);
         let gx = null, gy = null;
-        for (const [t, g] of [[50 - start.w / 2, 50], [0, 0], [100 - start.w, 100]]) if (Math.abs(x - t) < 1.2) { x = t; gx = g; }
-        for (const [t, g] of [[50 - start.h / 2, 50], [0, 0], [100 - start.h, 100]]) if (Math.abs(y - t) < 1.2) { y = t; gy = g; }
+        // 📏 11 Dec 2026: also the safe margins (5 %) and the other layers' edges and middles (smart guides)
+        const others = this.layers.filter(o => o !== l && !o.hidden && !!o.under === !!l.under);
+        const xs = [[50 - start.w / 2, 50], [0, 0], [100 - start.w, 100], [5, 5], [95 - start.w, 95]], ys = [[50 - start.h / 2, 50], [0, 0], [100 - start.h, 100], [5, 5], [95 - start.h, 95]];
+        for (const o of others) {
+          xs.push([o.x, o.x], [o.x + o.w - start.w, o.x + o.w], [o.x + o.w / 2 - start.w / 2, o.x + o.w / 2], [o.x + o.w, o.x + o.w], [o.x - start.w, o.x]);
+          ys.push([o.y, o.y], [o.y + o.h - start.h, o.y + o.h], [o.y + o.h / 2 - start.h / 2, o.y + o.h / 2], [o.y + o.h, o.y + o.h], [o.y - start.h, o.y]);
+        }
+        let bx = 1.2, by = 1.2; const x0r = x, y0r = y;   // the nearest line wins
+        for (const [t, g] of xs) { const d = Math.abs(x0r - t); if (d < bx) { bx = d; x = t; gx = g; } }
+        for (const [t, g] of ys) { const d = Math.abs(y0r - t); if (d < by) { by = d; y = t; gy = g; } }
         l.x = r1(x); l.y = r1(y);
         const host = l.under ? this.under : this.over;     // 📏 pink lines where it snaps, like in the stage editor
         host.querySelectorAll('.ly-guide').forEach(g => g.remove());

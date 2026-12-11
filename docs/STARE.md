@@ -864,4 +864,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   nou (`lower`, `hideAfter`). layers.js: ANIM `wipe`/`grow`/`mask` (ies inversat), `delay` pe strat (fill backwards).
   server: cleanLayers păstrează anim nou + `delay` (≤4000), saveProp păstrează `hideAfter` (≤600 s) / `lower`, `propTimer()`
   stinge Prop-ul singur. În manual.js.
+- 🧱 Ecrane LED (2026.12.11.9, verificat cu capturi): cleanScreen `area` {x,y,w,h %} (lipsă = toată imaginea), `rotate`
+  90/180/270, `bg`. main.html `ledFrame()`: pagina de afară e neagră cu un iframe `…&inner` în zonă (rotit); înăuntru vh/vw
+  sunt ale zonei; `INNER` + bandă lată (>2,2:1) → mărime × min(2,4, raport/1,78). `bgNow` folosește `SCR.bg`.
+  control.html `screenEdit`: AREAS/AREA_OF, `areaOf()`.
+- 📐 Editor (2026.12.11.9): layers.js `safeLines()` (`.ly-safe` 5 %/10 %, `localStorage.rvSafe`), `align()`, paleta `.lye-sw`
+  (accent din /api/brand, culorile straturilor, `localStorage.rvRecentColors`), ghidaje către celelalte straturi și 5 %.
+- 🔧 kinetic.js fit: măsurat cu `.kmeasure` (fără transform/filter/clip în timpul măsurării), din nou cu `el.scrollWidth`
+  (offsetWidth din 2026.12.11.4 nu prindea rândurile prea lungi).
 
