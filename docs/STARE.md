@@ -885,4 +885,6 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - 🧩 Editorul slide-ului (2026.12.11.12, verificat cu capturi 1920×1080 și 1512×945): `#sedMid` între `.sed-left` și
   `.sed-right`; `#kwPanel` se mută acolo pe ecran ≥ 1280 px (matchMedia), altfel rămâne sub previzualizare; `.sed-body.nomid`
   când slide-ul nu are stil ✨. CSS în `@media (min-width:1280px)`: 98vw × 95vh, fiecare coloană cu scroll propriu.
+- 💡 ltFollow (2026.12.11.13, verificat cu o simulare MIDI): `want` = slideLights cel mai apropiat ≤ slide, altfel `it.light`;
+  se trimite la intrare, la secțiune nouă, sau (doar la piese) la orice slide unde `LT.want` diferă; altfel nimic.
 

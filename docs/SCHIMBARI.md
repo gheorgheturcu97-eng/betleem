@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.13 · Fiecare slide al unei piese ține lumina piesei
+- **Înainte:** scena unei piese pornea doar când intrai în piesă (sau la o secțiune cu scena ei). Dacă între timp cineva
+  schimba lumina de mână, ea rămânea așa până la piesa următoare.
+- **Acum:** la fiecare slide al unei piese, Reverb verifică ce lumină trebuie (scena slide-ului cel mai apropiat dinainte
+  care are una, altfel scena piesei) și o trimite dacă nu e aceea. Dacă e deja cea bună, nu trimite nimic. La celelalte
+  momente (Stingem, Intervenție…) rămâne ca înainte.
+- „El va Domni” (Crăciunul tinerilor): fundalul mai luminos (întunecare 18 %, luminozitate 115 %).
+
 ## 2026-12-11 · 2026.12.11.12 · Editorul slide-ului pe tot ecranul, în 3 coloane, fără scroll
 - **Înainte:** editorul slide-ului era o fereastră de 1180 px în care dădeai scroll în jos ca să ajungi la cuvinte, la
   „Stilul literelor” și la setările din dreapta.
