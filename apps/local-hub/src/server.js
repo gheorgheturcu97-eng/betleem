@@ -258,6 +258,12 @@ const THEMES = [
   { id: 'tema-liniste', name: '🙏 Închinare liniștită', note: 'Clasic, cuvintele se adună din fum, rece, praf de lumină', main: { tr: 'kin:clasic', kinIn: 'fum', color: '#ffffff', bgLook: 'rece', bgFx: 'praf', bgVig: 40, dim: 35, halo: true } },
   { id: 'tema-tineret', name: '⚡ Tineret', note: 'Puls (Montserrat), cinematic, granulație de film', main: { tr: 'kin:puls', color: '#ffffff', bgLook: 'cinematic', bgFx: 'grain', bgVig: 30, dim: 30, halo: false } },
 ];
+// 📺 a Prop with „hideAfter” (the band with the speaker's name) switches itself off after those seconds
+const propTimers = new Map();
+function propTimer(pr) {
+  clearTimeout(propTimers.get(pr.id)); propTimers.delete(pr.id);
+  if (pr.on && pr.hideAfter > 0) propTimers.set(pr.id, setTimeout(() => { const p = (db.props || []).find(z => z.id === pr.id); if (p?.on) { p.on = false; save(); broadcast(); } propTimers.delete(pr.id); }, pr.hideAfter * 1000));
+}
 function applyLook(id) {
   const l = (db.looks || []).find(x => x.id === id); if (!l) return false;
   if (l.main) db.display.main = { ...DISPLAY_DEFAULTS.main, ...l.main };
@@ -339,7 +345,7 @@ function cleanLayers(list) {
   return (Array.isArray(list) ? list : []).slice(0, 40).filter(l => ['text', 'image', 'video', 'shape'].includes(l?.type)).map(l => {
     const o = { id: String(l.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40) || crypto.randomUUID().slice(0, 8), type: l.type, name: String(l.name || '').slice(0, 40),
       x: num(l.x, -100, 100, 0), y: num(l.y, -100, 100, 0), w: num(l.w, 1, 200, 30), h: num(l.h, 1, 200, 20), opacity: num(l.opacity, 0, 1, 1),
-      hidden: !!l.hidden, locked: !!l.locked, under: !!l.under, anim: ['none', 'fade', 'rise', 'zoom', 'left', 'right', 'down', 'blur', 'type'].includes(l.anim) ? l.anim : 'none',
+      hidden: !!l.hidden, locked: !!l.locked, under: !!l.under, anim: ['none', 'fade', 'rise', 'zoom', 'left', 'right', 'down', 'blur', 'type', 'wipe', 'grow', 'mask'].includes(l.anim) ? l.anim : 'none', ...(+l.delay > 0 ? { delay: num(l.delay, 0, 4000, 0) } : {}),
       bg: hex(l.bg), bgAlpha: num(l.bgAlpha, 0, 1, 1), radius: num(l.radius, 0, 50, 0), border: hex(l.border), borderW: num(l.borderW, 0, 5, 0),
       ...(hex(l.grad) ? { grad: hex(l.grad), gradAngle: num(l.gradAngle, 0, 360, 180) } : {}), ...(l.blur ? { blur: num(l.blur, 0, 10, 0) } : {}) };
     if (l.type === 'text') Object.assign(o, { text: String(l.text || '').slice(0, 2000), font: String(l.font || 'Inter').slice(0, 60).replace(/[^\w\s-]/g, ''),
@@ -1381,12 +1387,13 @@ function handleMessage(ws, m) {
       }
       case 'saveProp': {                             // 🏷 a Prop: layers shown over everything, switched on and off by hand
         db.props ||= []; const x = m.prop || {};
-        const clean = { id: String(x.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name || 'Prop').slice(0, 40), on: !!x.on, layers: cleanLayers(x.layers) };
+        const clean = { id: String(x.id || crypto.randomUUID()).replace(/[^\w-]/g, '').slice(0, 40), name: String(x.name || 'Prop').slice(0, 40), on: !!x.on, layers: cleanLayers(x.layers),
+          ...(+x.hideAfter > 0 ? { hideAfter: Math.min(600, Math.round(+x.hideAfter)) } : {}), ...(x.lower ? { lower: String(x.lower).slice(0, 20) } : {}) };   // 📺 a band at the bottom can hide by itself
         const i = db.props.findIndex(z => z.id === clean.id); if (i >= 0) db.props[i] = clean; else db.props.push(clean);
-        save(); break;
+        propTimer(clean); save(); break;
       }
       case 'deleteProp': db.props = (db.props || []).filter(z => z.id !== m.id); save(); break;
-      case 'toggleProp': { const pr = (db.props || []).find(z => z.id === m.id); if (pr) pr.on = typeof m.on === 'boolean' ? m.on : !pr.on; save(); break; }
+      case 'toggleProp': { const pr = (db.props || []).find(z => z.id === m.id); if (pr) { pr.on = typeof m.on === 'boolean' ? m.on : !pr.on; propTimer(pr); } save(); break; }
       case 'propsOff': for (const pr of db.props || []) pr.on = false; save(); break;
       case 'slideStyle': {                           // look of one slide, the whole song, or every song
         const it = db.setlist[m.item]; if (!it) break;

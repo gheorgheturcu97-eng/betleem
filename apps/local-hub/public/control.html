@@ -1447,7 +1447,7 @@
         </div>
         <div id="propPanel" hidden>
           <div class="lt-top"><span class="hint">Clic = pornește / oprește pe ecranul din sală. Clic dreapta = editează.</span><span class="grow"></span>
-            <button id="prOff" class="btn">Oprește toate</button><button id="prAdd" class="btn">＋ Prop</button></div>
+            <button id="prOff" class="btn">Oprește toate</button><button id="prLower" class="btn" title="O bandă jos animată, ca la televizor: numele vorbitorului, un verset sau un anunț. Alegi stilul; o poți schimba după aceea.">＋ Bandă jos</button><button id="prAdd" class="btn">＋ Prop</button></div>
           <div id="propList"></div>
         </div>
         <div id="lightPanel" hidden>
@@ -5008,12 +5008,54 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const PE = new LayerEditor({ under: $('prUnder'), over: $('prOver'), panel: $('prLayers'), fonts: () => $('sFont').innerHTML, media: () => fetch('/api/media').then(r => r.json()) });
   function prEdit(p) {
     prMod = p ? structuredClone(p) : { id: '', name: '', on: false, layers: [newLayer('text', { text: 'Bine ați venit!', x: 5, y: 82, w: 90, h: 12, size: 5 })] };
-    $('prName').value = prMod.name; $('prOn').checked = prMod.on; $('prDel').hidden = !p;
+    $('prName').value = prMod.name; $('prOn').checked = prMod.on; $('prDel').hidden = !p?.id;
     paintBackground($('prBg'), S.live.background);
     $('propModal').classList.add('show'); PE.set(prMod.layers);
     setTimeout(() => $('prName').focus(), 30);
   }
   $('prAdd').onclick = () => prEdit(null);
+  // 📺 11 Dec 2026: the band at the bottom (lower third), like on TV. A Prop made of layers that come in one after the other
+  // (the bar, then the big words, then the small ones) and leave the way they came; it can hide by itself.
+  const LOWER = {
+    elegant: { name: 'Elegant auriu', make: (a, b) => [
+      newLayer('shape', { name: 'Umbra', x: 3.5, y: 74, w: 46, h: 21, bg: '#000000', bgAlpha: .5, radius: .8, anim: 'wipe' }),
+      newLayer('shape', { name: 'Linia aurie', x: 5, y: 77.5, w: .35, h: 15, bg: '#e2bd6e', bgAlpha: 1, radius: 0, anim: 'mask', delay: 150 }),
+      newLayer('text', { name: 'Text mare', text: a, font: 'Cormorant Garamond', size: 6.2, weight: 600, color: '#ffffff', align: 'left', valign: 'bottom', x: 6.5, y: 74, w: 62, h: 11, shadow: true, anim: 'mask', delay: 250 }),
+      newLayer('text', { name: 'Text mic', text: b, font: 'Tenor Sans', size: 2.5, weight: 400, color: '#e2bd6e', upper: true, align: 'left', valign: 'top', x: 6.5, y: 85.5, w: 62, h: 9, shadow: true, anim: 'mask', delay: 450 })] },
+    modern: { name: 'Modern alb', make: (a, b) => [
+      newLayer('shape', { name: 'Caseta', x: 5, y: 75, w: 44, h: 10.5, bg: '#ffffff', bgAlpha: .96, radius: .6, anim: 'grow' }),
+      newLayer('text', { name: 'Text mare', text: a, font: 'Montserrat', size: 4.6, weight: 800, color: '#111111', align: 'left', valign: 'middle', x: 6.2, y: 75, w: 42, h: 10.5, shadow: false, anim: 'mask', delay: 220 }),
+      newLayer('shape', { name: 'Banda', x: 5, y: 85.5, w: 30, h: 5.4, bg: '#f5c542', bgAlpha: 1, radius: .4, anim: 'grow', delay: 300 }),
+      newLayer('text', { name: 'Text mic', text: b, font: 'Montserrat', size: 2.3, weight: 700, color: '#111111', upper: true, align: 'left', valign: 'middle', x: 6.2, y: 85.5, w: 28, h: 5.4, shadow: false, anim: 'mask', delay: 480 })] },
+    plina: { name: 'Bandă plină', make: (a, b) => [
+      newLayer('shape', { name: 'Banda', x: 0, y: 78, w: 100, h: 16, bg: '#0b1020', grad: '#1b2a55', bgAlpha: .88, gradAngle: 90, radius: 0, anim: 'wipe' }),
+      newLayer('text', { name: 'Text mare', text: a, font: 'Montserrat', size: 4.8, weight: 700, color: '#ffffff', align: 'center', valign: 'bottom', x: 5, y: 78, w: 90, h: 9, shadow: false, anim: 'mask', delay: 250 }),
+      newLayer('text', { name: 'Text mic', text: b, font: 'Montserrat', size: 2.6, weight: 500, color: '#c9d6ff', align: 'center', valign: 'top', x: 5, y: 87, w: 90, h: 6, shadow: false, anim: 'mask', delay: 420 })] },
+    minimal: { name: 'Minimal', make: (a, b) => [
+      newLayer('text', { name: 'Text mare', text: a, font: 'Inter', size: 5, weight: 700, color: '#ffffff', align: 'left', valign: 'bottom', x: 6, y: 74, w: 70, h: 10, shadow: true, anim: 'mask' }),
+      newLayer('shape', { name: 'Linia', x: 6.3, y: 85, w: 14, h: .35, bg: '#ffffff', bgAlpha: .9, radius: 0, anim: 'grow', delay: 250 }),
+      newLayer('text', { name: 'Text mic', text: b, font: 'Inter', size: 2.6, weight: 500, color: '#e8e8e8', align: 'left', valign: 'top', x: 6, y: 86, w: 70, h: 8, shadow: true, anim: 'mask', delay: 400 })] },
+    sticla: { name: 'Sticlă', make: (a, b) => [
+      newLayer('shape', { name: 'Sticla', x: 5, y: 73, w: 48, h: 20, bg: '#ffffff', bgAlpha: .14, radius: 1.6, blur: 3, border: '#ffffff', borderW: .15, anim: 'wipe' }),
+      newLayer('text', { name: 'Text mare', text: a, font: 'Fraunces', size: 5, weight: 600, color: '#ffffff', align: 'left', valign: 'bottom', x: 7, y: 73, w: 44, h: 11, shadow: true, anim: 'mask', delay: 250 }),
+      newLayer('text', { name: 'Text mic', text: b, font: 'Josefin Sans', size: 2.5, weight: 400, color: '#f2e6cf', upper: true, align: 'left', valign: 'top', x: 7, y: 84.5, w: 44, h: 7, shadow: true, anim: 'mask', delay: 420 })] },
+  };
+  const LOWER_KIND = { vorbitor: ['Numele (ex. Pastor Ioan Popescu)', 'Rolul (ex. Predica de azi)'], verset: ['Referința (ex. Ioan 3:16)', 'Versetul (scurt)'], anunt: ['Titlul anunțului', 'Detalii (ziua, ora, locul)'] };
+  $('prLower').onclick = async () => {
+    const r = await ask('📺 Bandă jos, ca la televizor', [
+      { label: 'Pentru', type: 'select', value: 'vorbitor', options: [{ value: 'vorbitor', label: 'Vorbitor (nume + rol)' }, { value: 'verset', label: 'Verset (referință + text)' }, { value: 'anunt', label: 'Anunț (titlu + detalii)' }] },
+      { label: 'Text mare', value: '', placeholder: 'ex. Pastor Ioan Popescu / Ioan 3:16 / Seara de colinde' },
+      { label: 'Text mic', value: '', placeholder: 'ex. Predica de azi / „Fiindcă atât de mult…” / Duminică, 18:00' },
+      { label: 'Stilul', type: 'select', value: 'elegant', options: Object.entries(LOWER).map(([value, x]) => ({ value, label: x.name })) },
+      { label: 'Se ascunde singură după (secunde; 0 = rămâne)', value: '8' }], 'Fă banda');
+    if (!r) return;
+    const kind = r[0] || 'vorbitor', big = r[1].trim() || LOWER_KIND[kind][0].replace(/ \(.*/, ''), small = r[2].trim();
+    const st = LOWER[r[3]] || LOWER.elegant, layers = st.make(big, small);
+    if (!small) layers.splice(layers.findIndex(l => l.name === 'Text mic'), 1);
+    if (kind === 'verset') { const t = layers.find(l => l.name === 'Text mic'); if (t) Object.assign(t, { upper: false, size: Math.max(2.4, t.size), h: t.h + 4, font: t.font === 'Tenor Sans' ? 'Cormorant Garamond' : t.font, italic: true }); }
+    prEdit({ id: '', name: '📺 ' + big.slice(0, 30), on: false, lower: kind, hideAfter: Math.max(0, Math.min(600, +r[4] || 0)), layers });
+    toast('Uite banda: mut-o sau schimb-o, apoi „Gata”. Clic pe ea în Props = pe ecran.');
+  };
   $('prOff').onclick = () => send({ type: 'propsOff' });
   $('prCancel').onclick = () => $('propModal').classList.remove('show');
   $('prOk').onclick = () => {

@@ -67,6 +67,7 @@ export const MANUAL = [
   { t: 'Slide-urile goale', w: 'Proiecție → Goale', h: 'Slide-urile fără versuri (intro, instrumental): arătate sau ascunse.', k: ['intro', 'instrumental'], p: 'goale' },
   { t: 'Rânduri pe slide', w: 'Proiecție → Rânduri − / +', h: 'Câte rânduri are un slide.', k: ['impartire', 'linii pe slide'] },
   { t: 'Props (siglă, banner peste tot)', w: 'Proiecție → jos → Props', h: 'Un logo, un banner sau un text care stă peste orice slide.', k: ['banner', 'overlay', 'sigla permanenta'] },
+  { t: 'Bandă jos (nume vorbitor, verset, anunț)', w: 'Proiecție → jos → Props → ＋ Bandă jos', h: 'O bandă animată ca la televizor, în 5 stiluri (Elegant auriu, Modern alb, Bandă plină, Minimal, Sticlă); se poate ascunde singură după câteva secunde. Clic pe ea în Props = pe ecran.', k: ['lower third', 'nume', 'vorbitor', 'pastor', 'titlu', 'banda', 'generic'], g: '#prLower' },
   { t: 'Audio în sală', w: 'Proiecție → jos → Audio', h: 'Lista de melodii pentru înainte și după serviciu.', k: ['muzica de fundal', 'playlist'] },
   // ── cântări, Biblie
   { t: 'Cântări (biblioteca)', w: 'Proiecție → dreapta → Cântări', h: 'Caută după titlu sau vers; clic = vezi, ＋ = în program; categoriile (etichete).', k: ['biblioteca', 'cauta cantare'], g: '#tab-lib' },

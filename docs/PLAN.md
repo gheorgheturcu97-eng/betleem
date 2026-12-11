@@ -830,7 +830,7 @@ Decizii:
 - [x] 1. Ecrane cu aspectul lor + bandă jos pentru stream (2026.12.11.5; oprite din oficiu).
 - [x] 2. Teme: Looks + lumina + 5 teme gata făcute (2026.12.11.6, cerut de proprietar).
 - [x] 3. Fundaluri: filtre, vignetă, efecte, verificarea contrastului (2026.12.11.6).
-- [ ] 4. Bandă jos animată (vorbitor, verset, anunț).
+- [x] 4. Bandă jos animată (2026.12.11.8).
 - [ ] 5. Ecrane LED cu formă ciudată, ecrane laterale cu alt conținut.
 - [ ] 6. Unelte de designer în editor (ghidaje, zonă sigură, paletă).
 - [ ] 7. Biblioteca de fundaluri pe teme, cu căutare.

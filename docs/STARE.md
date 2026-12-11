@@ -860,4 +860,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (cache/bgtags.json, cu PIN). server: `findAnything()`, GET `/api/cauta?q=`, `hub.find`, `uiOpen(place, show)`.
   ai.js: unealta `find_anything`, `open_place.show`, SYSTEM are „CUM GĂSEȘTI ORICE” + harta (`manualLines()`); quick.js dă
   mereu find_anything + open_place (max 26 unelte). O funcție nouă = o linie nouă în manual.js.
+- 📺 Bandă jos (2026.12.11.8, verificat cu capturi): control.html `LOWER` (5 stiluri) + `#prLower` → `prEdit` cu un Prop
+  nou (`lower`, `hideAfter`). layers.js: ANIM `wipe`/`grow`/`mask` (ies inversat), `delay` pe strat (fill backwards).
+  server: cleanLayers păstrează anim nou + `delay` (≤4000), saveProp păstrează `hideAfter` (≤600 s) / `lower`, `propTimer()`
+  stinge Prop-ul singur. În manual.js.
 

@@ -74,6 +74,20 @@ test('🔎 /api/cauta: the map, the backgrounds by their measured colour; colour
   assert.equal(m[0].kind, 'meniu'); assert.equal(m[0].show, '#lFont');
 });
 
+test('📺 the band at the bottom: new moves and a delay are kept; it hides by itself after its seconds', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveProp', prop: { id: 'lt1', name: 'Banda', on: true, hideAfter: 1, lower: 'vorbitor', layers: [
+    { type: 'shape', id: 'b', anim: 'wipe' }, { type: 'text', id: 't', text: 'Pastor', anim: 'mask', delay: 250 }, { type: 'text', id: 'x', anim: 'zbor', delay: 99999 }] } });
+  let st = (await a.next(m => m.type === 'state' && m.state.props?.some(p => p.id === 'lt1'))).state;
+  const p = st.props.find(x => x.id === 'lt1');
+  assert.equal(p.layers[0].anim, 'wipe'); assert.equal(p.layers[1].delay, 250); assert.equal(p.layers[2].anim, 'none'); assert.equal(p.layers[2].delay, 4000);
+  assert.equal(p.hideAfter, 1); assert.equal(p.on, true);
+  st = (await a.next(m => m.type === 'state' && m.state.props.find(x => x.id === 'lt1')?.on === false)).state;
+  a.send({ type: 'deleteProp', id: 'lt1' }); await a.next(m => m.type === 'state' && !m.state.props.some(x => x.id === 'lt1'));
+  a.ws.close();
+});
+
 test('path traversal blocked', async () => {
   const r = await fetch(`http://localhost:${PORT}/media/..%2F..%2Fpackage.json`);
   assert.equal(r.status, 404);

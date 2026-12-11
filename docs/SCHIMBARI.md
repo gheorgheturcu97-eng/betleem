@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-11 · 2026.12.11.8 · Bandă jos animată (vorbitor, verset, anunț)
+- **Înainte:** o bandă jos se făcea de mână, ca Prop, din straturi care apăreau toate odată și dispăreau cu o stingere.
+- **Acum:** Props → „＋ Bandă jos”: alegi pentru ce (vorbitor, verset, anunț), scrii textele, alegi stilul (Elegant auriu,
+  Modern alb, Bandă plină, Minimal, Sticlă) și după câte secunde se ascunde singură. Intră pe rând (bara, textul mare,
+  textul mic) și iese cum a intrat. Straturile au trei mișcări noi (ștergere din stânga, bară care crește, urcă din linia
+  lui) și „După (secunde)”. Props-urile tale de până acum arată și se mișcă la fel.
+
 ## 2026-12-11 · 2026.12.11.7 · Căutare adâncă peste tot + asistentul cunoaște toate meniurile
 - **Înainte:** ⌕ (Ctrl/⌘+K) găsea comenzile din meniu după litere exacte, cântările, versurile și Biblia. Fundalurile nu se
   puteau căuta; asistentul cunoștea doar o listă scurtă de locuri.

@@ -87,7 +87,13 @@ function paint(el, l, editing) {
 const ANIM = { fade: [{ opacity: 0 }, {}], rise: [{ opacity: 0, transform: 'translateY(4cqh)' }, { transform: 'none' }],
   zoom: [{ opacity: 0, transform: 'scale(.85)' }, { transform: 'none' }], left: [{ opacity: 0, transform: 'translateX(-8cqw)' }, { transform: 'none' }],
   right: [{ opacity: 0, transform: 'translateX(8cqw)' }, { transform: 'none' }], down: [{ opacity: 0, transform: 'translateY(-4cqh)' }, { transform: 'none' }],
-  blur: [{ opacity: 0, filter: 'blur(2cqh)' }, { filter: 'blur(0)' }], type: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }] };
+  blur: [{ opacity: 0, filter: 'blur(2cqh)' }, { filter: 'blur(0)' }], type: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }],
+  // 📺 11 Dec 2026, for the band at the bottom (lower third): a wipe from the left, a bar that grows, words that rise out of
+  // their line. These leave the way they came (reversed); the older ones keep their short fade.
+  wipe: [{ clipPath: 'inset(-15% 100% -15% 0)' }, { clipPath: 'inset(-15% -2% -15% 0)' }],
+  grow: [{ transform: 'scaleX(0)', transformOrigin: 'left center' }, { transform: 'scaleX(1)', transformOrigin: 'left center' }],
+  mask: [{ clipPath: 'inset(-30% -5% 100% -5%)', transform: 'translateY(2cqh)', opacity: 0 }, { clipPath: 'inset(-30% -5% -30% -5%)', transform: 'none', opacity: 1 }] };
+const BACK = new Set(['wipe', 'grow', 'mask']);
 /** ⏱ The text layers with live parts ({ceas}, {timer:…}): `fill(raw)` gives the text for now. Call it every half second. */
 export function refreshLive(root, fill) { root.querySelectorAll('.lt[data-raw]').forEach(t => { const v = fill(t.dataset.raw); if (t.textContent !== v) t.textContent = v; }); }
 
@@ -107,11 +113,13 @@ export function renderLayers(box, layers, { animate = false, editing = false } =
     if (!el) { el = make(l); el.dataset.id = l.id; el.dataset.k = kindKey(l); }
     paint(el, l, editing);
     if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
-    if (fresh && animate && ANIM[l.anim]) el.animate(ANIM[l.anim], { duration: l.anim === 'type' ? 900 : 450, easing: l.anim === 'type' ? 'steps(24)' : 'cubic-bezier(.2,.7,.2,1)' });
+    if (fresh && animate && ANIM[l.anim]) el.animate(ANIM[l.anim], { duration: l.anim === 'type' ? 900 : BACK.has(l.anim) ? 750 : 450, delay: +l.delay || 0, fill: 'backwards',
+      easing: l.anim === 'type' ? 'steps(24)' : BACK.has(l.anim) ? 'cubic-bezier(.16,1,.3,1)' : 'cubic-bezier(.2,.7,.2,1)' });
+    el._anim = l.anim;
     keep.add(l.id);
   });
   for (const [id, el] of have) if (!keep.has(id)) {
-    if (animate && el.isConnected) el.animate([{}, { opacity: 0 }], { duration: 250 }).finished.then(() => el.remove(), () => el.remove());
+    if (animate && el.isConnected) el.animate(BACK.has(el._anim) ? [...ANIM[el._anim]].reverse() : [{}, { opacity: 0 }], { duration: BACK.has(el._anim) ? 450 : 250, easing: 'cubic-bezier(.7,0,.84,0)', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
     else el.remove();
   }
 }
@@ -232,7 +240,8 @@ export class LayerEditor {
     h += row('Opacitate', `<input type="range" data-k="opacity" data-n="1" min="0" max="1" step="0.05" value="${l.opacity ?? 1}">`);
     h += row('Poziție', ['x', 'y', 'w', 'h'].map(k => `<input type="number" data-k="${k}" data-n="1" step="0.5" min="0" max="100" value="${l[k]}" title="${{ x: 'Stânga', y: 'Sus', w: 'Lățime', h: 'Înălțime' }[k]} (%)">`).join(''));
     h += row('Strat', `<select data-k="under">${opt('0', 'Peste versuri', l.under ? 1 : 0)}${opt('1', 'Sub versuri', l.under ? 1 : 0)}</select>`);
-    h += row('Apare cu', `<select data-k="anim">${opt('none', 'Direct', l.anim)}${opt('fade', 'Stingere', l.anim)}${opt('rise', 'Ridicare', l.anim)}${opt('zoom', 'Zoom', l.anim)}${opt('left', 'Din stânga', l.anim)}${opt('right', 'Din dreapta', l.anim)}${opt('down', 'De sus', l.anim)}${opt('blur', 'Din ceață', l.anim)}${opt('type', 'Scris pe loc', l.anim)}</select>`);
+    h += row('Apare cu', `<select data-k="anim">${opt('none', 'Direct', l.anim)}${opt('fade', 'Stingere', l.anim)}${opt('rise', 'Ridicare', l.anim)}${opt('zoom', 'Zoom', l.anim)}${opt('left', 'Din stânga', l.anim)}${opt('right', 'Din dreapta', l.anim)}${opt('down', 'De sus', l.anim)}${opt('blur', 'Din ceață', l.anim)}${opt('type', 'Scris pe loc', l.anim)}${opt('wipe', 'Ștergere din stânga', l.anim)}${opt('grow', 'Bară care crește', l.anim)}${opt('mask', 'Urcă din linia lui', l.anim)}</select>`);
+    h += row('După (secunde)', `<input type="range" data-k="delay" data-n="1" min="0" max="3000" step="50" value="${l.delay || 0}" title="Cât așteaptă înainte să apară (ex. întâi bara, apoi numele)">`);
     this.props.innerHTML = h;
     this.props.querySelector('[data-nograd]')?.addEventListener('click', () => { this.record(); delete l.grad; this.renderProps(); renderLayers(l.under ? this.under : this.over, this.layers.filter(x => !!x.under === !!l.under), { editing: true }); this.onChange(); });
     const fs = this.props.querySelector('[data-k=font]'); if (fs) { fs.value = l.font; if (fs.value !== l.font) fs.insertAdjacentHTML('afterbegin', opt(esc(l.font), esc(l.font), l.font)); }
