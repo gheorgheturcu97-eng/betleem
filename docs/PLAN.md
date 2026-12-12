@@ -167,10 +167,39 @@ ce e încă critic și ordinea nouă. **Așteaptă aprobarea proprietarului îna
       real n-are slide-uri înainte de 75,7 s; „Domnul Miracolelor” și „Nimeni nu este ca El” au doar 1–3 secțiuni
       marcate pe hubul real (restul „+” de la Auto nu sunt neapărat greșeli).
     - **Secțiunile pe grila 4/4 din click** cad cu 1–3 s după locul ales în Ableton unde muzica se schimbă (Mesia: ordinea
-      și numele toate corecte, timpii nu). Următorul pas: regulile 6.7 (`planSections`, cu măsurile neregulate din A4)
-      și în Auto, nu doar în Click + Guide.
-    - **Fără Vocals** (Slava, O cine, Tu mi-ești: doar Click + Guide) slide-urile pornesc toate cu secțiunea; ghidul
-      lor anunță mai puține secțiuni decât are cântarea.
+      și numele toate corecte, timpii nu).
+    - **Fără Vocals** (Slava, O cine, Tu mi-ești: doar Click + Guide): ghidul lor anunță mai puține secțiuni decât are
+      cântarea.
+
+    **2026-12-12, regulile 6.7 în Auto, încercate și lăsate deoparte.** Am pus `planSections` (cu măsurile neregulate
+    din A4) și în Auto: fiecare secțiune găsită de ghid sau de voce se mută pe timpul 1 unde se schimbă muzica. Am
+    rulat din nou toate cele 13 cântări, pe hubul de test 4613, cu o copie proaspătă a bibliotecii. Referința de pe
+    hubul real s-a schimbat între zile (proprietarul a refăcut cue-urile la WHY GOD?, Lumina lumii și S-a născut
+    Mesia, iar la „O, cine este-acest Copil” nu mai are semne). De aceea „înainte” e codul de pe master rulat din nou,
+    comparat cu aceeași referință din 12 decembrie (62 de secțiuni, 179 de slide-uri pe 12 cântări):
+
+    | | secțiuni (1 s) | secțiuni (2 s) | slide-uri (1 s) | slide-uri (2 s) | timp pe 13 cântări |
+    |---|---|---|---|---|---|
+    | Înainte (master) | 25/62 | 31/62 | 55/179 | 83/179 | ~35 min |
+    | 6.7 în Auto, mutat oricât (± 2 măsuri) | 22/62 | 27/62 | 52/179 | 79/179 | ~48 min |
+    | 6.7 în Auto, doar înapoi (≤ 1 măsură) | 24/62 | 31/62 | 54/179 | 83/179 | ~48 min |
+
+    - Mutat în ambele sensuri strică: planificatorul caută locul până la 1,6 măsuri *după* semn (în Click + Guide
+      semnul e locul unde începe cântatul). În Auto semnul e deja începutul secțiunii, așa că „WHY GOD?” cădea cu o
+      măsură de 6/8 mai târziu peste tot.
+    - Doar înapoi nu câștigă nimic (± o secțiune de la o rulare la alta) și face Auto cu ~35% mai lent (încă o
+      decodare a muzicii și planul pe fiecare cântare). Proprietarul a cerut Auto „rapid”, deci **nu e pe master**.
+      Codul e păstrat în notele sesiunii (`a6-snap-auto.patch`), dacă vrem să-l reluăm.
+    - Măsura din click în loc de cea din metronom (6/8 la „Slava”): Slava n-a câștigat nimic, iar WHY GOD? a ieșit cu
+      +1 s la fiecare secțiune. Lăsată deoparte.
+    - **Fără Vocals:** slide-urile *nu* pornesc toate cu secțiunea: `buildCues` le împarte deja pe măsuri în fiecare
+      secțiune (Slava: 27 → 35,8 s, 48 → 53,4 s). Ce greșește e că ghidul găsește doar 3 din 6 secțiuni la Slava și
+      1 din 6 la „Tu mi-ești”, așa că ultima secțiune găsită ia toate slide-urile până la final. Împărțirea pe măsuri
+      nu poate repara asta. Ce ar ajuta: secțiunile lipsă din pauzele ghidului sau din schimbările muzicii, cu
+      numărul de slide-uri din bibliotecă. Neîncercat. Mesajul de după Auto spunea greșit „slide-urile pornesc cu
+      secțiunea” și acum e corectat.
+    - Mesia rămâne cu 1–3 s întârziere față de referință. Planificatorul nu găsește acolo o schimbare de muzică mai
+      devreme, deci asta nu se rezolvă pe măsuri.
     Rămâne cu proprietarul: o privire pe cântările de mai sus și dacă referința de pe hubul real e cea dorită.
 - [ ] (14)–(15) **Validare pe hardware**: pe Mac mini, cu placa bisericii, 🩺 pașii 1 și 2 timp de 2 ore cu programul întreg; apoi lista „neverificat” golită (placa, MIDI, microfonul MD, NAS, Whisper pe un ghid real, cântări reale pentru structură). **Trebuie făcută la biserică.**
 

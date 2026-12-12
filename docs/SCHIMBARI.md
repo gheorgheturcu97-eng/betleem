@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-12 · Auto: mesajul pentru cântările fără track de voce (doar text)
+- **Înainte:** după Auto pe o cântare fără track de voce, mesajul spunea „slide-urile pornesc cu secțiunea”, deși ele
+  erau deja împărțite pe măsuri în fiecare secțiune. **Acum:** mesajul spune ce se întâmplă de fapt: „slide-urile sunt
+  împărțite pe măsuri în fiecare secțiune găsită”. Regulile de secțiuni din Click + Guide (6.7) au fost încercate și
+  în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
+  `docs/PLAN.md`, A6).
+
 ## 2026-12-12 · 2026.12.12.5 · Slide-uri puse de mână pe timp (MD & Track)
 - **Înainte:** pe rândul „Slide-uri” de sub secțiuni puteai doar trage slide-urile puse de Auto; nu puteai adăuga unul nou
   într-un loc gol.

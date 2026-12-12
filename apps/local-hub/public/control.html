@@ -6207,7 +6207,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     saveMarks(pick.map((p, k) => { const l = locked.find(m => m.label === p.label && !m.used && Math.abs(m.t - p.t) < 12); if (l) l.used = true;
       return l ? { t: l.t, p: k, lock: true, src: l.src || 'mana' } : { t: Math.min(p.t, mt.duration), p: k, conf: p.conf, src: src || 'ghid' }; }));
     const miss = left?.length ? ` · nesigure, nepuse: ${left.map(l => abbr(l)).join(' ')}` : '';
-    toast(left ? `Auto (${how}): ${pick.length} secțiuni puse: ${order.map(l => abbr(l)).join(' ')}${miss} · fără track de voce, slide-urile pornesc cu secțiunea`
+    toast(left ? `Auto (${how}): ${pick.length} secțiuni puse: ${order.map(l => abbr(l)).join(' ')}${miss} · fără track de voce: slide-urile sunt împărțite pe măsuri în fiecare secțiune găsită`
       : `${pick.length} secțiuni puse: ${order.map(l => abbr(l)).join(' ')}`, left ? undoAuto : () => send({ type: 'undo' }), 'Anulează', left ? 12000 : undefined);
   }
   // 🎚 ⏱ Click + Guide automat (A3–A5, docs/CLICK-GUIDE-AUTO.md): the song's map from its tracks (the pack's Click when

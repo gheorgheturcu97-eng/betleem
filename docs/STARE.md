@@ -609,6 +609,9 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     secțiuni la ± 1 s, 45/74 la ± 2 s (tabel în PLAN). Reparat: Auto pe cântarea greșită, click-ul înjumătățit,
     numele din voce, fără versuri unde vocea tace. Cântările din program fără slide-uri primesc Auto în orele libere
     (neverificat în browser).
+    **2026-12-12:** regulile 6.7 (`planSections`) încercate și în Auto, pe toate 13: fără câștig (24/62 față de 25/62 pe
+    referința nouă) și cu ~35% mai lent, deci nu sunt pe master (tabel în PLAN). Fără Vocals, slide-urile erau deja
+    împărțite pe măsuri; lipsesc secțiunile pe care ghidul nu le anunță.
     Pre-roll: `trackMap.preroll`, vocea primei secțiuni peste numărătoare (testat în motor, nu cu urechea).
   - **Neverificat cu urechea și nici pe o cântare reală în aplicație** (verificat pe hubul de test cu un track sintetic:
     timpul 1 găsit la 0,49 s față de 0,5 s, ± un timp, „Pune-le”, harta cu pre-roll, ▶). A6 nefăcut.
