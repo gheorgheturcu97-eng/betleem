@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-12 · 2026.12.12.1 · YouTube și ferestre (Kahoot) pe ecrane · linkul fix al telecomenzii
+- **Nou (Proiecție → jos → Link):** ▶ lipești un link YouTube și devine un moment în program, cu poza clipului. Îl pornești,
+  oprești și derulezi din playerul de sub slide-uri; sala îl arată cu sunet, scena fără sunet, pe același ceas. Cere internet;
+  fără internet sala nu arată nimic stricat. 🪟 Sau alegi o fereastră deschisă pe Mac (Kahoot, Mentimeter, un site în Chrome):
+  sala o vede live, iar operatorul dă clic în Chrome. Scena și previzualizarea arată doar numele ferestrei.
+  Pe Mac, o singură dată: Setări → Confidențialitate și securitate → Înregistrare ecran → Betleem, apoi repornire.
+- **Înainte:** codul „Telecomanda” din 📱 avea adresa Mac-ului din rețea; când routerul i-o schimba, iconițele vechi de pe
+  telefoane nu mai mergeau. **Acum:** în plus, linkul **app.reverbw.com/telecomanda** (cu contul Reverb) duce mereu la adresa
+  de acum. Apare și în fereastra 📱 Telefoane. Codul QR rămâne ca înainte.
+- Online: pagina /telecomanda nu mai înlocuiește copia fără internet a aplicației (service worker-ul păstrează doar pagina ei).
+
 ## 2026-12-11 · 2026.12.11.14 · Player video adevărat + slide dublat editat singur
 - **Înainte:** la un video pe ecran aveai doar ▶ / ⏸ / ⟲ și nu puteai derula. Pauza oprea doar sala; pe scenă filmul
   mergea mai departe (și se lua de la capăt singur).

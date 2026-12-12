@@ -615,6 +615,9 @@
   .ed-order{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 2px 6px;padding:7px 9px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);font-size:12.5px}
   .ed-order b{font-weight:600;margin-right:3px} .ed-order .oc{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--sc,#888) 22%,transparent);border:1px solid color-mix(in srgb,var(--sc,#888) 45%,transparent)}
   .ed-order .oc.rep{box-shadow:0 0 0 2px var(--acc)} .ed-order .oc i{font-style:normal;opacity:.7;margin-right:4px} .ed-order small{opacity:.75;width:100%}
+  .web-pick{width:min(820px,94vw);max-height:88vh;overflow:auto} .web-pick h4{margin:14px 0 6px}
+  .wb-wins{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px} .wb-wins button{display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:12px;text-align:left;font-size:12px}
+  .wb-wins img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#000} .wb-wins span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #vidCtl{display:inline-flex;align-items:center;gap:6px} #vidCtl[hidden]{display:none} #vidSeek{width:clamp(140px,22vw,360px);padding:0;accent-color:var(--acc)} #vidTime{min-width:92px;font-variant-numeric:tabular-nums}
   #vidCtl button{display:inline-flex;flex-direction:row;align-items:center;gap:1px} #vidCtl button small{font:700 10px system-ui;margin:0 1px} #vidCtl .vplay{background:var(--acc)!important;color:var(--acc-ink,#111)!important;min-width:40px}
   .bg-q{width:118px;height:28px;border-radius:9px;padding:0 10px;font-size:12.5px;margin-left:8px}
@@ -1390,6 +1393,7 @@
         </select>
         <button id="bAddItem" class="icon" title="Adaugă în program"><i data-ic="plus"></i></button>
         <button class="btn" id="bCanva" title="Un design din Canva: fiecare pagină devine un slide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.5-.2-.8-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-4-4-7.4-9-7.4z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg></button>
+        <button class="btn" id="bLink" title="Un video YouTube sau o fereastră a calculatorului (Kahoot, un site) pe ecrane"><i data-ic="link"></i> Link</button>
         <label class="btn" title="PowerPoint, Keynote, PDF, imagini sau video: fiecare pagină devine un slide"><i data-ic="presentation"></i> Media<input type="file" id="importMedia" accept=".pdf,.pptx,.ppt,.key,.odp,.pps,.ppsx,image/*,video/*" multiple hidden></label>
       </div>
     </aside>
@@ -1851,6 +1855,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     </div>
   </div>
   <p class="hint">Pe iPhone: în Safari → Partajează → <b>Adaugă pe ecranul principal</b> și arată ca o aplicație. Din telefon schimbi rolul oricând cu ⇄.</p>
+</div></div>
+<div class="modal" id="webModal"><div class="glass web-pick">
+  <div class="look-head"><b><i data-ic="link"></i> Link pe ecrane</b><span class="grow"></span><button id="wbClose" class="icon" title="Închide">✕</button></div>
+  <h4>▶ Video YouTube</h4>
+  <div class="row"><input id="wbYt" class="grow" placeholder="Lipește linkul (youtube.com/watch?v=… sau youtu.be/…)"><button class="btn acc" id="wbYtAdd">Adaugă</button></div>
+  <p class="hint">Merge cu internet. Îl pornești, oprești și derulezi din playerul de sub slide-uri; sala și scena merg împreună. Pentru duminică, mai sigur e un film pus în Media.</p>
+  <h4>🪟 O fereastră a calculatorului <small class="hint">(Kahoot, Mentimeter, un site)</small></h4>
+  <p class="hint">Deschide întâi pagina în Chrome (de ex. Kahoot, cu jocul pornit). Alege fereastra: sala o vede live; tu dai clic în Chrome.</p>
+  <div id="wbWins" class="wb-wins"></div>
 </div></div>
 <div class="modal" id="lightModal"><div class="glass canva">
   <div class="look-head"><b><i data-ic="lightbulb"></i> Scenă de lumini</b><span class="grow"></span><button id="ltClose" class="icon" title="Închide">✕</button></div>
@@ -4239,7 +4252,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try { t = await fetch('/api/this').then(r => r.ok ? r.json() : null); if (t?.urls?.length) base = t.urls[0]; } catch {}
     const { default: qrcode } = await import('/vendor/qrcode.js');
     const draw = (el, link) => { const q = qrcode(0, 'M'); q.addData(link); q.make(); $(el).innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
-    draw('phQrApp', 'https://app.reverbw.com/'); draw('phQr4', base + '/m.html'); $('phAddr').innerHTML = 'Sau scrie în browser: <b>' + esc(base) + '/m.html</b>' + (/localhost|127\.0\.0\.1/.test(base) ? '<br>Calculatorul nu pare conectat la Wi-Fi.' : '');
+    draw('phQrApp', 'https://app.reverbw.com/'); draw('phQr4', base + '/m.html'); $('phAddr').innerHTML = 'Linkul care nu se schimbă (cu contul Reverb): <b>app.reverbw.com/telecomanda</b><br>Sau, pe Wi-Fi: <b>' + esc(base) + '/m.html</b>' + (/localhost|127\.0\.0\.1/.test(base) ? '<br>Calculatorul nu pare conectat la Wi-Fi.' : '');
     $('phTeamPin').textContent = t?.pin ? 'Echipă ' + t.pin : ''; $('phTeamPin').hidden = !t?.pin;
     $('phLeadPin').textContent = t?.leaderPin ? 'Lider ' + t.leaderPin : ''; $('phLeadPin').hidden = !t?.leaderPin;
     $('phPred').hidden = !t?.preacherPin;
@@ -4345,15 +4358,42 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (v && v[0].trim()) send({ type: 'addItem', kind, title: v[0].trim(), minutes: Number(v[1]) || 5 });
   };
 
+  // ▶🪟 12 Dec 2026: „Link”: a YouTube film or a window of this computer (Kahoot in Chrome…) as a moment of the program
+  const webAt = () => (sel >= 0 ? sel + 1 : S.setlist.length);
+  $('bLink').onclick = async () => {
+    $('webModal').classList.add('show'); $('wbYt').value = ''; setTimeout(() => $('wbYt').focus(), 30);
+    $('wbWins').innerHTML = '<p class="hint">Caut ferestrele…</p>';
+    const r = await fetch('/api/windows', { headers: { 'x-pin': hub.pin?.() || '' } }).then(x => x.json()).catch(() => ({ error: 'Hub-ul nu răspunde' }));
+    if (r.error) { $('wbWins').innerHTML = `<p class="hint">${esc(r.error)}</p>`; return; }
+    const perm = r.perm && r.perm !== 'granted' ? `<p class="hint" style="grid-column:1/-1">⚠ macOS nu lasă încă Reverb să vadă ferestrele. Deschide <b>Setări → Confidențialitate și securitate → Înregistrare ecran și audio de sistem</b>, pornește <b>Betleem</b>, apoi repornește aplicația.</p>` : '';
+    $('wbWins').innerHTML = perm + (r.windows || []).map((w, k) => `<button class="glass" data-k="${k}">${w.thumb ? `<img src="${w.thumb}" alt="">` : ''}<span>${w.screen ? '🖥 ' : ''}${esc(w.name)}</span></button>`).join('') || '<p class="hint">Nu văd nicio fereastră deschisă.</p>';
+    $('wbWins').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const w = r.windows[+b.dataset.k];
+      const at = webAt(); send({ type: 'addItem', kind: 'media', title: '🪟 ' + w.name.split(' - ')[0].slice(0, 60), slides: ['win:' + w.id + '|' + w.name], minutes: 5, at }); sel = at;
+      $('webModal').classList.remove('show'); toast('Fereastra e în program. Dublu-clic pe ea = o vede sala.'); };
+  };
+  $('wbClose').onclick = () => $('webModal').classList.remove('show');
+  $('wbYtAdd').onclick = async () => {
+    const r = await fetch('/api/yt/info', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': hub.pin?.() || '' }, body: JSON.stringify({ url: $('wbYt').value }) }).then(x => x.json()).catch(() => ({ error: 'Hub-ul nu răspunde' }));
+    if (r.error) return toast(r.error);
+    const at = webAt(); send({ type: 'addItem', kind: 'media', title: '▶ ' + (r.title || 'Video YouTube'), slides: ['yt:' + r.id], minutes: 5, at }); sel = at;
+    $('webModal').classList.remove('show'); toast(r.title ? `„${r.title}” e în program` : 'Video-ul e în program (fără internet nu i-am aflat numele)');
+  };
+  $('wbYt').onkeydown = e => { if (e.key === 'Enter') $('wbYtAdd').click(); };
+
   // ⏯ 11 Dec 2026: the film on the screens: ▶/⏸ (puts the chosen film on the screens if it is not there yet), ±10 s, a bar to
   // drag, the time. One clock on the hub, so the hall and the stage play, pause and jump together.
-  const isVidSrc = x => /\.(mp4|webm|mov|m4v)$/i.test(x || '');
+  const isVidSrc = x => /\.(mp4|webm|mov|m4v)$/i.test(x || '') || /^yt:/.test(x || '');
   let vidDur = 0, vidDurSrc = '';
-  function vidNow() { const sl = S?.live?.slides?.[S.live.slide]; return isVidSrc(sl?.image) ? sl.image : ''; }
+  function vidNow() { const sl = S?.live?.slides?.[S.live.slide]; return sl?.yt ? 'yt:' + sl.yt : isVidSrc(sl?.image) ? sl.image : ''; }
   function vidPicked() { const it = S?.setlist?.[sel]; if (!it || sel === S.live.item) return null; const src = x => typeof x === 'string' ? x : x?.image, sl = (it.slides || []).findIndex(x => isVidSrc(src(x))); return sl >= 0 ? { item: sel, slide: pickedSlide >= 0 && isVidSrc(src(it.slides[pickedSlide])) ? pickedSlide : sl } : null; }
   function vidTick() {
     const src = vidNow(), v = S?.live?.video, fmt = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
-    if (src && src !== vidDurSrc) { vidDurSrc = src; vidDur = 0; const p = Object.assign(document.createElement('video'), { preload: 'metadata', muted: true, src }); p.onloadedmetadata = () => { vidDur = p.duration || 0; p.removeAttribute('src'); }; }
+    if (src && src !== vidDurSrc) { vidDurSrc = src; vidDur = 0; document.getElementById('ytDur')?.remove();
+      if (src.startsWith('yt:')) {                      // ▶ YouTube: a silent, hidden copy only tells how long the film is
+        const f = Object.assign(document.createElement('iframe'), { id: 'ytDur', className: 'yt', hidden: true, src: `https://www.youtube-nocookie.com/embed/${src.slice(3)}?enablejsapi=1&autoplay=0&mute=1&origin=${encodeURIComponent(location.origin)}` });
+        f.onload = () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); } catch {} }; document.body.append(f);
+      } else { const p = Object.assign(document.createElement('video'), { preload: 'metadata', muted: true, src }); p.onloadedmetadata = () => { vidDur = p.duration || 0; p.removeAttribute('src'); }; } }
+    if (src.startsWith?.('yt:') && !vidDur) { const d = document.getElementById('ytDur')?._dur; if (d) { vidDur = d; document.getElementById('ytDur').remove(); } }
     const pos = src ? Math.min(vidDur || 1e9, videoPos(v, skewC)) : 0;
     { const ic = src && !v?.paused ? 'pause' : 'play'; if ($('vidPlay').dataset.st !== ic) { $('vidPlay').dataset.st = ic; $('vidPlay').innerHTML = `<i data-ic="${ic}"></i>`; } }
     if (document.activeElement !== $('vidSeek')) { $('vidSeek').max = String(vidDur || 100); $('vidSeek').value = String(pos); }
@@ -4362,7 +4402,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   setInterval(() => { if (!$('vidCtl').hidden) vidTick(); }, 500);
   function renderMediaBar() {
     const it = S.setlist[sel], liveSl = S.live.slides[S.live.slide];
-    const vid = !!liveSl?.image && /\.(mp4|webm|mov|m4v)$/i.test(liveSl.image);
+    const vid = !!liveSl?.yt || !!liveSl?.image && /\.(mp4|webm|mov|m4v)$/i.test(liveSl.image);
     $('mediaBar').hidden = !((it?.slides?.length && it.kind !== 'song') || vid || vidPicked());
     $('vidCtl').hidden = !(vid || vidPicked()); if (!$('vidCtl').hidden) vidTick();
     $('vidMute').innerHTML = S.live.video?.muted ? '<i data-ic="volume-x"></i>' : '<i data-ic="volume-2"></i>';

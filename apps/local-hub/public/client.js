@@ -98,6 +98,43 @@ export function syncVideo(el, v, skew = 0) {
   };
   if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true });
 }
+/** ▶ 12 Dec 2026: a YouTube film on a screen, on the hub's clock (play, pause, jump with the player in Proiecție) */
+export function ytFrame(id, muted) {
+  const f = Object.assign(document.createElement('iframe'), { allow: 'autoplay; encrypted-media', referrerPolicy: 'strict-origin-when-cross-origin', title: 'YouTube',
+    src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?enablejsapi=1&autoplay=1&controls=0&rel=0&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&modestbranding=1${muted ? '&mute=1' : ''}&origin=${encodeURIComponent(location.origin)}` });
+  f.className = 'yt'; f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;background:#000';
+  f.addEventListener('load', () => { f._ready = true; f._at = null; try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'); } catch {} f._sync?.(); });
+  return f;
+}
+if (typeof addEventListener === 'function') addEventListener('message', e => {              // the film tells where it is (to correct a drift)
+  if (!/youtube(-nocookie)?\.com$/.test(new URL(e.origin || 'http://x').hostname)) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+  const f = [...document.querySelectorAll('iframe.yt')].find(x => x.contentWindow === e.source); if (!f || !d?.info) return;
+  if (typeof d.info.currentTime === 'number') { f._now = d.info.currentTime; f._nowAt = Date.now(); }
+  if (typeof d.info.duration === 'number' && d.info.duration) f._dur = d.info.duration;
+});
+export function ytSync(f, v, skew = 0, muted = false) {
+  if (!f || !v) return;
+  f._sync = () => {
+    if (!f._ready) return;
+    const cmd = (func, args = []) => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch {} };
+    const want = videoPos(v, skew), now = f._now != null ? f._now + (v.paused ? 0 : (Date.now() - f._nowAt) / 1000) : null;
+    if (f._at !== v.at || now == null || Math.abs(now - want) > 1.5) { cmd('seekTo', [want, true]); f._at = v.at; }
+    cmd(v.paused ? 'pauseVideo' : 'playVideo'); cmd(muted ? 'mute' : 'unMute');
+  };
+  f._sync();
+}
+/** 🪟 a window of this computer (Kahoot in Chrome…) live on a screen. Only in the Reverb desktop app. */
+export async function winVideo(w) {
+  const r = await fetch('/api/windows/resolve?w=' + encodeURIComponent(w.id + '|' + (w.name || ''))).then(x => x.json()).catch(() => ({ error: 'Hub-ul nu răspunde' }));
+  if (r.error) throw new Error(r.error);
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: r.id, maxWidth: 1920, maxHeight: 1080, maxFrameRate: 30 } } });
+  const v = Object.assign(document.createElement('video'), { autoplay: true, muted: true, playsInline: true, srcObject: stream });
+  v.dataset.win = '1'; v.style.objectFit = 'contain';
+  return v;
+}
+export const stopStream = el => { try { el?.srcObject?.getTracks().forEach(t => t.stop()); } catch {} };
+export const isPreviewFrame = () => { try { return window.top !== window && !new URLSearchParams(location.search).has('inner'); } catch { return true; } };
 export const isOutputWindow = () => window.top === window && /Electron/.test(navigator.userAgent);
 /** 🖥 The output window says it is open, and closes itself when the operator asks (double-click on its preview in Live)
  *  (Esc on the projector window does nothing: it must never close by mistake.) */

@@ -102,7 +102,7 @@ export function cleanItems(items) {
     ...(it.kind === 'bible' && it.ref ? { ref: { book: +it.ref.book || 0, chapter: +it.ref.chapter || 1, from: +it.ref.from || 0, to: +it.ref.to || 0, ...(+it.ref.toChapter > +it.ref.chapter ? { toChapter: Math.min(150, +it.ref.toChapter) } : {}) }, versions: (it.versions || []).slice(0, 2).map(x => str(x, 12)) } : {}),
     ...(it.autoAdvance ? { autoAdvance: Math.min(600, Math.max(2, +it.autoAdvance || 0)), loop: !!it.loop } : {}),
     // slides: a presentation, or one attached to a sermon / announcements / other moment
-    ...(SHOWS(it) && Array.isArray(it.slides) ? { slides: it.slides.slice(0, 400).map(x => str(x, 200)).filter(x => x.startsWith('/media/')) } : {}),
+    ...(SHOWS(it) && Array.isArray(it.slides) ? { slides: it.slides.slice(0, 400).map(x => str(x, 200)).filter(x => x.startsWith('/media/') || /^(yt:[A-Za-z0-9_-]{11}|win:(window|screen):[\d:]{1,40}\|[^|<>]{0,120})$/.test(x)) } : {}),   // ▶🪟 YouTube / a window
     ...(SHOWS(it) && Array.isArray(it.transitions) && it.transitions.length === it.slides?.length ? { transitions: it.transitions } : {}),
     ...(SHOWS(it) && Array.isArray(it.advance) && it.advance.length === it.slides?.length ? { advance: it.advance } : {}),
   }));

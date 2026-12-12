@@ -133,6 +133,28 @@ test('⏯ the film has one clock for every screen: pause keeps the place, ±10 s
   a.ws.close();
 });
 
+test('▶🪟 a YouTube film and a window as slides: kept, shown as pictures, the film starts its clock', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  const r = await fetch(`http://localhost:${PORT}/api/yt/info`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': '2222' }, body: JSON.stringify({ url: 'https://youtu.be/dQw4w9WgXcQ?t=3' }) }).then(x => x.json());
+  assert.equal(r.id, 'dQw4w9WgXcQ');
+  const bad = await fetch(`http://localhost:${PORT}/api/yt/info`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': '2222' }, body: JSON.stringify({ url: 'https://example.com' }) });
+  assert.equal(bad.status, 400);
+  a.send({ type: 'addItem', kind: 'media', title: 'Link test', slides: ['yt:dQw4w9WgXcQ', 'win:window:123:0|Kahoot - Chrome', 'javascript:alert(1)', 'win:window:1:0|<b>'], minutes: 2 });
+  let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.title === 'Link test'))).state;
+  const item = st.setlist.findIndex(i => i.title === 'Link test');
+  assert.deepEqual(st.setlist[item].slides, ['yt:dQw4w9WgXcQ', 'win:window:123:0|Kahoot - Chrome'], 'only a film and a real window pass');
+  a.send({ type: 'go', item, slide: 0 });
+  st = (await a.next(m => m.type === 'state' && m.state.live.item === item)).state;
+  assert.equal(st.live.slides[0].yt, 'dQw4w9WgXcQ'); assert.equal(st.live.slides[0].image, '/api/yt/thumb/dQw4w9WgXcQ');
+  assert.equal(st.live.slides[1].win.name, 'Kahoot - Chrome'); assert.match(st.live.slides[1].image, /^data:image\/svg/);
+  assert.equal(st.live.video.base, 0); assert.equal(st.live.video.paused, false);
+  const th = await fetch(`http://localhost:${PORT}/api/yt/thumb/dQw4w9WgXcQ`); assert.equal(th.status, 200);   // the picture, or „fără internet”
+  const w = await fetch(`http://localhost:${PORT}/api/windows/resolve?w=x`).then(x => x.json()); assert.ok(w.error, 'no desktop app here: a clear message');
+  a.send({ type: 'removeItem', item }); await a.next(m => m.type === 'state');
+  a.ws.close();
+});
+
 test('path traversal blocked', async () => {
   const r = await fetch(`http://localhost:${PORT}/media/..%2F..%2Fpackage.json`);
   assert.equal(r.status, 404);
@@ -923,16 +945,17 @@ test('📅 the year plan imports goals, activities and the coming Sundays, twice
   assert.equal(ch.churches.find(c => c.id === ch.suggested)?.name, 'Râul Vieții', 'the church is found by its name');
   const active = ch.churches.find(c => c.active).id;
   const go = () => fetch(`http://localhost:${PORT}/api/plan/year`, { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' }, body: JSON.stringify({ data, churchId: active, vision: true, logo: 'raul-vietii', tz: 'Europe/Bucharest' }) }).then(r => r.json());
+  const had13 = (await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } }).then(r => r.json())).services.some(s => s.date.slice(0, 10) === '2026-12-13');   // a Sunday already planned keeps its hour
   const r1 = await go(); assert.equal(r1.ok, true); assert.equal(r1.goals, 10); assert.equal(r1.tasks, 15);
   const r2 = await go(); assert.equal(r2.goals, 10); assert.equal(r2.tasks, 15); assert.equal(r2.created, 0, 'a second import updates, it does not double');
   const P = await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } }).then(r => r.json());
   assert.equal(P.year.theme, 'Restaurarea'); assert.equal(P.year.periods.length, 3);
   const g = P.goals.find(x => x.code === 'OBJ-1.4'); assert.equal(g.target, null, 'unknown targets stay "de stabilit"');
   assert.equal(P.tasks.find(x => x.code === 'ACT-1.01').done, true);
-  const dec13 = P.services.find(s => s.date.slice(0, 10) === '2026-12-13');
+  const dec13 = P.services.find(s => s.date.slice(0, 10) === '2026-12-13' && s.items.some(i => i.kind === 'sermon' && /mărturii/.test(i.title || '')));
   if (new Date().toISOString().slice(0, 10) <= '2026-12-13') {
     assert.ok(dec13, 'the coming series Sunday is in the program');
-    assert.equal(new Date(dec13.date).toISOString(), '2026-12-13T15:00:00.000Z', '17:00 in Bucharest (winter time)');
+    if (!had13) assert.equal(new Date(dec13.date).toISOString(), '2026-12-13T15:00:00.000Z', '17:00 in Bucharest (winter time)');
     assert.match(dec13.items.find(i => i.kind === 'sermon').title, /mărturii/);
   }
   const w = client(); await w.open; const st = (await w.next(m => m.type === 'hello')).state; w.ws.close();

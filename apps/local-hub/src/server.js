@@ -441,7 +441,7 @@ function slidesFor(index) {
   if (index === -2) return live.bible ? bibleSlides(live.bible.ref, live.bible.versions) : [];   // a passage shown straight from the Bible tab
   const it = db.setlist[index];
   if (it?.kind === 'bible') return bibleSlides(it.ref, it.versions);
-  if (it && it.kind !== 'song' && it.slides?.length) return it.slides.map((src, i) => ({ label: '', lines: [], image: src,
+  if (it && it.kind !== 'song' && it.slides?.length) return it.slides.map((src, i) => ({ label: '', lines: [], ...webSlide(String(src)),
     ...(it.transitions?.[i] ? { transition: it.transitions[i] } : {}), ...(it.advance?.[i] ? { advance: it.advance[i] } : {}),
     ...(it.slideNotes?.[i] ? { notes: it.slideNotes[i] } : {}) }));   // PDF / PowerPoint pages, pictures, videos (📝 with the speaker notes)
   if (it && it.kind !== 'song' && it.texts?.length) return it.texts.map((t, i) => ({ label: t.label || '', lines: t.lines,     // 📝 a presentation as words (editable)
@@ -1060,7 +1060,7 @@ function handleMessage(ws, m) {
           const lk = db.setlist[item]?.look; if (lk && lk !== db.lookOn) { applyLook(lk); if (db.setlist[item].background) live.background = db.setlist[item].background; } }
         live.item = item;
         live.slide = clamp(m.slide ?? 0, 0, Math.max(0, slidesFor(item).length - 1));
-        { const img = slidesFor(item)?.[live.slide]?.image || ''; if (img !== imgBefore && /\.(mp4|webm|mov|m4v)$/i.test(img)) live.video = { muted: !!live.video?.muted, cmd: 'play', at: Date.now(), base: 0, since: Date.now(), paused: false }; }   // ⏯ a new film starts from 0, on every screen
+        { const img = slidesFor(item)?.[live.slide]?.image || ''; if (img !== imgBefore && (/\.(mp4|webm|mov|m4v)$/i.test(img) || img.startsWith('/api/yt/thumb/'))) live.video = { muted: !!live.video?.muted, cmd: 'play', at: Date.now(), base: 0, since: Date.now(), paused: false }; }   // ⏯ a new film starts from 0, on every screen
         live.pre = !!m.pre && db.setlist[item]?.kind === 'song'; live.cue = null;
         live.blank = false; live.logo = false;
         break;
@@ -3022,7 +3022,25 @@ async function importProMedia(lists) {
 }
 function mediaSlides(list) {
   return (Array.isArray(list) ? list : []).slice(0, 400).map(x => String(x))
-    .filter(x => /^\/media\/[^/]+$/.test(x) && ['.png', '.jpg', '.jpeg', '.webp', '.mp4', '.webm', '.mov'].includes(path.extname(x).toLowerCase()));
+    .filter(x => WEB_SLIDE.test(x) || /^\/media\/[^/]+$/.test(x) && ['.png', '.jpg', '.jpeg', '.webp', '.mp4', '.webm', '.mov'].includes(path.extname(x).toLowerCase()));
+}
+// ▶ 12 Dec 2026: a YouTube film („yt:<id>”) or a window of this computer („win:<id>|<name>”, ex. Kahoot in Chrome) as a slide
+const WEB_SLIDE = /^(yt:[A-Za-z0-9_-]{11}|win:(window|screen):[\d:]{1,40}\|[^|<>]{0,120})$/;
+export const ytId = u => { const m = String(u || '').trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/))([A-Za-z0-9_-]{11})/) || String(u || '').trim().match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : ''; };
+const winSvg = name => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#1d2430"/><rect x="40" y="34" width="240" height="112" rx="10" fill="none" stroke="#8fb4ff" stroke-width="5"/><path d="M40 58h240" stroke="#8fb4ff" stroke-width="5"/><text x="160" y="112" fill="#dfe8ff" font-family="system-ui,sans-serif" font-size="17" text-anchor="middle">${String(name || 'Fereastră').replace(/[<>&"]/g, '').slice(0, 30)}</text></svg>`);
+function webSlide(src) {
+  if (src.startsWith('yt:')) return { image: '/api/yt/thumb/' + src.slice(3), yt: src.slice(3) };
+  if (src.startsWith('win:')) { const [id, name] = src.slice(4).split('|'); return { image: winSvg(name), win: { id, name: name || '' } }; }
+  return { image: src };
+}
+let electronMod;                                   // the desktop app's own tools (window list); null in a plain browser / tests
+async function electron() { if (electronMod !== undefined) return electronMod; try { electronMod = process.versions.electron ? await import('electron') : null; electronMod = electronMod?.default || electronMod; } catch { electronMod = null; } return electronMod; }
+async function windowList(thumbs) {
+  const e = await electron(); if (!e?.desktopCapturer) return { error: 'Ferestrele se pot arăta doar din aplicația Reverb de pe calculator.' };
+  const perm = process.platform === 'darwin' ? e.systemPreferences?.getMediaAccessStatus?.('screen') : 'granted';
+  const list = await e.desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: thumbs ? { width: 320, height: 180 } : { width: 0, height: 0 }, fetchWindowIcons: false });
+  return { perm, windows: list.filter(x => x.name && !/^(Ecran principal|Ecran scenă)$/.test(x.name)).slice(0, 60)
+    .map(x => ({ id: x.id, name: x.name.slice(0, 120).replace(/[|<>]/g, ''), screen: x.id.startsWith('screen:'), ...(thumbs ? { thumb: x.thumbnail.toDataURL() } : {}) })) };
 }
 /** LibreOffice, if this computer has it: it opens PowerPoint, Keynote and Impress files exactly. */
 function findOffice() {
@@ -3670,6 +3688,34 @@ async function handle(req, res) {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       let body = ''; for await (const c of req) { body += c; if (body.length > 400000) return json(res, 413, { error: 'Prea mult' }); }
       try { return json(res, 200, { ok: true, n: bgTagsPut(JSON.parse(body)) }); } catch { return json(res, 400, { error: 'JSON greșit' }); }
+    }
+    // ▶ 12 Dec 2026: YouTube and windows on the screens
+    if (p.startsWith('/api/yt/thumb/')) {                 // the film's picture, kept on this computer (it shows offline too)
+      const id = p.slice(14); if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return json(res, 404, {});
+      const f = path.join(DATA_DIR, 'cache', 'yt', id + '.jpg');
+      try { return send(res, 200, fs.readFileSync(f), 'image/jpeg'); } catch {}
+      try { const r = await fetch(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`, { signal: AbortSignal.timeout(6000) }); if (!r.ok) throw 0;
+        const buf = Buffer.from(await r.arrayBuffer()); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, buf); return send(res, 200, buf, 'image/jpeg');
+      } catch { return send(res, 200, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#2a1416"/><path d="M135 62l56 28-56 28z" fill="#ff4e45"/><text x="160" y="150" fill="#f3d7d5" font-family="system-ui" font-size="15" text-anchor="middle">YouTube (fără internet acum)</text></svg>`, 'image/svg+xml'); }
+    }
+    if (p === '/api/yt/info' && req.method === 'POST') {
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const m = JSON.parse(await body(req, 2000) || '{}'), id = ytId(m.url);
+      if (!id) return json(res, 400, { error: 'Nu e un link YouTube. Copiază adresa clipului (youtube.com/watch?v=… sau youtu.be/…).' });
+      let title = '';
+      try { const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id), { signal: AbortSignal.timeout(6000) }); if (r.ok) title = String((await r.json()).title || '').slice(0, 120); } catch {}
+      return json(res, 200, { id, title });
+    }
+    if (p === '/api/windows' && req.method === 'GET') {
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      try { return json(res, 200, await windowList(true)); } catch (e) { return json(res, 500, { error: String(e.message || e) }); }
+    }
+    if (p === '/api/windows/resolve' && req.method === 'GET') {   // the screens ask: where is that window now? (only its id)
+      const [id, name] = String(url.searchParams.get('w') || '').split('|');
+      try { const l = await windowList(false); if (l.error) return json(res, 200, { error: l.error });
+        const w = l.windows.find(x => x.id === id) || (name && l.windows.find(x => x.name === name)) || (name && l.windows.find(x => x.name.split(' - ')[0] === name.split(' - ')[0]));
+        return json(res, 200, w ? { id: w.id } : { error: 'Fereastra „' + (name || '') + '” nu mai e deschisă.', perm: l.perm });
+      } catch (e) { return json(res, 200, { error: String(e.message || e) }); }
     }
     if (p === '/api/cauta' && req.method === 'GET') return json(res, 200, findAnything(String(url.searchParams.get('q') || '').slice(0, 120), 30));
     if (p === '/api/media/folders' && req.method === 'GET') return json(res, 200, { folders: db.mediaFolders || {}, import: ppMedia });

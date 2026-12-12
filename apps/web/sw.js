@@ -5,8 +5,9 @@ const PAGE = 'reverb-page-v1';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('fetch', e => {
   if (e.request.mode !== 'navigate') return;
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const c = r.clone(); caches.open(PAGE).then(x => x.put('./', c)); } return r; })
-    .catch(() => caches.match('./').then(r => r || Response.error())));
+  const home = new URL(e.request.url).pathname === new URL('./', self.registration.scope).pathname;   // only the app's own page is kept (not /telecomanda/)
+  e.respondWith(fetch(e.request).then(r => { if (r.ok && home) { const c = r.clone(); caches.open(PAGE).then(x => x.put('./', c)); } return r; })
+    .catch(() => home ? caches.match('./').then(r => r || Response.error()) : Response.error()));
 });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {

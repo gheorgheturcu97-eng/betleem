@@ -8,6 +8,18 @@ La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?m
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).
 Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
+## ▶🪟 Link pe ecrane: YouTube și ferestre (2026.12.12.1) — teste + Playwright pentru YouTube; captura de fereastră NEVERIFICATĂ pe Mac
+- Slide-uri `yt:<id>` și `win:<window:…>|<nume>` într-un moment media (`mediaSlides`, `WEB_SLIDE`, `webSlide` în server.js;
+  plan.js le păstrează). `slidesFor` dă `{ image: /api/yt/thumb/<id>, yt }` sau `{ image: svg, win: { id, name } }`.
+- `/api/yt/info` (PIN: id + titlu prin oEmbed), `/api/yt/thumb/<id>` (poza, ținută în cache/yt; fără internet un SVG),
+  `/api/windows` (PIN: ferestrele cu poze, din `desktopCapturer` al aplicației Electron; `perm` = permisiunea macOS),
+  `/api/windows/resolve?w=` (id-ul de acum, după id sau nume).
+- client.js: `ytFrame`/`ytSync` (iframe youtube-nocookie + postMessage pe ceasul `live.video`), `winVideo` (getUserMedia
+  chromeMediaSource desktop), `stopStream`, `isPreviewFrame` (în previzualizări doar poza). main.html `showPic(…, slide)`;
+  stage.html `.ytbox` și stagelayout `.sl-full` = YouTube fără sunet. control.html: butonul `#bLink` → `#webModal`;
+  playerul `#vidCtl` știe și `yt:` (durata dintr-un iframe ascuns `#ytDur`).
+- Linkul fix: `apps/web/telecomanda/index.html` (hub_url din `churches`, trimis de hub prin reverb-sync `hello`).
+
 ## ⏯ Playerul video și slide-ul dublat editat singur (2026.12.11.14) — verificat cu Playwright (sală + scenă) și teste
 - `live.video` = { base, since, paused, muted, cmd, at }: un ceas pe hub. Comenzi `video`: play / pause / toggle / restart /
   seek { t | by }. `go` pe un alt film pornește ceasul de la 0. `videoPos` + `syncVideo` în client.js (sare dacă diferența

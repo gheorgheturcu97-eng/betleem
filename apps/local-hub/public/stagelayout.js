@@ -3,7 +3,7 @@
 // codul e al nostru. Un singur desenator pentru ecranul de scenă și pentru editor: ce aranjezi e ce se vede.
 // Pozițiile sunt în % din ecran, literele în cqh (1 = 1% din înălțimea ecranului), ca să arate la fel pe orice ecran.
 
-import { esc, fillMessage } from '/client.js';
+import { esc, fillMessage, ytFrame, ytSync } from '/client.js';
 import { chordLineToHtml, sectionColor, guessKey, stripChords, noMarks } from '/core/song.js';
 
 export const TYPES = {
@@ -158,9 +158,10 @@ export function renderStage(box, layout, x) {
   let fs = box.querySelector(':scope>.sl-full');
   if (full) {
     if (!fs) { fs = document.createElement('div'); fs.className = 'sl-full'; box.append(fs); }
-    if (fs.dataset.src !== cur.image) { fs.dataset.src = cur.image; fs.innerHTML = isVideo(cur.image) ? `<video class="media" src="${esc(cur.image)}" muted autoplay playsinline></video>` : `<img class="media" src="${esc(cur.image)}" alt="">`; }
+    if (fs.dataset.src !== cur.image) { fs.dataset.src = cur.image; fs.innerHTML = cur.yt ? '' : isVideo(cur.image) ? `<video class="media" src="${esc(cur.image)}" muted autoplay playsinline></video>` : `<img class="media" src="${esc(cur.image)}" alt="">`; }
+    if (cur.yt) { const f = fs.querySelector('iframe.yt') || fs.appendChild(ytFrame(cur.yt, true)); ytSync(f, x.S?.live?.video, x.skew || 0, true); }   // ▶ YouTube, muted, on the hall's clock
     fs.hidden = false;
-  } else if (fs) fs.hidden = true;
+  } else if (fs) { fs.hidden = true; fs.querySelector('iframe.yt')?.remove(); fs.dataset.src = ''; }
   const onTop = ['clock', 'timer', 'service', 'countdown', 'message'];
   for (const el of [...box.querySelectorAll(':scope>.sl')]) if (!keep.has(el.dataset.id)) el.remove();
   els.forEach((e, i) => {
