@@ -352,6 +352,7 @@
   #sChart.lyr .sl{padding-top:.1em} #sChart .sec .sb>.ln:first-child:not(:has(.seg)){margin-top:0}
   #sChart .ln{display:flex;flex-wrap:wrap;margin:0 0 .3em} #sChart .seg b{color:var(--chord);font-weight:700;font-size:.85em;height:1.35em;line-height:1.35em}
   #sChart .only{color:var(--chord);font-weight:700;font-size:.85em;margin:0 0 .3em;white-space:pre}
+  #sChart .sec.cont{margin-top:-.7em} #sChart .sec[hidden]{display:none}
   #sChart .sec.again{margin-bottom:.6em} #sChart .rep{color:var(--text-3);font-style:italic}
   #sChart .sec.again .sl{padding-top:0}
   #sChart .sec.flash{animation:secFlash 1.2s ease-out} @keyframes secFlash{0%{background:rgba(77,163,255,.28)}100%{background:transparent}}
@@ -688,6 +689,19 @@ Refren:
   import { SUPABASE_URL, SUPABASE_KEY } from './reverb-config.js';
   import { listedSongs, spokenSongs, spokenParts, spokenKey, spokenStructure, standardLabel, parseSong, arrange, toSlides, transpose, keyDistance, prefersFlats, originalKey, chordLineToHtml, stripChords, sectionColor, KEYS, arrangementIndexes } from './core/song.js';
   import { fitWhole, unfit } from './core/fit.js';
+  // 🎧 12 Dec 2026: the chart on the phone. „*cuvânt*” is only for the hall's moving words: here the word is plain.
+  // A part counts as „sung again” (↶ first line…) only when its words are the same, not just its name: a verse cut in
+  // several pieces on the slides (Verse 1, Verse 1, …) shows all its lines, as one verse, with its name once.
+  const noMarks = l => String(l).replace(/\*([^*\n]+?)\*/g, '$1');
+  const secKey = (sc, i) => (sc.label || '#' + i).toLowerCase() + '\n' + sc.lines.map(l => stripChords(noMarks(l)).trim()).join('\n');
+  // for each part: again (sung before: one line „↶ …”), cont (the next piece of the same verse: no name), hide (the next
+  // piece of a verse sung again: already in its „↶” line)
+  function secFlags(secs) {
+    const seen = new Set();
+    return secs.map((sc, i) => { const k = secKey(sc, i), again = !!sc.label && seen.has(k); seen.add(k); return { again }; })
+      .map((f, i, a) => { const same = i > 0 && !!secs[i].label && secs[i - 1].label === secs[i].label;
+        return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
+  }
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
   import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews } from './core/plan.js';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
@@ -1409,7 +1423,7 @@ Refren:
       const secs = parseSong(body), order = I.arr.map(t => secs[+t.slice(1)]).filter(Boolean);
       let last = null;
       el.innerHTML = toSlides(order, 4).map(sl => { const head = sl.label !== last && sl.label ? `<div class="lbl" style="color:${sectionColor(sl.label)}">${esc(sl.label)}</div>` : ''; last = sl.label;
-        return `<div data-fit-keep>${head}${sl.lines.map(l => /\[/.test(l) && !stripChords(l).trim() ? `<div class="only">${esc(l.match(/\[([^\]]*)\]/g).map(x => x.slice(1, -1)).join('  '))}</div>` : `<div class="ln">${chordLineToHtml(l, esc)}</div>`).join('')}</div>`; }).join('') || '<p class="mute">Nicio parte aleasă.</p>';
+        return `<div data-fit-keep>${head}${sl.lines.map(noMarks).map(l => /\[/.test(l) && !stripChords(l).trim() ? `<div class="only">${esc(l.match(/\[([^\]]*)\]/g).map(x => x.slice(1, -1)).join('  '))}</div>` : `<div class="ln">${chordLineToHtml(l, esc)}</div>`).join('')}</div>`; }).join('') || '<p class="mute">Nicio parte aleasă.</p>';
     } else if (it.kind === 'bible') {
       const r = readRef(); el.innerHTML = `<div class="ipv"><b style="color:var(--text);font-size:17px">${esc(r ? formatRef(r) : '—')}</b><p>Versetele apar pe ecran în traducerea bisericii, câte unul pe slide.</p></div>`;
     } else el.innerHTML = `<div class="ipv">${it.background ? `<div style="aspect-ratio:16/9;border-radius:10px;background:#000 url(bg/${esc(String(it.background).replace(/^\/media\//, '').replace(/\.\w+$/, ''))}.jpg) center/cover;margin-bottom:12px"></div>` : ''}
@@ -1536,7 +1550,7 @@ Refren:
   let edit_ = null;
   function preview() {
     const body = $('eBody').value, el = $('ePrev');
-    el.innerHTML = toSlides(arrange(parseSong(body), null), 4).map((sl, i, a) => `<div>${sl.label && sl.label !== a[i - 1]?.label ? `<div class="lbl" style="color:${sectionColor(sl.label)}">${esc(sl.label)}</div>` : ''}${sl.lines.map(l =>
+    el.innerHTML = toSlides(arrange(parseSong(body), null), 4).map((sl, i, a) => `<div>${sl.label && sl.label !== a[i - 1]?.label ? `<div class="lbl" style="color:${sectionColor(sl.label)}">${esc(sl.label)}</div>` : ''}${sl.lines.map(noMarks).map(l =>
       /\[/.test(l) && !stripChords(l).trim() ? `<div class="only">${esc(l.replace(/[\[\]]/g, ' '))}</div>` : `<div class="ln">${chordLineToHtml(l, esc)}</div>`).join('')}</div>`).join('') || '<p class="mute">Aici vezi cum arată.</p>';
   }
   // ✎ a song of the mother library that we may not write: the change is saved as our church's own copy
@@ -2228,8 +2242,8 @@ Refren:
     const orig = originalKey(song.key, song.body), steps = key && orig ? keyDistance(orig, key) : 0;
     const secs = arrange(parseSong(transpose(song.body || '', steps, prefersFlats(key || orig || 'C'))), arrangement?.length ? arrangement : song.arrangement);
     const church = cname(cur() || {}) || '';
-    const seen = new Set(), blocks = secs.map((sc, i) => { const k = (sc.label || '#' + i).toLowerCase(), again = !!sc.label && seen.has(k); seen.add(k);
-      return { label: sc.label || '', ab: ABBR(sc.label) || '', again, lines: again ? [] : sc.lines.filter(l => l.trim()), first: stripChords(sc.lines.find(l => stripChords(l).trim()) || '') }; });
+    const FL = secFlags(secs), blocks = secs.map((sc, i) => ({ ...FL[i], sc })).filter(x => !x.hide).map(({ sc, again, cont }) => {
+      return { label: cont ? '' : sc.label || '', ab: cont ? '' : ABBR(sc.label) || '', again, lines: again ? [] : sc.lines.filter(l => l.trim()).map(noMarks), first: noMarks(stripChords(sc.lines.find(l => stripChords(l).trim()) || '')) }; });
     const segs = l => { const out = []; let ch = ''; for (const p of l.split(/(\[[^\]]*\])/)) { if (/^\[.*\]$/.test(p)) { if (ch) out.push([ch, '']); ch = p.slice(1, -1); } else if (p || ch) { out.push([ch, p]); ch = ''; } } if (ch) out.push([ch, '']); return out; };
     const make = () => { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); return [c, g]; };
     const font = (g, px, w = 400, col = '#1c1c1e') => { g.font = `${w} ${px}px ${FONT}`; g.fillStyle = col; };
@@ -2861,21 +2875,22 @@ Refren:
     const body = transpose(cur_.body, steps, prefersFlats(want || 'C'));
     const own = ctxItem()?.arrangement, parsed = parseSong(body), tm = trackMap(cur_, parsed);
     const secs = arrange(parsed, tm ? tm.order : own?.length ? own : cur_.arrangement);   // with the map: the order of the tracks
-    const line = l => /\[/.test(l) && !stripChords(l).trim()
+    const line = l => { l = noMarks(l); return /\[/.test(l) && !stripChords(l).trim()
       ? (withChords ? `<div class="only">${esc(l.match(/\[([^\]]*)\]/g).map(x => x.slice(1, -1)).join('   '))}</div>` : '')
-      : `<div class="ln">${withChords ? chordLineToHtml(l, esc) : esc(stripChords(l))}</div>`;
+      : `<div class="ln">${withChords ? chordLineToHtml(l, esc) : esc(stripChords(l))}</div>`; };
     const el = $('sChart'); unfit(el); el.classList.toggle('lyr', !withChords);
-    const seen = new Set();
+    const FL = secFlags(secs);
     const meta = [want ? `Ton ${esc(want)}` : '', cur_.bpm ? `${Math.round(cur_.bpm)} bpm` : ''].filter(Boolean);
     el.style.setProperty('font-size', whole ? '' : fsNow() + 'px');
     $('sTeamM').hidden = !(ctx_ && canProgram());
     el.innerHTML = `<div class="smeta" data-fit-keep>${meta.map(x => `<span>${x}</span>`).join('')}${cur_.author ? `<small>${esc(cur_.author)}</small>` : ''}</div>`
-      + secs.map((sc, i) => { const k = (sc.label || '#' + i).toLowerCase(), again = sc.label && seen.has(k); seen.add(k);
-        const first = sc.lines.find(l => stripChords(l).trim()) || '';
-        return `<div class="sec${again ? ' again' : ''}" id="sec${i}" data-fit-keep style="--lc:${sectionColor(sc.label || '')}"><div class="sl"><span class="full">${esc(sc.label || '')}</span><span class="ab">${esc(ABBR(sc.label))}</span></div>
+      + secs.map((sc, i) => { const { again, cont, hide } = FL[i]; if (hide) return `<div id="sec${i}" hidden></div>`;
+        const first = noMarks(sc.lines.find(l => stripChords(l).trim()) || '');
+        return `<div class="sec${again ? ' again' : ''}${cont ? ' cont' : ''}" id="sec${i}" data-fit-keep style="--lc:${sectionColor(sc.label || '')}"><div class="sl">${cont ? '' : `<span class="full">${esc(sc.label || '')}</span><span class="ab">${esc(ABBR(sc.label))}</span>`}</div>
           <div class="sb">${again ? `<div class="ln rep"><i data-ic="undo-2"></i>${esc(stripChords(first))}…</div>` : sc.lines.map(line).join('')}</div></div>`; }).join('')
       || '<p class="mute">Cântarea nu are text.</p>';
-    $('sMap').innerHTML = secs.map((sc, i) => `<button data-go="${i}" style="--lc:${sectionColor(sc.label || '')}">${esc(ABBR(sc.label) || i + 1)}</button>`).join('');
+    { $('sMap').innerHTML = secs.map((sc, i) => {
+      return FL[i].cont || FL[i].hide ? '' : `<button data-go="${i}" style="--lc:${sectionColor(sc.label || '')}">${esc(ABBR(sc.label) || i + 1)}</button>`; }).join(''); }
     $('sMap').hidden = secs.length < 2;
     el.scrollTop = 0; mapNow(); padsOn();
     if (whole) requestAnimationFrame(() => fitWhole(el, { own: true, max: 40 }));
