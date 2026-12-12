@@ -945,7 +945,7 @@ wss.on('connection', (ws, req) => {
 /** One command from a screen, a phone or the AI assistant. `ws` only needs send(); its role is in `sessions`. */
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
-const UNDOABLE = new Set(['dressProgram', 'slideWords', 'copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
+const UNDOABLE = new Set(['slideCopyText', 'dressProgram', 'slideWords', 'copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
   'tagSlides', 'autoLabel', 'cleanLibrary', 'mergeDuplicates', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'reflow', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
@@ -1710,6 +1710,15 @@ function handleMessage(ws, m) {
         if (it.slideText) it.slideText = shiftSlides(it.slideText, m.slide, 1);
         if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, m.slide, 1);
         save(); break;
+      }
+      case 'slideCopyText': {                        // ➕ 12 Dec 2026: this slide shows the words of another slide (only in this program)
+        const it = db.setlist[m.item]; if (!it || it.kind !== 'song') break;
+        const song = db.songs.find(x => x.id === it.songId); if (!song) break;
+        const from = Math.floor(Number(m.from)), to = Math.floor(Number(m.slide)); if (!(from >= 0) || !(to >= 0)) break;
+        let text = it.slideText?.[from];
+        if (typeof text !== 'string') { const h = slideSource(it, song, from); if (!h) break; text = h.sec.lines.slice(h.from, h.to).join('\n'); }
+        if (!slideSource(it, song, to)) break;
+        it.slideText = { ...(it.slideText || {}), [to]: text }; save(); break;
       }
       case 'breakSlide': {                           // ✂ like Reflow in ProPresenter: a new slide starts at this line
         const it = db.setlist[m.item]; if (!it || it.kind !== 'song') break;

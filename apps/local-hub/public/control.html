@@ -1665,7 +1665,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       </div>
       <div class="glass arrange" id="lane">
         <div class="arow head"><div class="th">Secțiuni <button id="aiCues2" class="mini" title="Auto: ghidul vorbit pune secțiunile pe structură, apoi vocea (track-ul Vocals, ascultat cu Whisper) pune fiecare slide unde începe să se cânte. Fără track de voce: doar secțiunile din ghid. Tu confirmi lista."><i data-ic="sparkles"></i> auto</button></div><div class="tc"><div class="ruler" id="ruler"></div><div class="blocks" id="blocks"></div></div></div>
-        <div class="arow slrow" id="slRow" hidden><div class="th" title="Fiecare slide al cântării pe timp: trage-l unde trebuie să apară pe ecrane; clic = cursorul sare acolo">Slide-uri</div><div class="tc"><div class="sltags" id="slideTags"></div></div></div>
+        <div class="arow slrow" id="slRow" hidden><div class="th" title="Fiecare slide al cântării pe timp: trage-l unde trebuie să apară pe ecrane; clic = cursorul sare acolo; dublu-clic sau clic dreapta pe un loc liber = pui tu un slide acolo (gol, încă o dată, sau oricare)">Slide-uri</div><div class="tc"><div class="sltags" id="slideTags"></div></div></div>
         <div class="arow slrow ltrow" id="ltRow" hidden><div class="th" title="Luminile pe secțiuni: clic pe o secțiune ca să-i alegi scena și dacă pulsează în tempo">Lumini <button id="ltEndB" class="mini" title="La sfârșitul cântării luminile se sting (scena „Stins”)">se sting la final</button></div><div class="tc"><div class="sltags" id="ltTags"></div></div></div>
         <div class="tracks" id="tracks"></div>
         <div class="marklines" id="markLines"></div>
@@ -6729,6 +6729,50 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('slideTags').addEventListener('pointerup', dropTag);
   $('slideTags').addEventListener('pointercancel', () => { if (dragTag) { dragTag.tg.classList.remove('drag'); dragTag = null; renderLane(); } });
   $('slideTags').addEventListener('click', e => { const tg = e.target.closest('.sltag'); if (tg?.dataset.moved) { delete tg.dataset.moved; e.stopImmediatePropagation(); } }, true);
+  // ➕ 12 Dec 2026: put a slide by hand where you want it on the time (dublu-clic or clic dreapta on the „Slide-uri” row):
+  // an empty slide, the slide before once more, or any slide of the song. The slide goes into this program after the slide
+  // that plays there, and the ones after it keep their times. On a slide's tag: „Scoate” takes it out (its time too).
+  const placed = () => cuesNow().filter(c => !c.song && !c.mark && Number.isInteger(c.slide)).slice().sort((a, b) => a.t - b.t);
+  const slideName = i => { const sl = mtSlides[i]; return sl ? `${i + 1} · ${sl.label || ''} · ${String(sl.lines?.[0] || '(gol)').replace(/\[[^\]]*\]/g, '').trim().slice(0, 34)}` : ''; };
+  function addSlideAt(t, from) {                     // from: -1 = an empty slide, else the slide whose words it shows
+    if (learning) return toast('Termină întâi „învăț pe timp”');
+    const before = placed().filter(c => c.t <= t).at(-1);
+    if (!before) return toast('Pune slide-ul după primul slide de pe timp');
+    const after = before.slide, nw = after + 1;
+    send({ type: 'duplicateSlide', item: mtItem, slide: after });
+    if (from === -1) send({ type: 'editSlide', item: mtItem, slide: nw, text: '' });
+    else if (from !== after) send({ type: 'slideCopyText', item: mtItem, slide: nw, from: from > after ? from + 1 : from });
+    const cues = (S.setlist[mtItem]?.cues || []).map(c => !c.song && !c.mark && Number.isInteger(c.slide) && c.slide > after ? { ...c, slide: c.slide + 1 } : c);
+    cues.push({ t: Math.round(t * 100) / 100, slide: nw, fix: true }); cues.sort((a, b) => a.t - b.t);
+    send({ type: 'setCues', item: mtItem, cues });
+    const n = from === -1 || from !== after ? 3 : 2;
+    toast(`Slide-ul ${nw + 1} pus la ${fmt(t)} (${from === -1 ? 'gol' : 'cu versurile slide-ului ' + (from + 1)})`, () => { for (let k = 0; k < n; k++) send({ type: 'undo' }); });
+  }
+  function dropSlideAt(slide) {
+    if (learning) return toast('Termină întâi „învăț pe timp”');
+    send({ type: 'removeSlide', item: mtItem, slide });
+    const cues = (S.setlist[mtItem]?.cues || []).filter(c => c.song || c.mark || c.slide !== slide).map(c => !c.song && !c.mark && Number.isInteger(c.slide) && c.slide > slide ? { ...c, slide: c.slide - 1 } : c);
+    send({ type: 'setCues', item: mtItem, cues });
+    toast(`Am scos slide-ul ${slide + 1} din program`, () => { send({ type: 'undo' }); send({ type: 'undo' }); });
+  }
+  async function pickSlideAt(t) {
+    const v = await ask('Ce slide pui la ' + fmt(t) + '?', [{ label: 'Slide', type: 'select', value: '-1', options: [{ value: '-1', label: '▢ Slide gol (doar fundalul)' }, ...mtSlides.map((_, i) => ({ value: String(i), label: slideName(i) }))] }], 'Pune aici');
+    if (v) addSlideAt(t, +v[0]);
+  }
+  function slideRowMenu(e) {
+    if (!mt.duration || S.setlist[mtItem]?.kind !== 'song') return;
+    e.preventDefault(); e.stopPropagation();
+    const t = laneTime(e), tg = e.target.closest('.sltag'), before = placed().filter(c => c.t <= t).at(-1);
+    ctxOpen(e.clientX, e.clientY, [
+      { l: `▢ Slide gol aici (${fmt(t)})`, run: () => addSlideAt(t, -1), dis: !before },
+      before ? { l: `⧉ Slide-ul ${before.slide + 1} încă o dată aici`, run: () => addSlideAt(t, before.slide) } : null,
+      { l: 'Alt slide al cântării aici…', run: () => pickSlideAt(t), dis: !before },
+      tg ? '-' : null,
+      tg ? { l: `Scoate slide-ul ${+tg.dataset.sl + 1} din program`, run: () => dropSlideAt(+tg.dataset.sl) } : null,
+    ]);
+  }
+  $('slideTags').addEventListener('contextmenu', slideRowMenu);
+  $('slideTags').addEventListener('dblclick', e => { if (!e.target.closest('.sltag')) slideRowMenu(e); else e.stopPropagation(); });
   function renderLane() {
     setTimeout(() => renderPads?.());
     const dur = mt.duration, cues = cuesNow(), has = mt.ch.length > 0;

@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-12 · 2026.12.12.5 · Slide-uri puse de mână pe timp (MD & Track)
+- **Înainte:** pe rândul „Slide-uri” de sub secțiuni puteai doar trage slide-urile puse de Auto; nu puteai adăuga unul nou
+  într-un loc gol.
+- **Acum:** dublu-clic sau clic dreapta pe un loc de pe rândul „Slide-uri”: ▢ slide gol aici, ⧉ slide-ul de dinainte încă o
+  dată, sau oricare slide al cântării. Slide-ul intră în program după cel care cântă acolo; cele de după își păstrează
+  timpii. Clic dreapta pe un slide: „Scoate slide-ul din program” (cu timpul lui). Undo din mesaj. Doar în acest program.
+
 ## 2026-12-12 · 2026.12.12.4 · Fundalurile video curg fără să o ia de la capăt
 - **Înainte:** un fundal video care nu se termină cum începe (ex. clipurile „Diana” de 20 s) sărea la final înapoi la
   început: la fiecare 20 s imaginea „o lua de la capăt”, ca o tranziție.

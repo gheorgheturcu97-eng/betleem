@@ -214,6 +214,28 @@ test('editSlide fixes words and keeps chords on them', async () => {
   a.ws.close();
 });
 
+test('➕ a slide put by hand on the time: after slide 1 comes the words of slide 3, the later slides keep their times', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Pus de mana test', body: 'Verse 1:\nprima\n\nVerse 2:\na doua\n\nChorus:\nrefrenul' } }); await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=pus de mana test`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id))).state;
+  const item = st.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'arrangement', item, value: ['Verse 1', 'Verse 2', 'Chorus'] }); await a.next(m => m.type === 'state');
+  a.send({ type: 'setCues', item, cues: [{ t: 0, slide: 0 }, { t: 10, slide: 1 }, { t: 20, slide: 2 }] }); await a.next(m => m.type === 'state');
+  // what the timeline sends: the slide at 5 s goes after slide 1 and shows the words of slide 3 (now slide 4)
+  a.send({ type: 'duplicateSlide', item, slide: 0 });
+  a.send({ type: 'slideCopyText', item, slide: 1, from: 3 });
+  a.send({ type: 'setCues', item, cues: [{ t: 0, slide: 0 }, { t: 5, slide: 1, fix: true }, { t: 10, slide: 2 }, { t: 20, slide: 3 }] });
+  st = (await a.next(m => m.type === 'state' && m.state.setlist[item]?.cues?.length === 4)).state;
+  const sl = await fetch(`http://localhost:${PORT}/api/slides/${item}`).then(r => r.json()), L = (Array.isArray(sl) ? sl : sl.slides).map(x => x.lines.join('/'));
+  assert.deepEqual(L, ['Prima', 'Refrenul', 'A doua', 'Refrenul']);
+  assert.deepEqual(st.setlist[item].cues.map(c => [c.t, c.slide]), [[0, 0], [5, 1], [10, 2], [20, 3]]);
+  a.send({ type: 'removeItem', item }); await a.next(m => m.type === 'state');
+  a.ws.close();
+});
+
 test('✂ a slide edited to fewer lines keeps the next slide whole (no line moves up)', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
