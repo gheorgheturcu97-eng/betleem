@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-12 · 2026.12.12.3 · Versurile nu mai sar pe slide-ul vecin
+- **Înainte:** când scurtai sau ștergeai rânduri pe un slide dintr-o parte mai lungă (de ex. un refren de 4 rânduri pe 2
+  slide-uri), partea se tăia din nou în slide-uri și un vers de pe slide-ul următor urca pe slide-ul editat.
+- **Acum:** slide-ul editat devine o parte a lui (aceeași etichetă), iar slide-urile de după rămân exact cum erau.
+
 ## 2026-12-12 · 2026.12.12.2 · Un slide golit rămâne slide gol
 - **Înainte:** dacă ștergeai toate versurile de pe un slide (de ex. o copie făcută cu ⧉ Dublează) și apăsai Gata,
   apărea eroarea „Slide-ul nu poate fi gol”, iar slide-ul rămânea cu versurile vechi.

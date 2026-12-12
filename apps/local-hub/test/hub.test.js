@@ -214,6 +214,23 @@ test('editSlide fixes words and keeps chords on them', async () => {
   a.ws.close();
 });
 
+test('✂ a slide edited to fewer lines keeps the next slide whole (no line moves up)', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Rand mutat test', body: 'Verse 1:\nprima una\nprima doua\n\nChorus:\nrefren unu\nrefren doi\nrefren trei\nrefren patru' } }); await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=rand mutat test`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id))).state;
+  const item = st.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'arrangement', item, value: ['Verse 1', 'Chorus'], maxLines: 2 }); await a.next(m => m.type === 'state' && m.state.setlist[item]?.maxLines === 2);
+  a.send({ type: 'editSlide', item, slide: 1, text: 'unu nou' }); await a.next(m => m.type === 'state');
+  await new Promise(r => setTimeout(r, 100));
+  const sl = await fetch(`http://localhost:${PORT}/api/slides/${item}`).then(r => r.json()), L = (Array.isArray(sl) ? sl : sl.slides).map(x => x.lines.join('/'));
+  assert.deepEqual(L.slice(1), ['unu nou', 'Refren trei/Refren patru']);
+  a.send({ type: 'removeItem', item }); await a.next(m => m.type === 'state');
+  a.ws.close();
+});
+
 test('✏️ a doubled slide edited: the change stays only on that slide, the song and the other copy stay as they were', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

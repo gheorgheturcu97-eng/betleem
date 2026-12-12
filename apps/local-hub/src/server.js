@@ -1794,8 +1794,13 @@ function handleMessage(ws, m) {
           it.slideText = { ...(it.slideText || {}), [m.slide]: withChords };
           save(); break;
         }
-        const oldBlock = hit.sec.lines.join('\n');
-        const newBlock = [...hit.sec.lines.slice(0, hit.from), ...withChords.split('\n'), ...hit.sec.lines.slice(hit.to)].join('\n');
+        // ✂ 12 Dec 2026: fewer or more lines on one slide of a longer part: that slide becomes a part of its own first, so the
+        // next slide keeps its lines (before, the part was cut again and a line from the next slide moved onto this one)
+        let h = hit;
+        if (withChords.split('\n').length !== hit.to - hit.from && !(hit.from === 0 && hit.to === hit.sec.lines.length)
+          && splitAtSlide(song, hit, hit.sec.label) !== null) h = slideSource(it, song, m.slide) || hit;
+        const oldBlock = h.sec.lines.join('\n');
+        const newBlock = [...h.sec.lines.slice(0, h.from), ...withChords.split('\n'), ...h.sec.lines.slice(h.to)].join('\n');
         if (!song.body.includes(oldBlock)) return reply({ type: 'error', error: 'Nu am găsit slide-ul în cântare. Editează-l din Editor.' });
         song.body = song.body.replace(oldBlock, newBlock);
         song.updatedAt = new Date().toISOString();
