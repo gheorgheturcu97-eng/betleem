@@ -88,7 +88,7 @@ export function cleanItems(items) {
     ...(it.light ? { light: str(it.light, 60) } : {}),
     ...(it.lightOut ? { lightOut: str(it.lightOut, 60) } : {}),
     ...(it.slideWords && typeof it.slideWords === 'object' ? { slideWords: Object.fromEntries(Object.entries(it.slideWords).filter(([k, v]) => /^\d{1,3}$/.test(k) && v && typeof v === 'object').slice(0, 300)) } : {}),   // ✏️ the words of each slide
-    ...(it.slideText && typeof it.slideText === 'object' ? { slideText: Object.fromEntries(Object.entries(it.slideText).filter(([k, v]) => /^\d{1,3}$/.test(k) && typeof v === 'string' && v.trim()).slice(0, 300).map(([k, v]) => [k, v.slice(0, 2000)])) } : {}),   // ✏️ a slide edited on its own
+    ...(it.slideText && typeof it.slideText === 'object' ? { slideText: Object.fromEntries(Object.entries(it.slideText).filter(([k, v]) => /^\d{1,3}$/.test(k) && typeof v === 'string').slice(0, 300).map(([k, v]) => [k, v.slice(0, 2000)])) } : {}),   // ✏️ a slide edited on its own
     ...(it.countdown && typeof it.countdown === 'object' ? { countdown: (c => ({ ...(c.at && /^\d{1,2}:\d{2}$/.test(c.at) ? { at: c.at } : { minutes: Math.min(600, Math.max(0.1, +c.minutes || 5)) }),
       label: str(c.label ?? 'Începem în', 60), ...(c.title ? { title: str(c.title, 80) } : {}), ...(c.bg ? { bg: str(c.bg, 200) } : {}),
       ...(Array.isArray(c.lights) ? { lights: c.lights.slice(0, 4).filter(x => x?.id).map(x => ({ at: Math.round(+x.at) || 10, id: str(x.id, 60) })) } : {}) }))(it.countdown) } : {}),   // ⏱ the moment starts a countdown            // 💡 the scene at the last slide of the moment (10 Dec 2026)

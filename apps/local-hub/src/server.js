@@ -367,7 +367,7 @@ function cleanLayers(list) {
 function shiftSlides(obj, slide, d) {
   if (!obj) return obj; const out = {};
   for (const [i, v] of Object.entries(obj)) { if (d < 0 && +i === slide) continue; out[+i > slide ? +i + d : i] = v; }
-  if (d > 0 && obj[slide]) out[slide + 1] = structuredClone(obj[slide]);
+  if (d > 0 && obj[slide] !== undefined) out[slide + 1] = structuredClone(obj[slide]);
   return out;
 }
 
@@ -455,7 +455,7 @@ function slidesFor(index) {
   const parsed = core.parseSong(body), sections = core.arrange(parsed, it.arrangement || song.arrangement), max = it.maxLines || db.linesDefault || 4;
   const slides = core.toSlides(sections, max);
   for (const [k, t] of Object.entries(it.slideText || {})) {   // ✏️ 11 Dec 2026: a slide edited on its own (a chorus shown twice: only this one)
-    const i = +k; if (slides[i] && t) slides[i] = { ...slides[i], lines: core.transpose(String(t), steps, core.prefersFlats(it.key || orig || 'C')).split('\n') };
+    const i = +k; if (slides[i] && typeof t === 'string') slides[i] = { ...slides[i], lines: t ? core.transpose(t, steps, core.prefersFlats(it.key || orig || 'C')).split('\n') : [] };   // '' = an empty slide
   }
   return it.bilingual && song.en ? withEnglish(slides, sections, max, song.en, parsed) : slides;
 }
@@ -1776,8 +1776,7 @@ function handleMessage(ws, m) {
         const it0 = db.setlist[m.item];
         if (it0 && it0.kind !== 'song' && it0.texts?.[m.slide]) {   // 📝 a presentation imported as words: its own text
           const lines = String(m.text || '').replace(/\r/g, '').split('\n').map(l => l.trimEnd()).filter(l => l.trim()).slice(0, 30);
-          if (!lines.length) return reply({ type: 'error', error: 'Slide-ul nu poate fi gol' });
-          it0.texts[m.slide].lines = lines; save(); break;
+          it0.texts[m.slide].lines = lines; save(); break;   // ▢ 12 Dec 2026: all words deleted = an empty slide (the background only)
         }
         const it = it0; if (!it || it.kind !== 'song') break;
         const song = db.songs.find(x => x.id === it.songId); if (!song) break;
@@ -1785,12 +1784,13 @@ function handleMessage(ws, m) {
         if (!hit) break;
         const oldLines = hit.sec.lines.slice(hit.from, hit.to);
         const newText = String(m.text || '').replace(/\r/g, '').split('\n').map(l => l.trimEnd()).filter(l => l.trim()).join('\n');
-        if (!newText) return reply({ type: 'error', error: 'Slide-ul nu poate fi gol' });
-        const own = it.slideText?.[m.slide];
-        const withChords = /\[[A-G]/.test(newText) ? newText : core.applyChords(newText, own ? String(own) : oldLines.join('\n')).body;
+        // ▢ 12 Dec 2026: all words deleted = an empty slide, only in this program (the song in the library keeps its words)
+        if (!newText) { it.slideText = { ...(it.slideText || {}), [m.slide]: '' }; save(); break; }
+        const own = it.slideText?.[m.slide], hasOwn = typeof own === 'string';   // (an emptied slide counts as its own too)
+        const withChords = /\[[A-G]/.test(newText) ? newText : core.applyChords(newText, own ? own : oldLines.join('\n')).body;
         // ✏️ 11 Dec 2026: the same part shown more than once (a chorus, a doubled slide): the change stays ONLY on this slide
         const shown = core.arrange(hit.parsed, it.arrangement || song.arrangement).filter(x => x === hit.sec).length;
-        if (own || shown > 1) {
+        if (hasOwn || shown > 1) {
           it.slideText = { ...(it.slideText || {}), [m.slide]: withChords };
           save(); break;
         }

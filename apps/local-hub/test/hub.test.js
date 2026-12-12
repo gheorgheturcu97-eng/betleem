@@ -233,6 +233,16 @@ test('✏️ a doubled slide edited: the change stays only on that slide, the so
   assert.match(lines[2], /\[C\]/, 'chords stay on the words');
   const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
   assert.ok(song.body.includes('[C]Osana sus\n'), 'the song in the library is not changed');
+  a.send({ type: 'editSlide', item, slide: 2, text: '' });   // ▢ all words deleted: an empty slide, only here
+  await a.next(m => m.type === 'state' && m.state.setlist[item]?.slideText?.[2] === '');
+  a.send({ type: 'editSlide', item, slide: 0, text: '  ' });   // also a part shown once: emptied here, the song keeps its words
+  await a.next(m => m.type === 'state' && m.state.setlist[item]?.slideText?.[0] === '');
+  const sl2 = await fetch(`http://localhost:${PORT}/api/slides/${item}`).then(r => r.json()), L2 = Array.isArray(sl2) ? sl2 : sl2.slides;
+  assert.deepEqual(L2[2].lines, [], 'the copy is an empty slide'); assert.deepEqual(L2[0].lines, []); assert.match(L2[1].lines.join(' '), /Osana sus/);
+  a.send({ type: 'editSlide', item, slide: 0, text: 'Unu doi trei' });   // words again on the emptied slide: still only here
+  await a.next(m => m.type === 'state' && /trei/.test(m.state.setlist[item]?.slideText?.[0] || ''));
+  const song2 = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
+  assert.equal(song2.body, song.body, 'the library song never changed');
   a.send({ type: 'removeItem', item }); await a.next(m => m.type === 'state');
   a.ws.close();
 });

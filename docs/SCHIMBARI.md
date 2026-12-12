@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-12 · 2026.12.12.2 · Un slide golit rămâne slide gol
+- **Înainte:** dacă ștergeai toate versurile de pe un slide (de ex. o copie făcută cu ⧉ Dublează) și apăsai Gata,
+  apărea eroarea „Slide-ul nu poate fi gol”, iar slide-ul rămânea cu versurile vechi.
+- **Acum:** slide-ul devine **gol** (doar fundalul), numai în acest program; cântarea din bibliotecă își păstrează
+  versurile. Apare în listă chiar și cu „Goale” ascunse. Dacă scrii din nou ceva pe el, rămâne tot doar acolo.
+  La fel pentru prezentările importate ca text.
+
 ## 2026-12-12 · 2026.12.12.1 · YouTube și ferestre (Kahoot) pe ecrane · linkul fix al telecomenzii
 - **Nou (Proiecție → jos → Link):** ▶ lipești un link YouTube și devine un moment în program, cu poza clipului. Îl pornești,
   oprești și derulezi din playerul de sub slide-uri; sala îl arată cu sunet, scena fără sunet, pe același ceas. Cere internet;
