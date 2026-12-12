@@ -8,6 +8,12 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-12 · 2026.12.12.6 · Transpunere și la cântările fără acorduri (MD & Track)
+- **Înainte:** o cântare cu track-uri, dar fără acorduri în text (ex. „O, cine este-acest Copil?”), nu avea ton, iar
+  − / + din MD & Track spunea „Cântarea nu are acorduri, deci nu are ton”.
+- **Acum:** meniul Ton arată „Tonul?”: alegi o dată tonul în care sunt înregistrate track-urile (sau − / + te întreabă),
+  iar de atunci cântarea are acel ton și se transpune normal; track-urile urcă / coboară cu diferența.
+
 ## 2026-12-12 · 2026.12.12.5 · Slide-uri puse de mână pe timp (MD & Track)
 - **Înainte:** pe rândul „Slide-uri” de sub secțiuni puteai doar trage slide-urile puse de Auto; nu puteai adăuga unul nou
   într-un loc gol.

@@ -214,6 +214,22 @@ test('editSlide fixes words and keeps chords on them', async () => {
   a.ws.close();
 });
 
+test('🎚 a song with tracks but no chords: the tracks\' key becomes its key, then it transposes', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Fara acorduri test', body: 'Verse 1:\nnumai cuvinte' } }); await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=fara acorduri test`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id))).state;
+  const item = st.setlist.findIndex(i => i.songId === id); assert.equal(st.setlist[item].origKey, '');
+  a.send({ type: 'trackBase', item, key: 'G' });
+  st = (await a.next(m => m.type === 'state' && m.state.setlist[item]?.origKey === 'G')).state;
+  assert.equal(st.setlist[item].trackKey, 'G');
+  a.send({ type: 'setKey', item, key: 'A' }); st = (await a.next(m => m.type === 'state' && m.state.setlist[item]?.key === 'A')).state;
+  a.send({ type: 'removeItem', item }); await a.next(m => m.type === 'state');
+  a.ws.close();
+});
+
 test('➕ a slide put by hand on the time: after slide 1 comes the words of slide 3, the later slides keep their times', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

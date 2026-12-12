@@ -5648,9 +5648,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const core = await import('/core/song.js');
     const orig = it?.origKey || '', cur = it?.key || orig, minor = /m$/.test(orig || cur);
     const keys = core.KEYS.filter(k => /m$/.test(k) === minor);
-    $('mKey').innerHTML = (orig ? '' : '<option value="">—</option>') + keys.map(k => `<option value="${k}">${k}</option>`).join('');
-    $('mKey').value = keys.includes(cur) ? cur : ''; $('mKey').disabled = !orig;
-    $('mOrig').textContent = orig ? 'Original: ' + orig + (it.key && it.key !== orig ? ' · doar în acest program' : '') : 'Fără acorduri';
+    const tracksNoKey = !orig && it?.kind === 'song' && !!it.stems?.length;   // 🎚 tracks, but no chords: the key menu asks the tracks' key
+    const allKeys = tracksNoKey ? core.KEYS : keys;
+    $('mKey').innerHTML = (orig ? '' : `<option value="">${tracksNoKey ? 'Tonul?' : '—'}</option>`) + allKeys.map(k => `<option value="${k}">${k}</option>`).join('');
+    $('mKey').value = allKeys.includes(cur) ? cur : ''; $('mKey').disabled = !orig && !tracksNoKey;
+    $('mKey').title = tracksNoKey ? 'Cântarea nu are acorduri: alege tonul în care sunt înregistrate track-urile, apoi transpui cu − / +' : '';
+    $('mOrig').textContent = orig ? 'Original: ' + orig + (it.key && it.key !== orig ? ' · doar în acest program' : '') : tracksNoKey ? 'Alege tonul track-urilor ca să poți transpune' : 'Fără acorduri';
     if (document.activeElement !== $('bpm')) $('bpm').value = songBpmNow() || '';
     mtSlides = it ? (i === S.live.item ? S.live.slides : await previewSlides(it)) : [];
     renderLane(); renderPtl();
@@ -6563,7 +6566,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     } catch (e) { say(''); toast(e.message); $('mVoice').classList.remove('on', 'busy'); }
   }
   $('mVoice').onclick = () => import('/voice.js').then(V => V.listening() ? V.stopListening() : voiceCommand());
-  $('mKey').onchange = e => send({ type: 'setKey', item: musicItemIndex(), key: e.target.value });
+  $('mKey').onchange = e => { const i = musicItemIndex(), it = S.setlist[i];
+    if (it && !it.origKey && e.target.value) { send({ type: 'trackBase', item: i, key: e.target.value }); return toast(`Track-urile sunt în ${e.target.value}. Acum transpui cu − / +`); }
+    send({ type: 'setKey', item: i, key: e.target.value }); };
   $('mKeyUp').onclick = () => stepKey(1, musicItemIndex()); $('mKeyDown').onclick = () => stepKey(-1, musicItemIndex());
   $('mFollow').onchange = () => { mSel = -1; syncMusic(); };
 
@@ -8170,7 +8175,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     send({ type: 'display', screen: 'stage', patch: { numbers: !on } }); toast(on ? 'Fără numere lângă acorduri' : 'Pe scenă: G (1), C (4), D (5)… în tonul cântării'); };
   $('keySel').onchange = e => { send({ type: 'setKey', item: sel, key: e.target.value }); toast('Ton: ' + e.target.value); };
   async function stepKey(d, index = sel) {
-    const it = S.setlist[index]; if (!it?.origKey) return toast('Cântarea nu are acorduri, deci nu are ton');
+    const it = S.setlist[index];
+    if (!it?.origKey && it?.kind === 'song' && it.stems?.length) {     // 🎚 tracks without chords: first the key they were recorded in
+      const v = await ask('Cântarea nu are acorduri. În ce ton sunt înregistrate track-urile? (ex. G, Bb, F#m) Apoi − / + le transpune.', [{ label: 'Tonul track-urilor', value: '' }], 'Gata');
+      const k = v?.[0]?.trim(); if (!k) return;
+      send({ type: 'trackBase', item: index, key: k }); return toast(`Track-urile sunt în ${k}. Apasă din nou − / + ca să transpui`);
+    }
+    if (!it?.origKey) return toast('Cântarea nu are acorduri, deci nu are ton');
     const core = await import('/core/song.js');
     const cur = it.key || it.origKey, minor = /m$/.test(cur);
     let next = core.transposeChord(cur.replace(/m$/, ''), d, d < 0) + (minor ? 'm' : '');

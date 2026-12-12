@@ -1634,7 +1634,8 @@ function handleMessage(ws, m) {
       case 'trackBase': {                            // 🎯 the key / exact tempo / bar 1 of the recorded tracks (detected or told)
         const it = db.setlist[m.item]; const song = it?.kind === 'song' && db.songs.find(x => x.id === it.songId); if (!song) break;
         const was = song.trackMap?.was || song.bpm;   // ⏱ the library's tempo, for „⚠ 127 (era 128)”
-        if ('key' in m) { const k = String(m.key || '').trim(); if (k && !core.KEYS.includes(k)) return reply({ type: 'error', error: 'Ton necunoscut: ' + k }); song.trackKey = k || undefined; }
+        if ('key' in m) { const k = String(m.key || '').trim(); if (k && !core.KEYS.includes(k)) return reply({ type: 'error', error: 'Ton necunoscut: ' + k }); song.trackKey = k || undefined;
+          if (k && !core.originalKey(song.key, song.body)) song.key = k; }   // 🎚 12 Dec 2026: a song with tracks but no chords: the tracks' key is its key, so it can be transposed
         if ('bpm' in m) {                            // the tracks' tempo is the song's tempo: nothing gets stretched by itself
           const b = Math.round(Number(m.bpm) * 100) / 100; song.trackBpm = b >= 30 && b <= 300 ? b : undefined;
           if (song.trackBpm) { song.bpm = Math.round(song.trackBpm); if (it.bpm && Math.abs(it.bpm - song.trackBpm) < 0.6) it.bpm = undefined; }
