@@ -1,10 +1,10 @@
 #!/bin/bash
 # Reverb + Ollama pe Mac mini: AI-ul local rulează cu resurse limitate, ca proiecția, sunetul și stream-ul să aibă prioritate.
-# Pornire (în Terminal):   bash ~/Documents/Betleem/ollama-reverb.sh            (modelul recomandat: qwen3:8b)
+# Pornire (în Terminal):   bash ~/Documents/Betleem/ollama-reverb.sh            (modelul recomandat: qwen3.5:9b)
 #                     sau:  bash ~/Documents/Betleem/ollama-reverb.sh qwen3.5:27b   (alt model pe care îl ai deja)
 # Se poate rula de câte ori vrei: refă totul de la zero, fără dubluri. Ca să-l scoți: bash ollama-reverb.sh sterge
 set -e
-BAZA="${1:-qwen3:8b}"
+BAZA="${1:-qwen3.5:9b}"
 PLIST="$HOME/Library/LaunchAgents/ro.reverb.ollama.plist"
 OLLAMA="$(command -v ollama || echo /Applications/Ollama.app/Contents/Resources/ollama)"
 
