@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-12 · 2026.12.12.4 · Fundalurile video curg fără să o ia de la capăt
+- **Înainte:** un fundal video care nu se termină cum începe (ex. clipurile „Diana” de 20 s) sărea la final înapoi la
+  început: la fiecare 20 s imaginea „o lua de la capăt”, ca o tranziție.
+- **Acum:** pe ecranul sălii, cu 1,6 s înainte de final pornește a doua copie de la început și se topește peste prima,
+  deci imaginea curge continuu. Cele două copii merg împreună doar în acele 1,6 s. În previzualizări rămâne ca înainte.
+
 ## 2026-12-12 · 2026.12.12.3 · Versurile nu mai sar pe slide-ul vecin
 - **Înainte:** când scurtai sau ștergeai rânduri pe un slide dintr-o parte mai lungă (de ex. un refren de 4 rânduri pe 2
   slide-uri), partea se tăia din nou în slide-uri și un vers de pe slide-ul următor urca pe slide-ul editat.

@@ -39,6 +39,31 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 
 /** Paint a background (image or video file from /media) into an element.
  *  ✨ A .viu file is a live background (public/viu.js), drawn here; opts.still = one picture, no motion (small previews). */
+/** 🔁 12 Dec 2026: a background film that does not end where it began (ex. a 20 s clip) no longer jumps back to the start:
+ *  near its end a second copy starts from the beginning and fades in over it, so the picture keeps flowing.
+ *  Two copies play together only during the fade. A clip shorter than 4 × the fade just loops as before. */
+function xfadeLoop(el, first, src, fade) {
+  const F = typeof fade === 'number' && fade > 0.3 ? fade : 1.6;
+  const st = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity ' + F + 's linear';
+  const second = Object.assign(document.createElement('video'), { src, muted: true, playsInline: true, preload: 'auto' });
+  first.style.cssText = st + ';opacity:1;z-index:0'; second.style.cssText = st + ';opacity:0;z-index:0'; el.append(second);
+  let cur = first, nxt = second, busy = false;
+  const check = () => {
+    if (!cur.isConnected) return;                      // another background came
+    const d = cur.duration;
+    if (!d || !isFinite(d)) return;
+    if (d < F * 4) { cur.loop = true; return; }
+    if (busy || cur.currentTime < d - F - 0.1) return;
+    busy = true; nxt.currentTime = 0; nxt.play().catch(() => {});
+    nxt.style.zIndex = '1'; cur.style.zIndex = '0';
+    requestAnimationFrame(() => { nxt.style.opacity = '1'; });
+    setTimeout(() => { const old = cur; cur = nxt; nxt = old; old.style.transition = 'none'; old.style.opacity = '0'; old.pause();
+      requestAnimationFrame(() => { old.style.transition = 'opacity ' + F + 's linear'; }); busy = false; }, F * 1000 + 80);
+  };
+  first.addEventListener('timeupdate', check); second.addEventListener('timeupdate', check);
+  first.addEventListener('ended', () => { if (cur === first && !busy) { first.currentTime = 0; first.play().catch(() => {}); } });   // (a stalled clip: at least it goes on)
+  second.addEventListener('ended', () => { if (cur === second && !busy) { second.currentTime = 0; second.play().catch(() => {}); } });
+}
 export function paintBackground(el, name, opts = {}) {
   if (el.dataset.bg === (name || '')) return;
   el.dataset.bg = name || '';
@@ -66,8 +91,9 @@ export function paintBackground(el, name, opts = {}) {
     return;
   }
   if (/\.(mp4|webm|mov)$/i.test(name)) {
-    const v = Object.assign(document.createElement('video'), { src, autoplay: true, loop: true, muted: true, playsInline: true });
+    const v = Object.assign(document.createElement('video'), { src, autoplay: true, loop: !opts.xfade, muted: true, playsInline: true });
     el.append(v);
+    if (opts.xfade) xfadeLoop(el, v, src, opts.xfade);
   } else {
     const i = Object.assign(document.createElement('img'), { src, alt: '' });
     el.append(i);
