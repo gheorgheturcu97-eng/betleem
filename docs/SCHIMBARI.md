@@ -15,6 +15,11 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   așază sus, la mijloc sau jos (verificat pe 8 stiluri animate). Previzualizarea din editor arată la fel ca sala.
 - **Nou în editorul de slide: 📏 Rigle** (lângă „▶ Vezi stilul”): mijlocul, treimile, marginile de 5 %, gradații din 10 în
   10 și cât e caseta de la fiecare margine. Cu riglele pornite, caseta se prinde singură de mijloc și de margini.
+- **Verificare a zonei de afișare (13 dec):** **Înainte:** un rând foarte lung cu litere mari (sau stilul Neon) ieșea din
+  ecran la stânga și la dreapta; versurile simple puse la mijloc / jos într-o casetă mică ieșeau deasupra casetei și erau
+  tăiate; mesajul de jos acoperea versurile puse jos; o cântare lipsă din bibliotecă dădea eroare în Proiecție.
+  **Acum:** literele se micșorează până încape tot (animat și simplu), versurile de jos urcă deasupra mesajului cât e
+  afișat, iar o cântare lipsă nu mai dă eroare.
 - **Asistentul (Înainte):** după o schimbare de aspect spunea „gata” chiar dacă pe ecran nu se vedea nimic (stil animat,
   cântarea cu setarea ei, ecran pe negru / siglă). **Acum:** verifică singur de ce nu s-ar vedea (negru, siglă, fără
   versuri, cântarea de pe ecran are setarea ei, schimbarea e pentru altă cântare decât cea de pe ecran), o spune omului și

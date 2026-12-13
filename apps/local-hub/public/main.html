@@ -253,7 +253,11 @@
       return;
     }
     t.style.fontSize = baseSize + 'vh';
-    for (let v = baseSize; v > 2 && (t.scrollHeight > t.clientHeight + 2 || (oneLine && t.scrollWidth > t.clientWidth + 2)); v -= 0.2) t.style.fontSize = v.toFixed(1) + 'vh';
+    // 13 Dec 2026: the words' own height is measured (words placed in the middle or at the bottom ran out above their box
+    // without being counted, so they were cut at the top); down to 1,2vh
+    const rg = document.createRange(); rg.selectNodeContents(t);
+    const tall = () => t.scrollHeight > t.clientHeight + 2 || rg.getBoundingClientRect().height > t.clientHeight + 2;
+    for (let v = baseSize; v > 1.2 && (tall() || (oneLine && t.scrollWidth > t.clientWidth + 2)); v -= 0.2) t.style.fontSize = v.toFixed(1) + 'vh';
   }
   // countdown: "Începem în 4:59", hides itself at zero
   let S = null, skew = 0;
@@ -439,6 +443,9 @@
     }
     $('msg').style.display = L.message && L.messageTo !== 'stage' ? 'block' : 'none';
     $('msg').textContent = fillMessage(L.message, s, skew);
+    { // 13 Dec 2026: the message bar no longer covers words placed at the bottom: they rise by the bar's height while it shows
+      const up = $('msg').style.display === 'block' && dd.valign === 'bottom' ? $('msg').offsetHeight : 0;
+      $('text').style.translate = $('kin').style.translate = up ? `0 -${up}px` : ''; }
     $('test').className = L.test || '';
   }, outputEvents(SID ? 'extra' : 'main', () => outHub));
 </script>

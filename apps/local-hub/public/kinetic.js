@@ -445,7 +445,7 @@ export function styled(root) {
       if (POSTER) KL().forEach(ln => { ln.style.fontSize = '1em'; const w = ln.offsetWidth || 1;
         ln.style.fontSize = Math.min(4, Math.max(.8, el.clientWidth * .92 / w)).toFixed(3) + 'em'; });
       // too many words: smaller letters until it fits (88% of the height, 90% of the width)
-      for (let f = 1; f > .35 && (el.scrollHeight > box.clientHeight * .88 || wide() > box.clientWidth * .9); f -= .04) el.style.fontSize = f.toFixed(2) + 'em';
+      for (let f = 1; f > .12 && (el.scrollHeight > box.clientHeight * .88 || wide() > box.clientWidth * .9); f *= .95) el.style.fontSize = f.toFixed(3) + 'em';   // 13 Dec 2026: down to 12 % (was 35 %: a very long line, big letters or a small box were cut at the edges)
       if (big) { big.style.fontSize = ''; const out = () => big.scrollWidth > box.clientWidth * .94 || big.getBoundingClientRect().top < box.getBoundingClientRect().top - 2;
         for (let f = 4.2; f > 1.5 && out(); f -= .2) big.style.fontSize = f.toFixed(1) + 'em'; }   // and not above the screen (10 Dec 2026: Colaj cut its big word at the top)   // (10 Dec 2026: was 1.1 × the width: the big word ran off the edges)
     };
