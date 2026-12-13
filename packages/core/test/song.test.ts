@@ -484,3 +484,8 @@ test('Planning Center section names: Instrumental, Interlude, Solo, Post-Chorus,
   assert.deepEqual(parseSong(body).map(s => s.label), ['Chorus 1', 'Interlude', 'Post-Chorus', 'Instrumental', 'Solo', 'Vamp', 'Refrain']);
   assert.equal(parseSong('Verse 1:\nSolo Tu ești Domn\nRefrain from nothing').length, 1, 'words in a verse stay words');
 });
+
+test('a song that is gone (no body): parseSong and readMeta give nothing, no error', () => {
+  assert.deepEqual(parseSong(undefined as unknown as string), []);
+  assert.deepEqual(readMeta(undefined as unknown as string), {});
+});

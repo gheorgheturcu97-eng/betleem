@@ -34,7 +34,7 @@ export function parseSong(body: string): Section[] {
   const sections: Section[] = [];
   let cur: Section = { label: '', lines: [] };
   const push = () => { if (cur.lines.length) sections.push(cur); };
-  for (const raw of body.replace(/\r\n?/g, '\n').split('\n')) {
+  for (const raw of String(body ?? '').replace(/\r\n?/g, '\n').split('\n')) {   // (a song that is no longer in the library: no words, no error)
     const line = raw.trimEnd();
     const t = line.trim();
     if (/^\{(eoc|eov|eob|end_of_\w+)\}$/i.test(t)) continue; // ChordPro end markers
@@ -57,7 +57,7 @@ export function parseSong(body: string): Section[] {
 /** Read {key: G} style metadata from the body. */
 export function readMeta(body: string): Record<string, string> {
   const meta: Record<string, string> = {};
-  for (const m of body.matchAll(/^\s*\{(\w+)\s*:\s*([^}]*)\}\s*$/gm)) meta[m[1].toLowerCase()] = m[2].trim();
+  for (const m of String(body ?? '').matchAll(/^\s*\{(\w+)\s*:\s*([^}]*)\}\s*$/gm)) meta[m[1].toLowerCase()] = m[2].trim();
   return meta;
 }
 
