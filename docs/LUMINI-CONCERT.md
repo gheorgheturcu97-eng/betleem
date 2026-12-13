@@ -160,8 +160,10 @@ Planul de lumini făcut cu proprietarul pe 2026-12-02. Pe MacBook e deja pus în
 - **Scanner 2**: toate barele LED pe adresa **017**, în modul cu 3 canale. Fader 1 = roșu, 2 = verde, 3 = albastru,
   iar toate barele fac aceeași culoare.
 - Ordinea pe cablul DMX: pupitru → barele LED de jos → cablul care urcă → dimmerele de sus.
-- Pupitrul ascultă note MIDI: **nota = (bank − 1) × 8 + (scena − 1)** pentru Bank 1–15. Notele 120–127 sunt Chase 1–8.
-  Nu există notă pentru Blackout.
+- Pupitrul ascultă note MIDI: **nota = (bank − 1) × 8 + (scena − 1)** pentru Bank 1–15. Notele 120–125 sunt Chase 1–6, iar
+  **nota 126 = BLACKOUT** (comută: o dată îl pornește, a doua oară îl scoate). Corectat pe 2026-12-13 după manualele
+  familiei DMX-192; înainte scria greșit că nu există notă de Blackout. Cu Blackout pornit pupitrul nu mai dă lumină la
+  nicio scenă, până apeși BLACKOUT pe pupitru. Nicio scenă din Reverb nu trebuie să trimită nota 126.
 
 ## Cele 15 scene
 În pupitru se salvează ca **Bank 1, scenele 1–8 = A–H** și **Bank 2, scenele 1–7 = I–O**. FADE TIME pe 3–5 s.
