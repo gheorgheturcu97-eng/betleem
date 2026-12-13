@@ -9,6 +9,12 @@ export async function midiOutputs() {
 export async function midiInputs() { await midiOutputs(); return [...access.inputs.values()]; }
 const out = async name => { await midiOutputs(); const all = [...access.outputs.values()]; return all.find(o => o.name === name) || all[0] || null; };
 
+/** 🛑 The desk's own BLACKOUT (DMX Operator 192 family: MIDI note 126). Once on, no scene gives light until someone presses
+ *  BLACKOUT on the desk, so Reverb never sends it: not from a scene, not from „Încearcă”, not from the assistant. */
+export const DESK_BLACKOUT_NOTE = 126;
+export const isDeskBlackout = m => m?.type === 'note' && Math.round(Number(m.n)) === DESK_BLACKOUT_NOTE;
+export const deskSafe = (msgs = []) => msgs.filter(m => !isDeskBlackout(m));
+
 const level = {};                 // last value sent per "ch:cc", so a fade starts where the light is now
 let fadeTimer = null;
 /** msgs: [{ type: 'cc'|'note'|'pc', ch: 1-16, n: 0-127, v: 0-127 }], fade in seconds (only CC values fade) */
@@ -17,7 +23,7 @@ export async function sendScene(portName, msgs = [], fade = 0) {
   clearInterval(fadeTimer);
   const clampB = x => Math.max(0, Math.min(127, Math.round(Number(x) || 0)));
   const ccs = [];
-  for (const m of msgs) {
+  for (const m of deskSafe(msgs)) {
     const ch = Math.max(1, Math.min(16, Math.round(m.ch) || 1)) - 1, n = clampB(m.n), v = clampB(m.v);
     if (m.type === 'pc') o.send([0xC0 | ch, n]);
     else if (m.type === 'note') { o.send(v ? [0x90 | ch, n, v] : [0x80 | ch, n, 0]); }

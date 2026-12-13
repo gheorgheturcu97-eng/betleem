@@ -8,6 +8,13 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-13 · 2026.12.13.5 · Reverb nu mai poate porni BLACKOUT-ul pupitrului de lumini
+- **Înainte:** dacă o scenă de lumini conținea nota MIDI 126, Reverb o trimitea, iar pupitrul (DMX Operator 192) intra în
+  Blackout: nicio lumină nu mai mergea până apăsai BLACKOUT pe pupitru (s-a întâmplat la Crăciunul tinerilor).
+- **Acum:** nota 126 nu mai pleacă niciodată din Reverb (`deskSafe` în `public/lights.js`), nici din scene, nici din
+  „Încearcă”, nici din asistent. La salvare e scoasă din scenă și apare un mesaj. Butonul „Blackout” din Reverb rămâne
+  scena „Stins” (o scenă obișnuită). Test: `test/desk-blackout.test.js`.
+
 ## 2026-12-13 · 2026.12.13.4 · Transpunere curată a track-urilor (MD & Track)
 - **Înainte:** track-urile transpuse treceau printr-un pitch-shifter simplu și sunau artificial chiar la 1–2 semitonuri.
 - **Acum:** fiecare track transpus trece prin Signalsmith Stretch (același motor curat ca în Reverb online; MIT). Se pornește

@@ -1105,7 +1105,8 @@ function handleMessage(ws, m) {
         db.lights ||= { scenes: [] }; const x = m.scene || {};
         const clean = { id: String(x.id || crypto.randomUUID()).slice(0, 40), name: String(x.name || 'Scenă').slice(0, 40), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#f5b301',
           fade: Math.max(0, Math.min(20, Number(x.fade) || 0)),
-          msgs: (Array.isArray(x.msgs) ? x.msgs : []).slice(0, 64).map(q => ({ type: ['cc', 'note', 'pc'].includes(q.type) ? q.type : 'cc', ch: clamp(Math.round(+q.ch), 1, 16), n: clamp(Math.round(+q.n), 0, 127), v: clamp(Math.round(+q.v), 0, 127) })) };
+          msgs: (Array.isArray(x.msgs) ? x.msgs : []).filter(q => !(q?.type === 'note' && Math.round(+q.n) === 126)).slice(0, 64).map(q => ({   // 126 = the desk's own BLACKOUT: never kept
+             type: ['cc', 'note', 'pc'].includes(q.type) ? q.type : 'cc', ch: clamp(Math.round(+q.ch), 1, 16), n: clamp(Math.round(+q.n), 0, 127), v: clamp(Math.round(+q.v), 0, 127) })) };
         const i = db.lights.scenes.findIndex(z => z.id === clean.id); if (i >= 0) db.lights.scenes[i] = clean; else db.lights.scenes.push(clean);
         break;
       }

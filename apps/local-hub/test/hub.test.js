@@ -855,7 +855,7 @@ test('🙋 volunteers: personal link, confirm, blocked days and monthly limit; �
 test('💡 light scenes and 🎧 the guide map are kept, and linked to the program and the song', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
-  a.send({ type: 'saveLightScene', scene: { name: 'Închinare', color: '#7c5cff', fade: 3, msgs: [{ type: 'cc', ch: 1, n: 7, v: 300 }, { type: 'bad', ch: 40, n: -2, v: 1 }] } });
+  a.send({ type: 'saveLightScene', scene: { name: 'Închinare', color: '#7c5cff', fade: 3, msgs: [{ type: 'cc', ch: 1, n: 7, v: 300 }, { type: 'bad', ch: 40, n: -2, v: 1 }, { type: 'note', ch: 1, n: 126, v: 127 }] } });   // 126 = the desk's BLACKOUT: dropped
   let st = (await a.next(m => m.type === 'state' && m.state.lights?.scenes?.length)).state;
   const z = st.lights.scenes[0];
   assert.deepEqual(z.msgs, [{ type: 'cc', ch: 1, n: 7, v: 127 }, { type: 'cc', ch: 16, n: 0, v: 1 }], 'values are kept inside MIDI limits');

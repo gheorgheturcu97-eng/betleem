@@ -5385,8 +5385,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('ltClose').onclick = () => $('lightModal').classList.remove('show');
   $('ltAddMsg').onclick = () => $('ltMsgs').insertAdjacentHTML('beforeend', ltRow());
   $('ltLearn').onclick = async () => { toast('Mișcă acum un fader sau apasă un buton pe pupitru…'); try { const L = await import('/lights.js'); $('ltMsgs').insertAdjacentHTML('beforeend', ltRow(await L.learnOne())); toast('Am învățat mesajul'); } catch (e) { toast(e.message); } };
-  $('ltTry').onclick = async () => { const z = ltRead(); try { const L = await import('/lights.js'); await L.sendScene(S.lights?.port, z.msgs, z.fade); toast('Trimis'); } catch (e) { toast(e.message); } };
-  $('ltSave').onclick = () => { send({ type: 'saveLightScene', scene: ltRead() }); $('lightModal').classList.remove('show'); };
+  $('ltTry').onclick = async () => { const z = ltRead(); if (z.msgs.some(q => q.type === 'note' && Math.round(q.n) === 126)) toast('Nota 126 e BLACKOUT-ul pupitrului. Reverb nu o trimite.'); try { const L = await import('/lights.js'); await L.sendScene(S.lights?.port, z.msgs, z.fade); toast('Trimis'); } catch (e) { toast(e.message); } };
+  $('ltSave').onclick = () => { if (ltRead().msgs.some(q => q.type === 'note' && Math.round(q.n) === 126)) toast('Nota 126 e BLACKOUT-ul pupitrului. Reverb nu o trimite: am scos-o din scenă.');
+    send({ type: 'saveLightScene', scene: ltRead() }); $('lightModal').classList.remove('show'); };
   $('ltDel').onclick = () => { if (ltMod?.id) send({ type: 'deleteLightScene', id: ltMod.id }); $('lightModal').classList.remove('show'); };
   /** on the computer with the cable: a scene pressed by hand, or the one linked to the moment / section now on screen */
   async function ltFollow() {

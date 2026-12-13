@@ -632,6 +632,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   - ghidul are rutare proprie („Ghid vorbit”).
 - **💡 Lumini** (tabul de lângă Fundaluri, `public/lights.js`):
   - scene MIDI (CC cu trecere lină, notă, program), cu „🎓 Învață” din pupitru;
+  - 🛑 nota 126 (BLACKOUT-ul pupitrului DMX Operator 192) nu se trimite și nu se salvează niciodată (`deskSafe`; verificat cu test);
   - pornesc de mână sau singure la un moment din program ori la o secțiune a cântării;
   - trimite doar calculatorul bifat „Lumini de pe acest calculator”.
   - Neverificat cu dimmer-ul Eurolite.
