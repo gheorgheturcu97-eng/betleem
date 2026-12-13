@@ -8,6 +8,14 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-13 · 2026.12.13.3 · Click-ul și guide-ul nu se mai transpun
+- **Înainte:** când schimbai tonul în MD & Track, toate track-urile urcau / coborau, și click-ul, și guide-ul (vocea de
+  ghidaj suna artificial).
+- **Acum:** track-urile numite Click / Metronom / Guide / Ghid / Cues rămân mereu cum au fost înregistrate; restul se
+  transpun ca înainte. Un mix întreg care conține și guide-ul („Instrumental + Guide", „Full mix") se transpune. Cât timp
+  celelalte sunt transpuse, click-ul și guide-ul trec printr-o întârziere de 50 ms, ca să rămână pe timp cu trupa.
+  Regula e în `public/music.js` (`noPitch`, `pitchRoute`) și are test (`test/nopitch.test.js`).
+
 ## 2026-12-13 · 2026.12.13.2 · Sus / Jos și la stilurile cu cuvinte animate
 - **Înainte:** o cântare trecută de la un stil animat la unul simplu rămânea cu versurile animate pe ecran, peste cele
   simple (text dublat, unul la mijloc). **Acum:** versurile animate dispar când stilul nu mai e animat.

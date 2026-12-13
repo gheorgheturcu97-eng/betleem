@@ -36,6 +36,8 @@ export const PAD_SOUNDS = {
   moale: { name: 'Moale', wave: 'triangle', cutoff: 1400, shimmer: 0.15 },
 };
 
+/** a track that must never be transposed: the click (metronome) and the spoken guide / cues */
+export const noPitch = t => /(^|[^a-z])(click|clic|klick|metronom\w*|guide|ghid\w*|cues?|count ?in)([^a-z]|$)/i.test(String(t?.name || t?.file || '')) && !/instrumental|full|mix|band|trup/i.test(String(t?.name || t?.file || ''));   // (a whole mix that also holds the guide IS transposed: it has the instruments)
 export class Pad {
   constructor() { this.ctx = null; this.voice = null; this.key = ''; this.sound = 'cald'; this.vol = 0.6; this.playing = false; }
   init() {
@@ -327,7 +329,14 @@ export class Multitrack {
    * audio processors running only to copy the sound). c.from = [node, output]: where the track's sound comes from.
    */
   pitchRoute(c) {
-    const want = c.shift && this.semis ? c.shift : c.gain; if (c.via === want) return;
+    // 13 Dec 2026 (cerut de Ghiță): the CLICK and the GUIDE are never transposed. A click has no key, and a spoken guide
+    // („Verse", „Chorus", count-ins) only sounds artificial when shifted. They always play as recorded, whatever the key.
+    // While the others are shifted (their shifter delays the sound by about 50 ms, half of its 100 ms window), the click and
+    // the guide pass through a plain 50 ms delay, so they stay in time with the band.
+    let want = c.gain;
+    if (this.semis && noPitch(c)) { if (!c.dly) { c.dly = this.ctx.createDelay(0.2); c.dly.delayTime.value = 0.05; c.dly.connect(c.gain); } want = c.dly; }
+    else if (c.shift && this.semis) want = c.shift;
+    if (c.via === want) return;
     const [src, o = 0] = c.from;
     if (c.via) try { src.disconnect(c.via, o, 0); } catch {}
     src.connect(want, o, 0); c.via = want;
