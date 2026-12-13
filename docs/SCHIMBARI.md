@@ -8,6 +8,13 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-13 · 2026.12.13.4 · Transpunere curată a track-urilor (MD & Track)
+- **Înainte:** track-urile transpuse treceau printr-un pitch-shifter simplu și sunau artificial chiar la 1–2 semitonuri.
+- **Acum:** fiecare track transpus trece prin Signalsmith Stretch (același motor curat ca în Reverb online; MIT). Se pornește
+  doar când schimbi tonul; în tonul original nu rulează nimic în plus. Dacă nu poate porni, rămâne cel simplu.
+  Click-ul și guide-ul rămân netranspuse, întârziate cu 0,12 s cât e transpunerea pornită, ca să stea pe timp cu trupa.
+  Verificat: 220 Hz coborât cu 2 semitonuri iese 196 Hz, pe ambele motoare (`Multitrack`, `StemEngine`).
+
 ## 2026-12-13 · 2026.12.13.3 · Click-ul și guide-ul nu se mai transpun
 - **Înainte:** când schimbai tonul în MD & Track, toate track-urile urcau / coborau, și click-ul, și guide-ul (vocea de
   ghidaj suna artificial).

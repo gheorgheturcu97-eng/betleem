@@ -323,7 +323,23 @@ export class Multitrack {
   /** tempo: every track faster or slower, without changing the key (rate 1 = original) */
   setRate(r) { this.rate = Math.min(2, Math.max(0.5, r || 1)); for (const c of this.ch) { c.el.preservesPitch = true; c.el.playbackRate = this.rate; } }
   /** key: every track up or down in semitones, without changing the tempo */
-  setPitch(semis) { this.semis = Math.max(-12, Math.min(12, Math.round(semis) || 0)); for (const c of this.ch) { c.shift?.parameters.get('semitones').setValueAtTime(this.semis, this.ctx.currentTime); this.pitchRoute(c); } }
+  setPitch(semis) { this.semis = Math.max(-12, Math.min(12, Math.round(semis) || 0)); for (const c of this.ch) { c.shift?.parameters.get('semitones').setValueAtTime(this.semis, this.ctx.currentTime); c.ss?.schedule({ active: true, semitones: this.semis }); this.pitchRoute(c); } if (this.semis) this.cleanShift(); }
+  /** 🎼 the clean shifter for every transposed track of the song now loaded (made once per song, all switched together) */
+  async cleanShift() {
+    const ch = this.ch, todo = ch.filter(c => !c.ss && !noPitch(c)); if (!todo.length || ch._ssBusy) return;
+    ch._ssBusy = true;
+    try {
+      this.ssMod ||= import('/signalsmith-stretch.mjs').then(m => m.default);
+      const Stretch = await this.ssMod;
+      const nodes = await Promise.all(todo.map(() => Stretch(this.ctx, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] })));
+      const lat = Number(await nodes[0].latency()) || 0.12;
+      if (this.ch !== ch) { nodes.forEach(n => { try { n.disconnect(); } catch {} }); return; }   // another song was loaded meanwhile
+      todo.forEach((c, i) => { c.ss = nodes[i]; c.ss.connect(c.gain); c.ss.schedule({ active: true, semitones: this.semis }); });
+      this.ssLat = Math.min(0.45, lat); this.ssOn = true;
+      for (const c of ch) this.pitchRoute(c);
+    } catch (e) { this.ssOn = false; console.warn('shifter curat:', e?.message || e); }
+    finally { ch._ssBusy = false; }
+  }
   /**
    * ⚙ etapa 13: in the original key the pitch shifter of a track is left out of the path (before: 16 stems = 16 more
    * audio processors running only to copy the sound). c.from = [node, output]: where the track's sound comes from.
@@ -333,8 +349,13 @@ export class Multitrack {
     // („Verse", „Chorus", count-ins) only sounds artificial when shifted. They always play as recorded, whatever the key.
     // While the others are shifted (their shifter delays the sound by about 50 ms, half of its 100 ms window), the click and
     // the guide pass through a plain 50 ms delay, so they stay in time with the band.
+    // 🎼 13 Dec 2026: the transposed tracks pass through Signalsmith Stretch (the clean shifter the online player already
+    // uses) when it is ready for all of them; until then, or if it cannot start, the simple one. One shifter per track, made
+    // only when a key change is asked, so in the original key nothing more runs.
+    const ss = this.ssOn && c.ss;
     let want = c.gain;
-    if (this.semis && noPitch(c)) { if (!c.dly) { c.dly = this.ctx.createDelay(0.2); c.dly.delayTime.value = 0.05; c.dly.connect(c.gain); } want = c.dly; }
+    if (this.semis && noPitch(c)) { if (!c.dly) { c.dly = this.ctx.createDelay(0.5); c.dly.connect(c.gain); } c.dly.delayTime.value = this.ssOn ? this.ssLat : 0.05; want = c.dly; }
+    else if (this.semis && ss) want = c.ss;
     else if (c.shift && this.semis) want = c.shift;
     if (c.via === want) return;
     const [src, o = 0] = c.from;
