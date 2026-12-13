@@ -2080,11 +2080,21 @@ const songsReport = r => [r.linked.length ? `Am legat de bibliotecă ${r.linked.
   r.online?.length ? `De pe internet (în bibliotecă cu eticheta „de verificat”): ${r.online.join('; ')}.` : '',
   r.missing.length ? `N-am găsit: ${r.missing.join('; ')}.` : ''].filter(Boolean).join(' ') || 'Nu e nicio cântare scrisă doar ca titlu în program.';
 
+function linkPlanSongs(s) {
+  // 🔗 13 Dec 2026: a song whose id is not in this computer's library (the program was made from another library: „cântare
+  // ștearsă”) is linked to the song here with the same title, when there is exactly one
+  const fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^\s*\w+:\s+/, '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  for (const it of s.items || []) if (it.kind === 'song' && it.songId && it.title && !db.songs.some(x => x.id === it.songId)) {
+    const want = fold(it.title), hit = db.songs.filter(x => fold(x.title) === want);
+    if (hit.length === 1) it.songId = hit[0].id;
+  }
+}
 function planToLive() {
   if (!db.service.planId) return;
   const s = db.plan.services.find(x => x.id === db.service.planId);
   if (!s) { db.service = { ...db.service, planId: undefined }; return; }
   db.service = { ...db.service, title: s.title, startsAt: s.date };
+  linkPlanSongs(s);
   const strip = list => JSON.stringify(list.map(({ notes, planNotes, ...it }) => it));
   if (strip(s.items) !== strip(db.setlist)) {
     const liveId = db.setlist[live.item]?.id;
@@ -3542,6 +3552,7 @@ async function handle(req, res) {
           song.title = t; song.updatedAt = new Date().toISOString(); save(); broadcast();
         } else if (op.op === 'goLive') {                       // make this service the program on the screens
           const s = db.plan.services.find(x => x.id === op.id); if (!s) return json(res, 404, { error: 'Serviciul nu există' });
+          linkPlanSongs(s);
           db.setlist = s.items.map(it => ({ ...structuredClone(it), notes: [], ...(it.notes ? { planNotes: it.notes } : {}) }));
           db.service = { title: s.title, startsAt: s.date, planId: s.id };
           Object.assign(live, { item: -1, slide: 0, blank: false, logo: false, serviceStart: 0 });

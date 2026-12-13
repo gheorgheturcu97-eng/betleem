@@ -8,6 +8,15 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-13 · 2026.12.13.1 · Cântările se leagă singure după nume · anunțurile într-un singur moment
+- **Înainte:** un program făcut din altă bibliotecă (alt calculator, o listă scrisă de un asistent) aducea cântări cu „numere”
+  pe care Mac-ul nu le avea: în program apărea „(cântare ștearsă)”; un fișier de program cu o astfel de cântare era refuzat.
+- **Acum:** când programul intră în Live (sau vine printr-un fișier de program), o cântare necunoscută se leagă singură de
+  cântarea din bibliotecă cu același nume (fără diacritice, fără ce e între paranteze, fără „Ministry:”), dacă e una singură.
+- **Înainte (Reverb online, lista scrisă/spusă):** fiecare rând de sub „Anunțuri” devenea un moment separat.
+  **Acum:** „Anunțuri – Ionuț” urmat de rânduri cu •, -, * sau 1. 2. 3. = UN moment „Anunțuri”, condus de Ionuț, cu lista
+  înăuntru (rândurile mai la dreapta = detalii). Pe telefon și în PDF apar pe carduri.
+
 ## 2026-12-12 · 2026.12.12.6 · Transpunere și la cântările fără acorduri (MD & Track)
 - **Înainte:** o cântare cu track-uri, dar fără acorduri în text (ex. „O, cine este-acest Copil?”), nu avea ton, iar
   − / + din MD & Track spunea „Cântarea nu are acorduri, deci nu are ton”.

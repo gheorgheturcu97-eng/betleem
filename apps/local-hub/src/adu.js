@@ -29,6 +29,7 @@
 import { takeTracks } from './trackpull.js';
 const ITEM_KINDS = ['song', 'sermon', 'prayer', 'announcement', 'reading', 'bible', 'media', 'other', 'header'];
 const str = (v, n) => String(v ?? '').slice(0, n);
+const foldTitle = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^\s*\w+:\s+/, '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();   // „El e vrednic (Tu rămâi sigur)” = „El e vrednic”
 
 export function applyProgram(db, patch, now = new Date().toISOString(), onDisk = () => true) {
   if (!patch || patch.v !== 1) throw new Error('Fișierul nu e un program Reverb (v: 1).');
@@ -37,7 +38,8 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
   for (const a of Array.isArray(patch.addServices) ? patch.addServices.slice(0, 5) : []) {
     if (!a?.id || !Array.isArray(a.items) || db.plan.services.some(s => s.id === a.id)) continue;
     for (const it of a.items) { if (!it?.id || !ITEM_KINDS.includes(it.kind)) throw new Error('Serviciul adăugat are un moment greșit.');
-      if (it.kind === 'song' && !db.songs.some(x => x.id === it.songId) && !(patch.songs || []).some(x => x.id === it.songId)) throw new Error('Serviciul adăugat cere o cântare care nu e în bibliotecă.'); }
+      if (it.kind === 'song' && !db.songs.some(x => x.id === it.songId) && !(patch.songs || []).some(x => x.id === it.songId)) {
+        const hit = db.songs.filter(x => foldTitle(x.title) === foldTitle(it.title)); if (hit.length === 1) it.songId = hit[0].id; else throw new Error('Serviciul adăugat cere o cântare care nu e în bibliotecă.'); } }
     db.plan.services.push(structuredClone(a));
   }
   let pre = '';
@@ -124,7 +126,11 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
       for (const k of p.unset || []) delete it[k]; }
     if (seen.has(it.id)) continue;
     if (!ITEM_KINDS.includes(it.kind)) throw new Error('Moment cu fel necunoscut: ' + it.kind);
-    if (it.kind === 'song' && !db.songs.some(x => x.id === it.songId)) throw new Error('Momentul „' + (it.title || it.id) + '” cere o cântare care nu e în bibliotecă.');
+    if (it.kind === 'song' && !db.songs.some(x => x.id === it.songId)) {   // 🔗 13 Dec 2026: an unknown id → the song with the same title here
+      const want = foldTitle(it.title), hit = db.songs.filter(x => foldTitle(x.title) === want);
+      if (hit.length === 1) it.songId = hit[0].id;
+      else throw new Error('Momentul „' + (it.title || it.id) + '” cere o cântare care nu e în bibliotecă.');
+    }
     seen.add(it.id); next.push(it);
   }
   for (const it of service.items || []) if (!seen.has(it.id)) next.push(it);

@@ -1283,7 +1283,17 @@ Refren:
     $('spQ').oninput = draw; draw(); setTimeout(() => $('spQ').focus(), 50);
     // 🎤 "Mii de laude în G, apoi Psalmul 8 în re…": every song found goes in, in that order, in the key said (or its own)
     const say = async () => {
-      const text = $('spV').value.trim(), sv = target(); if (!text || !sv) return;
+      let text = $('spV').value.trim(); const sv = target(); if (!text || !sv) return;
+      // 📣 13 Dec 2026: „Anunțuri – Ionuț” followed by lines with •, -, * or 1. 2. 3. = ONE announcements moment with that list
+      // (before, every announcement became a moment of its own and loaded the program)
+      const news = [];
+      { const L = text.split(/\r?\n/), keep = []; let cur = null;
+        for (const l of L) {
+          if (/^\s*(📣\s*)?anun[tț]/i.test(l) && !/^\s*([•●▪◦*]|[-–—]|\d{1,2}[.)])\s/.test(l)) { cur = { lines: [] }; news.push(cur); keep.push(l.replace(/\s*[:：]\s*$/, '')); continue; }
+          if (cur && (/^\s*([•●▪◦*]|[-–—]|\d{1,2}[.)])\s*\S/.test(l) || (/^\s{2,}\S/.test(l) && cur.lines.length))) { cur.lines.push(l.replace(/^\d{1,2}[.)]\s*|^[-–—]\s+/, '• ').replace(/^\s*\d{1,2}[.)]\s*/, '• ').replace(/^\s*[•●▪◦*]\s*/, '• ')); continue; }   // (a „-” at the start of the line is an announcement too; indented = its detail)
+          if (l.trim()) cur = null; keep.push(l);
+        }
+        text = keep.join('\n'); }
       // 📝 a whole Sunday: „fă structura duminicii: rugăciune, trei cântări de laudă, anunțuri, predica…” (the same as in the app)
       const outline = spokenOutline(text);
       if (outline) {
@@ -1307,6 +1317,8 @@ Refren:
         else if (mo) add.push({ kind: mo.kind, title: mo.title, minutes: mo.minutes });
         else r.missed.push(part);
       }
+      { let k = 0; for (const x of add) if (x.kind === 'announcement') { const m = x.title.match(/^\s*anun\S*\s*[–—-]\s*(.+)$/i); if (m) { x.title = 'Anunțuri'; x.leader = m[1].trim().slice(0, 60); }   // „Anunțuri – Ionuț”: Ionuț leads
+        const n = news[k++]; if (n?.lines.length) x.news = n.lines.join('\n').slice(0, 4000); } }   // 📣 the list goes in its moment
       $('spMsg').hidden = false;
       if (!add.length) { $('spMsg').textContent = 'N-am recunoscut nimic. Spune titlurile cum sunt în bibliotecă sau momentele pe nume („predica”, „îndemn Ghiță”), despărțite prin „apoi”.'; return; }
       $('spGo').disabled = true;

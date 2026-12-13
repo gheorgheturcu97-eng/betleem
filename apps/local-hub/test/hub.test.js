@@ -744,6 +744,21 @@ test('feedback is kept with a proposal (or kept anyway when no AI answers)', asy
   assert.match(fs.readFileSync(path.join(dir, 'propuneri.md'), 'utf8'), /numele track-ului mai mare/);
 });
 
+test('🔗 a program song with an id from another library is linked to the song with the same title here', async () => {
+  const L = { 'x-pin': '2222', 'content-type': 'application/json' };
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Legata dupa nume', body: 'Verse 1:\nceva' } }); await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=legata dupa nume`).then(r => r.json()))[0].id;
+  const P = await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Id strain test', date: new Date(Date.now() + 2 * 86400000).toISOString() }) }).then(r => r.json());
+  const s = P.services.find(x => x.title === 'Id strain test');
+  await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'setItems', id: s.id, items: [{ kind: 'song', title: 'Legată după nume (Revers)', songId: '00000000-1111-4222-8333-444444444444', key: 'D', minutes: 5 }] }) });
+  await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'goLive', id: s.id }) });
+  const st = (await a.next(m => m.type === 'state' && m.state.service.planId === s.id)).state;
+  assert.equal(st.setlist[0].songId, id);
+  a.ws.close();
+});
+
 test('🎤 the preacher moves only the sermon slides, and the operator can take them back; the office QR has no personal data', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const P = await fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: L, body: JSON.stringify({ op: 'addService', title: 'Predicator test', date: new Date(Date.now() + 86400000).toISOString() }) }).then(r => r.json());
@@ -1018,7 +1033,7 @@ test('📅 the year plan imports goals, activities and the coming Sundays, twice
   const g = P.goals.find(x => x.code === 'OBJ-1.4'); assert.equal(g.target, null, 'unknown targets stay "de stabilit"');
   assert.equal(P.tasks.find(x => x.code === 'ACT-1.01').done, true);
   const dec13 = P.services.find(s => s.date.slice(0, 10) === '2026-12-13' && s.items.some(i => i.kind === 'sermon' && /mărturii/.test(i.title || '')));
-  if (new Date().toISOString().slice(0, 10) <= '2026-12-13') {
+  if (new Date().toISOString().slice(0, 10) <= '2026-12-13' && !had13) {   // (a Sunday already planned by another test keeps its own program)
     assert.ok(dec13, 'the coming series Sunday is in the program');
     if (!had13) assert.equal(new Date(dec13.date).toISOString(), '2026-12-13T15:00:00.000Z', '17:00 in Bucharest (winter time)');
     assert.match(dec13.items.find(i => i.kind === 'sermon').title, /mărturii/);
