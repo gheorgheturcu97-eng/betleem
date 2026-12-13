@@ -221,6 +221,9 @@ export const isKey = w => KEY.test(w);   // the hall page uses it for the key wo
 const css = `
 .kin{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .kin .ks{z-index:1}
+/* ⬆⬇ 13 Dec 2026: Sus / Jos for the moving words too. The translate property undoes the centring (-50%) that the styles and their
+   animations keep in transform, so every style lands at the top / bottom of its area (the whole screen or the editor's box) */
+.vtop .kin .ks{top:4%;translate:0 50%} .vbot .kin .ks{top:auto;bottom:4%;translate:0 50%}
 .kin .kmeasure,.kin .kmeasure *{transform:none!important;filter:none!important;clip-path:none!important}
 .kin .ks{position:absolute;left:5%;right:5%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff}
 .kin .kl{display:block;max-width:100%;text-wrap:balance;word-spacing:.05em}   /* balance: no word left alone on a line */

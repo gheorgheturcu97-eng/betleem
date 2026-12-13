@@ -9,6 +9,12 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   `docs/PLAN.md`, A6).
 
 ## 2026-12-13 · 2026.12.13.2 · Sus / Jos și la stilurile cu cuvinte animate
+- **Înainte:** o cântare trecută de la un stil animat la unul simplu rămânea cu versurile animate pe ecran, peste cele
+  simple (text dublat, unul la mijloc). **Acum:** versurile animate dispar când stilul nu mai e animat.
+- **Caseta din editor:** versurile stau în caseta mutată de tine, cu sau fără efect; în casetă, Sus / Mijloc / Jos le
+  așază sus, la mijloc sau jos (verificat pe 8 stiluri animate). Previzualizarea din editor arată la fel ca sala.
+- **Nou în editorul de slide: 📏 Rigle** (lângă „▶ Vezi stilul”): mijlocul, treimile, marginile de 5 %, gradații din 10 în
+  10 și cât e caseta de la fiecare margine. Cu riglele pornite, caseta se prinde singură de mijloc și de margini.
 - **Asistentul (Înainte):** după o schimbare de aspect spunea „gata” chiar dacă pe ecran nu se vedea nimic (stil animat,
   cântarea cu setarea ei, ecran pe negru / siglă). **Acum:** verifică singur de ce nu s-ar vedea (negru, siglă, fără
   versuri, cântarea de pe ecran are setarea ei, schimbarea e pentru altă cântare decât cea de pe ecran), o spune omului și

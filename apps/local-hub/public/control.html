@@ -602,6 +602,18 @@
   .modal .glass.sed{width:min(1180px,96vw);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
   .sed-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap} .sed-head h3{margin:0}
   .sed-body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:18px}
+  /* 📏 13 Dec 2026: rulers on the slide in the editor: the middle (bright), thirds, the 5 % margins, ticks every 10 % */
+  #pvRul{position:absolute;inset:0;z-index:6;pointer-events:none;
+    background:linear-gradient(90deg,transparent calc(50% - .5px),rgba(255,214,102,.9) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px)),
+      linear-gradient(0deg,transparent calc(50% - .5px),rgba(255,214,102,.9) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px)),
+      repeating-linear-gradient(90deg,transparent 0 calc(33.333% - 1px),rgba(120,200,255,.55) calc(33.333% - 1px) 33.333%),
+      repeating-linear-gradient(0deg,transparent 0 calc(33.333% - 1px),rgba(120,200,255,.55) calc(33.333% - 1px) 33.333%),
+      repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,transparent 1px 10%),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 1px,transparent 1px 10%)}
+  #pvRul[hidden]{display:none} #pvRul::after{content:"";position:absolute;inset:5%;border:1px dashed rgba(255,120,120,.8)}
+  #pvRul i{position:absolute;font:600 9px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:0 3px;border-radius:3px;font-style:normal}
+  #pvRul b{position:absolute;left:50%;top:6px;transform:translateX(-50%);font:700 11px system-ui;color:#111;background:rgba(255,214,102,.95);padding:1px 7px;border-radius:999px;white-space:nowrap}
+  #sedRul.on{background:var(--acc);color:var(--acc-ink,#111)}
   .pv{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--stroke);container-type:size}
   .pv #pvBg,.pv #pvBg>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .pv #pvShade{position:absolute;inset:0}
   #pvBox{position:absolute;display:flex;flex-direction:column;outline:1.5px dashed rgba(77,124,255,.85);cursor:move;touch-action:none}
@@ -2122,8 +2134,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <div class="seg mini" id="sedScope"><button data-s="slide" class="sel">Doar acest slide</button><button data-s="song">Toată cântarea</button><button data-s="all">Toate cântările</button></div></div>
   <div class="sed-body">
     <div class="sed-left">
-      <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvKin"></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta">✥</i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
-      <div class="row" style="align-items:center"><span class="hint grow">Scrie direct pe slide. ✥ mută caseta, colțul o mărește. Se salvează singur când închizi.</span><button id="sedKinPlay" class="ghost" hidden title="Arată din nou cum intră versurile în stilul ales">▶ Vezi stilul</button><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><i data-ic="scissors"></i> Rupe aici</button><button id="sedBoxReset" class="ghost"><i data-ic="undo-2"></i> Caseta pe tot ecranul</button></div>
+      <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvKin"></div><div id="pvRul" hidden></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta">✥</i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
+      <div class="row" style="align-items:center"><span class="hint grow">Scrie direct pe slide. ✥ mută caseta, colțul o mărește. Se salvează singur când închizi.</span><button id="sedRul" class="ghost" title="Rigle pe slide: mijlocul, treimile, marginile de 5 % și gradații din 10 în 10. Cu riglele pornite, caseta se prinde singură de mijloc și de margini.">📏 Rigle</button><button id="sedKinPlay" class="ghost" hidden title="Arată din nou cum intră versurile în stilul ales">▶ Vezi stilul</button><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><i data-ic="scissors"></i> Rupe aici</button><button id="sedBoxReset" class="ghost"><i data-ic="undo-2"></i> Caseta pe tot ecranul</button></div>
       <textarea id="sedText" spellcheck="false" hidden></textarea>
       <!-- ✏️ 10 Dec 2026: the animated words, edited as they look in the hall (the space under the preview) -->
       <div id="kwPanel" class="kw-panel" hidden>
@@ -8320,7 +8332,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const LE = new LayerEditor({ under: $('pvUnder'), over: $('pvOver'), panel: $('sedLayers'), fonts: () => $('sFont').innerHTML,
     media: () => fetch('/api/media').then(r => r.json()), extra: { get: () => ed?.st, set: v => { if (ed) { ed.st = v; fillSlideEditor(); } } } });
   function openSlideEditor(i, slides, scope) {
-    const it = S.setlist[sel], sl = slides[i];
+    const it = S.setlist[sel], sl = slides?.[i];
+    if (!it || !sl) return toast('Alege întâi un slide (clic pe el), apoi Editează');   // (a slide that is no longer there: no error)
     const base = { ...S.display.main, ...(it.display || {}) };
     const st = { ...base, ...(it.slideStyles?.[i] || {}) };
     ed = { i, it, base, st, scope: scope || 'slide', text: sl.lines.map(l => stripChords(l)).join('\n'), label: sl.label || '', total: slides.length };
@@ -8374,7 +8387,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     renderSecs(); paintPreview();
   }
   function paintPreview() {
-    const d = ed.st, b = d.box || FULL_BOX, box = $('pvBox').style, t = $('pvText').style;
+    const d = ed.st, b = d.box || FULL_BOX, box = $('pvBox').style, t = $('pvText').style; rulPaint(b);
     Object.assign(box, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%',
       justifyContent: { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[d.valign] || 'center' });
     Object.assign(t, { fontFamily: `"${d.font}", "Segoe UI", Arial, sans-serif`, fontSize: d.size + 'cqh', color: d.color, fontWeight: d.weight,
@@ -8393,7 +8406,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const K = style ? await import('/kinetic.js').catch(() => null) : null, on = !!K?.STYLES[style];
     $('pv').classList.toggle('kinon', on); $('sedKinPlay').hidden = !on;
     if (!on) { if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
-    pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);   // 🟥 the same velvet look as the hall
+    pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);
+    $('pvKin').classList.toggle('vtop', d.valign === 'top'); $('pvKin').classList.toggle('vbot', d.valign === 'bottom');   // ⬆⬇ Sus / Jos in the preview, as in the hall   // 🟥 the same velvet look as the hall
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
     const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n');
     const kw = JSON.stringify([kwWords, d.emColor || '', d.emSize || 0, d.emFont || '', !!d.smPlain, K.lookOf ? K.lookOf(d) : null]);
@@ -8531,6 +8545,19 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   });
   $('sedBoxReset').onclick = () => setSt({ box: null });
   // move / resize the text box with the mouse (or finger)
+  // 📏 the rulers: remembered on this computer; with them on, the box catches the middle and the 5 % margins (within 1,2 %)
+  let rulOn = false; try { rulOn = localStorage.getItem('rv.sedRul') === '1'; } catch {}
+  function rulPaint(b) {
+    $('pvRul').hidden = !rulOn; $('sedRul').classList.toggle('on', rulOn); if (!rulOn) return;
+    b ||= ed?.st?.box || FULL_BOX;
+    $('pvRul').innerHTML = [10, 20, 30, 40, 50, 60, 70, 80, 90].map(v => `<i style="left:${v}%;top:1px;transform:translateX(-50%)">${v}</i><i style="top:${v}%;left:1px;transform:translateY(-50%)">${v}</i>`).join('')
+      + `<b>sus ${Math.round(b.y)} % · jos ${Math.round(100 - b.y - b.h)} % · stânga ${Math.round(b.x)} % · dreapta ${Math.round(100 - b.x - b.w)} %</b>`;
+  }
+  $('sedRul').onclick = () => { rulOn = !rulOn; try { localStorage.setItem('rv.sedRul', rulOn ? '1' : '0'); } catch {} rulPaint(); };
+  const rulSnap = b => { if (!rulOn) return b; const near = (v, t) => Math.abs(v - t) < 1.2, o = { ...b };
+    for (const t of [5, 0]) { if (near(o.x, t)) o.x = t; if (near(o.y, t)) o.y = t; if (near(o.x + o.w, 100 - t)) o.x = 100 - t - o.w; if (near(o.y + o.h, 100 - t)) o.y = 100 - t - o.h; }
+    if (near(o.x + o.w / 2, 50)) o.x = 50 - o.w / 2; if (near(o.y + o.h / 2, 50)) o.y = 50 - o.h / 2;
+    return o; };
   $('pvBox').onpointerdown = e => {
     if (e.target.closest('#pvText')) return;           // on the words: write, do not move
     e.preventDefault();
@@ -8541,7 +8568,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('pvBox').onpointermove = m => {
       const dx = (m.clientX - x0) / pv.width * 100, dy = (m.clientY - y0) / pv.height * 100, c = (v, a, b) => Math.min(b, Math.max(a, v));
       const b = resize ? { ...start, w: c(start.w + dx, 8, 100 - start.x), h: c(start.h + dy, 8, 100 - start.y) }
-        : { ...start, x: c(start.x + dx, 0, 100 - start.w), y: c(start.y + dy, 0, 100 - start.h) };
+        : rulSnap({ ...start, x: c(start.x + dx, 0, 100 - start.w), y: c(start.y + dy, 0, 100 - start.h) });
       ed.st.box = Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v * 10) / 10])); paintPreview();
     };
     $('pvBox').onpointerup = () => { $('pvBox').onpointermove = null; };
