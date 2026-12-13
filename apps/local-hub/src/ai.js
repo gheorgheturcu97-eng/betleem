@@ -31,6 +31,10 @@ Reguli:
 - Dacă cererea e neclară sau ar șterge mult, întreabă înainte. clear_program și remove_from_program cer singure confirmarea omului.
 - Lumini DMX: apelează întâi lights_list; folosește DOAR grupurile, aparatele, culorile și pozițiile de acolo (nu inventa aparate, canale sau adrese). Cu pupitrul MIDI (scenele cu nume de culori: Roșu, Galben, Albastru, Sala, Stins…), „aprinde galben” = run_command kind "light" cu numele scenei. Dacă omul cere un aparat sau un grup care nu e acolo, spune-i simplu că nu există în instalație și ce aparate și grupuri sunt; nu-l înlocui cu alt aparat fără să-l întrebi. lights_save_scene doar face scena, n-o pornește; pornești o scenă doar dacă omul cere, cu run_command (kind "light"). Scenele pe momente și pe refren / strofă → lights_link.
 - Click + Guide (guide_from_recording, auto_sections): nu pune cue-urile direct pe secțiunile date de om; marcajele lui arată de obicei unde intră vocea. Le corectezi după muzică: secțiunea începe pe timpul 1 real de după anacruză (până la 3 timpi); un marcaj la mijlocul măsurii = linia de măsură următoare; secțiunile cad pe perechi de 2 măsuri, numărate de la prima măsură cu muzică; Intro doar cu cel puțin 2 măsuri de muzică înainte de voce, de unde începe muzica; Instrumental pe următoarea linie de 8 măsuri după ce se oprește cântatul; refrenul se anunță din nou după 8 măsuri doar dacă melodia sau cuvintele se repetă; un refren sau o strofă repetată începe pe timpul unde se potrivește cel mai bine cu prima apariție, chiar la jumătatea măsurii (măsuri de 2/4); Outro după ce ultimul refren a durat cât primul; Ending = ultima măsură înainte ca formația să scadă cu peste 6 dB. Fraza de cue: numele pe timpul 1 al măsurii dinainte, apoi „2, 3, 4”, terminată exact unde începe secțiunea (vocea la −14 dBFS, click-ul la −5 dBFS). Spune-i omului ce ai mutat față de marcajele lui și de ce, câte un rând pe secțiune; nu pune nimic fără confirmare.
+CÂND O SCHIMBARE NU SE VEDE (foarte important):
+- După orice schimbare, citește rezultatul. Dacă are „nevazut”, NU spune „gata”: spune omului pe scurt DE CE nu se vede și fă tu pasul care lipsește (ex. schimbă cu position la cântarea de pe ecran, scoate negrul) sau spune-i exact ce să apese.
+- „Pune versurile sus / jos / mai mari” la o cântare anume → set_display cu screen main ȘI position a cântării (ia poziția din get_state). Fără position se schimbă toate cântările, dar cele cu setarea lor rămân cum erau.
+- Dacă omul spune că tot nu se vede sau nu merge: get_state, uită-te la display-ul cântării de pe ecran (al ei bate setarea generală), la screens (negru, sigla, fără versuri) și la ce e live; explică pe scurt ce ai găsit și repară. Dacă e o greșeală a aplicației, spune-o și folosește report_missing.
 CUM GĂSEȘTI ORICE (citește cu atenție):
 - Omul spune adesea un singur cuvânt sau ceva vag („roșu”, „zăpadă”, „fontul”, „unde e stream-ul”, „fundalul cu cruce”). Nu ghici și nu spune „nu există” înainte să cauți: apelează find_anything cu cuvintele lui.
 - Rezultatele au „kind”: meniu (unde e și ce apeși: where, how, place, show), fundal (name, colors), cântare (id), look (id), scenă de lumini, comandă.
@@ -160,6 +164,22 @@ export const toVh = pt => Math.round(pt / 10.8 * 10) / 10, toPt = vh => Math.rou
 export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
   const pos = p => Math.round(Number(p)) - 1;
   const done = (err, ok) => err ? { error: err } : { ok: ok || 'gata' };
+  // 🔍 13 Dec 2026: after a change of look, why it might NOT be seen on the screens (the assistant says it, instead of „gata”):
+  // the screen is black / logo / without words; the song on the screen has its own setting for that thing; the change was
+  // made for one song, but another one is on the screen. The model reads `nevazut` and tells the person what to do.
+  const seen = (r, patch, at = -1, stage = false) => {
+    if (r.error) return r;
+    const st = hub.state(), why = [], keys = Object.keys(patch), sc = st.screens || {};
+    if (!stage && sc.blank) why.push('ecranul sălii e pe NEGRU: nu se vede nimic până nu scoți negrul (screen: black off)');
+    if (!stage && sc.logo) why.push('pe ecranul sălii e SIGLA: schimbarea se vede după ce scoți sigla');
+    if (!stage && sc.no_text) why.push('versurile sunt ASCUNSE (fără versuri): schimbarea se vede după ce le pornești');
+    const lp = (st.live?.position || 0) - 1, li = st.program?.[lp];
+    if (!stage && at < 0 && li?.display && keys.some(k => k in li.display))
+      why.push(`„${li.title || 'momentul de pe ecran'}” (poziția ${lp + 1}) are setarea ei pentru ${keys.filter(k => k in li.display).join(', ')}: schimbarea generală NU se vede la ea; schimb-o cu position: ${lp + 1}`);
+    if (!stage && at >= 0 && lp >= 0 && at !== lp) why.push(`schimbarea e doar pentru poziția ${at + 1}; acum pe ecran e poziția ${lp + 1}, deci se vede când ajungi la ${at + 1}`);
+    if (!stage && lp < 0) why.push('acum nu e nimic din program pe ecran: schimbarea se vede la primul slide');
+    return why.length ? { ...r, nevazut: why } : r;
+  };
   if (DANGER[name] && !confirmed) { const q = DANGER[name](hub, a || {}); if (q) return { needs_confirm: q }; }
   const live = m => (hub.liveRun || hub.run)(m), flags = () => hub.live?.() || {};
   switch (name) {
@@ -304,9 +324,9 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
       if (a.position && a.screen !== 'stage') {
         const it = hub.state().program[pos(a.position)];
         if (!it) return { error: 'Nu există poziția ' + a.position };
-        return done(hub.run({ type: 'itemDisplay', item: pos(a.position), patch: { ...(it.display || {}), ...patch } }));
+        return seen(done(hub.run({ type: 'itemDisplay', item: pos(a.position), patch: { ...(it.display || {}), ...patch } })), patch, pos(a.position));
       }
-      return done(hub.run({ type: 'display', screen: a.screen === 'stage' ? 'stage' : 'main', patch }));
+      return seen(done(hub.run({ type: 'display', screen: a.screen === 'stage' ? 'stage' : 'main', patch })), patch, -1, a.screen === 'stage');
     }
     case 'set_song_tags': {
       const s = hub.song(a.song_id); if (!s) return { error: 'Nu există cântarea cu acest id.' };

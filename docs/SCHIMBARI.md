@@ -9,6 +9,10 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   `docs/PLAN.md`, A6).
 
 ## 2026-12-13 · 2026.12.13.2 · Sus / Jos și la stilurile cu cuvinte animate
+- **Asistentul (Înainte):** după o schimbare de aspect spunea „gata” chiar dacă pe ecran nu se vedea nimic (stil animat,
+  cântarea cu setarea ei, ecran pe negru / siglă). **Acum:** verifică singur de ce nu s-ar vedea (negru, siglă, fără
+  versuri, cântarea de pe ecran are setarea ei, schimbarea e pentru altă cântare decât cea de pe ecran), o spune omului și
+  repară pasul care lipsește; „versurile sus la cântarea X” se pune doar la cântarea aceea.
 - **Înainte:** cu un stil animat (editorial, clasic, cinema…) versurile stăteau mereu la mijloc, chiar dacă alegeai „Sus”
   sau „Jos” (ex. „Glorie” la colectă).
 - **Acum:** „Sus” le pune sus, „Jos” jos, și la stilurile animate. „Mijloc” rămâne ca înainte.
