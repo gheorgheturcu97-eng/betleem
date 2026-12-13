@@ -8,6 +8,11 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-13 · 2026.12.13.2 · Sus / Jos și la stilurile cu cuvinte animate
+- **Înainte:** cu un stil animat (editorial, clasic, cinema…) versurile stăteau mereu la mijloc, chiar dacă alegeai „Sus”
+  sau „Jos” (ex. „Glorie” la colectă).
+- **Acum:** „Sus” le pune sus, „Jos” jos, și la stilurile animate. „Mijloc” rămâne ca înainte.
+
 ## 2026-12-13 · 2026.12.13.1 · Cântările se leagă singure după nume · anunțurile într-un singur moment
 - **Înainte:** un program făcut din altă bibliotecă (alt calculator, o listă scrisă de un asistent) aducea cântări cu „numere”
   pe care Mac-ul nu le avea: în program apărea „(cântare ștearsă)”; un fișier de program cu o astfel de cântare era refuzat.
