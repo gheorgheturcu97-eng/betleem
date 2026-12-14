@@ -8,6 +8,13 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-14 · 2026.12.14.1 · Desfășurătorul live (Regie) pe telefon: indicațiile se văd, cod QR și link fix
+- **Înainte:** vederea „Regie” de pe telefon arăta momentul de acum și ce urmează, dar indicațiile echipelor („urcă copiii”)
+  NU apăreau în Live (starea trimitea în `cues` timpii slide-urilor cântării și le ascundea). Se ajungea la ea doar din
+  tabul „Regie” al paginii de telefon.
+- **Acum:** indicațiile ajung la telefoane (`teamCues` în stare, `live.html`). În 📱 Telefoane e un cod QR nou
+  „Desfășurător live (Regie)”, fără PIN, și linkul fix **app.reverbw.com/regie**. Nimic altceva nu s-a mutat.
+
 ## 2026-12-13 · 2026.12.13.5 · Reverb nu mai poate porni BLACKOUT-ul pupitrului de lumini
 - **Înainte:** dacă o scenă de lumini conținea nota MIDI 126, Reverb o trimitea, iar pupitrul (DMX Operator 192) intra în
   Blackout: nicio lumină nu mai mergea până apăsai BLACKOUT pe pupitru (s-a întâmplat la Crăciunul tinerilor).

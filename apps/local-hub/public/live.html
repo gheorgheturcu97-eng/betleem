@@ -238,13 +238,14 @@
   async function renderRegie() {
     const R = rgMod ||= await import('/regie.js'), skew = S.now ? S.now - (S._at || Date.now()) : 0, now = Date.now() + skew;
     const ctl = hub.role === 'operator' || hub.role === 'leader'; $('rgBtns').hidden = !ctl; $('login').hidden = ctl;
-    const teams = [...new Set([...R.TEAMS.filter(t => t !== 'Toți'), ...S.setlist.flatMap(it => (it.cues || []).map(c => c.team)).filter(t => t && t !== 'Toți')])];
+    const list = S.setlist.map(it => ({ ...it, cues: it.teamCues || [] }));   // the teams' indications (not the song's slide timing)
+    const teams = [...new Set([...R.TEAMS.filter(t => t !== 'Toți'), ...list.flatMap(it => (it.cues || []).map(c => c.team)).filter(t => t && t !== 'Toți')])];
     $('rgTeams').innerHTML = '<small>Echipa mea:</small>' + teams.map(t => `<button class="${rgTeams.includes(t) ? 'on' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('') + `<button class="${rgTeams.length ? '' : 'on'}" data-t="">Toate</button>`;
     $('rgTeams').querySelectorAll('button').forEach(b => b.onclick = () => { const t = b.dataset.t;
       rgTeams = !t ? [] : rgTeams.includes(t) ? rgTeams.filter(x => x !== t) : [...rgTeams, t]; try { localStorage.setItem('betleem.regie.teams', JSON.stringify(rgTeams)); } catch {} renderRegie(); });
-    const sch = R.schedule(S.setlist, S.live, S.service.startsAt, now);
+    const sch = R.schedule(list, S.live, S.service.startsAt, now);
     if (!sch) {
-      const first = S.setlist[0];
+      const first = list[0];
       $('rgNow').className = ''; $('rgNow').innerHTML = `<span class="act">Încă n-a început</span><span class="tt">${esc(first ? (first.title || 'Primul moment') : 'Programul e gol')}</span><span class="who">${S.service.startsAt ? 'Programat la ' + R.hhmm(Date.parse(S.service.startsAt)) : ''}</span>`;
       $('rgClock').innerHTML = ''; $('rgCues').innerHTML = (first?.cues || []).filter(c => !rgTeams.length || rgTeams.includes(c.team) || c.team === 'Toți').map(c => `<div class="rgc"><small>${esc(c.team)} · la început</small>${esc(c.text)}</div>`).join('');
       $('rgNext').innerHTML = ''; return;

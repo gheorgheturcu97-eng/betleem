@@ -1857,7 +1857,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <p class="hint">Sunt două coduri. <b>Aplicația Reverb</b> e pentru planificare și repetiții, de oriunde. <b>Telecomanda</b> merge doar pe același Wi-Fi cu acest calculator: scanezi, apoi alegi ce faci (echipa media, muzician, versuri sau predicator).</p>
   <div class="ph-one">
     <div class="ph two"><div class="qr big" id="phQrApp"></div><b><i data-ic="smartphone"></i> Aplicația Reverb</b><small>Planificare, repetiții, echipa. Merge de oriunde, cu contul tău.</small>
-      <div class="qr big" id="phQr4"></div><b><i data-ic="wifi"></i> Telecomanda de pe Wi-Fi</b><small>În biserică: schimbi slide-urile, vezi acordurile și versurile live. Alt meniu decât aplicația.</small><small id="phAddr"></small></div>
+      <div class="qr big" id="phQr4"></div><b><i data-ic="wifi"></i> Telecomanda de pe Wi-Fi</b><small>În biserică: schimbi slide-urile, vezi acordurile și versurile live. Alt meniu decât aplicația.</small><small id="phAddr"></small>
+      <div class="qr big" id="phQrRg"></div><b><i data-ic="list-ordered"></i> Desfășurător live (Regie)</b><small>Pentru oamenii de la scenă: ce e acum, ce urmează și indicațiile echipei lor (urcă copiii, coboară corul…). Fără PIN.</small><small id="phAddrRg"></small></div>
     <div class="ph-who">
       <div><b><i data-ic="sliders-horizontal"></i> Echipa media</b><small>Proiectez și MD&amp;TRACK cer PIN-ul echipei. Planificarea (cu datele voluntarilor) cere PIN-ul de lider, care merge și la celelalte.</small><span class="pin" id="phTeamPin"></span><span class="pin" id="phLeadPin"></span></div>
       <div><b><i data-ic="guitar"></i> Muzician</b><small>Programul și cântările cu acorduri, în tonul ales.</small></div>
@@ -4264,7 +4265,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     try { t = await fetch('/api/this').then(r => r.ok ? r.json() : null); if (t?.urls?.length) base = t.urls[0]; } catch {}
     const { default: qrcode } = await import('/vendor/qrcode.js');
     const draw = (el, link) => { const q = qrcode(0, 'M'); q.addData(link); q.make(); $(el).innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); };
-    draw('phQrApp', 'https://app.reverbw.com/'); draw('phQr4', base + '/m.html'); $('phAddr').innerHTML = 'Linkul care nu se schimbă (cu contul Reverb): <b>app.reverbw.com/telecomanda</b><br>Sau, pe Wi-Fi: <b>' + esc(base) + '/m.html</b>' + (/localhost|127\.0\.0\.1/.test(base) ? '<br>Calculatorul nu pare conectat la Wi-Fi.' : '');
+    draw('phQrApp', 'https://app.reverbw.com/'); draw('phQr4', base + '/m.html'); draw('phQrRg', base + '/live.html?v=regie'); $('phAddrRg').innerHTML = 'Linkul care nu se schimbă: <b>app.reverbw.com/regie</b><br>Sau, pe Wi-Fi: <b>' + esc(base) + '/live.html?v=regie</b>'; $('phAddr').innerHTML = 'Linkul care nu se schimbă (cu contul Reverb): <b>app.reverbw.com/telecomanda</b><br>Sau, pe Wi-Fi: <b>' + esc(base) + '/m.html</b>' + (/localhost|127\.0\.0\.1/.test(base) ? '<br>Calculatorul nu pare conectat la Wi-Fi.' : '');
     $('phTeamPin').textContent = t?.pin ? 'Echipă ' + t.pin : ''; $('phTeamPin').hidden = !t?.pin;
     $('phLeadPin').textContent = t?.leaderPin ? 'Lider ' + t.leaderPin : ''; $('phLeadPin').hidden = !t?.leaderPin;
     $('phPred').hidden = !t?.preacherPin;

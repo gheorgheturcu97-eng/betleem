@@ -759,6 +759,7 @@ function snapshot() {
       track: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.track || '' : undefined,
       stems: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.stems || [] : undefined,
       cues: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.cues || [] : undefined,
+      teamCues: it.cues?.length ? it.cues : undefined,   // 🎬 Regie: the moment's own indications for the teams (`cues` above is the song's slide timing, it hid them)
       guide: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.guide || [] : undefined,
       lights: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.lights || undefined : undefined,
       lightFx: it.kind === 'song' ? db.songs.find(s => s.id === it.songId)?.lightFx || undefined : undefined,     // 💡 MD & Track: which sections pulse in tempo

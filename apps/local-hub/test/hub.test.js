@@ -1508,6 +1508,18 @@ test('✂ a track cut in clips keeps its original and its clips (only when the o
   a.ws.close();
 });
 
+test('🎬 Regie: indicațiile echipelor ajung la telefoane în Live (nu sunt ascunse de timpii slide-urilor)', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'addItem', kind: 'other', title: 'Colind cu copiii regie' });
+  let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(x => x.title === 'Colind cu copiii regie'))).state;
+  const i = st.setlist.findIndex(x => x.title === 'Colind cu copiii regie');
+  a.send({ type: 'updateItem', item: i, patch: { cues: [{ team: 'Copii', text: 'Urcă pe scenă', before: 2 }] } });
+  st = (await a.next(m => m.type === 'state' && m.state.setlist[i]?.teamCues?.length)).state;
+  assert.deepEqual(st.setlist[i].teamCues, [{ team: 'Copii', text: 'Urcă pe scenă', before: 2 }]);
+  a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch(`http://localhost:${PORT}/api/security`, { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());
