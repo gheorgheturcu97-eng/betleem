@@ -879,6 +879,11 @@ Decizii:
 **Regula liderului:** liderii conduc, Reverb ajută. Asistentul RECOMANDĂ, liderul alege: nu alege cântările, nu hotărăște cine
 slujește, nu stabilește obiective, nu dă note oamenilor. Orice propunere are motivul ei și se salvează doar după ce liderul acceptă.
 Fiecare etapă se publică separat, vine oprită și nu mută nimic din ce se folosește duminica. Proiecția, MD & Track și Luminile nu se ating.
+**Principiul bisericii (2026-12-16):** Reverb e pentru toate bisericile, deci uneltele de planificare sunt ȘABLOANE, nu formulare
+fixe. Fiecare biserică își potrivește Planificarea după viziunea, stilul de conducere și departamentele ei: alege ce module
+folosește, cum se numesc rolurile și etapele, ce rubrici are planul de lucrare, cum arată o întâlnire și o evaluare. Reverb vine cu
+șabloane bune de pornire (de ex. rubricile ProLider), toate de schimbat. Nimic din cod nu presupune o anumită structură de biserică.
+Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churchData`), departamentele și etapele planului anului, deja editabile.
 - [x] **0. Regula liderului în cod** (2026.12.16.1): `suggest_songs` doar recomandă (cu motiv), `fill_team` arată întâi propunerea
   și cere „da”; instrucțiunile asistentului de pe hub și din Reverb online; CLAUDE.md, regula 7.
 - [x] **1. Un singur fișier de reguli** (2026.12.16.1): `apps/web/core/plan.js` = copia exactă a `src/plan.js`, păzită de un test.
@@ -887,6 +892,10 @@ Fiecare etapă se publică separat, vine oprită și nu mută nimic din ce se fo
 - [ ] **2. Operații verificate de server și roluri unificate** (mare): telefonul trimite operația, serverul verifică rolul
   (pastor / lider de departament / responsabil / voluntar) și o aplică; vechiul drum rămâne alături până e probat.
 - [ ] **3. Jurnalul de acțiuni** (medie): cine (om, asistent, automatizare), ce, când, de ce; `plan_ops` online + listă cu capăt local.
+- [ ] **3b. Profilul bisericii și șabloanele** (medie): o pagină „Cum lucrăm noi” (viziune, misiune, valori, stil de conducere:
+  pastor + comitet / echipă de lideri / departamente autonome), numele rolurilor și ale etapelor de ucenicie, modulele pornite,
+  și biblioteca de șabloane (plan de lucrare, agendă de întâlnire, fișă de evaluare, parcurs de integrare) pe care biserica le
+  copiază și le schimbă. Etapele 4–10 citesc de aici rubricile, nu le au scrise în cod. Șabloanele se pot da între bisericile rețelei.
 - [ ] **4. Spațiul departamentului și sarcinile complete** (medie): scop, lider, responsabili, subechipe; sarcini cu departament,
   repetare, „am preluat”, comentarii, fișiere, istoric. Se extind `saveDepartment` și `saveTask`, nu se face un al doilea sistem.
 - [ ] **5. Întâlniri cu decizii și proces-verbal** (medie): participanți, decizii, proces-verbal așezat din ce a scris liderul,
