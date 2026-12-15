@@ -8,6 +8,13 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-15 · 2026.12.15.3 · „Adu o listă” citește corect tabelele din Word
+- **Înainte:** dintr-un tabel Word, două contacte de pe același rând deveneau unul, titlurile și capetele de tabel intrau ca
+  oameni, iar vârsta scrisă după telefon („… (15 ani)”) era lipită la număr.
+- **Acum:** fiecare celulă e un om; într-un tabel fără telefoane primul rând e „cine îl cunoaște”; titlurile și capetele de
+  tabel sunt sărite; se caută întâi un număr românesc; parantezele trec la observații (`docxLines` în guests-core.js,
+  `parseList` în contacts.js). Verificat pe fișierul real de la City Hope: 98 de oameni, 28 cu telefon.
+
 ## 2026-12-15 · 2026.12.15.2 · Invitați devine „Evenimente și invitați”: tot traseul unui om în jurul unui eveniment
 - **Înainte (2026.12.15.1, nepublicată):** o listă de contacte, un mesaj și un grafic cu stări bifate de mână. Oamenii din
   echipe nu apăreau. Apăsarea pe 💬 marca omul „Invitat”. Invitațiile stăteau pe om (`inv`).

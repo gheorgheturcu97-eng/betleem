@@ -101,3 +101,21 @@ export function toCsv(rows) {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   return '﻿' + rows.map(r => r.map(q).join(';')).join('\r\n');
 }
+
+/** A Word file (word/document.xml) as lines for the list reader. In a table every CELL is one person (lists are often laid out in
+ *  columns); the paragraphs of a cell stay together. A table with no phone at all is „names under the one who knows them”:
+ *  the first row is taken as that person and written on each line as „cunoscut de …”. Header cells of a table with phones are dropped. */
+export function docxLines(xml) {
+  const plain = t => t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+  const paras = t => t.split(/<\/w:p>/).map(x => plain(x.replace(/<w:br[^>]*>/g, ' '))).filter(Boolean);
+  const hasPhone = t => /\+?\d(?:[ .\/-]?\d){6,13}/.test(t), out = [];
+  for (const part of String(xml || '').split(/(<w:tbl>[\s\S]*?<\/w:tbl>)/)) {
+    if (!part.startsWith('<w:tbl>')) { out.push(...paras(part)); continue; }
+    const rows = (part.match(/<w:tr[ >][\s\S]*?<\/w:tr>/g) || []).map(r => (r.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || []).map(c => paras(c).join(' ')));
+    const phones = rows.some(r => r.some(hasPhone));
+    rows.forEach((r, i) => r.forEach((cell, k) => { if (!cell) return;
+      if (phones) { if (i === 0 && !hasPhone(cell)) return; out.push(cell); }
+      else if (i > 0) out.push(rows[0][k] ? `${cell}; cunoscut de ${rows[0][k]}` : cell); }));
+  }
+  return out.join('\n');
+}

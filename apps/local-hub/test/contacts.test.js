@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { open, parseList, cleanPhone } from '../src/contacts.js';
-import { stats, followUps, fillTemplate, blocked, attendance, toCsv } from '../public/guests-core.js';
+import { stats, followUps, fillTemplate, blocked, attendance, toCsv, docxLines } from '../public/guests-core.js';
 
 const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-inv-')), 'contacte.json');
 const TEAM = [{ id: 'm1', name: 'Membru Unu', phone: '0700 000 101' }, { id: 'm2', name: 'Membru Doi', phone: '' }];
@@ -13,6 +13,15 @@ test('💌 o listă lipită devine oameni cu telefon', () => {
   const l = parseList('Nume, Telefon\n1. Ana Test 0700 000 001\nIon Probă; +40 700 000 002; vecin\n\n- Fără Număr');
   assert.deepEqual(l.map(x => [x.name, x.phone]), [['Ana Test', '0700000001'], ['Ion Probă', '+40700000002'], ['Fără Număr', '']]);
   assert.equal(l[1].note, 'vecin'); assert.equal(cleanPhone('12'), '');
+});
+
+test('💌 un tabel Word: fiecare celulă e un om; vârsta de după telefon nu intră în număr; titlurile nu sunt oameni', () => {
+  const tc = t => `<w:tc><w:p><w:r><w:t>${t}</w:t></w:r></w:p></w:tc>`, tr = (...c) => `<w:tr>${c.map(tc).join('')}</w:tr>`;
+  const xml = `<w:p><w:r><w:t>Lista de la un eveniment de probă (2025)</w:t></w:r></w:p><w:tbl>${tr('Lider Unu', 'Lider Doi')}${tr('Ana', 'Ion')}${tr('Dan', '')}</w:tbl>`
+    + `<w:tbl>${tr('Personale', 'Echipa')}${tr('Maria (de la școală) - 0700000011', 'Elena Test – 0700 000 012 (15 ani – elevă)')}${tr('Paul - 0700000013; 0700000014', '')}</w:tbl>`;
+  const l = parseList(docxLines(xml));
+  assert.deepEqual(l.map(x => [x.name, x.phone, x.friend || '', x.note]), [['Ana', '', 'Lider Unu', ''], ['Ion', '', 'Lider Doi', ''], ['Dan', '', 'Lider Unu', ''],
+    ['Maria', '0700000011', '', 'de la școală'], ['Elena Test', '0700000012', '', '15 ani, elevă'], ['Paul', '0700000013', '', '0700000014']]);
 });
 
 test('💌 oamenii din echipe nu se copiază; invitații nu se dublează; acordul oprește invitația', () => {

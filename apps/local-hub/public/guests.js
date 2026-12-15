@@ -2,7 +2,7 @@
 // choose people → invitation → answers → who came → what the numbers say → keeping in touch afterwards.
 // Leaders only. The data comes from /api/contacts (contacte.json on this computer + the team members of the plan).
 // Every number on this page is counted from the records; a step the channel cannot confirm (delivered, read) is not shown as a number.
-import { STATUS, SENT, ANSWERED, FOLLOW, CATEGORIES, CAT_LABEL, TEMPLATES, blocked, stats, attendance, followUps, fillTemplate, toCsv, fold, initials } from '/guests-core.js';
+import { STATUS, SENT, ANSWERED, FOLLOW, CATEGORIES, CAT_LABEL, TEMPLATES, blocked, stats, attendance, followUps, fillTemplate, toCsv, fold, initials, docxLines } from '/guests-core.js';
 
 export function mountGuests({ root, esc, toast, dialog, wa, pin, plan, churchName }) {
   if (!document.getElementById('evCss')) { const l = document.createElement('link'); l.id = 'evCss'; l.rel = 'stylesheet'; l.href = '/guests.css'; document.head.appendChild(l); }
@@ -349,8 +349,7 @@ export function mountGuests({ root, esc, toast, dialog, wa, pin, plan, churchNam
         toast(`Am adăugat ${G.people.length - n0} oameni.`); }, 'Adaugă');
     $('giFile').onchange = async e => { const f = e.target.files[0]; if (!f) return;
       try {
-        if (/\.docx$/i.test(f.name)) { const { unzip } = await import('/importer.js'); const z = await unzip(f); const x = (await z.text('word/document.xml')) || '';
-          $('giText').value = x.replace(/<\/w:tc>/g, '\t').replace(/<\/w:p>|<w:br[^>]*>|<\/w:tr>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\t+\n/g, '\n').replace(/\n{2,}/g, '\n').trim(); }
+        if (/\.docx$/i.test(f.name)) { const { unzip } = await import('/importer.js'); const z = await unzip(f); $('giText').value = docxLines((await z.text('word/document.xml')) || ''); }
         else $('giText').value = await f.text();
         if (!$('giSrc').value) $('giSrc').value = f.name.replace(/\.[^.]+$/, '').replace(/^contacte de la /i, '');
       } catch { toast('Nu am putut citi fișierul. Deschide-l și lipește lista aici.'); } };

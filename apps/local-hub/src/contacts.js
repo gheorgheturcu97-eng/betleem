@@ -44,13 +44,17 @@ export function cleanContact(c = {}, old = {}) {
 export function parseList(text) {
   const out = [];
   for (const raw of String(text || '').split(/\r?\n/).slice(0, 3000)) {
-    const line = raw.replace(/^\s*(?:\d{1,3}[.)]|[-•*–])\s+/, '').trim(); if (!line) continue;
-    const m = line.match(/(\+?\d[\d\s().\/-]{6,}\d)/);
+    const line = raw.replace(/^[\s﻿]*(?:\d{1,3}[.)]|[-•*–])\s+/, '').replace(/﻿/g, '').trim(); if (!line) continue;
+    const m = line.match(/((?:\+40|0040|0)[ .\/-]?[237]\d(?:[ .\/-]?\d){7})(?!\d)/) || line.match(/(\+?\d(?:[ .\/-]?\d){6,13})(?![ .\/-]?\d)/);   // a Romanian number first, so „0722 123 456 (15 ani)” does not swallow the age
     const phone = m ? cleanPhone(m[1]) : '';
-    const rest = (m ? line.replace(m[1], ' ') : line).split(/[\t;,|]| - | – /).map(x => str(x)).filter(Boolean);
-    const name = str(rest[0] || '', 80).replace(/[:\-–]+$/, '').trim();
-    if (!name || /^(nume|name|nr\.?|telefon|contact)/i.test(name) && !phone) continue;
-    out.push({ name, phone, note: str(rest.slice(1).join(', '), 300) });
+    const rest = (m ? line.replace(m[1], ' ; ') : line).split(/[\t;,|]| [-–—] |[-–—]\s*$/).map(x => str(x)).filter(Boolean);
+    let name = str(rest[0] || '', 80).replace(/[:\-–—]+$/, '').trim();
+    const extra = rest.slice(1), par = name.match(/^(.*?)\s*\(([^)]*)\)\s*(.*)$/);
+    if (par) { name = str(par[1] + ' ' + par[3]); if (par[2]) extra.unshift(par[2]); }                    // „Ana (de la școală)” → the bracket is a note
+    if (!name || (!phone && (/^(nume|name|nr\.?|telefon|contact)/i.test(name) || /\d/.test(name) || name.split(' ').length > 4))) continue;   // titles and headers are not people
+    const fi = extra.findIndex(x => /^cunoscut de /i.test(x)), friend = fi >= 0 ? str(extra.splice(fi, 1)[0].replace(/^cunoscut de /i, ''), 80) : '';
+    const note = str(extra.map(x => x.replace(/^[(\s]+|[)\s]+$/g, '')).filter(Boolean).join(', '), 300);
+    out.push({ name, phone, note, ...(friend ? { friend } : {}) });
   }
   return out;
 }
@@ -101,7 +105,7 @@ export function open(file) {
           let n = 0;
           for (const x of parseList(op.text)) {
             const k = x.phone ? 'p' + phoneKey(x.phone) : 'n' + fold(x.name); if (have.has(k)) continue; have.add(k);
-            db.contacts.push({ ...cleanContact({ ...x, source: op.source, friend: op.friend, consent: !!op.consent, category: op.category }), church: church || '' }); n++;
+            db.contacts.push({ ...cleanContact({ ...x, source: op.source, friend: x.friend || op.friend, consent: !!op.consent, category: op.category }), church: church || '' }); n++;
           }
           if (!n) return 'N-am găsit oameni noi în listă (poate sunt deja).';
           break;
