@@ -465,3 +465,72 @@ export function serviceWarnings(plan, s) {
   if (empty) out.push(`${empty} poziții neocupate`);
   return out;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 🧩 The base of a church's plan (used by Reverb online on the phone AND by the server function that saves for it):
+// the departments the coordinator made become departments of the plan (with their usual posts), and everyone with a
+// link can be placed in his departments. Presets are only a starting point: a church renames and changes them freely.
+export const DEPT_PRESETS = { 'Închinare': [['Lider închinare'], ['Vocal', 2], ['Chitară acustică'], ['Chitară electrică'], ['Pian / clape'], ['Bas'], ['Tobe'], ['Chitară 2', 1, true], ['Vocal 3', 1, true], ['Vioară', 1, true]],
+  'Media': [['Sunet'], ['Live stream'], ['Versuri (proiecție)'], ['Camera 1'], ['Camera 2', 1, true]],
+  'Social media': [['Foto'], ['Reels / video', 1, true], ['Postări', 1, true]],
+  'Copii': [['Învățător', 2]], 'Asimilare și ospitalitate': [['Primire la ușă', 2], ['Cafea']], 'Tineret': [['Lider tineret']] };
+export const DEPT_COLORS = ['#f5b301', '#3fa7ff', '#ff7a59', '#2ecc71', '#c58cff', '#ff5aa5'];
+const foldN = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+/** deps = the church's department names; people = [{ person_id, name, departments: [names] }]. Changes `doc` and returns it. */
+export function alignBase(doc, deps = [], people = []) {
+  doc.services ||= []; doc.departments ||= []; doc.volunteers ||= [];
+  deps.forEach((name, i) => { if (!doc.departments.some(d => d.name === name)) applyPlanOp(doc, { op: 'saveDepartment', department: { name, color: DEPT_COLORS[i % DEPT_COLORS.length],
+    positions: (DEPT_PRESETS[name] || [['Slujitor']]).map(([n, needed = 1, optional]) => ({ name: n, needed, optional })) } }); });
+  if ((doc.posV || 0) < 2) {                              // once: the posts asked for in November 2026 join the departments that already exist
+    const more = { 'Media': [['Camera 1'], ['Camera 2', 1, true]], 'Închinare': [['Chitară 2', 1, true], ['Vocal 3', 1, true], ['Vioară', 1, true]] };
+    for (const d of doc.departments) for (const [n, needed = 1, optional] of more[d.name] || [])
+      if (!d.positions.some(p => foldN(p.name) === foldN(n))) d.positions.push({ id: id(), name: n, needed, ...(optional ? { optional: true } : {}) });
+    doc.posV = 2;
+  }
+  for (const p of people) {                               // everyone with a link can be placed; can serve in his departments
+    if (!p?.person_id) continue;
+    const pos = doc.departments.filter(d => (p.departments || []).includes(d.name)).flatMap(d => d.positions.map(x => x.id));
+    const v = doc.volunteers.find(x => x.id === p.person_id);
+    if (!v) doc.volunteers.push({ id: p.person_id, name: p.name || '', positions: pos, away: [], maxPerMonth: 0 });
+    else { v.name = p.name || v.name; v.positions = [...new Set([...(v.positions || []), ...pos])]; }
+  }
+  return doc;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 🔐 Who may do what (the same answer on the church computer, on the phone and on the server; never only a hidden button).
+//   coordinator (pastor / administrator; the leader PIN of the church computer) : everything
+//   leader                                                                     : the programs, meetings, tasks, goals;
+//        the TEAM only of the departments he leads (`leads`, by name). A leader with no department named keeps the
+//        whole team, exactly as before this rule (so nobody loses anything on the day it is switched on).
+//   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
+// Returns '' when allowed, else the reason in Romanian.
+const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal'];
+export function mayDo(actor, op, plan) {
+  const role = actor?.admin ? 'coordinator' : actor?.role;
+  if (role === 'coordinator') return '';
+  if (role !== 'leader') return 'Doar liderii pot schimba programul și echipa.';
+  const leads = (actor.leads || []).map(foldN).filter(Boolean), all = !leads.length;
+  const mine = d => all || (!!d && leads.includes(foldN(d.name)));
+  const deps = plan?.departments || [], depOfPos = pid => deps.find(d => d.positions.some(p => p.id === pid));
+  const notMine = d => `Poți schimba doar echipa departamentului tău${d?.name ? ` („${d.name}” are alt lider)` : ''}.`;
+  const k = op?.op;
+  if (PROGRAM_OPS.includes(k) || LEADING_OPS.includes(k)) return '';
+  switch (k) {
+    case 'assign': { const d = depOfPos(op.position); return mine(d) ? '' : notMine(d); }
+    case 'setNeed': { const d = depOfPos(op.position) || deps.find(x => x.id === op.department); return mine(d) ? '' : notMine(d); }
+    case 'autoAssign': { if (all) return ''; const d = deps.find(x => x.id === op.department || x.name === op.department); return d && mine(d) ? '' : 'Completează echipa doar pe departamentul tău.'; }
+    case 'saveDepartment': { const d = deps.find(x => x.id === op.department?.id);
+      if (!d) return all ? '' : 'Un departament nou îl adaugă coordonatorul bisericii.';
+      if (!mine(d)) return notMine(d);
+      return all || foldN(op.department.name) === foldN(d.name) ? '' : 'Numele departamentului îl schimbă coordonatorul bisericii.'; }
+    case 'saveVolunteer': case 'newLink': { if (all) return '';
+      const v = k === 'newLink' ? { id: op.volunteer } : op.volunteer || {}, old = (plan?.volunteers || []).find(x => x.id === v.id);
+      const myPos = new Set(deps.filter(mine).flatMap(d => d.positions.map(p => p.id)));
+      const before = new Set(old?.positions || []), after = new Set(k === 'newLink' ? before : Array.isArray(v.positions) ? v.positions : before);
+      for (const p of new Set([...before, ...after])) if (!myPos.has(p) && before.has(p) !== after.has(p)) return 'Poți schimba doar posturile din departamentul tău.';
+      return [...before, ...after].some(p => myPos.has(p)) ? '' : old ? 'Omul nu e în departamentul tău.' : 'Pune-l pe un post din departamentul tău.'; }
+    default: return 'Asta o poate face doar coordonatorul bisericii.';   // deleting a service, a department or a person; the year plan; the pastor's message
+  }
+}
