@@ -33,6 +33,7 @@ import { Worker } from 'node:worker_threads';
 import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
+import { open as openContacts } from './contacts.js';      // 💌 Invitați: guests and their invitations, leaders only, in their own file
 import { quickRoute, isYes, isNo } from './quick.js';
 import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
@@ -111,6 +112,7 @@ db.plan ||= defaultPlan();          // planning of the ACTIVE church (others wai
 /** 🎤 The preacher's PIN: moves only the sermon's slides, from a phone or tablet. Separate from the team PINs. */
 function newPreacherPin() { let p; do { p = String(crypto.randomInt(1000, 10000)); } while (p === PIN || p === LEADER_PIN); return p; }
 db.preacherPin ||= newPreacherPin();
+let contactsDb = null;
 const activeChurch = () => db.churches.find(c => c.id === db.activeChurch) || db.churches[0];
 const canva = createCanva({ dataDir: DATA_DIR, port: PORT, mediaDir: MEDIA_DIR, log: (w, e) => logError(w, e) });
 const lights = createLights({ dataDir: DATA_DIR, log: (w, e) => logError(w, e) });
@@ -3531,6 +3533,16 @@ async function handle(req, res) {
       return json(res, 200, hit ? { id: hit.id, title: hit.title } : {});
     }
     if (p === '/api/add-chords/stop' && req.method === 'POST') { chordsJob.stop = true; return json(res, 200, { ok: true }); }
+    if (p === '/api/contacts') {                         // 💌 Invitați: personal data. Leaders only, never through the public door, never in the plan or online.
+      if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderii văd lista de invitați' });
+      contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
+      const church = activeChurch()?.id || '';
+      if (req.method === 'POST') {
+        let o; try { o = JSON.parse((await body(req, 400_000)) || '{}'); } catch { return json(res, 400, { error: 'Cerere greșită' }); }
+        const err = contactsDb.apply(church, o); if (err) return json(res, 400, { error: err });
+      }
+      return json(res, 200, contactsDb.list(church));
+    }
     if (p === '/api/plan') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       if (req.method === 'POST') {

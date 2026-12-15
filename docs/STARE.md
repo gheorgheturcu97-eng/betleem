@@ -213,6 +213,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (în browser apare „?”). Verificat pe hub de test: Ollama de pe acest Mac răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
+- 💌 **Invitați** (2026-12-15, 2026.12.15.1; `src/contacts.js`, `/api/contacts`, `#v-guests` + `renderGuests` în planning.html,
+  teste `test/contacts.test.js` + unul în hub.test.js): oameni din afara echipelor, pe biserică, în `contacte.json` (0600, doar
+  lideri, niciodată în plan / stare / online / prin ușa publică). Import lipit sau .docx, acord, invitație pe WhatsApp cu
+  {nume} (liderul apasă Trimite), stări pe serviciu (`inv[serviceId]`), grafic-pâlnie, coș + ștergere de tot. Verificat cu
+  Playwright pe date de probă; trimiterea reală pe WhatsApp și un .docx real de contacte: neverificate. Nu se sincronizează
+  între calculatoare. Lipsește: „au deschis” numărat automat (cere pagină publică de invitație).
 - Servicii cu momente: cântare, predică, anunțuri, rugăciune etc. Totul e editabil: titlu, tip, minute, ordine
   și mărime (zoom). Fiecare moment are sticlă colorată după tip.
 - La predică poți atașa o prezentare: PowerPoint, PDF, imagini sau Canva.

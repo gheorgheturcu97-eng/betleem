@@ -1520,6 +1520,18 @@ test('🎬 Regie: indicațiile echipelor ajung la telefoane în Live (nu sunt as
   a.ws.close();
 });
 
+test('💌 Invitați: lista o văd doar liderii și nu ajunge în plan sau în starea trimisă paginilor', async () => {
+  const U = `http://localhost:${PORT}`, H = { 'content-type': 'application/json' };
+  assert.equal((await fetch(U + '/api/contacts')).status, 403);
+  assert.equal((await fetch(U + '/api/contacts', { headers: { 'x-pin': '1111' } })).status, 403, 'operatorul nu vede lista');
+  const r = await fetch(U + '/api/contacts', { method: 'POST', headers: { ...H, 'x-pin': '2222' }, body: JSON.stringify({ op: 'import', text: 'Invitat Deprobă 0700000009', consent: true }) });
+  assert.equal(r.status, 200); assert.equal((await r.json()).contacts[0].name, 'Invitat Deprobă');
+  const plan = await fetch(U + '/api/plan', { headers: { 'x-pin': '2222' } }).then(x => x.text());
+  assert.ok(!plan.includes('0700000009') && !plan.includes('Deprobă'));
+  const a = client(); await a.open; const hello = await a.next(m => m.type === 'hello');
+  assert.ok(!JSON.stringify(hello).includes('Deprobă')); a.ws.close();
+});
+
 test('🔒 the public door shows only the volunteer pages, and PIN guessing gets locked out', async () => {
   const L = { 'x-pin': '2222', 'content-type': 'application/json' };
   const sec = await fetch(`http://localhost:${PORT}/api/security`, { method: 'POST', headers: L, body: JSON.stringify({ door: true, publicUrl: 'https://betleem.tail1.ts.net' }) }).then(r => r.json());

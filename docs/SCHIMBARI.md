@@ -8,6 +8,15 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-15 · 2026.12.15.1 · Planificare → Invitați: contacte din afara echipelor, invitații pe WhatsApp și graficul lor
+- **Înainte:** Reverb ținea doar oamenii din echipe. Contactele de la evenimente (City Hope) stăteau în fișiere Word.
+- **Acum:** tab nou **Invitați** în Planificare (nimic altceva nu s-a mutat). „Adu o listă” (lipit sau fișier .docx/.txt/.csv),
+  „＋ Om”, acordul fiecăruia (fără acord nu se poate trimite), mesaj cu {nume} pe evenimentul ales, 💬 deschide WhatsApp
+  (liderul apasă Trimite), stări (Invitat / A deschis / Vine / Nu poate / A venit) și graficul: În listă → Cu acord →
+  Invitați → Au deschis → Vin → Au venit. Ștergerea merge în Coș; „Șterge de tot” pentru cine cere (GDPR).
+  Datele stau doar pe calculator, în `contacte.json` (0600), doar pentru lideri (`/api/contacts`, `src/contacts.js`);
+  nu intră în plan, în stare sau online. „Au deschis” se bifează de mână până vine pagina de invitație cu numărare.
+
 ## 2026-12-14 · 2026.12.14.1 · Desfășurătorul live (Regie) pe telefon: indicațiile se văd, cod QR și link fix
 - **Înainte:** vederea „Regie” de pe telefon arăta momentul de acum și ce urmează, dar indicațiile echipelor („urcă copiii”)
   NU apăreau în Live (starea trimitea în `cues` timpii slide-urilor cântării și le ascundea). Se ajungea la ea doar din

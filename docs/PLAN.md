@@ -866,3 +866,9 @@ Decizii:
 - [x] Caseta din editor pe Sală (2026.12.11.6).
 - [x] Căutare adâncă peste tot + asistentul cunoaște harta (2026.12.11.7). Regulă: orice funcție nouă primește o linie în public/manual.js.
 
+
+## 💌 Invitați (cerut pe 2026-12-15)
+- [x] Pasul 1: lista de contacte, acord, invitații pregătite pentru WhatsApp, stări și grafic (2026.12.15.1).
+- [ ] Pasul 2: „au deschis” numărat automat: pagină publică de invitație (app.reverbw.com) cu un cod fără nume sau telefon;
+  hub-ul citește doar deschiderile. Cere pasul de securitate pentru orice e deschis spre internet.
+- [ ] Pasul 3 (după sărbători, de hotărât): trimitere complet automată (WhatsApp Business / SMS / email, cu cost).
