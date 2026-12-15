@@ -232,7 +232,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   cu „PCO e corect” dublurile se unesc (programele sunt mutate pe cântarea păstrată).
 - Cântări: de câte ori s-a cântat fiecare în ultima perioadă, categorii cu etichete și etichetare în bloc.
 - Asistent: scris sau vorbit, plus fișiere și poze. Face programul și pune **cântările reale din bibliotecă**
-  (add_songs și pick_songs, cu căutare iertătoare, ex. „adorare” găsește „Închinare”). Are și modul „💡 Părere”,
+  (add_songs pentru titlurile spuse de lider și suggest_songs, care doar recomandă, de la 2026.12.16.1; cu căutare iertătoare, ex. „adorare” găsește „Închinare”). Are și modul „💡 Părere”,
   care strânge propuneri de dezvoltare în Documents/Betleem/propuneri.md.
 - Clic dreapta și scurtături (copiază, taie, lipește, șterge, duplică). Lipești sau tragi orice fișier în program.
 - **📣 Anunțuri** (2026-11-29): momentul „Anunțuri” are o listă (`it.news`, max 4000); `parseNews` (src/plan.js, testat) o face
@@ -732,7 +732,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Claude (cu cheia bisericii, pusă în Setări) sau Ollama local (qwen2.5; pentru poze, qwen2.5vl).
 - Instrumente: caută și pune cântări, alege cântări, structura și aranjamentul cântării, track-uri, fundaluri,
   statistici, editează momentele, citește poze.
-- Modelul local de 7B e slab la cereri complicate. Instrumentele simple (add_songs, pick_songs) îl ajută.
+- Modelul local de 7B e slab la cereri complicate. Instrumentele simple (add_songs, suggest_songs) îl ajută.
 - **⚡ Comenzi scurte fără AI** (`src/quick.js` `quickRoute`, 2026-12-02): „negru”, „logo”, „scoate negrul”, „fără text”,
   „următorul slide”, „înapoi”, „următoarea cântare”, „refrenul”, „strofa 2”, „cântarea 3”, „pune <titlu din program>”,
   „pune Ioan 3:16” (și „Ioan capitolul 3 versetul 16 până la 18”), „mesaj: …”, „numărătoare 5 minute / până la 10:30”,

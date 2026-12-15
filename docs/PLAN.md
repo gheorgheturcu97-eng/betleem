@@ -874,3 +874,31 @@ Decizii:
 - [ ] Pasul 2: „au deschis” numărat automat: pagină publică de invitație (app.reverbw.com) cu un cod fără nume sau telefon;
   hub-ul citește doar deschiderile. Cere pasul de securitate pentru orice e deschis spre internet.
 - [ ] Pasul 3 (după sărbători, de hotărât): trimitere complet automată (WhatsApp Business / SMS / email, cu cost).
+
+## 🚀 Planificare Next Level (hotărât pe 2026-12-16; auditul complet e în documentul „Reverb · Planificare Next Level: audit și strategie”)
+**Regula liderului:** liderii conduc, Reverb ajută. Asistentul RECOMANDĂ, liderul alege: nu alege cântările, nu hotărăște cine
+slujește, nu stabilește obiective, nu dă note oamenilor. Orice propunere are motivul ei și se salvează doar după ce liderul acceptă.
+Fiecare etapă se publică separat, vine oprită și nu mută nimic din ce se folosește duminica. Proiecția, MD & Track și Luminile nu se ating.
+- [x] **0. Regula liderului în cod** (2026.12.16.1): `suggest_songs` doar recomandă (cu motiv), `fill_team` arată întâi propunerea
+  și cere „da”; instrucțiunile asistentului de pe hub și din Reverb online; CLAUDE.md, regula 7.
+- [x] **1. Un singur fișier de reguli** (2026.12.16.1): `apps/web/core/plan.js` = copia exactă a `src/plan.js`, păzită de un test.
+  Copia veche ștergea din momente lumina, actul, indicațiile echipelor, textul pe slide și numărătoarea la editarea de pe telefon.
+  **Rămas:** probă cu Reverb online real (program editat pe telefon → luminile rămân pe Mac mini).
+- [ ] **2. Operații verificate de server și roluri unificate** (mare): telefonul trimite operația, serverul verifică rolul
+  (pastor / lider de departament / responsabil / voluntar) și o aplică; vechiul drum rămâne alături până e probat.
+- [ ] **3. Jurnalul de acțiuni** (medie): cine (om, asistent, automatizare), ce, când, de ce; `plan_ops` online + listă cu capăt local.
+- [ ] **4. Spațiul departamentului și sarcinile complete** (medie): scop, lider, responsabili, subechipe; sarcini cu departament,
+  repetare, „am preluat”, comentarii, fișiere, istoric. Se extind `saveDepartment` și `saveTask`, nu se face un al doilea sistem.
+- [ ] **5. Întâlniri cu decizii și proces-verbal** (medie): participanți, decizii, proces-verbal așezat din ce a scris liderul,
+  deciziile reluate la întâlnirea următoare.
+- [ ] **6. Obiective pe departament, planul de lucrare, SWOT și SMART** (medie): rubricile ProLider (viziune, misiune, strategie,
+  valori, scop, metode, activități, evaluare), „scop sau program?”, traseul uceniciei, echipa de conducere cu înlocuitori.
+  Lucrul început la SWOT/SMART e în `git stash` („WIP analiza SWOT+SMART”, 16 dec.).
+- [ ] **7. Interfața de telefon cu bară jos și pagina „Azi”** (mare): Azi · Program · Echipă · Sarcini · Mai mult, în Reverb online.
+- [ ] **8. Constatările și avertizările** (mică): `serviceWarnings`, `noBreak`, `timeLevel` (azi nefolosită) adunate într-o listă.
+- [ ] **9. Resurse, apoi formare și integrare** (mare).
+- [ ] **10. Evaluări lunare și trimestriale, statistici** (medie): cifre despre departament, niciun scor pe persoană.
+- [ ] **11. Lumini și MD pe telefon, în biserică** (medie): doar pe Wi-Fi-ul bisericii; nota de Blackout rămâne blocată.
+- [ ] **12. Automatizări pornite de lider** (mare): listă cu comutatoare, propuneri de aprobat, toate oprite din fabrică.
+**De hotărât de proprietar înainte de etapa 2:** sarcinile, întâlnirile și obiectivele urcă online cu numele oamenilor?
+Rubricile exacte ale planului de lucrare și etapele uceniciei (din fișierele atelierelor ProLider). Cine e lider în fiecare departament.

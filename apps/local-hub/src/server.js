@@ -38,7 +38,7 @@ import { quickRoute, isYes, isNo } from './quick.js';
 import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
-import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth } from './plan.js';
+import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import { tracksDoc, takeTracksDoc, missingFiles } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
@@ -2253,6 +2253,16 @@ const aiHub = {
     runChordsJob(list);
     return { ok: true, started: title ? list[0].title : `toată biblioteca (${list.length} cântări)`, note: 'Rulează în fundal; progresul se vede la Bibliotecă (♪).' };
   },
+  /** 🤝 who WOULD be placed on the empty team places (nothing saved): the assistant shows it and the leader decides */
+  proposeTeam(serviceId, department = '') {
+    const sv = db.plan.services.find(x => x.id === (serviceId || db.service.planId)) || db.plan.services.find(x => new Date(x.date) >= Date.now() - 6 * 3600_000);
+    if (!sv) return [];
+    const copy = structuredClone(db.plan), s2 = copy.services.find(x => x.id === sv.id), before = new Set(Object.keys(s2.assignments));
+    const d = department ? copy.departments.find(x => x.id === department || x.name.toLowerCase().includes(String(department).toLowerCase())) : null;
+    autoAssign(copy, s2, d?.id || '');
+    const posName = k => { for (const dep of copy.departments) { const p = dep.positions.find(p => p.id === k.split('#')[0]); if (p) return p.name; } return k.split('#')[0]; };
+    return Object.entries(s2.assignments).filter(([k]) => !before.has(k)).map(([k, a]) => ({ place: posName(k), who: copy.volunteers.find(v => v.id === a.volunteer)?.name || '' }));
+  },
   /** ✦ fill the empty team places of a service fairly (the live program's, unless another one is named) */
   fillTeam(serviceId, department = '') {
     const sv = db.plan.services.find(x => x.id === (serviceId || db.service.planId)) || db.plan.services.find(x => new Date(x.date) >= Date.now() - 6 * 3600_000);
@@ -2497,6 +2507,7 @@ export function planHub(serviceId) {
     },
     structure: i => songStructure(svc()?.items[i]),
     fillTeam: (sid, dept) => aiHub.fillTeam(sid || serviceId, dept),
+    proposeTeam: dept => aiHub.proposeTeam(serviceId, dept),
     schedulePerson: a => aiHub.schedulePerson(a, serviceId),
     chords: t => aiHub.chords(t),
     lights,

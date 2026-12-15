@@ -261,7 +261,7 @@ export const isNo = s => /^(?:nu|lasa|anuleaza|stai|nu,? lasa|renunta)$/.test(fo
 // ------------------------------------------------------------------ fewer tools for the small local model
 // qwen3:8b gets lost among 40 tools: it gets only the groups the request talks about.
 const GROUPS = {
-  program: { re: /cantar|piese|program|adaug|pune|scoate|muta|lista|laud|inchin|ton|moment|predic|rugaciun|anunt|categori|etichet|cantat/, tools: ['search_songs', 'add_songs', 'pick_songs', 'add_song_to_program', 'add_item_to_program', 'remove_from_program', 'move_in_program', 'set_key', 'set_item', 'song_usage', 'clear_program'] },
+  program: { re: /cantar|piese|program|adaug|pune|scoate|muta|lista|laud|inchin|ton|moment|predic|rugaciun|anunt|categori|etichet|cantat/, tools: ['search_songs', 'add_songs', 'suggest_songs', 'add_song_to_program', 'add_item_to_program', 'remove_from_program', 'move_in_program', 'set_key', 'set_item', 'song_usage', 'clear_program'] },
   structure: { re: /strof|refren|bridge|structur|ordine|aranj|track|click|guide|ghid|tobe|bas|parte din|sectiun|acord/, tools: ['get_song_structure', 'set_arrangement', 'set_track', 'add_part_of_song', 'fill_chords', 'auto_sections', 'guide_from_recording'] },
   look: { re: /text|mare|mic|font|culoare|aspect|look|fundal|scena|proiector|ecran|alinia|umbra|majuscul|monitor/, tools: ['set_display', 'apply_look', 'set_background', 'list_backgrounds', 'screen'] },
   live: { re: /ecran|negru|logo|slide|urmator|inapoi|biblia|verset|capitol|mesaj|numarat|countdown|muzic|melodi|video|timer|cronometr|lumin|comand|scena|arata|ascunde/, tools: ['screen', 'navigate', 'show_slide', 'show_bible', 'show_message', 'countdown', 'play_media', 'run_command', 'timer', 'toggle_prop'] },

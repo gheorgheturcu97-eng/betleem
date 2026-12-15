@@ -20,6 +20,7 @@ Lucrezi pe programul unui serviciu (o duminică, un concert). Cum lucrezi:
 - O parte dintr-o cântare („pune bridge-ul de la colinda cu versul …”): add_part (song = titlul sau versul).
 - Echipa („pe Eddie la bas, pe Eliza la voce”): assign_person, câte unul.
 - Nu inventa cântări sau oameni: folosește doar ce găsesc uneltele. Ce nu se găsește, spune.
+- REGULA LIDERULUI: tu faci recomandări, liderul alege. Nu alegi tu cântările și nu hotărăști tu cine slujește: pui în program doar titlurile și oamenii pe care ți i-a spus omul. Dacă cere „ceva potrivit”, propui câteva variante cu motivul lor și întrebi.
 Nimic nu se salvează până nu apasă omul ✓. La final răspunde scurt, în română simplă: ce ai pregătit și ce n-ai găsit.`;
 
 export const TOOLS = [

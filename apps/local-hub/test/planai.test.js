@@ -82,3 +82,14 @@ test('gpt-oss:20b is the planning model; without it, qwen3:8b', async () => {
   assert.equal(r.model, 'qwen3:8b');
   assert.deepEqual(used, [['gpt-oss:20b', 'low', '5m'], ['qwen3:8b', false, '15m']]);
 });
+
+test('🧩 Reverb online folosește ACELEAȘI reguli de planificare ca hub-ul (o copie veche ștergea luminile și indicațiile momentelor)', async () => {
+  const me = fs.readFileSync(new URL('../src/plan.js', import.meta.url), 'utf8');
+  assert.equal(fs.readFileSync(new URL('../../web/core/plan.js', import.meta.url), 'utf8'), me, 'cp apps/local-hub/src/plan.js apps/web/core/plan.js');
+  const { applyPlanOp, defaultPlan } = await import('../../web/core/plan.js');
+  const p = defaultPlan(); applyPlanOp(p, { op: 'addService', title: 't', date: '2027-01-03T10:00:00.000Z' });
+  const it = { id: 'a1', kind: 'other', title: 'Moment', minutes: 3, light: 'r-scena', act: 'Act I', cues: [{ team: 'Copii', text: 'Urcă', before: 2 }], slideText: { 0: 'x' }, slideLights: { 1: 'r-auriu' } };
+  assert.equal(applyPlanOp(p, { op: 'setItems', id: p.services[0].id, items: [it] }) || '', '');
+  const out = p.services[0].items[0];
+  for (const k of ['light', 'act', 'cues', 'slideText', 'slideLights']) assert.ok(out[k], 'momentul își păstrează „' + k + '” când e editat de pe telefon');
+});

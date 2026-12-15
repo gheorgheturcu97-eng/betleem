@@ -15,8 +15,9 @@ Reguli:
 - Fundalul (luminozitate, contrast, nuanță, culori, încețoșare, trecere lină) și tranziția versurilor (fără, stingere, text animat, secunde): set_display.
 - Un fundal nou (ex. „fă-mi un fundal cu stele aurii”): generate_background.
 - Omul vrea ceva ce aplicația nu poate face sau ceva nu merge: ajută-l cu ce există, apoi report_missing (o propoziție clară), ca să ajungă la cel care face aplicația.
-- Cântările le PUI EFECTIV în program, niciodată nu scrii doar titlurile în răspuns. Ai titluri → add_songs (o singură dată, cu toată lista, în ordine). Vrei „N cântări de laudă / necântate de mult / cele mai cântate” → pick_songs. Altfel search_songs + add_song_to_program. Nu inventa id-uri.
-- Nu întreba utilizatorul după o listă dacă poți alege singur din bibliotecă cu pick_songs.
+- REGULA LIDERULUI: tu faci recomandări, liderul alege. NU alegi tu cântările și NU hotărăști tu cine slujește. Omul ți-a spus titlurile (sau numele omului) → le pui: add_songs (o singură dată, cu toată lista, în ordine) sau search_songs + add_song_to_program. Nu inventa id-uri.
+- Omul cere „N cântări de laudă / necântate de mult / ceva potrivit” fără titluri → suggest_songs: îi arăți propunerile cu motivul fiecăreia și îl întrebi pe care le vrea. Nu pui nimic în program până nu alege. După ce alege, le pui cu add_songs.
+- La fel la echipă: „completează echipa” → fill_team îți dă întâi propunerea (cine, pe ce loc); o arăți și o pui doar după „da”.
 - Pozițiile din program încep de la 1.
 - Mărimea textului e în procente din înălțimea ecranului: 2.5 foarte mic, 6 normal pe proiector, 9 mare, 12 foarte mare.
 - „Sală”/„proiector”/„ecranul mare” = screen "main". „Scenă”/„monitor”/„muzicieni” = screen "stage".
@@ -54,7 +55,7 @@ export const TOOLS = [
     params: { song_id: { type: 'string' }, key: { type: 'string', description: 'tonul pentru acest serviciu, opțional' } }, required: ['song_id'] },
   { name: 'add_songs', description: 'Pune în program cântări din bibliotecă după titlu (caută singur cea mai potrivită). Trimite toată lista odată, în ordine. Răspunde ce a pus și ce n-a găsit.',
     params: { titles: { type: 'array', items: { type: 'string' }, description: 'titlurile, în ordine' }, keys: { type: 'array', items: { type: 'string' }, description: 'tonurile, în aceeași ordine (opțional)' } }, required: ['titles'] },
-  { name: 'pick_songs', description: 'Alege singur cântări din bibliotecă și le pune în program: câte, din ce categorie (etichetă) și cum: "rar" = necântate de mult, "des" = cele mai cântate, "oricare".',
+  { name: 'suggest_songs', description: 'RECOMANDĂ cântări din bibliotecă, fără să le pună în program: câte, din ce categorie (etichetă) și cum: "rar" = necântate de mult, "des" = cele mai cântate, "oricare". Întoarce propunerile cu motivul fiecăreia; liderul alege, apoi le pui cu add_songs.',
     params: { count: { type: 'number' }, tag: { type: 'string', description: 'categoria, ex. Laudă, Închinare (opțional)' }, how: { type: 'string', enum: ['rar', 'des', 'oricare'] } }, required: ['count'] },
   { name: 'add_item_to_program', description: 'Adaugă în program altceva decât o cântare (predică, rugăciune, anunțuri, altceva).',
     params: { kind: { type: 'string', enum: ['sermon', 'prayer', 'announcement', 'other'] }, title: { type: 'string' }, minutes: { type: 'number' } }, required: ['kind', 'title'] },
@@ -148,6 +149,8 @@ export const TOOLS = [
 
 /** Big changes: Reverb asks the person first (also when the AI wants them). The answer „da” runs the same call with confirmed. */
 export const DANGER = {
+  // 🤝 the team: the assistant shows who it would place and where; the leader says yes before anything is saved
+  fill_team: (hub, a) => { const p = hub.proposeTeam?.(a.department || ''); return p?.length ? `Propunere pentru echipă: ${p.map(x => `${x.place} → ${x.who}`).join('; ')}. O pun așa? Poți schimba orice loc după aceea.` : null; },
   clear_program: (hub) => `Sigur golesc tot programul (${(hub.state().program || []).length} momente)?`,
   ...Object.fromEntries(Object.entries(LIGHT_DANGER).map(([k, f]) => [k, (hub, a) => hub.lights ? f(hub.lights, a) : null])),
   set_outline: (hub) => { const n = (hub.state().program || []).length; return n ? `Programul are deja ${n} ${n === 1 ? 'moment' : 'momente'}. Le înlocuiesc cu structura nouă?` : null; },
@@ -273,7 +276,7 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
     case 'get_state': return hub.state();
     case 'search_songs': {
       const r = hub.searchSongs(a.query || '', a.tag || '', true).slice(0, 25);
-      return r.length ? r : { results: [], tags: hub.tags?.() || [], hint: 'Nimic găsit. Încearcă fără etichetă, cu mai puține cuvinte, sau folosește pick_songs.' };
+      return r.length ? r : { results: [], tags: hub.tags?.() || [], hint: 'Nimic găsit. Încearcă fără etichetă, cu mai puține cuvinte, sau folosește suggest_songs.' };
     }
     case 'add_song_to_program': {
       const s = hub.song(a.song_id); if (!s) return { error: 'Nu există cântarea cu acest id. Folosește search_songs.' };
@@ -289,13 +292,14 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
         err ? missing.push(t + ' (' + err + ')') : added.push(s.title); });
       return { added, missing, ...(missing.length ? { hint: 'Spune-i utilizatorului ce n-ai găsit; poate fi scris altfel sau nu e în bibliotecă.' } : {}) };
     }
-    case 'pick_songs': {
+    case 'pick_songs':                                    // the old name (learned commands): it only recommends now
+    case 'suggest_songs': {                               // 🤝 the leader chooses: nothing is put in the program here
       const n = Math.max(1, Math.min(15, Math.round(Number(a.count) || 3)));
       const picked = hub.pickSongs ? hub.pickSongs(n, a.tag || '', a.how || 'oricare') : [];
       if (!picked.length) return { error: 'Nu am găsit cântări' + (a.tag ? ' cu eticheta ' + a.tag : '') + '. Etichete existente: ' + (hub.tags?.() || []).join(', ') };
-      const added = [];
-      for (const s of picked) if (!hub.run({ type: 'addItem', kind: 'song', songId: s.id, key: s.key, minutes: 5 })) added.push(s.title);
-      return { added };
+      const ago = t => { const d = t ? Math.round((Date.now() - t) / 864e5) : -1; return d < 0 ? 'necântată în ultimele 2 luni' : d < 7 ? 'cântată săptămâna aceasta' : `cântată ultima dată acum ${Math.round(d / 7)} săptămâni`; };
+      return { suggestions: picked.map(u => ({ title: u.title, key: u.key || '', why: [u.count ? `de ${u.count} ori în 2 luni` : '', ago(u.last), (u.tags || []).slice(0, 2).join(', ')].filter(Boolean).join(' · ') })),
+        note: 'Nimic nu a fost pus în program. Arată propunerile cu motivul lor și întreabă liderul pe care le vrea; apoi add_songs cu titlurile alese.' };
     }
     case 'add_item_to_program': {
       const s = a.kind === 'other' || a.kind === 'song' ? hub.findSong?.(a.title || '', true) : null;   // a song title written as text → the real song

@@ -8,6 +8,17 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-16 · 2026.12.16.1 · Regula liderului: asistentul recomandă, liderul alege; aceleași reguli pe telefon și pe calculator
+- **Înainte:** „pune trei cântări de laudă” făcea asistentul să aleagă singur cântările și să le pună în program (`pick_songs`).
+  „Completează echipa” spus asistentului punea oamenii direct pe locuri.
+- **Acum:** asistentul arată propunerile, fiecare cu motivul ei (de câte ori s-a cântat, când ultima dată), și nu pune nimic până
+  nu alege liderul (`suggest_songs`; numele vechi doar recomandă și el). La echipă arată întâi cine ar veni pe ce loc și cere „da”
+  (`proposeTeam` + `DANGER.fill_team`). Titlurile și oamenii numiți de lider se pun ca până acum. Butonul „Completează echipa” din
+  pagină rămâne: îl apasă liderul.
+- **Înainte:** Reverb online avea o copie veche a regulilor de planificare: când cineva edita momentele unui program de pe telefon,
+  momentele pierdeau lumina, actul, indicațiile echipelor, textul pe slide și numărătoarea inversă.
+- **Acum:** `apps/web/core/plan.js` e copia exactă a `src/plan.js`, păzită de un test. Neprobat încă pe Reverb online real.
+
 ## 2026-12-15 · 2026.12.15.3 · „Adu o listă” citește corect tabelele din Word
 - **Înainte:** dintr-un tabel Word, două contacte de pe același rând deveneau unul, titlurile și capetele de tabel intrau ca
   oameni, iar vârsta scrisă după telefon („… (15 ani)”) era lipită la număr.

@@ -83,6 +83,9 @@ UI checks: Playwright is fine (`npx playwright`); screenshot the page and look a
    No personal data in logs or tests.
 6. **Deleting** goes to the bin (Documents/Betleem/cos) with undo, never permanent without asking.
 7. **AI only suggests or acts on the program**; it may change the church's look/settings layer, never the core code.
+   **The leader's rule (16 Dec 2026):** leaders lead, Reverb helps. The assistant RECOMMENDS and the leader chooses: it never picks
+   the songs, never decides who serves, never sets a department's goals. It puts in the program only titles and people the
+   leader named; anything else is a proposal with its reason, saved only after the leader accepts. No scoring of people.
    Local AI (Ollama) by default; Claude only when the church adds its own key.
 8. **Simple UI in Romanian**, big buttons, few options, liquid-glass look, day and night mode. New features arrive
    switched off or in a neutral place (menu/Settings) and must not move what a church already arranged.

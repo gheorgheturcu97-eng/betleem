@@ -727,7 +727,11 @@ test('the assistant puts real songs in the program, never just titles', async ()
   const r = runTool(h, 'add_songs', { titles: [loose(a.title), b.title + ' (în D)', 'O cântare care nu există deloc xyz'], keys: ['', 'D'] });
   assert.deepEqual(r.added, [a.title, b.title]); assert.equal(r.missing.length, 1);
   assert.ok(runTool(h, 'add_item_to_program', { kind: 'other', title: a.title }).ok);         // a title written as text → the song
-  assert.ok(runTool(h, 'pick_songs', { count: 2, how: 'rar' }).added.length >= 1);
+  const before = runTool(h, 'get_state').program.length, sug = runTool(h, 'suggest_songs', { count: 2, how: 'rar' });   // 🤝 the assistant recommends, the leader chooses
+  assert.ok(sug.suggestions.length >= 1 && sug.suggestions.every(x => x.title && x.why) && !sug.added);
+  assert.equal(runTool(h, 'get_state').program.length, before, 'o recomandare nu pune nimic în program');
+  assert.ok(runTool(h, 'pick_songs', { count: 1 }).suggestions, 'numele vechi doar recomandă și el');
+  { const q = runTool(h, 'fill_team', {}); assert.ok(q.needs_confirm === undefined || /Propunere pentru echipă/.test(q.needs_confirm), 'echipa: întâi propunerea, apoi „da”'); }
   const st = runTool(h, 'get_state');
   assert.ok(st.program.every(x => x.kind === 'song'), 'only songs, no title-only items');
   assert.equal(st.program[1].key, 'D');

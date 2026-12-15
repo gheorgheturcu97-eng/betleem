@@ -70,7 +70,7 @@ export function nextSundays(from = new Date(), n = 8, time = '10:00') {
 const str = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 
 const SHOWS = it => it.kind !== 'song' && it.kind !== 'bible';
-function cleanItems(items) {
+export function cleanItems(items) {
   return (Array.isArray(items) ? items : []).slice(0, 80).map(it => ({
     id: it.id || id(),
     kind: KINDS.includes(it.kind) ? it.kind : 'other',
@@ -78,13 +78,31 @@ function cleanItems(items) {
     title: str(it.title), key: str(it.key, 8), leader: str(it.leader, 60), notes: str(it.notes, 300),
     ...(it.kind === 'announcement' && it.news ? { news: str(it.news, 4000) } : {}),
     minutes: Math.min(240, Math.max(0, Number(it.minutes) || 0)),
+    ...(it.act ? { act: str(it.act, 60) } : {}),
+    // 🧭 the timeline settings (program-timeline.js cleanTl checks them where they are set; here only numbers and known words pass)
+    ...(it.tl && typeof it.tl === 'object' ? (o => Object.keys(o).length ? { tl: o } : {})(Object.fromEntries(Object.entries(it.tl)
+      .filter(([k, v]) => ['gap', 'trimA', 'trimB', 'fadeIn', 'fadeOut'].includes(k) ? Number.isFinite(v) && Math.abs(v) <= 3600 : k === 'vamp' ? Number.isFinite(v?.a) && Number.isFinite(v?.b) && v.b > v.a && v.b <= 3600
+        : k === 'vol' ? Array.isArray(v) && v.length <= 32 && v.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && p[0] >= 0 && p[0] <= 3600 && p[1] >= 0 && p[1] <= 1)
+        : ['fill', 'padKey', 'after'].includes(k) && typeof v === 'string' && /^[A-Za-z#]{1,9}$/.test(v)).map(([k, v]) => k === 'vamp' ? [k, { a: v.a, b: v.b }] : k === 'vol' ? [k, v.map(p => [p[0], p[1]])] : [k, v]))) : {}),
+    // 💡 the light scene of the moment and of single slides (set in Proiectez): kept when the program is edited here
+    ...(it.light ? { light: str(it.light, 60) } : {}),
+    ...(it.lightOut ? { lightOut: str(it.lightOut, 60) } : {}),
+    ...(it.slideWords && typeof it.slideWords === 'object' ? { slideWords: Object.fromEntries(Object.entries(it.slideWords).filter(([k, v]) => /^\d{1,3}$/.test(k) && v && typeof v === 'object').slice(0, 300)) } : {}),   // ✏️ the words of each slide
+    ...(it.slideText && typeof it.slideText === 'object' ? { slideText: Object.fromEntries(Object.entries(it.slideText).filter(([k, v]) => /^\d{1,3}$/.test(k) && typeof v === 'string').slice(0, 300).map(([k, v]) => [k, v.slice(0, 2000)])) } : {}),   // ✏️ a slide edited on its own
+    ...(it.countdown && typeof it.countdown === 'object' ? { countdown: (c => ({ ...(c.at && /^\d{1,2}:\d{2}$/.test(c.at) ? { at: c.at } : { minutes: Math.min(600, Math.max(0.1, +c.minutes || 5)) }),
+      label: str(c.label ?? 'Începem în', 60), ...(c.title ? { title: str(c.title, 80) } : {}), ...(c.bg ? { bg: str(c.bg, 200) } : {}),
+      ...(Array.isArray(c.lights) ? { lights: c.lights.slice(0, 4).filter(x => x?.id).map(x => ({ at: Math.round(+x.at) || 10, id: str(x.id, 60) })) } : {}) }))(it.countdown) } : {}),   // ⏱ the moment starts a countdown            // 💡 the scene at the last slide of the moment (10 Dec 2026)
+    ...(it.slideLights && typeof it.slideLights === 'object' ? (o => Object.keys(o).length ? { slideLights: o } : {})(Object.fromEntries(Object.entries(it.slideLights)
+      .filter(([k, v]) => /^\d{1,3}$/.test(k) && v).slice(0, 200).map(([k, v]) => [k, str(v, 60)]))) : {}),                       // 🎬 a new act starts here (Act I, Act II…)
+    ...(Array.isArray(it.cues) && it.cues.length ? { cues: it.cues.slice(0, 12).map(c => ({ team: str(c?.team, 20) || 'Toți', text: str(c?.text, 200),
+      before: Math.min(30, Math.max(0, Math.round(Number(c?.before) || 0))) })).filter(c => c.text) } : {}),   // 🎬 what each team does, and how early it is told
     ...(Array.isArray(it.arrangement) ? { arrangement: it.arrangement.map(x => str(x, 40)) } : {}),
     ...(Array.isArray(it.stages) ? { stages: it.stages.map(x => str(x, 4)).slice(0, 4) } : {}),
     ...(it.maxLines ? { maxLines: it.maxLines } : {}), ...(it.background ? { background: str(it.background, 200) } : {}),
-    ...(it.kind === 'bible' && it.ref ? { ref: { book: +it.ref.book || 0, chapter: +it.ref.chapter || 1, from: +it.ref.from || 0, to: +it.ref.to || 0 }, versions: (it.versions || []).slice(0, 2).map(x => str(x, 12)) } : {}),
+    ...(it.kind === 'bible' && it.ref ? { ref: { book: +it.ref.book || 0, chapter: +it.ref.chapter || 1, from: +it.ref.from || 0, to: +it.ref.to || 0, ...(+it.ref.toChapter > +it.ref.chapter ? { toChapter: Math.min(150, +it.ref.toChapter) } : {}) }, versions: (it.versions || []).slice(0, 2).map(x => str(x, 12)) } : {}),
     ...(it.autoAdvance ? { autoAdvance: Math.min(600, Math.max(2, +it.autoAdvance || 0)), loop: !!it.loop } : {}),
     // slides: a presentation, or one attached to a sermon / announcements / other moment
-    ...(SHOWS(it) && Array.isArray(it.slides) ? { slides: it.slides.slice(0, 400).map(x => str(x, 200)).filter(x => x.startsWith('/media/')) } : {}),
+    ...(SHOWS(it) && Array.isArray(it.slides) ? { slides: it.slides.slice(0, 400).map(x => str(x, 200)).filter(x => x.startsWith('/media/') || /^(yt:[A-Za-z0-9_-]{11}|win:(window|screen):[\d:]{1,40}\|[^|<>]{0,120})$/.test(x)) } : {}),   // ▶🪟 YouTube / a window
     ...(SHOWS(it) && Array.isArray(it.transitions) && it.transitions.length === it.slides?.length ? { transitions: it.transitions } : {}),
     ...(SHOWS(it) && Array.isArray(it.advance) && it.advance.length === it.slides?.length ? { advance: it.advance } : {}),
   }));
