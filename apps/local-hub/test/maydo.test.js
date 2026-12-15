@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { defaultPlan, applyPlanOp, mayDo, alignBase } from '../src/plan.js';
+
+test('🔐 cine are voie ce: coordonatorul tot, liderul doar echipa departamentului lui, voluntarul nimic', () => {
+  const p = alignBase(defaultPlan(), ['Închinare', 'Media'], [{ person_id: 'p1', name: 'Om Unu', departments: ['Media'] }]);
+  p.departments = p.departments.filter(d => ['Închinare', 'Media'].includes(d.name));
+  const inc = p.departments.find(d => d.name === 'Închinare'), med = p.departments.find(d => d.name === 'Media');
+  assert.ok(inc && med && p.volunteers.find(v => v.id === 'p1').positions.length === med.positions.length);
+  assert.equal(alignBase(p, ['Închinare', 'Media'], []).departments.length, 2, 'a doua aliniere nu dublează nimic');
+  const coord = { role: 'coordinator' }, media = { role: 'leader', leads: ['media'] }, any = { role: 'leader', leads: [] }, vol = { role: 'member' };
+  const aMed = { op: 'assign', position: med.positions[0].id, slot: 0, volunteer: 'p1' }, aInc = { op: 'assign', position: inc.positions[0].id, slot: 0, volunteer: 'p1' };
+  assert.equal(mayDo(coord, { op: 'deleteService' }, p), '');
+  assert.equal(mayDo({ role: 'member', admin: true }, { op: 'deleteDepartment' }, p), '');
+  assert.equal(mayDo(media, aMed, p), ''); assert.match(mayDo(media, aInc, p), /departamentului tău/);
+  assert.equal(mayDo(any, aInc, p), '', 'liderul fără departament numit păstrează toată echipa, ca înainte');
+  assert.equal(mayDo(media, { op: 'setItems' }, p), ''); assert.equal(mayDo(media, { op: 'saveTask' }, p), '');
+  assert.match(mayDo(media, { op: 'deleteService' }, p), /coordonatorul/); assert.match(mayDo(media, { op: 'importYear' }, p), /coordonatorul/);
+  assert.equal(mayDo(media, { op: 'saveDepartment', department: { ...med } }, p), '');
+  assert.match(mayDo(media, { op: 'saveDepartment', department: { ...med, name: 'Altceva' } }, p), /Numele/);
+  assert.match(mayDo(media, { op: 'saveDepartment', department: { name: 'Nou' } }, p), /coordonatorul/);
+  assert.match(mayDo(media, { op: 'saveDepartment', department: { ...inc } }, p), /alt lider/);
+  assert.equal(mayDo(media, { op: 'autoAssign', department: med.id }, p), ''); assert.match(mayDo(media, { op: 'autoAssign' }, p), /doar pe departamentul tău/);
+  const v = p.volunteers.find(x => x.id === 'p1');
+  assert.equal(mayDo(media, { op: 'saveVolunteer', volunteer: { ...v, maxPerMonth: 2 } }, p), '');
+  assert.match(mayDo(media, { op: 'saveVolunteer', volunteer: { ...v, positions: [...v.positions, inc.positions[0].id] } }, p), /doar posturile/);
+  assert.match(mayDo(media, { op: 'saveVolunteer', volunteer: { name: 'Nou', positions: [inc.positions[0].id] } }, p), /doar posturile|departamentul tău/);
+  for (const o of [aMed, { op: 'setItems' }, { op: 'saveTask' }]) assert.match(mayDo(vol, o, p), /Doar liderii/);
+  assert.match(mayDo(null, aMed, p), /Doar liderii/);
+  assert.equal(applyPlanOp(p, { op: 'addService', title: 'x', date: '2027-01-03T10:00:00.000Z' }) || '', '');
+});

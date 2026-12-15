@@ -889,7 +889,8 @@ Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churc
 - [x] **1. Un singur fișier de reguli** (2026.12.16.1): `apps/web/core/plan.js` = copia exactă a `src/plan.js`, păzită de un test.
   Copia veche ștergea din momente lumina, actul, indicațiile echipelor, textul pe slide și numărătoarea la editarea de pe telefon.
   **Rămas:** probă cu Reverb online real (program editat pe telefon → luminile rămân pe Mac mini).
-- [ ] **2. Operații verificate de server și roluri unificate** (mare): telefonul trimite operația, serverul verifică rolul
+- [ ] **2. Operații verificate de server și roluri unificate** (mare; **2a făcut pe 16 dec.:** `mayDo` (cine are voie ce) și
+  `alignBase` în `src/plan.js`, testate în `test/maydo.test.js`, încă nelegate; presetările de departamente mutate din pagină în reguli): telefonul trimite operația, serverul verifică rolul
   (pastor / lider de departament / responsabil / voluntar) și o aplică; vechiul drum rămâne alături până e probat.
 - [ ] **3. Jurnalul de acțiuni** (medie): cine (om, asistent, automatizare), ce, când, de ce; `plan_ops` online + listă cu capăt local.
 - [ ] **3b. Profilul bisericii și șabloanele** (medie): o pagină „Cum lucrăm noi” (viziune, misiune, valori, stil de conducere:
@@ -909,5 +910,6 @@ Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churc
 - [ ] **10. Evaluări lunare și trimestriale, statistici** (medie): cifre despre departament, niciun scor pe persoană.
 - [ ] **11. Lumini și MD pe telefon, în biserică** (medie): doar pe Wi-Fi-ul bisericii; nota de Blackout rămâne blocată.
 - [ ] **12. Automatizări pornite de lider** (mare): listă cu comutatoare, propuneri de aprobat, toate oprite din fabrică.
+Prompturile pe sesiuni sunt în docs/SCRIPT.md („🚀 Planificare Next Level”, N1p–N12).
 **De hotărât de proprietar înainte de etapa 2:** sarcinile, întâlnirile și obiectivele urcă online cu numele oamenilor?
 Rubricile exacte ale planului de lucrare și etapele uceniciei (din fișierele atelierelor ProLider). Cine e lider în fiecare departament.

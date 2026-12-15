@@ -703,7 +703,7 @@ Refren:
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews } from './core/plan.js';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, DEPT_PRESETS as POS, DEPT_COLORS as COLORS } from './core/plan.js';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
   const $ = id => document.getElementById(id);
@@ -1644,11 +1644,7 @@ Refren:
   //    through two database functions that only touch their own places.
   const KIND = { song: '🎵', sermon: '🎤', prayer: '🙏', announcement: '📣', reading: '📖', bible: '📖', media: '🎬', other: '•' };
   const KNAME = { song: 'Cântare', sermon: 'Predică', prayer: 'Rugăciune', announcement: 'Anunțuri', reading: 'Citire', bible: 'Biblie', other: 'Alt moment' };
-  const POS = { 'Închinare': [['Lider închinare'], ['Vocal', 2], ['Chitară acustică'], ['Chitară electrică'], ['Pian / clape'], ['Bas'], ['Tobe'], ['Chitară 2', 1, true], ['Vocal 3', 1, true], ['Vioară', 1, true]],
-    'Media': [['Sunet'], ['Live stream'], ['Versuri (proiecție)'], ['Camera 1'], ['Camera 2', 1, true]],
-    'Social media': [['Foto'], ['Reels / video', 1, true], ['Postări', 1, true]],
-    'Copii': [['Învățător', 2]], 'Asimilare și ospitalitate': [['Primire la ușă', 2], ['Cafea']], 'Tineret': [['Lider tineret']] };
-  const COLORS = ['#f5b301', '#3fa7ff', '#ff7a59', '#2ecc71', '#c58cff', '#ff5aa5'];
+  // the department presets (POS, COLORS) and the base of the plan now live in core/plan.js, shared with the server
   let G = { doc: null, version: 0, people: [], me: null, deps: [], open: new Set(), edit: new Set(), seg: {}, mineBy: {}, filt: (() => { try { return localStorage.getItem('rv.gfilt') || 'all'; } catch { return 'all'; } })() };
   const cur = () => churches.find(c => c.church_id === $('gChurch').value) || churches[0];
   const canPlan = () => ['leader', 'coordinator'].includes(cur()?.role);
@@ -1698,25 +1694,7 @@ Refren:
   addEventListener('visibilitychange', () => { if (!document.hidden && G.doc && $('vSong').hidden) program(); });   // came back: fresh program
 
   // the departments and positions of the program come from the church's departments (Închinare, Media…)
-  function withBase(doc) {
-    doc.services ||= []; doc.departments ||= []; doc.volunteers ||= [];
-    G.deps.forEach((name, i) => { if (!doc.departments.some(d => d.name === name)) applyPlanOp(doc, { op: 'saveDepartment', department: { name, color: COLORS[i % COLORS.length], positions: (POS[name] || [['Slujitor']]).map(([n, needed = 1, optional]) => ({ name: n, needed, optional })) } }); });
-    // once: the posts asked for in November 2026 (Camera 1 / 2, Chitară 2…) join the departments that already exist
-    if ((doc.posV || 0) < 2) {
-      const fold = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const more = { 'Media': [['Camera 1'], ['Camera 2', 1, true]], 'Închinare': [['Chitară 2', 1, true], ['Vocal 3', 1, true], ['Vioară', 1, true]] };
-      for (const d of doc.departments) for (const [n, needed = 1, optional] of more[d.name] || [])
-        if (!d.positions.some(p => fold(p.name) === fold(n))) d.positions.push({ id: crypto.randomUUID(), name: n, needed, ...(optional ? { optional: true } : {}) });
-      doc.posV = 2;
-    }
-    for (const p of G.people) {                       // everyone with a link can be placed; can serve in his departments
-      const pos = doc.departments.filter(d => (p.departments || []).includes(d.name)).flatMap(d => d.positions.map(x => x.id));
-      const v = doc.volunteers.find(x => x.id === p.person_id);
-      if (!v) doc.volunteers.push({ id: p.person_id, name: p.name || '', positions: pos, away: [], maxPerMonth: 0 });
-      else { v.name = p.name || v.name; v.positions = [...new Set([...(v.positions || []), ...pos])]; }
-    }
-    return doc;
-  }
+  const withBase = doc => alignBase(doc, G.deps, G.people);
   async function change(op) {                         // leaders: apply one operation (or a list) and save, again on the newest copy if needed
     const c = cur(), list = [].concat(op);
     for (let tries = 0; tries < 3; tries++) {

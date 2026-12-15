@@ -160,3 +160,111 @@ reîncarcă după câteva ore.
     > „Pasul 7 din docs/PLAN.md.”
 ### ☑ 20 · (FĂCUT 22 nov) **River: miez și personalizare** (Pasul 8):
     > „Pasul 8 din docs/PLAN.md. Întâi arhitectura pe hârtie.”
+
+---
+
+# 🚀 Planificare Next Level: scriptul pe sesiuni (scris pe 16 decembrie 2026)
+
+O sesiune = un prompt. Lipești textul dintre ghilimele în Claude Code, în folderul `betleem`. Fă-le în ordine; fiecare
+se publică separat și vine oprită. Până pe 20 decembrie (concertul) nu porni nimic din ele pe Mac mini la biserică.
+
+**Linia pe care o pui la începutul fiecărui prompt** (ca să nu o repeți de mână, e scrisă o dată aici):
+
+> Citește CLAUDE.md, docs/STARE.md și secțiunea „🚀 Planificare Next Level” din docs/PLAN.md. Respectă regula liderului
+> (asistentul recomandă, liderul alege) și principiul bisericii (uneltele sunt șabloane pe care fiecare biserică le
+> schimbă). Nu atinge Proiecția, MD & Track și Luminile. Caută întâi ce există (grep) și extinde, nu dubla. Scrie teste,
+> verifică ecranul cu o captură pe laptop și pe telefon (390 px), actualizează STARE, PLAN și SCHIMBARI, adaugă rândul în
+> public/manual.js, apoi publică și spune-mi „Înainte / Acum”, ce ai verificat și ce nu.
+
+### ☑ N0 · Regula liderului în cod (FĂCUT 16 dec., 2026.12.16.1)
+### ☑ N1 · Aceleași reguli pe telefon și pe calculator (FĂCUT 16 dec.; rămâne proba de mai jos)
+
+### ☐ N1p · Proba etapei 1, pe telefon adevărat
+„Etapa 1 din Planificare Next Level e publicată dar neprobată. Ajută-mă s-o probez: fă un program de probă cu un moment care
+are lumină, act, o indicație pentru Copii și text propriu pe un slide. Spune-mi exact ce să schimb la el din Reverb online, de
+pe telefon, apoi verifică pe calculator (prin adu sau citind library.json) că momentul și-a păstrat lumina, actul, indicația
+și textul. Scrie rezultatul în STARE.”
+
+### ☐ N2 · Operații verificate de server și roluri unificate
+Regula `mayDo` și `alignBase` sunt deja în `src/plan.js` (testate în `test/maydo.test.js`), dar nelegate.
+„Etapa 2. Construiește funcția Supabase `reverb-plan`: primește { church_id, ops } de la un om logat, îi citește rolul din
+`members` (coordinator / leader cu `leads` / member; `reverb_admins` = coordonator), aliniază documentul cu `alignBase`
+(departamentele din tabelul `departments`, oamenii din `invites`), verifică fiecare operație cu `mayDo`, o aplică cu
+`applyPlanOp`, salvează cu verificare de versiune (3 încercări) și scrie în `plan_ops`. Logica stă într-un fișier curat,
+copiat în `supabase/functions/_shared/`, cu test că e aceeași copie și teste cu o bază de date falsă: lider care își schimbă
+departamentul (merge), lider care schimbă alt departament (refuzat, cu motivul), voluntar (refuzat), două salvări simultane
+(niciuna pierdută). În Reverb online, `change()` folosește funcția doar dacă `rv.planFn` e pornit; altfel drumul vechi
+rămâne neschimbat. Pe calculatorul bisericii, PIN-ul de lider = coordonator. NU strânge încă regulile RLS de pe `plans`:
+asta e o sesiune separată, după ce probez pe telefon. Arată-mi migrarea și funcția înainte să le pui pe Supabase.”
+
+### ☐ N2b · Pornirea drumului nou
+„Am probat `rv.planFn` pe telefon și merge. Fă-l implicit pentru toți, apoi scrie migrarea care lasă `plans` să fie scris
+direct doar de coordonatori și de calculatorul bisericii (reverb-hub); liderii scriu doar prin `reverb-plan`. Testează cu
+`supabase/tests` că un lider nu mai poate rescrie documentul întreg. Păstrează o cale de întoarcere scrisă în SCHIMBARI.”
+
+### ☐ N3 · Jurnalul de acțiuni
+„Etapa 3. Fiecare operație pe plan lasă o urmă: când, cine (om, asistent, numele automatizării), ce și de ce. Online există
+`plan_ops`; local adaugă o listă cu capăt în planul bisericii (ultimele 2.000). Arată „Istoric” pe fiecare serviciu și un
+istoric general în Lideri, cu „Anulează” unde se poate. Locurile puse de „Completează echipa” sau acceptate dintr-o propunere
+a asistentului spun asta în istoric. Fără date personale în plus față de nume.”
+
+### ☐ N3b · Profilul bisericii și șabloanele
+„Etapa 3b. Pagina „Cum lucrăm noi” în Planificare: viziune, misiune, valori (pornește de la ce are planul anului), stilul de
+conducere (pastor cu comitet / echipă de lideri / departamente autonome: de aici vine cine aprobă ce), numele rolurilor,
+etapele uceniciei (câte și cum se numesc) și modulele pornite. Plus o bibliotecă de șabloane pe care biserica le copiază și
+le schimbă: plan de lucrare (rubricile de pornire: viziune, misiune, strategie, valori, scop, metode, activități, evaluare),
+agendă de întâlnire, fișă de evaluare, parcurs de integrare. Nimic din cod nu are voie să presupună o anumită structură:
+etapele următoare citesc rubricile de aici. Șabloanele se pot exporta și importa între biserici. Dacă am pus fișierele
+atelierelor ProLider în `docs/prolider/`, potrivește șabloanele de pornire după ele; altfel lasă-le generale și spune-mi.”
+
+### ☐ N4 · Spațiul departamentului și sarcinile complete
+„Etapa 4. Extinde `saveDepartment` (scop, lider, responsabili, subechipe, roluri scrise, proceduri) și `saveTask`
+(departament, echipă, repetare, „am preluat”, comentarii, fișiere, istoric). Un singur sistem de sarcini: cel existent.
+Fiecare lider intră direct în departamentul lui și vede ce are de făcut. Permisiunile prin `mayDo`: liderul doar
+departamentul lui, responsabilul doar echipa lui, voluntarul doar sarcinile lui. Datele vechi rămân valabile fără migrare.”
+
+### ☐ N5 · Întâlniri cu decizii și proces-verbal
+„Etapa 5. Extinde `saveMeeting`: departament, participanți, decizii, sarcini rezultate cu responsabil și termen, deciziile
+rămase deschise reluate singure în agenda întâlnirii următoare. Procesul-verbal se așază din ce a scris liderul (agenda,
+bifele, deciziile, sarcinile); e o așezare în pagină, nu text inventat. Asistentul îl poate formula mai curgător doar la
+cerere, iar liderul îl citește înainte să-l trimită. PDF și mesaj gata pentru WhatsApp.”
+
+### ☐ N6 · Obiective pe departament, planul de lucrare, SWOT și SMART
+„Etapa 6. Obiectivele primesc departament, trimestru, responsabil, termen, resurse și pași care devin sarcini (fără să scriu
+de două ori). Planul de lucrare al departamentului folosește șablonul din profilul bisericii. Adaugă „scop sau program?” la
+activități, traseul uceniciei (ce etapă nu are nimic planificat) și echipa de conducere (cine poartă rolul, cine îl poate
+înlocui, pe cine formează). Termină analiza SWOT și SMART începută: e în `git stash` („WIP analiza SWOT+SMART”); cifrele vin
+doar din date, asistentul doar propune formulări pe care liderul le acceptă una câte una.”
+
+### ☐ N7 · Telefonul: bară jos și pagina „Azi”
+„Etapa 7. În Reverb online, interfață de telefon cu bară jos: Azi · Program · Echipă · Sarcini · Mai mult. „Azi” arată cel
+mult șapte lucruri care cer atenție săptămâna aceasta, fiecare cu o singură acțiune; dacă nu e nimic, spune asta. Liderul de
+departament intră direct în departamentul lui. Stări vizibile: salvat, se trimite, nesincronizat (cu „încearcă din nou”),
+fără internet; ce nu s-a trimis rămâne pe telefon până pleacă. Fără tabele de calculator micșorate și fără derulare pe
+orizontală. Sarcinile, întâlnirile și obiectivele urcă online doar dacă am răspuns „da” la întrebarea din PLAN.”
+
+### ☐ N8 · Avertizările într-o singură listă
+„Etapa 8. O funcție curată care adună constatările: `serviceWarnings`, `noBreak`, `urgency`, `timeLevel` (azi nefolosită),
+plus trei noi: post gol trei săptămâni la rând, program mai lung decât ora, om care a refuzat de trei ori la rând. Aceeași
+formă peste tot: ce s-a întâmplat, de ce contează, butonul care o rezolvă. Se văd pe serviciu și în „Azi”.”
+
+### ☐ N9 · Resurse, apoi formare și integrare
+„Etapa 9. Bibliotecă de resurse pe departament (documente, proceduri, tutoriale, video, liste de verificare), cu material dat
+unui om și bifa „parcurs”. Apoi parcursul de integrare din șablonul bisericii: interes pentru un departament, etape, mentor,
+materiale, listă de pregătire, confirmarea liderului. Liderul hotărăște când omul e integrat; Reverb doar ține evidența.”
+
+### ☐ N10 · Evaluări și statistici
+„Etapa 10. Fișa lunară și trimestrială a departamentului, din șablon: cifrele se completează din date (obiective atinse,
+activități, oameni noi integrați, oameni în formare, posturi fără înlocuitor), restul îl scrie liderul. Statistici pe lună,
+trimestru și an în Lideri. Niciun scor pe persoană, niciun clasament al oamenilor.”
+
+### ☐ N11 · Lumini și MD pe telefon, în biserică
+„Etapa 11. Pe telefon, doar pe Wi-Fi-ul bisericii: scenele de lumini ca butoane mari și controlul MD (piese, secțiuni, play,
+click, pad, ghid, cât permite motorul). Nota de Blackout (126) rămâne blocată și aici. Nimic din afara bisericii.”
+
+### ☐ N12 · Automatizări pornite de lider
+„Etapa 12. Un ecran cu comutatoare, toate oprite din fabrică, fiecare cu o propoziție care spune ce face și când: reminder
+pentru cei care n-au răspuns, mulțumire după eveniment, vizitator nou → sarcină la lideri, deciziile întâlnirii → sarcini.
+Automatizările produc propuneri pe care liderul le aprobă; nimic nu pleacă singur către oameni. Rulează pe server prin
+`reverb-notify` pentru ce e online și pe calculatorul bisericii pentru ce e local. O cheie unică împiedică trimiterea de
+două ori. Totul apare în jurnalul de acțiuni.”

@@ -213,6 +213,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (în browser apare „?”). Verificat pe hub de test: Ollama de pe acest Mac răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
+- 🔐 **Cine are voie ce** (2026-12-16, etapa 2a; scris și testat, NELEGAT încă de nicio rută): `mayDo(actor, op, plan)` în `src/plan.js`
+  (coordonator tot; lider: programele, întâlnirile, sarcinile, obiectivele și echipa doar a departamentelor din `leads`; lider fără
+  `leads` = toată echipa, ca înainte; voluntar nimic). `alignBase(doc, deps, people)` + `DEPT_PRESETS` / `DEPT_COLORS`: baza planului,
+  mutată din `apps/web/index.html` (acolo `withBase` o cheamă). `apps/web/core/plan.js` = copia exactă, păzită de test.
 - 💌 **Evenimente și invitați** (2026-12-15, 2026.12.15.2; tabul „Invitați”): `src/contacts.js` (fișierul `contacte.json`, 0600, pe
   biserică: `contacts`, `bin`, `ch[biserică] = { prefs, ev, meta, templates }`), `public/guests-core.js` (reguli comune hub + pagină:
   `STATUS`, `blocked`, `stats`, `followUps`, `fillTemplate`, `toCsv`), `public/guests.js` + `guests.css` (pagina, montată de
