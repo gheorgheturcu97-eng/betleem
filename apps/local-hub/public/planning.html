@@ -131,6 +131,7 @@
 
   /* teams */
   #v-teams{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px}
+  #v-guests{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px} #v-guests>.panel:first-child{overflow:auto}
   /* 🗓 Lideri: meetings, agenda, tasks */
   #v-leaders{grid-template-columns:260px minmax(0,1.3fr) minmax(0,1fr);gap:14px}
   .mt{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.045);cursor:pointer;border:1px solid transparent} .mt.sel{border-color:var(--acc);background:rgba(77,124,255,.08)}
@@ -213,6 +214,18 @@
   @media (max-width: 900px){ #v-songs{grid-template-columns:minmax(0,1fr)} .sg-head{display:none} .sg{grid-template-columns:24px 1fr 60px;grid-template-areas:"c t u" ". g g"} .sg .tg{grid-area:g} .sg .k,.sg .when{display:none} }
   .vol{display:grid;grid-template-columns:1fr 130px 30px 30px;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.045)}
   .vol small{display:block;color:var(--mute);font-size:11.5px}
+  /* 💌 Invitați: the report */
+  .g-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0 16px} @media (min-width:1750px){.g-tiles{grid-template-columns:repeat(4,1fr)}}
+  .g-tile{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid var(--stroke);min-width:0}
+  .g-num{font-size:26px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .g-lab{font-size:12.5px;font-weight:650;margin-top:3px} .g-of{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-fun{display:flex;flex-direction:column;gap:7px}
+  .g-step{display:grid;grid-template-columns:86px 1fr 34px 46px 40px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+  .g-sl{font-size:12.5px;color:var(--mute)} .g-track{height:14px;border-radius:5px;background:color-mix(in srgb,currentColor 7%,transparent);overflow:hidden;display:block}
+  .g-fill{height:100%;background:var(--acc);border-radius:5px;min-width:3px;transition:width .35s ease}
+  .g-sv{text-align:right;font-size:13.5px} .g-sp{text-align:right;font-size:12px;color:var(--mute)} .g-sd{text-align:right;font-size:12px;color:#ff7a59}
+  .g-legend span{font-size:10px!important;color:var(--mute)!important;line-height:1.1;font-weight:400}
+  @media (max-width:760px){ .g-tiles{grid-template-columns:repeat(2,1fr)} .g-step{grid-template-columns:74px 1fr 28px 40px 30px;gap:7px} .g-legend{display:none} .g-tile{padding:10px} .g-num{font-size:22px} }
   .posrow{display:grid;grid-template-columns:1fr 70px auto 30px;align-items:center;gap:6px;margin-bottom:6px}
 
   .signin{position:fixed;inset:0;display:none;place-items:center;z-index:50;background:rgba(5,6,10,.55);backdrop-filter:blur(8px)}
@@ -225,7 +238,7 @@
   @media (max-width: 900px){
     body{overflow:auto} .app{height:auto;min-height:100vh;padding:10px;gap:10px}
     .top{flex-wrap:wrap;border-radius:20px;gap:8px} .nav{margin-left:auto} .views{order:3;width:100%;margin:0;overflow-x:auto;max-width:100%} .views button{flex:1 0 auto}
-    #v-services,#v-teams{grid-template-columns:minmax(0,1fr)} .panel{min-height:auto;min-width:0} .app{grid-template-columns:minmax(0,1fr)}
+    #v-services,#v-teams,#v-guests{grid-template-columns:minmax(0,1fr)} .panel{min-height:auto;min-width:0} .app{grid-template-columns:minmax(0,1fr)}
     .view.sel{display:grid;min-width:0} .top{min-width:0} body{overflow-x:hidden}
     #svcList{flex-direction:row !important;overflow-x:auto;max-height:none} .svc{flex:none;min-width:220px}
     #items,#team,#vols,#depts{max-height:none}
@@ -659,14 +672,23 @@
     sel.value = svcs.some(s => s.id === keep) ? keep : (svcs.find(s => new Date(s.date) > now) || svcs[0])?.id || '';
     const sid = gSvcId(), svc = svcs.find(s => s.id === sid);
     const ta = $('gText'); if (ta.dataset.for !== sid) { ta.dataset.for = sid; let t = ''; try { t = localStorage.getItem(gTextKey()) || ''; } catch {} ta.value = t || (svc ? gDefaultText(svc) : ''); }
-    // 📊 the chart: one bar per step, each as wide as its share of the list
-    const f = gFunnel(), max = Math.max(1, f.total);
-    const bar = (label, n, color, hint) => `<div class="row" style="gap:8px;margin:5px 0" title="${esc(hint || '')}"><span style="width:92px;flex:none">${label}</span>
-      <div class="grow" style="height:22px;border-radius:7px;background:color-mix(in srgb,currentColor 9%,transparent);overflow:hidden"><div style="height:100%;width:${Math.round(n / max * 100)}%;min-width:${n ? 6 : 0}px;background:${color};border-radius:7px"></div></div>
-      <b style="width:38px;text-align:right;flex:none">${n}</b></div>`;
-    $('gChart').innerHTML = bar('În listă', f.total, '#8a94a6') + bar('Cu acord', f.consent, '#5aa0ff', 'Au fost de acord să le scriem')
-      + bar('Invitați', f.invited, '#f5b301', 'Le-ai trimis mesajul pentru acest eveniment') + bar('Au deschis', f.opened, '#a77bff', 'Au citit sau au răspuns. Deocamdată bifezi tu; numărarea automată vine cu pagina de invitație.')
-      + bar('Vin', f.yes, '#41c7c7', 'Au spus că vin') + bar('Au venit', f.came, '#3ec98a', 'I-ai bifat la eveniment');
+    // 📊 the report of one event: four key numbers with rings, then the funnel (one colour, each step with its share and its loss)
+    const f = gFunnel(), pc = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const ring = (p, color) => { const r = 19, c = 2 * Math.PI * r;
+      return `<svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><circle cx="24" cy="24" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="5"/>
+        <circle cx="24" cy="24" r="${r}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c * Math.min(100, p) / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 24 24)"/>
+        <text x="24" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${p}%</text></svg>`; };
+    const tile = (label, n, p, of, color) => `<div class="g-tile"><div>${ring(p, color)}</div><div style="min-width:0"><div class="g-num">${n}</div><div class="g-lab">${label}</div><div class="g-of">${of}</div></div></div>`;
+    const steps = [['În listă', f.total, 'Toți oamenii din listă'], ['Cu acord', f.consent, 'Au fost de acord să le scriem'], ['Invitați', f.invited, 'Le-ai trimis mesajul pentru acest eveniment'],
+      ['Au deschis', f.opened, 'Au citit sau au răspuns. Deocamdată bifezi tu; numărarea automată vine cu pagina de invitație.'], ['Vin', f.yes, 'Au spus că vin'], ['Au venit', f.came, 'I-ai bifat la eveniment']];
+    const top = Math.max(1, f.total);
+    $('gChart').innerHTML = `<div class="g-tiles">${tile('Invitați', f.invited, pc(f.invited, f.consent), `din ${f.consent} cu acord`, 'var(--acc)')}${tile('Au deschis', f.opened, pc(f.opened, f.invited), `din ${f.invited} invitați`, '#a77bff')}
+      ${tile('Vin', f.yes, pc(f.yes, f.invited), `din ${f.invited} invitați`, '#41c7c7')}${tile('Au venit', f.came, pc(f.came, f.invited), `din ${f.invited} invitați`, '#3ec98a')}</div>
+      <div class="g-fun">${steps.map(([label, n, hint], k) => { const prev = k ? steps[k - 1][1] : n, lost = prev - n;
+        return `<div class="g-step" title="${esc(hint)}"><span class="g-sl">${label}</span>
+          <div class="g-track"><div class="g-fill" style="width:${(n / top * 100).toFixed(1)}%;opacity:${(1 - k * .13).toFixed(2)}"></div></div>
+          <b class="g-sv">${n}</b><span class="g-sp">${k ? pc(n, prev) + '%' : ''}</span><span class="g-sd">${k && lost > 0 ? '−' + lost : ''}</span></div>`; }).join('')}
+        <div class="g-step g-legend"><span class="g-sl"></span><span class="g-track" style="background:none;height:auto"></span><span class="g-sv">oameni</span><span class="g-sp">din pasul dinainte</span><span class="g-sd">pierduți</span></div></div>`;
     const q = fold($('gQ').value), flt = $('gFilter').value;
     const rows = G.contacts.filter(c => !q || fold(c.name + ' ' + c.source + ' ' + c.friend).includes(q)).filter(c => { const st = c.inv?.[sid]?.status;
       return !flt || (flt === 'todo' ? c.consent && !st : flt === 'noconsent' ? !c.consent : flt === 'invited' ? !!st : flt === 'yes' ? ['yes', 'came'].includes(st) : st === 'came'); })
