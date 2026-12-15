@@ -176,6 +176,12 @@ se publică separat și vine oprită. Până pe 20 decembrie (concertul) nu porn
 > verifică ecranul cu o captură pe laptop și pe telefon (390 px), actualizează STARE, PLAN și SCHIMBARI, adaugă rândul în
 > public/manual.js, apoi publică și spune-mi „Înainte / Acum”, ce ai verificat și ce nu.
 
+**De unde ne inspirăm (16 dec.):** Reverb e sub MIT. Din proiecte MIT (ChurchApps B1Admin și Api, ChurchCRM) se poate prelua
+cod și modele de date, cu numele autorilor păstrat în fișier și într-un rând în README. Din proiecte GPL (FreeShow, Jethro) se
+iau doar idei și formate, niciodată cod. Arhitectura lor (server + bază de date clasică) nu se preia: Reverb merge fără
+internet, pe calculatorul bisericii. De verificat separat: WorshipCommons (cântări libere, pentru biblioteca de pornire) și
+json-bible (format de Biblie).
+
 ### ☑ N0 · Regula liderului în cod (FĂCUT 16 dec., 2026.12.16.1)
 ### ☑ N1 · Aceleași reguli pe telefon și pe calculator (FĂCUT 16 dec.; rămâne proba de mai jos)
 
@@ -209,7 +215,7 @@ istoric general în Lideri, cu „Anulează” unde se poate. Locurile puse de �
 a asistentului spun asta în istoric. Fără date personale în plus față de nume.”
 
 ### ☐ N3b · Profilul bisericii și șabloanele
-„Etapa 3b. Pagina „Cum lucrăm noi” în Planificare: viziune, misiune, valori (pornește de la ce are planul anului), stilul de
+„Etapa 3b. Înainte de cod, uită-te pe GitHub cum modelează ChurchApps B1 (B1Admin, Api) și ChurchCRM grupurile, rolurile și setările bisericii, verifică-le licența (MIT) și spune-mi în trei rânduri ce preiei și ce nu. Pagina „Cum lucrăm noi” în Planificare: viziune, misiune, valori (pornește de la ce are planul anului), stilul de
 conducere (pastor cu comitet / echipă de lideri / departamente autonome: de aici vine cine aprobă ce), numele rolurilor,
 etapele uceniciei (câte și cum se numesc) și modulele pornite. Plus o bibliotecă de șabloane pe care biserica le copiază și
 le schimbă: plan de lucrare (rubricile de pornire: viziune, misiune, strategie, valori, scop, metode, activități, evaluare),
@@ -218,7 +224,7 @@ etapele următoare citesc rubricile de aici. Șabloanele se pot exporta și impo
 atelierelor ProLider în `docs/prolider/`, potrivește șabloanele de pornire după ele; altfel lasă-le generale și spune-mi.”
 
 ### ☐ N4 · Spațiul departamentului și sarcinile complete
-„Etapa 4. Extinde `saveDepartment` (scop, lider, responsabili, subechipe, roluri scrise, proceduri) și `saveTask`
+„Etapa 4. Pornește de la ce ai văzut în B1 și ChurchCRM la grupuri, membri și prezență (doar din cod MIT, cu autorii menționați). Extinde `saveDepartment` (scop, lider, responsabili, subechipe, roluri scrise, proceduri) și `saveTask`
 (departament, echipă, repetare, „am preluat”, comentarii, fișiere, istoric). Un singur sistem de sarcini: cel existent.
 Fiecare lider intră direct în departamentul lui și vede ce are de făcut. Permisiunile prin `mayDo`: liderul doar
 departamentul lui, responsabilul doar echipa lui, voluntarul doar sarcinile lui. Datele vechi rămân valabile fără migrare.”
