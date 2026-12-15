@@ -3,35 +3,69 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { open, parseList, cleanPhone, funnel } from '../src/contacts.js';
+import { open, parseList, cleanPhone } from '../src/contacts.js';
+import { stats, followUps, fillTemplate, blocked, attendance, toCsv } from '../public/guests-core.js';
 
-test('💌 Invitați: o listă lipită devine oameni cu telefon', () => {
+const tmp = () => path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-inv-')), 'contacte.json');
+const TEAM = [{ id: 'm1', name: 'Membru Unu', phone: '0700 000 101' }, { id: 'm2', name: 'Membru Doi', phone: '' }];
+
+test('💌 o listă lipită devine oameni cu telefon', () => {
   const l = parseList('Nume, Telefon\n1. Ana Test 0700 000 001\nIon Probă; +40 700 000 002; vecin\n\n- Fără Număr');
   assert.deepEqual(l.map(x => [x.name, x.phone]), [['Ana Test', '0700000001'], ['Ion Probă', '+40700000002'], ['Fără Număr', '']]);
-  assert.equal(l[1].note, 'vecin');
-  assert.equal(cleanPhone('12'), '');
+  assert.equal(l[1].note, 'vecin'); assert.equal(cleanPhone('12'), '');
 });
 
-test('💌 Invitați: acord, invitație, coș și ștergere de tot; fișier doar pentru proprietar', () => {
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-inv-')), 'contacte.json');
-  const db = open(f);
-  assert.equal(db.apply('b1', { op: 'import', text: 'Ana Test 0700000001\nIon Probă 0700000002', source: 'Eveniment', consent: false }), '');
-  assert.match(db.apply('b1', { op: 'import', text: 'Ana Altfel +40700000001' }), /deja/);            // same phone, written differently
-  let { contacts } = db.list('b1'); assert.equal(contacts.length, 2);
-  assert.equal(db.list('b2').contacts.length, 0, 'altă biserică nu îi vede');
-  const ana = contacts.find(c => c.name === 'Ana Test');
-  assert.match(db.apply('b1', { op: 'mark', id: ana.id, service: 's1', status: 'invited' }), /acord/);   // no consent, no message
-  assert.equal(db.apply('b1', { op: 'save', contact: { id: ana.id, consent: true } }), '');
-  assert.equal(db.apply('b1', { op: 'mark', id: ana.id, service: 's1', status: 'invited' }), '');
-  assert.equal(db.apply('b1', { op: 'mark', id: ana.id, service: 's1', status: 'came' }), '');
-  contacts = db.list('b1').contacts;
-  assert.equal(contacts.find(c => c.id === ana.id).name, 'Ana Test', 'salvarea parțială păstrează numele');
-  assert.deepEqual(funnel(contacts, 's1'), { total: 2, consent: 1, invited: 1, opened: 1, yes: 1, no: 0, came: 1 });
-  assert.equal(db.apply('b1', { op: 'delete', id: ana.id }), '');
-  assert.deepEqual(db.list('b1').bin.map(c => c.name), ['Ana Test']);
-  assert.equal(db.apply('b1', { op: 'restore', id: ana.id }), '');
-  assert.equal(db.apply('b1', { op: 'erase', id: ana.id }), '');
-  assert.ok(!fs.readFileSync(f, 'utf8').includes('0700000001'), 'șters de tot = nu mai e în fișier');
+test('💌 oamenii din echipe nu se copiază; invitații nu se dublează; acordul oprește invitația', () => {
+  const f = tmp(), db = open(f);
+  assert.equal(db.apply('b1', { op: 'import', text: 'Ana Test 0700000001\nIon Probă 0700000002\nCopie Membru +40700000101', source: 'Eveniment', consent: false }, TEAM), '');
+  let g = db.list('b1', TEAM);
+  assert.deepEqual(g.people.map(p => p.name).sort(), ['Ana Test', 'Ion Probă', 'Membru Doi', 'Membru Unu'], 'numărul unui om din echipe nu intră a doua oară');
+  assert.ok(!fs.readFileSync(f, 'utf8').includes('Membru Unu'), 'echipele rămân doar în plan');
+  assert.equal(db.list('b2', []).people.length, 0, 'altă biserică nu îi vede');
+  const ana = g.people.find(p => p.name === 'Ana Test'), m1 = g.people.find(p => p.id === 'v:m1'), m2 = g.people.find(p => p.id === 'v:m2');
+  assert.equal(blocked(ana), 'Fără acord'); assert.equal(blocked(m1), ''); assert.equal(blocked(m2), 'Fără telefon');
+  assert.match(db.apply('b1', { op: 'select', event: 'e1', ids: [ana.id] }, TEAM), /acord/);
+  assert.equal(db.apply('b1', { op: 'pref', ids: [ana.id], consent: true, category: 'familie', addGroup: 'Vecini' }, TEAM), '');
+  assert.equal(db.apply('b1', { op: 'select', event: 'e1', ids: [ana.id, m1.id, m2.id] }, TEAM), '');
+  assert.match(db.apply('b1', { op: 'select', event: 'e1', ids: [ana.id] }, TEAM), /deja/, 'nu de două ori la același eveniment');
+  assert.match(db.apply('b1', { op: 'status', event: 'e1', ids: [m2.id], status: 'sent' }, TEAM), /telefon/i, 'fără telefon nu se poate trimite');
+  assert.equal(db.apply('b1', { op: 'status', event: 'e1', ids: [ana.id], status: 'app' }, TEAM), '');
+  g = db.list('b1', TEAM);
+  assert.equal(g.ev.e1[ana.id].status, 'app', 'WhatsApp deschis nu înseamnă trimis'); assert.equal(g.ev.e1[ana.id].sentAt, undefined);
+  assert.equal(db.apply('b1', { op: 'status', event: 'e1', ids: [ana.id, m1.id], status: 'sent' }, TEAM), '');
+  assert.equal(db.apply('b1', { op: 'status', event: 'e1', ids: [ana.id], status: 'app' }, TEAM), '');
+  assert.equal(db.list('b1', TEAM).ev.e1[ana.id].status, 'sent', 'redeschiderea WhatsApp nu dă starea înapoi');
+  assert.equal(db.apply('b1', { op: 'status', event: 'e1', ids: [ana.id], status: 'yes' }, TEAM), '');
+  assert.match(db.apply('b1', { op: 'select', event: 'e1', ids: [ana.id], on: false }, TEAM), /rămân/, 'o invitație trimisă nu se șterge din evidență');
+  assert.equal(db.apply('b1', { op: 'attend', event: 'e1', ids: [ana.id], party: 2 }, TEAM), '');
+  assert.equal(db.apply('b1', { op: 'walkin', event: 'e1', name: 'Vizitator Nou', phone: '0700000009', party: 1 }, TEAM), '');
+  assert.equal(db.apply('b1', { op: 'walkin', event: 'e1', name: 'Altfel Scris', phone: '+40700000002' }, TEAM), '', 'un număr cunoscut nu face un om nou');
+  g = db.list('b1', TEAM);
+  assert.equal(g.people.length, 5);
+  const past = Date.now() - 864e5, s = stats(g.people, g.ev.e1, past);
+  assert.deepEqual({ db: s.db, selected: s.selected, sent: s.sent, answered: s.answered, yes: s.yes, came: s.came, party: s.party, walkins: s.walkins, fresh: s.fresh, invitedCame: s.invitedCame, noreply: s.noreply },
+    { db: 5, selected: 3, sent: 2, answered: 1, yes: 1, came: 3, party: 3, walkins: 2, fresh: 1, invitedCame: 1, noreply: 1 });
+  assert.deepEqual(attendance(g.ev)[ana.id], 1);
+  const fu = followUps(g.people, g.ev.e1, g.ev, past).map(x => [x.p.name, x.why]);
+  assert.deepEqual(fu.sort(), [['Ana Test', 'A venit prima dată'], ['Ion Probă', 'Vizitator nou'], ['Membru Unu', 'Are nevoie de un nou contact'], ['Vizitator Nou', 'Vizitator nou']].sort());
+  assert.equal(db.apply('b1', { op: 'follow', event: 'e1', ids: [ana.id], fu: { status: 'contacted', owner: 'Membru Unu', note: 'sunat', at: '2026-12-21' } }, TEAM), '');
+  assert.equal(db.list('b1', TEAM).ev.e1[ana.id].fu.hist.length, 1);
+  assert.ok(db.list('b1', TEAM).ev.e1[ana.id].hist.length >= 4, 'istoricul stărilor se păstrează');
+  assert.equal(db.apply('b1', { op: 'delete', ids: [ana.id] }, TEAM), ''); assert.deepEqual(db.list('b1', TEAM).bin.map(c => c.name), ['Ana Test']);
+  assert.equal(db.apply('b1', { op: 'restore', ids: [ana.id] }, TEAM), '');
+  assert.equal(db.apply('b1', { op: 'erase', ids: [ana.id] }, TEAM), '');
+  assert.ok(!fs.readFileSync(f, 'utf8').includes(ana.id), 'șters de tot = dispar omul și tot istoricul lui');
   if (process.platform !== 'win32') assert.equal(fs.statSync(f).mode & 0o777, 0o600);
-  assert.equal(open(f).list('b1').contacts.length, 1, 'se păstrează după repornire');
+  assert.equal(open(f).list('b1', TEAM).people.length, 4, 'se păstrează după repornire');
+});
+
+test('💌 forma veche (invitațiile pe om) trece în evidența evenimentului', () => {
+  const f = tmp(); fs.writeFileSync(f, JSON.stringify({ contacts: [{ id: 'c1', name: 'Vechi', phone: '0700000003', consent: true, church: 'b1', inv: { e9: { status: 'came', at: '2026-12-15T10:00:00.000Z' } } }], bin: [] }));
+  const g = open(f).list('b1', []); assert.equal(g.ev.e9.c1.status, 'yes'); assert.ok(g.ev.e9.c1.att); assert.equal(g.people[0].inv, undefined);
+});
+
+test('💌 mesajul și exportul', () => {
+  const t = fillTemplate('Bună, {nume}! „{eveniment}”, {data}, ora {ora}, la {loc}. {link}', { name: 'Ana Maria Test' }, { title: 'Concert', date: '2026-12-20T16:00:00.000Z', place: 'Biserica' });
+  assert.ok(t.startsWith('Bună, Ana! „Concert”,') && t.includes('la Biserica.') && !t.includes('{') && !t.includes('undefined'));
+  assert.equal(toCsv([['a;b', 'c"d']]), '﻿"a;b";"c""d"');
 });

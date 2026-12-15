@@ -869,6 +869,8 @@ Decizii:
 
 ## 💌 Invitați (cerut pe 2026-12-15)
 - [x] Pasul 1: lista de contacte, acord, invitații pregătite pentru WhatsApp, stări și grafic (2026.12.15.1).
+- [x] Pasul 1b: modulul întreg „Evenimente și invitați” (Prezentare, Pregătire, Urmărire, Ziua evenimentului, Analiză, După
+  eveniment), cu oamenii din echipe incluși și istoric pe eveniment (2026.12.15.2).
 - [ ] Pasul 2: „au deschis” numărat automat: pagină publică de invitație (app.reverbw.com) cu un cod fără nume sau telefon;
   hub-ul citește doar deschiderile. Cere pasul de securitate pentru orice e deschis spre internet.
 - [ ] Pasul 3 (după sărbători, de hotărât): trimitere complet automată (WhatsApp Business / SMS / email, cu cost).

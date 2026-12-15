@@ -8,6 +8,18 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-15 · 2026.12.15.2 · Invitați devine „Evenimente și invitați”: tot traseul unui om în jurul unui eveniment
+- **Înainte (2026.12.15.1, nepublicată):** o listă de contacte, un mesaj și un grafic cu stări bifate de mână. Oamenii din
+  echipe nu apăreau. Apăsarea pe 💬 marca omul „Invitat”. Invitațiile stăteau pe om (`inv`).
+- **Acum:** șase zone pe evenimentul ales (un serviciu din Planificare): **Prezentare** (10 cifre, traseul, ultimele
+  mișcări), **Pregătire** (alegerea oamenilor pe categorii / grupuri / istoric, șabloane cu {nume} {eveniment} {data} {ora}
+  {loc} {link}), **Urmărire** (tabel cu filtre, sortare, selecție, acțiuni în masă, export, profil cu istoric),
+  **Ziua evenimentului** (bifare rapidă, ora, însoțitori, persoană nouă), **Analiză** (rezultate, grafice, comparație între
+  evenimente), **După eveniment** (lista de ținut legătura, făcută singură). Baza de date = oamenii din echipe (din plan,
+  necopiați) + invitații. O evidență pe om și pe eveniment, cu istoric păstrat. 💬 înseamnă doar „Deschisă în WhatsApp”;
+  „Trimisă” e doar după ce liderul confirmă. „Livrat” și „citit” nu se afișează: canalul nu le poate confirma.
+  Datele vechi se mută singure. Fișiere: `src/contacts.js`, `public/guests-core.js`, `public/guests.js`, `public/guests.css`.
+
 ## 2026-12-15 · 2026.12.15.1 · Planificare → Invitați: contacte din afara echipelor, invitații pe WhatsApp și graficul lor
 - **Înainte:** Reverb ținea doar oamenii din echipe. Contactele de la evenimente (City Hope) stăteau în fișiere Word.
 - **Acum:** tab nou **Invitați** în Planificare (nimic altceva nu s-a mutat). „Adu o listă” (lipit sau fișier .docx/.txt/.csv),

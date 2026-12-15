@@ -3539,9 +3539,9 @@ async function handle(req, res) {
       const church = activeChurch()?.id || '';
       if (req.method === 'POST') {
         let o; try { o = JSON.parse((await body(req, 400_000)) || '{}'); } catch { return json(res, 400, { error: 'Cerere greșită' }); }
-        const err = contactsDb.apply(church, o); if (err) return json(res, 400, { error: err });
+        const err = contactsDb.apply(church, o, db.plan.volunteers); if (err) return json(res, 400, { error: err });
       }
-      return json(res, 200, contactsDb.list(church));
+      return json(res, 200, contactsDb.list(church, db.plan.volunteers));   // team members come from the plan, never copied into the file
     }
     if (p === '/api/plan') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });

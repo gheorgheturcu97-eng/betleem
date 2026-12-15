@@ -1525,7 +1525,7 @@ test('💌 Invitați: lista o văd doar liderii și nu ajunge în plan sau în s
   assert.equal((await fetch(U + '/api/contacts')).status, 403);
   assert.equal((await fetch(U + '/api/contacts', { headers: { 'x-pin': '1111' } })).status, 403, 'operatorul nu vede lista');
   const r = await fetch(U + '/api/contacts', { method: 'POST', headers: { ...H, 'x-pin': '2222' }, body: JSON.stringify({ op: 'import', text: 'Invitat Deprobă 0700000009', consent: true }) });
-  assert.equal(r.status, 200); assert.equal((await r.json()).contacts[0].name, 'Invitat Deprobă');
+  assert.equal(r.status, 200); assert.ok((await r.json()).people.some(p => p.name === 'Invitat Deprobă'));
   const plan = await fetch(U + '/api/plan', { headers: { 'x-pin': '2222' } }).then(x => x.text());
   assert.ok(!plan.includes('0700000009') && !plan.includes('Deprobă'));
   const a = client(); await a.open; const hello = await a.next(m => m.type === 'hello');
