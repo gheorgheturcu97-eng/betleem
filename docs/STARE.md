@@ -221,6 +221,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (în browser apare „?”). Verificat pe hub de test: Ollama de pe acest Mac răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
+- 📜 **Istoricul planificării** (2026-12-16, etapa 3): `applyLogged(plan, op, who)` aplică și scrie în `plan.log` (`{ id, at, who:{kind,name},
+  op, serviceId, text, undo?, undone? }`, ultimele `LOG_MAX` = 2.000); `undoFor` calculează drumul înapoi ÎNAINTE de op (assign, autoAssign
+  doar locurile noi, updateService, archiveService, deleteService → restoreService, setItems sub 50 KB). `undoLogged` + `POST /api/plan
+  { op:'undoLog', entry }` (doar lideri). Serverul scrie `who`: Lider / Operator / Asistent (`planOp`, `planHub`) / „Completează echipa”.
+  `GET /api/plan` dă `log` doar liderilor (ultimele 300); `reverb-sync` `shared` nu-l trimite. Pagina: `#bLog` (pe program), `#bLogAll` (Lideri), `logDialog`.
 - 🧭 **Ce cere atenție** (2026-12-16, etapa 8a): `findings(plan, now, days=14)` în `src/plan.js` (pur, testat în `test/findings.test.js`)
   întoarce `{ level 0–3, kind, text, why, serviceId?, volunteerId?, key? }`, cel mai urgent primul: pending, leave, away, double, limit,
   empty (≤7 zile), emptyRun (posturi folosite, goale 3 programe la rând, un singur rând), declines (≥3 „nu pot” în 8 săpt., nivel 0),

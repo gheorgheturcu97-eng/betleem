@@ -538,6 +538,68 @@ export function findings(plan, now = new Date(), days = 14) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// 📜 The action log (Planificare Next Level, etapa 3): every change of the plan leaves a trace: when, who (a person, the
+// assistant, „Completează echipa”, an automation), what, and how to take it back where that is possible. Only names, as the
+// plan already has them. It stays on the church computer (reverb-sync's `shared` never sends it), the last LOG_MAX entries.
+export const LOG_MAX = 2000;
+const UNDO_MAX = 50_000;                                 // a program with many slides is not kept twice: no „Anulează” for it
+/** The way back for an op, read BEFORE it is applied: a list of ops, or null. */
+function undoFor(plan, op) {
+  const s = plan.services.find(x => x.id === op.id);
+  switch (op.op) {
+    case 'assign': { if (!s) return null; const pos = String(op.position || ''), slot = Number(op.slot) || 0, was = s.assignments[`${pos}#${slot}`];
+      return [{ op: 'assign', id: s.id, position: pos, slot, volunteer: was?.volunteer || '', ...(was ? { status: was.status } : {}) }]; }
+    case 'autoAssign': { if (!s) return null; const had = new Set(Object.keys(s.assignments));
+      return { after: x => Object.keys(x.assignments).filter(k => !had.has(k)).map(k => ({ op: 'assign', id: s.id, position: k.split('#')[0], slot: +k.split('#')[1], volunteer: '' })) }; }
+    case 'updateService': return s ? [{ op: 'updateService', id: s.id, title: s.title, date: s.date, status: s.status, end: s.end || '' }] : null;
+    case 'archiveService': return s ? [{ op: 'archiveService', id: s.id, on: !s.archived }] : null;
+    case 'deleteService': return s && JSON.stringify(s).length < UNDO_MAX ? [{ op: 'restoreService', service: structuredClone(s) }] : null;
+    case 'setItems': return s && JSON.stringify(s.items).length < UNDO_MAX ? [{ op: 'setItems', id: s.id, items: structuredClone(s.items) }] : null;
+    default: return null;
+  }
+}
+const OP_WORDS = { addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+  archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
+  assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
+  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
+/** What happened, in words, for the log (read AFTER the op, so names are known). */
+function describe(plan, op, extra) {
+  const s = plan.services.find(x => x.id === op.id), svcName = s ? ` · ${s.title}, ${s.date.slice(0, 10)}` : '';
+  if (op.op === 'assign') {
+    const p = plan.departments.flatMap(d => d.positions).find(x => x.id === op.position), v = plan.volunteers.find(x => x.id === op.volunteer);
+    return (v ? `${v.name} pus pe ${p?.name || 'un loc'}` : `${p?.name || 'un loc'} golit`) + ((st => st && v ? ` (${{ pending: 'așteaptă răspuns', confirmed: 'confirmat', declined: 'nu poate', leave: 'cere să iasă' }[st] || st})` : '')(s?.assignments[`${op.position}#${Number(op.slot) || 0}`]?.status)) + svcName;
+  }
+  if (op.op === 'autoAssign') return `a completat echipa: ${extra || 0} ${extra === 1 ? 'loc' : 'locuri'}${svcName}`;
+  if (op.op === 'updateService' && op.end !== undefined && Object.keys(op).length <= 3) return `ora de final ${op.end || 'scoasă'}${svcName}`;
+  return (OP_WORDS[op.op] || op.op) + svcName;
+}
+/** Apply an op and write it in the log. who = { kind: 'om' | 'asistent' | 'echipa' | 'auto', name }. Returns the error, or null. */
+export function applyLogged(plan, op, who = { kind: 'om', name: 'Lider' }, now = new Date()) {
+  const back = undoFor(plan, op);
+  const err = applyPlanOp(plan, op); if (err) return err;
+  const s = plan.services.find(x => x.id === op.id);
+  const undo = Array.isArray(back) ? back : back?.after && s ? back.after(s) : null;
+  plan.log ||= [];
+  plan.log.push({ id: Math.random().toString(36).slice(2, 10), at: now.toISOString(), who: { kind: who.kind || 'om', name: String(who.name || '').slice(0, 60) },
+    op: op.op, ...(op.id ? { serviceId: op.id } : {}), text: describe(plan, op, op.filled), ...(undo?.length ? { undo } : {}) });
+  if (plan.log.length > LOG_MAX) plan.log.splice(0, plan.log.length - LOG_MAX);
+  return null;
+}
+/** ↩ Take back one entry of the log (its ops, newest first); the entry is marked and the undo itself is logged. */
+export function undoLogged(plan, entryId, who, now = new Date()) {
+  const e = (plan.log || []).find(x => x.id === entryId);
+  if (!e) return 'Nu mai găsesc pasul în istoric';
+  if (!e.undo?.length) return 'Pasul acesta nu se poate anula';
+  if (e.undone) return 'E deja anulat';
+  for (const op of e.undo) { const err = applyPlanOp(plan, structuredClone(op)); if (err) return err; }
+  e.undone = now.toISOString();
+  plan.log.push({ id: Math.random().toString(36).slice(2, 10), at: now.toISOString(), who: { kind: who?.kind || 'om', name: String(who?.name || '').slice(0, 60) },
+    op: 'undo', ...(e.serviceId ? { serviceId: e.serviceId } : {}), text: `a anulat: ${e.text}` });
+  if (plan.log.length > LOG_MAX) plan.log.splice(0, plan.log.length - LOG_MAX);
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // 🧩 The base of a church's plan (used by Reverb online on the phone AND by the server function that saves for it):
 // the departments the coordinator made become departments of the plan (with their usual posts), and everyone with a
 // link can be placed in his departments. Presets are only a starting point: a church renames and changes them freely.

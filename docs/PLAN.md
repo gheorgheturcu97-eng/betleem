@@ -892,7 +892,7 @@ Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churc
 - [ ] **2. Operații verificate de server și roluri unificate** (mare; **2a făcut pe 16 dec.:** `mayDo` (cine are voie ce) și
   `alignBase` în `src/plan.js`, testate în `test/maydo.test.js`, încă nelegate; presetările de departamente mutate din pagină în reguli): telefonul trimite operația, serverul verifică rolul
   (pastor / lider de departament / responsabil / voluntar) și o aplică; vechiul drum rămâne alături până e probat.
-- [ ] **3. Jurnalul de acțiuni** (medie): cine (om, asistent, automatizare), ce, când, de ce; `plan_ops` online + listă cu capăt local.
+- [x] **3. Jurnalul de acțiuni** (medie; **local făcut pe 16 dec.:** `applyLogged` / `undoLogged` în `src/plan.js`, `plan.log` cu capăt 2.000, „Istoric” pe program și în Lideri, „Anulează”; **rămas:** pașii din Reverb online (`plan_ops`) și răspunsurile de pe linkul personal în același istoric): cine (om, asistent, automatizare), ce, când, de ce; `plan_ops` online + listă cu capăt local.
 - [ ] **3b. Profilul bisericii și șabloanele** (medie): o pagină „Cum lucrăm noi” (viziune, misiune, valori, stil de conducere:
   pastor + comitet / echipă de lideri / departamente autonome), numele rolurilor și ale etapelor de ucenicie, modulele pornite,
   și biblioteca de șabloane (plan de lucrare, agendă de întâlnire, fișă de evaluare, parcurs de integrare) pe care biserica le

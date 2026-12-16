@@ -38,7 +38,7 @@ import { quickRoute, isYes, isNo } from './quick.js';
 import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
-import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings } from './plan.js';
+import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings, applyLogged, undoLogged } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import { tracksDoc, takeTracksDoc, missingFiles, mergeTracks, stampTracks } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
@@ -2274,7 +2274,7 @@ const aiHub = {
       warnings: serviceWarnings(db.plan, sv) };
   },
   planOp(op) {
-    const err = applyPlanOp(db.plan, op); if (err) return err;
+    const err = applyLogged(db.plan, op, { kind: 'asistent', name: 'Asistent' }); if (err) return err;   // 📜 the log says the assistant did it
     save(); broadcast(); const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
     return null;
   },
@@ -2474,7 +2474,7 @@ function programReply(clean, serviceId) {
 }
 export function planHub(serviceId) {
   const svc = () => db.plan.services.find(x => x.id === serviceId);
-  const commit = items => { const s = svc(); applyPlanOp(db.plan, { op: 'setItems', id: s.id, items }); planToLive(); save(); broadcast();
+  const commit = items => { const s = svc(); applyLogged(db.plan, { op: 'setItems', id: s.id, items }, { kind: 'asistent', name: 'Asistent' }); planToLive(); save(); broadcast();
     const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg); };
   return {
     ...aiHub,
@@ -3583,8 +3583,13 @@ async function handle(req, res) {
           db.service = { title: s.title, startsAt: s.date, planId: s.id };
           Object.assign(live, { item: -1, slide: 0, blank: false, logo: false, serviceStart: 0 });
           save(); broadcast();
+        } else if (op.op === 'undoLog') {                       // 📜 ↩ „Anulează” from the history (leaders only)
+          if (!checkLeader(req)) return json(res, 403, { error: 'Doar liderii pot anula din istoric' });
+          const err = undoLogged(db.plan, String(op.entry || ''), { kind: 'om', name: 'Lider' });
+          if (err) return json(res, 400, { error: err });
+          planToLive(); save(); broadcast();
         } else {
-          const err = applyPlanOp(db.plan, op);
+          const err = applyLogged(db.plan, op, op.op === 'autoAssign' ? { kind: 'echipa', name: 'Completează echipa' } : { kind: 'om', name: checkLeader(req) ? 'Lider' : 'Operator' });
           if (err) return json(res, 400, { error: err });
           planToLive();
           save(); broadcast();
@@ -3595,7 +3600,8 @@ async function handle(req, res) {
       const plan = db.plan, lead = checkLeader(req);
       plan.meetings ||= []; plan.tasks ||= [];
       if (plan.volunteers.some(v => !v.token)) { for (const v of plan.volunteers) v.token ||= newToken(); save(); }
-      const { journal, ...shared } = plan;                    // the personal journals are never shown to others, not even leaders
+      const { journal, log, ...shared } = plan;               // the personal journals are never shown to others, not even leaders
+      if (lead) shared.log = (log || []).slice(-300);         // 📜 the action log: leaders only, the newest 300 (the file keeps 2.000)
       return json(res, 200, { ...shared, focus: focusByMonth(plan), currentPlanId: db.service.planId || null,
         findings: lead ? findings(plan) : [],               // 🧭 etapa 8: everything a leader should look at, one list (src/plan.js)
         volunteers: lead ? plan.volunteers : plan.volunteers.map(({ token, ...v }) => v),       // personal links: leaders only

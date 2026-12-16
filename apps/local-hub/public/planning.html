@@ -79,6 +79,8 @@
   .finds .f.l1 i.d{background:#f5c542} .finds .f.l2 i.d{background:#ff9f43} .finds .f.l3 i.d{background:#ff5a5a}
   .finds .f small{display:block;color:var(--mute);font-size:11.5px}
   #total.over{color:#ff6b62;font-weight:600} #total.near{color:#ffb340;font-weight:600} .endat{display:flex;align-items:center;gap:4px;white-space:nowrap} .endat input{padding:2px 6px;height:26px}
+  .logl{display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto;min-width:min(520px,80vw)} .loge{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}
+  .loge>div{flex:1;min-width:0} .loge b{font-weight:500;font-size:13px;display:block} .loge small{color:var(--mute);font-size:11.5px} .loge.undone b{text-decoration:line-through;opacity:.6}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
 
   /* service editor */
@@ -330,6 +332,7 @@
         <input id="sDate" type="datetime-local">
         <select id="sStatus" style="width:auto"><option value="draft">Ciornă</option><option value="published">Publicat</option></select>
         <button id="bPdf" title="Programul ca PDF: îl trimiți pe WhatsApp sau îl tipărești (opțional cu echipa și acordurile)"><i data-ic="file-text"></i> PDF</button>
+        <button id="bLog" title="Istoricul acestui program: cine ce a schimbat și când; „Anulează” unde se poate"><i data-ic="clock"></i> Istoric</button>
         <button id="bQrOffice" title="Un cod QR de pus la birou: arată mereu programul următor"><i data-ic="qr-code"></i> QR</button>
         <button id="bLive" class="acc" title="Programul acesta apare pe ecrane, în Live">▶ Pune pe Live</button>
       </div>
@@ -389,6 +392,7 @@
     <aside class="panel glass">
       <div id="yearCard"></div>
       <button id="bMsg" class="acc" title="Un cuvânt de la păstor pentru echipă: verset, încurajare, mulțumiri. Apare pe pagina fiecăruia și se trimite pe WhatsApp."><i data-ic="megaphone"></i> Mesaj pentru echipă</button>
+      <button id="bLogAll" class="ghost" title="Tot ce s-a schimbat în planificare: cine, ce, când; „Anulează” unde se poate"><i data-ic="clock"></i> Istoricul planificării</button>
       <div class="row"><h2 class="grow">Întâlniri</h2><button id="bAddMeet" title="O întâlnire nouă (de obicei marțea)">＋</button></div>
       <div id="meetList" class="scroll" style="display:flex;flex-direction:column;gap:6px;flex:1"></div>
       <div class="row"><h2 class="grow"><i data-ic="target"></i> Obiective</h2><button id="bAddGoal" title="Un obiectiv al anului, cu un număr de atins">＋</button></div>
@@ -743,6 +747,21 @@
   $('sDate').onchange = () => $('sDate').value && op({ op: 'updateService', id: selId, date: new Date($('sDate').value).toISOString() });
   $('sStatus').onchange = () => op({ op: 'updateService', id: selId, status: $('sStatus').value });
   $('sEnd').onchange = () => op({ op: 'updateService', id: selId, end: $('sEnd').value });
+  // 📜 etapa 3: the history of one program (or of the whole plan), newest first, with „Anulează” where it can be taken back
+  const WHO = { om: '', asistent: 'asistentul', echipa: '„Completează echipa”', auto: 'automat' };
+  function logDialog(serviceId) {
+    const list = (P.log || []).filter(e => !serviceId || e.serviceId === serviceId).slice(-60).reverse();
+    const when = iso => { const d = new Date(iso); return d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }) + ' ' + hhmm(d); };
+    dialog(serviceId ? 'Istoricul programului' : 'Istoricul planificării', list.length ? `<div class="logl">${list.map(e => `<div class="loge${e.undone ? ' undone' : ''}">
+        <div><b>${esc(e.text)}</b><small>${when(e.at)} · ${esc(e.who?.name || '')}${WHO[e.who?.kind] && !WHO[e.who.kind].includes(e.who.name) ? ' (' + WHO[e.who.kind] + ')' : ''}${e.undone ? ' · anulat' : ''}</small></div>
+        ${e.undo && !e.undone ? `<button class="ghost" data-undo="${e.id}" title="Pune înapoi cum era înainte de acest pas"><i data-ic="undo-2"></i> Anulează</button>` : ''}</div>`).join('')}</div>`
+      : '<p class="hint">Încă nu s-a schimbat nimic de când există istoricul.</p>', () => true, 'Gata');
+    $('mNo').hidden = true;
+    $('mBox').querySelectorAll('[data-undo]').forEach(b => b.onclick = async () => {
+      try { P = await api({ op: 'undoLog', entry: b.dataset.undo }); render(); logDialog(serviceId); toast('Anulat'); } catch (e) { toast(e.message); } });
+  }
+  $('bLog').onclick = () => logDialog(selId);
+  $('bLogAll').onclick = () => logDialog('');
   $('copyFrom').onchange = () => { const from = $('copyFrom').value; if (!from) return;
     dialog('Copiez programul?', '<p class="hint">Programul acestui serviciu va fi înlocuit cu cel ales.</p>', () => op({ op: 'copyItems', id: selId, from }), 'Copiază'); };
   $('bDelSvc').onclick = () => dialog('Ștergi serviciul?', '<p class="hint">Se șterg programul și echipa acestui serviciu.</p>', () => { op({ op: 'deleteService', id: selId }); selId = null; }, 'Șterge');

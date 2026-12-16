@@ -208,7 +208,7 @@ asta e o sesiune separată, după ce probez pe telefon. Arată-mi migrarea și f
 direct doar de coordonatori și de calculatorul bisericii (reverb-hub); liderii scriu doar prin `reverb-plan`. Testează cu
 `supabase/tests` că un lider nu mai poate rescrie documentul întreg. Păstrează o cale de întoarcere scrisă în SCHIMBARI.”
 
-### ☐ N3 · Jurnalul de acțiuni
+### ◐ N3 · Jurnalul de acțiuni (FĂCUT local 16 dec.; rămân pașii din Reverb online și de pe linkul personal)
 „Etapa 3. Fiecare operație pe plan lasă o urmă: când, cine (om, asistent, numele automatizării), ce și de ce. Online există
 `plan_ops`; local adaugă o listă cu capăt în planul bisericii (ultimele 2.000). Arată „Istoric” pe fiecare serviciu și un
 istoric general în Lideri, cu „Anulează” unde se poate. Locurile puse de „Completează echipa” sau acceptate dintr-o propunere

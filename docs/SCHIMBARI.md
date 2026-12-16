@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 3 · Istoricul planificării, cu „Anulează”
+- **Înainte:** nu se putea vedea cine a pus un om pe un post, cine a schimbat programul sau ce a făcut „Completează echipa” ori
+  asistentul. Anularea ținea doar ultimii pași din Live, în memorie.
+- **Acum:** fiecare schimbare din Planificare lasă o urmă: când, cine (liderul, asistentul, „Completează echipa”) și ce, în cuvinte.
+  Butonul **„Istoric”** din capul programului arată pașii acelui program; în **Lideri**, „Istoricul planificării” îi arată pe toți.
+  **„Anulează”** pune înapoi cum era, unde se poate: un loc din echipă, ce a pus „Completează echipa” (doar locurile puse de ea),
+  titlul / data / ora de final, arhivarea, momentele programului și un program șters. Istoricul ține ultimii 2.000 de pași, stă
+  doar pe calculatorul bisericii (nu urcă online) și îl văd doar liderii. Fără date personale în plus față de nume.
+  **Încă nu:** pașii făcuți din Reverb online, de pe telefon, și răspunsurile voluntarilor de pe linkul personal nu intră în acest istoric.
+
 ## 2026-12-16 · Planificare Next Level, etapa 8b · ora de final a programului și „Ce cere atenție” pe telefon
 - **Înainte:** programul arăta cât durează și la ce oră se termină, dar nu știa până la ce oră trebuie să se termine, deci nu putea
   spune că e prea lung. În Reverb online, cardul liderului nu arăta posturile goale de mai multe programe, omul care refuză des
