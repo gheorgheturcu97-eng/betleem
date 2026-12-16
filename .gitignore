@@ -5,3 +5,4 @@ apps/local-hub/data/
 *.log
 apps/local-hub/starter/
 build/
+node_modules
