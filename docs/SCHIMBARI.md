@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 7a · „Azi” pe telefon și semnul de salvare
+- **Înainte:** pe telefon, liderul găsea ce are de rezolvat amestecat în pagina de Planificare. Când salva o schimbare, nu
+  vedea dacă a plecat; fără internet, schimbarea se pierdea fără să știe.
+- **Acum:** liderii au în bara de jos zona **Azi**: cel mult 7 lucruri din săptămâna asta, cele mai grabnice primele, fiecare
+  cu un singur buton (Amintește, Completează, Scoate-l, Rămâne, Deschide). Dacă nu e nimic: „Nimic de rezolvat săptămâna asta”.
+  **Oameni** s-a mutat în Azi (butonul „Oameni · linkurile echipei”), ca bara să rămână cu 4 zone. Sus apare starea salvării:
+  „Se trimite…”, „Salvat ✓”, „Fără internet: nesalvat” sau „Nesalvat”, cu „Încearcă din nou”. Planificare, Proiecție și Muzică
+  au rămas neschimbate. **Încă nu:** schimbările făcute fără internet nu se păstrează pe telefon până revine semnalul
+  (le reîncerci cu butonul); liderul de departament nu intră încă direct pe departamentul lui.
+
 ## 2026-12-16 · Planificare Next Level, etapa 8c · Butoane care rezolvă direct din „Ce cere atenție”
 - **Înainte:** lista „Ce cere atenție” spunea ce e greșit, dar trebuia să cauți singur programul și locul ca să repari.
 - **Acum:** fiecare rând are butonul lui. **Scoate-l** (pus de două ori, lipsește, peste limită, cere să fie scos),
