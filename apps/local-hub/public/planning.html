@@ -187,6 +187,9 @@
   .ss-close button{font-size:12px;padding:5px 10px} .ss-res{font-size:13px;color:var(--mut);padding-left:22px} .ss-urg{padding:10px 12px;border-radius:10px;background:rgba(255,122,112,.1);margin-bottom:10px;font-size:13px;display:flex;flex-direction:column;gap:3px} .ss-urg b{color:#ff7a70} .ss-hz{display:flex;flex-direction:column;gap:10px} .ss-hz label{display:flex;flex-direction:column;gap:4px;font-size:13px} .ss-hz small{color:var(--mut);font-weight:400} .ss-hz textarea{width:100%;resize:vertical}
   .ss-acc{display:grid;grid-template-columns:1fr 1fr;gap:6px} .ss-pr{padding:10px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:8px;display:flex;flex-direction:column;gap:6px} .ss-pr .dk-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .ss-pr [data-f=text]{flex:1;min-width:200px;font-weight:600}
   .ss-smart{display:inline-flex;gap:2px;align-items:center} .ss-smart i{font-style:normal;font-family:ui-monospace,monospace;font-size:12px;width:18px;text-align:center;border-radius:4px;background:rgba(255,122,112,.18);color:#ff7a70;cursor:help} .ss-smart i.ok{background:rgba(62,201,138,.18);color:#3ec98a} .ss-smart small{margin-left:4px;color:var(--mut)} .ss-ok{color:#3ec98a;font-size:13px} .ss-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px} .ss-cmp>div{padding:8px;border-radius:10px;background:rgba(255,255,255,.04)} .ss-cmp .kept{color:var(--mut)} .ss-cmp .added{color:#3ec98a} .ss-cmp .gone{color:#ff7a70;text-decoration:line-through}
+  .ss-sc{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px;font-size:13px} .ss-sc.st-behind{background:rgba(255,159,10,.1)} .ss-sc.st-late{background:rgba(255,122,112,.12)} .ss-sct{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0} .ss-sct small{color:var(--mut)} .ss-scn{white-space:nowrap;color:var(--mut)} .ss-scn input{width:58px;padding:3px 6px} .ss-scb{margin-bottom:10px} .ss-scb>small{display:block;color:var(--mut);margin-bottom:4px}
+  .ss-see{display:flex;flex-direction:column;gap:2px;padding:8px 10px 8px 12px;border-left:3px solid #ff9f0a;border-radius:8px;background:rgba(255,159,10,.07);margin-bottom:6px;font-size:13px} .ss-see.rosu{border-left-color:#ff7a70;background:rgba(255,122,112,.09)} .ss-see[data-ss]{cursor:pointer} .ss-see small{color:var(--mut)} .ss-seebox{margin:12px 0}
+  .ss-rev{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13px} .ss-rev small{flex-basis:100%;color:var(--mut)} .ss-sel{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;margin:4px 0} .ss-sel[hidden]{display:none} .ss-sel button{font-size:12px;padding:3px 8px} .ss-sel span{color:var(--mut)}
   .ss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px} .ss-grid h4{margin:14px 0 6px} .ss-grid h4 small{color:var(--mut);font-weight:400;margin-left:6px}
   .ss-tools{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px} .ss-tools button{padding:4px 9px;font-size:12px;background:rgba(255,255,255,.06);border-radius:6px}
   .ss-ed{min-height:260px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);line-height:1.55;outline:none;overflow-wrap:anywhere} .ss-ed:focus{border-color:var(--acc)} .ss-ed:empty:before{content:attr(data-ph);color:var(--mut)} html .ss-ed.ss-ed h2,html .ss-ed.ss-ed h3{text-transform:none!important;letter-spacing:0!important;color:inherit!important;font-weight:700!important} html .ss-ed.ss-ed h2{font-size:19px!important;margin:8px 0 4px} html .ss-ed.ss-ed h3{font-size:16px!important;margin:8px 0 4px} .ss-ed a{color:var(--acc)} .ss-ed p{margin:4px 0}
@@ -1363,6 +1366,7 @@
           <button class="ghost" data-at="${i}" title="Fă din acest punct o sarcină">→ sarcină</button><button class="icon ghost" data-ad="${i}" title="Scoate">✕</button></div>`).join('') || '<p class="hint">Agenda e goală.</p>'}</div>
         <form class="row" id="agForm"><input id="agText" class="grow" placeholder="＋ Punct pe agendă… (Enter)"></form>
         ${(() => { const od = openDecisions(P, m); return od.length ? `<div class="odec"><b>Rămase deschise de la întâlnirile trecute</b>${od.map(x => `<div><span>${esc(x.decision.text)}<small>${esc(x.title)} · ${new Date(x.date).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}</small></span><button class="ghost" data-cd="${x.meeting}|${x.decision.id}" title="S-a făcut: închide decizia">✓ Închide</button></div>`).join('')}</div>` : ''; })()}
+        ${(() => { if (!AZ) { import('/analyze-core.js').then(z => { AZ = z; if (leadView === 'meet') renderLeaders(); }); return ''; } const B = AZ.priorityScore(P, Date.now(), m.dept || ''); return B.length ? `<h2 style="margin:10px 0 0">Scorul priorităților</h2><p class="hint" style="margin:0">Punct fix: cine răspunde spune „în grafic” sau „în urmă” și scrie cifra de azi. Ce e în urmă se discută la sfârșit.</p><div id="mtScore">${B.map(b => `<div class="ss-scb"><small>${esc(P.departments.find(d => d.id === b.session.dept)?.name || 'toată biserica')} · „${esc(b.session.title)}”</small>${scoreRows(b.rows)}</div>`).join('')}</div>` : ''; })()}
         <div class="row"><label class="grow">Departament<select id="mtDep"><option value="">— toți liderii</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === m.dept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
           <label class="grow">Au participat<input id="mtPpl" value="${esc((m.people || []).join(', '))}" placeholder="Nume, despărțite prin virgulă"></label></div>
         <h2 style="margin:10px 0 0">Decizii</h2>
@@ -1374,6 +1378,7 @@
       const born = (P.tasks || []).filter(k => k.meeting === m.id);
       if (born.length) $('mtNotes').previousElementSibling.insertAdjacentHTML('beforebegin', `<h2 style="margin:10px 0 0">Sarcini din întâlnire</h2><div id="mtTasks">${born.map(k => `<div class="ag ${k.done ? 'done' : ''}"><input type="checkbox" data-mk="${k.id}" ${k.done ? 'checked' : ''}><span>${esc(k.text)}<small style="color:var(--mute)"> · ${esc([volName(k.who) || 'fără om', k.due ? k.due.slice(8) + '.' + k.due.slice(5, 7) : ''].filter(Boolean).join(' · '))}</small></span></div>`).join('')}</div>`);
       document.querySelectorAll('#mtTasks [data-mk]').forEach(c => c.onchange = () => { const k = P.tasks.find(x => x.id === c.dataset.mk); op({ op: 'saveTask', task: { ...k, done: c.checked, ...(k.code ? { status: c.checked ? 'realizat' : 'in_curs' } : {}) } }); });
+      if ($('mtScore')) bindScore($('mtScore'));
       const saveM = patch => op({ op: 'saveMeeting', meeting: { ...m, ...patch } });
       $('mtT').onchange = () => saveM({ title: $('mtT').value });
       $('mtD').onchange = () => { const d = new Date($('mtD').value); if (!isNaN(d)) saveM({ date: d.toISOString() }); };
@@ -1555,25 +1560,36 @@
   // adunate singure, notițele ca într-un document, atașamentele, cele patru întrebări și termometrul fără nume.
   const ssTyping = () => { const a = document.activeElement; return !!(a?.matches?.('input, textarea, select, [contenteditable]') && a.closest('#ssEd, #dkBody .ss-keep')); };   // someone is writing in the session: the page waits
   let sesId = null, ssLater = false, ssTimer = null, sesStep = 'unde', sesAI = {}, issueForm = null;   // issueForm: { id, mode: 'hot' | 'sar' } — the closing form open under one problem   // sesAI: the assistant's last proposals per session (not saved)
-  const SSTEPS = [['unde', '1 · Unde suntem'], ['ce', '2 · Ce înseamnă'], ['incotro', '3 · Încotro'], ['acum', '4 · Ce rezolvăm acum']];
+  const SSTEPS = [['unde', '1 · Unde suntem'], ['ce', '2 · Ce înseamnă'], ['incotro', '3 · Încotro'], ['acum', '4 · Ce rezolvăm acum'], ['dupa', '5 · După sesiune']];
+  // 📒 pasul 5: the priorities' score (also a fixed point at the leaders' meeting) and „Ce văd”, the weak points read from what is written
+  const SCST = { on: '🟢', done: '✅', behind: '🟠', late: '🔴', notyet: '⚪', unknown: '⚪', nogoal: '⚪' };
+  const scoreRows = (rows, act) => rows.map(r => `<div class="ss-sc st-${r.state}"><span>${SCST[r.state] || '⚪'}</span><span class="ss-sct"><b>${esc(r.text)}</b><small>${esc([volName(r.owner) || 'nimeni nu răspunde', r.due ? 'până pe ' + +r.due.slice(8) + ' ' + MONTHS[+r.due.slice(5, 7) - 1].slice(0, 3) : '', r.text2].filter(Boolean).join(' · '))}</small></span>
+      ${r.goal && r.target != null ? `<span class="ss-scn"><input class="ss-keep" type="number" min="0" value="${r.done}" data-gdone="${r.goal}" title="Cât s-a făcut până azi"> / ${r.target} ${esc(r.unit)}</span>` : ''}${act && (r.state === 'behind' || r.state === 'late') ? `<button class="ghost" data-behind="${esc(r.text)}" title="Pune-o la „Ce rezolvăm acum”">→ problemă</button>` : ''}</div>`).join('');
+  const bindScore = root => root.querySelectorAll('[data-gdone]').forEach(el => el.onchange = () => { const g = (P.goals || []).find(z => z.id === el.dataset.gdone); if (g) { document.activeElement?.blur(); op({ op: 'saveGoal', goal: { ...g, done: Math.max(0, Math.round(+el.value) || 0) } }); } });
+  const seeRows = W => W.map(w => `<div class="ss-see ${w.level}"${w.ses ? ` data-ss="${w.ses}" title="Deschide sesiunea"` : ''}><b>${esc(w.text)}</b><small>${esc(w.why)}</small></div>`).join('');
   function deskSessions() {
     const S = (P.sessions || []).slice().sort((a, b) => b.date.localeCompare(a.date)), x = S.find(z => z.id === sesId);
     const dn = id => P.departments.find(d => d.id === id)?.name || 'toată biserica', ro = d => new Date(d).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' });
     if (!x) {
       $('dkBody').innerHTML = `<div class="dk-bar"><h3>Sesiuni de lucru</h3></div>
         <p class="hint" style="margin:0">La retreat sau la o evaluare: vedeți unde sunteți (cifrele vin singure), scrieți ce merge și ce nu, apoi hotărâți încotro. Fiecare sesiune rămâne cu data ei, ca s-o puteți compara cu următoarea.</p>
+        ${(() => { const W = AZ.whatISee(P, SQUALITIES); return W.length ? `<div class="ss-seebox"><h4>👀 Ce văd <small>din ce ați scris · apasă ca să deschizi sesiunea</small></h4>${seeRows(W)}</div>` : ''; })()}
+        ${AZ.priorityScore(P).map(b => `<div class="ss-scb"><h4>Scorul priorităților <small>${esc(dn(b.session.dept))} · „${esc(b.session.title)}”${b.session.review ? ' · revederea pe ' + ro(b.session.review) : ''}</small></h4>${scoreRows(b.rows)}</div>`).join('')}
         <div class="ss-new"><input id="ssT" placeholder="Ex.: Retreat ianuarie 2027" maxlength="120"><select id="ssK">${Object.entries(SKINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
           <select id="ssD"><option value="">toată biserica</option>${P.departments.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><input id="ssDate" type="date" value="${isoDay(new Date())}"><button id="ssAdd">＋ Sesiune nouă</button></div>
         <div class="ss-list">${S.map(z => `<div data-ss="${z.id}"><b>${esc(z.title)}</b><small>${SKINDS[z.kind] || ''} · ${esc(dn(z.dept))} · ${ro(z.date)}</small><small>${(z.files || []).length ? '📎 ' + z.files.length + ' · ' : ''}${Object.values(z.lines || {}).flat().length} rânduri scrise</small></div>`).join('') || '<div class="empty">Încă nicio sesiune. Prima poate fi bilanțul de după concert.</div>'}</div>`;
       $('ssAdd').onclick = async () => { const o = { op: 'saveSession', session: { title: $('ssT').value.trim() || SKINDS[$('ssK').value], kind: $('ssK').value, dept: $('ssD').value, date: new Date($('ssDate').value + 'T12:00:00').toISOString() } };
         try { P = await api(o); sesId = [...(P.sessions || [])].pop()?.id; render(); } catch (e) { toast(e.message); } };
       document.querySelectorAll('#dkBody [data-ss]').forEach(el => el.onclick = () => { sesId = el.dataset.ss; renderVision(); });
+      bindScore($('dkBody'));
       return;
     }
+    const par = x.follows && S.find(z => z.id === x.follows), nx = x.next && S.find(z => z.id === x.next);
     const R = AZ.periodReview(P, x), th = AZ.thermometer(x, SQUALITIES), dd = d => d ? d.slice(8, 10) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3) : '';
     const fileLine = f => `<div class="ss-file">${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">🔗 ${esc(f.name)}</a>` : `<button class="linkish" data-open="${esc(f.stored)}">📄 ${esc(f.name)}</button><small>${Math.max(1, Math.round((f.size || 0) / 1024))} KB</small>`}<button class="ghost" data-unfile="${f.id}" title="Scoate atașamentul (fișierul rămâne pe calculator)">✕</button></div>`;
     const undeH = `        <h4>Unde suntem <small>${dd(R.from)} → ${dd(R.to)}${R.prev ? ' · de la „' + esc(R.prev.title) + '”' : ''}</small></h4>
         <div class="ss-nums"><div><b>${R.closed}</b><small>sarcini încheiate</small></div><div><b>${R.opened}</b><small>sarcini noi</small></div><div class="${R.late ? 'bad' : ''}"><b>${R.late}</b><small>întârziate</small></div><div><b>${R.meetings}</b><small>întâlniri</small></div><div class="${R.decisions.length ? 'warn' : ''}"><b>${R.decisions.length}</b><small>decizii deschise</small></div></div>
+        ${par ? `<h4>Prioritățile de la „${esc(par.title)}” <small>cum au mers în aceste 90 de zile</small></h4>${scoreRows(AZ.prioritiesOf(P, par)) || '<p class="hint">Sesiunea aceea n-a avut priorități.</p>'}` : ''}
         ${R.prev && R.prev.of ? `<p class="hint">Din ce s-a hotărât la „${esc(R.prev.title)}”: ${R.prev.done} din ${R.prev.of} sarcini făcute.</p>` : ''}
         ${R.goals.length ? `<div class="ss-goals">${R.goals.map(g => `<div><span class="ss-l">${esc(g.letters)}</span><b>${esc(g.code ? g.code + ' ' : '')}${esc(g.text)}</b><small>${esc(g.paceText || '')}</small></div>`).join('')}</div>` : ''}
         ${R.lateList.length ? `<details><summary>Ce a întârziat</summary>${R.lateList.map(t => `<div class="dk-line"><span>${esc(t.text)} <em>${dd(t.due)}</em></span></div>`).join('')}</details>` : ''}
@@ -1622,7 +1638,7 @@
           <em class="ss-chip">${ST[q.state]}</em><button class="ghost" data-isdel="${q.id}" title="Scoate">✕</button></div>
         ${q.state === 'deschis' && !f ? `<div class="dk-row ss-close"><button data-if="${q.id}:hot">✍ Hotărâre</button><button data-if="${q.id}:sar">👤 Sarcină</button><button class="ghost" data-nu="${q.id}">Nu acum</button></div>` : ''}
         ${f === 'hot' ? `<div class="dk-row ss-keep"><input id="isDec" placeholder="Ce ați hotărât?" maxlength="400" style="flex:1"><button data-hotok="${q.id}">✓</button><button class="ghost" data-ifx>Renunță</button></div>` : ''}
-        ${f === 'sar' ? `<div class="dk-row ss-keep"><input id="isTxt" value="${esc(q.text.replace(/^(Întârziat|Decizie deschisă|Lipsește|Nu e limpede): /, ''))}" maxlength="300" style="flex:1;min-width:180px"><select id="isWho"><option value="">— cine —</option>${peopleOpts('', x.dept)}</select><input id="isDue" type="date" value="${isoDay(new Date(Date.now() + 14 * 864e5))}"><button data-sarok="${q.id}">✓</button><button class="ghost" data-ifx>Renunță</button></div>` : ''}
+        ${f === 'sar' ? `<div class="dk-row ss-keep"><input id="isTxt" value="${esc(q.text.replace(/^(Întârziat|În urmă|Decizie deschisă|Lipsește|Nu e limpede): /, ''))}" maxlength="300" style="flex:1;min-width:180px"><select id="isWho"><option value="">— cine —</option>${peopleOpts('', x.dept)}</select><input id="isDue" type="date" value="${isoDay(new Date(Date.now() + 14 * 864e5))}"><button data-sarok="${q.id}">✓</button><button class="ghost" data-ifx>Renunță</button></div>` : ''}
         ${q.state === 'hotarat' ? `<div class="ss-res">✍ ${esc(q.decision)} <button class="linkish" data-reopen="${q.id}">redeschide</button></div>` : ''}
         ${q.state === 'sarcina' ? `<div class="ss-res">${t ? `${t.done ? '✓' : '☐'} ${esc(t.text)} · ${esc(who(t.who) || 'cineva')} · până pe ${esc(t.due.slice(8))} ${MONTHS[+t.due.slice(5, 7) - 1].slice(0, 3)}` : 'sarcina a fost ștearsă'}</div>` : ''}
         ${q.state === 'nuacum' ? `<div class="ss-res">pus deoparte <button class="linkish" data-reopen="${q.id}">redeschide</button></div>` : ''}</div>`; };
@@ -1633,16 +1649,27 @@
         <div class="row ss-keep"><input id="isAdd" placeholder="Scrie o problemă și apasă Enter" maxlength="240" style="flex:1"></div>
         ${I.length ? `<p class="hint">${open ? `${open} încă de rezolvat.` : 'Toate au primit un răspuns.'} Sarcinile date de aici apar în Sarcini și la sesiunea următoare („ce s-a făcut din ce ați hotărât”).</p>` : ''}
         ${cand.length ? `<h4>De unde pot veni <small>din SWOT, din ce ați scris și din cifre</small></h4>${cand.map(z => `<div class="dk-line sug"><span>${esc(z.text)} <em>${z.src === 'swot' ? 'SWOT' : z.src === 'sesiune' ? 'din sesiune' : 'din cifre'}</em></span><button data-istake="${esc(z.text)}" data-src="${z.src}" title="Pune-o în listă">＋</button></div>`).join('')}` : ''}`; };
+    const dupaH = () => { const rows = AZ.prioritiesOf(P, x), W = AZ.whatISee(P, SQUALITIES, Date.now(), 30).filter(w => w.ses === x.id || (nx && w.ses === nx.id)), due = new Date(Date.parse(x.date) + 90 * 864e5).toISOString();
+      return `<h4>După sesiune <small>ce o ține vie în următoarele 90 de zile</small></h4>
+        <div class="ss-rev">${nx ? `📅 Revederea: <b>${ro(nx.date)}</b><input id="revD" class="ss-keep" type="date" value="${nx.date.slice(0, 10)}" title="Mută revederea"><button class="ghost" data-ss="${nx.id}">Deschide revederea →</button><small>E în calendarul fiecărui lider (cei care și-au pus linkul de calendar).</small>`
+          : `<button id="revAdd">📅 Pune revederea la 90 de zile · ${ro(due)}</button><small>O sesiune nouă, „Revederea”, care se uită înapoi până la această sesiune. Apare singură în calendarul liderilor.</small>`}</div>
+        ${par ? `<p class="hint">Aceasta e revederea pentru <button class="linkish" data-ss="${par.id}">„${esc(par.title)}”</button>.</p>` : ''}
+        <h4>Scorul priorităților <small>punct fix la întâlnirea liderilor</small></h4>
+        ${scoreRows(rows, true) || '<p class="hint">Încă nicio prioritate. Le scrieți la pasul 3, „Încotro”.</p>'}
+        ${rows.length ? '<p class="hint">La întâlnire, cine răspunde spune doar „în grafic” sau „în urmă” și scrie cifra de azi. Ce e în urmă trece cu „→ problemă” la „Ce rezolvăm acum”; acolo se discută.</p>' : ''}
+        <h4>👀 Ce văd <small>în sesiunea aceasta</small></h4>
+        ${W.length ? seeRows(W) : '<p class="hint">Nimic îngrijorător deocamdată.</p>'}`; };
     $('dkBody').innerHTML = `<div class="dk-bar"><button id="ssBack" class="ghost">← Sesiunile</button><h3>${esc(x.title)} <small>${SKINDS[x.kind]} · ${esc(dn(x.dept))} · ${ro(x.date)}</small></h3><button id="ssDel" class="ghost" title="Șterge sesiunea">🗑</button></div>
       <div class="ss-steps">${SSTEPS.map(([k, n], i) => `<span data-step="${k}" class="${k === sesStep ? 'sel' : ''}">${n}</span>`).join('')}</div>
       <div class="ss-grid"><div>
         <h4>Notițele sesiunii</h4>
         <div class="ss-tools">${[['h2', 'Titlu'], ['h3', 'Subtitlu'], ['p', 'Text']].map(([t, n]) => `<button data-blk="${t}">${n}</button>`).join('')}<button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button><button data-cmd="insertUnorderedList">• Listă</button><button data-cmd="insertOrderedList">1. Listă</button><button data-cmd="createLink">🔗 Link</button></div>
+        <div id="ssSel" class="ss-sel" hidden><span>Textul ales →</span>${AZ.SWOT.map(([k, name]) => `<button data-to="${k}" title="În SWOT: ${name}">${k.toUpperCase()}</button>`).join('')}<button data-to="prio" title="O prioritate pe 90 de zile (pasul 3)">Prioritate</button><button data-to="issue" title="La „Ce rezolvăm acum” (pasul 4)">Problemă</button></div>
         <div id="ssEd" class="ss-ed" contenteditable="true" data-ph="Scrie aici ideile întâlnirii, ce s-a spus, ce vă doriți…">${x.notes || ''}</div>
         <h4>Atașamente <small>fișierele rămân pe calculatorul bisericii</small></h4>
         ${(x.files || []).map(fileLine).join('')}
         <div class="row"><input id="ssUrl" placeholder="Lipește un link (https://…)"><button id="ssUrlAdd" class="ghost">＋ Link</button><label class="btn ghost">📎 Fișier<input id="ssFile" type="file" multiple hidden></label></div>
-      </div><div>${sesStep === 'ce' ? ceH() : sesStep === 'incotro' ? incotroH() : sesStep === 'acum' ? acumH() : undeH}
+      </div><div>${sesStep === 'ce' ? ceH() : sesStep === 'incotro' ? incotroH() : sesStep === 'acum' ? acumH() : sesStep === 'dupa' ? dupaH() : undeH}
       </div></div>`;
     const ed = $('ssEd'), sid = x.id;
     const saveNotes = render => { clearTimeout(ssTimer); const h = ed.innerHTML; if (h === (x.notes || '')) return; x.notes = h; api({ op: 'sessionNotes', id: sid, notes: h }).then(p => { P = p; if (render) renderVision(); }).catch(e => toast(e.message)); };
@@ -1654,7 +1681,21 @@
     document.querySelectorAll('#dkBody [data-blk]').forEach(b => b.onmousedown = e => { e.preventDefault(); document.execCommand('formatBlock', false, b.dataset.blk); ed.dispatchEvent(new Event('input')); });
     ed.onclick = e => { const a = e.target.closest('a'); if (a && (e.metaKey || e.ctrlKey)) window.open(a.href, '_blank', 'noopener'); };
     $('ssBack').onclick = () => { sesId = null; renderVision(); };
-    document.querySelectorAll('#dkBody [data-step]').forEach(el => el.onclick = () => { if (['unde', 'ce', 'incotro', 'acum'].includes(el.dataset.step)) { sesStep = el.dataset.step; renderVision(); } });
+    // ✂ a line chosen in the notes goes, as it is, into the SWOT, the priorities or the problems
+    const selTxt = () => { const z = getSelection(); return z && !z.isCollapsed && ed.contains(z.anchorNode) ? z.toString().replace(/\s+/g, ' ').trim() : ''; };
+    ed.onmouseup = ed.onkeyup = () => { $('ssSel').hidden = !selTxt(); };
+    document.querySelectorAll('#ssSel [data-to]').forEach(b => b.onmousedown = e => { e.preventDefault(); const t = selTxt(), k = b.dataset.to; if (!t) return;
+      saveNotes(false); ed.blur(); getSelection().removeAllRanges(); $('ssSel').hidden = true;
+      if (k === 'issue') { iss({ issue: { text: t.slice(0, 240), src: 'sesiune' } }); toast('E la „Ce rezolvăm acum” (pasul 4).'); }
+      else if (k === 'prio') { if (D.priorities.length >= 3) return toast('Sunt deja 3 priorități: dacă totul e important, nimic nu e.'); const b0 = sesStep === 'incotro' ? readD() : { ...D, priorities: D.priorities.slice() };
+        saveD({ ...b0, priorities: [...b0.priorities, { text: t.slice(0, 200), from: t.slice(0, 240) }] }); toast('E prioritate (pasul 3). Completează cine, cât și până când.'); }
+      else { saveW({ ...W, [k]: [...(W[k] || []), { text: t.slice(0, 240), src: 'sesiune' }] }); toast('E în SWOT (pasul 2).'); } });
+    document.querySelectorAll('#dkBody [data-ss]').forEach(el => el.onclick = () => { sesId = el.dataset.ss; renderVision(); });
+    bindScore($('dkBody'));
+    if ($('revAdd')) $('revAdd').onclick = () => { op({ op: 'sessionFollow', id: sid }); toast('Revederea e pusă și apare în calendarul liderilor.'); };
+    if ($('revD')) $('revD').onchange = e => { if (e.target.value) { document.activeElement?.blur(); op({ op: 'saveSession', session: { id: nx.id, date: new Date(e.target.value + 'T12:00:00').toISOString() } }); } };
+    document.querySelectorAll('#dkBody [data-behind]').forEach(el => el.onclick = () => { iss({ issue: { text: 'În urmă: ' + el.dataset.behind, src: 'cifre' } }); toast('E la „Ce rezolvăm acum” (pasul 4).'); });
+    document.querySelectorAll('#dkBody [data-step]').forEach(el => el.onclick = () => { if (SSTEPS.some(([k]) => k === el.dataset.step)) { sesStep = el.dataset.step; renderVision(); } });
     const saveW = next => op({ op: 'sessionSwot', id: sid, swot: next });
     // 📒 pasul 3: every field saves the whole direction on „change”; SMART letters follow each keystroke without saving
     const readD = () => { const q = [...document.querySelectorAll('#dkBody [data-pi]')].map(c => { const o = { ...(D.priorities[+c.dataset.pi] || {}) }; c.querySelectorAll('[data-f]').forEach(f => o[f.dataset.f] = f.value); return o; });

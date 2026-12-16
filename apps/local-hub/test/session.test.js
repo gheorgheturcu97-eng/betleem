@@ -113,3 +113,51 @@ test('📒 pasul 4 „Ce rezolvăm acum”: ordinea e importanța, fiecare se î
   applyPlanOp(p, { op: 'saveTask', task: { ...t, done: true } }); assert.equal(p.tasks.find(x => x.id === t.id).session, id, 'sarcina rămâne legată de sesiune');
   assert.match(mayDo({ role: 'leader', leads: ['Laudă'] }, { op: 'sessionIssue', id, issue: { text: 'x' } }, p), /Media/);
 });
+
+import { prioritiesOf, priorityScore, reviewsDue, whatISee } from '../public/analyze-core.js';
+import { calendarFeed } from '../src/plan.js';
+
+test('📒 pasul 5: revederea la 90 de zile e o sesiune a ei, legată în ambele sensuri, și intră în calendarul liderilor', () => {
+  const p = setup(), o = { op: 'saveSession', session: { title: 'Retreat ianuarie', date: '2027-01-15T09:00:00Z', dept: 'dm' } }; applyPlanOp(p, o); const id = o.session.id;
+  const f = { op: 'sessionFollow', id }; assert.equal(applyPlanOp(p, f), null);
+  const r = p.sessions.find(x => x.id === f.session.id), x = p.sessions.find(z => z.id === id);
+  assert.equal(r.kind, 'revedere'); assert.equal(r.dept, 'dm'); assert.equal(r.from, '2027-01-15'); assert.equal(r.date.slice(0, 10), '2027-04-15'); assert.equal(r.follows, id); assert.equal(x.next, r.id);
+  assert.match(applyPlanOp(p, { op: 'sessionFollow', id }), /deja/);
+  applyPlanOp(p, { op: 'saveSession', session: { id, title: 'Retreat ian.' } }); assert.equal(p.sessions.find(z => z.id === id).next, r.id, 'cadrul schimbat păstrează legătura');
+  p.volunteers = [{ id: 'v1', name: 'Andrei Test', leader: true, positions: [] }, { id: 'v2', name: 'Ioana Test', positions: [] }];
+  const ics = calendarFeed(p, 'v1', { now: new Date('2027-01-01T00:00:00Z') });
+  assert.ok(ics.includes('DTSTART;VALUE=DATE:20270415')); assert.ok(ics.includes('📒 Revederea: Retreat ianuarie'));
+  assert.ok(!calendarFeed(p, 'v2', { now: new Date('2027-01-01T00:00:00Z') }).includes('📒'), 'doar liderii');
+  applyPlanOp(p, { op: 'deleteSession', id: r.id }); assert.equal(p.sessions.find(z => z.id === id).next, undefined, 'revederea ștearsă: se poate pune alta');
+  assert.match(mayDo({ role: 'leader', leads: ['Laudă'] }, { op: 'sessionFollow', id }, p), /Media/);
+  assert.match(mayDo({ role: 'leader', leads: ['Laudă'] }, { op: 'issueTask', id, issue: 'x', task: {} }, p), /Media/, 'sarcina dintr-o problemă: tot liderul departamentului');
+});
+
+test('📒 scorul priorităților: cum merge fiecare prioritate, după obiectivul din plan', () => {
+  const p = setup(), o = { op: 'saveSession', session: { title: 'Retreat', date: '2027-01-15T09:00:00Z' } }; applyPlanOp(p, o); const id = o.session.id;
+  applyPlanOp(p, { op: 'sessionDirection', id, direction: { priorities: [{ text: 'Grupuri mici noi', target: 4, unit: 'grupuri', measure: 'o întâlnire de pregătire', owner: 'v1', due: '2027-04-15' }, { text: 'Primirea oaspeților' }] } });
+  const pid = p.sessions[0].direction.priorities[0].id; applyPlanOp(p, { op: 'sessionGoal', id, priority: pid });
+  const now = Date.parse('2027-03-20T12:00:00Z'), rows = prioritiesOf(p, p.sessions[0], now);
+  assert.equal(rows[0].state, 'behind', '0 din 4 la două treimi din drum'); assert.equal(rows[1].state, 'nogoal');
+  const g = p.goals[0]; applyPlanOp(p, { op: 'saveGoal', goal: { ...g, done: 3 } });
+  assert.equal(prioritiesOf(p, p.sessions[0], now)[0].state, 'on');
+  assert.equal(priorityScore(p, now).length, 1); assert.equal(priorityScore(p, now)[0].rows.length, 2);
+  assert.equal(priorityScore(p, Date.parse('2027-01-01T00:00:00Z')).length, 0, 'o sesiune care n-a avut loc încă nu are scor');
+  const due = reviewsDue(p, now); assert.equal(due.length, 1); assert.equal(due[0].set, false);
+  applyPlanOp(p, { op: 'sessionFollow', id }); assert.equal(reviewsDue(p, now).length, 0, 'pusă și departe: nu mai cere nimic');
+  assert.equal(reviewsDue(p, Date.parse('2027-04-10T12:00:00Z'))[0].days, 5);
+});
+
+test('👀 „Ce văd”: punctele slabe din ce e scris, roșu întâi, fără nume', () => {
+  const p = setup(); p.volunteers = [{ id: 'v1', name: 'Andrei Test', positions: [] }];
+  p.sessions = [{ id: 'a', title: 'Retreat toamnă', date: '2026-09-01T09:00:00Z', dept: '', votes: { 3: [2, 2] }, swot: { s: [], w: [{ id: 'w1', text: 'Comunicarea între echipe' }], o: [], t: [] } },
+    { id: 'b', title: 'Retreat iarnă', date: '2027-01-15T09:00:00Z', dept: '', votes: { 3: [2, 3], 0: [5] }, swot: { s: [], w: [{ id: 'w2', text: 'Comunicarea  între echipe' }], o: [], t: [] },
+      direction: { priorities: [{ id: 'q', text: 'Primirea oaspeților', owner: '' }] }, issues: [{ id: 'i', text: 'Lipsesc oameni la sunet', urgent: true, state: 'deschis' }] }];
+  p.tasks = [{ id: 't', text: 'Lista de voluntari', who: 'v1', due: '2027-02-01', session: 'b' }];
+  const W = whatISee(p, SQUALITIES, Date.parse('2027-03-01T12:00:00Z')), txt = W.map(w => w.text).join('\n');
+  assert.match(txt, /urgentă/); assert.match(txt, /nu e încă obiectiv/); assert.match(txt, /Nimeni nu răspunde/); assert.match(txt, /de două ori la rând/);
+  assert.match(txt, /Comunicarea între echipe.*la fel/); assert.match(txt, /a întârziat/); assert.match(txt, /revederea/);
+  assert.equal(W[0].level, 'rosu'); assert.ok(W.findIndex(w => w.level === 'galben') > W.findLastIndex(w => w.level === 'rosu'));
+  assert.ok(!JSON.stringify(W).includes('Andrei'), 'fără nume');
+  assert.deepEqual(whatISee(setup(), SQUALITIES), [], 'nimic scris: nimic de spus');
+});

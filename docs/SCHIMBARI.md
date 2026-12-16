@@ -1,6 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Planificare Next Level, N8 pasul 5 · Sesiunea de lucru: „După sesiune”
+- **Înainte:** după retreat, prioritățile pe 90 de zile nu mai apăreau nicăieri până la sesiunea următoare. Nimeni nu vedea dacă
+  merg, nu exista o dată fixă pentru revedere, iar ce scriai în notițe trebuia rescris de mână în SWOT sau în probleme.
+  O sarcină dată dintr-o problemă (pasul 4) putea fi dată și de liderul altui departament.
+- **Acum:** pasul **5 · După sesiune**. **📅 Pune revederea la 90 de zile** face o sesiune nouă, „Revederea”, legată de cea de
+  acum; data se poate muta. Toate sesiunile de lucru apar în calendarul liderilor (linkul de calendar), ca eveniment de o zi.
+  La revedere, „Unde suntem” arată cum au mers prioritățile de atunci. **Scorul priorităților** stă și la întâlnirea liderilor,
+  ca punct fix: 🟢 în grafic, 🟠 în urmă, 🔴 termen trecut, ⚪ încă nu e obiectiv; cifra de azi se scrie pe loc. Ce e în urmă trece
+  cu „→ problemă” la „Ce rezolvăm acum”. **👀 Ce văd** (sus în lista de sesiuni și în pasul 5) arată punctele slabe din ce e scris:
+  priorități în urmă, fără om sau fără acțiune săptămânală, probleme urgente fără răspuns, sarcini din sesiune întârziate,
+  revederea care lipsește sau vine, calitatea cea mai slabă din termometru (mai ales de două ori la rând), punctele slabe care se
+  repetă. Sunt reguli fixe, fără nume de oameni, roșu întâi. În notițe, textul selectat are butoane: **S W O T** (în SWOT),
+  **Prioritate** sau **Problemă**. `issueTask` cere acum tot liderul departamentului sesiunii. Nepublicat.
 ## 2026-12-16 · 2026.12.16.6 · Zona liderilor și invitații circulă între calculatoarele coordonatorilor
 - **Înainte:** între calculatoarele legate la Reverb online circula doar programul (servicii, departamente, oameni). Viziunea,
   planul anului, obiectivele, sarcinile, întâlnirile, SWOT și lista de invitați rămâneau pe calculatorul pe care au fost scrise.

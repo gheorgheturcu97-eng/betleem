@@ -201,3 +201,65 @@ export function issueDraft(plan = {}, session = {}) {
     ...(session.lines?.confuz || []).map(z => [z.text, 'sesiune']), ...R.lateList.map(t => ['Întârziat: ' + t.text, 'cifre']), ...R.decisions.map(d => ['Decizie deschisă: ' + d.text, 'cifre'])];
   const seen = new Set(); return all.filter(([t]) => { const k = norm(t); if (!k || have.has(k) || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 15).map(([text, src]) => ({ text, src }));
 }
+
+/** 📒 pasul 5 „După sesiune”: the priorities of one session, each with how it goes. With a goal in the plan: the goal's pace
+ *  (on / behind / late / done); without one: 'nogoal' (it lives only in the session). No people's names here: owner is an id. */
+export function prioritiesOf(plan = {}, session = {}, now = Date.now()) {
+  return (session.direction?.priorities || []).map(q => { const g = q.goal && (plan.goals || []).find(z => z.id === q.goal);
+    const p = g ? pace(g, plan.year, now) : null, last = g?.hist?.length ? g.hist[g.hist.length - 1].d : '';
+    return { id: q.id, text: q.text, owner: g?.owner || q.owner || '', due: g?.due || q.due || '', goal: g ? g.id : '', done: g ? Number(g.done) || 0 : null, target: g?.target ?? q.target ?? null, unit: g?.unit || q.unit || '',
+      state: g ? (g.status === 'realizat' ? 'done' : p.state) : 'nogoal', text2: g ? (g.status === 'realizat' ? 'atins' : p.text) : 'încă nu e obiectiv în plan', last, session: session.id }; });
+}
+/** 📒 „Scorul priorităților” for the leaders' meeting: the priorities of the latest session (with priorities) of each scope, while they are
+ *  still running (the review has not happened yet or happened in the last 14 days). dept: '' = all scopes; a department = it and the church. */
+export function priorityScore(plan = {}, now = Date.now(), dept = '') {
+  const S = (plan.sessions || []).filter(x => x.direction?.priorities?.length && Date.parse(x.date) <= now).sort((a, b) => b.date.localeCompare(a.date)), seen = new Set(), out = [];
+  for (const x of S) { const k = x.dept || ''; if (seen.has(k)) continue; seen.add(k);
+    if (dept && k && k !== dept) continue;
+    const nx = x.next && plan.sessions.find(z => z.id === x.next); if (nx && Date.parse(nx.date) < now - 14 * 864e5) continue;
+    out.push({ session: { id: x.id, title: x.title, date: x.date, dept: k, review: nx ? nx.date : '' }, rows: prioritiesOf(plan, x, now) }); }
+  return out;
+}
+/** 📒 the sessions whose priorities need their 90-day review: not set yet, or set and coming in the next 14 days (or already late) */
+export function reviewsDue(plan = {}, now = Date.now()) {
+  const S = plan.sessions || [];
+  return S.filter(x => x.direction?.priorities?.length).map(x => { const nx = x.next && S.find(z => z.id === x.next), at = nx ? Date.parse(nx.date) : Date.parse(x.date) + 90 * 864e5;
+    return { id: x.id, title: x.title, set: !!nx, next: nx?.id || '', date: new Date(at).toISOString(), days: Math.round((at - now) / 864e5), held: !!nx && Object.values(nx.lines || {}).flat().length + (nx.issues || []).length > 0 }; })
+    .filter(r => !r.held && (!r.set || r.days <= 14) && r.days > -60).sort((a, b) => a.days - b.days);
+}
+
+/** 👀 „Ce văd”: the weak points the assistant sees in what is written (rules, not a model: same data, same answer). Each: { level: 'rosu' | 'galben',
+ *  text, why, ses? (the session to open) }. No names: who answers is said only as „cineva” / „nimeni”. Rosu first, at most `max`. */
+export function whatISee(plan = {}, qualities = [], now = Date.now(), max = 8) {
+  const out = [], today = new Date(now).toISOString().slice(0, 10), dn = id => (plan.departments || []).find(d => d.id === id)?.name || 'toată biserica';
+  for (const blk of priorityScore(plan, now)) for (const r of blk.rows) {
+    const where = `(${dn(blk.session.dept)}, „${blk.session.title}”)`;
+    if (r.state === 'behind' || r.state === 'late') out.push({ level: 'rosu', text: `Prioritatea „${r.text}” e în urmă ${where}`, why: r.text2 + '. Spuneți la întâlnire ce o oprește și ce faceți săptămâna asta.', ses: blk.session.id });
+    else if (r.state === 'nogoal') out.push({ level: 'galben', text: `Prioritatea „${r.text}” nu e încă obiectiv în plan ${where}`, why: 'Fără obiectiv nu are cifre, termen și sarcini: nu se vede dacă merge. La pasul 3, „Fă obiectiv în plan”.', ses: blk.session.id });
+    const q = (plan.sessions || []).find(z => z.id === blk.session.id)?.direction?.priorities?.find(z => z.id === r.id) || {};
+    if (!r.owner) out.push({ level: 'galben', text: `Nimeni nu răspunde de „${r.text}”`, why: 'Ce e al tuturor nu e al nimănui. Alegeți un om.', ses: blk.session.id });
+    else if (!q.measure) out.push({ level: 'galben', text: `„${r.text}” nu are o acțiune săptămânală`, why: 'Rezultatul se vede abia la final; ce faceți în fiecare săptămână se poate urmări de acum (de ex. „2 vizite pe săptămână”).', ses: blk.session.id });
+  }
+  for (const r of reviewsDue(plan, now)) out.push(r.set
+    ? { level: r.days < 0 ? 'rosu' : 'galben', text: `Revederea pentru „${r.title}” ${r.days < 0 ? `a trecut de ${-r.days} zile` : r.days ? `e peste ${r.days} zile` : 'e azi'}`, why: 'Vedeți ce s-a ales de cele 3 priorități și hotărâți următoarele 90 de zile.', ses: r.next }
+    : { level: r.days < 0 ? 'rosu' : 'galben', text: `„${r.title}” nu are revederea la 90 de zile`, why: 'Fără o dată fixă, prioritățile se uită. Pune-o în calendar din sesiune.', ses: r.id });
+  for (const x of plan.sessions || []) {
+    const urg = (x.issues || []).filter(q => q.urgent && q.state === 'deschis');
+    if (urg.length) out.push({ level: 'rosu', text: `${urg.length === 1 ? 'O problemă urgentă' : urg.length + ' probleme urgente'} fără răspuns în „${x.title}”`, why: urg.slice(0, 2).map(q => '„' + q.text + '”').join(', ') + '. Fiecare se închide cu o hotărâre, o sarcină sau „nu acum”.', ses: x.id });
+    const late = (plan.tasks || []).filter(t => t.session === x.id && !t.done && t.due && t.due < today);
+    if (late.length) out.push({ level: late.length > 2 ? 'rosu' : 'galben', text: `${late.length === 1 ? 'O sarcină' : late.length + ' sarcini'} din „${x.title}” ${late.length === 1 ? 'a întârziat' : 'au întârziat'}`, why: late.slice(0, 2).map(t => '„' + t.text + '”').join(', '), ses: x.id });
+  }
+  const byScope = {};   // the thermometer and the SWOT: the last two sessions of each scope
+  for (const x of (plan.sessions || []).slice().sort((a, b) => b.date.localeCompare(a.date))) (byScope[x.dept || ''] ||= []).push(x);
+  for (const L of Object.values(byScope)) {
+    const voted = L.filter(x => Object.values(x.votes || {}).some(v => v?.length)), [a, b] = voted;
+    if (a) { const ta = thermometer(a, qualities), lo = ta.min != null ? ta.rows[ta.min] : null;
+      if (lo && lo.avg <= 3) { const tb = b && thermometer(b, qualities), same = tb && tb.min === ta.min;
+        out.push({ level: same ? 'rosu' : 'galben', text: `${lo.name}: ${same ? 'cel mai slab de două ori la rând' : 'cel mai slab în termometru'} (${lo.avg})`, why: same ? 'Nu s-a mișcat de la o sesiune la alta: merită să devină una din prioritățile pe 90 de zile.' : 'E „factorul minim”: acolo lucrul ajută cel mai mult.', ses: a.id }); } }
+    const sw = L.find(x => x.swot?.w?.length), cmp = sw && swotCompare(plan, sw), inPrio = t => (sw.direction?.priorities || []).some(q => (q.from || q.text).toLowerCase() === t.toLowerCase());
+    for (const t of (cmp?.w?.kept || []).filter(t => !inPrio(t)).slice(0, 2)) out.push({ level: 'galben', text: `Punctul slab „${t.replace(/\s+/g, ' ')}” e la fel ca data trecută`, why: 'Rămâne din sesiune în sesiune și nu e prioritate. Marcați-l cu ⭐ la pasul 2.', ses: sw.id });
+  }
+  const church = byScope[''] || [];
+  if ((plan.sessions || []).length && (!church.length || Date.parse(church[0].date) < now - 180 * 864e5)) out.push({ level: 'galben', text: 'Nicio sesiune a întregii biserici în ultimele 6 luni', why: 'O oprire de evaluare la câteva luni ține direcția limpede pentru toți.' });
+  return out.sort((a, b) => (a.level === 'rosu' ? 0 : 1) - (b.level === 'rosu' ? 0 : 1)).slice(0, max);
+}
