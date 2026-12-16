@@ -287,7 +287,7 @@ Cercetarea și propunerea: `docs/CERCETARE-PLANIFICARE.md`.
   SMART pe loc, măsura de rezultat și măsura săptămânală, legătura cu etapa uceniciei.
 - [FĂCUT 16 dec., publicat în 2026.12.16.6] **4. Ce rezolvăm acum:** lista de probleme și urgențe în ordinea importanței; fiecare se închide cu hotărâre, sarcină (cine,
   până când; `task.session`) sau „nu acum”. Ce e urgent în 30 de zile apare separat.
-- [FĂCUT 17 dec., nepublicat] **5. După sesiune:** revederea la 90 de zile în calendar, punctul „Scorul priorităților” la întâlnirea liderilor, panoul
+- [FĂCUT 17 dec., publicat în 2026.12.17.1] **5. După sesiune:** revederea la 90 de zile în calendar, punctul „Scorul priorităților” la întâlnirea liderilor, panoul
   asistentului „Ce văd”, rânduri trase din notițe în SWOT, în priorități sau în probleme.
 
 ### ◐ N7 · Telefonul: bară jos și pagina „Azi” (7a FĂCUT 16 dec.: zona Azi pentru lideri, Oameni mutat în ea, starea salvării; rămân coada fără internet și intrarea directă pe departament. Alegerea proprietarului: bara rămâne Planificare · Proiecție · Muzică · Azi)

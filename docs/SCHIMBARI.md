@@ -13,7 +13,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   priorități în urmă, fără om sau fără acțiune săptămânală, probleme urgente fără răspuns, sarcini din sesiune întârziate,
   revederea care lipsește sau vine, calitatea cea mai slabă din termometru (mai ales de două ori la rând), punctele slabe care se
   repetă. Sunt reguli fixe, fără nume de oameni, roșu întâi. În notițe, textul selectat are butoane: **S W O T** (în SWOT),
-  **Prioritate** sau **Problemă**. `issueTask` cere acum tot liderul departamentului sesiunii. Nepublicat.
+  **Prioritate** sau **Problemă**. `issueTask` cere acum tot liderul departamentului sesiunii. Publicat în 2026.12.17.1.
 ## 2026-12-16 · 2026.12.16.6 · Zona liderilor și invitații circulă între calculatoarele coordonatorilor
 - **Înainte:** între calculatoarele legate la Reverb online circula doar programul (servicii, departamente, oameni). Viziunea,
   planul anului, obiectivele, sarcinile, întâlnirile, SWOT și lista de invitați rămâneau pe calculatorul pe care au fost scrise.
