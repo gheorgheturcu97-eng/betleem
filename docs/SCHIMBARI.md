@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, N8 pasul 4 · Sesiunea de lucru: „Ce rezolvăm acum”
+- **Înainte:** problemele găsite la un retreat rămâneau în notițe. Nu se vedea care e cea mai importantă, ce e urgent și dacă
+  fiecare a primit un răspuns.
+- **Acum:** pasul **4 · Ce rezolvăm acum** are lista de probleme. **Ordinea e importanța** (↑ ↓), iar 🔥 marchează ce e urgent în
+  următoarele 30 de zile; urgențele încă deschise stau sus, într-o casetă separată. Fiecare problemă se închide într-unul din trei
+  feluri: **✍ Hotărâre** (scrisă), **👤 Sarcină** (cine și până când, apare în Sarcini, legată de sesiune) sau **Nu acum** (pusă
+  deoparte); oricare se poate redeschide. Propunerile vin din punctele slabe și amenințările din SWOT, din „ce nu merge” și
+  „ce e confuz”, din sarcinile întârziate și din deciziile încă deschise. Sarcinile date de aici apar la sesiunea următoare, în
+  „Unde suntem”: câte s-au făcut din ce s-a hotărât. Toți cei patru pași ai sesiunii sunt acum gata. Nepublicat.
+
 ## 2026-12-16 · Planificare Next Level, N8 pasul 3 · Sesiunea de lucru: „Încotro”
 - **Înainte:** după o analiză, direcția rămânea în notițe. Obiectivele se scriau separat, de mână, și nu se vedea din ce sesiune au
   plecat. SMART verifica doar obiectivele deja salvate.

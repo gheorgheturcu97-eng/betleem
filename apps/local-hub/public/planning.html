@@ -182,7 +182,9 @@
   .ss-new{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0} .ss-new input#ssT{flex:1;min-width:200px}
   .ss-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px} .ss-list>div{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;display:flex;flex-direction:column;gap:2px} .ss-list>div:hover{background:rgba(255,255,255,.09)} .ss-list small{color:var(--mut)}
   .ss-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px} .ss-steps span{padding:5px 11px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.05);color:var(--mut)} .ss-steps .sel{background:var(--acc);color:#fff} .ss-steps span[data-step]:not(.soon){cursor:pointer} .ss-steps .soon{opacity:.55}
-  .dk-line.prio span{color:#ffb340} .ss-hz{display:flex;flex-direction:column;gap:10px} .ss-hz label{display:flex;flex-direction:column;gap:4px;font-size:13px} .ss-hz small{color:var(--mut);font-weight:400} .ss-hz textarea{width:100%;resize:vertical}
+  .dk-line.prio span{color:#ffb340} .ss-is{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:6px;display:flex;flex-direction:column;gap:6px} .ss-is .dk-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap} .ss-ist{flex:1;min-width:160px}
+  .ss-is.urg{box-shadow:inset 3px 0 0 #ff7a70} .ss-is:not(.st-deschis) .ss-ist{color:var(--mut)} .ss-chip{font-style:normal;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08)} .st-hotarat .ss-chip,.st-sarcina .ss-chip{background:rgba(62,201,138,.18);color:#3ec98a}
+  .ss-close button{font-size:12px;padding:5px 10px} .ss-res{font-size:13px;color:var(--mut);padding-left:22px} .ss-urg{padding:10px 12px;border-radius:10px;background:rgba(255,122,112,.1);margin-bottom:10px;font-size:13px;display:flex;flex-direction:column;gap:3px} .ss-urg b{color:#ff7a70} .ss-hz{display:flex;flex-direction:column;gap:10px} .ss-hz label{display:flex;flex-direction:column;gap:4px;font-size:13px} .ss-hz small{color:var(--mut);font-weight:400} .ss-hz textarea{width:100%;resize:vertical}
   .ss-acc{display:grid;grid-template-columns:1fr 1fr;gap:6px} .ss-pr{padding:10px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:8px;display:flex;flex-direction:column;gap:6px} .ss-pr .dk-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .ss-pr [data-f=text]{flex:1;min-width:200px;font-weight:600}
   .ss-smart{display:inline-flex;gap:2px;align-items:center} .ss-smart i{font-style:normal;font-family:ui-monospace,monospace;font-size:12px;width:18px;text-align:center;border-radius:4px;background:rgba(255,122,112,.18);color:#ff7a70;cursor:help} .ss-smart i.ok{background:rgba(62,201,138,.18);color:#3ec98a} .ss-smart small{margin-left:4px;color:var(--mut)} .ss-ok{color:#3ec98a;font-size:13px} .ss-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px} .ss-cmp>div{padding:8px;border-radius:10px;background:rgba(255,255,255,.04)} .ss-cmp .kept{color:var(--mut)} .ss-cmp .added{color:#3ec98a} .ss-cmp .gone{color:#ff7a70;text-decoration:line-through}
   .ss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px} .ss-grid h4{margin:14px 0 6px} .ss-grid h4 small{color:var(--mut);font-weight:400;margin-left:6px}
@@ -1552,7 +1554,7 @@
   // 📒 Sesiunea de lucru (retreat, evaluare, revedere, bilanț): docs/CERCETARE-PLANIFICARE.md. Pasul 1 „Unde suntem”: cifrele perioadei
   // adunate singure, notițele ca într-un document, atașamentele, cele patru întrebări și termometrul fără nume.
   const ssTyping = () => { const a = document.activeElement; return !!(a?.matches?.('input, textarea, select, [contenteditable]') && a.closest('#ssEd, #dkBody .ss-keep')); };   // someone is writing in the session: the page waits
-  let sesId = null, ssLater = false, ssTimer = null, sesStep = 'unde', sesAI = {};   // sesAI: the assistant's last proposals per session (not saved)
+  let sesId = null, ssLater = false, ssTimer = null, sesStep = 'unde', sesAI = {}, issueForm = null;   // issueForm: { id, mode: 'hot' | 'sar' } — the closing form open under one problem   // sesAI: the assistant's last proposals per session (not saved)
   const SSTEPS = [['unde', '1 · Unde suntem'], ['ce', '2 · Ce înseamnă'], ['incotro', '3 · Încotro'], ['acum', '4 · Ce rezolvăm acum']];
   function deskSessions() {
     const S = (P.sessions || []).slice().sort((a, b) => b.date.localeCompare(a.date)), x = S.find(z => z.id === sesId);
@@ -1612,8 +1614,27 @@
         ${D.priorities.map(prioCard).join('')}
         ${D.priorities.length < 3 ? `<div class="row"><button id="ssPrAdd" class="ghost">＋ Prioritate</button></div>` : '<p class="hint">Trei e destul: dacă totul e important, nimic nu e.</p>'}
         ${stars.length ? `<h4>Candidații ⭐ din SWOT</h4>${stars.filter(z => !D.priorities.some(q => q.from === z.text)).map(z => `<div class="dk-line sug"><span>${esc(z.text)}</span>${D.priorities.length < 3 ? `<button data-fromstar="${esc(z.text)}" title="Fă din el o prioritate">＋</button>` : ''}</div>`).join('') || '<p class="hint">Toți candidații au devenit priorități.</p>'}` : '<p class="hint">Marchează cu ⭐ la pasul 2 rândurile din SWOT care trebuie să devină priorități; apar aici.</p>'}`;
+    const I = x.issues || [], who = v => P.volunteers.find(z => z.id === v)?.name || '', ST = { deschis: 'de rezolvat', hotarat: 'hotărât', sarcina: 'sarcină dată', nuacum: 'nu acum' };
+    const issueRow = (q, i) => { const t = q.task && (P.tasks || []).find(z => z.id === q.task), f = issueForm?.id === q.id ? issueForm.mode : '';
+      return `<div class="ss-is st-${q.state}${q.urgent ? ' urg' : ''}"><div class="dk-row"><b>${i + 1}</b><span class="ss-ist">${esc(q.text)}</span>
+          <button class="ghost" data-urg="${q.id}" title="${q.urgent ? 'Nu mai e urgent' : 'Urgent în următoarele 30 de zile'}">${q.urgent ? '🔥' : '·'}</button>
+          <button class="ghost" data-mv="${q.id}:-1" title="Mai important" ${i ? '' : 'disabled'}>↑</button><button class="ghost" data-mv="${q.id}:1" title="Mai puțin important" ${i < I.length - 1 ? '' : 'disabled'}>↓</button>
+          <em class="ss-chip">${ST[q.state]}</em><button class="ghost" data-isdel="${q.id}" title="Scoate">✕</button></div>
+        ${q.state === 'deschis' && !f ? `<div class="dk-row ss-close"><button data-if="${q.id}:hot">✍ Hotărâre</button><button data-if="${q.id}:sar">👤 Sarcină</button><button class="ghost" data-nu="${q.id}">Nu acum</button></div>` : ''}
+        ${f === 'hot' ? `<div class="dk-row ss-keep"><input id="isDec" placeholder="Ce ați hotărât?" maxlength="400" style="flex:1"><button data-hotok="${q.id}">✓</button><button class="ghost" data-ifx>Renunță</button></div>` : ''}
+        ${f === 'sar' ? `<div class="dk-row ss-keep"><input id="isTxt" value="${esc(q.text.replace(/^(Întârziat|Decizie deschisă|Lipsește|Nu e limpede): /, ''))}" maxlength="300" style="flex:1;min-width:180px"><select id="isWho"><option value="">— cine —</option>${peopleOpts('', x.dept)}</select><input id="isDue" type="date" value="${isoDay(new Date(Date.now() + 14 * 864e5))}"><button data-sarok="${q.id}">✓</button><button class="ghost" data-ifx>Renunță</button></div>` : ''}
+        ${q.state === 'hotarat' ? `<div class="ss-res">✍ ${esc(q.decision)} <button class="linkish" data-reopen="${q.id}">redeschide</button></div>` : ''}
+        ${q.state === 'sarcina' ? `<div class="ss-res">${t ? `${t.done ? '✓' : '☐'} ${esc(t.text)} · ${esc(who(t.who) || 'cineva')} · până pe ${esc(t.due.slice(8))} ${MONTHS[+t.due.slice(5, 7) - 1].slice(0, 3)}` : 'sarcina a fost ștearsă'}</div>` : ''}
+        ${q.state === 'nuacum' ? `<div class="ss-res">pus deoparte <button class="linkish" data-reopen="${q.id}">redeschide</button></div>` : ''}</div>`; };
+    const acumH = () => { const urg = I.filter(q => q.urgent && q.state === 'deschis'), cand = AZ.issueDraft(P, x), open = I.filter(q => q.state === 'deschis').length;
+      return `<h4>Ce rezolvăm acum <small>ordinea e importanța · fiecare se închide cu o hotărâre, o sarcină sau „nu acum”</small></h4>
+        ${urg.length ? `<div class="ss-urg"><b>🔥 Urgent în următoarele 30 de zile</b>${urg.map(q => `<div>${esc(q.text)}</div>`).join('')}</div>` : ''}
+        ${I.map(issueRow).join('') || '<p class="hint">Încă nicio problemă în listă. Ia-le de mai jos cu ＋ sau scrie-le tu.</p>'}
+        <div class="row ss-keep"><input id="isAdd" placeholder="Scrie o problemă și apasă Enter" maxlength="240" style="flex:1"></div>
+        ${I.length ? `<p class="hint">${open ? `${open} încă de rezolvat.` : 'Toate au primit un răspuns.'} Sarcinile date de aici apar în Sarcini și la sesiunea următoare („ce s-a făcut din ce ați hotărât”).</p>` : ''}
+        ${cand.length ? `<h4>De unde pot veni <small>din SWOT, din ce ați scris și din cifre</small></h4>${cand.map(z => `<div class="dk-line sug"><span>${esc(z.text)} <em>${z.src === 'swot' ? 'SWOT' : z.src === 'sesiune' ? 'din sesiune' : 'din cifre'}</em></span><button data-istake="${esc(z.text)}" data-src="${z.src}" title="Pune-o în listă">＋</button></div>`).join('')}` : ''}`; };
     $('dkBody').innerHTML = `<div class="dk-bar"><button id="ssBack" class="ghost">← Sesiunile</button><h3>${esc(x.title)} <small>${SKINDS[x.kind]} · ${esc(dn(x.dept))} · ${ro(x.date)}</small></h3><button id="ssDel" class="ghost" title="Șterge sesiunea">🗑</button></div>
-      <div class="ss-steps">${SSTEPS.map(([k, n], i) => `<span data-step="${k}" class="${k === sesStep ? 'sel' : i > 2 ? 'soon' : ''}" title="${i > 2 ? 'Vine în pașul următor' : ''}">${n}</span>`).join('')}</div>
+      <div class="ss-steps">${SSTEPS.map(([k, n], i) => `<span data-step="${k}" class="${k === sesStep ? 'sel' : ''}">${n}</span>`).join('')}</div>
       <div class="ss-grid"><div>
         <h4>Notițele sesiunii</h4>
         <div class="ss-tools">${[['h2', 'Titlu'], ['h3', 'Subtitlu'], ['p', 'Text']].map(([t, n]) => `<button data-blk="${t}">${n}</button>`).join('')}<button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button><button data-cmd="insertUnorderedList">• Listă</button><button data-cmd="insertOrderedList">1. Listă</button><button data-cmd="createLink">🔗 Link</button></div>
@@ -1621,7 +1642,7 @@
         <h4>Atașamente <small>fișierele rămân pe calculatorul bisericii</small></h4>
         ${(x.files || []).map(fileLine).join('')}
         <div class="row"><input id="ssUrl" placeholder="Lipește un link (https://…)"><button id="ssUrlAdd" class="ghost">＋ Link</button><label class="btn ghost">📎 Fișier<input id="ssFile" type="file" multiple hidden></label></div>
-      </div><div>${sesStep === 'ce' ? ceH() : sesStep === 'incotro' ? incotroH() : undeH}
+      </div><div>${sesStep === 'ce' ? ceH() : sesStep === 'incotro' ? incotroH() : sesStep === 'acum' ? acumH() : undeH}
       </div></div>`;
     const ed = $('ssEd'), sid = x.id;
     const saveNotes = render => { clearTimeout(ssTimer); const h = ed.innerHTML; if (h === (x.notes || '')) return; x.notes = h; api({ op: 'sessionNotes', id: sid, notes: h }).then(p => { P = p; if (render) renderVision(); }).catch(e => toast(e.message)); };
@@ -1633,7 +1654,7 @@
     document.querySelectorAll('#dkBody [data-blk]').forEach(b => b.onmousedown = e => { e.preventDefault(); document.execCommand('formatBlock', false, b.dataset.blk); ed.dispatchEvent(new Event('input')); });
     ed.onclick = e => { const a = e.target.closest('a'); if (a && (e.metaKey || e.ctrlKey)) window.open(a.href, '_blank', 'noopener'); };
     $('ssBack').onclick = () => { sesId = null; renderVision(); };
-    document.querySelectorAll('#dkBody [data-step]').forEach(el => el.onclick = () => { if (['unde', 'ce', 'incotro'].includes(el.dataset.step)) { sesStep = el.dataset.step; renderVision(); } });
+    document.querySelectorAll('#dkBody [data-step]').forEach(el => el.onclick = () => { if (['unde', 'ce', 'incotro', 'acum'].includes(el.dataset.step)) { sesStep = el.dataset.step; renderVision(); } });
     const saveW = next => op({ op: 'sessionSwot', id: sid, swot: next });
     // 📒 pasul 3: every field saves the whole direction on „change”; SMART letters follow each keystroke without saving
     const readD = () => { const q = [...document.querySelectorAll('#dkBody [data-pi]')].map(c => { const o = { ...(D.priorities[+c.dataset.pi] || {}) }; c.querySelectorAll('[data-f]').forEach(f => o[f.dataset.f] = f.value); return o; });
@@ -1644,7 +1665,19 @@
     if ($('ssPrAdd')) $('ssPrAdd').onclick = () => saveD({ ...readD(), priorities: [...readD().priorities, { text: 'Prioritate nouă' }] });
     document.querySelectorAll('#dkBody [data-fromstar]').forEach(el => el.onclick = () => saveD({ ...readD(), priorities: [...readD().priorities, { text: el.dataset.fromstar, from: el.dataset.fromstar }] }));
     document.querySelectorAll('#dkBody [data-unprio]').forEach(el => el.onclick = () => { const d = readD(); d.priorities.splice(+el.dataset.unprio, 1); saveD(d); });
-    document.querySelectorAll('#dkBody [data-mkgoal]').forEach(el => el.onclick = async () => { try { P = await api({ op: 'sessionDirection', id: sid, direction: readD() }); P = await api({ op: 'sessionGoal', id: sid, priority: el.dataset.mkgoal }); toast('E în Obiective, legat de sesiune.'); render(); } catch (e) { toast(e.message); } });
+    document.querySelectorAll('#dkBody [data-mkgoal]').forEach(el => el.onclick = async () => { document.activeElement?.blur(); try { P = await api({ op: 'sessionDirection', id: sid, direction: readD() }); P = await api({ op: 'sessionGoal', id: sid, priority: el.dataset.mkgoal }); toast('E în Obiective, legat de sesiune.'); render(); } catch (e) { toast(e.message); } });
+    const iss = o => op({ op: 'sessionIssue', id: sid, ...o });
+    if ($('isAdd')) $('isAdd').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) iss({ issue: { text: e.target.value.trim() } }); };
+    document.querySelectorAll('#dkBody [data-istake]').forEach(el => el.onclick = () => iss({ issue: { text: el.dataset.istake, src: el.dataset.src } }));
+    document.querySelectorAll('#dkBody [data-urg]').forEach(el => el.onclick = () => { const q = I.find(z => z.id === el.dataset.urg); iss({ issue: { id: q.id, urgent: !q.urgent } }); });
+    document.querySelectorAll('#dkBody [data-mv]').forEach(el => el.onclick = () => { const [m, by] = el.dataset.mv.split(':'); iss({ move: m, by: +by }); });
+    document.querySelectorAll('#dkBody [data-isdel]').forEach(el => el.onclick = () => iss({ remove: el.dataset.isdel }));
+    document.querySelectorAll('#dkBody [data-nu]').forEach(el => el.onclick = () => iss({ issue: { id: el.dataset.nu, state: 'nuacum' } }));
+    document.querySelectorAll('#dkBody [data-reopen]').forEach(el => el.onclick = () => iss({ issue: { id: el.dataset.reopen, state: 'deschis' } }));
+    document.querySelectorAll('#dkBody [data-if]').forEach(el => el.onclick = () => { const [i, mode] = el.dataset.if.split(':'); issueForm = { id: i, mode }; renderVision(); (mode === 'hot' ? $('isDec') : $('isWho'))?.focus(); });
+    document.querySelectorAll('#dkBody [data-ifx]').forEach(el => el.onclick = () => { document.activeElement?.blur(); issueForm = null; renderVision(); });
+    document.querySelectorAll('#dkBody [data-hotok]').forEach(el => el.onclick = () => { document.activeElement?.blur(); const d = $('isDec').value.trim(); if (!d) return toast('Scrie hotărârea'); issueForm = null; iss({ issue: { id: el.dataset.hotok, state: 'hotarat', decision: d } }); });
+    document.querySelectorAll('#dkBody [data-sarok]').forEach(el => el.onclick = () => { document.activeElement?.blur(); if (!$('isWho').value || !$('isDue').value) return toast('Alege cine și până când'); const t = { text: $('isTxt').value.trim(), who: $('isWho').value, due: $('isDue').value }; issueForm = null; op({ op: 'issueTask', id: sid, issue: el.dataset.sarok, task: t }); });
     $('dkBody').onfocusout = () => setTimeout(() => { if (ssLater && !ssTyping()) { ssLater = false; renderVision(); } }, 0);
     document.querySelectorAll('#dkBody [data-sadd]').forEach(el => el.onkeydown = e => { const k = el.dataset.sadd; if (e.key === 'Enter' && el.value.trim()) saveW({ ...W, [k]: [...(W[k] || []), { text: el.value.trim() }] }); });
     document.querySelectorAll('#dkBody [data-sdel]').forEach(el => el.onclick = () => { const [k, i] = el.dataset.sdel.split(':'); saveW({ ...W, [k]: W[k].filter(y => y.id !== i) }); });

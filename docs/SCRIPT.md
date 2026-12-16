@@ -285,7 +285,7 @@ Cercetarea și propunerea: `docs/CERCETARE-PLANIFICARE.md`.
   slabă și rândurile slabe din SWOT drept candidate la priorități.
 - [FĂCUT 16 dec., nepublicat] **3. Încotro:** orizonturile (viziunea, 3–4 accente pe 3 ani, un obiectiv principal al anului, cel mult 3 priorități pe 90 de zile),
   SMART pe loc, măsura de rezultat și măsura săptămânală, legătura cu etapa uceniciei.
-- [ ] **4. Ce rezolvăm acum:** lista de probleme și urgențe în ordinea importanței; fiecare se închide cu hotărâre, sarcină (cine,
+- [FĂCUT 16 dec., nepublicat] **4. Ce rezolvăm acum:** lista de probleme și urgențe în ordinea importanței; fiecare se închide cu hotărâre, sarcină (cine,
   până când; `task.session`) sau „nu acum”. Ce e urgent în 30 de zile apare separat.
 - [ ] **5. După sesiune:** revederea la 90 de zile în calendar, punctul „Scorul priorităților” la întâlnirea liderilor, panoul
   asistentului „Ce văd”, rânduri trase din notițe în SWOT, în priorități sau în probleme.

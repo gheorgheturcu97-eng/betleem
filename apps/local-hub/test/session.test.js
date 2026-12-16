@@ -94,3 +94,22 @@ test('📒 pasul 3 „Încotro”: orizonturile, cel mult 3 priorități, SMART 
   applyPlanOp(p, { op: 'saveGoal', goal: { ...g, done: 2 } }); assert.equal(p.goals.find(x => x.id === g.id).session, id);
   assert.match(mayDo({ role: 'leader', leads: ['Laudă'] }, { op: 'sessionGoal', id, priority: q.id }, p), /Media/);
 });
+
+import { issueDraft } from '../public/analyze-core.js';
+test('📒 pasul 4 „Ce rezolvăm acum”: ordinea e importanța, fiecare se închide cu hotărâre, sarcină sau „nu acum”', () => {
+  const p = setup(), o = { op: 'saveSession', session: { title: 'Retreat', dept: 'dm', date: '2027-01-10T09:00:00Z' } }; applyPlanOp(p, o); const id = o.session.id, S = () => p.sessions.find(x => x.id === id);
+  applyPlanOp(p, { op: 'sessionSwot', id, swot: { w: [{ text: 'Puțini voluntari' }], t: [{ text: 'Oboseala echipei' }] } });
+  applyPlanOp(p, { op: 'sessionLine', id, list: 'confuz', text: 'Cine aprobă afișele' });
+  assert.deepEqual(issueDraft(p, S()).map(z => z.text), ['Puțini voluntari', 'Oboseala echipei', 'Cine aprobă afișele']);
+  applyPlanOp(p, { op: 'sessionIssue', id, issue: { text: 'Puțini voluntari', src: 'swot' } });
+  applyPlanOp(p, { op: 'sessionIssue', id, issue: { text: 'Cine aprobă afișele', urgent: true } });
+  assert.equal(issueDraft(p, S()).length, 1, 'ce e deja în listă nu mai e propus');
+  const [a, b] = S().issues; applyPlanOp(p, { op: 'sessionIssue', id, move: b.id, by: -1 }); assert.deepEqual(S().issues.map(z => z.id), [b.id, a.id]);
+  assert.match(applyPlanOp(p, { op: 'sessionIssue', id, issue: { id: b.id, state: 'hotarat' } }), /hotărârea/);
+  assert.equal(applyPlanOp(p, { op: 'sessionIssue', id, issue: { id: b.id, state: 'hotarat', decision: 'Le aprobă liderul de media' } }), null);
+  assert.match(applyPlanOp(p, { op: 'issueTask', id, issue: a.id, task: { who: 'v1' } }), /până când/);
+  assert.equal(applyPlanOp(p, { op: 'issueTask', id, issue: a.id, task: { who: 'v1', due: '2027-02-01' } }), null);
+  const t = p.tasks.find(x => x.id === S().issues[1].task); assert.equal(t.session, id); assert.equal(t.dept, 'dm'); assert.equal(S().issues[1].state, 'sarcina');
+  applyPlanOp(p, { op: 'saveTask', task: { ...t, done: true } }); assert.equal(p.tasks.find(x => x.id === t.id).session, id, 'sarcina rămâne legată de sesiune');
+  assert.match(mayDo({ role: 'leader', leads: ['Laudă'] }, { op: 'sessionIssue', id, issue: { text: 'x' } }, p), /Media/);
+});

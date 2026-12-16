@@ -192,3 +192,12 @@ export function priorityCheck(q = {}, year = null) {
 }
 /** the ⭐ lines of the session's SWOT: the candidates for priorities */
 export const starred = (session = {}) => ['w', 's', 'o', 't'].flatMap(k => (session.swot?.[k] || []).filter(x => x.prio).map(x => ({ k, text: x.text })));
+
+/** 📒 pasul 4: where the problems come from — the weak and threatening SWOT lines, „ce nu merge” / „ce e confuz”, what is late and the
+ *  decisions still open in the period (texts only, no names); those already in the list are left out */
+export function issueDraft(plan = {}, session = {}) {
+  const norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim(), have = new Set((session.issues || []).map(z => norm(z.text))), R = periodReview(plan, session);
+  const all = [...(session.swot?.w || []).map(z => [z.text, 'swot']), ...(session.swot?.t || []).map(z => [z.text, 'swot']), ...(session.lines?.nu || []).map(z => [z.text, 'sesiune']),
+    ...(session.lines?.confuz || []).map(z => [z.text, 'sesiune']), ...R.lateList.map(t => ['Întârziat: ' + t.text, 'cifre']), ...R.decisions.map(d => ['Decizie deschisă: ' + d.text, 'cifre'])];
+  const seen = new Set(); return all.filter(([t]) => { const k = norm(t); if (!k || have.has(k) || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 15).map(([text, src]) => ({ text, src }));
+}
