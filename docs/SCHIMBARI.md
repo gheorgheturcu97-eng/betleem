@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 3b · „Cum lucrăm noi” și șabloanele bisericii
+- **Înainte:** Reverb presupunea singur cum arată o întâlnire (o agendă fixă) și nu știa nimic despre stilul de conducere,
+  numele rolurilor sau etapele uceniciei bisericii.
+- **Acum:** **Lideri → Cum lucrăm noi** (scris de coordonator): viziunea, misiunea și valorile (pornesc din planul anului),
+  stilul de conducere (pastor cu comitet / echipă de lideri / departamente autonome), cum le spunem rolurilor, etapele uceniciei
+  și ce module sunt pornite (Statistici și Materialele se ascund când sunt oprite). Dedesubt, **șabloanele**: plan de lucrare,
+  agenda liderilor, agenda grupei de creștere, fișa lunară, formarea unui om în echipă. Pornesc din notițele ProLider și din
+  „Formarea și consolidarea echipei de închinare” (doar rubricile; documentele rămân la biserică). Se schimbă, se copiază,
+  se exportă și se importă de la altă biserică (fără nume de oameni). O întâlnire nouă își ia agenda din șablon.
+- Am verificat ChurchApps B1 (B1Admin, Api) și ChurchCRM: toate sunt MIT. Am preluat ideea de roluri cu nume date de biserică
+  și setări pe biserică; n-am preluat modelul lor de utilizatori și permisiuni (la noi e `mayDo`), prezența și donațiile.
+
 ## 2026-12-16 · Planificare Next Level, etapele 9a și 10a · Materialele departamentului și statistici din date
 - **Înainte:** procedurile, tutorialele și listele echipei erau prin telefoane și grupuri; nu știai cine le-a parcurs.
   Cifrele unui departament (cât de plin e programul, oameni noi, posturi fără înlocuitor) nu erau nicăieri adunate.

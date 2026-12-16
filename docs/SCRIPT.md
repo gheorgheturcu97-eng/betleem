@@ -214,7 +214,7 @@ direct doar de coordonatori și de calculatorul bisericii (reverb-hub); liderii 
 istoric general în Lideri, cu „Anulează” unde se poate. Locurile puse de „Completează echipa” sau acceptate dintr-o propunere
 a asistentului spun asta în istoric. Fără date personale în plus față de nume.”
 
-### ☐ N3b · Profilul bisericii și șabloanele
+### ☑ N3b · Profilul bisericii și șabloanele (FĂCUT 16 dec.: „Cum lucrăm noi”, șabloane din notițele ProLider, export / import; B1 și ChurchCRM sunt MIT)
 „Etapa 3b. Înainte de cod, uită-te pe GitHub cum modelează ChurchApps B1 (B1Admin, Api) și ChurchCRM grupurile, rolurile și setările bisericii, verifică-le licența (MIT) și spune-mi în trei rânduri ce preiei și ce nu. Pagina „Cum lucrăm noi” în Planificare: viziune, misiune, valori (pornește de la ce are planul anului), stilul de
 conducere (pastor cu comitet / echipă de lideri / departamente autonome: de aici vine cine aprobă ce), numele rolurilor,
 etapele uceniciei (câte și cum se numesc) și modulele pornite. Plus o bibliotecă de șabloane pe care biserica le copiază și

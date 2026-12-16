@@ -88,6 +88,8 @@
   .finds .fxs{display:flex;gap:6px;margin-top:5px} .finds .fx{font-size:12px;padding:3px 10px}
   .stt{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto} .sd{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)} .sd b{width:100%} .sd span{font-size:12.5px;color:var(--mute)} .sd span i{font-style:normal;font-weight:700;color:var(--text,#fff);margin-right:4px;font-size:15px} .sd small.warn{width:100%;color:#ffb340}
   .resl{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto} .res{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)} .rh{display:flex;align-items:center;gap:8px} .rh b{flex:1} .rh small{color:var(--mute)} .rg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center} .rg label.chip{font-size:12px;display:inline-flex!important;flex-direction:row;gap:5px;align-items:center;margin:0;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06)} .rg .chip input{width:auto;margin:0} .rg select{width:auto;font-size:12px} .rbtn{font-size:12px;padding:3px 8px}
+  .hmods{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .hmods label.chip{display:inline-flex!important;flex-direction:row;gap:5px;align-items:center;font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);margin:0} .hmods input{width:auto;margin:0}
+  .tpls{display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow:auto} .tpl{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)} .tpl .tkind{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px} .tpl textarea{margin-top:6px;font-size:13px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
 
   /* service editor */
@@ -431,6 +433,7 @@
       <button id="bMsg" class="acc" title="Un cuvânt de la păstor pentru echipă: verset, încurajare, mulțumiri. Apare pe pagina fiecăruia și se trimite pe WhatsApp."><i data-ic="megaphone"></i> Mesaj pentru echipă</button>
       <button id="bLogAll" class="ghost" title="Tot ce s-a schimbat în planificare: cine, ce, când; „Anulează” unde se poate"><i data-ic="clock"></i> Istoricul planificării</button>
       <button id="bStats" class="ghost" title="Cifrele fiecărui departament, doar din date"><i data-ic="gauge"></i> Statistici</button>
+      <button id="bHow" class="ghost" title="Viziunea, stilul de conducere, numele rolurilor, etapele uceniciei și șabloanele bisericii"><i data-ic="book-open"></i> Cum lucrăm noi</button>
       <div class="row"><h2 class="grow">Întâlniri</h2><button id="bAddMeet" title="O întâlnire nouă (de obicei marțea)">＋</button></div>
       <div id="meetList" class="scroll" style="display:flex;flex-direction:column;gap:6px;flex:1"></div>
       <div class="row"><h2 class="grow"><i data-ic="target"></i> Obiective</h2><button id="bAddGoal" title="Un obiectiv al anului, cu un număr de atins">＋</button></div>
@@ -488,7 +491,7 @@
 <script type="module">
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
-  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, templatesOf, exportTemplates, TKINDS, STYLES, MODULES } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -824,6 +827,41 @@
     $('mBox').querySelectorAll('[data-per]').forEach(b => b.onclick = () => statsDialog(b.dataset.per));
   }
   $('bStats').onclick = () => statsDialog();
+  // 🏛 etapa 3b: „Cum lucrăm noi”: the church's profile and its templates (copied, changed, exported / imported between churches)
+  function howDialog() {
+    const pr = churchProfile(P), T = templatesOf(P);
+    dialog('Cum lucrăm noi', `<p class="hint">Scris o dată de coordonator. Reverb nu presupune o anumită structură: întâlnirile, integrarea și fișele citesc de aici.</p>
+      <label>Viziunea<textarea id="hV" rows="2" style="width:100%">${esc(pr.vision)}</textarea></label>
+      <label>Misiunea<textarea id="hM" rows="2" style="width:100%">${esc(pr.mission)}</textarea></label>
+      <label>Valorile (câte una pe rând)<textarea id="hVal" rows="3" style="width:100%">${esc(pr.values.join('\n'))}</textarea></label>
+      <label>Stilul de conducere (de aici vine cine aprobă ce)<select id="hSt">${Object.entries(STYLES).map(([k, v]) => `<option value="${k}" ${k === pr.style ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
+      <p class="hint" style="margin:10px 0 2px">Cum le spunem rolurilor la noi</p><div class="row">${['coordinator', 'leader', 'member'].map(k => `<input class="grow" data-role="${k}" value="${esc(pr.roles[k])}" title="${{ coordinator: 'Coordonatorul', leader: 'Liderul', member: 'Voluntarul' }[k]}">`).join('')}</div>
+      <label>Etapele uceniciei (câte una pe rând, în ordine)<textarea id="hStg" rows="3" style="width:100%">${esc(pr.stages.join('\n'))}</textarea></label>
+      <div class="hmods">${Object.entries(MODULES).map(([k, v]) => `<label class="chip"><input type="checkbox" data-mod="${k}" ${pr.modules[k] ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
+      <h3 style="margin:14px 0 6px;font-size:15px">Șabloane</h3>
+      <p class="hint" style="margin:0 0 6px">Pornesc din notițele ProLider și „Formarea echipei de închinare”. Schimbă rubricile (câte una pe rând), copiază-le sau adu-le de la altă biserică.</p>
+      <div class="tpls">${T.map(t => `<div class="tpl" data-t="${t.id}"><div class="tkind">${TKINDS[t.kind]}</div><div class="row"><input class="grow tn" value="${esc(t.name)}"><button class="ghost" data-tcopy title="Fă o copie">Copiază</button><button class="icon ghost" data-tdel title="Șterge șablonul">✕</button></div>
+        <textarea class="tf" rows="${Math.min(8, t.fields.length + 1)}" style="width:100%">${esc(t.fields.join('\n'))}</textarea></div>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><select id="hNewK" style="width:auto">${Object.entries(TKINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><button class="ghost" id="hNew">＋ Șablon nou</button><span class="grow"></span>
+        <button class="ghost" id="hExp">Exportă</button><label class="btn ghost" style="cursor:pointer">Importă<input type="file" id="hImp" accept=".json,application/json" hidden></label></div>`,
+      async () => {
+        await op({ op: 'saveProfile', profile: { vision: $('hV').value, mission: $('hM').value, values: $('hVal').value, style: $('hSt').value, stages: $('hStg').value,
+          roles: Object.fromEntries([...$('mBox').querySelectorAll('[data-role]')].map(i => [i.dataset.role, i.value])), modules: Object.fromEntries([...$('mBox').querySelectorAll('[data-mod]')].map(c => [c.dataset.mod, c.checked])) } });
+        for (const el of $('mBox').querySelectorAll('.tpl')) { const t = T.find(x => x.id === el.dataset.t), name = el.querySelector('.tn').value, fields = el.querySelector('.tf').value.split('\n').map(x => x.trim()).filter(Boolean);
+          if (name !== t.name || fields.join('\n') !== t.fields.join('\n')) await op({ op: 'saveTemplate', template: { ...t, name, fields } }); }
+        toast('Salvat');
+      }, 'Salvează');
+    const again = () => setTimeout(howDialog, 250);
+    $('mBox').querySelectorAll('.tpl').forEach(el => { const t = T.find(x => x.id === el.dataset.t);
+      el.querySelector('[data-tcopy]').onclick = async () => { await op({ op: 'saveTemplate', template: { kind: t.kind, name: t.name + ' (copie)', fields: t.fields } }); again(); };
+      el.querySelector('[data-tdel]').onclick = async () => { if (!confirm(`Ștergi șablonul „${t.name}”?`)) return; await op({ op: 'deleteTemplate', id: t.id }); again(); }; });
+    $('hNew').onclick = async () => { await op({ op: 'saveTemplate', template: { kind: $('hNewK').value, name: TKINDS[$('hNewK').value], fields: ['Prima rubrică'] } }); again(); };
+    $('hExp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exportTemplates(P)], { type: 'application/json' })); a.download = 'sabloane-reverb.json'; a.click(); };
+    $('hImp').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+      try { const j = JSON.parse(await f.text()); if (!j.reverbTemplates) throw 0; await op({ op: 'importTemplates', templates: j.templates }); toast('Șabloanele au fost aduse'); again(); }
+      catch { toast('Fișierul nu e un export de șabloane Reverb'); } };
+  }
+  $('bHow').onclick = howDialog;
   // 📚 etapa 9a: the department's materials (documents, procedures, tutorials, videos, checklists), given to people, ticked when gone through
   const RK = { doc: 'Document', procedura: 'Procedură', tutorial: 'Tutorial', video: 'Video', lista: 'Listă de verificare' };
   function resDialog(d) {
@@ -1577,7 +1615,8 @@
   $('tkForm').onsubmit = e => { e.preventDefault(); const t = $('tkText').value.trim(); if (!t) return;
     op({ op: 'saveTask', task: { text: t, due: $('tkDue').value, meeting: $('tkFilter').value === 'meeting' ? meetId || '' : '', ...($('tkFilter').value.startsWith('dep:') ? { dept: $('tkFilter').value.slice(4) } : {}) } }); $('tkText').value = ''; };
   $('bAddMeet').onclick = () => { const d = nextTuesday();
-    op({ op: 'saveMeeting', meeting: { title: 'Întâlnirea liderilor', date: d.toISOString(), agenda: [{ text: 'Rugăciune și cuvânt' }, { text: 'Cum a fost duminica' }, { text: 'Programul duminicii viitoare' }, { text: 'Sarcini și anunțuri' }] } })
+    const tp = templatesOf(P).find(t => t.kind === 'agenda');                 // 🏛 the church's own agenda template (Cum lucrăm noi)
+    op({ op: 'saveMeeting', meeting: { title: tp?.name || 'Întâlnirea liderilor', date: d.toISOString(), agenda: (tp?.fields || ['Rugăciune și cuvânt', 'Cum a fost duminica', 'Programul duminicii viitoare', 'Sarcini și anunțuri']).map(text => ({ text })) } })
       .then(() => { meetId = P.meetings.find(m => m.date === d.toISOString())?.id || meetId; leadView = 'meet'; renderLeaders(); }); };
   // 📅 a calendar file (Apple, Google, Outlook), with a reminder
   function ics(title, start, mins, allDay) {
@@ -1592,8 +1631,9 @@
 
   // ================= TEAMS
   function renderTeams() {
+    const mods = churchProfile(P).modules; $('bStats').hidden = !mods.statistici;
     $('depts').innerHTML = P.departments.map(d => `<div class="dept"><h3><i style="background:${d.color}"></i><span class="grow">${esc(d.name)}</span>
-      <button class="ghost rbtn" data-res="${d.id}" title="Procedurile, tutorialele și listele echipei">📚 ${(P.resources || []).filter(r => r.dept === d.id).length || ''}</button><button class="icon ghost" data-edit="${d.id}" title="Editează"><i data-ic="pencil"></i></button></h3>
+      ${mods.materiale ? `<button class="ghost rbtn" data-res="${d.id}" title="Procedurile, tutorialele și listele echipei">📚 ${(P.resources || []).filter(r => r.dept === d.id).length || ''}</button>` : ''}<button class="icon ghost" data-edit="${d.id}" title="Editează"><i data-ic="pencil"></i></button></h3>
       <p class="hint">${d.positions.map(p => esc(p.name) + (p.needed > 1 ? ' ×' + p.needed : '') + (p.optional ? ' (opțional)' : '')).join(' · ') || 'fără poziții'}</p></div>`).join('');
     document.querySelectorAll('#depts [data-edit]').forEach(b => b.onclick = () => editDept(P.departments.find(d => d.id === b.dataset.edit)));
     document.querySelectorAll('#depts [data-res]').forEach(b => b.onclick = () => resDialog(P.departments.find(d => d.id === b.dataset.res)));
