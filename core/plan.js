@@ -28,6 +28,33 @@ export function cannotServe(plan, s, volunteerId, exceptKey) {
  *  else the department's standard (an optional position, e.g. „Chitară 2”, is 0 until it is added). */
 export const needFor = (s, p) => s?.need && s.need[p.id] !== undefined ? s.need[p.id] : (p.optional ? 0 : p.needed);
 /** Every place of a service: [{ d, p, k: 'positionId#slot' }] */
+// 🏛 Etapa 3b: how THIS church works (nothing in the code may assume a structure: the next stages read it from here)
+export const TKINDS = { plan: 'Plan de lucrare', agenda: 'Agendă de întâlnire', evaluare: 'Fișă de evaluare', integrare: 'Parcurs de integrare' };
+export const STYLES = { pastor: 'Pastor cu comitet: pastorul și comitetul aprobă', echipa: 'Echipă de lideri: liderii hotărăsc împreună', autonome: 'Departamente autonome: fiecare lider hotărăște în departamentul lui' };
+export const MODULES = { intalniri: 'Întâlniri și decizii', sarcini: 'Sarcini', obiective: 'Obiective', materiale: 'Materialele departamentelor', statistici: 'Statistici' };
+// the starting templates, after the church's own ProLider notes and „Formarea echipei de închinare” (the rubrics only; the
+// documents stay with the church). The church copies and changes them in „Cum lucrăm noi”.
+export const STARTER_TEMPLATES = [
+  { id: 'start-plan', kind: 'plan', name: 'Plan de lucrare al departamentului', fields: ['Valorile și practicile bisericii', 'Scopul', 'Viziunea: unde mergem', 'Strategia', 'Metodele', 'Activitățile (cine, când)', 'Evaluarea'] },
+  { id: 'start-agenda', kind: 'agenda', name: 'Întâlnirea liderilor', fields: ['Rugăciune la început', 'Ce am hotărât data trecută', 'Pe scurt, din fiecare departament', 'Planuri pe următoarele 2 luni', 'Decizii și sarcini', 'Rugăciune la final'] },
+  { id: 'start-grupa', kind: 'agenda', name: 'Întâlnirea grupei de creștere', fields: ['Părtășie', 'Sfințire (dare de socoteală)', 'Studiu biblic', 'Rugăciune', 'Închinare', 'Slujire', 'Evanghelizare', 'Vizitatori și nevoi de rugăciune'] },
+  { id: 'start-evaluare', kind: 'evaluare', name: 'Fișa lunară a departamentului', fields: ['Ce a mers bine', 'Ce n-a mers', 'Oameni noi și oameni în formare', 'Cum stă echipa (relații, păstorire)', 'De ce avem nevoie', 'Pașii pentru luna următoare'] },
+  { id: 'start-integrare', kind: 'integrare', name: 'Formarea unui om în echipă', fields: ['Ales cu rugăciune: aproape de Dumnezeu, disponibil, serios', 'Testat separat (voce / instrument / tehnic)', 'Întâlnire cu liderul, și în afara slujirii', 'Repetiții regulate, cel puțin o dată pe săptămână', 'Slujește alături de un mentor', 'Echipat: material, conferință sau școală', 'Liderul confirmă că e integrat'] },
+];
+// the stages of discipleship when the church has not written its own (ProLider: evanghelizare → catehizare → consolidare → echipare)
+export const STARTER_STAGES = ['Convertit', 'Integrat', 'Stabilizat', 'Specializat'];
+/** The church's profile, with what is not written yet taken from the year plan (vision, mission, values, stages) */
+export function churchProfile(plan) {
+  const p = plan.profile || {}, y = plan.year || {};
+  return { vision: p.vision ?? y.vision ?? '', mission: p.mission ?? y.mission ?? '', values: p.values ?? y.values ?? [],
+    style: STYLES[p.style] ? p.style : 'echipa', roles: { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar', ...(p.roles || {}) },
+    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])) };
+}
+export const templatesOf = plan => plan.templates || STARTER_TEMPLATES.map(t => ({ ...t, fields: [...t.fields] }));
+/** 📤 the templates as a file another church can import (no people, no names: only the rubrics) */
+export const exportTemplates = plan => JSON.stringify({ reverbTemplates: 1, templates: templatesOf(plan).map(({ kind, name, fields }) => ({ kind, name, fields })) }, null, 2);
+const cleanTemplate = t => ({ id: str(t.id, 40) || id(), kind: TKINDS[t.kind] ? t.kind : 'plan', name: str(t.name, 120) || TKINDS[t.kind] || 'Șablon',
+  fields: (Array.isArray(t.fields) ? t.fields : String(t.fields || '').split('\n')).map(f => str(f, 200)).filter(Boolean).slice(0, 40) });
 export const RKINDS = ['doc', 'procedura', 'tutorial', 'video', 'lista'];
 export const placesOf = (plan, s) => plan.departments.flatMap(d => d.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ d, p, k: `${p.id}#${i}` }))));
 /** 🔔 how urgent an unanswered place is: 0 calm · 1 yellow (3 days before) · 2 orange (2 days) · 3 red (the day before / the day) */
@@ -295,6 +322,25 @@ export function applyPlanOp(plan, op) {
       if (!clean.dept) delete clean.dept; if (!clean.url) delete clean.url; if (!clean.note) delete clean.note;
       const i = plan.resources.findIndex(x => x.id === clean.id); if (i >= 0) plan.resources[i] = clean; else plan.resources.push(clean);
       op.resource = clean; break;
+    }
+    case 'saveProfile': {                                 // 🏛 „Cum lucrăm noi” (coordinator only: mayDo's default)
+      const p = op.profile || {}, list = (v, n, len) => (Array.isArray(v) ? v : String(v || '').split(/\n|,/)).map(x => str(x, len)).filter(Boolean).slice(0, n);
+      plan.profile = { vision: str(p.vision, 600), mission: str(p.mission, 600), values: list(p.values, 20, 60), style: STYLES[p.style] ? p.style : 'echipa',
+        roles: Object.fromEntries(['coordinator', 'leader', 'member'].map(k => [k, str(p.roles?.[k], 30) || { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar' }[k]])),
+        stages: list(p.stages, 12, 40), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])) };
+      break;
+    }
+    case 'saveTemplate': {
+      plan.templates = templatesOf(plan); const t = cleanTemplate(op.template || {});
+      if (!t.fields.length) return 'Scrie cel puțin o rubrică';
+      const i = plan.templates.findIndex(x => x.id === t.id); if (i >= 0) plan.templates[i] = t; else { if (plan.templates.length >= 60) return 'Prea multe șabloane'; plan.templates.push(t); }
+      op.template = t; break;
+    }
+    case 'deleteTemplate': plan.templates = templatesOf(plan).filter(t => t.id !== op.id); break;
+    case 'importTemplates': {                              // 📥 from another church: always new copies, never over ours
+      const list = (op.templates || []).slice(0, 30).map(t => cleanTemplate({ ...t, id: '' })).filter(t => t.fields.length);
+      if (!list.length) return 'Fișierul nu are șabloane';
+      plan.templates = [...templatesOf(plan), ...list].slice(0, 60); op.added = list.length; break;
     }
     case 'deleteResource': plan.resources = (plan.resources || []).filter(r => r.id !== op.id); break;
     case 'resourceDone': {                                // ✓ „am parcurs-o”: by the person it was given to, or by the leader
@@ -677,7 +723,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
