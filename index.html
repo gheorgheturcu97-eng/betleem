@@ -703,7 +703,7 @@ Refren:
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, DEPT_PRESETS as POS, DEPT_COLORS as COLORS } from './core/plan.js';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS } from './core/plan.js?v=8b';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
   const $ = id => document.getElementById(id);
@@ -1865,13 +1865,15 @@ Refren:
     const tired = months.flatMap(m => noBreak(doc, m).map(x => ({ ...x, m, name: x.name || pname(x.id) })));
     const top = Math.max(0, ...empty.map(x => x.u), asks.length ? 2 : 0);
     G.leadInfo = { asks: asks.length, empty: empty.length, tired: tired.length, top };
-    box.hidden = !asks.length && !empty.length && !tired.length; box.className = 'card leadCard' + (top ? ' u' + top : '');
+    const more = findings(doc).filter(f => ['long', 'emptyRun', 'declines'].includes(f.kind));   // 🧭 etapa 8b: the same list as on the church computer
+    box.hidden = !asks.length && !empty.length && !tired.length && !more.length; box.className = 'card leadCard' + (top ? ' u' + top : '');
     const when = s => `${day(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(s.date)}`;
     box.innerHTML = (asks.length ? `<div class="lh">↩ Cer să fie scoși <small>${asks.length}</small></div>` + asks.map(({ s, k, a }) => `<div class="lrow"><div><b>${esc(pname(a.volunteer))}</b> · ${esc(posName(k.split('#')[0]))}<small>${esc(s.title)}, ${esc(when(s))}</small></div>
         <button class="yes" data-leave="ok" data-s="${s.id}" data-k="${esc(k)}">Aprob</button><button data-leave="no" data-s="${s.id}" data-k="${esc(k)}">Refuz</button></div>`).join('') : '')
       + (tired.length ? `<div class="lh"><i data-ic="activity"></i> Fără nicio duminică liberă</div>` + tired.map(x => { const mo = new Date(x.m + '-15').toLocaleDateString('ro-RO', { month: 'long' }), first = (x.name || '').split(' ')[0];
         return `<div class="lrow tired"><div><b>${esc(x.name)}</b> · toate cele ${x.sundays} duminici din ${esc(mo)}<small>${esc(TIRED[(x.name.length + x.sundays) % TIRED.length](first, mo))}</small></div></div>`; }).join('') : '')
-      + (empty.length ? `<div class="lh"><i data-ic="triangle-alert"></i> Locuri libere în curând</div>` + empty.map(({ s, free, u }) => `<div class="lrow u${u}" data-goto="${s.id}"><div><b>${esc(s.title)}</b> · ${esc(when(s))}<small>${free.length} ${free.length === 1 ? 'loc liber' : 'locuri libere'}: ${esc([...new Set(free.map(x => x.p.name))].slice(0, 6).join(', '))}</small></div><span class="go">Completează ›</span></div>`).join('') : '');
+      + (empty.length ? `<div class="lh"><i data-ic="triangle-alert"></i> Locuri libere în curând</div>` + empty.map(({ s, free, u }) => `<div class="lrow u${u}" data-goto="${s.id}"><div><b>${esc(s.title)}</b> · ${esc(when(s))}<small>${free.length} ${free.length === 1 ? 'loc liber' : 'locuri libere'}: ${esc([...new Set(free.map(x => x.p.name))].slice(0, 6).join(', '))}</small></div><span class="go">Completează ›</span></div>`).join('') : '')
+      + (more.length ? `<div class="lh"><i data-ic="bell"></i> Ce mai cere atenție</div>` + more.map(f => `<div class="lrow u${f.level}"${f.serviceId ? ` data-goto="${f.serviceId}"` : ''}><div><b>${esc(f.text)}</b><small>${esc(f.why || '')}</small></div></div>`).join('') : '');
   }
   // 🔋 the word for the leader when someone has no Sunday off (a smile, and a real reason to give him one)
   const TIRED = [
