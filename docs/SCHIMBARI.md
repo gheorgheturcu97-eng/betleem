@@ -96,6 +96,12 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-16 · 2026.12.16.3 · Planul anului poate fi adus și ca fișier în folderul „adu”
+- **Înainte:** planul anului intra doar din Planificare → Lideri → „Importă planul anului”, cu fișierul ales de mână.
+- **Acum:** merge și un fișier `adu/*.plan-an` (`{ v, church, vision, logo, data }`): Reverb îl pune la biserica cu acel nume (o
+  face acum dacă lipsește), fără să schimbe biserica deschisă pe ecrane, și îl mută în `adu/facut`. Butonul merge ca înainte.
+  `bringYearPlans`, `putYearPlan`, `churchByName` în `src/server.js`. Încercat într-un hub de probă.
+
 ## 2026-12-16 · 2026.12.16.2 · Planul anului citește și planul pe mai mulți ani (2026–2030)
 - **Înainte:** „Importă planul anului” (Planificare → Lideri) înțelegea doar documentul pe un singur an. Documentul nou al
   Bisericii Râul Vieții (biserica descrisă pe câmpuri, patru ani, 12 perioade) nu se putea importa.

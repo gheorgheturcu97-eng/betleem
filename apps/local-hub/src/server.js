@@ -4254,29 +4254,14 @@ async function handle(req, res) {
     if (p.startsWith('/media/')) return file(res, MEDIA_DIR, decodeURIComponent(p.slice(7)), req);
     if (p === '/api/plan/year/churches' && req.method === 'GET') {   // which church the plan belongs to: the one whose name matches, else a new one
       if (!checkLeader(req)) return json(res, 401, { error: 'Doar liderul (PIN de lider).' });
-      const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      const want = fold(url.searchParams.get('name')).replace(/^biserica\s+/, '').replace(/\s+(din\s+)?pestera$/, '');
-      const match = want && db.churches.find(c => (fold(c.name).length > 3 && fold(c.name).includes(want)) || (/pestera/.test(fold(c.name) + fold(c.city)) && /raul vietii/.test(want)));
+      const match = churchByName(url.searchParams.get('name'));
       return json(res, 200, { churches: db.churches.map(c => ({ id: c.id, name: c.name, active: c.id === db.activeChurch })), suggested: match?.id || '' });
     }
     if (p === '/api/plan/year' && req.method === 'POST') {    // 📅 the pastor's year plan document → that church's plan (and, if wanted, its vision and logo)
       if (!checkLeader(req)) return json(res, 401, { error: 'Doar liderul (PIN de lider).' });
       const m = JSON.parse(await body(req, 400_000) || '{}');
-      let c = db.churches.find(x => x.id === m.churchId);
-      if (!c && m.newChurch) {                               // a new church for it (no code yet: it can be set from the churches menu)
-        c = { id: crypto.randomUUID(), name: String(m.newChurch).trim().slice(0, 60) || 'Biserică nouă', city: '', code: null }; db.churches.push(c);
-      }
-      c ||= activeChurch();
-      const isActive = c.id === db.activeChurch;
-      const box = isActive ? null : (db.churchData[c.id] ||= { setlist: [], service: { title: 'Serviciu duminică', startsAt: null }, plan: defaultPlan() });
-      if (box) box.plan ||= defaultPlan();
-      const plan = isActive ? db.plan : box.plan;
-      const op = { op: 'importYear', data: m.data, tz: m.tz }; const err = applyPlanOp(plan, op); if (err) return json(res, 400, { error: err });
-      if (m.vision && plan.year?.vision && !c.vision) c.vision = plan.year.vision;
-      const ext = m.logo && /^[a-z0-9-]+$/.test(m.logo) && ['.png', '.svg'].find(e => fs.existsSync(path.join(PUBLIC, 'logos', m.logo + e)));
-      if (ext) { const f = 'logo-echipa-' + m.logo + ext; fs.copyFileSync(path.join(PUBLIC, 'logos', m.logo + ext), path.join(MEDIA_DIR, f)); c.logo = f; }   // the church's own logo
-      save(); broadcast(); const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
-      return json(res, 200, { ok: true, created: op.created, goals: plan.goals.filter(g => g.code).length, tasks: plan.tasks.filter(t => t.code).length, church: c.name, other: !isActive });
+      const r = putYearPlan(m); if (r.error) return json(res, 400, r);
+      return json(res, 200, r);
     }
     if (p === '/api/displays') {                                 // 🖥 the monitors by name, and which one shows the projector / the stage
       if (req.viaDoor || !checkPin(req)) return json(res, 403, { error: 'Doar pe calculatorul bisericii' });
@@ -5304,6 +5289,44 @@ function freeName(dir, name) {
   while (fs.existsSync(path.join(dir, n))) n = `${base} (${i++})${ext}`;
   return n;
 }
+// 📅 the pastor's year plan → one church's plan (the route /api/plan/year and the files adu/*.plan-an use the same door)
+function churchByName(name) {
+  const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const want = fold(name).replace(/^biserica\s+/, '').replace(/\s+(din\s+)?pestera$/, '');
+  return (want && db.churches.find(c => (fold(c.name).length > 3 && fold(c.name).includes(want)) || (/pestera/.test(fold(c.name) + fold(c.city)) && /raul vietii/.test(want)))) || null;
+}
+function putYearPlan(m) {
+  let c = db.churches.find(x => x.id === m.churchId);
+  if (!c && m.newChurch) {                               // a new church for it (no code yet: it can be set from the churches menu)
+    c = { id: crypto.randomUUID(), name: String(m.newChurch).trim().slice(0, 60) || 'Biserică nouă', city: '', code: null }; db.churches.push(c);
+  }
+  c ||= activeChurch();
+  const isActive = c.id === db.activeChurch;
+  const box = isActive ? null : (db.churchData[c.id] ||= { setlist: [], service: { title: 'Serviciu duminică', startsAt: null }, plan: defaultPlan() });
+  if (box) box.plan ||= defaultPlan();
+  const plan = isActive ? db.plan : box.plan;
+  const op = { op: 'importYear', data: m.data, tz: m.tz }; const err = applyPlanOp(plan, op); if (err) return { error: err };
+  if (m.vision && plan.year?.vision && !c.vision) c.vision = plan.year.vision;
+  const ext = m.logo && /^[a-z0-9-]+$/.test(m.logo) && ['.png', '.svg'].find(e => fs.existsSync(path.join(PUBLIC, 'logos', m.logo + e)));
+  if (ext) { const f = 'logo-echipa-' + m.logo + ext; fs.copyFileSync(path.join(PUBLIC, 'logos', m.logo + ext), path.join(MEDIA_DIR, f)); c.logo = f; }   // the church's own logo
+  save(); broadcast(); const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
+  return { ok: true, created: op.created, goals: plan.goals.filter(g => g.code).length, tasks: plan.tasks.filter(t => t.code).length, church: c.name, other: !isActive };
+}
+// 📅 adu/*.plan-an = { v:1, church:'Râul Vieții', vision:true, logo:'raul-vietii', data:{…the plan's JSON…} }: the year plan put in from
+// outside. It goes to the church with that name (made now if it is not here yet); the church open on the screens stays open.
+function bringYearPlans() {
+  let files = []; try { files = fs.readdirSync(ADU_DIR).filter(f => /\.plan-an$/.test(f) && !f.startsWith('.')).sort(); } catch { return; }
+  for (const f of files) {
+    const src = path.join(ADU_DIR, f), to = d => { fs.mkdirSync(path.join(ADU_DIR, d), { recursive: true }); fs.renameSync(src, path.join(ADU_DIR, d, new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + ' ' + f)); };
+    try {
+      const m = JSON.parse(fs.readFileSync(src, 'utf8')); if (!m.church || !m.data) throw new Error('Lipsește biserica sau planul.');
+      const c = churchByName(m.church); libraryBackup();
+      const r = putYearPlan({ data: m.data, churchId: c?.id || '', newChurch: c ? '' : String(m.church).replace(/^Biserica\s+/i, ''), vision: m.vision !== false, logo: m.logo || '', tz: m.tz || 'Europe/Bucharest' });
+      if (r.error) throw new Error(r.error);
+      to('facut'); const say = `Planul anului e la ${r.church}: ${r.goals} obiective, ${r.tasks} activități.` + (r.other ? ` Îl vezi după ce deschizi biserica ${r.church} (Reverb ▾).` : ''); libSay(say); console.log('  📅 ' + say);
+    } catch (e) { logError('plan adus: ' + f, e); try { fs.writeFileSync(src + '.eroare.txt', String(e.message || e)); to('respins'); } catch {} libSay('Planul adus „' + f + '” nu s-a putut pune: ' + (e.message || e)); }
+  }
+}
 // 📥 Documents/Betleem/adu/*.json: a program prepared somewhere else (src/adu.js). Read at start and when a file
 // arrives; a backup of the library first; the file goes to adu/facut (or adu/respins, with the reason next to it).
 const ADU_DIR = path.join(DATA_DIR, 'adu');
@@ -5322,8 +5345,8 @@ function bringPrograms() {   // „.program” / „.reverb” = files that olde
   }
 }
 if (!process.env.NODE_TEST_CONTEXT) {
-  try { fs.mkdirSync(ADU_DIR, { recursive: true }); setTimeout(bringPrograms, 8000);
-    let t = 0; fs.watch(ADU_DIR, () => { clearTimeout(t); t = setTimeout(bringPrograms, 3000); }); } catch (e) { logError('folderul adu', e); }
+  try { fs.mkdirSync(ADU_DIR, { recursive: true }); setTimeout(() => { bringPrograms(); bringYearPlans(); }, 8000);
+    let t = 0; fs.watch(ADU_DIR, () => { clearTimeout(t); t = setTimeout(() => { bringPrograms(); bringYearPlans(); }, 3000); }); } catch (e) { logError('folderul adu', e); }
 }
 // AirDrop (Mac) and Nearby Share (Windows) drop files into Downloads: new pictures, videos and presentations that arrive
 // while Betleem is open come to Primite (copied, the original stays). Nothing else from Downloads is read.
