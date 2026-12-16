@@ -1,7 +1,7 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-16 · 2026.12.16.5 · Zona liderilor și invitații circulă între calculatoarele coordonatorilor
+## 2026-12-16 · 2026.12.16.6 · Zona liderilor și invitații circulă între calculatoarele coordonatorilor
 - **Înainte:** între calculatoarele legate la Reverb online circula doar programul (servicii, departamente, oameni). Viziunea,
   planul anului, obiectivele, sarcinile, întâlnirile, SWOT și lista de invitați rămâneau pe calculatorul pe care au fost scrise.
   Lista de invitați nu urca online deloc (hotărâre din 15 dec.).
@@ -13,8 +13,6 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   `syncLead`, `firstMeet` în `src/reverb-sync.js`; `lead` + `LEAD_KEYS` în `src/server.js`; `exportChurch` / `importChurch`
   în `src/contacts.js`; migrarea `20261216210000_reverb_church_lead.sql` (aplicată) și funcția `reverb-lead` (pusă).
   **Neîncercat între două calculatoare adevărate.** Limite: un calculator se leagă la o singură biserică; logoul nu circulă încă.
-- Aceeași versiune publică și ce era pe master nepublicat: etapele Planificare Next Level (2b, 4a, 5a, 7a, 8, 9a, 10a), pagina
-  „Viziunea și planul” și masa de lucru din Lideri.
 ## 2026-12-16 · Planificare Next Level, N8 pasul 4 · Sesiunea de lucru: „Ce rezolvăm acum”
 - **Înainte:** problemele găsite la un retreat rămâneau în notițe. Nu se vedea care e cea mai importantă, ce e urgent și dacă
   fiecare a primit un răspuns.
