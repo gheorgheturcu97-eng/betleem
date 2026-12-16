@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 8b · ora de final a programului și „Ce cere atenție” pe telefon
+- **Înainte:** programul arăta cât durează și la ce oră se termină, dar nu știa până la ce oră trebuie să se termine, deci nu putea
+  spune că e prea lung. În Reverb online, cardul liderului nu arăta posturile goale de mai multe programe, omul care refuză des
+  sau programul prea lung.
+- **Acum:** lângă durata programului e câmpul **„până la”** (ora de final). Dacă programul trece de ea, durata se face roșie, iar la
+  90 % portocalie (aceleași praguri ca ceasul din Live, `timeLevel`), și „Ce cere atenție” spune cu câte minute e peste. Pe
+  telefon, cardul liderului are secțiunea **„Ce mai cere atenție”** cu aceleași rânduri ca pe calculator (`findings`).
+
 ## 2026-12-16 · Planificare Next Level, etapa 8a · „Ce cere atenție”: toate avertizările într-o listă (pe calculator)
 - **Înainte:** avertizările stăteau împrăștiate: câte un triunghi pe fiecare serviciu, iar ca să afli cine n-a răspuns, cine cere
   să fie scos sau ce locuri sunt goale deschideai programele pe rând. Un post gol de săptămâni și omul care spune des „nu pot”

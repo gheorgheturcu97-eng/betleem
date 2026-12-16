@@ -78,6 +78,7 @@
   .finds .f i.d{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--mute)}
   .finds .f.l1 i.d{background:#f5c542} .finds .f.l2 i.d{background:#ff9f43} .finds .f.l3 i.d{background:#ff5a5a}
   .finds .f small{display:block;color:var(--mute);font-size:11.5px}
+  #total.over{color:#ff6b62;font-weight:600} #total.near{color:#ffb340;font-weight:600} .endat{display:flex;align-items:center;gap:4px;white-space:nowrap} .endat input{padding:2px 6px;height:26px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
 
   /* service editor */
@@ -334,7 +335,7 @@
       </div>
       <div class="row">
         <span class="hint">Copiază programul de la:</span><select id="copyFrom" style="width:auto"></select>
-        <span class="grow"></span><label class="zoomit" title="Mărimea scrisului din program">A<input type="range" id="itZoom" min="80" max="170" step="5" value="100"><b style="font-size:16px">A</b></label><span class="hint" id="total"></span>
+        <span class="grow"></span><label class="zoomit" title="Mărimea scrisului din program">A<input type="range" id="itZoom" min="80" max="170" step="5" value="100"><b style="font-size:16px">A</b></label><span class="hint" id="total"></span><label class="hint endat" title="Ora la care programul trebuie să se termine: „Ce cere atenție” spune când programul trece de ea">până la <input type="time" id="sEnd" style="width:auto"></label>
         <button id="bDelSvc" class="ghost" title="Șterge serviciul"><i data-ic="trash-2"></i></button>
       </div>
       <div class="ready" id="ready"></div>
@@ -729,6 +730,7 @@
     if (document.activeElement !== $('sTitle')) $('sTitle').value = s.title;
     if (document.activeElement !== $('sDate')) $('sDate').value = localDT(s.date);
     $('sStatus').value = s.status === 'published' ? 'published' : 'draft';
+    if (document.activeElement !== $('sEnd')) $('sEnd').value = s.end || '';
     $('copyFrom').innerHTML = '<option value="">—</option>' + P.services.filter(x => x.id !== s.id && x.items.length)
       .map(x => `<option value="${x.id}">${new Date(x.date).toLocaleDateString('ro-RO')} · ${esc(x.title)}</option>`).join('');
     renderItems(s);
@@ -740,6 +742,7 @@
   $('sTitle').onchange = () => op({ op: 'updateService', id: selId, title: $('sTitle').value });
   $('sDate').onchange = () => $('sDate').value && op({ op: 'updateService', id: selId, date: new Date($('sDate').value).toISOString() });
   $('sStatus').onchange = () => op({ op: 'updateService', id: selId, status: $('sStatus').value });
+  $('sEnd').onchange = () => op({ op: 'updateService', id: selId, end: $('sEnd').value });
   $('copyFrom').onchange = () => { const from = $('copyFrom').value; if (!from) return;
     dialog('Copiez programul?', '<p class="hint">Programul acestui serviciu va fi înlocuit cu cel ales.</p>', () => op({ op: 'copyItems', id: selId, from }), 'Copiază'); };
   $('bDelSvc').onclick = () => dialog('Ștergi serviciul?', '<p class="hint">Se șterg programul și echipa acestui serviciu.</p>', () => { op({ op: 'deleteService', id: selId }); selId = null; }, 'Șterge');
@@ -831,6 +834,9 @@
         <button class="icon ghost" data-del="1" title="Scoate">✕</button></div>`;
     }).join('') || '<div class="empty">Programul e gol.<br>Adaugă cântări și momente mai jos, sau copiază de la alt serviciu.</div>';
     $('total').textContent = s.items.length ? `durată ${Math.floor(total / 60) ? Math.floor(total / 60) + ' h ' : ''}${total % 60} min · se termină la ${hhmm(t)}` : '';
+    { const st = new Date(s.date), [eh, em] = (s.end || '').split(':').map(Number), planned = s.end ? (eh * 60 + em) - (st.getHours() * 60 + st.getMinutes()) : 0;
+      const tl = planned > 0 ? (total > planned ? 3 : total >= planned * 0.9 ? 2 : 0) : 0;   // the same thresholds as src/plan.js timeLevel
+      $('total').className = 'hint' + (tl === 3 ? ' over' : tl === 2 ? ' near' : ''); }
     document.querySelectorAll('#items .it').forEach(el => {
       const i = +el.dataset.i;
       el.querySelectorAll('input[data-f]').forEach(inp => inp.oninput = () => {

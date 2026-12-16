@@ -58,3 +58,16 @@ test('🧭 constatări: un program arhivat sau trecut nu mai cere nimic; un plan
   const p = plan(); p.services.forEach(s => { s.archived = true; });
   assert.deepEqual(findings(p, now), []);
 });
+
+test('⏱ constatări: programul trece de ora la care trebuie să se termine (aceleași praguri ca timeLevel)', () => {
+  const p = plan(), s = p.services[0];
+  assert.equal(applyPlanOp(p, { op: 'updateService', id: s.id, end: '11:30' }), null);
+  assert.equal(s.end, '11:30');
+  applyPlanOp(p, { op: 'setItems', id: s.id, items: [{ kind: 'other', title: 'A', minutes: 60 }, { kind: 'sermon', title: 'B', minutes: 45 }] });
+  const long = findings(p, now).find(x => x.kind === 'long');
+  assert.equal(long.level, 2); assert.match(long.text, /durează 105 min: trece de ora 11:30/); assert.match(long.why, /15 min peste/);
+  applyPlanOp(p, { op: 'setItems', id: s.id, items: [{ kind: 'other', title: 'A', minutes: 85 }] });
+  assert.equal(findings(p, now).find(x => x.kind === 'long').level, 1, 'aproape plin: galben');
+  applyPlanOp(p, { op: 'updateService', id: s.id, end: '' });
+  assert.equal(s.end, undefined); assert.ok(!findings(p, now).some(x => x.kind === 'long'));
+});

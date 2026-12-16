@@ -249,7 +249,7 @@ departament intră direct în departamentul lui. Stări vizibile: salvat, se tri
 fără internet; ce nu s-a trimis rămâne pe telefon până pleacă. Fără tabele de calculator micșorate și fără derulare pe
 orizontală. Sarcinile, întâlnirile și obiectivele urcă online doar dacă am răspuns „da” la întrebarea din PLAN.”
 
-### ◐ N8 · Avertizările într-o singură listă (8a FĂCUT 16 dec.: lista pe calculator; rămâne Reverb online, durata, butoanele)
+### ◐ N8 · Avertizările într-o singură listă (8a+8b FĂCUTE 16 dec.: lista pe calculator și pe telefon, ora de final; rămân butoanele de rezolvare pe rând)
 „Etapa 8. O funcție curată care adună constatările: `serviceWarnings`, `noBreak`, `urgency`, `timeLevel` (azi nefolosită),
 plus trei noi: post gol trei săptămâni la rând, program mai lung decât ora, om care a refuzat de trei ori la rând. Aceeași
 formă peste tot: ce s-a întâmplat, de ce contează, butonul care o rezolvă. Se văd pe serviciu și în „Azi”.”

@@ -135,6 +135,7 @@ export function applyPlanOp(plan, op) {
       if (op.date !== undefined) { const d = new Date(op.date); if (!isNaN(d)) s.date = d.toISOString(); }
       if (STATUS.concat(['draft', 'published']).includes(op.status)) s.status = op.status;
       if (op.notes !== undefined) s.notes = str(op.notes, 1000);
+      if (op.end !== undefined) { if (/^\d{1,2}:\d{2}$/.test(op.end)) s.end = op.end; else delete s.end; }   // ⏱ the hour the program should end (etapa 8b)
       break;
     }
     case 'deleteService': plan.services = plan.services.filter(s => s.id !== op.id); break;
@@ -503,6 +504,12 @@ export function findings(plan, now = new Date(), days = 14) {
       else { const why = cannotServe(plan, s, v.id, k); if (why) out.push({ ...base, level: 2, kind: 'limit', text: why, why: 'peste ce a cerut el' }); }
       if (a.status === 'leave') out.push({ ...base, level: Math.max(2, u), kind: 'leave', text: `${v.name} cere să fie scos (${posName(k.split('#')[0])})`, why: 'aprobă sau refuză' });
       if (a.status === 'pending' && u) out.push({ ...base, level: u, kind: 'pending', text: `${v.name} n-a răspuns (${posName(k.split('#')[0])})`, why: u === 3 ? 'programul e mâine sau azi' : `mai sunt ${left(s)} zile` });
+    }
+    if (s.end && s.items?.length) {                     // ⏱ longer than the hour it should end (the same colours as the timer: timeLevel)
+      const st = new Date(s.date), [eh, em] = s.end.split(':').map(Number), planned = ((eh * 60 + em) - (st.getHours() * 60 + st.getMinutes())) * 60;
+      const used = s.items.reduce((t, x) => t + (+x.minutes || 0), 0) * 60, tl = planned > 0 ? timeLevel(used, planned) : 0;
+      if (tl >= 2) out.push({ serviceId: s.id, level: tl === 3 ? 2 : 1, kind: 'long', text: tl === 3 ? `${s.title} durează ${Math.round(used / 60)} min: trece de ora ${s.end}` : `${s.title} e aproape plin (${Math.round(used / 60)} din ${Math.round(planned / 60)} min)`,
+        why: tl === 3 ? `cu ${Math.round((used - planned) / 60)} min peste; scurtează un moment` : 'mai e loc de puțin' });
     }
     const free = placesOf(plan, s).filter(x => !s.assignments?.[x.k] || s.assignments[x.k].status === 'declined');
     if (free.length && left(s) <= 7) out.push({ serviceId: s.id, level: Math.max(1, u), kind: 'empty', text: `${free.length} ${free.length === 1 ? 'loc liber' : 'locuri libere'} la ${s.title}`, why: (n => n.slice(0, 3).join(', ') + (n.length > 3 ? '…' : ''))([...new Set(free.map(x => x.p.name))]) });
