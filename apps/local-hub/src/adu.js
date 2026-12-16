@@ -22,6 +22,7 @@
 //                                                              (arrangement: the song's own order of sections, for moments without an order of their own)
 //     lightScenes: [{ id, name, color, fade, msgs }],          // MIDI light scenes added if their id is not here yet
 //     lightScenesSet: [{ id, name, color, fade }],             // …or changed, if they are (10 Dec 2026)
+//     lightScenesOff: [id], lightScenesBack: [id],             // taken out (kept in lights.bin) / brought back (16 Dec 2026)
 //     stageLayouts: [{ id, name, bg, els }], stageLayoutOn: id   // stage layouts by id (the old one kept as „(înainte)”)
 //     mediaFolders: { '<file in media>': '<folder>' },         // Fundaluri: files that are here and have no folder yet go into that folder
 //     items: [{ id, set: {…}, unset: ['act'] } | { new: { id, kind, title, … } }] }   // the order of the service
@@ -103,6 +104,20 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
     out.layouts = (out.layouts || 0) + 1;
   }
   if (patch.stageLayoutOn && (db.stageLayouts || []).some(x => x.id === patch.stageLayoutOn)) db.stageLayoutOn = patch.stageLayoutOn;
+  // 🗑 16 Dec 2026: light scenes taken out, by id. They go to db.lights.bin (nothing is lost: lightScenesBack brings them back).
+  // A scene the program on the screens or the service of this file still uses is refused, so a light never goes missing live.
+  if (Array.isArray(patch.lightScenesOff) && patch.lightScenesOff.length) {
+    const off = new Set(patch.lightScenesOff.slice(0, 200).map(String)), usedBy = it => [it.light, it.lightOut, ...Object.values(it.slideLights || {}).map(v => typeof v === 'string' ? v : v?.id)];
+    const used = new Set([...(db.setlist || []), ...(service.items || [])].flatMap(usedBy).filter(Boolean)), clash = [...off].filter(x => used.has(x));
+    if (clash.length) throw new Error('Scenele acestea sunt folosite în program și nu le scot: ' + clash.join(', '));
+    db.lights ||= { scenes: [] }; db.lights.scenes ||= []; db.lights.bin ||= [];
+    for (const z of db.lights.scenes.filter(x => off.has(x.id))) { db.lights.bin.push({ ...z, binnedAt: now }); out.scenesOff = (out.scenesOff || 0) + 1; }
+    db.lights.scenes = db.lights.scenes.filter(x => !off.has(x.id)); db.lights.bin = db.lights.bin.slice(-300);
+  }
+  for (const idBack of Array.isArray(patch.lightScenesBack) ? patch.lightScenesBack.slice(0, 200) : []) {
+    const i = (db.lights?.bin || []).findIndex(x => x.id === idBack); if (i < 0 || db.lights.scenes.some(x => x.id === idBack)) continue;
+    const { binnedAt, ...z } = db.lights.bin.splice(i, 1)[0]; db.lights.scenes.push(z); out.scenesBack = (out.scenesBack || 0) + 1;
+  }
   // 💡 MIDI light scenes that are already here, changed (name, color, fade): by id
   for (const z of Array.isArray(patch.lightScenesSet) ? patch.lightScenesSet.slice(0, 64) : []) {
     const sc = (db.lights?.scenes || []).find(x => x.id === z?.id); if (!sc) continue;
@@ -141,4 +156,4 @@ export function applyProgram(db, patch, now = new Date().toISOString(), onDisk =
 
 /** one line for the operator */
 export const programReport = r => `Am adus „${r.name}”: ${r.added} momente noi, ${r.changed} completate${r.moved ? ', ordinea schimbată' : ''}`
-  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.cleared ? '; luminile legate de secțiuni scoase' : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.scenesSet ? `; ${r.scenesSet} scene de lumini schimbate` : '') + (r.layouts ? `; aranjarea ecranului de scenă pusă` : '') + (r.filed ? `; ${r.filed} fundaluri puse în folder` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';
+  + (r.songsAdded || r.songsChanged ? `; cântări: ${r.songsAdded} noi, ${r.songsChanged} completate` : '') + (r.cleared ? '; luminile legate de secțiuni scoase' : '') + (r.scenesOff ? `; ${r.scenesOff} scene de lumini scoase (păstrate la coș)` : '') + (r.scenesBack ? `; ${r.scenesBack} scene de lumini aduse înapoi` : '') + (r.scenes ? `; ${r.scenes} scene de lumini noi` : '') + (r.scenesSet ? `; ${r.scenesSet} scene de lumini schimbate` : '') + (r.layouts ? `; aranjarea ecranului de scenă pusă` : '') + (r.filed ? `; ${r.filed} fundaluri puse în folder` : '') + (r.tracks ? `; track-urile puse la ${r.tracks} ${r.tracks === 1 ? 'cântare' : 'cântări'}` : '') + (r.tracksKept ? `; ${r.tracksKept} ${r.tracksKept === 1 ? 'cântare are' : 'cântări au'} între timp alte track-uri și au rămas așa` : '') + '. Copia de dinainte e în Documents/Betleem (library.backup-…).';
