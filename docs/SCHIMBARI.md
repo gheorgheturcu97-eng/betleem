@@ -1,6 +1,8 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · 2026.12.16.5 publicată: tot ce era „nepublicat” în Planificare de la 2026.12.16.4 încoace (3b, N6b 1–7, N8 1–2, 9a, 10a); proiecția, MD & Track și luminile neatinse
+
 ## 2026-12-16 · Planificare Next Level, N8 pasul 2 · Sesiunea de lucru: „Ce înseamnă” (SWOT-ul sesiunii)
 - **Înainte:** exista un singur SWOT pentru toată biserica, rescris peste cel vechi, deci nu puteai vedea ce s-a schimbat de la un
   retreat la altul. Asistentul vedea doar planul, nu și ce spuseseră liderii.
