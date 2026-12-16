@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapele 9a și 10a · Materialele departamentului și statistici din date
+- **Înainte:** procedurile, tutorialele și listele echipei erau prin telefoane și grupuri; nu știai cine le-a parcurs.
+  Cifrele unui departament (cât de plin e programul, oameni noi, posturi fără înlocuitor) nu erau nicăieri adunate.
+- **Acum:**
+  - **Echipe → 📚** la fiecare departament: materialele lui (document, procedură, tutorial, video, listă de verificare), cu link
+    și notă. „Dă-l cuiva” îl dă unui om din departament; bifa arată că l-a parcurs. Un voluntar își poate bifa doar materialul lui;
+    liderul unui departament schimbă doar materialele departamentului lui.
+  - **Lideri → Statistici:** pe lună, trimestru sau an, pentru fiecare departament: programe, locuri ocupate, cât s-a confirmat,
+    câți oameni au slujit, oameni noi, sarcini făcute, materiale parcurse și **posturile fără înlocuitor**. Doar din date;
+    niciun scor și niciun clasament al oamenilor.
+  - **Încă nu:** parcursul de integrare (etape, mentor) așteaptă șablonul bisericii din etapa 3b; fișa lunară scrisă de lider, la fel.
+
 ## 2026-12-16 · Planificare Next Level, etapa 7a · „Azi” pe telefon și semnul de salvare
 - **Înainte:** pe telefon, liderul găsea ce are de rezolvat amestecat în pagina de Planificare. Când salva o schimbare, nu
   vedea dacă a plecat; fără internet, schimbarea se pierdea fără să știe.

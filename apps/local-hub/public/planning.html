@@ -86,6 +86,8 @@
   .tdc{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:30vh;overflow:auto} .tdc>div{font-size:13px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.04)} .tdc small{color:var(--mute);margin-left:6px;font-size:11px}
   .odec{border:1px solid rgba(255,159,10,.35);background:rgba(255,159,10,.07);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px} .odec>div{display:flex;align-items:center;gap:8px;margin-top:5px} .odec span{flex:1} .odec small{color:var(--mute);margin-left:6px}
   .finds .fxs{display:flex;gap:6px;margin-top:5px} .finds .fx{font-size:12px;padding:3px 10px}
+  .stt{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto} .sd{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)} .sd b{width:100%} .sd span{font-size:12.5px;color:var(--mute)} .sd span i{font-style:normal;font-weight:700;color:var(--text,#fff);margin-right:4px;font-size:15px} .sd small.warn{width:100%;color:#ffb340}
+  .resl{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto} .res{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)} .rh{display:flex;align-items:center;gap:8px} .rh b{flex:1} .rh small{color:var(--mute)} .rg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center} .rg label.chip{font-size:12px;display:inline-flex!important;flex-direction:row;gap:5px;align-items:center;margin:0;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06)} .rg .chip input{width:auto;margin:0} .rg select{width:auto;font-size:12px} .rbtn{font-size:12px;padding:3px 8px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
 
   /* service editor */
@@ -410,6 +412,7 @@
       <div id="yearCard"></div>
       <button id="bMsg" class="acc" title="Un cuvânt de la păstor pentru echipă: verset, încurajare, mulțumiri. Apare pe pagina fiecăruia și se trimite pe WhatsApp."><i data-ic="megaphone"></i> Mesaj pentru echipă</button>
       <button id="bLogAll" class="ghost" title="Tot ce s-a schimbat în planificare: cine, ce, când; „Anulează” unde se poate"><i data-ic="clock"></i> Istoricul planificării</button>
+      <button id="bStats" class="ghost" title="Cifrele fiecărui departament, doar din date"><i data-ic="gauge"></i> Statistici</button>
       <div class="row"><h2 class="grow">Întâlniri</h2><button id="bAddMeet" title="O întâlnire nouă (de obicei marțea)">＋</button></div>
       <div id="meetList" class="scroll" style="display:flex;flex-direction:column;gap:6px;flex:1"></div>
       <div class="row"><h2 class="grow"><i data-ic="target"></i> Obiective</h2><button id="bAddGoal" title="Un obiectiv al anului, cu un număr de atins">＋</button></div>
@@ -467,7 +470,7 @@
 <script type="module">
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
-  import { openDecisions, minutesText, fixesFor } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -787,6 +790,40 @@
   }
   $('bLog').onclick = () => logDialog(selId);
   $('bLogAll').onclick = () => logDialog('');
+  // 📊 etapa 10a: each department's numbers for a month / quarter / year, ONLY from the data; no score or ranking of people
+  function statsDialog(per = 'luna') {
+    const n = new Date(), y = n.getFullYear(), m = n.getMonth(), pad = x => String(x).padStart(2, '0'), iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const [a, b] = per === 'an' ? [new Date(y, 0, 1), new Date(y, 11, 31)] : per === 'trim' ? [new Date(y, m - m % 3, 1), new Date(y, m - m % 3 + 3, 0)] : [new Date(y, m, 1), new Date(y, m + 1, 0)];
+    const st = deptStats(P, iso(a), iso(b)), pct = (x, t) => t ? Math.round(100 * x / t) + '%' : '—';
+    const label = { luna: a.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }), trim: `trimestrul ${Math.floor(m / 3) + 1}, ${y}`, an: String(y) }[per];
+    dialog('Statistici · ' + label, `<div class="row" style="margin-bottom:8px">${['luna', 'trim', 'an'].map(k => `<button class="${k === per ? '' : 'ghost'}" data-per="${k}">${{ luna: 'Luna asta', trim: 'Trimestrul', an: 'Anul' }[k]}</button>`).join('')}</div>
+      <p class="hint">Doar din ce e în Reverb: programe, echipe, sarcini, materiale. Niciun scor și niciun clasament al oamenilor.</p>
+      <div class="stt">${st.map(x => `<div class="sd"><b>${esc(x.name)}</b>
+        <span><i>${x.services}</i>programe</span><span><i>${pct(x.filled, x.places)}</i>locuri ocupate (${x.filled}/${x.places})</span><span><i>${pct(x.confirmed, x.filled)}</i>confirmate</span>
+        <span><i>${x.people}</i>oameni au slujit</span><span><i>${x.newPeople}</i>oameni noi</span><span><i>${x.tasksDone}</i>sarcini făcute${x.tasksOpen ? ` (${x.tasksOpen} deschise)` : ''}</span>
+        ${x.resGiven ? `<span><i>${x.resDone}</i>materiale parcurse (din ${x.resGiven} date)</span>` : ''}
+        ${x.noBackup.length ? `<small class="warn">Fără înlocuitor: ${esc(x.noBackup.join(', '))}</small>` : ''}</div>`).join('')}</div>`, () => true, 'Gata');
+    $('mBox').querySelectorAll('[data-per]').forEach(b => b.onclick = () => statsDialog(b.dataset.per));
+  }
+  $('bStats').onclick = () => statsDialog();
+  // 📚 etapa 9a: the department's materials (documents, procedures, tutorials, videos, checklists), given to people, ticked when gone through
+  const RK = { doc: 'Document', procedura: 'Procedură', tutorial: 'Tutorial', video: 'Video', lista: 'Listă de verificare' };
+  function resDialog(d) {
+    const R = (P.resources || []).filter(r => r.dept === d.id), people = P.volunteers.filter(v => (v.positions || []).some(pid => d.positions.some(p => p.id === pid))).sort((a, b) => a.name.localeCompare(b.name, 'ro'));
+    dialog('Materiale · ' + d.name, `<div class="resl">${R.map(r => `<div class="res" data-r="${r.id}"><div class="rh"><b>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>` : esc(r.title)}</b><small>${RK[r.kind] || ''}</small><button class="icon ghost" data-rdel title="Scoate materialul">✕</button></div>
+        ${r.note ? `<small class="hint">${esc(r.note)}</small>` : ''}
+        <div class="rg">${(r.given || []).map(g => `<label class="chip"><input type="checkbox" data-rg="${g.person}" ${g.done ? 'checked' : ''}> ${esc(volName(g.person) || 'om scos')}</label>`).join('')}
+        <select data-rgive><option value="">＋ dă-l cuiva…</option>${people.filter(v => !(r.given || []).some(g => g.person === v.id)).map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select></div></div>`).join('') || '<p class="hint">Niciun material încă. Pune procedurile, tutorialele și listele echipei, apoi dă-le oamenilor noi.</p>'}</div>
+      <h3 style="margin:12px 0 4px;font-size:14px">Material nou</h3>
+      <div class="row"><input id="rT" class="grow" placeholder="ex. Cum pornești mixerul"><select id="rK" style="width:auto">${RKINDS.map(k => `<option value="${k}">${RK[k]}</option>`).join('')}</select></div>
+      <input id="rU" placeholder="Link (opțional): Drive, YouTube…" style="margin-top:6px"><textarea id="rN" rows="2" placeholder="Notă (opțional)" style="width:100%;margin-top:6px"></textarea>`,
+      () => { if ($('rT').value.trim()) op({ op: 'saveResource', resource: { dept: d.id, title: $('rT').value, kind: $('rK').value, url: $('rU').value.trim(), note: $('rN').value } }); }, 'Adaugă');
+    $('mBox').querySelectorAll('.res').forEach(el => { const r = R.find(x => x.id === el.dataset.r), again = () => setTimeout(() => resDialog(P.departments.find(x => x.id === d.id)), 250);
+      el.querySelector('[data-rdel]').onclick = async () => { await op({ op: 'deleteResource', id: r.id }); again(); };
+      el.querySelectorAll('[data-rg]').forEach(c => c.onchange = async () => { await op({ op: 'resourceDone', id: r.id, person: c.dataset.rg, done: c.checked }); again(); });
+      el.querySelector('[data-rgive]').onchange = async e => { if (!e.target.value) return; await op({ op: 'saveResource', resource: { ...r, given: [...(r.given || []), { person: e.target.value }] } }); again(); };
+    });
+  }
   $('copyFrom').onchange = () => { const from = $('copyFrom').value; if (!from) return;
     dialog('Copiez programul?', '<p class="hint">Programul acestui serviciu va fi înlocuit cu cel ales.</p>', () => op({ op: 'copyItems', id: selId, from }), 'Copiază'); };
   $('bDelSvc').onclick = () => dialog('Ștergi serviciul?', '<p class="hint">Se șterg programul și echipa acestui serviciu.</p>', () => { op({ op: 'deleteService', id: selId }); selId = null; }, 'Șterge');
@@ -1463,9 +1500,10 @@
   // ================= TEAMS
   function renderTeams() {
     $('depts').innerHTML = P.departments.map(d => `<div class="dept"><h3><i style="background:${d.color}"></i><span class="grow">${esc(d.name)}</span>
-      <button class="icon ghost" data-edit="${d.id}" title="Editează"><i data-ic="pencil"></i></button></h3>
+      <button class="ghost rbtn" data-res="${d.id}" title="Procedurile, tutorialele și listele echipei">📚 ${(P.resources || []).filter(r => r.dept === d.id).length || ''}</button><button class="icon ghost" data-edit="${d.id}" title="Editează"><i data-ic="pencil"></i></button></h3>
       <p class="hint">${d.positions.map(p => esc(p.name) + (p.needed > 1 ? ' ×' + p.needed : '') + (p.optional ? ' (opțional)' : '')).join(' · ') || 'fără poziții'}</p></div>`).join('');
     document.querySelectorAll('#depts [data-edit]').forEach(b => b.onclick = () => editDept(P.departments.find(d => d.id === b.dataset.edit)));
+    document.querySelectorAll('#depts [data-res]').forEach(b => b.onclick = () => resDialog(P.departments.find(d => d.id === b.dataset.res)));
     const q = $('volQ').value.toLowerCase();
     const posName = id => P.departments.flatMap(d => d.positions).find(p => p.id === id)?.name;
     $('vols').innerHTML = P.volunteers.filter(v => !q || v.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'ro')).map(v =>

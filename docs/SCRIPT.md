@@ -254,12 +254,12 @@ orizontală. Sarcinile, întâlnirile și obiectivele urcă online doar dacă am
 plus trei noi: post gol trei săptămâni la rând, program mai lung decât ora, om care a refuzat de trei ori la rând. Aceeași
 formă peste tot: ce s-a întâmplat, de ce contează, butonul care o rezolvă. Se văd pe serviciu și în „Azi”.”
 
-### ☐ N9 · Resurse, apoi formare și integrare
+### ◐ N9 · Resurse, apoi formare și integrare (9a FĂCUT 16 dec.: materialele pe departament, date și bifate; integrarea așteaptă șablonul din 3b)
 „Etapa 9. Bibliotecă de resurse pe departament (documente, proceduri, tutoriale, video, liste de verificare), cu material dat
 unui om și bifa „parcurs”. Apoi parcursul de integrare din șablonul bisericii: interes pentru un departament, etape, mentor,
 materiale, listă de pregătire, confirmarea liderului. Liderul hotărăște când omul e integrat; Reverb doar ține evidența.”
 
-### ☐ N10 · Evaluări și statistici
+### ◐ N10 · Evaluări și statistici (10a FĂCUT 16 dec.: statisticile din date în Lideri; fișa scrisă de lider așteaptă șablonul din 3b)
 „Etapa 10. Fișa lunară și trimestrială a departamentului, din șablon: cifrele se completează din date (obiective atinse,
 activități, oameni noi integrați, oameni în formare, posturi fără înlocuitor), restul îl scrie liderul. Statistici pe lună,
 trimestru și an în Lideri. Niciun scor pe persoană, niciun clasament al oamenilor.”

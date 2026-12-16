@@ -906,8 +906,8 @@ Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churc
   Lucrul început la SWOT/SMART e în `git stash` („WIP analiza SWOT+SMART”, 16 dec.).
 - [ ] **7. Interfața de telefon cu bară jos și pagina „Azi”** (**7a făcut pe 16 dec.:** zona „Azi” (findings + fixesFor, cel mult 7, o acțiune), Oameni mutat în Azi, starea salvării cu „Încearcă din nou”; **rămas:** coada fără internet, intrarea directă pe departament; mare): Azi · Program · Echipă · Sarcini · Mai mult, în Reverb online.
 - [x] **8. Constatările și avertizările** (mică; **8c făcut pe 16 dec.:** butoanele de rezolvare pe fiecare rând (`fixesFor`); **8a+8b făcute pe 16 dec.:** `findings()` în `src/plan.js`; lista „Ce cere atenție” pe calculator (oprită până o pornește liderul) și în cardul liderului din Reverb online; ora de final a programului (`end`) + `timeLevel`; **rămas:** butonul de rezolvare direct pe fiecare rând): `serviceWarnings`, `noBreak`, `timeLevel` (azi nefolosită) adunate într-o listă.
-- [ ] **9. Resurse, apoi formare și integrare** (mare).
-- [ ] **10. Evaluări lunare și trimestriale, statistici** (medie): cifre despre departament, niciun scor pe persoană.
+- [ ] **9. Resurse, apoi formare și integrare** (**9a făcut pe 16 dec.:** `saveResource` / `deleteResource` / `resourceDone`, dialogul 📚 din Echipe; **rămas:** integrarea din șablon; mare).
+- [ ] **10. Evaluări lunare și trimestriale, statistici** (**10a făcut pe 16 dec.:** `deptStats(plan, from, to)`, Lideri → Statistici; **rămas:** fișa lunară / trimestrială din șablon; medie): cifre despre departament, niciun scor pe persoană.
 - [ ] **11. Lumini și MD pe telefon, în biserică** (medie): doar pe Wi-Fi-ul bisericii; nota de Blackout rămâne blocată.
 - [ ] **12. Automatizări pornite de lider** (mare): listă cu comutatoare, propuneri de aprobat, toate oprite din fabrică.
 Prompturile pe sesiuni sunt în docs/SCRIPT.md („🚀 Planificare Next Level”, N1p–N12).
