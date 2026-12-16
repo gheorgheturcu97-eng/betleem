@@ -3687,6 +3687,27 @@ async function handle(req, res) {
       const v = JSON.parse(await body(req, 5000) || '{}'), r = aiHub.genBackground(String(v.description || '').slice(0, 600), !!v.put);
       return json(res, r.error ? 400 : 200, r);
     }
+    if (p === '/api/plan/session-file') {                     // 📎 a session's attachments: the bytes stay on the church computer (data/sesiuni/<session>/)
+      if (req.viaDoor || !checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const sid = String(url.searchParams.get('id') || ''), S = (db.plan.sessions || []).find(x => x.id === sid);
+      if (!S || !/^[\w-]+$/.test(sid)) return json(res, 404, { error: 'Sesiunea nu există' });
+      const dir = path.join(DATA_DIR, 'sesiuni', sid);
+      if (req.method === 'POST') {
+        const raw = String(url.searchParams.get('name') || 'fisier').normalize('NFC'), ext = (path.extname(raw).toLowerCase().match(/^\.[a-z0-9]{1,6}$/) || ['.bin'])[0];
+        const base = path.basename(raw, path.extname(raw)).replace(/[^\w ăâîșțĂÂÎȘȚ().,-]+/g, ' ').trim().slice(0, 80) || 'fisier';
+        let buf; try { buf = await body(req, 25_000_000, true); } catch { return json(res, 413, { error: 'Fișierul e prea mare (cel mult 25 MB).' }); }
+        if (!buf.length) return json(res, 400, { error: 'Fișier gol' });
+        fs.mkdirSync(dir, { recursive: true }); let stored = base + ext;
+        for (let i = 2; fs.existsSync(path.join(dir, stored)); i++) stored = `${base} (${i})${ext}`;
+        fs.writeFileSync(path.join(dir, stored), buf);
+        const err = applyLogged(db.plan, { op: 'sessionFile', id: sid, file: { stored, name: base + ext, size: buf.length } }, { kind: 'om', name: checkLeader(req) ? 'Lider' : 'Operator' });
+        if (err) { fs.rmSync(path.join(dir, stored), { force: true }); return json(res, 400, { error: err }); }
+        save(); broadcast(); return json(res, 200, { ok: true });
+      }
+      const f = String(url.searchParams.get('f') || '');
+      if (!(S.files || []).some(x => x.stored === f)) return json(res, 404, { error: 'Fișierul nu există' });
+      return file(res, dir, f, req);
+    }
     if (p === '/api/plan/swot-ai' && req.method === 'POST') {  // 🤖 N6b: the assistant's SWOT proposals; it sees only planBrief (no names), nothing is saved here
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const A = await import('../public/analyze-core.js');

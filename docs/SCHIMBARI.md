@@ -1,6 +1,20 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, N8 pasul 1 · Sesiunea de lucru: „Unde suntem”
+- **Înainte:** la retreat sau la o evaluare de departament nu exista un loc al lui: notițele erau doar la întâlniri, ca text simplu,
+  fără fișiere atașate. Exista un singur SWOT pentru toată biserica și nicio privire peste perioada care a trecut.
+- **Acum:** în masa de lucru a liderilor, fila **📒 Sesiuni de lucru**. O sesiune are titlu, fel (Retreat, Evaluare de departament,
+  Revedere la 90 de zile, Bilanț după eveniment), dată și ținută (toată biserica sau un departament). Înăuntru:
+  **notițele ca într-un document** (titluri, liste, îngroșat, linkuri), care se salvează singure în timp ce scrii, iar pagina nu
+  se schimbă sub mâna celui care scrie. **Atașamentele** sunt linkuri sau fișiere de cel mult 25 MB, păstrate pe calculatorul
+  bisericii în `data/sesiuni/`. **Unde suntem** se adună singur, de la sesiunea trecută a aceleiași ținute (altfel ultimele
+  90 de zile): sarcini încheiate, noi și întârziate, întâlniri, decizii încă deschise, obiectivele prin SMART și cât s-a făcut din
+  ce s-a hotărât data trecută, fără nume de oameni. **Cele patru întrebări** (ce merge, ce nu merge, ce lipsește, ce e confuz) se
+  completează rând cu rând, de mai mulți lideri deodată. **Termometrul** are 8 calități; fiecare dă o notă de la 1 la 5, fără
+  nume, iar cea mai slabă e marcată. Pașii 2–4 (SWOT-ul sesiunii, Încotro, Ce rezolvăm acum) vin în continuare. Nepublicat.
+  De unde vin ideile: `docs/CERCETARE-PLANIFICARE.md`.
+
 ## 2026-12-16 · Planificare Next Level, N6b pașii 6 și 7 · SWOT cu propuneri de la asistent, grafice în timp
 - **Înainte:** în SWOT apăreau doar rândurile scoase din cifrele planului; graficele arătau doar starea de azi.
 - **Acum:** în SWOT, **✨ Propuneri de la asistent** cere asistentului (Ollama sau Claude, ca în Asistent) câte cel mult trei rânduri

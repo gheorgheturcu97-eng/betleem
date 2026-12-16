@@ -128,3 +128,27 @@ export function goalSeries(g, months = 6, now = Date.now()) {
   }
   return out;
 }
+
+/** 📒 „Unde suntem”: what the period of a session says, counted only from what is written (no people's names, no scores on people).
+ *  { from, to } (YYYY-MM-DD; default: since the previous session of the same scope, else the last 90 days), dept ('' = the church). */
+export function periodReview(plan = {}, session = {}, now = Date.now()) {
+  const day = t => new Date(t).toISOString().slice(0, 10), dept = session.dept || '';
+  const prev = (plan.sessions || []).filter(x => x.id !== session.id && (x.dept || '') === dept && x.date < (session.date || day(now))).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const to = session.to || day(session.date || now), from = session.from || (prev ? prev.date.slice(0, 10) : day(Date.parse(to) - 90 * 864e5));
+  const inDept = x => !dept || x.dept === dept, inP = d => d && d.slice(0, 10) >= from && d.slice(0, 10) <= to;
+  const T = (plan.tasks || []).filter(inDept);
+  const closed = T.filter(t => t.done && inP(t.doneAt)), late = T.filter(t => !t.done && t.due && t.due < to), opened = T.filter(t => inP(t.at));
+  const G = (plan.goals || []).filter(inDept), checks = G.map(g => ({ g, c: smartCheck(g, { tasks: plan.tasks || [], year: plan.year }), p: pace(g, plan.year, Date.parse(to)) }));
+  const decisions = (plan.meetings || []).filter(m => (!dept || !m.dept || m.dept === dept) && m.date.slice(0, 10) <= to).flatMap(m => (m.decisions || []).filter(d => !d.closed).map(d => ({ text: d.text, date: m.date })));
+  const meetings = (plan.meetings || []).filter(m => (!dept || m.dept === dept) && inP(m.date)).length;
+  const prevTasks = prev ? (plan.tasks || []).filter(t => t.session === prev.id) : [];
+  return { from, to, prev: prev ? { id: prev.id, title: prev.title, date: prev.date, done: prevTasks.filter(t => t.done).length, of: prevTasks.length } : null,
+    closed: closed.length, opened: opened.length, late: late.length, lateList: late.slice(0, 8).map(t => ({ text: t.text, due: t.due })), meetings, decisions: decisions.slice(0, 12),
+    goals: checks.map(({ g, c, p }) => ({ id: g.id, text: g.text, code: g.code || '', score: c.score, letters: c.letters.map(l => l.ok ? l.k : '·').join(''), pace: p.state, paceText: p.text })) };
+}
+/** 🌡 the thermometer's averages; the lowest is the „factorul minim” (where work helps the most) */
+export function thermometer(session = {}, qualities = []) {
+  const rows = qualities.map((name, i) => { const V = session.votes?.[i] || []; return { i, name, n: V.length, avg: V.length ? Math.round(V.reduce((a, b) => a + b, 0) / V.length * 10) / 10 : null }; });
+  const voted = rows.filter(r => r.avg != null), min = voted.length ? voted.reduce((a, b) => b.avg < a.avg ? b : a) : null;
+  return { rows, min: min ? min.i : null };
+}

@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { defaultPlan, applyPlanOp, mayDo, cleanHtml, SQUALITIES } from '../src/plan.js';
+import { periodReview, thermometer } from '../public/analyze-core.js';
+
+const setup = () => { const p = defaultPlan(); p.departments = [{ id: 'dm', name: 'Media', color: '#000000', positions: [] }, { id: 'dl', name: 'Laudă', color: '#000000', positions: [] }]; return p; };
+
+test('📒 sesiunea: cadrul, rândurile celor patru întrebări (câte unul, mai mulți lideri deodată), termometrul fără nume', () => {
+  const p = setup(), o = { op: 'saveSession', session: { title: 'Retreat ianuarie', date: '2027-01-15T09:00:00Z', kind: 'retreat' } };
+  assert.equal(applyPlanOp(p, o), null); const id = o.session.id, S = () => p.sessions.find(x => x.id === id);
+  applyPlanOp(p, { op: 'sessionLine', id, list: 'merge', text: 'Repetițiile de joi' });
+  applyPlanOp(p, { op: 'sessionLine', id, list: 'merge', text: 'Echipa de sunet nouă' });
+  assert.equal(S().lines.merge.length, 2);
+  applyPlanOp(p, { op: 'sessionLine', id, list: 'merge', remove: S().lines.merge[0].id }); assert.deepEqual(S().lines.merge.map(l => l.text), ['Echipa de sunet nouă']);
+  assert.match(applyPlanOp(p, { op: 'sessionLine', id, list: 'altceva', text: 'x' }), /necunoscută/);
+  for (const v of [4, 2, 3]) applyPlanOp(p, { op: 'sessionVote', id, quality: 5, value: v });
+  applyPlanOp(p, { op: 'sessionVote', id, quality: 0, value: 5 });
+  assert.match(applyPlanOp(p, { op: 'sessionVote', id, quality: 0, value: 9 }), /Notă/);
+  const th = thermometer(S(), SQUALITIES); assert.equal(th.rows[5].avg, 3); assert.equal(th.rows[5].n, 3); assert.equal(th.min, 5, 'factorul minim');
+  applyPlanOp(p, { op: 'saveSession', session: { id, title: 'Retreat ianuarie 2027' } });
+  assert.equal(S().lines.merge.length, 1, 'cadrul schimbat nu șterge ce au scris liderii'); assert.equal(S().kind, 'retreat');
+});
+
+test('📎 atașamente: linkuri http(s) sau fișiere păstrate pe calculatorul bisericii', () => {
+  const p = setup(), o = { op: 'saveSession', session: { title: 'X' } }; applyPlanOp(p, o); const id = o.session.id;
+  assert.equal(applyPlanOp(p, { op: 'sessionFile', id, file: { url: 'https://exemplu.ro/plan.pdf', name: 'Planul' } }), null);
+  assert.match(applyPlanOp(p, { op: 'sessionFile', id, file: { url: 'javascript:alert(1)' } }), /http/);
+  assert.equal(applyPlanOp(p, { op: 'sessionFile', id, file: { stored: 'raport anual.pdf', size: 1200 } }), null);
+  assert.match(applyPlanOp(p, { op: 'sessionFile', id, file: { stored: '../../etc/passwd' } }), /lipsă/);
+  assert.equal(p.sessions[0].files.length, 2);
+});
+
+test('🧼 notițele: rămân titlurile, listele și linkurile; scripturile și atributele periculoase dispar', () => {
+  const h = cleanHtml('<h2 onclick="x()">Titlu</h2><p>Text <b>tare</b> &amp; <a href="https://a.ro/x?y=1&z=2" onmouseover="x">link</a></p><script>alert(1)</script><img src=x onerror=alert(1)><a href="javascript:alert(1)">rău</a><ul><li>unu</li></ul> 3 < 5');
+  assert.ok(h.includes('<h2>Titlu</h2>')); assert.ok(h.includes('<b>tare</b>')); assert.ok(h.includes('<ul><li>unu</li></ul>'));
+  assert.ok(h.includes('<a href="https://a.ro/x?y=1&amp;z=2" target="_blank" rel="noopener">link</a>'));
+  assert.ok(!/script|onerror|onclick|onmouseover|javascript|<img/i.test(h)); assert.ok(h.includes('3 &lt; 5'));
+});
+
+test('🔐 sesiunea unui departament o ține liderul lui; a bisericii, orice lider', () => {
+  const p = setup(), o = { op: 'saveSession', session: { title: 'Evaluare Laudă', dept: 'dl' } }; applyPlanOp(p, o);
+  const media = { role: 'leader', leads: ['Media'] };
+  assert.match(mayDo(media, { op: 'sessionLine', id: o.session.id, list: 'nu', text: 'x' }, p), /Laudă/);
+  assert.equal(mayDo(media, { op: 'saveSession', session: { title: 'Retreat' } }, p), '');
+  assert.match(mayDo({ role: 'member' }, { op: 'sessionVote', id: o.session.id, quality: 1, value: 3 }, p), /liderii/);
+});
+
+test('📊 „Unde suntem”: perioada de la sesiunea trecută, sarcini încheiate și întârziate, decizii deschise, fără nume', () => {
+  const p = setup();
+  p.sessions = [{ id: 'old', title: 'Retreat 2026', date: '2026-09-01T09:00:00Z', dept: '' }];
+  p.tasks = [{ id: 't1', text: 'A', done: true, doneAt: '2026-10-02T10:00:00Z', who: 'v1', session: 'old' }, { id: 't2', text: 'B', due: '2026-11-01', who: 'v1', session: 'old' }, { id: 't3', text: 'C', done: true, doneAt: '2026-08-01T10:00:00Z' }];
+  p.meetings = [{ id: 'm', title: 'Lideri', date: '2026-10-10T17:00:00Z', agenda: [], decisions: [{ id: 'd', text: 'Facem tabăra' }, { id: 'e', text: 'Gata', closed: true }] }];
+  const r = periodReview(p, { id: 'new', date: '2026-12-16T09:00:00Z', dept: '' });
+  assert.equal(r.from, '2026-09-01'); assert.equal(r.to, '2026-12-16');
+  assert.equal(r.closed, 1); assert.equal(r.late, 1); assert.equal(r.meetings, 1); assert.deepEqual(r.decisions.map(d => d.text), ['Facem tabăra']);
+  assert.deepEqual(r.prev, { id: 'old', title: 'Retreat 2026', date: '2026-09-01T09:00:00Z', done: 1, of: 2 });
+  assert.ok(!JSON.stringify(r).includes('v1'));
+});

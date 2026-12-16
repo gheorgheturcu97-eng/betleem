@@ -85,6 +85,26 @@ export function calendarFeed(plan, personId, { now = new Date(), church = 'Rever
     ...ev.flatMap(([uid, a, b, sum]) => ['BEGIN:VEVENT', `UID:${uid}@reverb`, `DTSTAMP:${stamp}`, a, b, `SUMMARY:${esc(sum)}`, 'END:VEVENT']), 'END:VCALENDAR'];
   return L.map(fold).join('\r\n') + '\r\n';
 }
+// 📒 Sesiunea de lucru (retreat, evaluare de departament, revedere la 90 de zile, bilanț după eveniment): docs/CERCETARE-PLANIFICARE.md
+export const SKINDS = { retreat: 'Retreat', evaluare: 'Evaluare de departament', revedere: 'Revedere la 90 de zile', bilant: 'Bilanț după eveniment' };
+export const SQUESTIONS = { merge: 'Ce merge', nu: 'Ce nu merge', lipseste: 'Ce lipsește', confuz: 'Ce e confuz' };
+// the thermometer (after Natural Church Development's eight qualities; a church can rename them): votes 1–5, no names
+export const SQUALITIES = ['Conducere care împuternicește', 'Slujire după daruri', 'Spiritualitate pasionată', 'Structuri care funcționează', 'Închinare care inspiră', 'Grupe mici', 'Evanghelizare după nevoi', 'Relații pline de dragoste'];
+/** Notes as safe HTML: only headings, paragraphs, lists, bold / italic / underline, quotes and http(s) links survive. */
+export function cleanHtml(h, max = 40000) {
+  const OK = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'u', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'div', 'a']);
+  const src = String(h || '').slice(0, max * 2).replace(/<(script|style|iframe|object|svg|math)\b[\s\S]*?<\/\1\s*>/gi, '').replace(/<!--[\s\S]*?-->/g, '');
+  const txt = t => t.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  let out = '', at = 0; const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^<>]*)>/g; let m;
+  while ((m = re.exec(src))) {
+    out += txt(src.slice(at, m.index)); at = re.lastIndex;
+    const [, close, tag0, attrs] = m, tag = tag0.toLowerCase(); if (!OK.has(tag)) continue;
+    if (tag === 'a' && !close) { const href = (attrs.match(/href\s*=\s*"([^"]*)"/i) || attrs.match(/href\s*=\s*'([^']*)'/i) || [])[1] || '';
+      out += /^https?:\/\/[^\s"'<>]+$/i.test(href) ? `<a href="${href.replace(/&(?!amp;)/g, '&amp;')}" target="_blank" rel="noopener">` : '<a>'; }
+    else out += tag === 'br' ? (close ? '' : '<br>') : `<${close}${tag}>`;
+  }
+  return (out + txt(src.slice(at))).slice(0, max);
+}
 export const RKINDS = ['doc', 'procedura', 'tutorial', 'video', 'lista'];
 export const placesOf = (plan, s) => plan.departments.flatMap(d => d.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ d, p, k: `${p.id}#${i}` }))));
 /** 🔔 how urgent an unanswered place is: 0 calm · 1 yellow (3 days before) · 2 orange (2 days) · 3 red (the day before / the day) */
@@ -317,6 +337,38 @@ export function applyPlanOp(plan, op) {
       plan.meetings.sort((a, b) => a.date.localeCompare(b.date));
       break;
     }
+    case 'saveSession': {                                  // 📒 the session's frame: what, when, whose (the church or one department), which period it looks back on
+      plan.sessions ||= []; const x = op.session || {}, was = plan.sessions.find(z => z.id === x.id), d = new Date(x.date || was?.date || Date.now()); if (isNaN(d)) return 'Dată invalidă';
+      const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
+      const c = { ...(was || { id: id(), lines: {}, votes: {}, files: [], notes: '' }), title: str(x.title ?? was?.title, 120) || 'Sesiune de lucru', date: d.toISOString(),
+        kind: SKINDS[x.kind] ? x.kind : was?.kind || 'retreat', dept: x.dept !== undefined ? (plan.departments.some(z => z.id === x.dept) ? x.dept : '') : was?.dept || '',
+        from: x.from !== undefined ? day(x.from) : was?.from || '', to: x.to !== undefined ? day(x.to) : was?.to || '' };
+      if (was) Object.assign(was, c); else { if (plan.sessions.length >= 200) return 'Prea multe sesiuni'; plan.sessions.push(c); }
+      op.session = { id: c.id }; break;
+    }
+    case 'sessionNotes': { const x = (plan.sessions || []).find(z => z.id === op.id); if (!x) return 'Sesiunea nu există'; x.notes = cleanHtml(op.notes); x.notesAt = new Date().toISOString(); break; }
+    case 'sessionLine': {                                  // one line in „Ce merge / nu merge / lipsește / e confuz”: added or taken out, one at a time (many leaders at once)
+      const x = (plan.sessions || []).find(z => z.id === op.id); if (!x) return 'Sesiunea nu există'; if (!SQUESTIONS[op.list]) return 'Listă necunoscută';
+      x.lines ||= {}; const L = x.lines[op.list] ||= [];
+      if (op.remove) x.lines[op.list] = L.filter(l => l.id !== op.remove);
+      else { const t = str(op.text, 300); if (!t) return 'Scrie ceva'; if (L.length >= 60) return 'Lista e plină'; L.push({ id: id(), text: t }); }
+      break;
+    }
+    case 'sessionVote': {                                  // 🌡 the thermometer: one vote 1–5 on a quality, without a name
+      const x = (plan.sessions || []).find(z => z.id === op.id); if (!x) return 'Sesiunea nu există';
+      const q = Number(op.quality), v = Number(op.value); if (!(q >= 0 && q < 12) || !(v >= 1 && v <= 5)) return 'Notă greșită';
+      x.votes ||= {}; const V = x.votes[q] ||= []; if (V.length >= 100) return 'Prea multe note'; V.push(Math.round(v)); break;
+    }
+    case 'sessionFile': {                                  // 📎 a link or a file kept on the church computer (the hub saves the bytes; here only the record)
+      const x = (plan.sessions || []).find(z => z.id === op.id); if (!x) return 'Sesiunea nu există'; x.files ||= [];
+      if (op.remove) { x.files = x.files.filter(f => f.id !== op.remove); break; }
+      const f = op.file || {}, url = str(f.url, 600), name = str(f.name, 120);
+      if (url && !/^https?:\/\//i.test(url)) return 'Doar linkuri http(s)';
+      if (!url && !/^[\w ăâîșțĂÂÎȘȚ().,-]+\.[a-z0-9]{1,6}$/i.test(f.stored || '')) return 'Fișier lipsă';
+      if (x.files.length >= 40) return 'Prea multe atașamente';
+      x.files.push({ id: id(), name: name || url || f.stored, ...(url ? { url } : { stored: str(f.stored, 140), size: Number(f.size) || 0 }), at: new Date().toISOString() }); break;
+    }
+    case 'deleteSession': plan.sessions = (plan.sessions || []).filter(z => z.id !== op.id); break;
     case 'deleteMeeting': plan.meetings = plan.meetings.filter(m => m.id !== op.id); break;
     case 'closeDecision': {                               // 🗳 a decision from an earlier meeting, done: closed where it was taken
       const m = (plan.meetings || []).find(x => x.id === op.meeting), dcs = m?.decisions?.find(x => x.id === op.decision);
@@ -767,7 +819,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
@@ -848,7 +900,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'deleteSession'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
@@ -873,6 +925,12 @@ export function mayDo(actor, op, plan) {
   if ((k === 'saveGoal' || k === 'deleteGoal') && !all) {   // 🎯 a department's goal: only its leader (a goal of the whole church stays every leader's)
     const old = (plan?.goals || []).find(x => x.id === (k === 'saveGoal' ? op.goal?.id : op.id));
     for (const dn of [k === 'saveGoal' ? op.goal?.dept : '', old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Obiectivele departamentului „${d.name}” le schimbă liderul lui.`; }
+  }
+  if (/^(session[A-Z]|saveSession$|deleteSession$)/.test(k || '')) {   // 📒 a department's session: its leader; the church's: every leader
+    if (all) return '';
+    const sid = k === 'saveSession' ? op.session?.id : op.id, old = (plan?.sessions || []).find(x => x.id === sid);
+    for (const dn of [k === 'saveSession' ? op.session?.dept : '', old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Sesiunile departamentului „${d.name}” le ține liderul lui.`; }
+    return '';
   }
   if (['saveResource', 'deleteResource', 'resourceDone'].includes(k)) {   // 📚 a department's material: its leader (one with no department: every leader)
     if (all) return '';

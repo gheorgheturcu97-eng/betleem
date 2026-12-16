@@ -275,6 +275,21 @@ activități, traseul uceniciei (ce etapă nu are nimic planificat) și echipa d
 înlocui, pe cine formează). Termină analiza SWOT și SMART începută: e în `git stash` („WIP analiza SWOT+SMART”); cifrele vin
 doar din date, asistentul doar propune formulări pe care liderul le acceptă una câte una.”
 
+### ◐ N8 · Sesiunea de lucru (retreat, evaluare, revedere, bilanț): ce a cerut proprietarul pe 16 dec.
+„Zona de feedback de la retreat: pleci cu analizele și graficele, vezi exact ce se întâmplă, apoi încotro mergi, ce rezolvi, care
+sunt problemele și ce e urgent. Simplu, dar flexibil: să scriem ca în Word, să adăugăm atașamente și să le integrăm în viziune.”
+Cercetarea și propunerea: `docs/CERCETARE-PLANIFICARE.md`.
+- [FĂCUT 16 dec., nepublicat] **1. Unde suntem:** sesiunile (fel, dată, ținută), notițele ca document, atașamentele, cifrele perioadei
+  adunate singure, cele patru întrebări, termometrul fără nume.
+- [ ] **2. Ce înseamnă:** SWOT-ul sesiunii, păstrat cu data lui și comparat cu cel trecut; propunerile asistentului; calitatea cea mai
+  slabă și rândurile slabe din SWOT drept candidate la priorități.
+- [ ] **3. Încotro:** orizonturile (viziunea, 3–4 accente pe 3 ani, un obiectiv principal al anului, cel mult 3 priorități pe 90 de zile),
+  SMART pe loc, măsura de rezultat și măsura săptămânală, legătura cu etapa uceniciei.
+- [ ] **4. Ce rezolvăm acum:** lista de probleme și urgențe în ordinea importanței; fiecare se închide cu hotărâre, sarcină (cine,
+  până când; `task.session`) sau „nu acum”. Ce e urgent în 30 de zile apare separat.
+- [ ] **5. După sesiune:** revederea la 90 de zile în calendar, punctul „Scorul priorităților” la întâlnirea liderilor, panoul
+  asistentului „Ce văd”, rânduri trase din notițe în SWOT, în priorități sau în probleme.
+
 ### ◐ N7 · Telefonul: bară jos și pagina „Azi” (7a FĂCUT 16 dec.: zona Azi pentru lideri, Oameni mutat în ea, starea salvării; rămân coada fără internet și intrarea directă pe departament. Alegerea proprietarului: bara rămâne Planificare · Proiecție · Muzică · Azi)
 „Etapa 7. În Reverb online, interfață de telefon cu bară jos: Azi · Program · Echipă · Sarcini · Mai mult. „Azi” arată cel
 mult șapte lucruri care cer atenție săptămâna aceasta, fiecare cu o singură acțiune; dacă nu e nimic, spune asta. Liderul de
