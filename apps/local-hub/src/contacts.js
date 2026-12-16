@@ -86,6 +86,12 @@ export function open(file) {
     if (s === 'sent') r.sentAt = now(); if (['replied', 'yes', 'no'].includes(s)) r.repliedAt = now(); };
 
   return {
+    /** one church's guests, as they travel between the coordinators' computers (16 Dec 2026) */
+    exportChurch(church) { const cut = ({ church: _c, ...x }) => x;
+      return structuredClone({ contacts: db.contacts.filter(x => same(x, church)).map(cut), bin: db.bin.filter(x => same(x, church)).map(cut), state: of(church) }); },
+    importChurch(church, d = {}) { const L = a => (Array.isArray(a) ? a : []).filter(x => x && x.id).map(x => ({ ...x, church: church || '' }));
+      db.contacts = [...db.contacts.filter(x => !same(x, church)), ...L(d.contacts)]; db.bin = [...db.bin.filter(x => !same(x, church)), ...L(d.bin)];
+      const s = d.state && typeof d.state === 'object' ? d.state : {}; db.ch[church || ''] = { prefs: s.prefs || {}, ev: s.ev || {}, meta: s.meta || {}, templates: Array.isArray(s.templates) ? s.templates : [] }; save(); },
     list(church, members = []) { const st = of(church);
       return { people: people(church, members), ev: st.ev, meta: st.meta, templates: st.templates, bin: db.bin.filter(c => same(c, church)).map(c => ({ id: c.id, name: c.name })) }; },
     /** One change. Returns an error text, or '' when done. `members` = the plan's volunteers (to know who exists). */

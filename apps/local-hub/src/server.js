@@ -3554,6 +3554,7 @@ async function handle(req, res) {
       if (req.method === 'POST') {
         let o; try { o = JSON.parse((await body(req, 400_000)) || '{}'); } catch { return json(res, 400, { error: 'Cerere greșită' }); }
         const err = contactsDb.apply(church, o, db.plan.volunteers); if (err) return json(res, 400, { error: err });
+        reverb?.changed();                                   // the guests travel to the other coordinators' computers
       }
       return json(res, 200, contactsDb.list(church, db.plan.volunteers));   // team members come from the plan, never copied into the file
     }
@@ -4995,6 +4996,8 @@ setInterval(() => {                                     // once a night, quietly
   rehearsalSync('noaptea').then(() => { repLast = { ...repLast, night: today }; }).catch(e => logError('repetitii', e));
 }, 20 * 60000).unref?.();
 
+// the leaders' side of a church's plan: it travels only between computers that hold the church's key (never to the links)
+const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions'];
 var reverb = createReverbSync({
   file: path.join(DATA_DIR, 'reverb-online.json'), fs,
   getPlan: id => (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan) || null,
@@ -5025,6 +5028,20 @@ var reverb = createReverbSync({
   },
   // 🔁 R2: the church's look, the same on every linked computer (the Mac mini and the laptop at home). What belongs to
   // this computer stays here: which monitor, the projector colour, the stage layout chosen for this stage screen.
+  // 🧭 what the coordinators plan with, shared between their computers (the church's key = a coordinator gave it)
+  lead: {
+    get(id) { const plan = (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan), c = db.churches.find(x => x.id === id); if (!plan || !c) return null;
+      contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
+      const d = { contacts: contactsDb.exportChurch(id) }; if (c.vision) d.vision = c.vision;
+      for (const k of LEAD_KEYS) if (plan[k] != null) d[k] = plan[k];
+      return structuredClone(d); },
+    apply(id, d) { const plan = (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan), c = db.churches.find(x => x.id === id); if (!plan || !c) return;
+      for (const k of LEAD_KEYS) { if (d[k] != null) plan[k] = structuredClone(d[k]); else delete plan[k]; }
+      if (d.vision != null) c.vision = String(d.vision).slice(0, 600);
+      contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json')); if (d.contacts) contactsDb.importChurch(id, d.contacts);
+      reverbQuiet = true; save(); reverbQuiet = false; broadcast();
+      const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg); },
+  },
   settings: {
     ready(id) { return activeChurch().id === id; },
     get() { const main = { ...db.display.main }; delete main.fix;

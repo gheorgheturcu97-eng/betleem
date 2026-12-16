@@ -772,6 +772,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **🎹 Pad-uri înregistrate** (Documents/Betleem/pad, câte un fișier pe ton) și **🔗 folderul comun de track-uri**
   (Documents/Betleem/trackuri/<cântare>/).
 - **Îmbinări**: asistentul (`add_part_of_song`) pune o parte din altă cântare după o poziție, în același ton.
+- **🔗 Zona liderilor între calculatoarele coordonatorilor** (`syncLead` în `src/reverb-sync.js`, `lead` în `src/server.js`, funcția
+  `reverb-lead`, tabelul `church_lead` fără acces pentru oameni): planul anului, viziunea, obiective, sarcini, întâlniri, SWOT,
+  resurse, profil, sesiuni și invitații cu invitațiile lor. Teste în `reverb-sync.test.js` și `contacts.test.js`.
+  **Neverificat între două calculatoare adevărate.** Un calculator = o singură biserică legată.
 - **🧰 Masa de lucru a liderilor** (Lideri → mijloc; `renderVision` + `deskGoals/deskSwot/deskCharts` în planning.html; `deskBar()` pune și fila „📝 Întâlnire” (leadView 'meet') lângă celelalte; fluxul e acum `flowBoard(T, root)` în panoul Sarcini, comutator `tkMode` ☰/▦, `#v-leaders.cols` ascunde mijlocul;
   reguli în `public/analyze-core.js`): Viziune · Obiective SMART · SWOT · Grafice și de făcut · 📝 Întâlnire. Apare când
   biserica are un plan al anului. Văzut în browser; **nepublicat, neîncercat de un lider.**

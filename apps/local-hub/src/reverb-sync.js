@@ -153,15 +153,33 @@ export function mergeDoc(l, b, c) {
   return structuredClone(c);
 }
 
-export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, tracks = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
+/** 👥 The first time two computers meet, the same plan or the same list of guests may have been brought in on both, each with
+ *  its own ids. What the cloud already has wins: the local twin (same code for goals and activities, same phone or same name for
+ *  guests) is dropped and what pointed at it (a task's goal, an invitation's person) points at the cloud's one. */
+export function firstMeet(mine, cloud) {
+  const m = structuredClone(mine), re = new Map();
+  for (const k of ['goals', 'tasks']) {
+    const codes = new Map((cloud[k] || []).filter(x => x.code).map(x => [x.code, x.id]));
+    m[k] = (m[k] || []).filter(x => { const twin = x.code && codes.get(x.code); if (twin && twin !== x.id) { re.set(x.id, twin); return false; } return true; });
+  }
+  for (const t of m.tasks || []) if (re.has(t.goal)) t.goal = re.get(t.goal);
+  const key = c => (c.phone ? 'p:' + String(c.phone).replace(/\D/g, '') : 'n:' + fold(c.name)), theirs = new Map((cloud.contacts?.contacts || []).map(c => [key(c), c.id])), pre = new Map();
+  if (m.contacts) {
+    m.contacts.contacts = (m.contacts.contacts || []).filter(c => { const twin = theirs.get(key(c)); if (twin && twin !== c.id) { pre.set(c.id, twin); return false; } return true; });
+    for (const ev of Object.values(m.contacts.state?.ev || {})) for (const [pid, rec] of Object.entries(ev)) if (pre.has(pid)) { ev[pre.get(pid)] ??= rec; delete ev[pid]; }
+  }
+  return m;
+}
+
+export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, tracks = null, lead = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
   let st = {}; try { st = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
-  let timer = null, soon = null, running = false, oldFn = 0, again = false, saidHello = '', aiSeen = 0, hurry = null;
+  let timer = null, soon = null, running = false, oldFn = 0, oldLead = 0, again = false, saidHello = '', aiSeen = 0, hurry = null;
   const status = { state: st.key ? 'linked' : 'off', church: st.church || null, lastSync: st.lastSync || null, error: '' };
   const keep = () => { try { fs.writeFileSync(file, JSON.stringify(st), { mode: 0o600 }); } catch (e) { log('reverb: ' + e.message); } };
-  async function call(action, extra = {}) {
+  async function call(action, extra = {}, fn = 'reverb-hub') {
     let r;
     try {
-      r = await fetchImpl(`${REVERB.url}/functions/v1/reverb-hub`, { method: 'POST', signal: AbortSignal.timeout(20000),
+      r = await fetchImpl(`${REVERB.url}/functions/v1/${fn}`, { method: 'POST', signal: AbortSignal.timeout(20000),
         headers: { 'content-type': 'application/json', apikey: REVERB.key }, body: JSON.stringify({ action, key: st.key, ...extra }) });
     } catch { throw Object.assign(new Error('Fără internet: lucrez cu programul de aici.'), { offline: true }); }
     const j = await r.json().catch(() => ({}));
@@ -193,6 +211,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       if (songs) await syncSongs();
       if (settings && settings.ready(st.local)) await syncSettings();
       if (tracks) await syncTracks().catch(e => { if (e.status === 400) { if (!oldFn++) log('reverb: track-urile încă nu se pot sincroniza (funcția online e veche)'); } else throw e; });
+      if (lead) await syncLead().catch(e => { if (e.status === 400 || e.status === 404) { if (!oldLead++) log('reverb: zona liderilor încă nu se poate sincroniza (funcția online e veche)'); } else throw e; });
       if (aiRun && aiSeen) await aiJobs();
       st.lastSync = new Date().toISOString(); Object.assign(status, { state: 'linked', lastSync: st.lastSync, error: '' });
     } catch (e) {
@@ -218,6 +237,22 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       const p = await call('settingsPush', { doc: agreed, version: r.version || 0 });
       if (p.conflict) continue;
       st.setBase = structuredClone(agreed); st.setVersion = p.version; return;
+    }
+  }
+  // 🧭 16 Dec 2026: everything the coordinators plan with (the year plan and the vision, goals, tasks, meetings, SWOT, resources,
+  // how the church works, and the guests with their invitations) between the linked computers, the same three-way merge.
+  // It lives in its own table that only this function reads (no person's link, no phone): a computer has it only if a
+  // coordinator gave it the church's key.
+  async function syncLead() {
+    for (let round = 0; round < 3; round++) {
+      const r = await call('leadPull', {}, 'reverb-lead'); let mine = lead.get(st.local); if (!mine) return;
+      const cloud = r.doc || null; if (cloud && !st.leadBase) mine = firstMeet(mine, cloud);
+      const agreed = cloud ? mergeDoc(mine, st.leadBase || {}, cloud) : mine;
+      if (!eqv(agreed, lead.get(st.local))) lead.apply(st.local, agreed);
+      if (cloud && eqv(agreed, cloud)) { st.leadBase = structuredClone(agreed); return; }
+      const p = await call('leadPush', { doc: agreed, version: r.version || 0 }, 'reverb-lead');
+      if (p.conflict) continue;
+      st.leadBase = structuredClone(agreed); return;
     }
   }
   // 🎚 R4: MD&TRACK on every song (markers, slides on the timeline, tempo, each track's settings; never the audio files)

@@ -78,3 +78,12 @@ test('💌 mesajul și exportul', () => {
   assert.ok(t.startsWith('Bună, Ana! „Concert”,') && t.includes('la Biserica.') && !t.includes('{') && !t.includes('undefined'));
   assert.equal(toCsv([['a;b', 'c"d']]), '﻿"a;b";"c""d"');
 });
+
+test('🧭 one church\'s guests go out and come in whole; another church\'s guests on the same computer stay where they are', () => {
+  const f = tmp(), a = open(f);
+  a.apply('c1', { op: 'save', contact: { name: 'Oaspete Unu', phone: '0700 000 201' } }); a.apply('c2', { op: 'save', contact: { name: 'Oaspete Doi', phone: '0700 000 202' } });
+  const out = a.exportChurch('c1'); assert.equal(out.contacts.length, 1); assert.equal(out.contacts[0].church, undefined, 'the local church id does not travel');
+  const g = tmp(), b = open(g); b.apply('zz', { op: 'save', contact: { name: 'Al Altei Biserici', phone: '0700 000 203' } });
+  b.importChurch('k9', out); assert.deepEqual(b.list('k9').people.map(p => p.name), ['Oaspete Unu']); assert.equal(b.list('zz').people.length, 1);
+  assert.equal(fs.statSync(g).mode & 0o777, 0o600);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { merge3, mergeService, adoptPeople, mergePlan, alignDepartments, shared, createReverbSync } from '../src/reverb-sync.js';
+import { merge3, mergeService, adoptPeople, mergePlan, alignDepartments, shared, createReverbSync, firstMeet } from '../src/reverb-sync.js';
 import { defaultPlan, applyPlanOp, newToken } from '../src/plan.js';
 
 const svc = (id, title, extra = {}) => ({ id, date: '2026-12-06T08:00:00.000Z', title, status: 'draft', items: [], assignments: {}, ...extra });
@@ -144,4 +144,37 @@ test('a service changed on both sides keeps both: songs added here and the team 
   const [m] = merge3(local, base, cloud, () => 'cloud', (l, b, c) => mergeService(l, b, c, false));
   assert.deepEqual(m.items.map(x => x.id), ['i1', 'i2']);
   assert.equal(m.assignments['p1#0'].volunteer, 'v1');
+});
+
+test('🧭 the leaders\' side (goals, tasks, guests) travels between two linked computers; a twin brought in on both is not doubled', async () => {
+  const cloud = { doc: { services: [], departments: [], volunteers: [] }, version: 1, lead: null, leadV: 0 };
+  const fetchImpl = async (url, o) => {
+    const m = JSON.parse(o.body), ok = b => ({ ok: true, status: 200, json: async () => b });
+    if (m.action === 'pull') return ok({ church: { id: 'c', name: 'B' }, doc: cloud.doc, version: cloud.version, people: [] });
+    if (m.action === 'push') { cloud.doc = m.doc; return ok({ version: ++cloud.version }); }
+    if (m.action === 'leadPull') return ok({ doc: cloud.lead, version: cloud.leadV });
+    if (m.action === 'leadPush') { if (m.version !== cloud.leadV) return { ok: false, status: 409, json: async () => ({ conflict: true }) }; cloud.lead = m.doc; return ok({ version: ++cloud.leadV }); }
+    return ok({});
+  };
+  const pc = name => { const files = {}, box = { goals: [], tasks: [], contacts: { contacts: [], bin: [], state: { prefs: {}, ev: {}, meta: {}, templates: [] } } };
+    const r = createReverbSync({ file: '/' + name, fs: { readFileSync: f => { if (!files[f]) throw new Error('x'); return files[f]; }, writeFileSync: (f, d) => { files[f] = d; } },
+      getPlan: () => ({ services: [], departments: [], volunteers: [] }), liveId: () => null, applied: () => {}, newToken, hubUrl: () => '', fetchImpl, every: 1e9,
+      lead: { get: () => structuredClone(box.d || box), apply: (id, d) => { box.d = structuredClone(d); } } });
+    return { r, box, now: () => box.d || box }; };
+  const a = pc('a'), b = pc('b');
+  a.box.goals = [{ id: 'ga', code: 'OBJ-1', text: 'Obiectiv' }]; a.box.tasks = [{ id: 'ta', code: 'ACT-1', goal: 'ga', text: 'Activitate' }];
+  a.box.contacts.contacts = [{ id: 'ca', name: 'Om Unu', phone: '0700000001' }]; a.box.contacts.state.ev = { s1: { ca: { status: 'sent' } } };
+  // the same plan and the same guest were brought in on the second computer too, with other ids
+  b.box.goals = [{ id: 'gb', code: 'OBJ-1', text: 'Obiectiv' }]; b.box.tasks = [{ id: 'tb', code: 'ACT-1', goal: 'gb', text: 'Activitate' }, { id: 'tx', goal: 'gb', text: 'A mea' }];
+  b.box.contacts.contacts = [{ id: 'cb', name: 'Om Unu', phone: '0700 000 001' }, { id: 'cc', name: 'Om Doi', phone: '' }]; b.box.contacts.state.ev = { s1: { cb: { status: 'ready' }, cc: { status: 'yes' } } };
+  await a.r.link('k'.repeat(30), 'c'); await b.r.link('k'.repeat(30), 'c'); await a.r.syncNow();
+  for (const x of [a, b]) { const d = x.now();
+    assert.deepEqual(d.goals.map(g => g.id), ['ga']); assert.deepEqual(d.tasks.map(t => [t.id, t.goal]).sort(), [['ta', 'ga'], ['tx', 'ga']]);
+    assert.deepEqual(d.contacts.contacts.map(c => c.id).sort(), ['ca', 'cc']); assert.deepEqual(d.contacts.state.ev.s1, { ca: { status: 'sent' }, cc: { status: 'yes' } }); }
+  // a goal written on one computer and a guest's answer on the other both survive
+  const da = a.now(); da.goals.push({ id: 'g2', text: 'Nou la A' }); a.box.d = da;
+  const dbb = b.now(); dbb.contacts.state.ev.s1.ca.status = 'yes'; dbb.tasks = dbb.tasks.filter(t => t.id !== 'tx'); b.box.d = dbb;
+  await a.r.syncNow(); await b.r.syncNow(); await a.r.syncNow();
+  for (const x of [a, b]) { const d = x.now(); assert.deepEqual(d.goals.map(g => g.id), ['ga', 'g2']); assert.equal(d.contacts.state.ev.s1.ca.status, 'yes'); assert.deepEqual(d.tasks.map(t => t.id), ['ta']); }
+  assert.equal(firstMeet({ goals: [{ id: 'x', text: 'fără cod' }] }, { goals: [{ id: 'y', text: 'fără cod' }] }).goals.length, 1, 'things without a code are never taken for twins');
 });
