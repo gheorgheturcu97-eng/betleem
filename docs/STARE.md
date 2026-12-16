@@ -240,11 +240,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   op-ul nu le trimite (pagini vechi, telefonul). Sarcină repetată bifată → următoarea cu data următoare. `mayDo`: lider cu `leads` doar
   sarcinile departamentelor lui; `member` cu `actor.person` = `task.who` poate schimba doar done / taken / comments / status. Pagina:
   `editDept` (`<details class="dspace">`), `taskDialog`, filtrul `dep:<id>` în `#tkFilter`.
-- 🔐 **Serverul verifică operațiile** (2026-12-16, etapa 2b; scris și testat, NEPUS pe Supabase): `apps/web/core/planserver.js`
+- 🔐 **Serverul verifică operațiile** (2026-12-16, etapa 2b; **pusă pe Supabase 16 dec., `reverb-plan` v1**, cu `verify_jwt`; la punere, `_shared/plan.js` a fost un `export *` din fișierul identic de pe GitHub la commit-ul 9fecbce, fixat; la o nouă punere, același lucru cu commit-ul nou): `apps/web/core/planserver.js`
   `savePlanOps({ actor, ops, load, store, deps, people })` = `mayDo` + `alignBase` + `applyPlanOp` + verificare de versiune (3 încercări);
   copii identice în `supabase/functions/_shared/` (`planserver.js`, `plan.js`), păzite de `test/planserver.test.js`. Funcția
   `supabase/functions/reverb-plan` (rol din `members`, `reverb_admins` = coordonator; scrie și în `plan_ops`). Reverb online:
-  `change()` o cheamă doar cu `localStorage rv.planFn = '1'`. **De acum, la orice schimbare în `src/plan.js`: copiază-l în
+  `change()` o cheamă doar cu `localStorage rv.planFn = '1'` (linkul `?planFn=1` îl pornește pe acel telefon, `?planFn=0` îl oprește). **De acum, la orice schimbare în `src/plan.js`: copiază-l în
   `apps/web/core/` ȘI în `supabase/functions/_shared/`.**
 - 🔐 **Cine are voie ce** (2026-12-16, etapa 2a; scris și testat, NELEGAT încă de nicio rută): `mayDo(actor, op, plan)` în `src/plan.js`
   (coordonator tot; lider: programele, întâlnirile, sarcinile, obiectivele și echipa doar a departamentelor din `leads`; lider fără

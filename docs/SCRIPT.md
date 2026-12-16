@@ -191,7 +191,7 @@ are lumină, act, o indicație pentru Copii și text propriu pe un slide. Spune-
 pe telefon, apoi verifică pe calculator (prin adu sau citind library.json) că momentul și-a păstrat lumina, actul, indicația
 și textul. Scrie rezultatul în STARE.”
 
-### ◐ N2 · Operații verificate de server și roluri unificate (scris 16 dec.: logica, testele, funcția `reverb-plan`; NEPUSĂ pe Supabase, așteaptă „da”)
+### ◐ N2 · Operații verificate de server și roluri unificate (16 dec.: logica, testele, funcția `reverb-plan` PUSĂ pe Supabase; pornită doar pe telefonul cu `?planFn=1`)
 Regula `mayDo` și `alignBase` sunt deja în `src/plan.js` (testate în `test/maydo.test.js`), dar nelegate.
 „Etapa 2. Construiește funcția Supabase `reverb-plan`: primește { church_id, ops } de la un om logat, îi citește rolul din
 `members` (coordinator / leader cu `leads` / member; `reverb_admins` = coordonator), aliniază documentul cu `alignBase`

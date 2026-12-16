@@ -26,8 +26,8 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Acum (doar în cod, oprit):** funcția Supabase `reverb-plan` primește doar operațiile („pune-l pe X la Sunet”), află cine
   e omul (rol, departamentele pe care le conduce), verifică fiecare operație cu `mayDo`, o aplică pe copia cea mai nouă și
   salvează doar dacă nu a salvat altcineva între timp (3 încercări). Un lider care încearcă alt departament primește motivul.
-  Reverb online o folosește doar dacă e pornit `rv.planFn`; altfel drumul vechi rămâne neschimbat. **Funcția NU e pusă pe
-  Supabase** și nicio regulă RLS nu s-a schimbat: așteaptă să o vezi tu (pasul N2 din SCRIPT).
+  Reverb online o folosește doar dacă e pornit `rv.planFn`; altfel drumul vechi rămâne neschimbat. **Pusă pe Supabase pe 16 dec.**
+  după ce a văzut-o proprietarul; nicio regulă RLS nu s-a schimbat. Pornită doar pe telefonul deschis o dată cu `?planFn=1`.
 
 ## 2026-12-16 · Planificare Next Level, etapa 3 · Istoricul planificării, cu „Anulează”
 - **Înainte:** nu se putea vedea cine a pus un om pe un post, cine a schimbat programul sau ce a făcut „Completează echipa” ori
