@@ -235,7 +235,40 @@ rămase deschise reluate singure în agenda întâlnirii următoare. Procesul-ve
 bifele, deciziile, sarcinile); e o așezare în pagină, nu text inventat. Asistentul îl poate formula mai curgător doar la
 cerere, iar liderul îl citește înainte să-l trimită. PDF și mesaj gata pentru WhatsApp.”
 
-### ☐ N6 · Obiective pe departament, planul de lucrare, SWOT și SMART
+### ◐ N6 · Obiective pe departament, planul de lucrare, SWOT și SMART (6a FĂCUT 16 dec., nepublicat: masa de lucru din Lideri)
+
+**Ce există deja (nu reface, extinde):** în Planificare → Lideri, mijlocul are filele Viziune · Obiective SMART · SWOT · Flux de
+lucru · Grafice și de făcut (`renderVision`, `deskGoals`, `deskSwot`, `deskFlow`, `deskCharts` în planning.html; regulile în
+`public/analyze-core.js`; `saveSwot`, `owner` și `due` pe obiectiv în `src/plan.js`; test `test/analyze.test.js`).
+
+### ☐ N6b · Masa de lucru a liderilor: ce a cerut proprietarul pe 16 dec.
+
+```
+Citește CLAUDE.md, docs/STARE.md, docs/PLAN.md (etapa 6) și caută în planning.html „deskTab”. Proprietarul vrea ca zona
+Lideri din Planificare să fie o interfață de lucru (workflow), nu liste: obiective, grafice, de făcut, notițe la întâlnire,
+obiective trecute prin SMART și SWOT, legătură cu calendarul Apple sau Google. Masa de lucru există (6a). Extinde-o, în ordine,
+câte un pas, cu „Înainte / Acum” și fără să publici înainte de concertul din 20 dec.:
+
+1. Notițele la întâlnire, ca filă în masa de lucru: întâlnirea aleasă din stânga se deschide ca filă „Întâlnire” lângă celelalte
+   (agenda, notițe, decizii, sarcini născute din întâlnire), nu în locul lor. Folosește ce a făcut etapa 5a (saveMeeting cu
+   decizii, procesul-verbal); nu face un al doilea editor.
+2. Lista din dreapta („Sarcini”) și fila „Flux de lucru” arată aceleași sarcini în două feluri. Unește-le: un comutator
+   Listă / Coloane în același loc, cu filtrele de azi; titlurile să nu mai fie tăiate; codul ACT mic, nu în titlu.
+3. Obiective pe departament: un obiectiv poate ține de un departament (din etapa 4a); filtru pe departament în Obiective · SMART
+   și în Grafice; liderul de departament vede și schimbă doar ale lui (mayDo).
+4. Rubricile ProLider ale planului de lucrare pe obiectiv sau departament: scop, metode, activități, evaluare (viziunea, misiunea,
+   valorile vin din planul anului). Șablon pe care biserica îl poate schimba (etapa 3b).
+5. Calendar Apple / Google: un abonament .ics (webcal) cu serviciile, întâlnirile și sarcinile cu termen, ca să se țină singur la
+   zi. Pe hub merge doar în rețeaua bisericii; de acasă trebuie o funcție în Reverb online, cu un link secret pe om, care se poate
+   anula. Linkul e o cheie: nu-l tipări, nu-l pune în loguri. Fără nume de oameni în titluri dacă proprietarul nu a spus da.
+6. Propunerile asistentului pentru SWOT (regula liderului): asistentul propune rânduri din `planBrief`, fiecare intră doar cu ＋.
+7. Graficele: evoluția în timp (obiective cu țintă, sarcini închise pe luni), nu doar starea de azi. Fără scoruri pe oameni.
+8. Pe telefon (Reverb online, pagina „Azi”): aceleași obiective și „de făcut”, cu `saveSwot` repus în funcția `reverb-plan`.
+
+După fiecare pas: test, captură de ecran privită, docs/STARE.md, docs/PLAN.md, docs/SCHIMBARI.md, public/manual.js.
+```
+
+### ☐ N6 (restul) · Obiective pe departament, planul de lucrare
 „Etapa 6. Obiectivele primesc departament, trimestru, responsabil, termen, resurse și pași care devin sarcini (fără să scriu
 de două ori). Planul de lucrare al departamentului folosește șablonul din profilul bisericii. Adaugă „scop sau program?” la
 activități, traseul uceniciei (ce etapă nu are nimic planificat) și echipa de conducere (cine poartă rolul, cine îl poate
