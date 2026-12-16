@@ -10,13 +10,13 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   „Pașii pentru luna următoare” se vede ce și-a propus atunci. Se poate completa și pentru luna (trimestrul) trecută. O fișă pe
   departament și perioadă; după salvare, butonul arată **📝 Fișa ✓**. O completează liderul departamentului (sau coordonatorul);
   circulă între calculatoarele coordonatorilor ca restul zonei liderilor, iar un calculator cu versiune veche nu le șterge.
-  `saveReview` / `deleteReview`, `reviewPeriod`, `reviewOf` în `src/plan.js`. Fără scoruri pe oameni. Nepublicat.
+  `saveReview` / `deleteReview`, `reviewPeriod`, `reviewOf` în `src/plan.js`. Fără scoruri pe oameni. Publicat în 2026.12.17.2.
 ## 2026-12-17 · Planificare Next Level, etapa 5 · Procesul-verbal formulat de asistent, la cerere
 - **Înainte:** procesul-verbal se așeza doar din ce scria liderul, cu notițele așa cum fuseseră luate în grabă.
 - **Acum:** în fereastra Proces-verbal, **✨ Formulează cu asistentul** rescrie doar **notițele** limpede, ca listă scurtă. Agenda,
   deciziile și sarcinile rămân exact cum le-ai scris, deci asistentul nu poate pierde sau inventa o decizie. Numele oamenilor
   nu pleacă la asistent: le vede ca „Persoana 1, 2…” și se pun la loc în răspuns. **↩ Textul meu** aduce înapoi varianta ta.
-  Nu se salvează nimic singur. `minutesParts`, `maskNames`, `MINUTES_SYSTEM` în `src/plan.js`; `POST /api/plan/minutes-ai`. Nepublicat.
+  Nu se salvează nimic singur. `minutesParts`, `maskNames`, `MINUTES_SYSTEM` în `src/plan.js`; `POST /api/plan/minutes-ai`. Publicat în 2026.12.17.2.
 ## 2026-12-17 · Planificare Next Level, N8 pasul 5 · Sesiunea de lucru: „După sesiune”
 - **Înainte:** după retreat, prioritățile pe 90 de zile nu mai apăreau nicăieri până la sesiunea următoare. Nimeni nu vedea dacă
   merg, nu exista o dată fixă pentru revedere, iar ce scriai în notițe trebuia rescris de mână în SWOT sau în probleme.
