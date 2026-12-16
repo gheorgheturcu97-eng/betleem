@@ -171,6 +171,14 @@ export function applyPlanOp(plan, op) {
       const d = op.department || {};
       const clean = { id: d.id || id(), name: str(d.name) || 'Departament', color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#8c929a',
         positions: (d.positions || []).slice(0, 30).map(p => ({ id: p.id || id(), name: str(p.name) || 'Poziție', needed: Math.min(10, Math.max(1, Number(p.needed) || 1)), ...(p.optional ? { optional: true } : {}) })) };
+      // 🏠 etapa 4: the department's own space (purpose, leader, helpers, sub-teams, written roles, procedures). A page that
+      // does not know these fields (an older phone) sends the department without them: the old values are kept.
+      const was = plan.departments.find(x => x.id === clean.id) || {};
+      const names = v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 60)).filter(Boolean).slice(0, 20);
+      for (const [k, fix] of [['purpose', v => str(v, 400)], ['lead', v => str(v, 60)], ['helpers', names], ['subteams', names], ['roles', v => str(v, 2000)], ['procedures', v => str(v, 4000)]]) {
+        const v = d[k] !== undefined ? fix(d[k]) : was[k];
+        if (v && (!Array.isArray(v) || v.length)) clean[k] = v;
+      }
       const i = plan.departments.findIndex(x => x.id === clean.id);
       if (i >= 0) plan.departments[i] = clean; else plan.departments.push(clean);
       break;
@@ -247,8 +255,21 @@ export function applyPlanOp(plan, op) {
       const old = plan.tasks.find(x => x.id === t.id);
       const clean = { id: t.id || id(), text: str(t.text, 300), who: str(t.who, 40), due: /^\d{4}-\d{2}-\d{2}$/.test(t.due) ? t.due : '',
         done: !!t.done, meeting: str(t.meeting, 40), code: str(t.code, 20), period: str(t.period, 10), when: str(t.when, 20), status: YSTATUS.includes(t.status) ? t.status : '', focus: ['oameni', 'programe'].includes(t.focus) ? t.focus : '', goal: str(t.goal, 40), at: old?.at || new Date().toISOString(), doneAt: t.done ? old?.doneAt || new Date().toISOString() : '' };
+      // 🏠 etapa 4: one task system, more complete: its department, a repeat, who took it („am preluat”), comments. Kept when
+      // a page that does not know them saves the task.
+      const keep = (k, fix) => { const v = t[k] !== undefined ? fix(t[k]) : old?.[k]; if (v && (!Array.isArray(v) || v.length)) clean[k] = v; };
+      keep('dept', v => str(v, 40));
+      keep('repeat', v => ['week', 'month'].includes(v) ? v : '');
+      keep('taken', v => str(v, 60));
+      keep('comments', v => (Array.isArray(v) ? v : []).filter(c => str(c?.text, 600)).slice(-50).map(c => ({ by: str(c.by, 60), text: str(c.text, 600), at: str(c.at, 30) || new Date().toISOString() })));
       const i = plan.tasks.findIndex(x => x.id === clean.id);
       if (i >= 0) plan.tasks[i] = clean; else plan.tasks.push(clean);
+      // 🔁 a repeating task, done now: the next one is written with the next date (the done one stays in the list as done)
+      if (clean.done && !old?.done && clean.repeat && clean.due) {
+        const d2 = new Date(clean.due + 'T12:00:00'); clean.repeat === 'week' ? d2.setDate(d2.getDate() + 7) : d2.setMonth(d2.getMonth() + 1);
+        const { id: _i, done: _d, doneAt: _a, comments: _c, taken: _t, ...rest } = clean;
+        plan.tasks.push({ ...rest, id: id(), done: false, doneAt: '', due: d2.toISOString().slice(0, 10), at: new Date().toISOString() });
+      }
       break;
     }
     case 'deleteTask': plan.tasks = plan.tasks.filter(t => t.id !== op.id); break;
@@ -643,12 +664,23 @@ const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'saveTask', 'deleteTask', '
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
-  if (role !== 'leader') return 'Doar liderii pot schimba programul și echipa.';
+  if (role !== 'leader') {                                  // 🏠 etapa 4: a volunteer may tick his own task, take it, comment on it
+    const t = op?.op === 'saveTask' && (plan?.tasks || []).find(x => x.id === op.task?.id);
+    if (t && actor?.person && t.who === actor.person) {
+      const free = new Set(['done', 'taken', 'comments', 'status']);
+      if (Object.keys(op.task).every(k => free.has(k) || k === 'id' || JSON.stringify(op.task[k]) === JSON.stringify(t[k]))) return '';
+    }
+    return 'Doar liderii pot schimba programul și echipa.';
+  }
   const leads = (actor.leads || []).map(foldN).filter(Boolean), all = !leads.length;
   const mine = d => all || (!!d && leads.includes(foldN(d.name)));
   const deps = plan?.departments || [], depOfPos = pid => deps.find(d => d.positions.some(p => p.id === pid));
   const notMine = d => `Poți schimba doar echipa departamentului tău${d?.name ? ` („${d.name}” are alt lider)` : ''}.`;
   const k = op?.op;
+  if ((k === 'saveTask' || k === 'deleteTask') && !all) {   // 🏠 a department's task: only its leader (a task with no department stays everyone's)
+    const t = k === 'saveTask' ? op.task || {} : {}, old = (plan?.tasks || []).find(x => x.id === (k === 'saveTask' ? t.id : op.id));
+    for (const dn of [t.dept, old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Sarcinile departamentului „${d.name}” le schimbă liderul lui.`; }
+  }
   if (PROGRAM_OPS.includes(k) || LEADING_OPS.includes(k)) return '';
   switch (k) {
     case 'assign': { const d = depOfPos(op.position); return mine(d) ? '' : notMine(d); }
