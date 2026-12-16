@@ -1,6 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Ghidul rămâne curat la transpunere când pachetul are și track-uri separate (MD & Track)
+- **Înainte:** o cântare care folosea doar mixul „Instrumental + Guide + Click” se transpunea cu tot cu ghidul și
+  click-ul din mix: ghidul se decala și suna metalic („O, cine este-acest Copil”, la fel „S-a născut Mesia”, „WHY GOD?”,
+  „Lumina lumii (Reprise)”). Pachetul avea și track-uri separate, dar trebuiau puse de mână.
+- **Acum:**
+  - **La import** (un folder de track-uri legat sau fișiere adăugate cu ＋ Track-uri): dacă pachetul are și track-uri
+    separate cu instrumente, mixul cu ghid intră pe mut și se aud cele separate. Un mix pe care l-ai pornit tu rămâne
+    cum l-ai lăsat.
+  - **La transpunere:** dacă se aude doar un mix cu ghid sau click în el, iar pachetul a lăsat track-uri separate în
+    media (`trk-<cântare>-…`), apare un mesaj cu butonul „Folosește track-urile separate (ghidul rămâne curat)”. Un clic
+    pune track-urile separate și trece mixul pe mut. Vocea și piesa „Original”, dacă sunt, intră tot pe mut. Fără
+    track-uri separate, mesajul avertizează că ghidul din mix se va transpune și el. Mesajul apare o dată pe cântare și
+    ton, după cel de la Auto.
+  Reguli comune în `public/stem-pick.js`; teste: `test/stem-pick.test.js` și `test/hub.test.js` (track-urile separate
+  ale unei cântări, nu ale uneia cu titlu mai lung care începe la fel).
+
 ## 2026-12-16 · MD&TRACK între calculatoare: un track scos nu mai revine, cântarea nu se mai rescrie în fiecare minut (R4)
 - **Înainte:**
   - un track scos dintr-o cântare (de ex. mixul înlocuit cu 6 track-uri separate) revenea la următoarea sincronizare;

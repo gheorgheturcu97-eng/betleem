@@ -5592,6 +5592,37 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // ⏭ etapa 2: the next song with tracks is decoded now, so switching to it later is instant
     if (mt.preload) { const nx = S.setlist.slice(i + 1).find(x => x.kind === 'song' && stemsOf(x).length); mt.preload(nx ? stemsOf(nx) : []); }
   }
+  // 🎚 16 Dec 2026: a key change on a mix „Instrumental + Guide + Click” transposes the guide and click inside it too
+  // (they drift and sound metallic). If the pack also left separate stems in the media folder, one click swaps to them;
+  // otherwise a warning. Once per song and key.
+  const pitchWarned = new Set();
+  async function pitchGuideCheck(it, d) {
+    const k = it.songId + '|' + d; if (pitchWarned.has(k)) return; pitchWarned.add(k);
+    try {
+      const SP = await import('/stem-pick.js'), audible = stemsOf(it).filter(x => !x.muted);
+      if (SP.pitchRisk(audible) === 'ok') return;
+      const alt = await api('/api/stems-alt?song=' + encodeURIComponent(it.songId)).catch(() => []);
+      // Auto on load says its own result (with „Anulează”): this waits until it is done and its message has gone
+      await new Promise(r => setTimeout(r, 2500));
+      if (autoRunning) await new Promise(r => document.addEventListener('reverb:auto', r, { once: true }));
+      await toastGone();
+      if (S.setlist[mtItem]?.songId !== it.songId) return;
+      if (SP.pitchRisk(audible, alt) === 'swap') toast('Mixul are ghidul și click-ul în el: la transpunere se transpun și ele. Pachetul are și track-uri separate.', () => useSeparate(it, alt), 'Folosește track-urile separate (ghidul rămâne curat)', 15000);
+      else toast('Atenție: mixul are ghidul și click-ul în el, așa că la transpunere se transpun și ele (ghidul poate suna metalic). Pune track-urile separate ale pachetului dacă le ai.', null, undefined, 12000);
+    } catch {}
+  }
+  const toastGone = () => new Promise(r => { const el = $('toast'); if (!el.classList.contains('show')) return r();
+    const o = new MutationObserver(() => { if (!el.classList.contains('show')) { o.disconnect(); clearTimeout(t); r(); } }), t = setTimeout(() => { o.disconnect(); r(); }, 20000);
+    o.observe(el, { attributes: true, attributeFilter: ['class'] }); });
+  async function useSeparate(it, alt) {
+    const i = S.setlist.findIndex(x => x.id === it.id); if (i < 0) return;
+    if (mt.playing) return toast('Oprește întâi track-urile, apoi încearcă din nou');
+    const SP = await import('/stem-pick.js');
+    const add = alt.map(x => ({ file: x.file, name: x.name, vol: /click|cue|guide|ghid/i.test(x.name) ? 0.8 : 1, muted: SP.extraStem(x), pan: 0 }));
+    const { stems } = SP.preferStems([...stemsOf(S.setlist[i]).map(stemRow), ...add]);
+    send({ type: 'setStems', item: i, stems }); mtKey = '';
+    toast(`Am pus ${add.length} track-uri separate; mixul cu ghid e pe mut (vocea și piesa originală, dacă sunt, tot pe mut)`);
+  }
   // the tracks follow the program: tempo (faster/slower, same key) and key (higher/lower, same tempo)
   async function applyTempoKey() {
     const it = S.setlist[mtItem]; if (!it || it.kind !== 'song') return;
@@ -5604,6 +5635,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const base = it.trackKey || '', cur = it.key || it.origKey || '';
     let d = base && cur ? core.keyDistance(base, cur) : 0; if (d > 6) d -= 12;
     mt.setPitch(d);
+    if (d) pitchGuideCheck(it, d);
     const tag = [mt.rate !== 1 ? Math.round(mt.rate * 100) + '% tempo' : '', d ? (d > 0 ? '+' : '') + d + ' semitonuri' : ''].filter(Boolean).join(' · ');
     $('mOrig').hidden = !tag; $('mOrig').textContent = tag ? 'Track-uri: ' + tag : '';
     $('bpm').title = mt.rate !== 1 ? 'Track-urile merg la ' + Math.round(mt.rate * 100) + '% din tempo-ul original (' + orig + ' BPM)' : 'Tempo';
@@ -8112,6 +8144,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     });
   }
   setInterval(() => { if (!mt.playing && !$('musicView').hidden) meters(); }, 400);
+  const stemRow = x => ({ file: x.file, name: x.name, vol: x.vol ?? 1, muted: !!x.muted, pan: x.pan || 0, ...(x.env ? { env: x.env } : {}), ...(x.src ? { src: x.src, clips: x.clips } : {}) });
   // add stems: several audio files at once; the name comes from the file (Click, Guide, Drums…)
   $('stemFiles').onchange = e => { const f = [...e.target.files]; e.target.value = ''; addStems(f); };
   async function addStems(files) {
@@ -8141,8 +8174,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         added.push({ file: r.name, name: f.name.replace(/\.[^.]+$/, '').replace(/^\d+[\s._-]*/, '').slice(0, 30), vol: /click|cue|guide/i.test(f.name) ? 0.8 : 1 });
       } catch (err) { toast(err.message); }
     }
-    send({ type: 'setStems', item: i, stems: [...stemsOf(it).map(x => ({ file: x.file, name: x.name, vol: x.vol ?? 1, muted: !!x.muted, pan: x.pan || 0, ...(x.env ? { env: x.env } : {}), ...(x.src ? { src: x.src, clips: x.clips } : {}) })), ...added] });
-    mtKey = ''; toast(`Am adăugat ${added.length} track-uri la „${it.title}”`);
+    // 🎚 separate stems next to a mix „Instrumental + Guide + Click”: the mix goes muted, so a key change leaves the guide clean
+    const SP = await import('/stem-pick.js'), { stems, muted } = SP.preferStems([...stemsOf(it).map(stemRow), ...added]);
+    send({ type: 'setStems', item: i, stems });
+    mtKey = ''; toast(`Am adăugat ${added.length} track-uri la „${it.title}”` + (muted ? ' · mixul cu ghid și click e pe mut: se aud track-urile separate' : ''));
   };
   // tempo and key
   // the meter: a song with tracks keeps its own (trackBeats); the pref is only the default for songs without one

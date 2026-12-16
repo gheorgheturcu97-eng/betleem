@@ -43,6 +43,7 @@ import { createReverbSync } from './reverb-sync.js';
 import { tracksDoc, takeTracksDoc, missingFiles, mergeTracks, stampTracks } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
 import { keepClips } from '../public/clips.js';
+import { instrStem, guideMix } from '../public/stem-pick.js';                  // 🎚 16 Dec 2026: separate stems before a mix with the guide in it
 import { cleanMap } from '../public/click-guide.js';                           // ⏱ Click + Guide automat A2: the song's tempo + meter map                                // ✂ a track cut in clips: its original (src) and the clips            // 🧭 the program's timeline: gaps, trims, fades of a moment
 import { cleanRoutes, putRoute } from './routesync.js';  // 🎛 R4b: the routing per sound card, a church document
 import { createRehearsal, sectionMap } from './rehearsal.js';
@@ -3730,6 +3731,10 @@ async function handle(req, res) {
       try { const r = await runAssistant(aiSettings, clean, hubFor, { images: pics }); if (!pics.length && hubFor === aiHub) learner.note(said, r, { engine: aiSettings.provider || 'auto' }); return json(res, 200, r); }
       catch (e) { return json(res, 200, { error: e.message }); }
     }
+    if (p === '/api/stems-alt' && req.method === 'GET') {    // 🎚 the song's separate stems from its pack, not in use
+      const song = db.songs.find(x => x.id === url.searchParams.get('song'));
+      return json(res, 200, song ? altStems(song) : []);
+    }
     if (p === '/api/media' && req.method === 'GET') {
       const files = fs.readdirSync(MEDIA_DIR).filter(f => TYPES[path.extname(f).toLowerCase()] && !f.startsWith('.') && !f.startsWith('pres-') && !f.startsWith('logo-echipa-') && !f.startsWith('colecta-qr'));
       return json(res, 200, files);
@@ -4409,8 +4414,24 @@ function libScan() {
 const libRootDir = id => id === 'nas' ? db.security?.tracksDir : TRACKS_DIR;
 const stemName = (song, f) => ('trk-' + libFold(song.title).replace(/ /g, '-').slice(0, 30) + '-' + f).replace(/[^\w.\-]/g, '_');
 function stemsFor(song, folder) {
-  return folder.files.slice(0, 24).map(f => { const name = stemName(song, f.name), old = song.stems?.find(x => x.file === name);
-    return old || { file: name, name: f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 30), vol: 1, muted: false, pan: 0 }; });
+  const list = folder.files.slice(0, 24).map(f => { const name = stemName(song, f.name), old = song.stems?.find(x => x.file === name);
+    return old || { file: name, name: f.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 30), vol: 1, muted: false, pan: 0, isNew: true }; });
+  // a pack with separate stems and a mix „Instrumental + Guide + Click”: the mix comes in muted (a key change would
+  // transpose the guide inside it); a mix the owner already had keeps what he chose
+  const sep = list.some(instrStem);
+  return list.map(({ isNew, ...x }) => isNew && sep && guideMix(x) ? { ...x, muted: true } : x);
+}
+/** the separate stems of a song lying in the media folder (from its pack) and not used by it: trk-<song>-…, stem-<id>-…
+ *  A longer song title with the same start (lumina-lumii / lumina-lumii-revers) keeps its own files. */
+function altStems(song) {
+  const fold = t => 'trk-' + libFold(t).replace(/ /g, '-').slice(0, 30).replace(/[^\w.\-]/g, '_') + '-';
+  const mine = fold(song.title), byId = 'stem-' + String(song.id).slice(0, 8) + '-';
+  const longer = db.songs.filter(x => x.id !== song.id).map(x => fold(x.title)).filter(q => q.length > mine.length && q.startsWith(mine));
+  const used = new Set((song.stems || []).map(x => x.file));
+  let files = []; try { files = fs.readdirSync(MEDIA_DIR); } catch {}
+  return files.filter(f => /\.(wav|mp3|m4a|aac|ogg|flac|aif+)$/i.test(f) && !used.has(f) && ((f.startsWith(mine) && !longer.some(q => f.startsWith(q))) || f.startsWith(byId)))
+    .map(f => ({ file: f, name: f.slice(f.startsWith(byId) ? byId.length : mine.length).replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim().slice(0, 30) }))
+    .filter(x => !guideMix(x)).slice(0, 24);
 }
 /** copy the NAS files of these songs to this computer (missing or changed only), one by one, in the background */
 async function libCopy(list) {

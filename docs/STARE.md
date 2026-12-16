@@ -627,6 +627,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
     fără slide-uri puse, Auto pune singur secțiunile (ghid → vocea cântată → muzica) și slide-urile pe voce, fără
     confirmare; mesaj cu rezumatul, ce lipsește și „Anulează”. Așteaptă ■ dacă ceva cântă sau cântarea e pe ecran;
     semnele puse de mână rămân.
+  - **Mix cu ghid vs track-uri separate (2026-12-16):** la import, mixul „Instrumental + Guide + Click” intră pe mut când
+    pachetul are și track-uri separate cu instrumente (`public/stem-pick.js`, `stemsFor`, `addStems`). La transpunere,
+    dacă se aude doar mixul cu ghid, un mesaj oferă track-urile separate din media (`/api/stems-alt`) sau avertizează.
+    Verificat pe hubul de test 4613 cu „O, cine” și „WHY GOD?” (rezultatul e cel pus de mână pe hubul real); importul
+    din folder e verificat doar prin teste, nu cu un pachet real.
   - **A6 fără proprietar (2026-12-10):** pe 13 cântări cu track-uri, Auto față de cue-urile de pe hubul real: 37/74
     secțiuni la ± 1 s, 45/74 la ± 2 s (tabel în PLAN). Reparat: Auto pe cântarea greșită, click-ul înjumătățit,
     numele din voce, fără versuri unde vocea tace. Cântările din program fără slide-uri primesc Auto în orele libere

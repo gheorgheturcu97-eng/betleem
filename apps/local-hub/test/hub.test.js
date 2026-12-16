@@ -1559,3 +1559,18 @@ test('🔒 the public door shows only the volunteer pages, and PIN guessing gets
   for (let i = 0; i < 5; i++) await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '000' + i } });
   assert.equal((await fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } })).status, 401);
 });
+
+test('🎚 the separate stems of a song from its pack: its own files, not a longer title with the same start, not the mix', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Lumina lumii', key: 'G', body: 'Strofa 1:\nLumina lumii' } }); await a.next(m => m.type === 'state');
+  a.send({ type: 'saveSong', song: { title: 'Lumina lumii Revers', key: 'G', body: 'Strofa 1:\nLumina lumii' } }); await a.next(m => m.type === 'state');
+  const media = path.join(dir, 'media'); fs.mkdirSync(media, { recursive: true });
+  for (const f of ['trk-lumina-lumii-01_Click.wav', 'trk-lumina-lumii-03_Drums.wav', 'trk-lumina-lumii-06_Vocals.wav',
+    'trk-lumina-lumii-04_Lumina_-_Instrumental___Guide___Click__156_BPM_.wav', 'trk-lumina-lumii-revers-03_Drums.wav']) fs.writeFileSync(path.join(media, f), 'RIFF');
+  const songs = await fetch(`http://localhost:${PORT}/api/songs`).then(r => r.json()), id = songs.find(x => x.title === 'Lumina lumii').id;
+  const alt = await fetch(`http://localhost:${PORT}/api/stems-alt?song=${id}`).then(r => r.json());
+  assert.deepEqual(alt.map(x => x.file).sort(), ['trk-lumina-lumii-01_Click.wav', 'trk-lumina-lumii-03_Drums.wav', 'trk-lumina-lumii-06_Vocals.wav']);
+  assert.equal(alt.find(x => /Drums/.test(x.file)).name, '03 Drums');
+  a.ws.close();
+});
