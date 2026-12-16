@@ -4,7 +4,8 @@
 //   only the calendar. The key itself never leaves the church computer: online there is only its SHA-256 (volunteer.calHash,
 //   sent by reverb-sync), so a member who can read the plan cannot rebuild anyone's link. The key is never logged here.
 // The events come from the same rule as on the church computer: calendarFeed in _shared/plan.js.
-// NOT deployed yet (the owner sees it first). Deploy with verify_jwt = false.
+// NOT deployed yet: the owner read it on 16 dec. and decided to deploy it AFTER the 20 dec. concert, with the hub update.
+// Deploy with verify_jwt = false.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { calendarFeed } from '../_shared/plan.js';
 
