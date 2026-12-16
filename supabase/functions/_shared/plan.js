@@ -852,6 +852,22 @@ export function minutesText(plan, m, tz = 'Europe/Bucharest') {
   return out.join('\n');
 }
 
+/** 🤖 etapa 5: the assistant phrases only the notes of the minutes (agenda, decisions and tasks stay as written: it cannot lose them).
+ *  It reads them with the names taken out (maskNames). */
+export const MINUTES_SYSTEM = 'Ești secretarul întâlnirii liderilor unei biserici. Primești notițele luate în grabă la întâlnire și le rescrii limpede, în română corectă, ca listă scurtă cu liniuțe („- ”), ca să poată fi trimise echipei. Păstrează exact faptele: nu adăuga nimic ce nu e în notițe (decizii, cifre, date, oameni) și nu lăsa nimic pe dinafară. Lasă „Persoana 1”, „Persoana 2” etc. exact așa. Scrie doar lista, fără titlu, introducere sau încheiere.';
+/** the minutes split in two: what stays as written, and the notes the assistant may phrase */
+export function minutesParts(text) { const t = String(text || ''), i = t.indexOf('\n*Notițe*\n'); return i < 0 ? { head: t, notes: '' } : { head: t.slice(0, i), notes: t.slice(i + 10).trim() }; }
+/** 🤖 names out before a text goes to the assistant, back after: „Persoana 1”, „Persoana 2”… Full names first (the longest first), then
+ *  first names alone. back() puts them back, the highest number first (so „Persoana 1” never eats „Persoana 10”). */
+export function maskNames(text, names) {
+  const full = (names || []).map(n => String(n || '').trim()).filter(n => n.length > 2);
+  const L = [...new Set([...full, ...full.flatMap(n => n.split(/\s+/)).filter(w => w.length > 2)])].sort((a, b) => b.length - a.length), map = [];
+  let t = String(text || '');
+  for (const n of L) { const re = new RegExp('(?<![\\p{L}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'giu');
+    if (!re.test(t)) continue; const k = `Persoana ${map.length + 1}`; map.push([k, n]); t = t.replace(re, k); }
+  return { text: t, back: s => map.slice().reverse().reduce((a, [k, n]) => a.split(k).join(n), String(s || '')) };
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // 📜 The action log (Planificare Next Level, etapa 3): every change of the plan leaves a trace: when, who (a person, the
 // assistant, „Completează echipa”, an automation), what, and how to take it back where that is possible. Only names, as the

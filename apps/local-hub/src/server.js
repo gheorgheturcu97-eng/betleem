@@ -3717,6 +3717,17 @@ async function handle(req, res) {
       try { const text = await askAI(aiSettings, A.SWOT_SYSTEM, brief); return json(res, 200, A.parseSwotLines(text)); }
       catch (e) { return json(res, 200, { error: 'Asistentul nu răspunde acum (' + e.message + ').' }); }
     }
+    if (p === '/api/plan/minutes-ai' && req.method === 'POST') {   // 🤖 etapa 5: the minutes phrased by the assistant, on request; it reads them without names, nothing is saved
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const v = JSON.parse(await body(req, 60000).catch(() => '') || '{}'), m = (db.plan.meetings || []).find(x => x.id === v.meeting);
+      if (!m) return json(res, 404, { error: 'Întâlnirea nu există' });
+      const { minutesText, maskNames, minutesParts, MINUTES_SYSTEM } = await import('./plan.js'), part = minutesParts(String(v.text || minutesText(db.plan, m)).slice(0, 20000));
+      if (!part.notes) return json(res, 200, { error: 'Nu sunt notițe de formulat: agenda, deciziile și sarcinile rămân cum le-ai scris.' });
+      const mk = maskNames(part.notes, [...(db.plan.volunteers || []).map(x => x.name), ...(m.people || [])]);
+      try { const said = mk.back(await askAI(aiSettings, MINUTES_SYSTEM, mk.text)).trim(); if (!said) throw new Error('n-a scris nimic');
+        return json(res, 200, { text: part.head + '\n*Notițe*\n' + said }); }
+      catch (e) { return json(res, 200, { error: 'Asistentul nu răspunde acum (' + e.message + ').' }); }
+    }
     if (p === '/api/ai/chat' && req.method === 'POST') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const { history, images, serviceId, confirm } = JSON.parse(await body(req, 25_000_000));

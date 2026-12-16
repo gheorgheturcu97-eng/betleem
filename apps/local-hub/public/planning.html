@@ -1392,7 +1392,14 @@
       document.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { const [mm, dd] = b.dataset.cd.split('|'); op({ op: 'closeDecision', meeting: mm, decision: dd }); });
       $('mtPv').onclick = () => { const t = minutesText(P, m);
         dialog('Proces-verbal', `<p class="hint">Așezat doar din ce ai scris tu: agenda, deciziile, sarcinile, notițele. Citește-l înainte să-l trimiți.</p><textarea id="pvT" rows="14" style="width:100%">${esc(t)}</textarea>
-          <div class="row" style="margin-top:8px"><button class="ghost" id="pvCopy">Copiază</button><button class="ghost" id="pvWa">WhatsApp</button><button class="ghost" id="pvPdf">PDF / Tipărește</button></div>`, () => true, 'Gata');
+          <div class="row" style="margin-top:8px"><button class="ghost" id="pvCopy">Copiază</button><button class="ghost" id="pvWa">WhatsApp</button><button class="ghost" id="pvPdf">PDF / Tipărește</button><button class="ghost" id="pvAI" title="Asistentul îl rescrie limpede, fără să adauge nimic. Citește numele oamenilor înlocuite cu „Persoana 1, 2…”">✨ Formulează cu asistentul</button><button class="ghost" id="pvMine" hidden>↩ Textul meu</button></div>`, () => true, 'Gata');
+        const mine = t;
+        $('pvAI').onclick = async () => { const b = $('pvAI'); b.disabled = true; b.textContent = 'Asistentul scrie…';
+          try { const r = await fetch('/api/plan/minutes-ai', { method: 'POST', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: JSON.stringify({ meeting: m.id, text: $('pvT').value }) }).then(r => r.json());
+            if (r.error || !r.text) toast(r.error || 'Asistentul n-a scris nimic.'); else { $('pvT').value = r.text; $('pvMine').hidden = false; toast('Citește-l: asistentul poate greși.'); } }
+          catch { toast('Asistentul nu răspunde acum.'); }
+          b.disabled = false; b.textContent = '✨ Formulează cu asistentul'; };
+        $('pvMine').onclick = () => { $('pvT').value = mine; $('pvMine').hidden = true; };
         $('pvCopy').onclick = () => { navigator.clipboard.writeText($('pvT').value); toast('Copiat'); };
         $('pvWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent($('pvT').value), '_blank');
         $('pvPdf').onclick = () => { const w = window.open('', '_blank'); w.document.write(`<title>${esc(m.title)}</title><pre style="font:14px/1.5 system-ui;white-space:pre-wrap;padding:24px">${esc($('pvT').value.replace(/\*/g, ''))}</pre>`); w.document.close(); w.print(); };
