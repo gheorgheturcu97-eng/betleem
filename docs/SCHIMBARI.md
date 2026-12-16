@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, N6b pașii 1 și 2 · întâlnirea ca filă, sarcinile într-un singur loc
+- **Înainte:** o întâlnire aleasă din stânga lua locul mesei de lucru; sarcinile apăreau de două ori (lista din dreapta și fila
+  „Flux de lucru”); titlurile lungi erau tăiate, iar codul ACT stătea în titlu.
+- **Acum:** întâlnirea se deschide ca filă **📝 Întâlnire · 22 dec** lângă Viziune, Obiective, SWOT și Grafice; are agenda,
+  deciziile, **sarcinile născute din ea** (bifabile) și notițele. Panoul Sarcini are comutatorul **☰ Listă / ▦ Coloane**, cu aceleași
+  filtre; în Coloane ocupă și mijlocul. Titlurile se văd întregi, codul ACT e mic, deasupra. Fila „Flux de lucru” a dispărut. Nepublicat.
+
 ## 2026-12-16 · Planificare Next Level, N6b pașii 3 și 4 · obiective pe departament, planul de lucrare, masa legată de „Cum lucrăm noi”
 - **Înainte:** obiectivele erau ale întregii biserici; „cine răspunde” era o listă cu toți oamenii; masa de lucru arăta mereu
   toate filele; rubricile ProLider ale planului de lucrare nu aveau unde să fie completate.

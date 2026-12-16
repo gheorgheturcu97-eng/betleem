@@ -249,10 +249,10 @@ Lideri din Planificare să fie o interfață de lucru (workflow), nu liste: obie
 obiective trecute prin SMART și SWOT, legătură cu calendarul Apple sau Google. Masa de lucru există (6a). Extinde-o, în ordine,
 câte un pas, cu „Înainte / Acum” și fără să publici înainte de concertul din 20 dec.:
 
-1. Notițele la întâlnire, ca filă în masa de lucru: întâlnirea aleasă din stânga se deschide ca filă „Întâlnire” lângă celelalte
+1. [FĂCUT 16 dec.] Notițele la întâlnire, ca filă în masa de lucru: întâlnirea aleasă din stânga se deschide ca filă „Întâlnire” lângă celelalte
    (agenda, notițe, decizii, sarcini născute din întâlnire), nu în locul lor. Folosește ce a făcut etapa 5a (saveMeeting cu
    decizii, procesul-verbal); nu face un al doilea editor.
-2. Lista din dreapta („Sarcini”) și fila „Flux de lucru” arată aceleași sarcini în două feluri. Unește-le: un comutator
+2. [FĂCUT 16 dec.] Lista din dreapta („Sarcini”) și fila „Flux de lucru” arată aceleași sarcini în două feluri. Unește-le: un comutator
    Listă / Coloane în același loc, cu filtrele de azi; titlurile să nu mai fie tăiate; codul ACT mic, nu în titlu.
 3. [FĂCUT 16 dec.] Obiective pe departament: un obiectiv poate ține de un departament (din etapa 4a); filtru pe departament în Obiective · SMART
    și în Grafice; liderul de departament vede și schimbă doar ale lui (mayDo).

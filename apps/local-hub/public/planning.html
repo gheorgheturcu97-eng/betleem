@@ -159,7 +159,9 @@
   .ag{display:grid;grid-template-columns:22px 1fr auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}
   .ag.done span{text-decoration:line-through;color:var(--mute)} .ag input[type=checkbox]{width:18px;height:18px}
   .tk{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 30px 34px 30px;gap:6px 8px;align-items:center;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}
-  .tk .tx{grid-column:2/4;font-weight:600} .tk .who{grid-column:2} .tk .fc{grid-column:4/7;font-size:11px;padding:4px 6px;border-radius:8px}
+  .tk .txw{grid-column:2/4;min-width:0;display:flex;flex-direction:column} .tk .tx{font-weight:600;resize:none;overflow:hidden;line-height:1.3;width:100%;min-height:0}
+  .tcode{font-size:10.5px;color:var(--mute);letter-spacing:.03em} .seg{display:inline-flex;border-radius:999px;background:rgba(255,255,255,.06);padding:2px} .seg button{padding:4px 10px;border-radius:999px;background:transparent;font-size:13px} .seg button.sel{background:var(--acc);color:#fff}
+  #v-leaders.cols{grid-template-columns:260px minmax(0,1fr)} #v-leaders.cols #meetEd{display:none} #v-leaders.cols .dk-flow{min-height:60vh} .tk .who{grid-column:2} .tk .fc{grid-column:4/7;font-size:11px;padding:4px 6px;border-radius:8px}
   .ycard{border-radius:12px;padding:10px 12px;background:linear-gradient(135deg,rgba(46,134,222,.18),rgba(255,179,64,.14));border:1px solid rgba(255,255,255,.1);cursor:pointer}
   .ycard small{color:var(--mute);display:block} .ycard b{font-size:15px} .ytrack{display:flex;gap:3px;margin-top:8px} .ytrack i{flex:1;height:7px;border-radius:6px;opacity:.45} .ytrack i.now{opacity:1;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
   .st-badge{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:middle;background:rgba(255,255,255,.1)}
@@ -443,7 +445,7 @@
     </aside>
     <section class="panel glass" id="meetEd"></section>
     <section class="panel glass">
-      <div class="row"><h2 class="grow">Sarcini</h2><select id="tkFilter" style="width:auto"><option value="open">de făcut</option><option value="meeting">din întâlnirea aleasă</option><option value="all">toate</option><optgroup label="Departament" id="tkDeps"></optgroup></select></div>
+      <div class="row"><h2 class="grow">Sarcini</h2><span class="seg" id="tkMode"><button data-tm="list" class="sel" title="Listă">☰</button><button data-tm="cols" title="Coloane: de la Propunere la Realizat">▦</button></span><select id="tkFilter" style="width:auto"><option value="open">de făcut</option><option value="meeting">din întâlnirea aleasă</option><option value="all">toate</option><optgroup label="Departament" id="tkDeps"></optgroup></select></div>
       <form class="row" id="tkForm"><input id="tkText" class="grow" placeholder="＋ Ce e de făcut… (Enter)"><input id="tkDue" type="date" style="width:140px" title="Până când"></form>
       <div id="tasks" class="scroll" style="flex:1"></div>
     </section>
@@ -1349,6 +1351,10 @@
         <form class="row" id="dcForm"><input id="dcText" class="grow" placeholder="＋ Am hotărât… (Enter)"></form>
         <h2 style="margin:10px 0 0">Notițe</h2>
         <textarea id="mtNotes" rows="7" placeholder="Ce s-a hotărât…" style="flex:1;min-height:120px">${esc(m.notes || '')}</textarea>`;
+      if (P.year) { $('meetEd').insertAdjacentHTML('afterbegin', deskBar()); bindDeskBar(); }
+      const born = (P.tasks || []).filter(k => k.meeting === m.id);
+      if (born.length) $('mtNotes').previousElementSibling.insertAdjacentHTML('beforebegin', `<h2 style="margin:10px 0 0">Sarcini din întâlnire</h2><div id="mtTasks">${born.map(k => `<div class="ag ${k.done ? 'done' : ''}"><input type="checkbox" data-mk="${k.id}" ${k.done ? 'checked' : ''}><span>${esc(k.text)}<small style="color:var(--mute)"> · ${esc([volName(k.who) || 'fără om', k.due ? k.due.slice(8) + '.' + k.due.slice(5, 7) : ''].filter(Boolean).join(' · '))}</small></span></div>`).join('')}</div>`);
+      document.querySelectorAll('#mtTasks [data-mk]').forEach(c => c.onchange = () => { const k = P.tasks.find(x => x.id === c.dataset.mk); op({ op: 'saveTask', task: { ...k, done: c.checked, ...(k.code ? { status: c.checked ? 'realizat' : 'in_curs' } : {}) } }); });
       const saveM = patch => op({ op: 'saveMeeting', meeting: { ...m, ...patch } });
       $('mtT').onchange = () => saveM({ title: $('mtT').value });
       $('mtD').onchange = () => { const d = new Date($('mtD').value); if (!isNaN(d)) saveM({ date: d.toISOString() }); };
@@ -1381,12 +1387,16 @@
       .sort((a, b) => (a.done - b.done) || (a.due || '9').localeCompare(b.due || '9'));
     const opts = cur => `<option value="">— cine?</option>` + P.volunteers.slice().sort((a, b) => (b.leader - a.leader) || a.name.localeCompare(b.name, 'ro')).map(v => `<option value="${v.id}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
     const depOf = k => P.departments.find(d => d.id === k.dept);
+    // ▦ Coloane: the same tasks (same filter), as the work flow; the list leaves room for it in the middle
+    $('v-leaders').classList.toggle('cols', tkMode === 'cols'); document.querySelectorAll('#tkMode [data-tm]').forEach(b => b.classList.toggle('sel', b.dataset.tm === tkMode));
+    if (tkMode === 'cols') { const C = f === 'open' ? [...T, ...(P.tasks || []).filter(k => k.done && k.code && !(k.period && later.has(k.period)))] : T; flowBoard(C, $('tasks')); return; }   // „de făcut” + what the plan's activities already reached
     $('tasks').innerHTML = T.map(k => `<div class="tk ${k.done ? 'done' : ''} ${!k.done && k.due && k.due < today ? 'late' : ''}" data-k="${k.id}">
         <input type="checkbox" class="dn" ${k.done ? 'checked' : ''} title="Gata">
-        <input class="tx" value="${esc((k.code ? k.code + ' · ' : '') + k.text)}" data-code="${esc(k.code || '')}" title="${esc(k.status ? 'stare: ' + (ST[k.status] || k.status) : '')}${k.when && !k.due ? ' · termen: ' + esc(k.when) : ''}"><button class="fc ghost" title="Spre ce merge sarcina: oameni sau 📋 programe (pentru graficul lunar)">${k.focus === 'oameni' ? 'oameni' : k.focus === 'programe' ? '📋 programe' : '· focus?'}</button>
+        <div class="txw">${k.code ? `<small class="tcode">${esc(k.code)}</small>` : ''}<textarea class="tx" rows="1" data-code="${esc(k.code || '')}" title="${esc(k.status ? 'stare: ' + (ST[k.status] || k.status) : '')}${k.when && !k.due ? ' · termen: ' + esc(k.when) : ''}">${esc(k.text)}</textarea></div><button class="fc ghost" title="Spre ce merge sarcina: oameni sau 📋 programe (pentru graficul lunar)">${k.focus === 'oameni' ? 'oameni' : k.focus === 'programe' ? '📋 programe' : '· focus?'}</button>
         <select class="who">${opts(k.who)}</select><input type="date" class="due" value="${k.due || ''}" title="Până când">
         <button class="icon ghost cal" title="Reminder în calendar" ${k.due ? '' : 'disabled'}>📅</button><button class="icon ghost more" title="${esc([depOf(k)?.name, k.repeat ? (k.repeat === 'week' ? 'în fiecare săptămână' : 'în fiecare lună') : '', k.taken ? 'preluată de ' + k.taken : '', k.comments?.length ? k.comments.length + ' comentarii' : ''].filter(Boolean).join(' · ') || 'Departament, repetare, cine a preluat, comentarii')}">${depOf(k) ? `<i class="tdot" style="background:${depOf(k).color}"></i>` : ''}${k.repeat ? '<i data-ic="repeat"></i>' : '⋯'}${k.comments?.length ? `<small>${k.comments.length}</small>` : ''}</button><button class="icon ghost del" title="Șterge">✕</button></div>`).join('')
       || `<div class="empty">${f === 'open' ? 'Nimic de făcut. 🙌' : 'Nicio sarcină.'}</div>`;
+    document.querySelectorAll('#tasks .tx').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; t.oninput = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }; });
     document.querySelectorAll('#tasks .tk').forEach(row => {
       const k = P.tasks.find(x => x.id === row.dataset.k), save = patch => op({ op: 'saveTask', task: { ...k, ...patch } });
       row.querySelector('.dn').onchange = e => save({ done: e.target.checked, ...(k.code ? { status: e.target.checked ? 'realizat' : 'in_curs' } : {}) });
@@ -1400,6 +1410,8 @@
     });
   }
   $('tkFilter').onchange = renderLeaders;
+  let tkMode = 'list';
+  document.querySelectorAll('#tkMode [data-tm]').forEach(b => b.onclick = () => { tkMode = b.dataset.tm; renderLeaders(); });
   // 🏠 etapa 4: one task, complete: its department, a repeat, who took it, the comments (one task system: the same list)
   function taskDialog(k) {
     dialog(k.text, `<div class="row"><label class="grow">Departament<select id="tdDep"><option value="">— al tuturor</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === k.dept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
@@ -1456,11 +1468,11 @@
   // year plan, the goals and the tasks that already exist; the rules come from /analyze-core.js (shared with the tests).
   let deskTab = 'viz', deskPer = '', deskDept = '', AZ = null;
   // 🏛 N6b: the desk follows „Cum lucrăm noi”: a module switched off hides its tab; the department filter keeps a leader on his own
-  const MODTAB = { obj: 'obiective', swot: 'obiective', flux: 'sarcini', graf: 'statistici' };
+  const MODTAB = { obj: 'obiective', swot: 'obiective', graf: 'statistici' };
   const inDept = x => !deskDept || x.dept === deskDept;
   const deptPick = () => P.departments.length ? `<select id="dkDept" title="Departamentul"><option value="">toată biserica</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === deskDept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : '';
   const bindDept = () => { if ($('dkDept')) $('dkDept').onchange = e => { deskDept = e.target.value; renderVision(); }; };
-  const DESK = [['viz', 'Viziune'], ['obj', 'Obiective · SMART'], ['swot', 'SWOT'], ['flux', 'Flux de lucru'], ['graf', 'Grafice și de făcut']];
+  const DESK = [['viz', 'Viziune'], ['obj', 'Obiective · SMART'], ['swot', 'SWOT'], ['graf', 'Grafice și de făcut']];
   const FLOW = [['propunere', 'Propunere'], ['planificat', 'Planificat'], ['in_curs', 'În curs'], ['de_confirmat', 'De confirmat'], ['realizat', 'Realizat']];
   const FCOL = { propunere: '#ffb340', planificat: '#9aa3b2', in_curs: '#5aa0ff', de_confirmat: '#ff7a70', realizat: '#3ec98a' };
   const taskState = k => k.done ? 'realizat' : (k.status && k.status !== 'realizat' ? k.status : k.status === 'realizat' ? 'in_curs' : 'planificat');
@@ -1514,19 +1526,18 @@
     document.querySelectorAll('#dkBody [data-del]').forEach(el => el.onclick = () => { const [k, id] = el.dataset.del.split(':'); save({ ...W, [k]: W[k].filter(x => x.id !== id) }); });
     document.querySelectorAll('#dkBody [data-take]').forEach(el => el.onclick = () => save({ ...W, [el.dataset.take]: [...(W[el.dataset.take] || []), { text: el.dataset.t, src: 'date' }] }));
   }
-  function deskFlow() {
-    const pick = perPick(), T = (P.tasks || []).filter(k => (k.code || !k.done) && inPer(k)), move = (k, st) => op({ op: 'saveTask', task: { ...k, status: st, done: st === 'realizat' } });
-    $('dkBody').innerHTML = `<div class="dk-bar"><h3>Fluxul de lucru</h3>${pick}</div>
-      <p class="hint" style="margin:0">Fiecare activitate merge de la stânga la dreapta. O muți cu săgețile sau o tragi cu mouse-ul în altă coloană.</p>
-      <div class="dk-flow">${FLOW.map(([st, name], i) => { const L = T.filter(k => taskState(k) === st).sort((a, b) => (a.due || a.when || '9').localeCompare(b.due || b.when || '9'));
+  // ▦ the work flow: the same tasks as the Sarcini list, in columns (N6b: one place, a Listă / Coloane switch)
+  function flowBoard(T, root) {
+    const move = (k, st) => op({ op: 'saveTask', task: { ...k, status: st, done: st === 'realizat' } });
+    root.innerHTML = `<div class="dk-flow">${FLOW.map(([st, name], i) => { const L = T.filter(k => taskState(k) === st).sort((a, b) => (a.due || a.when || '9').localeCompare(b.due || b.when || '9'));
         return `<div class="dk-col" data-st="${st}" style="--c:${FCOL[st]}"><h4>${name}<small>${L.length}</small></h4>${L.map(k => { const g = (P.goals || []).find(x => x.id === k.goal);
-          return `<div class="dk-card" draggable="true" data-k="${k.id}"><b>${esc(k.text)}</b><small>${esc([k.due || k.when, volName(k.who), g?.code].filter(Boolean).join(' · ') || 'fără dată, fără om')}</small>
+          return `<div class="dk-card" draggable="true" data-k="${k.id}">${k.code ? `<small class="tcode">${esc(k.code)}</small>` : ''}<b>${esc(k.text)}</b><small>${esc([k.due || k.when, volName(k.who), g?.code].filter(Boolean).join(' · ') || 'fără dată, fără om')}</small>
             <span class="dk-mv">${i ? `<button class="ghost" data-to="${FLOW[i - 1][0]}" title="Înapoi la „${FLOW[i - 1][1]}”">‹</button>` : '<i></i>'}${i < FLOW.length - 1 ? `<button class="ghost" data-to="${FLOW[i + 1][0]}" title="Mai departe, la „${FLOW[i + 1][1]}”">›</button>` : ''}</span></div>`; }).join('')}</div>`; }).join('')}</div>`;
-    bindPer();
-    document.querySelectorAll('#dkBody .dk-card').forEach(el => { const k = P.tasks.find(x => x.id === el.dataset.k);
+    root.querySelectorAll('.dk-card').forEach(el => { const k = P.tasks.find(x => x.id === el.dataset.k);
       el.querySelectorAll('[data-to]').forEach(b => b.onclick = () => move(k, b.dataset.to));
+      el.querySelector('b').onclick = () => taskDialog(k);
       el.ondragstart = e => e.dataTransfer.setData('text/plain', k.id); });
-    document.querySelectorAll('#dkBody .dk-col').forEach(col => { col.ondragover = e => { e.preventDefault(); col.classList.add('over'); }; col.ondragleave = () => col.classList.remove('over');
+    root.querySelectorAll('.dk-col').forEach(col => { col.ondragover = e => { e.preventDefault(); col.classList.add('over'); }; col.ondragleave = () => col.classList.remove('over');
       col.ondrop = e => { e.preventDefault(); const k = P.tasks.find(x => x.id === e.dataTransfer.getData('text/plain')); if (k && taskState(k) !== col.dataset.st) move(k, col.dataset.st); else col.classList.remove('over'); }; });
   }
   function deskCharts() {
@@ -1543,12 +1554,17 @@
     bindDept();
     document.querySelectorAll('#dkBody [data-done]').forEach(el => el.onchange = () => { const k = P.tasks.find(x => x.id === el.dataset.done); op({ op: 'saveTask', task: { ...k, done: true, status: k.status ? 'realizat' : '' } }); });
   }
-  function renderVision() {
+  // the desk's tabs; the meeting chosen on the left opens as one more tab („Întâlnire”), next to the others, not instead of them
+  function deskBar() {
     const mods = churchProfile(P).modules, tabs = DESK.filter(([k]) => !MODTAB[k] || mods[MODTAB[k]]); if (!tabs.some(([k]) => k === deskTab)) deskTab = 'viz';
-    $('meetEd').innerHTML = `<div class="dk-tabs">${tabs.map(([k, n]) => `<button data-dk="${k}" class="${k === deskTab ? 'sel' : ''}">${n}</button>`).join('')}</div><div id="dkBody" class="vz scroll"></div>`;
-    document.querySelectorAll('#meetEd [data-dk]').forEach(b => b.onclick = () => { deskTab = b.dataset.dk; renderVision(); });
+    const m = mods.intalniri && (P.meetings || []).find(x => x.id === meetId), on = k => leadView === 'meet' ? k === 'meet' : k === deskTab;
+    return `<div class="dk-tabs">${tabs.map(([k, n]) => `<button data-dk="${k}" class="${on(k) ? 'sel' : ''}">${n}</button>`).join('')}${m ? `<button data-dk="meet" class="${on('meet') ? 'sel' : ''}" title="${esc(m.title)}">📝 Întâlnire · ${new Date(m.date).getDate()} ${MONTHS[new Date(m.date).getMonth()].slice(0, 3)}</button>` : ''}</div>`;
+  }
+  const bindDeskBar = () => document.querySelectorAll('#meetEd [data-dk]').forEach(b => b.onclick = () => { if (b.dataset.dk === 'meet') leadView = 'meet'; else { leadView = 'vision'; deskTab = b.dataset.dk; } renderLeaders(); });
+  function renderVision() {
+    $('meetEd').innerHTML = deskBar() + '<div id="dkBody" class="vz scroll"></div>'; bindDeskBar();
     if (deskTab !== 'viz') { if (!AZ) { $('dkBody').innerHTML = '<div class="empty">Se încarcă…</div>'; import('/analyze-core.js').then(m => { AZ = m; if (leadView === 'vision') renderVision(); }); return; }
-      ({ obj: deskGoals, swot: deskSwot, flux: deskFlow, graf: deskCharts })[deskTab](); window.icons?.($('meetEd')); return; }
+      ({ obj: deskGoals, swot: deskSwot, graf: deskCharts })[deskTab](); window.icons?.($('meetEd')); return; }
     const Y = P.year, now = periodNow(Y), today = isoDay(new Date()), ro = d => d ? d.slice(8) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + d.slice(0, 4) : '';
     const yNow = Y.years?.find(y => y.id === Y.long?.now), mine = Y.periods.filter(p => !yNow || p.year === yNow.id);
     const G = (P.goals || []).filter(g => g.code && (!now || g.period === now.id));
