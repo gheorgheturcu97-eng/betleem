@@ -418,6 +418,17 @@ export function applyPlanOp(plan, op) {
       const c = { id: id(), lines: {}, votes: {}, files: [], notes: '', title: str('Revederea: ' + x.title, 120), date: d.toISOString(), kind: 'revedere', dept: x.dept || '', from: x.date.slice(0, 10), to: '', follows: x.id };
       plan.sessions.push(c); x.next = c.id; op.session = { id: c.id }; break;
     }
+    case 'saveReview': {                                   // 📝 etapa 10b: a department's monthly / quarterly sheet, on the church's „evaluare” template; the numbers are frozen when saved
+      plan.reviews ||= []; const r = op.review || {}, day = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
+      if (!(plan.departments || []).some(d => d.id === r.dept)) return 'Alege departamentul'; const from = day(r.from), to = day(r.to); if (!from || !to || from > to) return 'Perioadă greșită';
+      const was = plan.reviews.find(x => x.id === r.id) || plan.reviews.find(x => x.dept === r.dept && x.from === from && x.to === to);
+      const answers = Object.fromEntries(Object.entries(r.answers && typeof r.answers === 'object' ? r.answers : {}).slice(0, 40).map(([k, v]) => [str(k, 200), str(v, 3000)]).filter(([k]) => k));
+      const numbers = deptStats(plan, from, to).find(x => x.id === r.dept);
+      const c = { id: was?.id || id(), dept: r.dept, per: ['luna', 'trim', 'an'].includes(r.per) ? r.per : 'luna', from, to, template: str(r.template, 40), answers, numbers, by: str(r.by, 60), at: new Date().toISOString() };
+      if (was) Object.assign(was, c); else { if (plan.reviews.length >= 2000) return 'Prea multe fișe'; plan.reviews.push(c); }
+      op.review = { ...r, id: c.id }; break;
+    }
+    case 'deleteReview': plan.reviews = (plan.reviews || []).filter(x => x.id !== op.id); break;
     case 'deleteSession': { const z = (plan.sessions || []).find(y => y.id === op.id);   // the review it pointed to (or came from) forgets it
       for (const y of plan.sessions || []) { if (y.next === op.id) delete y.next; if (y.follows === op.id) delete y.follows; }
       plan.sessions = (plan.sessions || []).filter(y => y !== z); break; }
@@ -794,6 +805,18 @@ export function findings(plan, now = new Date(), days = 14) {
 
 /** 📊 Etapa 10a: the numbers of each department for a period, ONLY from the data (no score per person, no ranking).
  *  from / to = 'YYYY-MM-DD' (to included). → [{ id, name, services, places, filled, confirmed, people, newPeople, noBackup[], tasksDone, tasksOpen, resGiven, resDone }] */
+/** 📝 etapa 10b: the period of a sheet ('luna' | 'trim' | 'an') that holds the day `d`, and the one before it. Days as YYYY-MM-DD. */
+export function reviewPeriod(per, d = new Date(), back = 0) {
+  const y = d.getFullYear(), m = d.getMonth(), pad = x => String(x).padStart(2, '0'), iso = z => `${z.getFullYear()}-${pad(z.getMonth() + 1)}-${pad(z.getDate())}`;
+  const [a, b] = per === 'an' ? [new Date(y - back, 0, 1), new Date(y - back, 11, 31)] : per === 'trim' ? [new Date(y, m - m % 3 - 3 * back, 1), new Date(y, m - m % 3 - 3 * back + 3, 0)] : [new Date(y, m - back, 1), new Date(y, m - back + 1, 0)];
+  const label = per === 'an' ? String(a.getFullYear()) : per === 'trim' ? `trimestrul ${Math.floor(a.getMonth() / 3) + 1}, ${a.getFullYear()}` : a.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' });
+  return { per, from: iso(a), to: iso(b), label };
+}
+/** the department's sheet for a period, and the one it wrote last before it (same kind of period): what it said then, its numbers then */
+export function reviewOf(plan, dept, per, from) {
+  const R = (plan.reviews || []).filter(x => x.dept === dept && x.per === per);
+  return { now: R.find(x => x.from === from) || null, prev: R.filter(x => x.to < from).sort((a, b) => b.to.localeCompare(a.to))[0] || null };
+}
 export function deptStats(plan, from, to) {
   const inP = d => d && d.slice(0, 10) >= from && d.slice(0, 10) <= to;
   const svcs = (plan.services || []).filter(s => !s.archived), period = svcs.filter(s => inP(s.date));
@@ -889,7 +912,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
@@ -970,7 +993,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
@@ -1000,6 +1023,11 @@ export function mayDo(actor, op, plan) {
     if (all) return '';
     const sid = k === 'saveSession' ? op.session?.id : op.id, old = (plan?.sessions || []).find(x => x.id === sid);
     for (const dn of [k === 'saveSession' ? op.session?.dept : '', old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Sesiunile departamentului „${d.name}” le ține liderul lui.`; }
+    return '';
+  }
+  if (k === 'saveReview' || k === 'deleteReview') {   // 📝 a department's sheet: its leader
+    if (all) return '';
+    for (const dn of [op.review?.dept, (plan?.reviews || []).find(x => x.id === (op.review?.id || op.id))?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Fișa departamentului „${d.name}” o completează liderul lui.`; }
     return '';
   }
   if (['saveResource', 'deleteResource', 'resourceDone'].includes(k)) {   // 📚 a department's material: its leader (one with no department: every leader)

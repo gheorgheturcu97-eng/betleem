@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Planificare Next Level, etapa 10b · Fișa lunară și trimestrială a departamentului
+- **Înainte:** Statistici arăta cifrele fiecărui departament, dar liderul nu avea unde să scrie ce înseamnă ele: ce a mers, ce
+  nu, de ce are nevoie, ce face luna viitoare.
+- **Acum:** în Lideri → Statistici (Luna asta sau Trimestrul), fiecare departament are **📝 Completează fișa**. Întrebările vin din
+  șablonul „Fișă de evaluare” din Cum lucrăm noi (dacă biserica are mai multe, alegi), iar cifrele perioadei vin singure și se
+  păstrează cum erau în ziua salvării, cu ce era data trecută alături. Deasupra stă ce a scris departamentul data trecută, iar la
+  „Pașii pentru luna următoare” se vede ce și-a propus atunci. Se poate completa și pentru luna (trimestrul) trecută. O fișă pe
+  departament și perioadă; după salvare, butonul arată **📝 Fișa ✓**. O completează liderul departamentului (sau coordonatorul);
+  circulă între calculatoarele coordonatorilor ca restul zonei liderilor, iar un calculator cu versiune veche nu le șterge.
+  `saveReview` / `deleteReview`, `reviewPeriod`, `reviewOf` în `src/plan.js`. Fără scoruri pe oameni. Nepublicat.
 ## 2026-12-17 · Planificare Next Level, etapa 5 · Procesul-verbal formulat de asistent, la cerere
 - **Înainte:** procesul-verbal se așeza doar din ce scria liderul, cu notițele așa cum fuseseră luate în grabă.
 - **Acum:** în fereastra Proces-verbal, **✨ Formulează cu asistentul** rescrie doar **notițele** limpede, ca listă scurtă. Agenda,
