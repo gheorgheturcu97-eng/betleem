@@ -258,7 +258,7 @@ câte un pas, cu „Înainte / Acum” și fără să publici înainte de concer
    și în Grafice; liderul de departament vede și schimbă doar ale lui (mayDo).
 4. [FĂCUT 16 dec.: `goal.work`, `workRubrics`, 📋 Plan de lucrare] Rubricile ProLider ale planului de lucrare pe obiectiv sau departament: scop, metode, activități, evaluare (viziunea, misiunea,
    valorile vin din planul anului). Șablon pe care biserica îl poate schimba (etapa 3b).
-5. Calendar Apple / Google: un abonament .ics (webcal) cu serviciile, întâlnirile și sarcinile cu termen, ca să se țină singur la
+5. [HUB FĂCUT 16 dec.; `reverb-cal` scrisă, NEPUSĂ pe Supabase] Calendar Apple / Google: un abonament .ics (webcal) cu serviciile, întâlnirile și sarcinile cu termen, ca să se țină singur la
    zi. Pe hub merge doar în rețeaua bisericii; de acasă trebuie o funcție în Reverb online, cu un link secret pe om, care se poate
    anula. Linkul e o cheie: nu-l tipări, nu-l pune în loguri. Fără nume de oameni în titluri dacă proprietarul nu a spus da.
 6. Propunerile asistentului pentru SWOT (regula liderului): asistentul propune rânduri din `planBrief`, fiecare intră doar cu ＋.

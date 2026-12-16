@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, N6b pasul 5 · calendarul la care te abonezi o dată
+- **Înainte:** în calendar intra doar câte un eveniment, descărcat de mână, și nu se mai schimba după aceea.
+- **Acum:** pe pagina personală, **📅 În calendarul tău → Pune-le în calendarul meu** face un link doar al omului. Apple (webcal)
+  îl ține la zi singur, la fiecare oră: slujirile lui (nu și cele refuzate), întâlnirile liderilor (dacă e lider) și sarcinile lui
+  cu termen. Titlurile nu conțin numele altor oameni. **Oprește-l** anulează doar calendarul, nu și linkul personal. Cheia stă după
+  `?` (`/api/cal.ics?k=`), deci nu intră în jurnalul de acces. Pe hub merge pe Wi-Fi-ul bisericii, iar de acasă doar prin ușa
+  publică, dacă e pornită. Google apare doar când ușa e pornită.
+- Online: cheia nu pleacă de pe calculatorul bisericii; sincronizarea trimite doar amprenta ei (`calHash`, SHA-256). Funcția
+  `reverb-cal` e scrisă, dar **nu e pusă pe Supabase** până nu o vede proprietarul.
+
 ## 2026-12-16 · Planificare Next Level, N6b pașii 1 și 2 · întâlnirea ca filă, sarcinile într-un singur loc
 - **Înainte:** o întâlnire aleasă din stânga lua locul mesei de lucru; sarcinile apăreau de două ori (lista din dreapta și fila
   „Flux de lucru”); titlurile lungi erau tăiate, iar codul ACT stătea în titlu.

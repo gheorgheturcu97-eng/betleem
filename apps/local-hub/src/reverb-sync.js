@@ -7,8 +7,11 @@
 // Sunday safety: without internet nothing changes here; the screens use their own copy of the program anyway.
 
 export const REVERB = { url: 'https://wkkqvlnjauwpnuiwldem.supabase.co', key: 'sb_publishable_-a0JcujMA1Bm4MjksNJiuA_VAe242mt' };
-const PRIVATE = ['phone', 'email', 'token', 'journal'];
-export const pub = v => Object.fromEntries(Object.entries(v || {}).filter(([k]) => !PRIVATE.includes(k)));
+import { createHash } from 'node:crypto';
+const PRIVATE = ['phone', 'email', 'token', 'journal', 'calKey'];
+// 📅 the calendar key stays here; online goes only its fingerprint (calHash), which reverb-cal checks. A stopped key takes its hash away.
+export const pub = v => { const o = Object.fromEntries(Object.entries(v || {}).filter(([k]) => !PRIVATE.includes(k) && k !== 'calHash'));
+  if (v?.calKey) o.calHash = createHash('sha256').update(v.calKey).digest('hex'); return o; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const byId = a => new Map((a || []).filter(x => x?.id).map(x => [x.id, x]));
 export const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();

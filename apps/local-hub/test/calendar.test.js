@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { defaultPlan, applyPlanOp, mayDo, calendarFeed } from '../src/plan.js';
+
+const setup = () => { const p = defaultPlan();
+  p.departments = [{ id: 'dm', name: 'Media', color: '#000000', positions: [{ id: 'pc', name: 'Cameră', needed: 1 }] }, { id: 'dl', name: 'Laudă', color: '#000000', positions: [{ id: 'pv', name: 'Voce', needed: 2 }] }];
+  p.volunteers = [{ id: 'a', name: 'Ion Test', leader: true, positions: ['pc'] }, { id: 'b', name: 'Ana Test', positions: ['pv'] }];
+  p.services = [{ id: 's1', date: '2026-12-20T15:00:00.000Z', title: 'Concert de colinde', items: [], assignments: { pc: { volunteer: 'a', status: 'confirmed' }, pv: { volunteer: 'b', status: 'declined' } } },
+    { id: 's0', date: '2025-01-05T15:00:00.000Z', title: 'Demult', items: [], assignments: { pc: { volunteer: 'a', status: 'confirmed' } } }];
+  p.meetings = [{ id: 'm1', title: 'Întâlnirea liderilor', date: '2026-12-22T17:00:00.000Z', agenda: [] }];
+  p.tasks = [{ id: 't1', text: 'Verific camera, bateriile; cablurile', who: 'a', due: '2026-12-19' }, { id: 't2', text: 'Gata deja', who: 'a', due: '2026-12-18', done: true }];
+  return p; };
+const now = new Date('2026-12-16T12:00:00Z');
+
+test('📅 calendarul unui om: slujirile lui, întâlnirile liderilor, sarcinile cu termen; fără numele altora', () => {
+  const p = setup(), ics = calendarFeed(p, 'a', { now, church: 'Biserica de test' });
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/); assert.match(ics, /END:VCALENDAR\r\n$/);
+  assert.match(ics, /SUMMARY:Concert de colinde · Cameră/); assert.match(ics, /DTSTART:20261220T150000Z/);
+  assert.match(ics, /SUMMARY:Întâlnirea liderilor/);
+  assert.match(ics, /DTSTART;VALUE=DATE:20261219/); assert.ok(ics.includes(String.raw`Verific camera\, bateriile\; cablurile`));
+  assert.ok(!/Gata deja|Demult/.test(ics), 'nici ce e gata, nici ce a trecut demult');
+  assert.ok(!/Ion Test|Ana Test/.test(ics), 'fără nume de oameni');
+  assert.ok(ics.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75), 'rânduri de cel mult 75 de octeți');
+  const b = calendarFeed(p, 'b', { now });
+  assert.ok(!/Concert/.test(b), 'a refuzat: nu apare'); assert.ok(!/Întâlnirea/.test(b), 'nu e lider');
+  assert.equal(calendarFeed(p, 'nimeni', { now }), '');
+});
+
+test('🔑 linkul de calendar: cheie separată, se poate opri; liderul unui departament doar pentru oamenii lui', () => {
+  const p = setup(); applyPlanOp(p, { op: 'newLink', volunteer: 'a' }); const tok = p.volunteers[0].token;
+  assert.equal(applyPlanOp(p, { op: 'newCalKey', volunteer: 'a' }), null);
+  const k = p.volunteers[0].calKey; assert.ok(k.length >= 20); assert.notEqual(k, tok);
+  applyPlanOp(p, { op: 'dropCalKey', volunteer: 'a' }); assert.equal(p.volunteers[0].calKey, undefined); assert.equal(p.volunteers[0].token, tok, 'linkul personal rămâne');
+  assert.equal(mayDo({ role: 'leader', leads: ['Media'] }, { op: 'newCalKey', volunteer: 'a' }, p), '');
+  assert.ok(mayDo({ role: 'leader', leads: ['Media'] }, { op: 'newCalKey', volunteer: 'b' }, p));
+  assert.ok(mayDo({ role: 'member', person: 'b' }, { op: 'newCalKey', volunteer: 'b' }, p), 'voluntarul își face linkul din pagina lui, nu prin plan');
+});
+
+test('🔒 online pleacă doar amprenta cheii de calendar, nu cheia', async () => {
+  const { pub } = await import('../src/reverb-sync.js');
+  const { createHash } = await import('node:crypto');
+  const o = pub({ id: 'a', name: 'Ion Test', token: 'x'.repeat(24), calKey: 'k'.repeat(24), calHash: 'vechi' });
+  assert.equal(o.calKey, undefined); assert.equal(o.token, undefined);
+  assert.equal(o.calHash, createHash('sha256').update('k'.repeat(24)).digest('hex'));
+  assert.equal(pub({ id: 'b', name: 'Ana Test', calHash: 'vechi' }).calHash, undefined, 'cheia oprită: nici amprenta');
+});

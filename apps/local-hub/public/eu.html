@@ -25,6 +25,7 @@
   .task{display:flex;gap:12px;align-items:flex-start} .task input{width:24px;height:24px;margin-top:2px;accent-color:var(--ok)} .task .t{flex:1} .task.done .t{text-decoration:line-through;color:var(--mute)}
   .due{font-size:13px;color:var(--mute)} .due.late{color:var(--no);font-weight:600}
   .cal{background:none;border:0;color:var(--acc);font:600 13px system-ui;padding:4px 0;cursor:pointer}
+  .calb{display:flex;flex-wrap:wrap;gap:8px} .calb a,.calb button,#calOn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:#26292f;color:var(--fg);font:600 15px system-ui;text-decoration:none} #calOff{border:0;background:none;color:#ff9a9a;font:inherit;text-decoration:underline;padding:0}
   .days{display:flex;flex-wrap:wrap;gap:8px} .days button{border:1px solid var(--line);background:#23262c;color:var(--fg);border-radius:12px;padding:9px 12px;font:600 14px system-ui}
   .days button.off{background:rgba(255,69,58,.16);border-color:var(--no);color:#ffb3b3;text-decoration:line-through}
   .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px} select,input[type=date]{background:#23262c;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:15px system-ui}
@@ -102,8 +103,16 @@
         <div class="days">${daysAll.map(x => `<button class="${D.away.includes(x) ? 'off' : ''}" data-d="${x}">${esc(new Date(x + 'T12:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', ...(new Date(x + 'T12:00').getDay() ? { weekday: 'short' } : {}) }))}</button>`).join('')}</div>
         <div class="row"><span class="what">Altă zi:</span><input type="date" id="other" min="${today()}"></div>
         <div class="row"><span class="what">Pot sluji cel mult</span><select id="max">${[0, 1, 2, 3, 4].map(n => `<option value="${n}" ${n === D.maxPerMonth ? 'selected' : ''}>${n ? n + (n === 1 ? ' dată' : ' ori') + ' pe lună' : 'oricât e nevoie'}</option>`).join('')}</select></div></div>
+      <h2>📅 În calendarul tău</h2><div class="card">${D.calKey ? (() => { const base = D.calBase || location.origin, url = base + '/api/cal.ics?k=' + encodeURIComponent(D.calKey), wc = url.replace(/^https?:/, 'webcal:');
+          return `<div class="what" style="margin-bottom:10px">Slujirile, ${D.leader ? 'întâlnirile liderilor și ' : ''}sarcinile tale apar singure în calendar și se țin la zi.${D.calBase ? '' : ' Merge doar cât ești pe Wi-Fi-ul bisericii.'}</div>
+          <div class="calb"><a href="${esc(wc)}">Apple (iPhone, Mac)</a>${D.calBase ? `<a target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(wc)}">Google</a>` : ''}<button id="calCopy">Copiază linkul</button></div>
+          <div class="what" style="margin-top:8px">Linkul e doar al tău: nu-l trimite altcuiva. <button id="calOff">Oprește-l</button></div>`; })()
+        : `<div class="what" style="margin-bottom:10px">Abonează-te o dată și slujirile, ${D.leader ? 'întâlnirile și ' : ''}sarcinile tale apar singure în calendarul telefonului.</div><button id="calOn">📅 Pune-le în calendarul meu</button>`}</div>
       <p class="tip">Sfat: pune pagina pe ecranul principal (Distribuie → Adaugă pe ecranul principal) și o ai ca pe o aplicație.</p>`;
     document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { const x = D.serve[+b.dataset.a]; await load({ action: 'answer', service: x.service, key: x.key, status: b.dataset.s }); toast(b.dataset.s === 'confirmed' ? 'Mulțumim! Te așteptăm.' : 'Am anunțat liderul.'); });
+    if ($('calOn')) $('calOn').onclick = () => load({ action: 'calendar', on: true });
+    if ($('calOff')) $('calOff').onclick = async () => { if (!confirm('Oprești linkul? Calendarul nu se mai actualizează.')) return; await load({ action: 'calendar', on: false }); toast('Linkul e oprit'); };
+    if ($('calCopy')) $('calCopy').onclick = () => { navigator.clipboard.writeText((D.calBase || location.origin) + '/api/cal.ics?k=' + encodeURIComponent(D.calKey)); toast('Copiat'); };
     document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const x = D.serve[+b.dataset.c]; ics(`${x.pos} · ${x.title}`, x.date, 120); });
     document.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => { const k = D.tasks[+b.dataset.kc]; ics('Reverb: ' + k.text, k.due, 0, true); });
     document.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { const m = D.meetings[+b.dataset.mc]; ics(m.title, m.date, 90); });

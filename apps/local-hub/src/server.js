@@ -38,7 +38,7 @@ import { quickRoute, isYes, isNo } from './quick.js';
 import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
-import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings, applyLogged, undoLogged } from './plan.js';
+import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings, applyLogged, undoLogged, calendarFeed } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import { tracksDoc, takeTracksDoc, missingFiles, mergeTracks, stampTracks } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
@@ -3606,7 +3606,7 @@ async function handle(req, res) {
       if (lead) shared.log = (log || []).slice(-300);         // 📜 the action log: leaders only, the newest 300 (the file keeps 2.000)
       return json(res, 200, { ...shared, focus: focusByMonth(plan), currentPlanId: db.service.planId || null,
         findings: lead ? findings(plan) : [],               // 🧭 etapa 8: everything a leader should look at, one list (src/plan.js)
-        volunteers: lead ? plan.volunteers : plan.volunteers.map(({ token, ...v }) => v),       // personal links: leaders only
+        volunteers: lead ? plan.volunteers : plan.volunteers.map(({ token, calKey, ...v }) => v),       // personal links: leaders only
         services: plan.services.map(s => ({ ...s, warnings: serviceWarnings(plan, s),
           items: s.items.map(it => it.kind === 'song' ? { ...it, title: db.songs.find(x => x.id === it.songId)?.title || it.title || '(cântare ștearsă)' } : it) })) });
     }
@@ -3958,6 +3958,15 @@ async function handle(req, res) {
       for (const [w, x] of sessions) if (x.role === 'preacher') x.role = 'viewer';
       broadcast(); return json(res, 200, { preacherPin: db.preacherPin });
     }
+    if (p === '/api/cal.ics' && req.method === 'GET') {       // 📅 a person's calendar (Apple / Google subscribe): the key is in the query, never in the logged path
+      const k = String(url.searchParams.get('k') || ''); let me = null, plan = null, church = null;
+      if (k.length >= 20) for (const [cid, pl] of [[activeChurch()?.id, db.plan], ...Object.entries(db.churchData || {}).map(([c, d]) => [c, d?.plan])]) {
+        const v = pl?.volunteers?.find(x => x.calKey && safeEq(x.calKey, k)); if (v) { me = v; plan = pl; church = (db.churches || []).find(c => c.id === cid) || activeChurch(); break; }
+      }
+      if (!me) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', ...SAFE }); return res.end('Linkul de calendar nu mai e valabil.'); }
+      res.writeHead(200, { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'no-store', ...SAFE });
+      return res.end(calendarFeed(plan, me.id, { church: church?.name || 'Reverb' }));
+    }
     if (p === '/api/eu') {                                    // 🙋 a volunteer's own page, by his personal link (no password)
       const t = String(url.searchParams.get('t') || ''); let me = null, plan = null, church = null;
       if (t.length >= 20) for (const [cid, pl] of [[activeChurch()?.id, db.plan], ...Object.entries(db.churchData || {}).map(([k, d]) => [k, d?.plan])]) {
@@ -4033,6 +4042,8 @@ async function handle(req, res) {
         } else if (m.action === 'task') {                     // ☐ / ☑ one of my tasks
           const tk = plan.tasks.find(x => x.id === m.task && x.who === me.id); if (!tk) return json(res, 400, { error: 'Sarcina nu e a ta.' });
           tk.done = !!m.done; tk.doneAt = tk.done ? new Date().toISOString() : '';
+        } else if (m.action === 'calendar') {                 // 📅 my calendar link: made or stopped by me (a key of its own)
+          if (m.on) me.calKey ||= newToken(); else delete me.calKey;
         } else return json(res, 400, { error: 'Nu înțeleg' });
         save(); broadcast();
         const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1 && sessions.get(ws)?.role === 'leader') ws.send(msg);
@@ -4045,7 +4056,7 @@ async function handle(req, res) {
       const messages = (plan.messages || []).filter(m => Date.now() - new Date(m.at) < 30 * 864e5 && (m.to === 'all' || (m.to === 'dept' && myDepts.has(m.ref)) || (m.to === 'service' && myServices.has(m.ref)))).slice(0, 5)
         .map(({ text, from, at }) => ({ text, from, at }));
       for (const x of serve) { const sv = plan.services.find(y => y.id === x.service); x.preach = preaches(sv, x.key); if (x.preach) x.incoming = sv.items.find(i => i.kind === 'sermon')?.incoming?.file || ''; }
-      return json(res, 200, { name: me.name, church: church?.name || '', away: me.away || [], maxPerMonth: me.maxPerMonth || 0, leader: !!me.leader, photographer: !!me.photographer, serve, messages,
+      return json(res, 200, { calKey: me.calKey || '', calBase: db.security?.door && db.security.publicUrl ? db.security.publicUrl : '', name: me.name, church: church?.name || '', away: me.away || [], maxPerMonth: me.maxPerMonth || 0, leader: !!me.leader, photographer: !!me.photographer, serve, messages,
         journal: me.leader ? (plan.journal?.[me.id] || []).slice(0, 14) : [], goals: me.leader ? (plan.goals || []).map(({ text, target, done, unit }) => ({ text, target, done, unit })) : [],
         tasks: plan.tasks.filter(tk => tk.who === me.id).sort((a, b) => (a.done - b.done) || (a.due || '9').localeCompare(b.due || '9')).slice(0, 40),
         meetings: me.leader ? plan.meetings.filter(mt => new Date(mt.date).getTime() >= now).slice(0, 3).map(mt => ({ ...mt,
@@ -4536,7 +4547,7 @@ ready.catch(() => {});
 db.security ||= { door: false, publicUrl: '', backupDir: '' };
 const DOOR_PORT = PORT + 1;                          // = SEND_PORT
 const DOOR_PAGES = new Set(['/descarca.html', '/eu.html', '/live.html', '/client.js', '/core/song.js', '/fit.js', '/glass.js', '/glass.css', '/manifest.webmanifest', '/icon.svg']);
-const DOOR_API = new Set(['/api/eu', '/api/next', '/api/descarca', '/api/descarca/Betleem-Mac.zip', '/api/descarca/Reverb.dmg']);
+const DOOR_API = new Set(['/api/eu', '/api/cal.ics', '/api/next', '/api/descarca', '/api/descarca/Betleem-Mac.zip', '/api/descarca/Reverb.dmg']);
 const ACCESS_LOG = path.join(DATA_DIR, 'acces-internet.log');
 // 📦 The package for other churches: a copy of THIS Mac's Betleem app (newest code) with the song library inside
 // (hub/starter/library.json: only songs, without track paths or Planning Center ids). Never in the public updates:
@@ -4682,8 +4693,8 @@ function doorHandle(req, res) {
     && !(p === '/live.html' && u.searchParams.get('v') !== 'next');          // from outside: only the program, not the live screens
   try { fs.appendFileSync(ACCESS_LOG, `${new Date().toISOString()} ${crypto.createHash('sha256').update(ip).digest('hex').slice(0, 8)} ${req.method} ${p}${okPath ? '' : ' BLOCAT'}\n`); } catch {}
   if (!okPath) return false;
-  if (p === '/api/eu' && locked(ip)) return json(res, 429, { error: 'Prea multe încercări. Mai încearcă peste câteva minute.' });
-  res.on('finish', () => { if (p === '/api/eu' && res.statusCode === 404) wrongPin(ip); });     // someone guessing personal links
+  if ((p === '/api/eu' || p === '/api/cal.ics') && locked(ip)) return json(res, 429, { error: 'Prea multe încercări. Mai încearcă peste câteva minute.' });
+  res.on('finish', () => { if ((p === '/api/eu' || p === '/api/cal.ics') && res.statusCode === 404) wrongPin(ip); });     // someone guessing personal links
   handle(req, res); return true;
 }
 /** Every day: a copy of everything (songs, plans, people) in Documents/Betleem/backup (30 days) and, if set, on the NAS. */

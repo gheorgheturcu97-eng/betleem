@@ -61,6 +61,30 @@ export const templatesOf = plan => plan.templates || STARTER_TEMPLATES.map(t => 
 export const exportTemplates = plan => JSON.stringify({ reverbTemplates: 1, templates: templatesOf(plan).map(({ kind, name, fields }) => ({ kind, name, fields })) }, null, 2);
 const cleanTemplate = t => ({ id: str(t.id, 40) || id(), kind: TKINDS[t.kind] ? t.kind : 'plan', name: str(t.name, 120) || TKINDS[t.kind] || 'Șablon',
   fields: (Array.isArray(t.fields) ? t.fields : String(t.fields || '').split('\n')).map(f => str(f, 200)).filter(Boolean).slice(0, 40) });
+/** 📅 one person's calendar (.ics): the services he serves in (not the ones he declined), the leaders' meetings when he is a
+ *  leader, his open tasks with a date (all-day). Titles say what and where, never other people's names. */
+export function calendarFeed(plan, personId, { now = new Date(), church = 'Reverb' } = {}) {
+  const v = (plan.volunteers || []).find(x => x.id === personId); if (!v) return '';
+  const from = new Date(now.getTime() - 30 * 864e5).toISOString(), to = new Date(now.getTime() + 400 * 864e5).toISOString();
+  const T = d => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z'), D = d => d.replace(/-/g, '');
+  const esc = t => String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const pos = pid => { for (const d of plan.departments || []) { const p = d.positions.find(x => x.id === pid); if (p) return p.name; } return ''; };
+  const ev = [], stamp = T(now);
+  for (const sv of plan.services || []) {
+    if (sv.archived || sv.date < from || sv.date > to) continue;
+    const mine = Object.entries(sv.assignments || {}).filter(([, a]) => a?.volunteer === v.id && a.status !== 'declined').map(([k]) => pos(k.split('#')[0])).filter(Boolean);
+    if (mine.length) ev.push(['svc-' + sv.id, `DTSTART:${T(sv.date)}`, `DTEND:${T(new Date(sv.date).getTime() + 2 * 3600e3)}`, `${sv.title} · ${[...new Set(mine)].join(', ')}`]);
+  }
+  if (v.leader) for (const m of plan.meetings || []) if (m.date >= from && m.date <= to) ev.push(['meet-' + m.id, `DTSTART:${T(m.date)}`, `DTEND:${T(new Date(m.date).getTime() + 90 * 60e3)}`, m.title]);
+  for (const k of plan.tasks || []) if (k.who === v.id && !k.done && /^\d{4}-\d{2}-\d{2}$/.test(k.due || '') && k.due >= from.slice(0, 10)) {
+    const next = new Date(Date.parse(k.due) + 864e5).toISOString().slice(0, 10);
+    ev.push(['task-' + k.id, `DTSTART;VALUE=DATE:${D(k.due)}`, `DTEND;VALUE=DATE:${D(next)}`, '✓ ' + k.text]);
+  }
+  const fold = line => { const out = []; let cur = '', n = 0; for (const ch of line) { const b = new TextEncoder().encode(ch).length; if (n + b > 73) { out.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } out.push(cur); return out.join('\r\n'); };
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Reverb//Planificare//RO', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${esc(church)}`, 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H',
+    ...ev.flatMap(([uid, a, b, sum]) => ['BEGIN:VEVENT', `UID:${uid}@reverb`, `DTSTAMP:${stamp}`, a, b, `SUMMARY:${esc(sum)}`, 'END:VEVENT']), 'END:VCALENDAR'];
+  return L.map(fold).join('\r\n') + '\r\n';
+}
 export const RKINDS = ['doc', 'procedura', 'tutorial', 'video', 'lista'];
 export const placesOf = (plan, s) => plan.departments.flatMap(d => d.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ d, p, k: `${p.id}#${i}` }))));
 /** 🔔 how urgent an unanswered place is: 0 calm · 1 yellow (3 days before) · 2 orange (2 days) · 3 red (the day before / the day) */
@@ -272,6 +296,10 @@ export function applyPlanOp(plan, op) {
       if (i >= 0) plan.volunteers[i] = clean; else plan.volunteers.push(clean);
       break;
     }
+    // 📅 N6b: a person's calendar link (Apple / Google subscribe once, it keeps itself up to date). A key of its own, not the
+    // personal link: dropping it stops the calendar and nothing else. Never printed, never logged.
+    case 'newCalKey': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există'; v.calKey = newToken(); break; }
+    case 'dropCalKey': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există'; delete v.calKey; break; }
     case 'newLink': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există'; v.token = newToken(); break; }
     // 🗓 the leaders' meeting (e.g. Tuesday): an agenda everyone sees before, notes, and tasks with who / until when
     case 'saveMeeting': {
@@ -735,7 +763,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
@@ -857,10 +885,10 @@ export function mayDo(actor, op, plan) {
       if (!d) return all ? '' : 'Un departament nou îl adaugă coordonatorul bisericii.';
       if (!mine(d)) return notMine(d);
       return all || foldN(op.department.name) === foldN(d.name) ? '' : 'Numele departamentului îl schimbă coordonatorul bisericii.'; }
-    case 'saveVolunteer': case 'newLink': { if (all) return '';
-      const v = k === 'newLink' ? { id: op.volunteer } : op.volunteer || {}, old = (plan?.volunteers || []).find(x => x.id === v.id);
+    case 'saveVolunteer': case 'newLink': case 'newCalKey': case 'dropCalKey': { if (all) return '';
+      const v = ['newLink', 'newCalKey', 'dropCalKey'].includes(k) ? { id: op.volunteer } : op.volunteer || {}, old = (plan?.volunteers || []).find(x => x.id === v.id);
       const myPos = new Set(deps.filter(mine).flatMap(d => d.positions.map(p => p.id)));
-      const before = new Set(old?.positions || []), after = new Set(k === 'newLink' ? before : Array.isArray(v.positions) ? v.positions : before);
+      const before = new Set(old?.positions || []), after = new Set(v.positions === undefined ? before : Array.isArray(v.positions) ? v.positions : before);
       for (const p of new Set([...before, ...after])) if (!myPos.has(p) && before.has(p) !== after.has(p)) return 'Poți schimba doar posturile din departamentul tău.';
       return [...before, ...after].some(p => myPos.has(p)) ? '' : old ? 'Omul nu e în departamentul tău.' : 'Pune-l pe un post din departamentul tău.'; }
     default: return 'Asta o poate face doar coordonatorul bisericii.';   // deleting a service, a department or a person; the year plan; the pastor's message
