@@ -568,6 +568,20 @@ export function findings(plan, now = new Date(), days = 14) {
   return out.sort((a, b) => b.level - a.level);
 }
 
+/** 🧭 Etapa 8c: the buttons that fix one row of „Ce cere atenție”. Each: { label, ops } (saved like any change, so it is
+ *  in the history and can be undone) or { label, act: 'open' | 'remind' } (the page opens the program / the WhatsApp message).
+ *  Nothing is done by itself: the leader presses. */
+export function fixesFor(f) {
+  if (!f?.serviceId) return [];
+  const open = { label: 'Deschide', act: 'open' };
+  if (!f.key) return f.kind === 'empty' ? [{ label: 'Completează', ops: [{ op: 'autoAssign', id: f.serviceId }] }, open] : [open];
+  const [position, slot] = f.key.split('#'), put = (volunteer, status) => ({ op: 'assign', id: f.serviceId, position, slot: Number(slot) || 0, volunteer, ...(status ? { status } : {}) });
+  if (f.kind === 'leave') return [{ label: 'Scoate-l', ops: [put('')] }, { label: 'Rămâne', ops: [put(f.volunteerId, 'confirmed')] }];
+  if (f.kind === 'pending') return [{ label: 'Amintește', act: 'remind' }, open];
+  if (['double', 'away', 'limit'].includes(f.kind)) return [{ label: 'Scoate-l', ops: [put('')] }, open];
+  return [open];
+}
+
 // 🗳 Etapa 5: the decisions still open from the meetings before this one (the same department, or all if it has none),
 // so they come back by themselves on the next agenda. [{ meeting, title, date, decision }]
 export function openDecisions(plan, meeting) {

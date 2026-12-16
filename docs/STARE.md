@@ -232,6 +232,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   tired (`noBreak`). `GET /api/plan` trimite `findings` doar liderilor; `planning.html` → `#finds` + butonul `#bFind` (clopoțel),
   oprit până îl pornește liderul (`localStorage rv.finds`). Etapa 8b: `kind: 'long'` din `s.end` („HH:MM”, op `updateService.end`, câmpul
   `#sEnd` lângă `#total`, care se colorează `.near`/`.over`); Reverb online: `drawLead` arată `long`, `emptyRun`, `declines` („Ce mai cere atenție”).
+- 🧭 **Butoanele de rezolvare** (2026-12-16, etapa 8c): `fixesFor(finding)` în `src/plan.js` → `[{ label, ops }]` sau `{ label, act: 'open'|'remind' }`; pagina le pune sub fiecare rând din `#finds` (`.fxs`), ops trec prin `op()` (deci în Istoric, cu Anulează).
 - 🗳 **Întâlniri cu decizii** (2026-12-16, etapa 5a): întâlnire `{ …, dept, people[], decisions[{id,text,closed?,who?}] }` (păstrate la
   salvări vechi); op `closeDecision {meeting, decision, open?}`; `openDecisions(plan, meeting)` (de la întâlnirile de dinainte, același
   departament sau fără); `minutesText(plan, m)` = text WhatsApp doar din ce e scris. Hub-ul servește `src/plan.js` la `/core/plan.js`.

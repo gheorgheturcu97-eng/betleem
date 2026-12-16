@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 8c · Butoane care rezolvă direct din „Ce cere atenție”
+- **Înainte:** lista „Ce cere atenție” spunea ce e greșit, dar trebuia să cauți singur programul și locul ca să repari.
+- **Acum:** fiecare rând are butonul lui. **Scoate-l** (pus de două ori, lipsește, peste limită, cere să fie scos),
+  **Rămâne** (cere să fie scos, dar rămâne confirmat), **Completează** (locuri libere: echipa se completează singură),
+  **Amintește** (n-a răspuns: se deschide WhatsApp cu mesajul gata scris). Apăsarea pe rând deschide programul.
+  Fiecare buton e o schimbare obișnuită: intră în Istoric și se poate anula. Nimic nu se face fără apăsarea liderului.
+
 ## 2026-12-16 · Planificare Next Level, etapa 5 · Întâlniri cu decizii și proces-verbal
 - **Înainte:** o întâlnire avea titlu, dată, agendă și notițe. Ce s-a hotărât se pierdea în notițe, iar procesul-verbal se scria de mână.
 - **Acum:** în **Lideri**, întâlnirea are departament, „Au participat” și **Decizii** (bifezi când s-au făcut). Deciziile

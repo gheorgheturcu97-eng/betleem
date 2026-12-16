@@ -905,7 +905,7 @@ Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churc
   valori, scop, metode, activități, evaluare), „scop sau program?”, traseul uceniciei, echipa de conducere cu înlocuitori.
   Lucrul început la SWOT/SMART e în `git stash` („WIP analiza SWOT+SMART”, 16 dec.).
 - [ ] **7. Interfața de telefon cu bară jos și pagina „Azi”** (mare): Azi · Program · Echipă · Sarcini · Mai mult, în Reverb online.
-- [ ] **8. Constatările și avertizările** (mică; **8a+8b făcute pe 16 dec.:** `findings()` în `src/plan.js`; lista „Ce cere atenție” pe calculator (oprită până o pornește liderul) și în cardul liderului din Reverb online; ora de final a programului (`end`) + `timeLevel`; **rămas:** butonul de rezolvare direct pe fiecare rând): `serviceWarnings`, `noBreak`, `timeLevel` (azi nefolosită) adunate într-o listă.
+- [x] **8. Constatările și avertizările** (mică; **8c făcut pe 16 dec.:** butoanele de rezolvare pe fiecare rând (`fixesFor`); **8a+8b făcute pe 16 dec.:** `findings()` în `src/plan.js`; lista „Ce cere atenție” pe calculator (oprită până o pornește liderul) și în cardul liderului din Reverb online; ora de final a programului (`end`) + `timeLevel`; **rămas:** butonul de rezolvare direct pe fiecare rând): `serviceWarnings`, `noBreak`, `timeLevel` (azi nefolosită) adunate într-o listă.
 - [ ] **9. Resurse, apoi formare și integrare** (mare).
 - [ ] **10. Evaluări lunare și trimestriale, statistici** (medie): cifre despre departament, niciun scor pe persoană.
 - [ ] **11. Lumini și MD pe telefon, în biserică** (medie): doar pe Wi-Fi-ul bisericii; nota de Blackout rămâne blocată.

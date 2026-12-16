@@ -85,6 +85,7 @@
   .tk .more{display:inline-flex;align-items:center;gap:3px} .tk .more small{font-size:10.5px;color:var(--mute)} .tdot{width:8px;height:8px;border-radius:50%;display:inline-block}
   .tdc{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:30vh;overflow:auto} .tdc>div{font-size:13px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.04)} .tdc small{color:var(--mute);margin-left:6px;font-size:11px}
   .odec{border:1px solid rgba(255,159,10,.35);background:rgba(255,159,10,.07);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px} .odec>div{display:flex;align-items:center;gap:8px;margin-top:5px} .odec span{flex:1} .odec small{color:var(--mute);margin-left:6px}
+  .finds .fxs{display:flex;gap:6px;margin-top:5px} .finds .fx{font-size:12px;padding:3px 10px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
 
   /* service editor */
@@ -454,7 +455,7 @@
 <script type="module">
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
-  import { openDecisions, minutesText } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -718,10 +719,17 @@
     $('bFind').classList.toggle('on', on); box.hidden = !on;
     if (!on) return;
     box.innerHTML = `<div class="fh"><i data-ic="bell"></i><b>Ce cere atenție</b>${f.length ? ' · ' + f.length : ''}</div>`
-      + (f.length ? f.slice(0, 7).map(x => `<div class="f l${x.level}"${x.serviceId ? ` data-svc="${x.serviceId}"` : ''}><i class="d"></i><div>${esc(x.text)}<small>${esc(x.why || '')}</small></div></div>`).join('')
+      + (f.length ? f.slice(0, 7).map(x => `<div class="f l${x.level}"${x.serviceId ? ` data-svc="${x.serviceId}"` : ''}><i class="d"></i><div>${esc(x.text)}<small>${esc(x.why || '')}</small>${(b => b.length ? `<span class="fxs">${b.map((y, j) => `<button class="ghost fx" data-fi="${f.indexOf(x)}" data-fj="${j}">${y.label}</button>`).join('')}</span>` : '')(fixesFor(x).filter(y => y.act !== 'open'))}</div></div>`).join('')
         + (f.length > 7 ? `<small class="hint">și încă ${f.length - 7}</small>` : '')
         : '<small class="hint">Nimic de rezolvat acum.</small>');
     box.querySelectorAll('[data-svc]').forEach(el => el.onclick = () => { selId = el.dataset.svc; render(); });
+    // 🧭 etapa 8c: the fix, one press (saved like any change: it is in the history, with „Anulează”)
+    box.querySelectorAll('[data-fi]').forEach(b => b.onclick = async e => {
+      e.stopPropagation();
+      const x = f[+b.dataset.fi], fx = fixesFor(x).filter(y => y.act !== 'open')[+b.dataset.fj], sv = P.services.find(y => y.id === x.serviceId);
+      if (fx.act === 'remind') { const r = await serveText(sv, x.key); return wa(r.v.phone, r.text); }
+      b.disabled = true; for (const o of fx.ops) await op(o);
+    });
   }
   $('bFind').onclick = () => { localStorage.setItem('rv.finds', findsOn() ? '0' : '1'); renderFinds(); };
   function renderServices() {
