@@ -1697,6 +1697,14 @@ Refren:
   const withBase = doc => alignBase(doc, G.deps, G.people);
   async function change(op) {                         // leaders: apply one operation (or a list) and save, again on the newest copy if needed
     const c = cur(), list = [].concat(op);
+    // 🔐 etapa 2 (switched on only with localStorage „rv.planFn” = 1, until it is tried): the server checks and saves the operations
+    if (localStorage.getItem('rv.planFn') === '1') {
+      const { data, error } = await sb.functions.invoke('reverb-plan', { body: { church_id: c.church_id, ops: list } });
+      const why = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || (error ? error.message : '');
+      if (why || !data?.doc) { alert(why || 'Nu s-a putut salva.'); program(); return false; }
+      G.doc = data.doc; G.version = data.version;
+      drawProgram(); if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return data.done || list;
+    }
     for (let tries = 0; tries < 3; tries++) {
       const { data: row } = await sb.from('plans').select('doc, version').eq('church_id', c.church_id).maybeSingle();
       const doc = withBase(row?.doc?.services ? row.doc : empty()), v = row?.version || 0;
