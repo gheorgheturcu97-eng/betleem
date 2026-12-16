@@ -56,3 +56,20 @@ test('📊 „Unde suntem”: perioada de la sesiunea trecută, sarcini încheia
   assert.deepEqual(r.prev, { id: 'old', title: 'Retreat 2026', date: '2026-09-01T09:00:00Z', done: 1, of: 2 });
   assert.ok(!JSON.stringify(r).includes('v1'));
 });
+
+import { sessionSwotDraft, swotCompare, sessionBrief } from '../public/analyze-core.js';
+test('📒 pasul 2: SWOT-ul sesiunii, propunerile din ce s-a scris, compararea cu sesiunea trecută', () => {
+  const p = setup(), mk = (title, date) => { const o = { op: 'saveSession', session: { title, date } }; applyPlanOp(p, o); return o.session.id; };
+  const a = mk('Retreat 2026', '2026-01-10T09:00:00Z'), b = mk('Retreat 2027', '2027-01-10T09:00:00Z');
+  applyPlanOp(p, { op: 'sessionSwot', id: a, swot: { s: [{ text: 'Echipa unită' }], w: [{ text: 'Puțini voluntari' }, { text: 'Sunet slab' }] } });
+  assert.equal(applyPlanOp(p, { op: 'sessionSwot', id: b, swot: { s: [{ text: 'echipa  UNITĂ' }], w: [{ text: 'Puțini voluntari', prio: true }], o: [{ text: 'Școala din cartier', src: 'ai' }] } }), null);
+  const B = p.sessions.find(x => x.id === b); assert.equal(B.swot.w[0].prio, true); assert.equal(B.swot.o[0].src, 'ai');
+  const c = swotCompare(p, B); assert.equal(c.prev.title, 'Retreat 2026');
+  assert.deepEqual(c.s.kept, ['echipa  UNITĂ']); assert.deepEqual(c.w.gone, ['Sunet slab']); assert.deepEqual(c.o.added, ['Școala din cartier']);
+  assert.equal(swotCompare(p, p.sessions.find(x => x.id === a)), null, 'prima sesiune n-are cu ce compara');
+  applyPlanOp(p, { op: 'sessionLine', id: b, list: 'merge', text: 'Cântările noi' }); applyPlanOp(p, { op: 'sessionLine', id: b, list: 'lipseste', text: 'un plan de formare' });
+  applyPlanOp(p, { op: 'sessionVote', id: b, quality: 5, value: 2 }); applyPlanOp(p, { op: 'sessionVote', id: b, quality: 4, value: 5 });
+  const d = sessionSwotDraft(p.sessions.find(x => x.id === b), SQUALITIES);
+  assert.ok(d.s.includes('Cântările noi')); assert.ok(d.s.some(t => t.startsWith('Închinare care inspiră'))); assert.ok(d.w.includes('Lipsește: un plan de formare')); assert.ok(d.w.some(t => t.startsWith('Grupe mici')));
+  const brief = sessionBrief(p, p.sessions.find(x => x.id === b), SQUALITIES); assert.ok(brief.includes('Ce lipsește:')); assert.ok(brief.includes('Grupe mici: 2'));
+});

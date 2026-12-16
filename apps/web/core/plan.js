@@ -368,6 +368,11 @@ export function applyPlanOp(plan, op) {
       if (x.files.length >= 40) return 'Prea multe atașamente';
       x.files.push({ id: id(), name: name || url || f.stored, ...(url ? { url } : { stored: str(f.stored, 140), size: Number(f.size) || 0 }), at: new Date().toISOString() }); break;
     }
+    case 'sessionSwot': {                                  // 📒 pasul 2: the SWOT of this session, kept with its date (comparable with the previous one); ⭐ = candidate for a priority
+      const x = (plan.sessions || []).find(z => z.id === op.id); if (!x) return 'Sesiunea nu există';
+      const w = op.swot || {}, L = a => (Array.isArray(a) ? a : []).map(y => ({ id: str(y?.id, 40) || id(), text: str(y?.text, 240), src: ['date', 'ai', 'sesiune'].includes(y?.src) ? y.src : '', ...(y?.prio ? { prio: true } : {}) })).filter(y => y.text).slice(0, 20);
+      x.swot = { s: L(w.s), w: L(w.w), o: L(w.o), t: L(w.t), updatedAt: new Date().toISOString() }; break;
+    }
     case 'deleteSession': plan.sessions = (plan.sessions || []).filter(z => z.id !== op.id); break;
     case 'deleteMeeting': plan.meetings = plan.meetings.filter(m => m.id !== op.id); break;
     case 'closeDecision': {                               // 🗳 a decision from an earlier meeting, done: closed where it was taken
@@ -819,7 +824,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
@@ -900,7 +905,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'deleteSession'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'deleteSession'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';

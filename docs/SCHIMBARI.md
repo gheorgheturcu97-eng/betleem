@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, N8 pasul 2 · Sesiunea de lucru: „Ce înseamnă” (SWOT-ul sesiunii)
+- **Înainte:** exista un singur SWOT pentru toată biserica, rescris peste cel vechi, deci nu puteai vedea ce s-a schimbat de la un
+  retreat la altul. Asistentul vedea doar planul, nu și ce spuseseră liderii.
+- **Acum:** în sesiune, pasul **2 · Ce înseamnă** are SWOT-ul ei, păstrat cu data sesiunii. Sub fiecare literă apar propuneri:
+  **din sesiune** („ce merge” → puncte tari; „ce nu merge”, „ce lipsește”, „ce e confuz” → puncte slabe; cea mai slabă și cea mai
+  bună notă din termometru), **din cifre** (ca la SWOT-ul bisericii, doar pentru ținuta sesiunii) și, la cerere, **de la asistent**.
+  Asistentul citește acum și ce au scris liderii în sesiune și notele din termometru, tot fără nume. Intră doar ce iei cu ＋.
+  **Steaua ⭐** marchează rândurile care vreți să devină priorități la pasul 3. **Față de sesiunea trecută** (aceeași ținută):
+  ce a rămas la fel (=), ce e nou (＋) și ce a dispărut (−). Un punct slab care rămâne la fel e semnul că trebuie să devină prioritate.
+  Pașii 1 și 2 se pot deschide oricând; notițele și atașamentele stau la vedere în amândoi. Tot în sesiune, titlurile din notițe nu
+  mai apar cu majuscule mici. Nepublicat.
+
 ## 2026-12-16 · Planificare Next Level, N8 pasul 1 · Sesiunea de lucru: „Unde suntem”
 - **Înainte:** la retreat sau la o evaluare de departament nu exista un loc al lui: notițele erau doar la întâlniri, ca text simplu,
   fără fișiere atașate. Exista un singur SWOT pentru toată biserica și nicio privire peste perioada care a trecut.

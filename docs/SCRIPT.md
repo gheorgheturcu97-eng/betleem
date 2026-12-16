@@ -281,7 +281,7 @@ sunt problemele și ce e urgent. Simplu, dar flexibil: să scriem ca în Word, s
 Cercetarea și propunerea: `docs/CERCETARE-PLANIFICARE.md`.
 - [FĂCUT 16 dec., nepublicat] **1. Unde suntem:** sesiunile (fel, dată, ținută), notițele ca document, atașamentele, cifrele perioadei
   adunate singure, cele patru întrebări, termometrul fără nume.
-- [ ] **2. Ce înseamnă:** SWOT-ul sesiunii, păstrat cu data lui și comparat cu cel trecut; propunerile asistentului; calitatea cea mai
+- [FĂCUT 16 dec., nepublicat] **2. Ce înseamnă:** SWOT-ul sesiunii, păstrat cu data lui și comparat cu cel trecut; propunerile asistentului; calitatea cea mai
   slabă și rândurile slabe din SWOT drept candidate la priorități.
 - [ ] **3. Încotro:** orizonturile (viziunea, 3–4 accente pe 3 ani, un obiectiv principal al anului, cel mult 3 priorități pe 90 de zile),
   SMART pe loc, măsura de rezultat și măsura săptămânală, legătura cu etapa uceniciei.

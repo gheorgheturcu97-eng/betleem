@@ -3711,7 +3711,9 @@ async function handle(req, res) {
     if (p === '/api/plan/swot-ai' && req.method === 'POST') {  // 🤖 N6b: the assistant's SWOT proposals; it sees only planBrief (no names), nothing is saved here
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const A = await import('../public/analyze-core.js');
-      try { const text = await askAI(aiSettings, A.SWOT_SYSTEM, A.planBrief(db.plan)); return json(res, 200, A.parseSwotLines(text)); }
+      const v = JSON.parse(await body(req, 2000).catch(() => '') || '{}'), S = v.session && (db.plan.sessions || []).find(x => x.id === v.session);   // 📒 in a session it also reads what the leaders wrote there
+      const { SQUALITIES } = await import('./plan.js'), brief = S ? A.sessionBrief(db.plan, S, SQUALITIES) : A.planBrief(db.plan);
+      try { const text = await askAI(aiSettings, A.SWOT_SYSTEM, brief); return json(res, 200, A.parseSwotLines(text)); }
       catch (e) { return json(res, 200, { error: 'Asistentul nu răspunde acum (' + e.message + ').' }); }
     }
     if (p === '/api/ai/chat' && req.method === 'POST') {

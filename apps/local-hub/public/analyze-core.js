@@ -152,3 +152,30 @@ export function thermometer(session = {}, qualities = []) {
   const voted = rows.filter(r => r.avg != null), min = voted.length ? voted.reduce((a, b) => b.avg < a.avg ? b : a) : null;
   return { rows, min: min ? min.i : null };
 }
+
+/** 📒 pasul 2: what the session itself already says, as SWOT proposals (the leader takes them with ＋):
+ *  „ce merge” → puncte tari, „ce nu merge” / „ce e confuz” → puncte slabe, „ce lipsește” → slabe; the thermometer's lowest (≤ 3) → slab, its highest (≥ 4) → tare. */
+export function sessionSwotDraft(session = {}, qualities = []) {
+  const L = k => (session.lines?.[k] || []).map(l => l.text), th = thermometer(session, qualities), voted = th.rows.filter(r => r.avg != null);
+  const top = voted.length ? voted.reduce((a, b) => b.avg > a.avg ? b : a) : null, low = th.min != null ? th.rows[th.min] : null;
+  return { s: [...L('merge'), ...(top && top.avg >= 4 && top !== low ? [`${top.name}: nota ${top.avg} în termometru`] : [])],
+    w: [...L('nu'), ...L('lipseste').map(t => 'Lipsește: ' + t), ...L('confuz').map(t => 'Nu e limpede: ' + t), ...(low && low.avg <= 3 ? [`${low.name}: cea mai slabă notă în termometru (${low.avg})`] : [])], o: [], t: [] };
+}
+/** the previous session of the same scope that has a SWOT, and what changed letter by letter (same text, case and spaces ignored) */
+export function swotCompare(plan = {}, session = {}) {
+  const norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const prev = (plan.sessions || []).filter(x => x.id !== session.id && (x.dept || '') === (session.dept || '') && x.date < session.date && x.swot && ['s', 'w', 'o', 't'].some(k => x.swot[k]?.length)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!prev) return null;
+  const out = { prev: { id: prev.id, title: prev.title, date: prev.date } };
+  for (const k of ['s', 'w', 'o', 't']) { const A = prev.swot[k] || [], B = session.swot?.[k] || [], a = new Set(A.map(x => norm(x.text))), b = new Set(B.map(x => norm(x.text)));
+    out[k] = { kept: B.filter(x => a.has(norm(x.text))).map(x => x.text), added: B.filter(x => !a.has(norm(x.text))).map(x => x.text), gone: A.filter(x => !b.has(norm(x.text))).map(x => x.text) }; }
+  return out;
+}
+/** what the assistant may read about a session: the plan brief of its scope plus what the leaders wrote, without names */
+export function sessionBrief(plan = {}, session = {}, qualities = [], now = Date.now()) {
+  const dept = session.dept || '', inD = x => !dept || x.dept === dept, th = thermometer(session, qualities);
+  const base = planBrief({ ...plan, goals: (plan.goals || []).filter(inD), tasks: (plan.tasks || []).filter(inD) }, now);
+  const L = (k, n) => (session.lines?.[k] || []).length ? [n + ':', ...session.lines[k].map(l => '- ' + l.text)] : [];
+  return [base, '', `Sesiunea: ${session.title || ''}${dept ? ' (un departament)' : ' (toată biserica)'}`, ...L('merge', 'Ce merge'), ...L('nu', 'Ce nu merge'), ...L('lipseste', 'Ce lipsește'), ...L('confuz', 'Ce e confuz'),
+    ...(th.rows.some(r => r.avg != null) ? ['Termometru (media notelor 1–5, fără nume):', ...th.rows.filter(r => r.avg != null).map(r => `- ${r.name}: ${r.avg}`)] : [])].join('\n');
+}
