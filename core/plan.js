@@ -28,6 +28,7 @@ export function cannotServe(plan, s, volunteerId, exceptKey) {
  *  else the department's standard (an optional position, e.g. „Chitară 2”, is 0 until it is added). */
 export const needFor = (s, p) => s?.need && s.need[p.id] !== undefined ? s.need[p.id] : (p.optional ? 0 : p.needed);
 /** Every place of a service: [{ d, p, k: 'positionId#slot' }] */
+export const RKINDS = ['doc', 'procedura', 'tutorial', 'video', 'lista'];
 export const placesOf = (plan, s) => plan.departments.flatMap(d => d.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ d, p, k: `${p.id}#${i}` }))));
 /** 🔔 how urgent an unanswered place is: 0 calm · 1 yellow (3 days before) · 2 orange (2 days) · 3 red (the day before / the day) */
 export function urgency(serviceDate, now = new Date()) {
@@ -283,6 +284,25 @@ export function applyPlanOp(plan, op) {
       break;
     }
     case 'deleteTask': plan.tasks = plan.tasks.filter(t => t.id !== op.id); break;
+    // 📚 etapa 9a: the department's resources (documents, procedures, tutorials, videos, checklists), given to people, ticked when gone through
+    case 'saveResource': {
+      plan.resources ||= [];
+      const r = op.resource || {}; if (!str(r.title, 160)) return 'Scrie numele materialului';
+      const old = plan.resources.find(x => x.id === r.id);
+      const clean = { id: r.id || id(), dept: str(r.dept, 40), title: str(r.title, 160), kind: RKINDS.includes(r.kind) ? r.kind : 'doc',
+        url: /^https?:\/\/\S+$/i.test(str(r.url, 500)) ? str(r.url, 500) : '', note: str(r.note, 2000), at: old?.at || new Date().toISOString(),
+        given: (Array.isArray(r.given) ? r.given : old?.given || []).filter(g => str(g?.person, 40)).slice(0, 200).map(g => ({ person: str(g.person, 40), ...(g.done ? { done: true, doneAt: str(g.doneAt, 30) || new Date().toISOString() } : {}) })) };
+      if (!clean.dept) delete clean.dept; if (!clean.url) delete clean.url; if (!clean.note) delete clean.note;
+      const i = plan.resources.findIndex(x => x.id === clean.id); if (i >= 0) plan.resources[i] = clean; else plan.resources.push(clean);
+      op.resource = clean; break;
+    }
+    case 'deleteResource': plan.resources = (plan.resources || []).filter(r => r.id !== op.id); break;
+    case 'resourceDone': {                                // ✓ „am parcurs-o”: by the person it was given to, or by the leader
+      const r = (plan.resources || []).find(x => x.id === op.id), g = r?.given?.find(x => x.person === op.person);
+      if (!g) return 'Materialul nu i-a fost dat acestui om';
+      if (op.done === false) { delete g.done; delete g.doneAt; } else { g.done = true; g.doneAt = new Date().toISOString(); }
+      break;
+    }
     case 'autoAssign': { const s = svc(); if (!s) return 'Serviciul nu există'; op.filled = autoAssign(plan, s, op.department || ''); break; }
     // 📣 a word from the pastor / leader to the team: everyone, the people of one service, or one department.
     // It shows on each person's own page; the WhatsApp sending stays a click of the leader (free).
@@ -568,6 +588,30 @@ export function findings(plan, now = new Date(), days = 14) {
   return out.sort((a, b) => b.level - a.level);
 }
 
+/** 📊 Etapa 10a: the numbers of each department for a period, ONLY from the data (no score per person, no ranking).
+ *  from / to = 'YYYY-MM-DD' (to included). → [{ id, name, services, places, filled, confirmed, people, newPeople, noBackup[], tasksDone, tasksOpen, resGiven, resDone }] */
+export function deptStats(plan, from, to) {
+  const inP = d => d && d.slice(0, 10) >= from && d.slice(0, 10) <= to;
+  const svcs = (plan.services || []).filter(s => !s.archived), period = svcs.filter(s => inP(s.date));
+  return (plan.departments || []).map(d => {
+    const pids = new Set(d.positions.map(p => p.id)), mineK = k => pids.has(k.split('#')[0]);
+    let places = 0, filled = 0, confirmed = 0; const people = new Set();
+    for (const s of period) {
+      places += placesOf(plan, s).filter(x => x.d.id === d.id).length;
+      for (const [k, a] of Object.entries(s.assignments || {})) if (mineK(k) && a.volunteer && a.status !== 'declined') { filled++; if (a.status === 'confirmed') confirmed++; people.add(a.volunteer); }
+    }
+    const first = new Map();                               // when each person first served here (all the history)
+    for (const s of [...svcs].sort((a, b) => a.date.localeCompare(b.date))) for (const [k, a] of Object.entries(s.assignments || {}))
+      if (mineK(k) && a.volunteer && a.status !== 'declined' && !first.has(a.volunteer)) first.set(a.volunteer, s.date);
+    const newPeople = [...first.values()].filter(inP).length;
+    const noBackup = d.positions.filter(p => !p.optional && (plan.volunteers || []).filter(v => (v.positions || []).includes(p.id)).length <= 1).map(p => p.name);
+    const tasks = (plan.tasks || []).filter(t => t.dept === d.id), res = (plan.resources || []).filter(r => r.dept === d.id).flatMap(r => r.given || []);
+    return { id: d.id, name: d.name, services: period.length, places, filled, confirmed, people: people.size, newPeople, noBackup,
+      tasksDone: tasks.filter(t => t.done && inP(t.doneAt)).length, tasksOpen: tasks.filter(t => !t.done).length,
+      resGiven: res.length, resDone: res.filter(g => g.done && inP(g.doneAt)).length };
+  });
+}
+
 /** 🧭 Etapa 8c: the buttons that fix one row of „Ce cere atenție”. Each: { label, ops } (saved like any change, so it is
  *  in the history and can be undone) or { label, act: 'open' | 'remind' } (the page opens the program / the WhatsApp message).
  *  Nothing is done by itself: the leader presses. */
@@ -625,7 +669,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
@@ -716,6 +760,7 @@ export function mayDo(actor, op, plan) {
       const free = new Set(['done', 'taken', 'comments', 'status']);
       if (Object.keys(op.task).every(k => free.has(k) || k === 'id' || JSON.stringify(op.task[k]) === JSON.stringify(t[k]))) return '';
     }
+    if (op?.op === 'resourceDone' && actor?.person && op.person === actor.person) return '';   // 📚 his own material, ticked
     return 'Doar liderii pot schimba programul și echipa.';
   }
   const leads = (actor.leads || []).map(foldN).filter(Boolean), all = !leads.length;
@@ -726,6 +771,12 @@ export function mayDo(actor, op, plan) {
   if ((k === 'saveTask' || k === 'deleteTask') && !all) {   // 🏠 a department's task: only its leader (a task with no department stays everyone's)
     const t = k === 'saveTask' ? op.task || {} : {}, old = (plan?.tasks || []).find(x => x.id === (k === 'saveTask' ? t.id : op.id));
     for (const dn of [t.dept, old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Sarcinile departamentului „${d.name}” le schimbă liderul lui.`; }
+  }
+  if (['saveResource', 'deleteResource', 'resourceDone'].includes(k)) {   // 📚 a department's material: its leader (one with no department: every leader)
+    if (all) return '';
+    const r = (plan?.resources || []).find(x => x.id === (op.resource?.id || op.id));
+    for (const dn of [op.resource?.dept, r?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Materialele departamentului „${d.name}” le schimbă liderul lui.`; }
+    return '';
   }
   if (PROGRAM_OPS.includes(k) || LEADING_OPS.includes(k)) return '';
   switch (k) {
