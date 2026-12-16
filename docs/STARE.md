@@ -722,6 +722,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - **🎹 Pad-uri înregistrate** (Documents/Betleem/pad, câte un fișier pe ton) și **🔗 folderul comun de track-uri**
   (Documents/Betleem/trackuri/<cântare>/).
 - **Îmbinări**: asistentul (`add_part_of_song`) pune o parte din altă cântare după o poziție, în același ton.
+- **📅 Planul anului și planul pe mai mulți ani** (Lideri → „Importă planul anului”; `importYear` în `src/plan.js`, `showYear` în
+  planning.html): citește documentul pastorului în ambele forme (un an; sau 2026–2030 cu `plan_multianual`, `indicatori`,
+  `resurse`, `momente_anuale`, `decizii_deschise`). `plan.year` are în plus `long`, `years`, `indicators`, `resources`,
+  `moments`, `decisions`. Sarcinile din anii următori nu apar în lista „de făcut”. Verificat cu documentul Râul Vieții
+  într-un hub de probă (20 obiective, 37 activități), pe ecran mare și la lățime de telefon. **Neverificat pe Reverb online.**
 - **🎯 Obiective, 📊 „oameni sau programe”** (pe luni, după focusul fiecărei sarcini) și **📓 jurnal personal** pe
   linkul liderului. Rezumatul săptămânii îl face doar AI-ul local; jurnalul nu pleacă în cloud.
 - **📷 Fotografi**: încarcă originalele de pe linkul lor, într-un folder pe eveniment (pe NAS, dacă e setat).

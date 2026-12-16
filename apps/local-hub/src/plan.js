@@ -275,28 +275,44 @@ export function applyPlanOp(plan, op) {
     case 'importYear': {
       const d = op.data || {}; if (!d.perioade || !d.obiective) return 'Nu recunosc planul anului (lipsește partea JSON).';
       const L = (a, n = 40) => (Array.isArray(a) ? a : []).slice(0, n);
+      // two shapes of the same document: the first one (one year, flat) and the 2026–2030 one (the church as an object, several years)
+      const B = d.biserica && typeof d.biserica === 'object' ? d.biserica : { nume: d.biserica, viziune: d.viziune, misiune: d.misiune, valori: d.valori, serviciu: d.serviciu };
+      const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', today0 = new Date().toISOString().slice(0, 10);
+      const years = L(d.plan_multianual?.ani, 10).map(y => ({ id: str(y.id, 6), start: day(y.start), end: day(y.sfarsit), theme: str(y.tema, 120), water: str(y.apa, 60), verse: str(y.verset, 60),
+        stages: L(y.etape, 4).map(x => str(x, 4)), status: YSTATUS.includes(y.status) ? y.status : '' }));
+      const nowY = years.find(y => y.start <= today0 && today0 <= y.end) || years.find(y => y.status === 'in_curs') || years[0];
+      const link = [d.serie_discipline?.jurnal_online, B.jurnal_online].find(u => /^https:\/\//.test(u || '')) || '';
       plan.year = {
-        church: str(d.biserica, 120).replace(/\s+Pe[șs]tera$/i, ''), year: str(d.an, 20), theme: str(d.tema, 120), vision: str(d.viziune, 600), mission: str(d.misiune, 300),
-        service: { day: str(d.serviciu?.zi, 20), time: /^\d{1,2}:\d{2}$/.test(d.serviciu?.ora) ? d.serviciu.ora : '' },
+        church: str(B.nume, 120).replace(/\s+(din\s+)?Pe[șs]tera$/i, ''), year: nowY ? nowY.start.slice(0, 4) + '–' + nowY.end.slice(0, 4) : str(d.an, 20), theme: nowY?.theme || str(d.tema, 120), vision: str(B.viziune, 600), mission: str(B.misiune, 300),
+        service: { day: str(B.serviciu?.zi, 20), time: /^\d{1,2}:\d{2}$/.test(B.serviciu?.ora) ? B.serviciu.ora : '' },
         stages: L(d.etape, 8).map(e => ({ id: str(e.id, 4), name: str(e.nume, 40), desc: str(e.descriere, 80), color: /^#[0-9a-f]{6}$/i.test(e.culoare) ? e.culoare : '#888888' })),
-        values: L(d.valori, 20).map(v => str(v, 60)),
-        periods: L(d.perioade, 12).map(p => ({ id: str(p.id, 6), name: str(p.nume, 80), start: str(p.start, 10), end: str(p.sfarsit, 10), stages: L(p.etape, 4).map(x => str(x, 4)) })),
-        series: d.serie_discipline ? { name: str(d.serie_discipline.nume, 80), period: str(d.serie_discipline.perioada, 6), link: /^https:\/\//.test(d.serie_discipline.jurnal_online || '') ? str(d.serie_discipline.jurnal_online, 200) : '',
+        values: L(B.valori, 20).map(v => str(v, 60)),
+        // a period without its own stages takes the stages of its year
+        periods: L(d.perioade, 30).map(p => ({ id: str(p.id, 6), name: str(p.nume, 80), start: str(p.start, 10), end: str(p.sfarsit, 10), year: str(p.an, 6), status: YSTATUS.includes(p.status) ? p.status : '',
+          stages: (p.etape ? L(p.etape, 4) : years.find(y => y.id === p.an)?.stages || []).map(x => str(x, 4)) })),
+        // 🌊 the plan over several years (theme, image and verse of each year), what we measure, the tools and the moments that come back every year
+        long: years.length ? { name: str(d.plan_multianual.nume, 80), image: str(d.plan_multianual.imagine, 160), verse: str(d.plan_multianual.verset, 60), now: nowY.id } : null,
+        years,
+        indicators: L(d.indicatori, 40).map(i => ({ code: str(i.id, 20), text: str(i.titlu, 160), source: str(i.sursa, 120), year: str(i.an, 6), target: i.tinta == null ? null : Number(i.tinta) || null })),
+        resources: L(d.resurse, 40).map(r => ({ code: str(r.id, 20), text: str(r.titlu, 160), where: str(r.unde, 200), status: YSTATUS.includes(r.status) ? r.status : '' })),
+        moments: L(d.momente_anuale, 24).map(m => ({ month: Math.max(1, Math.min(12, Number(m.luna) || 1)), text: str(m.titlu, 160) })),
+        series: d.serie_discipline ? { name: str(d.serie_discipline.nume, 80), period: str(d.serie_discipline.perioada, 6), link: str(link, 200),
           weeks: L(d.serie_discipline.saptamani, 60).map(w => ({ n: Number(w.nr) || 0, date: str(w.data, 10), discipline: str(w.disciplina, 80), title: str(w.titlu, 120), text: str(w.text, 60), verse: str(w.verset, 60),
             memory: str(w.verset_memorat, 60), motto: str(w.de_tinut_minte, 120), stages: L(w.etape, 4).map(x => str(x, 4)), status: YSTATUS.includes(w.status) ? w.status : '' })) } : null,
         rhythm: L(d.ritm_saptamanal, 12).map(r => ({ day: str(r.zi, 40), what: str(r.ce, 200) })),
         prayer: L(d.grupuri_rugaciune, 14).map(x => str(x, 60)),
-        questions: L(d.intrebari_deschise, 30).map(x => str(x, 300)),
+        questions: L(d.intrebari_deschise || d.decizii_deschise, 30).map(x => str(x, 300)),
+        decisions: !d.intrebari_deschise && !!d.decizii_deschise,
         importedAt: new Date().toISOString(),
       };
       // goals and activities keep their codes (OBJ-1.2, ACT-1.07): a second import updates them instead of doubling
       plan.goals ||= [];
-      for (const o of L(d.obiective, 60)) {
+      for (const o of L(d.obiective, 120)) {
         const old = plan.goals.find(g => g.code === o.id), per = plan.year.periods.find(p => p.id === o.perioada);
         applyPlanOp(plan, { op: 'saveGoal', goal: { ...(old || {}), id: old?.id, text: o.titlu, target: o.tinta ?? old?.target ?? null, done: old?.done || 0, unit: old?.unit || '',
           code: o.id, period: o.perioada, indicator: o.indicator, status: o.status, stages: per?.stages || [], focus: old?.focus || (per?.stages || []).some(x => x === 'C' || x === 'T') ? 'oameni' : old?.focus || '' } });
       }
-      for (const a of L(d.activitati, 120)) {
+      for (const a of L(d.activitati, 240)) {
         const old = plan.tasks.find(t => t.code === a.id), goal = plan.goals.find(g => g.code === a.obiectiv);
         applyPlanOp(plan, { op: 'saveTask', task: { ...(old || {}), id: old?.id, text: a.titlu, code: a.id, period: a.perioada, status: a.status, when: str(a.data, 20),
           due: /^\d{4}-\d{2}-\d{2}$/.test(a.data || '') ? a.data : old?.due || '', done: a.status === 'realizat' || !!old?.done, goal: goal?.id || '', focus: old?.focus || '' } });

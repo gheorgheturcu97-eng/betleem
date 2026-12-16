@@ -8,6 +8,16 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-16 · 2026.12.16.2 · Planul anului citește și planul pe mai mulți ani (2026–2030)
+- **Înainte:** „Importă planul anului” (Planificare → Lideri) înțelegea doar documentul pe un singur an. Documentul nou al
+  Bisericii Râul Vieții (biserica descrisă pe câmpuri, patru ani, 12 perioade) nu se putea importa.
+- **Acum:** același buton citește ambele forme. Din planul pe mai mulți ani intră anii cu tema, apa și versetul lor, perioadele
+  pe ani, obiectivele și activitățile (cu codurile lor: un import nou actualizează, nu dublează), ce măsurăm (indicatorii),
+  instrumentele, momentele care se repetă anual și lista „De hotărât cu liderii”. Tema de pe card e a anului în care suntem
+  („anul 1 din 4”). Lista de sarcini arată doar activitățile anului curent; cele din anii următori stau în plan (se văd cu
+  filtrul „toate”). Documentul vechi merge ca înainte. `importYear` în `src/plan.js`, `showYear` în planning.html,
+  test `test/plan-long.test.js`.
+
 ## 2026-12-16 · 2026.12.16.1 · Regula liderului: asistentul recomandă, liderul alege; aceleași reguli pe telefon și pe calculator
 - **Înainte:** „pune trei cântări de laudă” făcea asistentul să aleagă singur cântările și să le pună în program (`pick_songs`).
   „Completează echipa” spus asistentului punea oamenii direct pe locuri.

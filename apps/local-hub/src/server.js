@@ -4241,7 +4241,7 @@ async function handle(req, res) {
     if (p === '/api/plan/year/churches' && req.method === 'GET') {   // which church the plan belongs to: the one whose name matches, else a new one
       if (!checkLeader(req)) return json(res, 401, { error: 'Doar liderul (PIN de lider).' });
       const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      const want = fold(url.searchParams.get('name')).replace(/^biserica\s+/, '').replace(/\s+pestera$/, '');
+      const want = fold(url.searchParams.get('name')).replace(/^biserica\s+/, '').replace(/\s+(din\s+)?pestera$/, '');
       const match = want && db.churches.find(c => (fold(c.name).length > 3 && fold(c.name).includes(want)) || (/pestera/.test(fold(c.name) + fold(c.city)) && /raul vietii/.test(want)));
       return json(res, 200, { churches: db.churches.map(c => ({ id: c.id, name: c.name, active: c.id === db.activeChurch })), suggested: match?.id || '' });
     }
