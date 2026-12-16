@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 8a · „Ce cere atenție”: toate avertizările într-o listă (pe calculator)
+- **Înainte:** avertizările stăteau împrăștiate: câte un triunghi pe fiecare serviciu, iar ca să afli cine n-a răspuns, cine cere
+  să fie scos sau ce locuri sunt goale deschideai programele pe rând. Un post gol de săptămâni și omul care spune des „nu pot”
+  nu apăreau nicăieri.
+- **Acum:** în Planificare → Servicii, clopoțelul de lângă „＋ 8 duminici” deschide lista **„Ce cere atenție”**: cel mult 7
+  rânduri, cel mai urgent primul (roșu, portocaliu, galben), fiecare cu motivul. Un clic pe rând deschide programul. Două
+  constatări noi: posturile folosite de biserică și goale 3 programe la rând (un singur rând pentru toate) și omul care a spus
+  „nu pot” de 3 ori în 8 săptămâni (doar informație, fără scor). Vine oprită; se pornește din clopoțel, pe fiecare calculator.
+  Regula e `findings()` în `src/plan.js` (aceeași copie și în Reverb online), testată în `test/findings.test.js`.
+  **Încă nu:** lista în Reverb online pe telefon, „programul e mai lung decât ora” (programul nu are încă o durată planificată)
+  și butonul care rezolvă direct fiecare rând.
+
 ## 2026-12-12 · Auto: mesajul pentru cântările fără track de voce (doar text)
 - **Înainte:** după Auto pe o cântare fără track de voce, mesajul spunea „slide-urile pornesc cu secțiunea”, deși ele
   erau deja împărțite pe măsuri în fiecare secțiune. **Acum:** mesajul spune ce se întâmplă de fapt: „slide-urile sunt
