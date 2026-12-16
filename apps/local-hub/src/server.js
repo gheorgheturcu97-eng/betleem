@@ -88,6 +88,7 @@ const CORE_DIST = path.join(ROOT, 'core-dist', 'song.js');
 const CORE_JS = fs.existsSync(CORE_DIST)
   ? fs.readFileSync(CORE_DIST, 'utf8')
   : nodeModule.stripTypeScriptTypes(fs.readFileSync(path.resolve(ROOT, '../../packages/core/src/song.ts'), 'utf8'));
+const PLAN_JS = fs.readFileSync(new URL('./plan.js', import.meta.url), 'utf8');
 const core = await import('data:text/javascript;base64,' + Buffer.from(CORE_JS).toString('base64'));
 
 // --- Storage (simple JSON file, written atomically) -------------------------
@@ -3313,6 +3314,7 @@ async function handle(req, res) {
   const p = url.pathname;
   try {
     if (p === '/core/song.js') return send(res, 200, CORE_JS, TYPES['.js']);
+    if (p === '/core/plan.js') return send(res, 200, PLAN_JS, TYPES['.js']);   // 🗳 the same rules in the page (minutes, open decisions)
     if (p === '/api/songs' && req.method === 'GET') {
       const list = searchSongs(url.searchParams.get('q'), url.searchParams.get('tag'));
       return json(res, 200, list);

@@ -899,7 +899,7 @@ Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churc
   copiază și le schimbă. Etapele 4–10 citesc de aici rubricile, nu le au scrise în cod. Șabloanele se pot da între bisericile rețelei.
 - [ ] **4. Spațiul departamentului și sarcinile complete** (medie; **4a făcut pe 16 dec.:** `saveDepartment` + purpose/lead/helpers/subteams/roles/procedures, `saveTask` + dept/repeat/taken/comments (păstrate la salvări vechi), `mayDo` pe departament și pentru voluntar pe sarcina lui, fereastra sarcinii și filtrul pe departament; **rămas:** pagina liderului pe departamentul lui, fișiere): scop, lider, responsabili, subechipe; sarcini cu departament,
   repetare, „am preluat”, comentarii, fișiere, istoric. Se extind `saveDepartment` și `saveTask`, nu se face un al doilea sistem.
-- [ ] **5. Întâlniri cu decizii și proces-verbal** (medie): participanți, decizii, proces-verbal așezat din ce a scris liderul,
+- [ ] **5. Întâlniri cu decizii și proces-verbal** (**5a făcut pe 16 dec.:** `saveMeeting` + dept/people/decisions, `closeDecision`, `openDecisions`, `minutesText`, butonul Proces-verbal (Copiază / WhatsApp / PDF); **rămas:** formularea prin asistent la cerere; medie): participanți, decizii, proces-verbal așezat din ce a scris liderul,
   deciziile reluate la întâlnirea următoare.
 - [ ] **6. Obiective pe departament, planul de lucrare, SWOT și SMART** (medie): rubricile ProLider (viziune, misiune, strategie,
   valori, scop, metode, activități, evaluare), „scop sau program?”, traseul uceniciei, echipa de conducere cu înlocuitori.

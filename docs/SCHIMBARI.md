@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 5 · Întâlniri cu decizii și proces-verbal
+- **Înainte:** o întâlnire avea titlu, dată, agendă și notițe. Ce s-a hotărât se pierdea în notițe, iar procesul-verbal se scria de mână.
+- **Acum:** în **Lideri**, întâlnirea are departament, „Au participat” și **Decizii** (bifezi când s-au făcut). Deciziile
+  neînchise **revin singure** în caseta galbenă de la întâlnirea următoare, cu „✓ Închide”. Butonul **📝 Proces-verbal** așază
+  textul doar din ce ai scris (agenda bifată, decizii, sarcinile întâlnirii cu cine și până când, notițe), fără nimic inventat.
+  Îl citești, apoi Copiază, WhatsApp sau PDF / Tipărește. Datele vechi rămân bune.
+  **Încă nu:** varianta „formulează mai curgător” prin asistent, la cerere.
+
 ## 2026-12-16 · Planificare Next Level, etapa 4 · Spațiul departamentului și sarcini mai complete
 - **Înainte:** un departament avea doar nume, culoare și posturi. O sarcină avea text, cine, termen și „gata”, fără departament,
   fără repetare, fără cine a preluat-o și fără comentarii.

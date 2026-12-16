@@ -244,12 +244,22 @@ export function applyPlanOp(plan, op) {
       const m = op.meeting || {}, d = new Date(m.date); if (isNaN(d)) return 'Dată invalidă';
       const clean = { id: m.id || id(), title: str(m.title) || 'Întâlnirea liderilor', date: d.toISOString(), notes: str(m.notes, 5000),
         agenda: (m.agenda || []).slice(0, 60).map(a => ({ id: a.id || id(), text: str(a.text, 300), done: !!a.done })).filter(a => a.text) };
+      // 🗳 etapa 5: the department, who was there, the decisions (open until closed). Kept when an older page saves the meeting.
+      const was = plan.meetings.find(x => x.id === clean.id) || {};
+      const keep = (k, fix) => { const v = m[k] !== undefined ? fix(m[k]) : was[k]; if (v && (!Array.isArray(v) || v.length)) clean[k] = v; };
+      keep('dept', v => str(v, 40));
+      keep('people', v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 60)).filter(Boolean).slice(0, 40));
+      keep('decisions', v => (Array.isArray(v) ? v : []).slice(0, 60).map(x => ({ id: x.id || id(), text: str(x.text, 400), ...(x.closed ? { closed: true } : {}), ...(x.who ? { who: str(x.who, 60) } : {}) })).filter(x => x.text));
       const i = plan.meetings.findIndex(x => x.id === clean.id);
       if (i >= 0) plan.meetings[i] = clean; else plan.meetings.push(clean);
       plan.meetings.sort((a, b) => a.date.localeCompare(b.date));
       break;
     }
     case 'deleteMeeting': plan.meetings = plan.meetings.filter(m => m.id !== op.id); break;
+    case 'closeDecision': {                               // 🗳 a decision from an earlier meeting, done: closed where it was taken
+      const m = (plan.meetings || []).find(x => x.id === op.meeting), dcs = m?.decisions?.find(x => x.id === op.decision);
+      if (!dcs) return 'Nu găsesc decizia'; if (op.open) delete dcs.closed; else dcs.closed = true; break;
+    }
     case 'saveTask': {
       const t = op.task || {}; if (!str(t.text)) return 'Scrie ce e de făcut';
       const old = plan.tasks.find(x => x.id === t.id);
@@ -558,6 +568,28 @@ export function findings(plan, now = new Date(), days = 14) {
   return out.sort((a, b) => b.level - a.level);
 }
 
+// 🗳 Etapa 5: the decisions still open from the meetings before this one (the same department, or all if it has none),
+// so they come back by themselves on the next agenda. [{ meeting, title, date, decision }]
+export function openDecisions(plan, meeting) {
+  return (plan.meetings || []).filter(m => m.id !== meeting.id && m.date < meeting.date && (!meeting.dept || !m.dept || m.dept === meeting.dept))
+    .flatMap(m => (m.decisions || []).filter(d => !d.closed).map(d => ({ meeting: m.id, title: m.title, date: m.date, decision: d })));
+}
+/** 📝 The minutes, laid out ONLY from what the leader wrote (no invented sentence): title, date, who was there, the agenda
+ *  (✓ discussed), the decisions, the tasks born in this meeting with who and until when, the notes. Plain text: WhatsApp-ready. */
+export function minutesText(plan, m, tz = 'Europe/Bucharest') {
+  const d = new Date(m.date), who = id => (plan.volunteers || []).find(v => v.id === id)?.name || id || '';
+  const dep = (plan.departments || []).find(x => x.id === m.dept)?.name;
+  const day = d.toLocaleDateString('ro-RO', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + d.toLocaleTimeString('ro-RO', { timeZone: tz, hour: '2-digit', minute: '2-digit' });
+  const tasks = (plan.tasks || []).filter(t => t.meeting === m.id);
+  const out = [`*Proces-verbal: ${m.title}*`, day + (dep ? ` · ${dep}` : '')];
+  if (m.people?.length) out.push('', `Au participat: ${m.people.join(', ')}`);
+  if (m.agenda?.length) out.push('', '*Agenda*', ...m.agenda.map((a, i) => `${a.done ? '✓' : '○'} ${i + 1}. ${a.text}`));
+  if (m.decisions?.length) out.push('', '*Decizii*', ...m.decisions.map(x => `• ${x.text}${x.who ? ` (${x.who})` : ''}${x.closed ? ' ✓' : ''}`));
+  if (tasks.length) out.push('', '*Sarcini*', ...tasks.map(t => `• ${t.text}${t.who ? ` · ${who(t.who)}` : ''}${t.due ? ` · până pe ${t.due.split('-').reverse().join('.')}` : ''}${t.done ? ' ✓' : ''}`));
+  if (m.notes?.trim()) out.push('', '*Notițe*', m.notes.trim());
+  return out.join('\n');
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // 📜 The action log (Planificare Next Level, etapa 3): every change of the plan leaves a trace: when, who (a person, the
 // assistant, „Completează echipa”, an automation), what, and how to take it back where that is possible. Only names, as the
@@ -660,7 +692,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';

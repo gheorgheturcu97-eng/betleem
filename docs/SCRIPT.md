@@ -229,7 +229,7 @@ atelierelor ProLider în `docs/prolider/`, potrivește șabloanele de pornire du
 Fiecare lider intră direct în departamentul lui și vede ce are de făcut. Permisiunile prin `mayDo`: liderul doar
 departamentul lui, responsabilul doar echipa lui, voluntarul doar sarcinile lui. Datele vechi rămân valabile fără migrare.”
 
-### ☐ N5 · Întâlniri cu decizii și proces-verbal
+### ◐ N5 · Întâlniri cu decizii și proces-verbal (5a FĂCUT 16 dec.; rămâne formularea prin asistent)
 „Etapa 5. Extinde `saveMeeting`: departament, participanți, decizii, sarcini rezultate cu responsabil și termen, deciziile
 rămase deschise reluate singure în agenda întâlnirii următoare. Procesul-verbal se așază din ce a scris liderul (agenda,
 bifele, deciziile, sarcinile); e o așezare în pagină, nu text inventat. Asistentul îl poate formula mai curgător doar la

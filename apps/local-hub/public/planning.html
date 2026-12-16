@@ -84,6 +84,7 @@
   .dspace{margin-top:12px} .dspace summary{cursor:pointer;color:var(--mute);font-size:13px;margin-bottom:8px} .dspace label{display:block;margin-top:6px} .dspace textarea{width:100%}
   .tk .more{display:inline-flex;align-items:center;gap:3px} .tk .more small{font-size:10.5px;color:var(--mute)} .tdot{width:8px;height:8px;border-radius:50%;display:inline-block}
   .tdc{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:30vh;overflow:auto} .tdc>div{font-size:13px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.04)} .tdc small{color:var(--mute);margin-left:6px;font-size:11px}
+  .odec{border:1px solid rgba(255,159,10,.35);background:rgba(255,159,10,.07);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px} .odec>div{display:flex;align-items:center;gap:8px;margin-top:5px} .odec span{flex:1} .odec small{color:var(--mute);margin-left:6px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
 
   /* service editor */
@@ -453,6 +454,7 @@
 <script type="module">
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
+  import { openDecisions, minutesText } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -1217,12 +1219,18 @@
     if (!m) $('meetEd').innerHTML = '<div class="empty">Alege sau adaugă o întâlnire.</div>';
     else {
       $('meetEd').innerHTML = `<div class="ed-head"><input id="mtT" value="${esc(m.title)}"><input id="mtD" type="datetime-local" value="${localDT(m.date)}">
-          <button id="mtCal" title="Pune întâlnirea în calendar"><i data-ic="calendar"></i></button><button id="mtDel" class="ghost" title="Șterge întâlnirea"><i data-ic="trash-2"></i></button></div>
+          <button id="mtPv" class="ghost" title="Procesul-verbal, gata de trimis">📝 Proces-verbal</button><button id="mtCal" title="Pune întâlnirea în calendar"><i data-ic="calendar"></i></button><button id="mtDel" class="ghost" title="Șterge întâlnirea"><i data-ic="trash-2"></i></button></div>
         <p class="hint" style="margin:0">Agenda o văd liderii din timp, pe linkul lor personal. Bifează punctele discutate; „→ sarcină” face din punct o sarcină.</p>
         <h2 style="margin:6px 0 0">Agenda</h2>
         <div id="agenda">${m.agenda.map((a, i) => `<div class="ag ${a.done ? 'done' : ''}"><input type="checkbox" data-ai="${i}" ${a.done ? 'checked' : ''}><span>${i + 1}. ${esc(a.text)}</span>
           <button class="ghost" data-at="${i}" title="Fă din acest punct o sarcină">→ sarcină</button><button class="icon ghost" data-ad="${i}" title="Scoate">✕</button></div>`).join('') || '<p class="hint">Agenda e goală.</p>'}</div>
         <form class="row" id="agForm"><input id="agText" class="grow" placeholder="＋ Punct pe agendă… (Enter)"></form>
+        ${(() => { const od = openDecisions(P, m); return od.length ? `<div class="odec"><b>Rămase deschise de la întâlnirile trecute</b>${od.map(x => `<div><span>${esc(x.decision.text)}<small>${esc(x.title)} · ${new Date(x.date).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}</small></span><button class="ghost" data-cd="${x.meeting}|${x.decision.id}" title="S-a făcut: închide decizia">✓ Închide</button></div>`).join('')}</div>` : ''; })()}
+        <div class="row"><label class="grow">Departament<select id="mtDep"><option value="">— toți liderii</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === m.dept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
+          <label class="grow">Au participat<input id="mtPpl" value="${esc((m.people || []).join(', '))}" placeholder="Nume, despărțite prin virgulă"></label></div>
+        <h2 style="margin:10px 0 0">Decizii</h2>
+        <div id="decs">${(m.decisions || []).map((x, i) => `<div class="ag ${x.closed ? 'done' : ''}"><input type="checkbox" data-dc="${i}" ${x.closed ? 'checked' : ''} title="Făcută"><span>${esc(x.text)}</span><button class="icon ghost" data-dd="${i}" title="Scoate">✕</button></div>`).join('') || '<p class="hint">Nicio decizie încă. Cele neînchise revin singure la întâlnirea următoare.</p>'}</div>
+        <form class="row" id="dcForm"><input id="dcText" class="grow" placeholder="＋ Am hotărât… (Enter)"></form>
         <h2 style="margin:10px 0 0">Notițe</h2>
         <textarea id="mtNotes" rows="7" placeholder="Ce s-a hotărât…" style="flex:1;min-height:120px">${esc(m.notes || '')}</textarea>`;
       const saveM = patch => op({ op: 'saveMeeting', meeting: { ...m, ...patch } });
@@ -1230,6 +1238,19 @@
       $('mtD').onchange = () => { const d = new Date($('mtD').value); if (!isNaN(d)) saveM({ date: d.toISOString() }); };
       $('mtNotes').onchange = () => saveM({ notes: $('mtNotes').value });
       $('mtCal').onclick = () => ics(m.title, m.date, 90);
+      $('mtDep').onchange = () => saveM({ dept: $('mtDep').value });
+      $('mtPpl').onchange = () => saveM({ people: $('mtPpl').value });
+      $('dcForm').onsubmit = e => { e.preventDefault(); const t = $('dcText').value.trim(); if (t) saveM({ decisions: [...(m.decisions || []), { text: t }] }); };
+      document.querySelectorAll('#decs [data-dc]').forEach(c => c.onchange = () => saveM({ decisions: m.decisions.map((x, i) => i === +c.dataset.dc ? { ...x, closed: c.checked } : x) }));
+      document.querySelectorAll('#decs [data-dd]').forEach(b => b.onclick = () => saveM({ decisions: m.decisions.filter((x, i) => i !== +b.dataset.dd) }));
+      document.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { const [mm, dd] = b.dataset.cd.split('|'); op({ op: 'closeDecision', meeting: mm, decision: dd }); });
+      $('mtPv').onclick = () => { const t = minutesText(P, m);
+        dialog('Proces-verbal', `<p class="hint">Așezat doar din ce ai scris tu: agenda, deciziile, sarcinile, notițele. Citește-l înainte să-l trimiți.</p><textarea id="pvT" rows="14" style="width:100%">${esc(t)}</textarea>
+          <div class="row" style="margin-top:8px"><button class="ghost" id="pvCopy">Copiază</button><button class="ghost" id="pvWa">WhatsApp</button><button class="ghost" id="pvPdf">PDF / Tipărește</button></div>`, () => true, 'Gata');
+        $('pvCopy').onclick = () => { navigator.clipboard.writeText($('pvT').value); toast('Copiat'); };
+        $('pvWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent($('pvT').value), '_blank');
+        $('pvPdf').onclick = () => { const w = window.open('', '_blank'); w.document.write(`<title>${esc(m.title)}</title><pre style="font:14px/1.5 system-ui;white-space:pre-wrap;padding:24px">${esc($('pvT').value.replace(/\*/g, ''))}</pre>`); w.document.close(); w.print(); };
+      };
       $('mtDel').onclick = () => dialog('Ștergi întâlnirea?', '<p class="hint">Sarcinile rămân.</p>', () => op({ op: 'deleteMeeting', id: m.id }), 'Șterge');
       $('agForm').onsubmit = e => { e.preventDefault(); const t = $('agText').value.trim(); if (t) saveM({ agenda: [...m.agenda, { text: t }] }); };
       document.querySelectorAll('#agenda [data-ai]').forEach(c => c.onchange = () => saveM({ agenda: m.agenda.map((a, i) => i === +c.dataset.ai ? { ...a, done: c.checked } : a) }));
