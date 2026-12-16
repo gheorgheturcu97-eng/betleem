@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · MD&TRACK între calculatoare: un track scos nu mai revine, cântarea nu se mai rescrie în fiecare minut (R4)
+- **Înainte:**
+  - un track scos dintr-o cântare (de ex. mixul înlocuit cu 6 track-uri separate) revenea la următoarea sincronizare;
+  - cântarea era rescrisă în fiecare minut, chiar fără nicio schimbare.
+
+  Cauza: copia online vine din baza de date cu cheile în altă ordine, iar sincronizarea o lua drept „schimbată pe
+  celălalt calculator”. Același lucru făcea ca aspectul (R2) să fie trimis din nou la fiecare rundă.
+- **Acum:**
+  - Copiile se compară după conținut, nu după ordinea cheilor.
+  - Un track scos pe un calculator rămâne scos, chiar dacă celălalt calculator încă îl are sau i-a schimbat volumul.
+  - O cântare fără copie comună (prima sincronizare, un calculator nou) nu mai face reuniunea a două liste vechi: câștigă
+    toată copia schimbată ultima.
+  - Ce vine de pe celălalt calculator nu mai schimbă ora cântării; ce n-a schimbat nimic nu se mai aplică și nu se mai
+    trimite.
+
 ## 2026-12-12 · Auto: mesajul pentru cântările fără track de voce (doar text)
 - **Înainte:** după Auto pe o cântare fără track de voce, mesajul spunea „slide-urile pornesc cu secțiunea”, deși ele
   erau deja împărțite pe măsuri în fiecare secțiune. **Acum:** mesajul spune ce se întâmplă de fapt: „slide-urile sunt

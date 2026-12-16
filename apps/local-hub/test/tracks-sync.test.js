@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tracksOf, tracksDoc, takeTracksDoc, missingFiles, applyEntry } from '../src/tracksync.js';
+import { tracksOf, tracksDoc, takeTracksDoc, missingFiles, applyEntry, mergeTracks, stampTracks } from '../src/tracksync.js';
 import { mergeDoc, createReverbSync } from '../src/reverb-sync.js';
 
 const song = (id, extra = {}) => ({ id, title: 'Cântarea ' + id, body: 'v', updatedAt: '2026-12-01T00:00:00Z',
@@ -9,7 +9,7 @@ const song = (id, extra = {}) => ({ id, title: 'Cântarea ' + id, body: 'v', upd
 
 test('tracksOf: what travels (no lyrics, no audio), stems by file', () => {
   const e = tracksOf(song('a', { trackMap: { tempo: [{ bar: 1, bpm: 72 }] }, lights: { x: 1 } }));
-  assert.deepEqual(Object.keys(e).sort(), ['beatOffset', 'cueOrder', 'cues', 'stems', 'trackBpm', 'trackMap']);
+  assert.deepEqual(Object.keys(e).sort(), ['at', 'beatOffset', 'cueOrder', 'cues', 'stems', 'trackBpm', 'trackMap']);
   assert.equal(e.stems[0].id, 'a-Click.wav');
   assert.equal(e.cues[0].lock, true); assert.equal(e.cues[1].fix, true);
   assert.equal(tracksOf({ id: 'x', title: 'fără track-uri', body: 'v' }), null);
@@ -102,4 +102,84 @@ test('sync: the laptop and the Mac mini meet through the online copy (tracksPull
   playing = false; await mini.sync.syncNow();
   assert.equal(mini.lib.songs[0].cues[0].t, 4);                             // after: it came in
   assert.equal(online.doc.a.cues[0].t, 4);
+});
+
+// 🐞 2026-12-16 (hubul real, 2026.12.14.1): a track taken out came back at the next round and the song was rewritten
+// every minute. The online copy comes back from Postgres (jsonb) with its keys in another order.
+const jsonb = v => JSON.parse(JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x)
+  ? Object.fromEntries(Object.keys(x).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map(y => [y, x[y]])) : x));
+
+test('a copy with its keys in another order is the same copy: nothing is applied again', () => {
+  const lib = { songs: [song('a')], seen: {} }, cloud = jsonb(tracksDoc(lib.songs));
+  const before = JSON.stringify(lib.songs[0]);
+  const r = takeTracksDoc(lib, cloud);
+  assert.deepEqual(r.applied, []); assert.equal(JSON.stringify(lib.songs[0]), before, 'updatedAt and the song stay as they are');
+});
+
+test('a long track name or a volume out of range goes and comes back the same (no rewrite every round)', () => {
+  const lib = { songs: [song('a', { stems: [{ file: 'a-Mix.wav', name: '04_O_cine_este_-_Instrumental___Guide___Click', vol: 2, pan: 3 }] })], seen: {} };
+  const out = tracksDoc(lib.songs), other = { songs: [song('a', { stems: [] })], seen: {} };
+  takeTracksDoc(other, out);                                                     // the other computer takes it
+  assert.deepEqual(takeTracksDoc(other, jsonb(tracksDoc(other.songs))).applied, []);
+  assert.deepEqual(takeTracksDoc(lib, jsonb(tracksDoc(other.songs))).applied, [], 'nor back here');
+});
+
+test('a track taken out here does not come back from the other computer\'s old copy (jsonb order, base agreed)', async () => {
+  // the real case: one mix, replaced here by 6 separate tracks; the online copy still has the mix (keys reordered)
+  const mix = song('o', { stems: [{ file: 'o-Mix.wav', name: 'Mix', vol: 1 }] });
+  const lib = { songs: [structuredClone(mix)], pending: {}, seen: {} };
+  let online = { doc: null, version: 0 };
+  const fetchImpl = async (u, o) => { const m = JSON.parse(o.body); let j = {};
+    if (m.action === 'pull') j = { church: { id: 'c', name: 'B' }, doc: { services: [], departments: [], volunteers: [] }, version: 1, people: [] };
+    if (m.action === 'tracksPull') j = { doc: online.doc ? jsonb(online.doc) : null, version: online.version };
+    if (m.action === 'tracksPush') { if (m.version !== online.version) return { status: 409, ok: false, json: async () => ({}) }; online = { doc: m.doc, version: online.version + 1 }; j = { version: online.version }; }
+    return { status: 200, ok: true, json: async () => j }; };
+  const mem = {}, fsx = { readFileSync: f => { if (!(f in mem)) throw new Error('no'); return mem[f]; }, writeFileSync: (f, d) => { mem[f] = d; } };
+  const plan = { services: [], departments: [], volunteers: [] };
+  let pushes = 0; const counting = async (u, o) => { if (JSON.parse(o.body).action === 'tracksPush') pushes++; return fetchImpl(u, o); };
+  const sync = createReverbSync({ file: 'r', fs: fsx, getPlan: () => plan, applied: () => {}, liveId: () => null, newToken: () => 'x', hubUrl: () => '', fetchImpl: counting, every: 1e9,
+    tracks: { get: () => { stampTracks(lib.songs, lib.seen); return tracksDoc(lib.songs, lib.pending); }, merge: mergeTracks,
+      apply: d => takeTracksDoc(lib, d), settle: () => takeTracksDoc(lib, tracksDoc(lib.songs, lib.pending)) } });
+  await sync.link('k'.repeat(30)); await sync.syncNow();
+  assert.equal(online.doc.o.stems.length, 1);
+  const six = ['Click', 'Guide', 'Drums', 'Bass', 'Others', 'Vocals'].map(n => ({ file: 'o-' + n + '.wav', name: n, vol: 1, muted: false, pan: 0 }));
+  lib.songs[0].stems = six;                                                      // setStems: updatedAt does not change
+  await sync.syncNow(); await sync.syncNow(); await sync.syncNow();
+  assert.deepEqual(lib.songs[0].stems.map(x => x.name), six.map(x => x.name), 'the mix does not come back');
+  assert.deepEqual(online.doc.o.stems.map(x => x.id), six.map(x => x.file));
+  const p = pushes; const at = lib.songs[0].updatedAt;
+  await sync.syncNow(); await sync.syncNow();
+  assert.equal(pushes, p, 'nothing changed: nothing goes up again'); assert.equal(lib.songs[0].updatedAt, at);
+});
+
+test('a track taken out on one computer stays out even if the other changed its volume', () => {
+  const B = { o: tracksOf(song('o')) };
+  const L = structuredClone(B); L.o.stems = L.o.stems.filter(x => x.name !== 'Keys');      // here: Keys taken out
+  const C = structuredClone(B); C.o.stems[1].vol = 0.5; C.o.stems[0].muted = true;          // there: Keys quieter, Click muted
+  const m = mergeTracks(mergeDoc, L, B, C);
+  assert.deepEqual(m.o.stems.map(x => x.name), ['Click']); assert.equal(m.o.stems[0].muted, true);
+});
+
+test('no agreed copy for a song: the one changed last wins whole (no union of two old lists)', () => {
+  const old = tracksOf(song('o', { mdAt: Date.parse('2026-12-10T10:00:00Z') }));
+  const neu = tracksOf(song('o', { mdAt: Date.parse('2026-12-14T10:00:00Z'), stems: [{ file: 'o-Vocals.wav', name: 'Vocals' }] }));
+  assert.deepEqual(mergeTracks(mergeDoc, { o: neu }, {}, { o: old }).o.stems.map(x => x.id), ['o-Vocals.wav']);
+  assert.deepEqual(mergeTracks(mergeDoc, { o: old }, {}, { o: neu }).o.stems.map(x => x.id), ['o-Vocals.wav']);
+});
+
+test('stampTracks: MD&TRACK changed here gets its time; a song seen first, or taken from the other computer, does not', () => {
+  const s = song('a'), seen = {};
+  assert.equal(stampTracks([s], seen, 1000), false); assert.equal(s.mdAt, undefined);
+  s.stems.pop(); assert.equal(stampTracks([s], seen, 2000), true); assert.equal(s.mdAt, 2000);
+  applyEntry(s, { ...tracksOf(song('a')), at: 5000 }, undefined, seen);
+  assert.equal(s.mdAt, 5000); assert.equal(stampTracks([s], seen, 9000), false, 'what came in is not a change made here');
+});
+
+test('something waiting does not hide a change made here meanwhile (setStems does not touch updatedAt)', () => {
+  const lib = { songs: [song('a')], seen: {} }, want = tracksDoc(lib.songs); want.a.trackBpm = 80;
+  takeTracksDoc(lib, want, { busy: true });
+  lib.songs[0].stems = [lib.songs[0].stems[0]];                                  // here: one track taken out, same updatedAt
+  assert.equal(tracksDoc(lib.songs, lib.pending).a.stems.length, 1);
+  takeTracksDoc(lib, tracksDoc(lib.songs, lib.pending));
+  assert.deepEqual(lib.pending, {}); assert.equal(lib.songs[0].stems.length, 1);
 });

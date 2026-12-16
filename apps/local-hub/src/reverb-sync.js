@@ -115,7 +115,10 @@ export const shared = plan => ({ services: plan.services, departments: plan.depa
 // 🔁 three-way merge of the church's look (R2): what changed on one side since the last agreed copy wins; changed on both
 // sides → inside plain objects key by key, inside lists of {id} item by item; the same value changed on both → the online
 // one (it was saved first). Keys missing on one side but in the base were deleted there.
-const eqv = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// the same whatever the order of the keys: Postgres (jsonb) gives the online copy back with its keys in its own order,
+// and a copy that only looks different made every round push again, and the merge take a deletion for a change there
+const sorted = (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(y => [y, x[y]])) : x;
+const eqv = (a, b) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 const idList = v => Array.isArray(v) && v.every(x => plain(x) && x.id != null);
 export function mergeDoc(l, b, c) {
@@ -220,7 +223,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   async function syncTracks() {
     for (let round = 0; round < 3; round++) {
       const r = await call('tracksPull'), mine = tracks.get();
-      const cloud = r.doc || {}, agreed = r.doc ? mergeDoc(mine, st.trkBase || {}, cloud) : mine;
+      const cloud = r.doc || {}, agreed = r.doc ? (tracks.merge ? tracks.merge(mergeDoc, mine, st.trkBase || {}, cloud) : mergeDoc(mine, st.trkBase || {}, cloud)) : mine;
       if (!eqv(agreed, mine)) tracks.apply(agreed);
       if (eqv(agreed, cloud)) { st.trkBase = structuredClone(agreed); st.trkVersion = r.version; return; }
       const p = await call('tracksPush', { doc: agreed, version: r.version || 0 });

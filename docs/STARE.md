@@ -57,6 +57,14 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   tempo-ul; versurile neatinse; backup făcut.
 - Online (verificat 2026-12-10, doar citit): tabelul `church_tracks` e aplicat (migrarea `reverb_church_tracks`) și
   `reverb-hub` v12 are `tracksPull/tracksPush`. **Neverificat:** proba cu laptopul + Mac mini prin Reverb online real.
+- Reparat 2026-12-16 (găsit pe hubul real, 2026.12.14.1): `eqv` din reverb-sync.js și `eq` din tracksync.js compară acum
+  fără ordinea cheilor (jsonb le reordonează; înainte cloud ≠ bază mereu ⇒ push la fiecare rundă, R2 inclus, și un stem
+  șters părea „schimbat acolo” ⇒ revenea). `mergeTracks` (opțiunea `tracks.merge`): un stem scos pe o parte rămâne scos;
+  fără bază pentru o cântare câștigă intrarea cu `at` mai mare (`at` = max(`mdAt`, `updatedAt`); `stampTracks` pune `mdAt`
+  când vede o schimbare locală, după amprentele din `db.tracksSeen`). `applyEntry` nu mai atinge `updatedAt`, iar
+  `stemOf` curăță la fel în ambele sensuri (nume ≤ 30, vol, pan). Pending-ul ține `was` și nu mai ascunde o schimbare făcută
+  aici între timp (setStems nu schimbă `updatedAt`). 7 teste noi; fără reparație, cele 3 pentru ordinea cheilor cad.
+  `hub.test.js` „ready themes” expiră și pe master (problemă veche, nu de la asta).
 - R4b (2026-12-10) rutarea audio: `src/routesync.js` (`cleanRoutes`, `putRoute`; cheia = `AR.presetKey`, fără
   'implicit', cel mult 30 de plăci). Pagina trimite `saveRoutes` la fiecare schimbare (`pushRoutes`, după 600 ms); hubul
   ține `db.audioRoutes`, îl dă în snapshot și în `settings.get/apply` (R2, `church_settings`, deja publicat). Pagina ia

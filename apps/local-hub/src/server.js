@@ -40,7 +40,7 @@ import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
 import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
-import { tracksDoc, takeTracksDoc, missingFiles } from './tracksync.js';
+import { tracksDoc, takeTracksDoc, missingFiles, mergeTracks, stampTracks } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
 import { keepClips } from '../public/clips.js';
 import { cleanMap } from '../public/click-guide.js';                           // ⏱ Click + Guide automat A2: the song's tempo + meter map                                // ✂ a track cut in clips: its original (src) and the clips            // 🧭 the program's timeline: gaps, trims, fades of a moment
@@ -4994,7 +4994,8 @@ var reverb = createReverbSync({
   // 🎚 R4: MD&TRACK on every song, the same on every linked computer (src/tracksync.js). The WAVs never go online: what
   // needs files not here waits (db.tracksPending) and they are brought from the other computer when it is on the network.
   tracks: {
-    get: () => tracksDoc(db.songs, db.tracksPending),
+    get: () => { if (stampTracks(db.songs, db.tracksSeen ||= {})) { reverbQuiet = true; save(); reverbQuiet = false; } return tracksDoc(db.songs, db.tracksPending); },   // 🕐 when MD&TRACK changed here
+    merge: mergeTracks,                                // a track taken out stays out; a song with no agreed copy: the newest wins
     apply(d) { tracksTake(d); },
     settle() { if (Object.keys(db.tracksPending || {}).length) tracksTake(); },   // what waited (playing, live, WAVs) comes in now if it can
   },
@@ -5007,7 +5008,7 @@ function haveMedia(f) { return fs.existsSync(path.join(MEDIA_DIR, path.basename(
 let tracksSaid = '';
 /** the agreed MD&TRACK document (or the songs waiting, when d is omitted) into the library; then the missing WAVs */
 function tracksTake(d) {
-  const lib = { songs: db.songs, pending: db.tracksPending || {} };
+  const lib = { songs: db.songs, pending: db.tracksPending || {}, seen: db.tracksSeen ||= {} };
   const doc = d || tracksDoc(db.songs, lib.pending);
   const r = takeTracksDoc(lib, doc, { have: haveMedia, busy: tracksBusy(),
     backup: () => { if (Date.now() - (reverbBackupAt || 0) > 3600e3) { reverbBackupAt = Date.now(); libraryBackup(); } } });
