@@ -113,6 +113,14 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-16 · 2026.12.16.4 · Scenele de lumini vechi pot fi scoase printr-un fișier adus (publicat din ramura `rel-lumini`)
+- **Înainte:** o scenă de lumini se ștergea doar una câte una, din Lumini (clic dreapta → Șterge scena), definitiv.
+- **Acum:** un fișier adus (`lightScenesOff: [id]`) scoate mai multe deodată. Rămân la coș (`lights.bin`) și se aduc înapoi cu
+  `lightScenesBack`. O scenă folosită de programul de pe ecrane sau de serviciul din fișier e refuzată, ca să nu dispară o
+  lumină în direct. Ștergerea de mână merge ca înainte. `src/adu.js`, test în `test/adu.test.js`.
+  Versiunea 2026.12.16.4 e construită din ramura `rel-lumini` (2026.12.16.3 + această schimbare), fără etapele Next Level
+  de pe master, care rămân nepublicate până după concert.
+
 ## 2026-12-16 · (nepublicat) · Lideri: pagina „Viziunea și planul” în mijloc
 - **Înainte:** în Lideri, viziunea era un rând în bara de sus, planul un card mic în stânga, iar mijlocul rămânea gol („Alege sau
   adaugă o întâlnire”) până deschideai o întâlnire. Apăsarea pe card deschidea planul într-o fereastră.
