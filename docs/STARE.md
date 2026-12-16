@@ -232,6 +232,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   tired (`noBreak`). `GET /api/plan` trimite `findings` doar liderilor; `planning.html` → `#finds` + butonul `#bFind` (clopoțel),
   oprit până îl pornește liderul (`localStorage rv.finds`). Etapa 8b: `kind: 'long'` din `s.end` („HH:MM”, op `updateService.end`, câmpul
   `#sEnd` lângă `#total`, care se colorează `.near`/`.over`); Reverb online: `drawLead` arată `long`, `emptyRun`, `declines` („Ce mai cere atenție”).
+- 🔐 **Serverul verifică operațiile** (2026-12-16, etapa 2b; scris și testat, NEPUS pe Supabase): `apps/web/core/planserver.js`
+  `savePlanOps({ actor, ops, load, store, deps, people })` = `mayDo` + `alignBase` + `applyPlanOp` + verificare de versiune (3 încercări);
+  copii identice în `supabase/functions/_shared/` (`planserver.js`, `plan.js`), păzite de `test/planserver.test.js`. Funcția
+  `supabase/functions/reverb-plan` (rol din `members`, `reverb_admins` = coordonator; scrie și în `plan_ops`). Reverb online:
+  `change()` o cheamă doar cu `localStorage rv.planFn = '1'`. **De acum, la orice schimbare în `src/plan.js`: copiază-l în
+  `apps/web/core/` ȘI în `supabase/functions/_shared/`.**
 - 🔐 **Cine are voie ce** (2026-12-16, etapa 2a; scris și testat, NELEGAT încă de nicio rută): `mayDo(actor, op, plan)` în `src/plan.js`
   (coordonator tot; lider: programele, întâlnirile, sarcinile, obiectivele și echipa doar a departamentelor din `leads`; lider fără
   `leads` = toată echipa, ca înainte; voluntar nimic). `alignBase(doc, deps, people)` + `DEPT_PRESETS` / `DEPT_COLORS`: baza planului,

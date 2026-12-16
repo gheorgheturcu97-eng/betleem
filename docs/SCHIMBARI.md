@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 2b · Serverul verifică schimbările din Reverb online (scris, oprit, nepus pe Supabase)
+- **Înainte:** pe telefon, Reverb online citea tot planul, îl schimba în pagină și îl scria înapoi întreg. Orice lider putea
+  rescrie și departamentul altuia; regula „cine are voie ce” (`mayDo`) era scrisă, dar nelegată.
+- **Acum (doar în cod, oprit):** funcția Supabase `reverb-plan` primește doar operațiile („pune-l pe X la Sunet”), află cine
+  e omul (rol, departamentele pe care le conduce), verifică fiecare operație cu `mayDo`, o aplică pe copia cea mai nouă și
+  salvează doar dacă nu a salvat altcineva între timp (3 încercări). Un lider care încearcă alt departament primește motivul.
+  Reverb online o folosește doar dacă e pornit `rv.planFn`; altfel drumul vechi rămâne neschimbat. **Funcția NU e pusă pe
+  Supabase** și nicio regulă RLS nu s-a schimbat: așteaptă să o vezi tu (pasul N2 din SCRIPT).
+
 ## 2026-12-16 · Planificare Next Level, etapa 3 · Istoricul planificării, cu „Anulează”
 - **Înainte:** nu se putea vedea cine a pus un om pe un post, cine a schimbat programul sau ce a făcut „Completează echipa” ori
   asistentul. Anularea ținea doar ultimii pași din Live, în memorie.

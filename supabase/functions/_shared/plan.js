@@ -1,0 +1,669 @@
+// Planning: upcoming services (each with its own program), departments with positions,
+// volunteers, and who serves where. One plan per church. Personal data (phones) is only
+// served over HTTP to leaders, never broadcast to the screens or phones.
+
+// No Node-only imports: the same file runs in the browser too (Reverb online copies it to apps/web/core/plan.js).
+const id = () => globalThis.crypto.randomUUID();
+const KINDS = ['song', 'sermon', 'prayer', 'announcement', 'reading', 'other', 'media', 'bible'];
+const STATUS = ['pending', 'confirmed', 'declined', 'leave'];   // leave = confirmed, asked to be taken off (the leader decides)
+const YSTATUS = ['realizat', 'in_curs', 'planificat', 'propunere', 'de_confirmat'];
+/** A personal link for each volunteer (no password): long, random, can be replaced to cancel the old one. */
+export const newToken = () => btoa(String.fromCharCode(...globalThis.crypto.getRandomValues(new Uint8Array(18))))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const ym = iso => String(iso).slice(0, 7);
+/** Why this person cannot serve in this service (blocked day, monthly limit), or '' if they can. */
+export function cannotServe(plan, s, volunteerId, exceptKey) {
+  const v = plan.volunteers.find(x => x.id === volunteerId); if (!v) return '';
+  if ((v.away || []).includes(s.date.slice(0, 10))) return `${v.name} a blocat ziua asta`;
+  if (v.maxPerMonth > 0) {
+    const days = new Set();
+    for (const x of plan.services) if (ym(x.date) === ym(s.date) && x.id !== s.id && Object.values(x.assignments).some(a => a.volunteer === v.id && a.status !== 'declined')) days.add(x.id);
+    if (Object.entries(s.assignments).some(([k, a]) => k !== exceptKey && a.volunteer === v.id)) return '';   // already serves in this service: same day
+    if (days.size >= v.maxPerMonth) return `${v.name} slujește maxim ${v.maxPerMonth} ${v.maxPerMonth === 1 ? 'dată' : 'ori'} pe lună (limita lui)`;
+  }
+  return '';
+}
+
+/** How many people this position needs in this service: the service's own choice (✕ = 0, + = more),
+ *  else the department's standard (an optional position, e.g. „Chitară 2”, is 0 until it is added). */
+export const needFor = (s, p) => s?.need && s.need[p.id] !== undefined ? s.need[p.id] : (p.optional ? 0 : p.needed);
+/** Every place of a service: [{ d, p, k: 'positionId#slot' }] */
+export const placesOf = (plan, s) => plan.departments.flatMap(d => d.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ d, p, k: `${p.id}#${i}` }))));
+/** 🔔 how urgent an unanswered place is: 0 calm · 1 yellow (3 days before) · 2 orange (2 days) · 3 red (the day before / the day) */
+export function urgency(serviceDate, now = new Date()) {
+  const a = new Date(serviceDate), b = new Date(now); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0);
+  const days = Math.round((a - b) / 864e5);
+  return days < 0 ? 0 : days <= 1 ? 3 : days === 2 ? 2 : days === 3 ? 1 : 0;
+}
+/** ⏱ the same colours for time everywhere: 0 fine · 1 yellow (75 % used) · 2 orange (90 %) · 3 red (over) */
+export const timeLevel = (usedSec, plannedSec) => !plannedSec ? 0 : usedSec > plannedSec ? 3 : usedSec >= plannedSec * 0.9 ? 2 : usedSec >= plannedSec * 0.75 ? 1 : 0;
+
+export function defaultPlan() {
+  const dept = (name, color, positions) => ({ id: id(), name, color, positions: positions.map(([n, needed = 1, optional]) => ({ id: id(), name: n, needed, ...(optional ? { optional: true } : {}) })) });
+  return {
+    services: [],
+    departments: [
+      dept('Închinare', '#f5b301', [['Lider închinare'], ['Vocal', 2], ['Chitară acustică'], ['Chitară electrică'], ['Pian / clape'], ['Bas'], ['Tobe'],
+        ['Chitară 2', 1, true], ['Vocal 3', 1, true], ['Vioară', 1, true], ['Pad / synth', 1, true]]),
+      dept('Media', '#3fa7ff', [['Sunet'], ['Live stream'], ['Versuri (proiecție)'], ['Camera 1'], ['Camera 2', 1, true]]),
+      dept('Social media', '#ff5aa5', [['Foto'], ['Reels / video', 1, true], ['Postări', 1, true]]),
+      dept('Program', '#c58cff', [['Moderator'], ['Predicator']]),
+      dept('Ospitalitate', '#2ecc71', [['Primire la ușă', 2], ['Cafea']]),
+      dept('Copii', '#ff7a59', [['Învățător școala duminicală']]),
+      dept('Follow-up', '#ff5aa5', [['Contactare oaspeți noi']]),
+    ],
+    volunteers: [],
+  };
+}
+
+/** Next `n` Sundays at `time` starting from `from` (local time). */
+export function nextSundays(from = new Date(), n = 8, time = '10:00') {
+  const [h, m] = time.split(':').map(Number);
+  const d = new Date(from); d.setHours(h, m, 0, 0);
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+  if (d < from) d.setDate(d.getDate() + 7);
+  const out = [];
+  for (let i = 0; i < n; i++) { out.push(new Date(d)); d.setDate(d.getDate() + 7); }
+  return out;
+}
+
+const str = (v, max = 120) => String(v ?? '').trim().slice(0, max);
+
+const SHOWS = it => it.kind !== 'song' && it.kind !== 'bible';
+export function cleanItems(items) {
+  return (Array.isArray(items) ? items : []).slice(0, 80).map(it => ({
+    id: it.id || id(),
+    kind: KINDS.includes(it.kind) ? it.kind : 'other',
+    songId: it.kind === 'song' ? str(it.songId, 40) : undefined,
+    title: str(it.title), key: str(it.key, 8), leader: str(it.leader, 60), notes: str(it.notes, 300),
+    ...(it.kind === 'announcement' && it.news ? { news: str(it.news, 4000) } : {}),
+    minutes: Math.min(240, Math.max(0, Number(it.minutes) || 0)),
+    ...(it.act ? { act: str(it.act, 60) } : {}),
+    // 🧭 the timeline settings (program-timeline.js cleanTl checks them where they are set; here only numbers and known words pass)
+    ...(it.tl && typeof it.tl === 'object' ? (o => Object.keys(o).length ? { tl: o } : {})(Object.fromEntries(Object.entries(it.tl)
+      .filter(([k, v]) => ['gap', 'trimA', 'trimB', 'fadeIn', 'fadeOut'].includes(k) ? Number.isFinite(v) && Math.abs(v) <= 3600 : k === 'vamp' ? Number.isFinite(v?.a) && Number.isFinite(v?.b) && v.b > v.a && v.b <= 3600
+        : k === 'vol' ? Array.isArray(v) && v.length <= 32 && v.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && p[0] >= 0 && p[0] <= 3600 && p[1] >= 0 && p[1] <= 1)
+        : ['fill', 'padKey', 'after'].includes(k) && typeof v === 'string' && /^[A-Za-z#]{1,9}$/.test(v)).map(([k, v]) => k === 'vamp' ? [k, { a: v.a, b: v.b }] : k === 'vol' ? [k, v.map(p => [p[0], p[1]])] : [k, v]))) : {}),
+    // 💡 the light scene of the moment and of single slides (set in Proiectez): kept when the program is edited here
+    ...(it.light ? { light: str(it.light, 60) } : {}),
+    ...(it.lightOut ? { lightOut: str(it.lightOut, 60) } : {}),
+    ...(it.slideWords && typeof it.slideWords === 'object' ? { slideWords: Object.fromEntries(Object.entries(it.slideWords).filter(([k, v]) => /^\d{1,3}$/.test(k) && v && typeof v === 'object').slice(0, 300)) } : {}),   // ✏️ the words of each slide
+    ...(it.slideText && typeof it.slideText === 'object' ? { slideText: Object.fromEntries(Object.entries(it.slideText).filter(([k, v]) => /^\d{1,3}$/.test(k) && typeof v === 'string').slice(0, 300).map(([k, v]) => [k, v.slice(0, 2000)])) } : {}),   // ✏️ a slide edited on its own
+    ...(it.countdown && typeof it.countdown === 'object' ? { countdown: (c => ({ ...(c.at && /^\d{1,2}:\d{2}$/.test(c.at) ? { at: c.at } : { minutes: Math.min(600, Math.max(0.1, +c.minutes || 5)) }),
+      label: str(c.label ?? 'Începem în', 60), ...(c.title ? { title: str(c.title, 80) } : {}), ...(c.bg ? { bg: str(c.bg, 200) } : {}),
+      ...(Array.isArray(c.lights) ? { lights: c.lights.slice(0, 4).filter(x => x?.id).map(x => ({ at: Math.round(+x.at) || 10, id: str(x.id, 60) })) } : {}) }))(it.countdown) } : {}),   // ⏱ the moment starts a countdown            // 💡 the scene at the last slide of the moment (10 Dec 2026)
+    ...(it.slideLights && typeof it.slideLights === 'object' ? (o => Object.keys(o).length ? { slideLights: o } : {})(Object.fromEntries(Object.entries(it.slideLights)
+      .filter(([k, v]) => /^\d{1,3}$/.test(k) && v).slice(0, 200).map(([k, v]) => [k, str(v, 60)]))) : {}),                       // 🎬 a new act starts here (Act I, Act II…)
+    ...(Array.isArray(it.cues) && it.cues.length ? { cues: it.cues.slice(0, 12).map(c => ({ team: str(c?.team, 20) || 'Toți', text: str(c?.text, 200),
+      before: Math.min(30, Math.max(0, Math.round(Number(c?.before) || 0))) })).filter(c => c.text) } : {}),   // 🎬 what each team does, and how early it is told
+    ...(Array.isArray(it.arrangement) ? { arrangement: it.arrangement.map(x => str(x, 40)) } : {}),
+    ...(Array.isArray(it.stages) ? { stages: it.stages.map(x => str(x, 4)).slice(0, 4) } : {}),
+    ...(it.maxLines ? { maxLines: it.maxLines } : {}), ...(it.background ? { background: str(it.background, 200) } : {}),
+    ...(it.kind === 'bible' && it.ref ? { ref: { book: +it.ref.book || 0, chapter: +it.ref.chapter || 1, from: +it.ref.from || 0, to: +it.ref.to || 0, ...(+it.ref.toChapter > +it.ref.chapter ? { toChapter: Math.min(150, +it.ref.toChapter) } : {}) }, versions: (it.versions || []).slice(0, 2).map(x => str(x, 12)) } : {}),
+    ...(it.autoAdvance ? { autoAdvance: Math.min(600, Math.max(2, +it.autoAdvance || 0)), loop: !!it.loop } : {}),
+    // slides: a presentation, or one attached to a sermon / announcements / other moment
+    ...(SHOWS(it) && Array.isArray(it.slides) ? { slides: it.slides.slice(0, 400).map(x => str(x, 200)).filter(x => x.startsWith('/media/') || /^(yt:[A-Za-z0-9_-]{11}|win:(window|screen):[\d:]{1,40}\|[^|<>]{0,120})$/.test(x)) } : {}),   // ▶🪟 YouTube / a window
+    ...(SHOWS(it) && Array.isArray(it.transitions) && it.transitions.length === it.slides?.length ? { transitions: it.transitions } : {}),
+    ...(SHOWS(it) && Array.isArray(it.advance) && it.advance.length === it.slides?.length ? { advance: it.advance } : {}),
+  }));
+}
+
+/**
+ * Apply one planning change. Returns an error message or null.
+ * plan is mutated in place.
+ */
+export function applyPlanOp(plan, op) {
+  const svc = () => plan.services.find(s => s.id === op.id);
+  plan.meetings ||= []; plan.tasks ||= [];
+  switch (op.op) {
+    case 'addSundays': {
+      const have = new Set(plan.services.map(s => s.date.slice(0, 10)));
+      for (const d of nextSundays(new Date(), Math.min(26, Number(op.count) || 8), op.time || '10:00')) {
+        const iso = d.toISOString();
+        if (!have.has(iso.slice(0, 10))) plan.services.push({ id: id(), date: iso, title: 'Serviciu duminică', status: 'draft', items: [], assignments: {} });
+      }
+      break;
+    }
+    case 'addService': {
+      const date = new Date(op.date); if (isNaN(date)) return 'Dată invalidă';
+      plan.services.push({ id: id(), date: date.toISOString(), title: str(op.title) || 'Serviciu', status: 'draft', items: [], assignments: {} });
+      break;
+    }
+    case 'updateService': {
+      const s = svc(); if (!s) return 'Serviciul nu există';
+      if (op.title !== undefined) s.title = str(op.title) || s.title;
+      if (op.date !== undefined) { const d = new Date(op.date); if (!isNaN(d)) s.date = d.toISOString(); }
+      if (STATUS.concat(['draft', 'published']).includes(op.status)) s.status = op.status;
+      if (op.notes !== undefined) s.notes = str(op.notes, 1000);
+      if (op.end !== undefined) { if (/^\d{1,2}:\d{2}$/.test(op.end)) s.end = op.end; else delete s.end; }   // ⏱ the hour the program should end (etapa 8b)
+      break;
+    }
+    case 'deleteService': plan.services = plan.services.filter(s => s.id !== op.id); break;
+    case 'archiveService': { const s = svc(); if (!s) return 'Serviciul nu există'; if (op.on) s.archived = true; else delete s.archived; break; }   // 🗄 out of the list, kept
+    case 'restoreService': {                             // ↩ „Anulează” after a delete: the same program comes back as it was
+      const x = op.service; if (!x?.id || plan.services.some(s => s.id === x.id)) return 'Programul există deja';
+      const d = new Date(x.date); if (isNaN(d)) return 'Dată invalidă';
+      plan.services.push({ ...x, date: d.toISOString(), title: str(x.title) || 'Serviciu', items: cleanItems(x.items || []), assignments: x.assignments && typeof x.assignments === 'object' ? x.assignments : {} });
+      plan.services.sort((a, b) => a.date.localeCompare(b.date));
+      break;
+    }
+    case 'copyItems': {                                  // copy the program from another service
+      const s = svc(), from = plan.services.find(x => x.id === op.from); if (!s || !from) return 'Serviciul nu există';
+      s.items = cleanItems(from.items.map(i => ({ ...i, id: undefined })));
+      if (from.need) s.need = { ...from.need }; else delete s.need;          // the same posts as there (✕ / + per service)
+      break;
+    }
+    case 'setItems': { const s = svc(); if (!s) return 'Serviciul nu există'; s.items = cleanItems(op.items); break; }
+    case 'assign': {
+      const s = svc(); if (!s) return 'Serviciul nu există';
+      const key = `${str(op.position, 40)}#${Number(op.slot) || 0}`;
+      if (op.volunteer && s.assignments[key]?.volunteer !== op.volunteer) { const why = cannotServe(plan, s, op.volunteer, key); if (why) return why; }
+      // ✕ kept: someone who said no (or asked to be taken off) and whose place went to another stays written on the service
+      // (s.no), so the people × days grid still shows who could not come that day. Put back in this service → forgotten.
+      const was = s.assignments[key];
+      if (was?.volunteer && was.volunteer !== op.volunteer && ['declined', 'leave'].includes(was.status)) s.no = [...new Set([...(s.no || []), was.volunteer])].slice(-60);
+      if (!op.volunteer) delete s.assignments[key];
+      else s.assignments[key] = { volunteer: str(op.volunteer, 40), status: STATUS.includes(op.status) ? op.status : 'pending' };
+      if (op.volunteer && s.no?.includes(op.volunteer) && op.status !== 'declined') { s.no = s.no.filter(x => x !== op.volunteer); if (!s.no.length) delete s.no; }
+      break;
+    }
+    case 'saveDepartment': {
+      const d = op.department || {};
+      const clean = { id: d.id || id(), name: str(d.name) || 'Departament', color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#8c929a',
+        positions: (d.positions || []).slice(0, 30).map(p => ({ id: p.id || id(), name: str(p.name) || 'Poziție', needed: Math.min(10, Math.max(1, Number(p.needed) || 1)), ...(p.optional ? { optional: true } : {}) })) };
+      const i = plan.departments.findIndex(x => x.id === clean.id);
+      if (i >= 0) plan.departments[i] = clean; else plan.departments.push(clean);
+      break;
+    }
+    // ✕ / + a position in ONE service (the church's standard stays): „only acoustic and piano tonight”, „Camera 2 this time”.
+    // A new name („Chitară 2”) becomes an optional position of the department, ready for other services too.
+    case 'setNeed': {
+      const s = svc(); if (!s) return 'Serviciul nu există';
+      let p = plan.departments.flatMap(d => d.positions).find(x => x.id === op.position);
+      if (!p && op.name) {
+        const d = plan.departments.find(x => x.id === op.department); if (!d) return 'Departamentul nu există';
+        p = d.positions.find(x => str(x.name).toLowerCase() === str(op.name).toLowerCase());
+        if (!p) { if (d.positions.length >= 30) return 'Prea multe posturi'; p = { id: id(), name: str(op.name, 40), needed: 1, optional: true }; d.positions.push(p); }
+      }
+      if (!p) return 'Postul nu există';
+      const n = Math.min(10, Math.max(0, Math.round(Number(op.needed) || 0)));
+      s.need ||= {};
+      if (n === (p.optional ? 0 : p.needed)) delete s.need[p.id]; else s.need[p.id] = n;
+      if (!Object.keys(s.need).length) delete s.need;
+      for (const k of Object.keys(s.assignments)) { const [pid, slot] = k.split('#'); if (pid === p.id && +slot >= n) delete s.assignments[k]; }   // the people of a removed place are freed
+      op.position = p.id;
+      break;
+    }
+    // 🔒 the lyrics code (Reverb online): only its fingerprint is kept; musicians type it before changing words / slides
+    case 'setLyricsPin': {
+      const k = op.pin;
+      if (k && /^[0-9a-f-]{36}$/.test(k.salt) && /^[0-9a-f]{64}$/.test(k.hash)) plan.lyricsPin = { salt: k.salt, hash: k.hash }; else delete plan.lyricsPin;
+      break;
+    }
+    // 👁 someone who only looks (Reverb online): sees the program, answers his own place; no Proiectez / MD & Track, no editing
+    case 'teamSong': {                       // 🎸 „open this song with chords”: everyone sees it in MD & Track (the newest one only)
+      const s = plan.services.find(x => x.id === op.id), it = s?.items?.find(x => x.id === op.item);
+      if (!it || it.kind !== 'song') return 'Nu găsesc cântarea în program';
+      plan.shout = { svc: s.id, item: it.id, songId: str(it.songId, 40), title: str(it.title), key: str(it.key, 8), by: str(op.by, 60), at: str(op.at, 30) || new Date().toISOString() };
+      break;
+    }
+    case 'setViewOnly': {
+      const u = str(op.user, 40); if (!u) return 'Lipsește omul';
+      const set = new Set(plan.viewOnly || []); op.on ? set.add(u) : set.delete(u);
+      if (set.size) plan.viewOnly = [...set]; else delete plan.viewOnly;
+      break;
+    }
+    case 'deleteDepartment': plan.departments = plan.departments.filter(d => d.id !== op.id); break;
+    case 'saveVolunteer': {
+      const v = op.volunteer || {};
+      if (!str(v.name)) return 'Scrie numele';
+      const old = plan.volunteers.find(x => x.id === v.id);
+      const clean = { id: v.id || id(), name: str(v.name, 80), phone: str(v.phone, 30), email: str(v.email, 120),
+        positions: (v.positions || []).map(p => str(p, 40)).slice(0, 40),
+        away: [...new Set((v.away || []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort().slice(0, 120),
+        maxPerMonth: Math.min(8, Math.max(0, Math.round(Number(v.maxPerMonth) || 0))),     // 0 = no limit
+        ...(old?.offer ? { offer: old.offer, offerFrom: old.offerFrom, offerTo: old.offerTo } : {}),   // 🗓 what he said he can do (Reverb online)
+        leader: !!v.leader,                                                                   // sees the leaders' meetings and tasks on his page
+        photographer: !!v.photographer,                                                       // 📷 may upload event photos from his page
+        token: old?.token || newToken() };
+      const i = plan.volunteers.findIndex(x => x.id === clean.id);
+      if (i >= 0) plan.volunteers[i] = clean; else plan.volunteers.push(clean);
+      break;
+    }
+    case 'newLink': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există'; v.token = newToken(); break; }
+    // 🗓 the leaders' meeting (e.g. Tuesday): an agenda everyone sees before, notes, and tasks with who / until when
+    case 'saveMeeting': {
+      const m = op.meeting || {}, d = new Date(m.date); if (isNaN(d)) return 'Dată invalidă';
+      const clean = { id: m.id || id(), title: str(m.title) || 'Întâlnirea liderilor', date: d.toISOString(), notes: str(m.notes, 5000),
+        agenda: (m.agenda || []).slice(0, 60).map(a => ({ id: a.id || id(), text: str(a.text, 300), done: !!a.done })).filter(a => a.text) };
+      const i = plan.meetings.findIndex(x => x.id === clean.id);
+      if (i >= 0) plan.meetings[i] = clean; else plan.meetings.push(clean);
+      plan.meetings.sort((a, b) => a.date.localeCompare(b.date));
+      break;
+    }
+    case 'deleteMeeting': plan.meetings = plan.meetings.filter(m => m.id !== op.id); break;
+    case 'saveTask': {
+      const t = op.task || {}; if (!str(t.text)) return 'Scrie ce e de făcut';
+      const old = plan.tasks.find(x => x.id === t.id);
+      const clean = { id: t.id || id(), text: str(t.text, 300), who: str(t.who, 40), due: /^\d{4}-\d{2}-\d{2}$/.test(t.due) ? t.due : '',
+        done: !!t.done, meeting: str(t.meeting, 40), code: str(t.code, 20), period: str(t.period, 10), when: str(t.when, 20), status: YSTATUS.includes(t.status) ? t.status : '', focus: ['oameni', 'programe'].includes(t.focus) ? t.focus : '', goal: str(t.goal, 40), at: old?.at || new Date().toISOString(), doneAt: t.done ? old?.doneAt || new Date().toISOString() : '' };
+      const i = plan.tasks.findIndex(x => x.id === clean.id);
+      if (i >= 0) plan.tasks[i] = clean; else plan.tasks.push(clean);
+      break;
+    }
+    case 'deleteTask': plan.tasks = plan.tasks.filter(t => t.id !== op.id); break;
+    case 'autoAssign': { const s = svc(); if (!s) return 'Serviciul nu există'; op.filled = autoAssign(plan, s, op.department || ''); break; }
+    // 📣 a word from the pastor / leader to the team: everyone, the people of one service, or one department.
+    // It shows on each person's own page; the WhatsApp sending stays a click of the leader (free).
+    case 'saveMessage': {
+      plan.messages ||= [];
+      const m = op.message || {}; if (!str(m.text, 2000)) return 'Scrie mesajul';
+      const to = ['all', 'service', 'dept'].includes(m.to) ? m.to : 'all';
+      plan.messages.unshift({ id: id(), text: str(m.text, 2000), from: str(m.from, 80), to, ref: str(m.ref, 40), at: new Date().toISOString() });
+      plan.messages = plan.messages.slice(0, 100);
+      break;
+    }
+    // 🎯 the year's goals: a number to reach (e.g. 52 people told about Jesus), how far we are, and whether it is about people or programs
+    case 'saveGoal': {
+      plan.goals ||= []; const g = op.goal || {}; if (!str(g.text)) return 'Scrie obiectivul';
+      const clean = { id: g.id || id(), text: str(g.text, 200), target: g.target === null || g.target === '' || g.target === undefined ? null : Math.max(1, Math.min(100000, Number(g.target) || 1)),
+        done: Math.max(0, Math.min(100000, Number(g.done) || 0)), unit: str(g.unit, 30), focus: ['oameni', 'programe'].includes(g.focus) ? g.focus : '', year: Number(g.year) || new Date().getFullYear(),
+        code: str(g.code, 20), period: str(g.period, 10), indicator: str(g.indicator, 200), status: YSTATUS.includes(g.status) ? g.status : '', stages: (g.stages || []).map(x => str(x, 4)).slice(0, 4) };
+      const i = plan.goals.findIndex(x => x.id === clean.id); if (i >= 0) plan.goals[i] = clean; else plan.goals.push(clean);
+      break;
+    }
+    // 📅 the church's year plan (theme, periods, stages, series, goals, activities): imported from the pastor's document
+    case 'importYear': {
+      const d = op.data || {}; if (!d.perioade || !d.obiective) return 'Nu recunosc planul anului (lipsește partea JSON).';
+      const L = (a, n = 40) => (Array.isArray(a) ? a : []).slice(0, n);
+      // two shapes of the same document: the first one (one year, flat) and the 2026–2030 one (the church as an object, several years)
+      const B = d.biserica && typeof d.biserica === 'object' ? d.biserica : { nume: d.biserica, viziune: d.viziune, misiune: d.misiune, valori: d.valori, serviciu: d.serviciu };
+      const day = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '', today0 = new Date().toISOString().slice(0, 10);
+      const years = L(d.plan_multianual?.ani, 10).map(y => ({ id: str(y.id, 6), start: day(y.start), end: day(y.sfarsit), theme: str(y.tema, 120), water: str(y.apa, 60), verse: str(y.verset, 60),
+        stages: L(y.etape, 4).map(x => str(x, 4)), status: YSTATUS.includes(y.status) ? y.status : '' }));
+      const nowY = years.find(y => y.start <= today0 && today0 <= y.end) || years.find(y => y.status === 'in_curs') || years[0];
+      const link = [d.serie_discipline?.jurnal_online, B.jurnal_online].find(u => /^https:\/\//.test(u || '')) || '';
+      plan.year = {
+        church: str(B.nume, 120).replace(/\s+(din\s+)?Pe[șs]tera$/i, ''), year: nowY ? nowY.start.slice(0, 4) + '–' + nowY.end.slice(0, 4) : str(d.an, 20), theme: nowY?.theme || str(d.tema, 120), vision: str(B.viziune, 600), mission: str(B.misiune, 300),
+        service: { day: str(B.serviciu?.zi, 20), time: /^\d{1,2}:\d{2}$/.test(B.serviciu?.ora) ? B.serviciu.ora : '' },
+        stages: L(d.etape, 8).map(e => ({ id: str(e.id, 4), name: str(e.nume, 40), desc: str(e.descriere, 80), color: /^#[0-9a-f]{6}$/i.test(e.culoare) ? e.culoare : '#888888' })),
+        values: L(B.valori, 20).map(v => str(v, 60)),
+        // a period without its own stages takes the stages of its year
+        periods: L(d.perioade, 30).map(p => ({ id: str(p.id, 6), name: str(p.nume, 80), start: str(p.start, 10), end: str(p.sfarsit, 10), year: str(p.an, 6), status: YSTATUS.includes(p.status) ? p.status : '',
+          stages: (p.etape ? L(p.etape, 4) : years.find(y => y.id === p.an)?.stages || []).map(x => str(x, 4)) })),
+        // 🌊 the plan over several years (theme, image and verse of each year), what we measure, the tools and the moments that come back every year
+        long: years.length ? { name: str(d.plan_multianual.nume, 80), image: str(d.plan_multianual.imagine, 160), verse: str(d.plan_multianual.verset, 60), now: nowY.id } : null,
+        years,
+        indicators: L(d.indicatori, 40).map(i => ({ code: str(i.id, 20), text: str(i.titlu, 160), source: str(i.sursa, 120), year: str(i.an, 6), target: i.tinta == null ? null : Number(i.tinta) || null })),
+        resources: L(d.resurse, 40).map(r => ({ code: str(r.id, 20), text: str(r.titlu, 160), where: str(r.unde, 200), status: YSTATUS.includes(r.status) ? r.status : '' })),
+        moments: L(d.momente_anuale, 24).map(m => ({ month: Math.max(1, Math.min(12, Number(m.luna) || 1)), text: str(m.titlu, 160) })),
+        series: d.serie_discipline ? { name: str(d.serie_discipline.nume, 80), period: str(d.serie_discipline.perioada, 6), link: str(link, 200),
+          weeks: L(d.serie_discipline.saptamani, 60).map(w => ({ n: Number(w.nr) || 0, date: str(w.data, 10), discipline: str(w.disciplina, 80), title: str(w.titlu, 120), text: str(w.text, 60), verse: str(w.verset, 60),
+            memory: str(w.verset_memorat, 60), motto: str(w.de_tinut_minte, 120), stages: L(w.etape, 4).map(x => str(x, 4)), status: YSTATUS.includes(w.status) ? w.status : '' })) } : null,
+        rhythm: L(d.ritm_saptamanal, 12).map(r => ({ day: str(r.zi, 40), what: str(r.ce, 200) })),
+        prayer: L(d.grupuri_rugaciune, 14).map(x => str(x, 60)),
+        questions: L(d.intrebari_deschise || d.decizii_deschise, 30).map(x => str(x, 300)),
+        decisions: !d.intrebari_deschise && !!d.decizii_deschise,
+        importedAt: new Date().toISOString(),
+      };
+      // goals and activities keep their codes (OBJ-1.2, ACT-1.07): a second import updates them instead of doubling
+      plan.goals ||= [];
+      for (const o of L(d.obiective, 120)) {
+        const old = plan.goals.find(g => g.code === o.id), per = plan.year.periods.find(p => p.id === o.perioada);
+        applyPlanOp(plan, { op: 'saveGoal', goal: { ...(old || {}), id: old?.id, text: o.titlu, target: o.tinta ?? old?.target ?? null, done: old?.done || 0, unit: old?.unit || '',
+          code: o.id, period: o.perioada, indicator: o.indicator, status: o.status, stages: per?.stages || [], focus: old?.focus || (per?.stages || []).some(x => x === 'C' || x === 'T') ? 'oameni' : old?.focus || '' } });
+      }
+      for (const a of L(d.activitati, 240)) {
+        const old = plan.tasks.find(t => t.code === a.id), goal = plan.goals.find(g => g.code === a.obiectiv);
+        applyPlanOp(plan, { op: 'saveTask', task: { ...(old || {}), id: old?.id, text: a.titlu, code: a.id, period: a.perioada, status: a.status, when: str(a.data, 20),
+          due: /^\d{4}-\d{2}-\d{2}$/.test(a.data || '') ? a.data : old?.due || '', done: a.status === 'realizat' || !!old?.done, goal: goal?.id || '', focus: old?.focus || '' } });
+      }
+      // the coming Sundays of the series become services with the sermon ready (past ones stay history)
+      const [hh, mm] = (plan.year.service.time || '10:00').split(':').map(Number), today = new Date().toISOString().slice(0, 10);
+      op.created = 0;
+      for (const w of plan.year.series?.weeks || []) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(w.date) || w.date < today) continue;
+        const notes = [w.text && 'Text: ' + w.text, w.verse && 'Versetul: ' + w.verse, w.memory && 'De memorat: ' + w.memory, w.motto && 'De ținut minte: ' + w.motto].filter(Boolean).join('\n');
+        const title = `${w.discipline}${w.title ? ': ' + w.title : ''}`;
+        let sv = plan.services.find(x => x.date.slice(0, 10) === w.date);
+        if (!sv) {
+          const at = localTime(w.date, hh, mm, op.tz || 'Europe/Bucharest');
+          sv = { id: id(), date: at.toISOString(), title: `Duminică · ${w.discipline}`, status: 'draft', items: [], assignments: {}, series: w.n };
+          sv.items = [{ id: id(), kind: 'other', title: 'Închinare (cântările se aleg)', minutes: 20 }, { id: id(), kind: 'sermon', title, minutes: 35, notes, stages: w.stages },
+            { id: id(), kind: 'other', title: 'Momentul „În sală”', minutes: 10 }, { id: id(), kind: 'announcement', title: 'Foaia de jurnal și provocarea săptămânii', minutes: 5 }];
+          plan.services.push(sv); op.created++;
+        } else {
+          const it = sv.items.find(x => x.kind === 'sermon');
+          if (it) { if (!it.notes) it.notes = notes; if (!it.title || /^predic/i.test(it.title)) it.title = title; it.stages = w.stages; }
+        }
+      }
+      plan.services.sort((a, b) => a.date.localeCompare(b.date));
+      break;
+    }
+    case 'deleteGoal': plan.goals = (plan.goals || []).filter(g => g.id !== op.id); break;
+    case 'deleteMessage': plan.messages = (plan.messages || []).filter(m => m.id !== op.id); break;
+    case 'deleteVolunteer': {
+      plan.volunteers = plan.volunteers.filter(v => v.id !== op.id);
+      for (const s of plan.services) for (const k of Object.keys(s.assignments)) if (s.assignments[k].volunteer === op.id) delete s.assignments[k];
+      for (const s of plan.services) if (s.no) { s.no = s.no.filter(x => x !== op.id); if (!s.no.length) delete s.no; }
+      break;
+    }
+    default: return 'Operație necunoscută';
+  }
+  plan.services.sort((a, b) => a.date.localeCompare(b.date));
+  return null;
+}
+
+/** 🗓 What someone said for a day in "Când pot sluji" (he picks departments; the department's leader picks the post):
+ *  'yes' (that department), 'other' (he offered another department that day), 'no' (inside the period he filled, not that day),
+ *  '' (he said nothing about it). */
+export function offerFor(v, day, departmentId, serviceId = '') {
+  if (!v?.offerFrom || day < v.offerFrom || day > v.offerTo) return '';
+  // one Sunday can hold several programs (10:00, 18:00…): his answer for that program first, else for the day
+  const o = serviceId && v.offer?.['s:' + serviceId] !== undefined ? v.offer['s:' + serviceId] : v.offer?.[day];
+  if (o === undefined) return '';                       // a program added after he answered: he said nothing about it
+  return !o.length ? 'no' : o.includes(departmentId) ? 'yes' : 'other';
+}
+
+/** 🔋 Who serves on every Sunday of a month (no Sunday to just sit and be filled): [{ id, name, sundays }] for "YYYY-MM". */
+export function noBreak(plan, ym) {
+  const sundays = [...new Set(plan.services.filter(s => s.date.slice(0, 7) === ym && new Date(s.date).getDay() === 0).map(s => s.date.slice(0, 10)))];
+  if (sundays.length < 3) return [];
+  const on = {};
+  for (const s of plan.services) {
+    const d = s.date.slice(0, 10); if (!sundays.includes(d)) continue;
+    for (const a of Object.values(s.assignments || {})) if (a.status !== 'declined' && a.status !== 'leave') (on[a.volunteer] ||= new Set()).add(d);
+  }
+  return Object.entries(on).filter(([, days]) => days.size === sundays.length)
+    .map(([id]) => ({ id, name: plan.volunteers.find(v => v.id === id)?.name || '', sundays: sundays.length }));
+}
+
+/** ✦ Fill the empty places of a service fairly: people who can serve there, didn't block the day, are under their
+ *  monthly limit and aren't already in this service; whoever served least in the last 8 weeks comes first.
+ *  Returns the number of places filled. Nobody already placed is moved. */
+export function autoAssign(plan, s, onlyDept = '') {
+  const since = new Date(new Date(s.date).getTime() - 56 * 864e5).toISOString();
+  const load = {};
+  for (const x of plan.services) if (x.date >= since && x.date <= s.date) for (const a of Object.values(x.assignments)) load[a.volunteer] = (load[a.volunteer] || 0) + 1;
+  let n = 0;
+  for (const d of plan.departments) {
+    if (onlyDept && d.id !== onlyDept && d.name !== onlyDept) continue;
+    for (const p of d.positions) for (let slot = 0; slot < needFor(s, p); slot++) {
+      const key = `${p.id}#${slot}`; if (s.assignments[key]) continue;
+      const inHere = new Set(Object.values(s.assignments).map(a => a.volunteer));
+      // 🗓 who offered himself for this day in this department first; who said this day is not his, never; then the one who served least
+      const day = s.date.slice(0, 10), rank = v => ({ yes: 0, '': 1, other: 2 }[offerFor(v, day, d.id, s.id)]);
+      const pick = plan.volunteers.filter(v => v.positions.includes(p.id) && !inHere.has(v.id) && !(s.no || []).includes(v.id) && !cannotServe(plan, s, v.id, key) && offerFor(v, day, d.id, s.id) !== 'no')
+        .sort((a, b) => rank(a) - rank(b) || (load[a.id] || 0) - (load[b.id] || 0) || a.name.localeCompare(b.name, 'ro'))[0];
+      if (!pick) continue;
+      s.assignments[key] = { volunteer: pick.id, status: 'pending', auto: true }; load[pick.id] = (load[pick.id] || 0) + 1; n++;
+    }
+  }
+  return n;
+}
+
+/** 📊 the last months: tasks done, split into "oameni" (people) and "programe" (programs), plus how many were left open */
+export function focusByMonth(plan, months = 6) {
+  const out = [], now = new Date();
+  for (let k = months - 1; k >= 0; k--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - k, 1), ym = d.toISOString().slice(0, 7);
+    const t = (plan.tasks || []).filter(x => (x.doneAt || x.due || x.at || '').slice(0, 7) === ym);
+    out.push({ month: ym, oameni: t.filter(x => x.done && x.focus === 'oameni').length, programe: t.filter(x => x.done && x.focus === 'programe').length,
+      altele: t.filter(x => x.done && !x.focus).length, deschise: t.filter(x => !x.done).length });
+  }
+  return out;
+}
+
+/** a wall-clock time in a time zone (e.g. 17:00 in Bucharest, summer or winter) as a real moment */
+export function localTime(day, h, m, tz) {
+  const guess = new Date(`${day}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(guess).map(p => [p.type, p.value]));
+  const shown = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute);
+  return new Date(guess.getTime() - (shown - guess.getTime()));
+}
+
+/** Warnings for a service: same person twice, people marked away, empty positions. */
+// 📣 the announcements of a service, written as a plain list (pasted from WhatsApp too) and shown as tidy cards:
+// „•” lines are announcements, „-” or indented lines under them are details (e.g. the events of a month).
+// From each line: a title, a detail (after „:”, „ – ” or in brackets), the days / dates / hours as chips, and an icon.
+const MONTHS = 'ian|feb|mar|apr|mai|iun|iul|aug|sep|oct|noi|nov|dec';
+const WHEN = new RegExp([
+  `\\b\\d{1,2}(?:\\s*[-–]\\s*\\d{1,2})?\\s*(?:${MONTHS})[a-zăîâșț]*\\.?`,                     // 11 dec., 24-25 decembrie
+  `\\b(?:ora\\s*)?\\d{1,2}[:.]\\d{2}\\b`, `\\bora\\s*\\d{1,2}\\b`,                              // ora 18:00, 17.30, ora 10
+  '\\b(?:luni|marți|marti|miercuri|joi|vineri|sâmbătă|sambata|duminică|duminica)(?:\\s*(?:,|și|si)\\s*(?:luni|marți|marti|miercuri|joi|vineri|sâmbătă|sambata|duminică|duminica))*\\b'].join('|'), 'gi');
+const ICONS = [[/rug[aă]ciun|s[ăa] ne rug[aă]m|post\b/i, '🙏'], [/cr[aă]ciun|na[sș]ter/i, '🎄'], [/colind|concert|cor\b|laud[aă]/i, '🎶'], [/botez|catehez/i, '💧'],
+  [/prima dat[aă]|cadou|oaspe|vizitator/i, '🎁'], [/ospitalit|voluntar|nevoie de|oportunitat/i, '🤝'], [/sate|misiun|evangheliz|tab[aă]r[aă]/i, '🚐'],
+  [/tiner|copii|[șs]coal[aă] duminical/i, '🧒'], [/femei|surori/i, '🌷'], [/b[aă]rba[tț]i|fra[tț]i/i, '🧔'], [/nunt[aă]|logodn/i, '💍'], [/[iî]nmorm|deces|condolean/i, '🕊'],
+  [/colect|dona[tț]|ofert[aă]/i, '💝'], [/curs|studiu|seminar|conferin/i, '📖'], [/eveniment|program|calendar|luna/i, '📅']];
+export function parseNews(text) {
+  const lines = String(text || '').replace(/[⁠​ ]/g, ' ').split(/\r?\n/).filter(l => l.trim());
+  const bullets = lines.some(l => /^\s*[•●▪◦*]/.test(l));
+  const out = [];
+  for (const raw of lines) {
+    const ind = raw.match(/^\s*/)[0].replace(/\t/g, '    ').length, mark = raw.trim().match(/^([•●▪◦*]|[-–—]|\d{1,2}[.)])\s*/)?.[1] || '';
+    const sub = out.length && (bullets ? /^[-–—◦]$/.test(mark) || (!mark && ind >= 2) : ind >= 2);
+    const one = newsLine(raw.trim().replace(/^([•●▪◦*]|[-–—]|\d{1,2}[.)])\s*/, ''));
+    if (!one.title) continue;
+    if (sub) out[out.length - 1].sub.push(one); else out.push({ ...one, sub: [] });
+  }
+  for (const n of out) if (n.sub.length && !n.icon) n.icon = '📅';
+  return out;
+}
+function newsLine(t) {
+  let slide = false;
+  t = t.replace(/\(([^)]*)\)/g, (m, x) => /slide|ppt|powerpoint|pdf|prezentare/i.test(x) ? (slide = true, '') : m).trim();
+  const when = []; const keep = t;
+  t = t.replace(WHEN, m => { when.push(m.replace(/^ora\s*/i, '').replace(/\.$/, '').replace(/(\d)\.(\d\d)/, '$1:$2').trim()); return ' '; });
+  t = t.replace(/\(\s*[,;\s]*\)/g, ' ').replace(/\s*[,;]\s*(?=[,;.]|$)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/\b(?:ora|la|pe|de)\s*[,.]?\s*$/i, '').replace(/[\s,;.–-]+$/, '').replace(/\s{2,}/g, ' ').trim();
+  if (t.length < 3) { t = keep; when.length = 0; }                      // only a date: keep the line as written
+  let title = t, detail = '';
+  const m = t.match(/^(.{3,80}?)\s*(?::|\s[–—-]\s)\s*(.+)$/) || t.match(/^(.{3,}?)\s*\(([^)]+)\)\s*$/);
+  if (m) { title = m[1].trim(); detail = m[2].trim(); }
+  title = title.replace(/^[\s,;.–-]+|[\s,;:–-]+$/g, '');
+  if (title) title = title[0].toUpperCase() + title.slice(1);
+  return { title, detail, when: [...new Set(when)], slide, icon: (ICONS.find(([re]) => re.test(keep)) || [])[1] || '' };
+}
+
+export function serviceWarnings(plan, s) {
+  const out = [];
+  const day = s.date.slice(0, 10);
+  const seen = new Map();
+  for (const [key, a] of Object.entries(s.assignments)) {
+    const v = plan.volunteers.find(x => x.id === a.volunteer); if (!v) continue;
+    if (seen.has(v.id)) out.push(`${v.name} e pus de două ori`);
+    seen.set(v.id, key);
+    if ((v.away || []).includes(day)) out.push(`${v.name} a spus că lipsește în ziua asta`);
+    else { const why = cannotServe(plan, s, v.id, key); if (why) out.push(why); }
+    if (a.status === 'declined') out.push(`${v.name} a spus că nu poate`);
+    if (a.status === 'leave') out.push(`${v.name} cere să fie scos (aprobă sau refuză)`);
+  }
+  let empty = 0;
+  for (const { k } of placesOf(plan, s)) if (!s.assignments[k]) empty++;
+  if (empty) out.push(`${empty} poziții neocupate`);
+  return out;
+}
+
+/** 🧭 Everything a leader should look at, in ONE list (Planificare Next Level, etapa 8). Pure: plan + now → findings.
+ *  { level 0 info · 1 yellow · 2 orange · 3 red, kind, text, why, serviceId?, volunteerId?, key? }, the most urgent first.
+ *  Programs from today to `days` ahead; the same words on the church computer and in Reverb online. */
+export function findings(plan, now = new Date(), days = 14) {
+  const out = [], vname = id => plan.volunteers.find(v => v.id === id)?.name || '';
+  const t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+  const left = s => { const d = new Date(s.date); d.setHours(0, 0, 0, 0); return Math.round((d - t0) / 864e5); };
+  const live = plan.services.filter(s => !s.archived).sort((a, b) => a.date.localeCompare(b.date));
+  const soon = live.filter(s => { const n = left(s); return n >= 0 && n <= days; });
+  const posName = pid => plan.departments.flatMap(d => d.positions).find(p => p.id === pid)?.name || 'loc';
+  for (const s of soon) {
+    const u = urgency(s.date, now), seen = new Set();
+    for (const [k, a] of Object.entries(s.assignments || {})) {
+      const v = plan.volunteers.find(x => x.id === a.volunteer); if (!v) continue;
+      const base = { serviceId: s.id, volunteerId: v.id, key: k };
+      if (seen.has(v.id)) out.push({ ...base, level: 2, kind: 'double', text: `${v.name} e pus de două ori`, why: 'nu poate sta pe două posturi deodată' });
+      seen.add(v.id);
+      if ((v.away || []).includes(s.date.slice(0, 10))) out.push({ ...base, level: 3, kind: 'away', text: `${v.name} lipsește în ziua asta`, why: 'a blocat ziua; caută pe altcineva' });
+      else { const why = cannotServe(plan, s, v.id, k); if (why) out.push({ ...base, level: 2, kind: 'limit', text: why, why: 'peste ce a cerut el' }); }
+      if (a.status === 'leave') out.push({ ...base, level: Math.max(2, u), kind: 'leave', text: `${v.name} cere să fie scos (${posName(k.split('#')[0])})`, why: 'aprobă sau refuză' });
+      if (a.status === 'pending' && u) out.push({ ...base, level: u, kind: 'pending', text: `${v.name} n-a răspuns (${posName(k.split('#')[0])})`, why: u === 3 ? 'programul e mâine sau azi' : `mai sunt ${left(s)} zile` });
+    }
+    if (s.end && s.items?.length) {                     // ⏱ longer than the hour it should end (the same colours as the timer: timeLevel)
+      const st = new Date(s.date), [eh, em] = s.end.split(':').map(Number), planned = ((eh * 60 + em) - (st.getHours() * 60 + st.getMinutes())) * 60;
+      const used = s.items.reduce((t, x) => t + (+x.minutes || 0), 0) * 60, tl = planned > 0 ? timeLevel(used, planned) : 0;
+      if (tl >= 2) out.push({ serviceId: s.id, level: tl === 3 ? 2 : 1, kind: 'long', text: tl === 3 ? `${s.title} durează ${Math.round(used / 60)} min: trece de ora ${s.end}` : `${s.title} e aproape plin (${Math.round(used / 60)} din ${Math.round(planned / 60)} min)`,
+        why: tl === 3 ? `cu ${Math.round((used - planned) / 60)} min peste; scurtează un moment` : 'mai e loc de puțin' });
+    }
+    const free = placesOf(plan, s).filter(x => !s.assignments?.[x.k] || s.assignments[x.k].status === 'declined');
+    if (free.length && left(s) <= 7) out.push({ serviceId: s.id, level: Math.max(1, u), kind: 'empty', text: `${free.length} ${free.length === 1 ? 'loc liber' : 'locuri libere'} la ${s.title}`, why: (n => n.slice(0, 3).join(', ') + (n.length > 3 ? '…' : ''))([...new Set(free.map(x => x.p.name))]) });
+  }
+  // 🆕 a post empty in 3 programs in a row (from last week on): it needs a person, not a reminder. Only posts the church
+  //    really uses (someone was ever put there), all in ONE line, so a church that never plans „Camera 2” is not flooded.
+  const used = new Set(plan.services.flatMap(s => Object.keys(s.assignments || {}).map(k => k.split('#')[0])));
+  const run = live.filter(s => left(s) >= -7).slice(0, 6), gone = [];
+  for (const d of plan.departments) for (const p of d.positions) {
+    if (!used.has(p.id)) continue;
+    let n = 0, best = 0;
+    for (const s of run) { const need = needFor(s, p), have = Object.entries(s.assignments || {}).filter(([k, a]) => k.startsWith(p.id + '#') && a.status !== 'declined').length;
+      n = need && have < need ? n + 1 : 0; best = Math.max(best, n); }
+    if (best >= 3) gone.push(p.name);
+  }
+  if (gone.length) out.push({ level: 1, kind: 'emptyRun', posts: gone, text: gone.length === 1 ? `${gone[0]} e gol de 3 programe sau mai mult la rând` : `${gone.length} posturi goale de 3 programe sau mai mult la rând`,
+    why: (gone.length > 1 ? gone.slice(0, 4).join(', ') + (gone.length > 4 ? '…' : '') + ': ' : '') + 'au nevoie de un om nou sau de un înlocuitor format' });
+  // 🆕 who said „nu pot” 3 times or more in the last 8 weeks: a talk, never a score
+  const since = new Date(t0.getTime() - 56 * 864e5).toISOString(), no = {};
+  for (const s of live) if (s.date >= since) for (const a of Object.values(s.assignments || {})) if (a.status === 'declined') no[a.volunteer] = (no[a.volunteer] || 0) + 1;
+  for (const [id, n] of Object.entries(no)) if (n >= 3 && vname(id)) out.push({ volunteerId: id, level: 0, kind: 'declines', text: `${vname(id)} a spus „nu pot” de ${n} ori în ultimele 8 săptămâni`, why: 'poate are nevoie de alt post sau de o pauză; întreabă-l' });
+  // 🔋 no Sunday off this month or the next
+  for (const k of [0, 1]) { const d = new Date(t0.getFullYear(), t0.getMonth() + k, 1), m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    for (const x of noBreak(plan, m)) out.push({ volunteerId: x.id, level: 1, kind: 'tired', text: `${x.name || vname(x.id)} slujește în toate cele ${x.sundays} duminici din ${d.toLocaleDateString('ro-RO', { month: 'long' })}`, why: 'dă-i o duminică liberă' }); }
+  return out.sort((a, b) => b.level - a.level);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 📜 The action log (Planificare Next Level, etapa 3): every change of the plan leaves a trace: when, who (a person, the
+// assistant, „Completează echipa”, an automation), what, and how to take it back where that is possible. Only names, as the
+// plan already has them. It stays on the church computer (reverb-sync's `shared` never sends it), the last LOG_MAX entries.
+export const LOG_MAX = 2000;
+const UNDO_MAX = 50_000;                                 // a program with many slides is not kept twice: no „Anulează” for it
+/** The way back for an op, read BEFORE it is applied: a list of ops, or null. */
+function undoFor(plan, op) {
+  const s = plan.services.find(x => x.id === op.id);
+  switch (op.op) {
+    case 'assign': { if (!s) return null; const pos = String(op.position || ''), slot = Number(op.slot) || 0, was = s.assignments[`${pos}#${slot}`];
+      return [{ op: 'assign', id: s.id, position: pos, slot, volunteer: was?.volunteer || '', ...(was ? { status: was.status } : {}) }]; }
+    case 'autoAssign': { if (!s) return null; const had = new Set(Object.keys(s.assignments));
+      return { after: x => Object.keys(x.assignments).filter(k => !had.has(k)).map(k => ({ op: 'assign', id: s.id, position: k.split('#')[0], slot: +k.split('#')[1], volunteer: '' })) }; }
+    case 'updateService': return s ? [{ op: 'updateService', id: s.id, title: s.title, date: s.date, status: s.status, end: s.end || '' }] : null;
+    case 'archiveService': return s ? [{ op: 'archiveService', id: s.id, on: !s.archived }] : null;
+    case 'deleteService': return s && JSON.stringify(s).length < UNDO_MAX ? [{ op: 'restoreService', service: structuredClone(s) }] : null;
+    case 'setItems': return s && JSON.stringify(s.items).length < UNDO_MAX ? [{ op: 'setItems', id: s.id, items: structuredClone(s.items) }] : null;
+    default: return null;
+  }
+}
+const OP_WORDS = { addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+  archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
+  assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
+  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
+/** What happened, in words, for the log (read AFTER the op, so names are known). */
+function describe(plan, op, extra) {
+  const s = plan.services.find(x => x.id === op.id), svcName = s ? ` · ${s.title}, ${s.date.slice(0, 10)}` : '';
+  if (op.op === 'assign') {
+    const p = plan.departments.flatMap(d => d.positions).find(x => x.id === op.position), v = plan.volunteers.find(x => x.id === op.volunteer);
+    return (v ? `${v.name} pus pe ${p?.name || 'un loc'}` : `${p?.name || 'un loc'} golit`) + ((st => st && v ? ` (${{ pending: 'așteaptă răspuns', confirmed: 'confirmat', declined: 'nu poate', leave: 'cere să iasă' }[st] || st})` : '')(s?.assignments[`${op.position}#${Number(op.slot) || 0}`]?.status)) + svcName;
+  }
+  if (op.op === 'autoAssign') return `a completat echipa: ${extra || 0} ${extra === 1 ? 'loc' : 'locuri'}${svcName}`;
+  if (op.op === 'updateService' && op.end !== undefined && Object.keys(op).length <= 3) return `ora de final ${op.end || 'scoasă'}${svcName}`;
+  return (OP_WORDS[op.op] || op.op) + svcName;
+}
+/** Apply an op and write it in the log. who = { kind: 'om' | 'asistent' | 'echipa' | 'auto', name }. Returns the error, or null. */
+export function applyLogged(plan, op, who = { kind: 'om', name: 'Lider' }, now = new Date()) {
+  const back = undoFor(plan, op);
+  const err = applyPlanOp(plan, op); if (err) return err;
+  const s = plan.services.find(x => x.id === op.id);
+  const undo = Array.isArray(back) ? back : back?.after && s ? back.after(s) : null;
+  plan.log ||= [];
+  plan.log.push({ id: Math.random().toString(36).slice(2, 10), at: now.toISOString(), who: { kind: who.kind || 'om', name: String(who.name || '').slice(0, 60) },
+    op: op.op, ...(op.id ? { serviceId: op.id } : {}), text: describe(plan, op, op.filled), ...(undo?.length ? { undo } : {}) });
+  if (plan.log.length > LOG_MAX) plan.log.splice(0, plan.log.length - LOG_MAX);
+  return null;
+}
+/** ↩ Take back one entry of the log (its ops, newest first); the entry is marked and the undo itself is logged. */
+export function undoLogged(plan, entryId, who, now = new Date()) {
+  const e = (plan.log || []).find(x => x.id === entryId);
+  if (!e) return 'Nu mai găsesc pasul în istoric';
+  if (!e.undo?.length) return 'Pasul acesta nu se poate anula';
+  if (e.undone) return 'E deja anulat';
+  for (const op of e.undo) { const err = applyPlanOp(plan, structuredClone(op)); if (err) return err; }
+  e.undone = now.toISOString();
+  plan.log.push({ id: Math.random().toString(36).slice(2, 10), at: now.toISOString(), who: { kind: who?.kind || 'om', name: String(who?.name || '').slice(0, 60) },
+    op: 'undo', ...(e.serviceId ? { serviceId: e.serviceId } : {}), text: `a anulat: ${e.text}` });
+  if (plan.log.length > LOG_MAX) plan.log.splice(0, plan.log.length - LOG_MAX);
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 🧩 The base of a church's plan (used by Reverb online on the phone AND by the server function that saves for it):
+// the departments the coordinator made become departments of the plan (with their usual posts), and everyone with a
+// link can be placed in his departments. Presets are only a starting point: a church renames and changes them freely.
+export const DEPT_PRESETS = { 'Închinare': [['Lider închinare'], ['Vocal', 2], ['Chitară acustică'], ['Chitară electrică'], ['Pian / clape'], ['Bas'], ['Tobe'], ['Chitară 2', 1, true], ['Vocal 3', 1, true], ['Vioară', 1, true]],
+  'Media': [['Sunet'], ['Live stream'], ['Versuri (proiecție)'], ['Camera 1'], ['Camera 2', 1, true]],
+  'Social media': [['Foto'], ['Reels / video', 1, true], ['Postări', 1, true]],
+  'Copii': [['Învățător', 2]], 'Asimilare și ospitalitate': [['Primire la ușă', 2], ['Cafea']], 'Tineret': [['Lider tineret']] };
+export const DEPT_COLORS = ['#f5b301', '#3fa7ff', '#ff7a59', '#2ecc71', '#c58cff', '#ff5aa5'];
+const foldN = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+/** deps = the church's department names; people = [{ person_id, name, departments: [names] }]. Changes `doc` and returns it. */
+export function alignBase(doc, deps = [], people = []) {
+  doc.services ||= []; doc.departments ||= []; doc.volunteers ||= [];
+  deps.forEach((name, i) => { if (!doc.departments.some(d => d.name === name)) applyPlanOp(doc, { op: 'saveDepartment', department: { name, color: DEPT_COLORS[i % DEPT_COLORS.length],
+    positions: (DEPT_PRESETS[name] || [['Slujitor']]).map(([n, needed = 1, optional]) => ({ name: n, needed, optional })) } }); });
+  if ((doc.posV || 0) < 2) {                              // once: the posts asked for in November 2026 join the departments that already exist
+    const more = { 'Media': [['Camera 1'], ['Camera 2', 1, true]], 'Închinare': [['Chitară 2', 1, true], ['Vocal 3', 1, true], ['Vioară', 1, true]] };
+    for (const d of doc.departments) for (const [n, needed = 1, optional] of more[d.name] || [])
+      if (!d.positions.some(p => foldN(p.name) === foldN(n))) d.positions.push({ id: id(), name: n, needed, ...(optional ? { optional: true } : {}) });
+    doc.posV = 2;
+  }
+  for (const p of people) {                               // everyone with a link can be placed; can serve in his departments
+    if (!p?.person_id) continue;
+    const pos = doc.departments.filter(d => (p.departments || []).includes(d.name)).flatMap(d => d.positions.map(x => x.id));
+    const v = doc.volunteers.find(x => x.id === p.person_id);
+    if (!v) doc.volunteers.push({ id: p.person_id, name: p.name || '', positions: pos, away: [], maxPerMonth: 0 });
+    else { v.name = p.name || v.name; v.positions = [...new Set([...(v.positions || []), ...pos])]; }
+  }
+  return doc;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 🔐 Who may do what (the same answer on the church computer, on the phone and on the server; never only a hidden button).
+//   coordinator (pastor / administrator; the leader PIN of the church computer) : everything
+//   leader                                                                     : the programs, meetings, tasks, goals;
+//        the TEAM only of the departments he leads (`leads`, by name). A leader with no department named keeps the
+//        whole team, exactly as before this rule (so nobody loses anything on the day it is switched on).
+//   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
+// Returns '' when allowed, else the reason in Romanian.
+const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal'];
+export function mayDo(actor, op, plan) {
+  const role = actor?.admin ? 'coordinator' : actor?.role;
+  if (role === 'coordinator') return '';
+  if (role !== 'leader') return 'Doar liderii pot schimba programul și echipa.';
+  const leads = (actor.leads || []).map(foldN).filter(Boolean), all = !leads.length;
+  const mine = d => all || (!!d && leads.includes(foldN(d.name)));
+  const deps = plan?.departments || [], depOfPos = pid => deps.find(d => d.positions.some(p => p.id === pid));
+  const notMine = d => `Poți schimba doar echipa departamentului tău${d?.name ? ` („${d.name}” are alt lider)` : ''}.`;
+  const k = op?.op;
+  if (PROGRAM_OPS.includes(k) || LEADING_OPS.includes(k)) return '';
+  switch (k) {
+    case 'assign': { const d = depOfPos(op.position); return mine(d) ? '' : notMine(d); }
+    case 'setNeed': { const d = depOfPos(op.position) || deps.find(x => x.id === op.department); return mine(d) ? '' : notMine(d); }
+    case 'autoAssign': { if (all) return ''; const d = deps.find(x => x.id === op.department || x.name === op.department); return d && mine(d) ? '' : 'Completează echipa doar pe departamentul tău.'; }
+    case 'saveDepartment': { const d = deps.find(x => x.id === op.department?.id);
+      if (!d) return all ? '' : 'Un departament nou îl adaugă coordonatorul bisericii.';
+      if (!mine(d)) return notMine(d);
+      return all || foldN(op.department.name) === foldN(d.name) ? '' : 'Numele departamentului îl schimbă coordonatorul bisericii.'; }
+    case 'saveVolunteer': case 'newLink': { if (all) return '';
+      const v = k === 'newLink' ? { id: op.volunteer } : op.volunteer || {}, old = (plan?.volunteers || []).find(x => x.id === v.id);
+      const myPos = new Set(deps.filter(mine).flatMap(d => d.positions.map(p => p.id)));
+      const before = new Set(old?.positions || []), after = new Set(k === 'newLink' ? before : Array.isArray(v.positions) ? v.positions : before);
+      for (const p of new Set([...before, ...after])) if (!myPos.has(p) && before.has(p) !== after.has(p)) return 'Poți schimba doar posturile din departamentul tău.';
+      return [...before, ...after].some(p => myPos.has(p)) ? '' : old ? 'Omul nu e în departamentul tău.' : 'Pune-l pe un post din departamentul tău.'; }
+    default: return 'Asta o poate face doar coordonatorul bisericii.';   // deleting a service, a department or a person; the year plan; the pastor's message
+  }
+}
