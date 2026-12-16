@@ -685,6 +685,7 @@ Refren:
 </main>
 
 <script type="module">
+  { const q = new URLSearchParams(location.search).get('planFn'); if (q === '1' || q === '0') { q === '1' ? localStorage.setItem('rv.planFn', '1') : localStorage.removeItem('rv.planFn'); const u = new URL(location.href); u.searchParams.delete('planFn'); history.replaceState(null, '', u.pathname + u.search + u.hash); } }   // 🔐 etapa 2: try the server path on this phone only
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
   import { SUPABASE_URL, SUPABASE_KEY } from './reverb-config.js';
   import { listedSongs, spokenSongs, spokenParts, spokenKey, spokenStructure, standardLabel, parseSong, arrange, toSlides, transpose, keyDistance, prefersFlats, originalKey, chordLineToHtml, stripChords, sectionColor, KEYS, arrangementIndexes } from './core/song.js';
@@ -1697,7 +1698,7 @@ Refren:
   const withBase = doc => alignBase(doc, G.deps, G.people);
   async function change(op) {                         // leaders: apply one operation (or a list) and save, again on the newest copy if needed
     const c = cur(), list = [].concat(op);
-    // 🔐 etapa 2 (switched on only with localStorage „rv.planFn” = 1, until it is tried): the server checks and saves the operations
+    // 🔐 etapa 2 (switched on only with localStorage „rv.planFn” = 1, until it is tried; the link ?planFn=1 / ?planFn=0 turns it on / off on this phone): the server checks and saves the operations
     if (localStorage.getItem('rv.planFn') === '1') {
       const { data, error } = await sb.functions.invoke('reverb-plan', { body: { church_id: c.church_id, ops: list } });
       const why = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || (error ? error.message : '');

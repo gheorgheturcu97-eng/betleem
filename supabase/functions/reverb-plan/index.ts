@@ -28,10 +28,10 @@ Deno.serve(async req => {
   const church = String(m.church_id || '');
   if (!church) return out(400, { error: 'Lipsește biserica.' });
   const [{ data: mem }, { data: adm }] = await Promise.all([
-    admin.from('members').select('role, leads').eq('church_id', church).eq('user_id', u.user.id).maybeSingle(),
+    admin.from('members').select('role, leads, person_id').eq('church_id', church).eq('user_id', u.user.id).maybeSingle(),
     admin.from('reverb_admins').select('user_id').eq('user_id', u.user.id).maybeSingle()]);
   if (!mem && !adm) return out(403, { error: 'Nu ești în această biserică.' });
-  const actor = { role: adm ? 'coordinator' : mem!.role, leads: mem?.leads || [], admin: !!adm };
+  const actor = { role: adm ? 'coordinator' : mem!.role, leads: mem?.leads || [], admin: !!adm, person: mem?.person_id || '' };   // person: a volunteer may tick his own task
   // the base of the plan, read as the person (the same as the page does): the departments and the people with a link
   const asMe = createClient(URL_, ANON, { global: { headers: { Authorization: 'Bearer ' + jwt } }, auth: { persistSession: false } });
   const [{ data: ds }, { data: people }] = await Promise.all([
