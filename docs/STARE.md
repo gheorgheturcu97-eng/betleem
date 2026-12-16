@@ -221,6 +221,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (în browser apare „?”). Verificat pe hub de test: Ollama de pe acest Mac răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
+- 🧭 **Ce cere atenție** (2026-12-16, etapa 8a): `findings(plan, now, days=14)` în `src/plan.js` (pur, testat în `test/findings.test.js`)
+  întoarce `{ level 0–3, kind, text, why, serviceId?, volunteerId?, key? }`, cel mai urgent primul: pending, leave, away, double, limit,
+  empty (≤7 zile), emptyRun (posturi folosite, goale 3 programe la rând, un singur rând), declines (≥3 „nu pot” în 8 săpt., nivel 0),
+  tired (`noBreak`). `GET /api/plan` trimite `findings` doar liderilor; `planning.html` → `#finds` + butonul `#bFind` (clopoțel),
+  oprit până îl pornește liderul (`localStorage rv.finds`). Reverb online are funcția în copie, dar nu o arată încă.
 - 🔐 **Cine are voie ce** (2026-12-16, etapa 2a; scris și testat, NELEGAT încă de nicio rută): `mayDo(actor, op, plan)` în `src/plan.js`
   (coordonator tot; lider: programele, întâlnirile, sarcinile, obiectivele și echipa doar a departamentelor din `leads`; lider fără
   `leads` = toată echipa, ca înainte; voluntar nimic). `alignBase(doc, deps, people)` + `DEPT_PRESETS` / `DEPT_COLORS`: baza planului,

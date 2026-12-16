@@ -71,6 +71,14 @@
   .pill{font-size:10.5px;padding:2px 8px;border-radius:99px;font-weight:600}
   .pill.live{background:rgba(50,208,116,.18);color:var(--green)} .pill.pub{background:rgba(63,167,255,.18);color:#7cc4ff} .pill.draft{background:rgba(255,255,255,.08);color:var(--mute)}
   .warn{color:#ffb340}
+  .finds{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;padding:10px;border-radius:var(--r-sm);background:rgba(255,255,255,.045)}
+  .finds .fh{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin-bottom:2px} .finds .fh b{color:inherit;font-weight:600}
+  .finds .f{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-radius:8px;font-size:12.5px;line-height:1.35;cursor:default}
+  .finds .f[data-svc]{cursor:pointer} .finds .f[data-svc]:hover{background:rgba(255,255,255,.06)}
+  .finds .f i.d{flex:none;width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--mute)}
+  .finds .f.l1 i.d{background:#f5c542} .finds .f.l2 i.d{background:#ff9f43} .finds .f.l3 i.d{background:#ff5a5a}
+  .finds .f small{display:block;color:var(--mute);font-size:11.5px}
+  .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
 
   /* service editor */
   .ed-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -309,7 +317,8 @@
   <!-- SERVICES -->
   <section class="view sel" id="v-services">
     <aside class="panel glass">
-      <div class="row"><h2 class="grow">Servicii</h2><button id="bSundays" title="Adaugă următoarele 8 duminici">＋ 8 duminici</button></div>
+      <div class="row"><h2 class="grow">Servicii</h2><button id="bFind" class="icon ghost" title="Ce cere atenție: toate avertizările într-o listă (pornește / oprește)"><i data-ic="bell"></i></button><button id="bSundays" title="Adaugă următoarele 8 duminici">＋ 8 duminici</button></div>
+      <div id="finds" class="finds" hidden></div>
       <div id="svcList" class="scroll" style="display:flex;flex-direction:column;gap:6px;flex:1"></div>
       <button id="bAddSvc" class="ghost">＋ Alt serviciu (seară, eveniment…)</button>
     </aside>
@@ -692,7 +701,21 @@
   $('sgDays').onchange = $('sgScope').onchange = async () => { await loadUsage(true); renderSongs(); };
 
   // ================= SERVICES
+  // 🧭 etapa 8: everything a leader should look at, in one list (computed by src/plan.js findings; off until switched on here)
+  const findsOn = () => localStorage.getItem('rv.finds') === '1';
+  function renderFinds() {
+    const box = $('finds'), f = P.findings || [], on = findsOn();
+    $('bFind').classList.toggle('on', on); box.hidden = !on;
+    if (!on) return;
+    box.innerHTML = `<div class="fh"><i data-ic="bell"></i><b>Ce cere atenție</b>${f.length ? ' · ' + f.length : ''}</div>`
+      + (f.length ? f.slice(0, 7).map(x => `<div class="f l${x.level}"${x.serviceId ? ` data-svc="${x.serviceId}"` : ''}><i class="d"></i><div>${esc(x.text)}<small>${esc(x.why || '')}</small></div></div>`).join('')
+        + (f.length > 7 ? `<small class="hint">și încă ${f.length - 7}</small>` : '')
+        : '<small class="hint">Nimic de rezolvat acum.</small>');
+    box.querySelectorAll('[data-svc]').forEach(el => el.onclick = () => { selId = el.dataset.svc; render(); });
+  }
+  $('bFind').onclick = () => { localStorage.setItem('rv.finds', findsOn() ? '0' : '1'); renderFinds(); };
   function renderServices() {
+    renderFinds();
     $('svcList').innerHTML = P.services.map(s => {
       const d = new Date(s.date);
       const pill = s.id === P.currentPlanId ? '<span class="pill live">pe Live</span>' : s.status === 'published' ? '<span class="pill pub">publicat</span>' : '<span class="pill draft">ciornă</span>';

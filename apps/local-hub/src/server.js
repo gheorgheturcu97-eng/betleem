@@ -38,7 +38,7 @@ import { quickRoute, isYes, isNo } from './quick.js';
 import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
-import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign } from './plan.js';
+import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import { tracksDoc, takeTracksDoc, missingFiles, mergeTracks, stampTracks } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
@@ -3597,6 +3597,7 @@ async function handle(req, res) {
       if (plan.volunteers.some(v => !v.token)) { for (const v of plan.volunteers) v.token ||= newToken(); save(); }
       const { journal, ...shared } = plan;                    // the personal journals are never shown to others, not even leaders
       return json(res, 200, { ...shared, focus: focusByMonth(plan), currentPlanId: db.service.planId || null,
+        findings: lead ? findings(plan) : [],               // 🧭 etapa 8: everything a leader should look at, one list (src/plan.js)
         volunteers: lead ? plan.volunteers : plan.volunteers.map(({ token, ...v }) => v),       // personal links: leaders only
         services: plan.services.map(s => ({ ...s, warnings: serviceWarnings(plan, s),
           items: s.items.map(it => it.kind === 'song' ? { ...it, title: db.songs.find(x => x.id === it.songId)?.title || it.title || '(cântare ștearsă)' } : it) })) });

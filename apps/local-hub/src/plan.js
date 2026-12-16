@@ -482,6 +482,54 @@ export function serviceWarnings(plan, s) {
   return out;
 }
 
+/** 🧭 Everything a leader should look at, in ONE list (Planificare Next Level, etapa 8). Pure: plan + now → findings.
+ *  { level 0 info · 1 yellow · 2 orange · 3 red, kind, text, why, serviceId?, volunteerId?, key? }, the most urgent first.
+ *  Programs from today to `days` ahead; the same words on the church computer and in Reverb online. */
+export function findings(plan, now = new Date(), days = 14) {
+  const out = [], vname = id => plan.volunteers.find(v => v.id === id)?.name || '';
+  const t0 = new Date(now); t0.setHours(0, 0, 0, 0);
+  const left = s => { const d = new Date(s.date); d.setHours(0, 0, 0, 0); return Math.round((d - t0) / 864e5); };
+  const live = plan.services.filter(s => !s.archived).sort((a, b) => a.date.localeCompare(b.date));
+  const soon = live.filter(s => { const n = left(s); return n >= 0 && n <= days; });
+  const posName = pid => plan.departments.flatMap(d => d.positions).find(p => p.id === pid)?.name || 'loc';
+  for (const s of soon) {
+    const u = urgency(s.date, now), seen = new Set();
+    for (const [k, a] of Object.entries(s.assignments || {})) {
+      const v = plan.volunteers.find(x => x.id === a.volunteer); if (!v) continue;
+      const base = { serviceId: s.id, volunteerId: v.id, key: k };
+      if (seen.has(v.id)) out.push({ ...base, level: 2, kind: 'double', text: `${v.name} e pus de două ori`, why: 'nu poate sta pe două posturi deodată' });
+      seen.add(v.id);
+      if ((v.away || []).includes(s.date.slice(0, 10))) out.push({ ...base, level: 3, kind: 'away', text: `${v.name} lipsește în ziua asta`, why: 'a blocat ziua; caută pe altcineva' });
+      else { const why = cannotServe(plan, s, v.id, k); if (why) out.push({ ...base, level: 2, kind: 'limit', text: why, why: 'peste ce a cerut el' }); }
+      if (a.status === 'leave') out.push({ ...base, level: Math.max(2, u), kind: 'leave', text: `${v.name} cere să fie scos (${posName(k.split('#')[0])})`, why: 'aprobă sau refuză' });
+      if (a.status === 'pending' && u) out.push({ ...base, level: u, kind: 'pending', text: `${v.name} n-a răspuns (${posName(k.split('#')[0])})`, why: u === 3 ? 'programul e mâine sau azi' : `mai sunt ${left(s)} zile` });
+    }
+    const free = placesOf(plan, s).filter(x => !s.assignments?.[x.k] || s.assignments[x.k].status === 'declined');
+    if (free.length && left(s) <= 7) out.push({ serviceId: s.id, level: Math.max(1, u), kind: 'empty', text: `${free.length} ${free.length === 1 ? 'loc liber' : 'locuri libere'} la ${s.title}`, why: (n => n.slice(0, 3).join(', ') + (n.length > 3 ? '…' : ''))([...new Set(free.map(x => x.p.name))]) });
+  }
+  // 🆕 a post empty in 3 programs in a row (from last week on): it needs a person, not a reminder. Only posts the church
+  //    really uses (someone was ever put there), all in ONE line, so a church that never plans „Camera 2” is not flooded.
+  const used = new Set(plan.services.flatMap(s => Object.keys(s.assignments || {}).map(k => k.split('#')[0])));
+  const run = live.filter(s => left(s) >= -7).slice(0, 6), gone = [];
+  for (const d of plan.departments) for (const p of d.positions) {
+    if (!used.has(p.id)) continue;
+    let n = 0, best = 0;
+    for (const s of run) { const need = needFor(s, p), have = Object.entries(s.assignments || {}).filter(([k, a]) => k.startsWith(p.id + '#') && a.status !== 'declined').length;
+      n = need && have < need ? n + 1 : 0; best = Math.max(best, n); }
+    if (best >= 3) gone.push(p.name);
+  }
+  if (gone.length) out.push({ level: 1, kind: 'emptyRun', posts: gone, text: gone.length === 1 ? `${gone[0]} e gol de 3 programe sau mai mult la rând` : `${gone.length} posturi goale de 3 programe sau mai mult la rând`,
+    why: (gone.length > 1 ? gone.slice(0, 4).join(', ') + (gone.length > 4 ? '…' : '') + ': ' : '') + 'au nevoie de un om nou sau de un înlocuitor format' });
+  // 🆕 who said „nu pot” 3 times or more in the last 8 weeks: a talk, never a score
+  const since = new Date(t0.getTime() - 56 * 864e5).toISOString(), no = {};
+  for (const s of live) if (s.date >= since) for (const a of Object.values(s.assignments || {})) if (a.status === 'declined') no[a.volunteer] = (no[a.volunteer] || 0) + 1;
+  for (const [id, n] of Object.entries(no)) if (n >= 3 && vname(id)) out.push({ volunteerId: id, level: 0, kind: 'declines', text: `${vname(id)} a spus „nu pot” de ${n} ori în ultimele 8 săptămâni`, why: 'poate are nevoie de alt post sau de o pauză; întreabă-l' });
+  // 🔋 no Sunday off this month or the next
+  for (const k of [0, 1]) { const d = new Date(t0.getFullYear(), t0.getMonth() + k, 1), m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    for (const x of noBreak(plan, m)) out.push({ volunteerId: x.id, level: 1, kind: 'tired', text: `${x.name || vname(x.id)} slujește în toate cele ${x.sundays} duminici din ${d.toLocaleDateString('ro-RO', { month: 'long' })}`, why: 'dă-i o duminică liberă' }); }
+  return out.sort((a, b) => b.level - a.level);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // 🧩 The base of a church's plan (used by Reverb online on the phone AND by the server function that saves for it):
 // the departments the coordinator made become departments of the plan (with their usual posts), and everyone with a
