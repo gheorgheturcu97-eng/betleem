@@ -103,6 +103,14 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-16 · (nepublicat) · Lideri: pagina „Viziunea și planul” în mijloc
+- **Înainte:** în Lideri, viziunea era un rând în bara de sus, planul un card mic în stânga, iar mijlocul rămânea gol („Alege sau
+  adaugă o întâlnire”) până deschideai o întâlnire. Apăsarea pe card deschidea planul într-o fereastră.
+- **Acum:** când biserica are un plan, mijlocul arată viziunea mare, misiunea, valorile, drumul uceniciei, anii planului (apa care
+  crește, „aici suntem”), perioada de acum și obiectivele ei. Apăsarea pe card aduce pagina aceasta; fereastra cu tot planul e la
+  butonul de jos. O întâlnire din următoarele două zile se deschide singură, ca înainte; orice întâlnire apăsată se deschide ca
+  înainte. `renderVision` și `leadView` în planning.html. Văzut în browser pe ecran mare și la lățime de telefon.
+
 ## 2026-12-16 · 2026.12.16.3 · Planul anului poate fi adus și ca fișier în folderul „adu”
 - **Înainte:** planul anului intra doar din Planificare → Lideri → „Importă planul anului”, cu fișierul ales de mână.
 - **Acum:** merge și un fișier `adu/*.plan-an` (`{ v, church, vision, logo, data }`): Reverb îl pune la biserica cu acel nume (o

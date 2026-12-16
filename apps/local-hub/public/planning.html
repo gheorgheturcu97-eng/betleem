@@ -161,6 +161,18 @@
   .st-badge{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:middle;background:rgba(255,255,255,.1)}
   .st-realizat{background:rgba(50,208,116,.2);color:#7ee3a6} .st-in_curs{background:rgba(46,134,222,.25);color:#8fc4ff} .st-planificat{background:rgba(255,255,255,.12)} .st-propunere{background:rgba(255,179,64,.22);color:#ffb340} .st-de_confirmat{background:rgba(255,69,58,.18);color:#ff9a9a}
   .stg{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:middle}
+  .vz{display:flex;flex-direction:column;gap:22px;padding:6px 4px 14px;min-height:0;flex:1} .vz h3{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)} .vz h3 small{text-transform:none;letter-spacing:0;font-weight:400;margin-top:3px}
+  .vz-hero{padding:26px 28px;border-radius:18px;background:linear-gradient(135deg,rgba(46,134,222,.22),rgba(224,168,46,.16));border:1px solid rgba(255,255,255,.1)}
+  .vz-hero>small{letter-spacing:.14em;text-transform:uppercase;color:#e0a82e;font-weight:700;font-size:11.5px} .vz-hero p{margin:8px 0 14px;font-size:clamp(19px,2vw,27px);line-height:1.32;font-weight:650;text-wrap:balance}
+  .vz-mis{font-size:15px} .vz-mis b{color:var(--mute);font-weight:600;margin-right:6px} .vz-vals{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px} .vz-vals span{padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12.5px}
+  .vz-road{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px} .vz-road div{padding:12px;border-radius:14px;background:color-mix(in srgb,var(--c) 16%,transparent);border-top:3px solid var(--c)} .vz-road i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--c);color:#0b1020;font-weight:800;font-size:12px;margin-bottom:6px}
+  .vz-road b,.vz-years b,.vz-per b,.vz-goals b{display:block} .vz small{color:var(--mute);display:block}
+  .vz-years{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px} .vz-years>div{position:relative;overflow:hidden;padding:14px 12px 12px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);min-height:132px;display:flex;flex-direction:column;gap:3px}
+  .vz-years>div>*{position:relative} .vz-years .vz-water{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(46,134,222,0),rgba(46,134,222,.34))}
+  .vz-years b{font-size:17px} .vz-years .now{border-color:#e0a82e;box-shadow:0 0 0 1px #e0a82e inset} .vz-years em{font-style:normal;font-size:11px;font-weight:700;color:#e0a82e;margin-top:auto} .vz-years .st-badge{margin:auto 0 0;align-self:flex-start}
+  .vz-per{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px} .vz-per>div{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.045);opacity:.7} .vz-per .now{opacity:1;background:rgba(62,201,138,.14);border:1px solid rgba(62,201,138,.4)}
+  .vz .bar{display:block;height:6px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:8px;overflow:hidden} .vz .bar i{display:block;height:100%;background:#3ec98a}
+  .vz-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px} .vz-goals>div{padding:12px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);cursor:pointer;display:flex;flex-direction:column;gap:4px} .vz-goals>div:hover{background:rgba(255,255,255,.08)} .vz-goals b{font-size:14.5px;line-height:1.3} .vz-t{margin-top:auto;font-size:12.5px;color:var(--mute)}
   .yhead{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06);border-left:3px solid rgba(255,255,255,.2)} .yhead.now{border-left-color:#3ec98a} .yhead small{display:block}
   .ytab{width:100%;border-collapse:collapse;font-size:13px} .ytab td{padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top}
   .goal{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.045);cursor:pointer} .goal b{display:block;font-size:13px} .goal small{color:var(--mute)}
@@ -1214,7 +1226,7 @@
   }
 
   // ================= 🗓 LIDERI: the meeting (agenda before, notes during) and tasks (who, until when, reminders)
-  let meetId = null;
+  let meetId = null, leadView = '';   // '' = not chosen yet · 'vision' = the vision and the plan in the middle · 'meet' = the meeting
   const nextTuesday = () => { const d = new Date(); d.setDate(d.getDate() + ((9 - d.getDay()) % 7 || 7)); d.setHours(19, 0, 0, 0); return d; };
   function renderLeaders() {
     const M = P.meetings || [], now = Date.now() - 3 * 3600_000;
@@ -1222,9 +1234,12 @@
     $('meetList').innerHTML = M.slice().reverse().map(m => { const d = new Date(m.date), open = (P.tasks || []).filter(k => k.meeting === m.id && !k.done).length;
       return `<div class="mt ${m.id === meetId ? 'sel' : ''}" data-m="${m.id}"><b>${esc(m.title)}</b><small>${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)} · ${hhmm(d)}${new Date(m.date).getTime() < now ? ' · trecută' : ''}${open ? ` · ${open} sarcini deschise` : ''}</small></div>`; }).join('')
       || '<div class="empty">Nicio întâlnire.<br>Apasă ＋ și o pregătesc pentru marțea viitoare.</div>';
-    document.querySelectorAll('#meetList [data-m]').forEach(el => el.onclick = () => { meetId = el.dataset.m; renderLeaders(); });
+    document.querySelectorAll('#meetList [data-m]').forEach(el => el.onclick = () => { meetId = el.dataset.m; leadView = 'meet'; renderLeaders(); });
     const m = M.find(x => x.id === meetId);
-    if (!m) $('meetEd').innerHTML = '<div class="empty">Alege sau adaugă o întâlnire.</div>';
+    // 🧭 the vision and the plan fill the middle until a meeting is opened; a meeting in the next two days opens by itself, as before
+    if (!leadView) leadView = P.year && !(m && Math.abs(new Date(m.date).getTime() - Date.now()) < 2 * 864e5) ? 'vision' : 'meet';
+    if (leadView === 'vision' && P.year) { document.querySelectorAll('#meetList .mt.sel').forEach(el => el.classList.remove('sel')); renderVision(); }
+    else if (!m) $('meetEd').innerHTML = '<div class="empty">Alege sau adaugă o întâlnire.</div>';
     else {
       $('meetEd').innerHTML = `<div class="ed-head"><input id="mtT" value="${esc(m.title)}"><input id="mtD" type="datetime-local" value="${localDT(m.date)}">
           <button id="mtPv" class="ghost" title="Procesul-verbal, gata de trimis">📝 Proces-verbal</button><button id="mtCal" title="Pune întâlnirea în calendar"><i data-ic="calendar"></i></button><button id="mtDel" class="ghost" title="Șterge întâlnirea"><i data-ic="trash-2"></i></button></div>
@@ -1316,7 +1331,8 @@
       $('yearCard').innerHTML = `<div class="ycard" id="yearOpen" title="Tot planul anului"><small><i data-ic="calendar"></i>${esc(Y.year)} · tema${Y.long ? ` · anul ${Y.years.findIndex(y => y.id === Y.long.now) + 1} din ${Y.years.length}` : ''}</small><b>${esc(Y.theme)}</b>
         <small>${now ? esc(now.id + ' · ' + now.name) : ''}${wk ? ` · urmează: ${esc(wk.discipline)} (${esc(wk.date.slice(8) + '.' + wk.date.slice(5, 7))})` : ''}</small>
         <div class="ytrack">${Y.periods.map(p => `<i class="${p === now ? 'now' : ''}" style="background:${Y.stages.find(e => e.id === p.stages[0])?.color || '#888'}" title="${esc(p.id + ' · ' + p.name + ' · ' + p.start + ' → ' + p.end)}"></i>`).join('')}</div></div>`;
-      $('yearOpen').onclick = showYear;
+      $('yearOpen').onclick = () => { leadView = 'vision'; renderLeaders(); };
+      $('yearOpen').title = 'Viziunea și planul, pe tot ecranul din mijloc';
     }
     if ($('yearFile')) $('yearFile').onchange = e => importYear(e.target.files[0]);
   }
@@ -1341,6 +1357,29 @@
         await load();
         toast(`Planul e la ${r.church}: ${r.goals} obiective, ${r.tasks} activități, ${r.created} duminici noi.` + (r.other ? ` Ca să-l vezi, deschide biserica ${r.church} (Reverb ▾ sus, stânga).` : ''));
       }, 'Importă');
+  }
+  // 🧭 the vision page (middle of Lideri): the vision large, the road of discipleship, the years as rising water, where we are now
+  function renderVision() {
+    const Y = P.year, now = periodNow(Y), today = isoDay(new Date()), ro = d => d ? d.slice(8) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + d.slice(0, 4) : '';
+    const yNow = Y.years?.find(y => y.id === Y.long?.now), mine = Y.periods.filter(p => !yNow || p.year === yNow.id);
+    const G = (P.goals || []).filter(g => g.code && (!now || g.period === now.id));
+    const part = now ? Math.max(0, Math.min(100, (new Date(today) - new Date(now.start)) / (new Date(now.end) - new Date(now.start)) * 100)) : 0;
+    $('meetEd').innerHTML = `<div class="vz scroll">
+      <div class="vz-hero"><small>Viziunea</small><p>${esc(Y.vision || 'Scrie viziunea în documentul planului.')}</p>
+        ${Y.mission ? `<div class="vz-mis"><b>Misiunea</b> ${esc(Y.mission)}</div>` : ''}
+        ${Y.values.length ? `<div class="vz-vals">${Y.values.map(v => `<span>${esc(v)}</span>`).join('')}</div>` : ''}</div>
+      ${Y.stages.length ? `<div><h3>Drumul uceniciei</h3><div class="vz-road">${Y.stages.map((e, i) => `<div style="--c:${e.color}"><i>${i + 1}</i><b>${esc(e.name)}</b><small>${esc(e.desc)}</small></div>`).join('')}</div></div>` : ''}
+      ${Y.years?.length ? `<div><h3>${esc(Y.long.name)} <small>${esc(Y.long.image)} · ${esc(Y.long.verse)}</small></h3>
+        <div class="vz-years">${Y.years.map((y, i) => `<div class="${y.id === Y.long.now ? 'now' : ''}" style="--c:${Y.stages.find(e => e.id === y.stages[y.stages.length - 1])?.color || '#5aa0ff'}"><span class="vz-water" style="height:${(i + 1) / Y.years.length * 100}%"></span>
+          <small>Anul ${i + 1} · ${esc(y.start.slice(0, 4) + '–' + y.end.slice(0, 4))}</small><b>${esc(y.theme)}</b><small>apa: ${esc(y.water)}</small><small>${esc(y.verse)}</small>${y.id === Y.long.now ? '<em>aici suntem</em>' : stBadge(y.status)}</div>`).join('')}</div></div>` : ''}
+      <div><h3>${now ? 'Acum: ' + esc(now.name) : 'Perioadele'} ${now ? `<small>${ro(now.start)} → ${ro(now.end)}</small>` : ''}</h3>
+        <div class="vz-per">${mine.map(p => `<div class="${p === now ? 'now' : ''}"><b>${esc(p.name)}</b><small>${esc(MONTHS[+p.start.slice(5, 7) - 1].slice(0, 3) + ' – ' + MONTHS[+p.end.slice(5, 7) - 1].slice(0, 3) + ' ' + p.end.slice(0, 4))}</small>${p === now ? `<span class="bar"><i style="width:${part}%"></i></span>` : ''}</div>`).join('')}</div>
+        <div class="vz-goals">${G.map(g => `<div data-vg="${g.id}" title="Deschide obiectivul"><small>${esc(g.code)} ${stBadge(g.status)}</small><b>${esc(g.text)}</b><small>${esc(g.indicator)}</small>
+          <span class="vz-t">${g.target == null ? 'ținta: de stabilit' : `${g.done} din ${g.target} ${esc(g.unit || '')}`}</span>${g.target ? `<span class="bar"><i style="width:${Math.min(100, g.done / g.target * 100)}%"></i></span>` : ''}</div>`).join('')}</div></div>
+      <div class="row" style="justify-content:center"><button id="vzAll" class="ghost"><i data-ic="list"></i> Tot planul, cu activități, indicatori și resurse</button></div></div>`;
+    $('vzAll').onclick = showYear;
+    document.querySelectorAll('#meetEd [data-vg]').forEach(el => el.onclick = () => editGoal(P.goals.find(g => g.id === el.dataset.vg)));
+    window.icons?.($('meetEd'));
   }
   function showYear() {
     const Y = P.year, G = (P.goals || []).filter(g => g.code), T = (P.tasks || []).filter(t => t.code), MON = ['ian.', 'feb.', 'mar.', 'apr.', 'mai', 'iun.', 'iul.', 'aug.', 'sept.', 'oct.', 'nov.', 'dec.'];
@@ -1409,7 +1448,7 @@
     op({ op: 'saveTask', task: { text: t, due: $('tkDue').value, meeting: $('tkFilter').value === 'meeting' ? meetId || '' : '', ...($('tkFilter').value.startsWith('dep:') ? { dept: $('tkFilter').value.slice(4) } : {}) } }); $('tkText').value = ''; };
   $('bAddMeet').onclick = () => { const d = nextTuesday();
     op({ op: 'saveMeeting', meeting: { title: 'Întâlnirea liderilor', date: d.toISOString(), agenda: [{ text: 'Rugăciune și cuvânt' }, { text: 'Cum a fost duminica' }, { text: 'Programul duminicii viitoare' }, { text: 'Sarcini și anunțuri' }] } })
-      .then(() => { meetId = P.meetings.find(m => m.date === d.toISOString())?.id || meetId; renderLeaders(); }); };
+      .then(() => { meetId = P.meetings.find(m => m.date === d.toISOString())?.id || meetId; leadView = 'meet'; renderLeaders(); }); };
   // 📅 a calendar file (Apple, Google, Outlook), with a reminder
   function ics(title, start, mins, allDay) {
     const z = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
