@@ -151,10 +151,10 @@
     main{padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
     #snack{bottom:calc(env(safe-area-inset-bottom) + 84px)}
     /* outside Planificare the greeting and the to-do row step aside: the zone starts at the top, like an app */
-    body[data-tab="vProj"] .welcome,body[data-tab="vMd"] .welcome,body[data-tab="vPeople"] .welcome,
-    body[data-tab="vProj"] #gTodo,body[data-tab="vMd"] #gTodo,body[data-tab="vPeople"] #gTodo,
-    body[data-tab="vProj"] #logoSet,body[data-tab="vMd"] #logoSet,body[data-tab="vPeople"] #logoSet,
-    body[data-tab="vProj"] .side>.card,body[data-tab="vMd"] .side>.card,body[data-tab="vPeople"] .side>.card{display:none!important}
+    body[data-tab="vProj"] .welcome,body[data-tab="vMd"] .welcome,body[data-tab="vPeople"] .welcome,body[data-tab="vAzi"] .welcome,
+    body[data-tab="vProj"] #gTodo,body[data-tab="vMd"] #gTodo,body[data-tab="vPeople"] #gTodo,body[data-tab="vAzi"] #gTodo,
+    body[data-tab="vProj"] #logoSet,body[data-tab="vMd"] #logoSet,body[data-tab="vPeople"] #logoSet,body[data-tab="vAzi"] #logoSet,
+    body[data-tab="vProj"] .side>.card,body[data-tab="vMd"] .side>.card,body[data-tab="vPeople"] .side>.card,body[data-tab="vAzi"] .side>.card{display:none!important}
     .zones>div>.sect:first-child h2{font-size:26px;font-weight:700}
     body.full .tabs{display:none}
   }
@@ -205,7 +205,7 @@
   .warn{grid-column:1/-1;color:var(--warn);font-size:12.5px;margin:var(--sp-2) 0 0}
   body.viewonly #sEdit,body.viewonly #sNew,body.viewonly #gTools,body.viewonly .svcbar{display:none!important}
   .person button[data-do="view"].on{background:rgba(255,179,64,.2);color:#ffb340}
-  body[data-tab]:not([data-tab="vProg"]) #gMineCard,body[data-tab]:not([data-tab="vProg"]) #bell,body[data-tab]:not([data-tab="vProg"]) #inst,body[data-tab="vProj"] #myChurches,body[data-tab="vMd"] #myChurches,body[data-tab="vProj"] #logoSet,body[data-tab="vMd"] #logoSet{display:none!important}
+  body[data-tab]:not([data-tab="vProg"]) #gMineCard,body[data-tab]:not([data-tab="vProg"]) #bell,body[data-tab]:not([data-tab="vProg"]) #inst,body[data-tab="vProj"] #myChurches,body[data-tab="vAzi"] #myChurches,body[data-tab="vMd"] #myChurches,body[data-tab="vProj"] #logoSet,body[data-tab="vMd"] #logoSet{display:none!important}
   .it:has(.ed){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .it.drag{position:relative;z-index:3;background:var(--surface-2,#1e1e22);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:none!important}
   .it{transition:transform .15s ease}
@@ -213,6 +213,11 @@
   .propose .prop{display:flex;align-items:center;gap:12px} .propose .prop+.prop{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
   .propose .prop div{flex:1} .propose small{display:block;color:var(--text-2);font-size:13px;margin-top:2px}
   body[data-tab]:not([data-tab="vProg"]) #gPropose{display:none!important}
+  .azi{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:12px 14px} .azi>div{flex:1;min-width:0} .azi b{display:block;font-weight:600} .azi small{display:block;color:var(--mute,#9a9aa2);margin-top:3px}
+  .azi button{flex:none} .azi.u3{box-shadow:inset 3px 0 0 #ff453a} .azi.u2{box-shadow:inset 3px 0 0 #ffb340} .azi.u1{box-shadow:inset 3px 0 0 #8e8e93}
+  .aziPeople{width:100%;margin-top:8px}
+  .savest{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:30;padding:7px 14px;border-radius:999px;font-size:13px;white-space:nowrap;max-width:calc(100vw - 24px);background:rgba(36,36,40,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;gap:10px;align-items:center}
+  .savest[hidden]{display:none} .savest.ok{color:#30d158} .savest.off,.savest.fail{color:#ffb340} .savest button{font-size:12px;padding:3px 10px}
   .archbtn{width:100%;margin-top:16px;color:var(--text-3)} .arch{opacity:.75}
   .props{margin-top:10px} .props .key{font-size:12px;padding:0 5px;border-radius:6px;background:var(--fill)}
   #songPick .photo{display:block;margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:var(--fill);font-weight:600;cursor:pointer} #songPick .photo small{display:block;font-weight:400;color:var(--text-3);font-size:12.5px;margin-top:2px}
@@ -547,6 +552,7 @@
       <button data-tab="vProg" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><b>Planificare</b><small>Programul și echipa</small></span></button>
       <button data-tab="vProj"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10.5 8.5v5l4-2.5z"/><path d="M8 20h8"/></svg><span><b>Proiecție</b><small>Pregătește și controlează</small></span></button>
       <button data-tab="vMd"><svg class="i" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/></svg><span><b>Muzică</b><small>Repetiții, cântări, studio</small></span></button>
+      <button data-tab="vAzi" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><b>Azi</b><small>Ce ai de rezolvat</small></span></button>
       <button data-tab="vPeople" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3.2 3-5 5.5-5s4.8 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.2.1 4 1.6 4.6 4.3"/></svg><span><b>Oameni</b><small>Linkurile echipei</small></span></button>
     </nav>
    </aside>
@@ -610,6 +616,12 @@
         <div class="slist" id="sNewLib" hidden></div>
         <div class="slist" id="sList"></div>
       </div>
+    </div>
+<div id="saveSt" class="savest" hidden role="status" aria-live="polite"></div>
+    <div id="vAzi" hidden>
+      <div class="sect"><h2>Azi</h2><small id="aziWhen">Ce ai de rezolvat săptămâna asta</small></div>
+      <div id="aziList"></div>
+      <button id="aziPeople" class="aziPeople" hidden>Oameni · linkurile echipei</button>
     </div>
     <div id="vPeople" hidden>
       <div class="sect"><h2>Oameni</h2><small>linkurile echipei</small></div>
@@ -704,7 +716,7 @@ Refren:
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS } from './core/plan.js?v=8b';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor } from './core/plan.js?v=7';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
   const $ = id => document.getElementById(id);
@@ -757,7 +769,7 @@ Refren:
     const coord = churches.filter(c => c.role === 'coordinator');
     $('pChurch').innerHTML = coord.map(c => `<option value="${c.church_id}">${esc(c.name)}</option>`).join('');
     $('pChurch').parentElement.hidden = coord.length < 2;
-    $('tabs').querySelector('[data-tab="vPeople"]').hidden = !coord.length;
+    $('tabs').querySelector('[data-tab="vPeople"]').hidden = !coord.length; G.coord = coord.length > 0;
     $('gChurch').innerHTML = churches.map(c => `<option value="${c.church_id}">${esc(c.name)}</option>`).join('');
     $('gChurchRow').hidden = churches.length < 2;
     show('vHome'); tabTo(['vProg', 'vProj', 'vMd'].includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'vProg'); bell(); instShow(); if (coord.length) people(); songs(); if (churches.length) program();
@@ -905,7 +917,7 @@ Refren:
   // 3b) tabs and the three parts of the app
   function tabTo(t) {
     for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === t);
-    for (const v of ['vProg', 'vProj', 'vMd', 'vPeople']) $(v).hidden = v !== t;
+    for (const v of ['vProg', 'vProj', 'vMd', 'vPeople', 'vAzi']) $(v).hidden = v !== t;
     document.body.dataset.tab = t;                    // „Ești programat” and the notification cards belong to Planific only
   }
   $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const same = b.classList.contains('on'); tabTo(b.dataset.tab); if (innerWidth < 980) scrollTo({ top: 0, behavior: same ? 'smooth' : 'instant' }); };
@@ -1696,7 +1708,21 @@ Refren:
 
   // the departments and positions of the program come from the church's departments (Închinare, Media…)
   const withBase = doc => alignBase(doc, G.deps, G.people);
-  async function change(op) {                         // leaders: apply one operation (or a list) and save, again on the newest copy if needed
+  // 💾 etapa 7: the leader sees what happens to a change: se trimite… / salvat ✓ / fără internet or nesalvat, with „Încearcă din nou”
+  function saveState(st, op) {
+    const el = $('saveSt'); clearTimeout(el._t); el.hidden = false; el.className = 'savest ' + st;
+    el.innerHTML = { busy: 'Se trimite…', ok: 'Salvat ✓', off: 'Fără internet: nesalvat', fail: 'Nesalvat' }[st] + (op ? ' <button>Încearcă din nou</button>' : '');
+    if (op) el.querySelector('button').onclick = () => change(op);
+    if (st === 'ok') el._t = setTimeout(() => { el.hidden = true; }, 1800);
+  }
+  async function change(op) {
+    if (!navigator.onLine) { saveState('off', op); return false; }
+    saveState('busy'); let r = false;
+    try { r = await changeNow(op); } catch { r = false; }
+    if (r) saveState('ok'); else saveState(navigator.onLine ? 'fail' : 'off', op);
+    if (G.doc) drawAzi(); return r;
+  }
+  async function changeNow(op) {                      // leaders: apply one operation (or a list) and save, again on the newest copy if needed
     const c = cur(), list = [].concat(op);
     // 🔐 etapa 2 (switched on only with localStorage „rv.planFn” = 1, until it is tried; the link ?planFn=1 / ?planFn=0 turns it on / off on this phone): the server checks and saves the operations
     if (localStorage.getItem('rv.planFn') === '1') {
@@ -1771,7 +1797,7 @@ Refren:
     const v = doc.volunteers.find(x => x.id === G.me), away = (v?.away || []).filter(d => d >= today.slice(0, 10));
     $('gAway').innerHTML = away.map(d => `<span class="chip">${esc(new Date(d + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }))} <a href="#" data-unaway="${d}" style="color:var(--no);text-decoration:none">✕</a></span>`).join('') || '<span class="mute">Nicio zi blocată.</span>';
     $('gAwayBox').hidden = !G.me;
-    drawToday(); pinShow(); viewOnly(); drawLead(); drawOffer(); drawTodo();
+    drawToday(); pinShow(); viewOnly(); drawLead(); drawAzi(); drawOffer(); drawTodo();
   }
   // 📱 the side cards (propose a song, when I can serve, the leader's warnings) as one row of small buttons on a phone
   function drawTodo() {
@@ -1884,6 +1910,33 @@ Refren:
       + (empty.length ? `<div class="lh"><i data-ic="triangle-alert"></i> Locuri libere în curând</div>` + empty.map(({ s, free, u }) => `<div class="lrow u${u}" data-goto="${s.id}"><div><b>${esc(s.title)}</b> · ${esc(when(s))}<small>${free.length} ${free.length === 1 ? 'loc liber' : 'locuri libere'}: ${esc([...new Set(free.map(x => x.p.name))].slice(0, 6).join(', '))}</small></div><span class="go">Completează ›</span></div>`).join('') : '')
       + (more.length ? `<div class="lh"><i data-ic="bell"></i> Ce mai cere atenție</div>` + more.map(f => `<div class="lrow u${f.level}"${f.serviceId ? ` data-goto="${f.serviceId}"` : ''}><div><b>${esc(f.text)}</b><small>${esc(f.why || '')}</small></div></div>`).join('') : '');
   }
+  // ⏱ etapa 7: „Azi”, the leader's zone on the phone: at most 7 things of this week, each with ONE action (the same list
+  // and the same buttons as on the church computer: findings + fixesFor); „Oameni” moved in here
+  function drawAzi() {
+    const lead = canPlan(), bt = $('tabs').querySelector('[data-tab="vAzi"]'), pb = $('tabs').querySelector('[data-tab="vPeople"]');
+    bt.hidden = !lead; if (lead) pb.hidden = true; else pb.hidden = !G.coord;
+    if (!lead) { if (document.body.dataset.tab === 'vAzi') tabTo('vProg'); return; }
+    $('aziPeople').hidden = !G.coord;
+    const week = Date.now() + 7 * 864e5, svc = id => G.doc.services.find(s => s.id === id);
+    const all = findings(G.doc).filter(f => !f.serviceId || new Date(svc(f.serviceId)?.date || 0) <= week), list = all.slice(0, 7);
+    bt.classList.toggle('dot', list.some(f => f.level >= 2));
+    $('aziWhen').textContent = all.length > 7 ? `Cele mai grabnice 7 din ${all.length}` : 'Ce ai de rezolvat săptămâna asta';
+    $('aziList').innerHTML = list.map((f, i) => { const fx = fixesFor(f).find(x => x.act !== 'open'), s = svc(f.serviceId);
+      return `<div class="card azi u${f.level}"><div><b>${esc(f.text)}</b><small>${esc(f.why || '')}${s ? ' · ' + esc(s.title) + ', ' + day(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }) : ''}</small></div>
+        ${fx ? `<button class="yes" data-azi="${i}">${fx.label}</button>` : s ? `<button data-azo="${f.serviceId}">Deschide</button>` : ''}</div>`; }).join('')
+      || '<div class="card azi u0"><div><b>Nimic de rezolvat săptămâna asta. 🙌</b><small>Când apare ceva (cineva n-a răspuns, un loc liber), îl vezi aici.</small></div></div>';
+    $('aziList').onclick = async e => {
+      const b = e.target.closest('[data-azi]'), o = e.target.closest('[data-azo]');
+      if (o) { tabTo('vProg'); G.open.add(o.dataset.azo); G.edit.add(o.dataset.azo); drawProgram(); document.querySelector(`[data-svc="${o.dataset.azo}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (!b) return;
+      const f = list[+b.dataset.azi], fx = fixesFor(f).find(x => x.act !== 'open');
+      if (fx.act === 'remind') { const s = svc(f.serviceId), a = s?.assignments?.[f.key], pos = G.doc.departments.flatMap(d => d.positions).find(p => p.id === f.key.split('#')[0])?.name || '';
+        return open('https://wa.me/?text=' + encodeURIComponent(`Salut, ${pname(a?.volunteer).split(' ')[0]}! Ești programat la ${pos}, ${s.title}, ${day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' })}. Te rog să confirmi pe linkul tău Reverb. Mulțumesc!`), '_blank'); }
+      if (fx.label === 'Scoate-l' && !confirm(f.text + '. Îl scot de pe program? Locul rămâne liber.')) return;
+      b.disabled = true; await change(fx.ops);
+    };
+  }
+  $('aziPeople').onclick = () => { tabTo('vPeople'); scrollTo({ top: 0 }); };
   // 🔋 the word for the leader when someone has no Sunday off (a smile, and a real reason to give him one)
   const TIRED = [
     (n, m) => `Chiar și Ilie a avut nevoie de un somn sub ienupăr și de turte calde (1 Împărați 19). Dă-i lui ${n} o duminică în ${m} în care doar să stea în sală, să cânte din toată inima și să se încarce. Un voluntar odihnit sună mai bine decât unul pe baterie de rezervă. 🔋`,
