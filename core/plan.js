@@ -61,7 +61,7 @@ export const templatesOf = plan => plan.templates || STARTER_TEMPLATES.map(t => 
 export const exportTemplates = plan => JSON.stringify({ reverbTemplates: 1, templates: templatesOf(plan).map(({ kind, name, fields }) => ({ kind, name, fields })) }, null, 2);
 const cleanTemplate = t => ({ id: str(t.id, 40) || id(), kind: TKINDS[t.kind] ? t.kind : 'plan', name: str(t.name, 120) || TKINDS[t.kind] || 'Șablon',
   fields: (Array.isArray(t.fields) ? t.fields : String(t.fields || '').split('\n')).map(f => str(f, 200)).filter(Boolean).slice(0, 40) });
-/** 📅 one person's calendar (.ics): the services he serves in (not the ones he declined), the leaders' meetings when he is a
+/** 📅 one person's calendar (.ics): the services he serves in (not the ones he declined), the leaders' meetings and work sessions when he is a
  *  leader, his open tasks with a date (all-day). Titles say what and where, never other people's names. */
 export function calendarFeed(plan, personId, { now = new Date(), church = 'Reverb' } = {}) {
   const v = (plan.volunteers || []).find(x => x.id === personId); if (!v) return '';
@@ -76,6 +76,10 @@ export function calendarFeed(plan, personId, { now = new Date(), church = 'Rever
     if (mine.length) ev.push(['svc-' + sv.id, `DTSTART:${T(sv.date)}`, `DTEND:${T(new Date(sv.date).getTime() + 2 * 3600e3)}`, `${sv.title} · ${[...new Set(mine)].join(', ')}`]);
   }
   if (v.leader) for (const m of plan.meetings || []) if (m.date >= from && m.date <= to) ev.push(['meet-' + m.id, `DTSTART:${T(m.date)}`, `DTEND:${T(new Date(m.date).getTime() + 90 * 60e3)}`, m.title]);
+  if (v.leader) for (const z of plan.sessions || []) if (z.date >= from && z.date <= to) {   // 📒 the work sessions (the 90-day review included), all-day
+    const a = z.date.slice(0, 10), b = new Date(Date.parse(a) + 864e5).toISOString().slice(0, 10);
+    ev.push(['ses-' + z.id, `DTSTART;VALUE=DATE:${D(a)}`, `DTEND;VALUE=DATE:${D(b)}`, '📒 ' + z.title]);
+  }
   for (const k of plan.tasks || []) if (k.who === v.id && !k.done && /^\d{4}-\d{2}-\d{2}$/.test(k.due || '') && k.due >= from.slice(0, 10)) {
     const next = new Date(Date.parse(k.due) + 864e5).toISOString().slice(0, 10);
     ev.push(['task-' + k.id, `DTSTART;VALUE=DATE:${D(k.due)}`, `DTEND;VALUE=DATE:${D(next)}`, '✓ ' + k.text]);
@@ -406,7 +410,17 @@ export function applyPlanOp(plan, op) {
       const tid = id(), err = applyPlanOp(plan, { op: 'saveTask', task: { id: tid, text: str(op.task.text, 300) || q.text, who: op.task.who, due: op.task.due, dept: x.dept || '', session: x.id } });
       if (err) return err; plan.tasks.find(t => t.id === tid).at ||= new Date().toISOString(); q.task = tid; q.state = 'sarcina'; break;
     }
-    case 'deleteSession': plan.sessions = (plan.sessions || []).filter(z => z.id !== op.id); break;
+    case 'sessionFollow': {                                // 📒 pasul 5: the 90-day review, a session of its own (same scope), linked both ways; it looks back from the day of this one
+      const x = (plan.sessions || []).find(z => z.id === op.id); if (!x) return 'Sesiunea nu există';
+      if (x.next && plan.sessions.some(z => z.id === x.next)) return 'Revederea e deja pusă';
+      if (plan.sessions.length >= 200) return 'Prea multe sesiuni';
+      const d = op.date && !isNaN(new Date(op.date)) ? new Date(op.date) : new Date(Date.parse(x.date) + 90 * 864e5);
+      const c = { id: id(), lines: {}, votes: {}, files: [], notes: '', title: str('Revederea: ' + x.title, 120), date: d.toISOString(), kind: 'revedere', dept: x.dept || '', from: x.date.slice(0, 10), to: '', follows: x.id };
+      plan.sessions.push(c); x.next = c.id; op.session = { id: c.id }; break;
+    }
+    case 'deleteSession': { const z = (plan.sessions || []).find(y => y.id === op.id);   // the review it pointed to (or came from) forgets it
+      for (const y of plan.sessions || []) { if (y.next === op.id) delete y.next; if (y.follows === op.id) delete y.follows; }
+      plan.sessions = (plan.sessions || []).filter(y => y !== z); break; }
     case 'deleteMeeting': plan.meetings = plan.meetings.filter(m => m.id !== op.id); break;
     case 'closeDecision': {                               // 🗳 a decision from an earlier meeting, done: closed where it was taken
       const m = (plan.meetings || []).find(x => x.id === op.meeting), dcs = m?.decisions?.find(x => x.id === op.decision);
@@ -859,7 +873,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
@@ -940,7 +954,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'deleteSession'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
@@ -966,7 +980,7 @@ export function mayDo(actor, op, plan) {
     const old = (plan?.goals || []).find(x => x.id === (k === 'saveGoal' ? op.goal?.id : op.id));
     for (const dn of [k === 'saveGoal' ? op.goal?.dept : '', old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Obiectivele departamentului „${d.name}” le schimbă liderul lui.`; }
   }
-  if (/^(session[A-Z]|saveSession$|deleteSession$)/.test(k || '')) {   // 📒 a department's session: its leader; the church's: every leader
+  if (/^(session[A-Z]|saveSession$|deleteSession$|issueTask$)/.test(k || '')) {   // 📒 a department's session: its leader; the church's: every leader
     if (all) return '';
     const sid = k === 'saveSession' ? op.session?.id : op.id, old = (plan?.sessions || []).find(x => x.id === sid);
     for (const dn of [k === 'saveSession' ? op.session?.dept : '', old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Sesiunile departamentului „${d.name}” le ține liderul lui.`; }
