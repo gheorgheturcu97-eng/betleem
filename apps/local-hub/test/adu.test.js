@@ -93,3 +93,15 @@ test('stage layouts by id (the old one kept as „înainte”), the one shown, a
   assert.deepEqual([db.lights.scenes[0].name, db.lights.scenes[0].fade], ['Stins lin', 3]);
   assert.match(programReport(r), /scenă pusă/); assert.match(programReport(r), /1 scene de lumini schimbate/);
 });
+
+test('🗑 light scenes are taken out into the bin and come back; a scene the program uses is refused', () => {
+  const db = DB(); db.lights = { scenes: [{ id: 'old1', name: 'vechi 1', msgs: [] }, { id: 'old2', name: 'vechi 2', msgs: [] }, { id: 'keep', name: 'Scenă', msgs: [] }] };
+  db.plan.services[0].items[0].light = 'keep'; db.setlist = [{ id: 'x', light: 'old2' }];
+  assert.throws(() => applyProgram(structuredClone(db), { v: 1, serviceId: 'v1', items: [], lightScenesOff: ['keep'] }), /folosite în program/);
+  assert.throws(() => applyProgram(structuredClone(db), { v: 1, serviceId: 'v1', items: [], lightScenesOff: ['old2'] }), /old2/, 'the program on the screens counts too');
+  const n = db.plan.services[0].items.length, r = applyProgram(db, { v: 1, serviceId: 'v1', items: [], lightScenesOff: ['old1', 'nope'] });
+  assert.equal(r.scenesOff, 1); assert.deepEqual(db.lights.scenes.map(x => x.id), ['old2', 'keep']); assert.equal(db.lights.bin[0].id, 'old1');
+  assert.equal(db.plan.services[0].items.length, n, 'the program itself is untouched'); assert.match(programReport(r), /1 scene de lumini scoase/);
+  const b = applyProgram(db, { v: 1, serviceId: 'v1', items: [], lightScenesBack: ['old1'] });
+  assert.equal(b.scenesBack, 1); assert.equal(db.lights.scenes.length, 3); assert.equal(db.lights.bin.length, 0); assert.equal(db.lights.scenes[2].binnedAt, undefined);
+});
