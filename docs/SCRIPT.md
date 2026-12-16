@@ -254,9 +254,9 @@ câte un pas, cu „Înainte / Acum” și fără să publici înainte de concer
    decizii, procesul-verbal); nu face un al doilea editor.
 2. Lista din dreapta („Sarcini”) și fila „Flux de lucru” arată aceleași sarcini în două feluri. Unește-le: un comutator
    Listă / Coloane în același loc, cu filtrele de azi; titlurile să nu mai fie tăiate; codul ACT mic, nu în titlu.
-3. Obiective pe departament: un obiectiv poate ține de un departament (din etapa 4a); filtru pe departament în Obiective · SMART
+3. [FĂCUT 16 dec.] Obiective pe departament: un obiectiv poate ține de un departament (din etapa 4a); filtru pe departament în Obiective · SMART
    și în Grafice; liderul de departament vede și schimbă doar ale lui (mayDo).
-4. Rubricile ProLider ale planului de lucrare pe obiectiv sau departament: scop, metode, activități, evaluare (viziunea, misiunea,
+4. [FĂCUT 16 dec.: `goal.work`, `workRubrics`, 📋 Plan de lucrare] Rubricile ProLider ale planului de lucrare pe obiectiv sau departament: scop, metode, activități, evaluare (viziunea, misiunea,
    valorile vin din planul anului). Șablon pe care biserica îl poate schimba (etapa 3b).
 5. Calendar Apple / Google: un abonament .ics (webcal) cu serviciile, întâlnirile și sarcinile cu termen, ca să se țină singur la
    zi. Pe hub merge doar în rețeaua bisericii; de acasă trebuie o funcție în Reverb online, cu un link secret pe om, care se poate

@@ -50,6 +50,12 @@ export function churchProfile(plan) {
     style: STYLES[p.style] ? p.style : 'echipa', roles: { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar', ...(p.roles || {}) },
     stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])) };
 }
+/** 🎯 the rubrics a goal's work plan answers: the church's first „plan” template, without what the year plan already says
+ *  (vision, mission, values come from „Cum lucrăm noi”) */
+export function workRubrics(plan) {
+  const t = templatesOf(plan).find(x => x.kind === 'plan');
+  return (t?.fields || []).filter(f => !/viziun|misiun|valori/i.test(f));
+}
 export const templatesOf = plan => plan.templates || STARTER_TEMPLATES.map(t => ({ ...t, fields: [...t.fields] }));
 /** 📤 the templates as a file another church can import (no people, no names: only the rubrics) */
 export const exportTemplates = plan => JSON.stringify({ reverbTemplates: 1, templates: templatesOf(plan).map(({ kind, name, fields }) => ({ kind, name, fields })) }, null, 2);
@@ -367,6 +373,12 @@ export function applyPlanOp(plan, op) {
         done: Math.max(0, Math.min(100000, Number(g.done) || 0)), unit: str(g.unit, 30), focus: ['oameni', 'programe'].includes(g.focus) ? g.focus : '', year: Number(g.year) || new Date().getFullYear(),
         code: str(g.code, 20), period: str(g.period, 10), indicator: str(g.indicator, 200), status: YSTATUS.includes(g.status) ? g.status : '', stages: (g.stages || []).map(x => str(x, 4)).slice(0, 4),
         owner: str(g.owner, 60), due: /^\d{4}-\d{2}-\d{2}$/.test(g.due || '') ? g.due : '' };   // 🎯 SMART: who answers for it, and until when
+      // 🏠 N6b: the department it belongs to ('' = the whole church) and its work plan, answered on the church's „plan” template
+      // rubrics (a page that does not know these fields keeps the old values)
+      const was = plan.goals.find(x => x.id === clean.id) || {};
+      const dept = g.dept !== undefined ? str(g.dept, 40) : was.dept; if (dept && plan.departments.some(d => d.id === dept)) clean.dept = dept;
+      const work = g.work !== undefined ? g.work : was.work;
+      if (work && typeof work === 'object') { const w = Object.fromEntries(Object.entries(work).slice(0, 20).map(([k, v]) => [str(k, 80), str(v, 1500)]).filter(([k, v]) => k && v)); if (Object.keys(w).length) clean.work = w; }
       const i = plan.goals.findIndex(x => x.id === clean.id); if (i >= 0) plan.goals[i] = clean; else plan.goals.push(clean);
       break;
     }
@@ -825,6 +837,10 @@ export function mayDo(actor, op, plan) {
   if ((k === 'saveTask' || k === 'deleteTask') && !all) {   // 🏠 a department's task: only its leader (a task with no department stays everyone's)
     const t = k === 'saveTask' ? op.task || {} : {}, old = (plan?.tasks || []).find(x => x.id === (k === 'saveTask' ? t.id : op.id));
     for (const dn of [t.dept, old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Sarcinile departamentului „${d.name}” le schimbă liderul lui.`; }
+  }
+  if ((k === 'saveGoal' || k === 'deleteGoal') && !all) {   // 🎯 a department's goal: only its leader (a goal of the whole church stays every leader's)
+    const old = (plan?.goals || []).find(x => x.id === (k === 'saveGoal' ? op.goal?.id : op.id));
+    for (const dn of [k === 'saveGoal' ? op.goal?.dept : '', old?.dept]) { if (!dn) continue; const d = deps.find(x => x.id === dn); if (d && !mine(d)) return `Obiectivele departamentului „${d.name}” le schimbă liderul lui.`; }
   }
   if (['saveResource', 'deleteResource', 'resourceDone'].includes(k)) {   // 📚 a department's material: its leader (one with no department: every leader)
     if (all) return '';

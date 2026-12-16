@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, N6b pașii 3 și 4 · obiective pe departament, planul de lucrare, masa legată de „Cum lucrăm noi”
+- **Înainte:** obiectivele erau ale întregii biserici; „cine răspunde” era o listă cu toți oamenii; masa de lucru arăta mereu
+  toate filele; rubricile ProLider ale planului de lucrare nu aveau unde să fie completate.
+- **Acum:** un obiectiv poate ține de un departament (filtru pe departament în Obiective · SMART și în Grafice); liderul unui
+  departament schimbă doar obiectivele lui, cele ale bisericii rămân ale tuturor liderilor. „Cine răspunde” arată întâi liderii,
+  apoi oamenii departamentului, sub numele rolurilor din „Cum lucrăm noi”. Fiecare obiectiv are **📋 Plan de lucrare**, cu rubricile
+  șablonului „Plan de lucrare” (scop, strategie, metode, activități, evaluare; viziunea vine din „Cum lucrăm noi”). Un modul oprit
+  ascunde fila lui (Obiective → Obiective și SWOT, Sarcini → Flux, Statistici → Grafice). Nepublicat.
+
 ## 2026-12-16 · Planificare Next Level, etapa 3b · „Cum lucrăm noi” și șabloanele bisericii
 - **Înainte:** Reverb presupunea singur cum arată o întâlnire (o agendă fixă) și nu știa nimic despre stilul de conducere,
   numele rolurilor sau etapele uceniciei bisericii.
