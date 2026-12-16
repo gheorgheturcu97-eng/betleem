@@ -232,6 +232,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   tired (`noBreak`). `GET /api/plan` trimite `findings` doar liderilor; `planning.html` → `#finds` + butonul `#bFind` (clopoțel),
   oprit până îl pornește liderul (`localStorage rv.finds`). Etapa 8b: `kind: 'long'` din `s.end` („HH:MM”, op `updateService.end`, câmpul
   `#sEnd` lângă `#total`, care se colorează `.near`/`.over`); Reverb online: `drawLead` arată `long`, `emptyRun`, `declines` („Ce mai cere atenție”).
+- 🏠 **Spațiul departamentului și sarcinile** (2026-12-16, etapa 4a): departament `{ …, purpose, lead, helpers[], subteams[], roles,
+  procedures }`; sarcină `{ …, dept, repeat: 'week'|'month', taken, comments[{by,text,at}] }`. Ambele PĂSTREAZĂ câmpurile noi când
+  op-ul nu le trimite (pagini vechi, telefonul). Sarcină repetată bifată → următoarea cu data următoare. `mayDo`: lider cu `leads` doar
+  sarcinile departamentelor lui; `member` cu `actor.person` = `task.who` poate schimba doar done / taken / comments / status. Pagina:
+  `editDept` (`<details class="dspace">`), `taskDialog`, filtrul `dep:<id>` în `#tkFilter`.
 - 🔐 **Serverul verifică operațiile** (2026-12-16, etapa 2b; scris și testat, NEPUS pe Supabase): `apps/web/core/planserver.js`
   `savePlanOps({ actor, ops, load, store, deps, people })` = `mayDo` + `alignBase` + `applyPlanOp` + verificare de versiune (3 încercări);
   copii identice în `supabase/functions/_shared/` (`planserver.js`, `plan.js`), păzite de `test/planserver.test.js`. Funcția

@@ -81,6 +81,9 @@
   #total.over{color:#ff6b62;font-weight:600} #total.near{color:#ffb340;font-weight:600} .endat{display:flex;align-items:center;gap:4px;white-space:nowrap} .endat input{padding:2px 6px;height:26px}
   .logl{display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto;min-width:min(520px,80vw)} .loge{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}
   .loge>div{flex:1;min-width:0} .loge b{font-weight:500;font-size:13px;display:block} .loge small{color:var(--mute);font-size:11.5px} .loge.undone b{text-decoration:line-through;opacity:.6}
+  .dspace{margin-top:12px} .dspace summary{cursor:pointer;color:var(--mute);font-size:13px;margin-bottom:8px} .dspace label{display:block;margin-top:6px} .dspace textarea{width:100%}
+  .tk .more{display:inline-flex;align-items:center;gap:3px} .tk .more small{font-size:10.5px;color:var(--mute)} .tdot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .tdc{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:30vh;overflow:auto} .tdc>div{font-size:13px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.04)} .tdc small{color:var(--mute);margin-left:6px;font-size:11px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
 
   /* service editor */
@@ -149,8 +152,8 @@
   .mt b{display:block} .mt small{color:var(--mute)}
   .ag{display:grid;grid-template-columns:22px 1fr auto auto;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}
   .ag.done span{text-decoration:line-through;color:var(--mute)} .ag input[type=checkbox]{width:18px;height:18px}
-  .tk{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 30px 30px;gap:6px 8px;align-items:center;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}
-  .tk .tx{grid-column:2/4;font-weight:600} .tk .who{grid-column:2} .tk .fc{grid-column:4/6;font-size:11px;padding:4px 6px;border-radius:8px}
+  .tk{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 30px 34px 30px;gap:6px 8px;align-items:center;padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:6px}
+  .tk .tx{grid-column:2/4;font-weight:600} .tk .who{grid-column:2} .tk .fc{grid-column:4/7;font-size:11px;padding:4px 6px;border-radius:8px}
   .ycard{border-radius:12px;padding:10px 12px;background:linear-gradient(135deg,rgba(46,134,222,.18),rgba(255,179,64,.14));border:1px solid rgba(255,255,255,.1);cursor:pointer}
   .ycard small{color:var(--mute);display:block} .ycard b{font-size:15px} .ytrack{display:flex;gap:3px;margin-top:8px} .ytrack i{flex:1;height:7px;border-radius:6px;opacity:.45} .ytrack i.now{opacity:1;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
   .st-badge{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;margin-left:4px;vertical-align:middle;background:rgba(255,255,255,.1)}
@@ -402,7 +405,7 @@
     </aside>
     <section class="panel glass" id="meetEd"></section>
     <section class="panel glass">
-      <div class="row"><h2 class="grow">Sarcini</h2><select id="tkFilter" style="width:auto"><option value="open">de făcut</option><option value="meeting">din întâlnirea aleasă</option><option value="all">toate</option></select></div>
+      <div class="row"><h2 class="grow">Sarcini</h2><select id="tkFilter" style="width:auto"><option value="open">de făcut</option><option value="meeting">din întâlnirea aleasă</option><option value="all">toate</option><optgroup label="Departament" id="tkDeps"></optgroup></select></div>
       <form class="row" id="tkForm"><input id="tkText" class="grow" placeholder="＋ Ce e de făcut… (Enter)"><input id="tkDue" type="date" style="width:140px" title="Până când"></form>
       <div id="tasks" class="scroll" style="flex:1"></div>
     </section>
@@ -1236,14 +1239,16 @@
     // tasks
     const f = $('tkFilter').value, today = isoDay(new Date());
     const later = new Set((P.year?.long ? P.year.periods : []).filter(p => p.year !== P.year.long.now && p.start > today).map(p => p.id));
-    const T = (P.tasks || []).filter(k => f === 'all' || (f === 'meeting' ? k.meeting === meetId : !k.done && !(k.code && later.has(k.period))))
+    { const g = $('tkDeps'), want = P.departments.map(d => d.id + d.name).join(); if (g.dataset.k !== want) { g.dataset.k = want; g.innerHTML = P.departments.map(d => `<option value="dep:${d.id}">${esc(d.name)}</option>`).join(''); $('tkFilter').value = f; } }
+    const T = (P.tasks || []).filter(k => f === 'all' || (f.startsWith('dep:') ? k.dept === f.slice(4) && !k.done : f === 'meeting' ? k.meeting === meetId : !k.done && !(k.code && later.has(k.period))))
       .sort((a, b) => (a.done - b.done) || (a.due || '9').localeCompare(b.due || '9'));
     const opts = cur => `<option value="">— cine?</option>` + P.volunteers.slice().sort((a, b) => (b.leader - a.leader) || a.name.localeCompare(b.name, 'ro')).map(v => `<option value="${v.id}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)}</option>`).join('');
+    const depOf = k => P.departments.find(d => d.id === k.dept);
     $('tasks').innerHTML = T.map(k => `<div class="tk ${k.done ? 'done' : ''} ${!k.done && k.due && k.due < today ? 'late' : ''}" data-k="${k.id}">
         <input type="checkbox" class="dn" ${k.done ? 'checked' : ''} title="Gata">
         <input class="tx" value="${esc((k.code ? k.code + ' · ' : '') + k.text)}" data-code="${esc(k.code || '')}" title="${esc(k.status ? 'stare: ' + (ST[k.status] || k.status) : '')}${k.when && !k.due ? ' · termen: ' + esc(k.when) : ''}"><button class="fc ghost" title="Spre ce merge sarcina: oameni sau 📋 programe (pentru graficul lunar)">${k.focus === 'oameni' ? 'oameni' : k.focus === 'programe' ? '📋 programe' : '· focus?'}</button>
         <select class="who">${opts(k.who)}</select><input type="date" class="due" value="${k.due || ''}" title="Până când">
-        <button class="icon ghost cal" title="Reminder în calendar" ${k.due ? '' : 'disabled'}>📅</button><button class="icon ghost del" title="Șterge">✕</button></div>`).join('')
+        <button class="icon ghost cal" title="Reminder în calendar" ${k.due ? '' : 'disabled'}>📅</button><button class="icon ghost more" title="${esc([depOf(k)?.name, k.repeat ? (k.repeat === 'week' ? 'în fiecare săptămână' : 'în fiecare lună') : '', k.taken ? 'preluată de ' + k.taken : '', k.comments?.length ? k.comments.length + ' comentarii' : ''].filter(Boolean).join(' · ') || 'Departament, repetare, cine a preluat, comentarii')}">${depOf(k) ? `<i class="tdot" style="background:${depOf(k).color}"></i>` : ''}${k.repeat ? '<i data-ic="repeat"></i>' : '⋯'}${k.comments?.length ? `<small>${k.comments.length}</small>` : ''}</button><button class="icon ghost del" title="Șterge">✕</button></div>`).join('')
       || `<div class="empty">${f === 'open' ? 'Nimic de făcut. 🙌' : 'Nicio sarcină.'}</div>`;
     document.querySelectorAll('#tasks .tk').forEach(row => {
       const k = P.tasks.find(x => x.id === row.dataset.k), save = patch => op({ op: 'saveTask', task: { ...k, ...patch } });
@@ -1254,9 +1259,21 @@
       row.querySelector('.due').onchange = e => save({ due: e.target.value });
       row.querySelector('.cal').onclick = () => ics('Reverb: ' + k.text + (k.who ? ' (' + volName(k.who) + ')' : ''), k.due, 0, true);
       row.querySelector('.del').onclick = () => op({ op: 'deleteTask', id: k.id });
+      row.querySelector('.more').onclick = () => taskDialog(k);
     });
   }
   $('tkFilter').onchange = renderLeaders;
+  // 🏠 etapa 4: one task, complete: its department, a repeat, who took it, the comments (one task system: the same list)
+  function taskDialog(k) {
+    dialog(k.text, `<div class="row"><label class="grow">Departament<select id="tdDep"><option value="">— al tuturor</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === k.dept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
+        <label class="grow">Se repetă<select id="tdRep"><option value="">nu</option><option value="week" ${k.repeat === 'week' ? 'selected' : ''}>în fiecare săptămână</option><option value="month" ${k.repeat === 'month' ? 'selected' : ''}>în fiecare lună</option></select></label></div>
+      <label>Cine a preluat-o („am preluat”)<input id="tdTaken" value="${esc(k.taken || '')}" placeholder="Numele celui care se ocupă"></label>
+      <div class="tdc">${(k.comments || []).map(c => `<div><b>${esc(c.by || '')}</b> ${esc(c.text)}<small>${new Date(c.at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}</small></div>`).join('') || '<small class="hint">Niciun comentariu.</small>'}</div>
+      <label>Comentariu nou<input id="tdCom" placeholder="Scrie și apasă Salvează"></label>
+      <p class="hint">${k.repeat ? 'Când o bifezi, se scrie singură următoarea, cu data următoare.' : 'Cu „Se repetă”, la bifare se scrie singură următoarea.'}</p>`,
+      () => op({ op: 'saveTask', task: { ...k, dept: $('tdDep').value, repeat: $('tdRep').value, taken: $('tdTaken').value,
+        comments: [...(k.comments || []), ...($('tdCom').value.trim() ? [{ by: 'Lider', text: $('tdCom').value.trim(), at: new Date().toISOString() }] : [])] } }));
+  }
   // 📅 the church's year plan (theme, periods, series) — imported from the pastor's document
   const ST = { realizat: 'realizat', in_curs: 'în curs', planificat: 'planificat', propunere: 'propunere', de_confirmat: 'de confirmat' };
   const stBadge = st => st ? `<span class="st-badge st-${st}">${ST[st] || st}</span>` : '';
@@ -1360,7 +1377,7 @@
       }, 'Salvează');
   };
   $('tkForm').onsubmit = e => { e.preventDefault(); const t = $('tkText').value.trim(); if (!t) return;
-    op({ op: 'saveTask', task: { text: t, due: $('tkDue').value, meeting: $('tkFilter').value === 'meeting' ? meetId || '' : '' } }); $('tkText').value = ''; };
+    op({ op: 'saveTask', task: { text: t, due: $('tkDue').value, meeting: $('tkFilter').value === 'meeting' ? meetId || '' : '', ...($('tkFilter').value.startsWith('dep:') ? { dept: $('tkFilter').value.slice(4) } : {}) } }); $('tkText').value = ''; };
   $('bAddMeet').onclick = () => { const d = nextTuesday();
     op({ op: 'saveMeeting', meeting: { title: 'Întâlnirea liderilor', date: d.toISOString(), agenda: [{ text: 'Rugăciune și cuvânt' }, { text: 'Cum a fost duminica' }, { text: 'Programul duminicii viitoare' }, { text: 'Sarcini și anunțuri' }] } })
       .then(() => { meetId = P.meetings.find(m => m.date === d.toISOString())?.id || meetId; renderLeaders(); }); };
@@ -1451,8 +1468,17 @@
     const rowHtml = p => `<div class="posrow" data-id="${p.id || ''}"><input class="pn" value="${esc(p.name)}" placeholder="Poziție (ex. Vocal)"><input class="pq" type="number" min="1" max="10" value="${p.needed || 1}" title="Câți oameni"><label class="hint" title="Opțional: nu apare singur în programe, îl adaugi cu „＋ Adaugă un post” doar când e nevoie (ex. Chitară 2, Camera 2)"><input type="checkbox" class="po"${p.optional ? ' checked' : ''}> opțional</label><button class="icon ghost" onclick="this.parentElement.remove()">✕</button></div>`;
     dialog(d.id ? 'Editează departament' : 'Departament nou', `<div class="row"><label class="grow">Nume<input id="dN" value="${esc(d.name)}"></label><label>Culoare<input id="dC" type="color" value="${d.color}" style="width:56px;height:38px;padding:2px"></label></div>
       <p class="hint" style="margin:0 0 8px">Poziții și câți oameni trebuie de obicei. „Opțional” = doar când îl adaugi la un program (Chitară 2, Camera 2). La fiecare program poți da ✕ sau ＋.</p><div id="pRows">${d.positions.map(rowHtml).join('')}</div>
-      <button class="ghost" id="pAdd">＋ poziție</button>${d.id ? '<button class="ghost" id="dDel" style="float:right"><i data-ic="trash-2"></i> Șterge departamentul</button>' : ''}`,
-      () => op({ op: 'saveDepartment', department: { id: d.id, name: $('dN').value, color: $('dC').value, positions: rows() } }));
+      <button class="ghost" id="pAdd">＋ poziție</button>${d.id ? '<button class="ghost" id="dDel" style="float:right"><i data-ic="trash-2"></i> Șterge departamentul</button>' : ''}
+      <details class="dspace"${d.purpose || d.lead ? ' open' : ''}><summary>Spațiul departamentului: scop, oameni, proceduri</summary>
+        <label>Scopul (de ce existăm)<input id="dPur" value="${esc(d.purpose || '')}" placeholder="ex. Ca fiecare om din sală să audă și să vadă bine"></label>
+        <div class="row"><label class="grow">Liderul<input id="dLead" value="${esc(d.lead || '')}" placeholder="Numele liderului"></label>
+          <label class="grow">Responsabili<input id="dHelp" value="${esc((d.helpers || []).join(', '))}" placeholder="Nume, despărțite prin virgulă"></label></div>
+        <label>Subechipe<input id="dSub" value="${esc((d.subteams || []).join(', '))}" placeholder="ex. Sunet, Video, Live stream"></label>
+        <label>Rolurile, scrise<textarea id="dRoles" rows="3" placeholder="Ce face fiecare și când vine">${esc(d.roles || '')}</textarea></label>
+        <label>Proceduri<textarea id="dProc" rows="4" placeholder="Pașii de fiecare duminică: ce pornești, ce verifici, ce închizi">${esc(d.procedures || '')}</textarea></label>
+      </details>`,
+      () => op({ op: 'saveDepartment', department: { id: d.id, name: $('dN').value, color: $('dC').value, positions: rows(),
+        purpose: $('dPur').value, lead: $('dLead').value, helpers: $('dHelp').value, subteams: $('dSub').value, roles: $('dRoles').value, procedures: $('dProc').value } }));
     $('pAdd').onclick = () => $('pRows').insertAdjacentHTML('beforeend', rowHtml({ name: '', needed: 1 }));
     if (d.id) $('dDel').onclick = () => { $('modal').classList.remove('show'); op({ op: 'deleteDepartment', id: d.id }); };
   }

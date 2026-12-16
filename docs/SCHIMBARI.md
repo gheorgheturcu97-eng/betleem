@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, etapa 4 · Spațiul departamentului și sarcini mai complete
+- **Înainte:** un departament avea doar nume, culoare și posturi. O sarcină avea text, cine, termen și „gata”, fără departament,
+  fără repetare, fără cine a preluat-o și fără comentarii.
+- **Acum:** la **Echipe → Editează**, departamentul are **Spațiul departamentului**: scopul, liderul, responsabilii,
+  subechipele, rolurile scrise și procedurile. În **Lideri → Sarcini**, butonul de la capătul rândului deschide sarcina:
+  departamentul, „se repetă” (săptămânal / lunar: la bifare se scrie singură următoarea, cu data următoare), „am preluat” și
+  comentariile. Filtrul de sus arată și sarcinile unui departament. Un singur sistem de sarcini: același. Datele vechi rămân bune,
+  iar o pagină mai veche (sau telefonul) nu mai șterge câmpurile noi când salvează. Permisiuni: un lider de departament schimbă doar
+  sarcinile departamentului lui; un voluntar își poate bifa, prelua și comenta doar sarcina lui.
+  **Încă nu:** o pagină proprie pe care liderul o deschide direct pe departamentul lui; fișiere atașate la sarcini.
+
 ## 2026-12-16 · Planificare Next Level, etapa 2b · Serverul verifică schimbările din Reverb online (scris, oprit, nepus pe Supabase)
 - **Înainte:** pe telefon, Reverb online citea tot planul, îl schimba în pagină și îl scria înapoi întreg. Orice lider putea
   rescrie și departamentul altuia; regula „cine are voie ce” (`mayDo`) era scrisă, dar nelegată.

@@ -897,7 +897,7 @@ Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churc
   pastor + comitet / echipă de lideri / departamente autonome), numele rolurilor și ale etapelor de ucenicie, modulele pornite,
   și biblioteca de șabloane (plan de lucrare, agendă de întâlnire, fișă de evaluare, parcurs de integrare) pe care biserica le
   copiază și le schimbă. Etapele 4–10 citesc de aici rubricile, nu le au scrise în cod. Șabloanele se pot da între bisericile rețelei.
-- [ ] **4. Spațiul departamentului și sarcinile complete** (medie): scop, lider, responsabili, subechipe; sarcini cu departament,
+- [ ] **4. Spațiul departamentului și sarcinile complete** (medie; **4a făcut pe 16 dec.:** `saveDepartment` + purpose/lead/helpers/subteams/roles/procedures, `saveTask` + dept/repeat/taken/comments (păstrate la salvări vechi), `mayDo` pe departament și pentru voluntar pe sarcina lui, fereastra sarcinii și filtrul pe departament; **rămas:** pagina liderului pe departamentul lui, fișiere): scop, lider, responsabili, subechipe; sarcini cu departament,
   repetare, „am preluat”, comentarii, fișiere, istoric. Se extind `saveDepartment` și `saveTask`, nu se face un al doilea sistem.
 - [ ] **5. Întâlniri cu decizii și proces-verbal** (medie): participanți, decizii, proces-verbal așezat din ce a scris liderul,
   deciziile reluate la întâlnirea următoare.
