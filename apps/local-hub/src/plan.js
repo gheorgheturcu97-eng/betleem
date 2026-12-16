@@ -319,7 +319,8 @@ export function applyPlanOp(plan, op) {
       plan.goals ||= []; const g = op.goal || {}; if (!str(g.text)) return 'Scrie obiectivul';
       const clean = { id: g.id || id(), text: str(g.text, 200), target: g.target === null || g.target === '' || g.target === undefined ? null : Math.max(1, Math.min(100000, Number(g.target) || 1)),
         done: Math.max(0, Math.min(100000, Number(g.done) || 0)), unit: str(g.unit, 30), focus: ['oameni', 'programe'].includes(g.focus) ? g.focus : '', year: Number(g.year) || new Date().getFullYear(),
-        code: str(g.code, 20), period: str(g.period, 10), indicator: str(g.indicator, 200), status: YSTATUS.includes(g.status) ? g.status : '', stages: (g.stages || []).map(x => str(x, 4)).slice(0, 4) };
+        code: str(g.code, 20), period: str(g.period, 10), indicator: str(g.indicator, 200), status: YSTATUS.includes(g.status) ? g.status : '', stages: (g.stages || []).map(x => str(x, 4)).slice(0, 4),
+        owner: str(g.owner, 60), due: /^\d{4}-\d{2}-\d{2}$/.test(g.due || '') ? g.due : '' };   // 🎯 SMART: who answers for it, and until when
       const i = plan.goals.findIndex(x => x.id === clean.id); if (i >= 0) plan.goals[i] = clean; else plan.goals.push(clean);
       break;
     }
@@ -389,6 +390,13 @@ export function applyPlanOp(plan, op) {
         }
       }
       plan.services.sort((a, b) => a.date.localeCompare(b.date));
+      break;
+    }
+    // 🧭 the leaders' SWOT of the plan: four short lists, written by people; „src” tells where a line came from (date = counted
+    // from the plan and accepted by a leader, ai = the assistant's suggestion a leader accepted)
+    case 'saveSwot': {
+      const w = op.swot || {}, L = a => (Array.isArray(a) ? a : []).map(x => ({ id: str(x?.id, 40) || id(), text: str(x?.text, 240), src: ['date', 'ai'].includes(x?.src) ? x.src : '' })).filter(x => x.text).slice(0, 14);
+      plan.swot = { s: L(w.s), w: L(w.w), o: L(w.o), t: L(w.t), updatedAt: new Date().toISOString() };
       break;
     }
     case 'deleteGoal': plan.goals = (plan.goals || []).filter(g => g.id !== op.id); break;
@@ -750,7 +758,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';

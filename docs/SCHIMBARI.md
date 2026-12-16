@@ -125,6 +125,16 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   în Auto pe toate 13 cântările: n-au adus nimic și îl făceau mai lent, deci nu au intrat (tabelul e în
   `docs/PLAN.md`, A6).
 
+## 2026-12-16 · (nepublicat) · Lideri: masa de lucru (Viziune · Obiective SMART · SWOT · Flux de lucru · Grafice și de făcut)
+- **Înainte:** obiectivele erau o listă îngustă în stânga, activitățile o listă lungă în dreapta, fără SMART, fără SWOT, fără flux.
+- **Acum:** mijlocul din Lideri are cinci file. *Obiective · SMART*: fiecare obiectiv cu cele cinci litere (verde = trece), ce îi
+  lipsește, cine răspunde și până când (`owner`, `due` pe obiectiv). *SWOT*: patru liste scrise de lideri (`saveSwot`); rândurile
+  „din cifre” sunt doar propuse și intră numai cu ＋ (regula liderului). *Flux de lucru*: activitățile pe coloane Propunere →
+  Planificat → În curs → De confirmat → Realizat, mutate cu săgeți sau trase. *Grafice și de făcut*: cifrele anului, activitățile
+  pe perioade, SMART pe obiective, ce e de făcut în 30 de zile. Listele din stânga și din dreapta au rămas cum erau.
+  `public/analyze-core.js` (reguli, fără AI), `deskGoals/deskSwot/deskFlow/deskCharts` în planning.html, test `test/analyze.test.js`.
+  Funcția Supabase `reverb-plan` nu e repusă cu `saveSwot`. Văzut în browser cu planul Râul Vieții; nepublicat.
+
 ## 2026-12-16 · 2026.12.16.4 · Scenele de lumini vechi pot fi scoase printr-un fișier adus (publicat din ramura `rel-lumini`)
 - **Înainte:** o scenă de lumini se ștergea doar una câte una, din Lumini (clic dreapta → Șterge scena), definitiv.
 - **Acum:** un fișier adus (`lightScenesOff: [id]`) scoate mai multe deodată. Rămân la coș (`lights.bin`) și se aduc înapoi cu
