@@ -179,3 +179,16 @@ export function sessionBrief(plan = {}, session = {}, qualities = [], now = Date
   return [base, '', `Sesiunea: ${session.title || ''}${dept ? ' (un departament)' : ' (toată biserica)'}`, ...L('merge', 'Ce merge'), ...L('nu', 'Ce nu merge'), ...L('lipseste', 'Ce lipsește'), ...L('confuz', 'Ce e confuz'),
     ...(th.rows.some(r => r.avg != null) ? ['Termometru (media notelor 1–5, fără nume):', ...th.rows.filter(r => r.avg != null).map(r => `- ${r.name}: ${r.avg}`)] : [])].join('\n');
 }
+
+/** 📒 pasul 3: SMART on a priority that is still being written (not yet a goal). „Realizabil” here = someone answers for it and
+ *  there is a weekly action (4DX: the lead measure), since a priority has no tasks yet. */
+export function priorityCheck(q = {}, year = null) {
+  const g = { text: q.text || '', target: q.target ?? null, unit: q.unit, indicator: q.measure, owner: q.owner, due: q.due, stages: q.stage ? [q.stage] : [] };
+  const c = smartCheck(g, { tasks: [], year }), A = c.letters.find(l => l.k === 'A'), ok = !!(q.owner && q.measure);
+  Object.assign(A, { ok, why: ok ? 'Cineva răspunde de ea și știm ce facem în fiecare săptămână.' : !q.owner ? 'Nimeni nu răspunde de ea.' : 'Nu știm ce facem săptămânal ca să ajungem acolo.',
+    fix: !q.owner ? 'Alege cine răspunde.' : 'Scrie ce faceți în fiecare săptămână (de ex. „2 vizite pe săptămână”).' });
+  if (year && q.stage) Object.assign(c.letters.find(l => l.k === 'R'), { ok: true, why: 'E legată de o etapă a uceniciei.' });
+  c.score = c.letters.filter(l => l.ok).length; return c;
+}
+/** the ⭐ lines of the session's SWOT: the candidates for priorities */
+export const starred = (session = {}) => ['w', 's', 'o', 't'].flatMap(k => (session.swot?.[k] || []).filter(x => x.prio).map(x => ({ k, text: x.text })));

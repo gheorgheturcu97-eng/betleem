@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, N8 pasul 3 · Sesiunea de lucru: „Încotro”
+- **Înainte:** după o analiză, direcția rămânea în notițe. Obiectivele se scriau separat, de mână, și nu se vedea din ce sesiune au
+  plecat. SMART verifica doar obiectivele deja salvate.
+- **Acum:** pasul **3 · Încotro** are orizonturile: **visul** (5–20 de ani, cu viziunea din plan alături), **cel mult 4 accente pe 3
+  ani**, **un singur lucru, cel mai important, anul acesta** și **cel mult 3 priorități pe 90 de zile**. La fiecare prioritate scrii
+  ținta, ce faceți săptămânal, cine răspunde, până când și etapa uceniciei. Literele **S M A R T se aprind pe loc** în timp ce scrii,
+  iar fiecare literă roșie spune ce lipsește. Candidații ⭐ din SWOT apar dedesubt și devin priorități cu ＋. **🎯 Fă obiectiv în
+  plan** pune prioritatea în Obiective cu tot ce ai scris (departamentul sesiunii, perioada de acum, starea „planificat”), legată de
+  sesiune. Pagina nu se schimbă sub mâna celui care scrie în aceste câmpuri. Nepublicat.
+
 ## 2026-12-16 · 2026.12.16.5 publicată: tot ce era „nepublicat” în Planificare de la 2026.12.16.4 încoace (3b, N6b 1–7, N8 1–2, 9a, 10a); proiecția, MD & Track și luminile neatinse
 
 ## 2026-12-16 · Planificare Next Level, N8 pasul 2 · Sesiunea de lucru: „Ce înseamnă” (SWOT-ul sesiunii)

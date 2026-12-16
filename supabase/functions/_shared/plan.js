@@ -373,6 +373,24 @@ export function applyPlanOp(plan, op) {
       const w = op.swot || {}, L = a => (Array.isArray(a) ? a : []).map(y => ({ id: str(y?.id, 40) || id(), text: str(y?.text, 240), src: ['date', 'ai', 'sesiune'].includes(y?.src) ? y.src : '', ...(y?.prio ? { prio: true } : {}) })).filter(y => y.text).slice(0, 20);
       x.swot = { s: L(w.s), w: L(w.w), o: L(w.o), t: L(w.t), updatedAt: new Date().toISOString() }; break;
     }
+    case 'sessionDirection': {                             // 📒 pasul 3 „Încotro”: the horizons (Mancini) — the long dream, ≤ 4 accents for 3 years, ONE main goal of the year (Lencioni), ≤ 3 priorities for 90 days
+      const x = (plan.sessions || []).find(z => z.id === op.id); if (!x) return 'Sesiunea nu există';
+      const d = op.direction || {}, was = x.direction || {}, day = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
+      const P = (Array.isArray(d.priorities) ? d.priorities : []).slice(0, 3).map(q => { const old = (was.priorities || []).find(o => o.id === q?.id) || {};
+        return { id: str(q?.id, 40) || id(), text: str(q?.text, 200), target: q?.target === '' || q?.target == null ? null : Math.max(1, Math.min(100000, Number(q.target) || 1)), unit: str(q?.unit, 30),
+          measure: str(q?.measure, 200), stage: str(q?.stage, 40), owner: str(q?.owner, 60), due: day(q?.due), from: str(q?.from, 240), ...(old.goal ? { goal: old.goal } : {}) }; }).filter(q => q.text);
+      if ((d.priorities || []).length > 3) return 'Cel mult 3 priorități: dacă totul e important, nimic nu e.';
+      x.direction = { dream: str(d.dream, 600), accents: (Array.isArray(d.accents) ? d.accents : []).map(a => str(a, 200)).filter(Boolean).slice(0, 4), main: str(d.main, 240), priorities: P, updatedAt: new Date().toISOString() };
+      break;
+    }
+    case 'sessionGoal': {                                  // 📒 a priority becomes a goal of the plan (with its owner, deadline, target, weekly measure, stage), linked back to the session
+      const x = (plan.sessions || []).find(z => z.id === op.id), q = x?.direction?.priorities?.find(z => z.id === op.priority); if (!q) return 'Prioritatea nu există';
+      if (q.goal && (plan.goals || []).some(g => g.id === q.goal)) return 'E deja obiectiv în plan';
+      const gid = id(), today = new Date().toISOString().slice(0, 10), per = (plan.year?.periods || []).find(p => p.start <= today && today <= p.end);
+      const err = applyPlanOp(plan, { op: 'saveGoal', goal: { id: gid, text: q.text, target: q.target, unit: q.unit, indicator: q.measure ? 'Săptămânal: ' + q.measure : '', owner: q.owner, due: q.due,
+        stages: q.stage ? [q.stage] : [], period: per?.id || '', dept: x.dept || '', status: 'planificat', year: Number((q.due || today).slice(0, 4)) } });
+      if (err) return err; const g = plan.goals.find(z => z.id === gid); g.session = x.id; q.goal = gid; break;
+    }
     case 'deleteSession': plan.sessions = (plan.sessions || []).filter(z => z.id !== op.id); break;
     case 'deleteMeeting': plan.meetings = plan.meetings.filter(m => m.id !== op.id); break;
     case 'closeDecision': {                               // 🗳 a decision from an earlier meeting, done: closed where it was taken
@@ -468,6 +486,7 @@ export function applyPlanOp(plan, op) {
       const dept = g.dept !== undefined ? str(g.dept, 40) : was.dept; if (dept && plan.departments.some(d => d.id === dept)) clean.dept = dept;
       const work = g.work !== undefined ? g.work : was.work;
       if (work && typeof work === 'object') { const w = Object.fromEntries(Object.entries(work).slice(0, 20).map(([k, v]) => [str(k, 80), str(v, 1500)]).filter(([k, v]) => k && v)); if (Object.keys(w).length) clean.work = w; }
+      if (was.session) clean.session = was.session;   // 📒 born in a work session
       const i = plan.goals.findIndex(x => x.id === clean.id); if (i >= 0) plan.goals[i] = clean; else plan.goals.push(clean);
       break;
     }
@@ -824,7 +843,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
@@ -905,7 +924,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'deleteSession'];
+const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'deleteSession'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';

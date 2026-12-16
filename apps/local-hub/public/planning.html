@@ -182,7 +182,9 @@
   .ss-new{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0} .ss-new input#ssT{flex:1;min-width:200px}
   .ss-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px} .ss-list>div{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);cursor:pointer;display:flex;flex-direction:column;gap:2px} .ss-list>div:hover{background:rgba(255,255,255,.09)} .ss-list small{color:var(--mut)}
   .ss-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px} .ss-steps span{padding:5px 11px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.05);color:var(--mut)} .ss-steps .sel{background:var(--acc);color:#fff} .ss-steps span[data-step]:not(.soon){cursor:pointer} .ss-steps .soon{opacity:.55}
-  .dk-line.prio span{color:#ffb340} .ss-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px} .ss-cmp>div{padding:8px;border-radius:10px;background:rgba(255,255,255,.04)} .ss-cmp .kept{color:var(--mut)} .ss-cmp .added{color:#3ec98a} .ss-cmp .gone{color:#ff7a70;text-decoration:line-through}
+  .dk-line.prio span{color:#ffb340} .ss-hz{display:flex;flex-direction:column;gap:10px} .ss-hz label{display:flex;flex-direction:column;gap:4px;font-size:13px} .ss-hz small{color:var(--mut);font-weight:400} .ss-hz textarea{width:100%;resize:vertical}
+  .ss-acc{display:grid;grid-template-columns:1fr 1fr;gap:6px} .ss-pr{padding:10px;border-radius:10px;background:rgba(255,255,255,.04);margin-bottom:8px;display:flex;flex-direction:column;gap:6px} .ss-pr .dk-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .ss-pr [data-f=text]{flex:1;min-width:200px;font-weight:600}
+  .ss-smart{display:inline-flex;gap:2px;align-items:center} .ss-smart i{font-style:normal;font-family:ui-monospace,monospace;font-size:12px;width:18px;text-align:center;border-radius:4px;background:rgba(255,122,112,.18);color:#ff7a70;cursor:help} .ss-smart i.ok{background:rgba(62,201,138,.18);color:#3ec98a} .ss-smart small{margin-left:4px;color:var(--mut)} .ss-ok{color:#3ec98a;font-size:13px} .ss-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px} .ss-cmp>div{padding:8px;border-radius:10px;background:rgba(255,255,255,.04)} .ss-cmp .kept{color:var(--mut)} .ss-cmp .added{color:#3ec98a} .ss-cmp .gone{color:#ff7a70;text-decoration:line-through}
   .ss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px} .ss-grid h4{margin:14px 0 6px} .ss-grid h4 small{color:var(--mut);font-weight:400;margin-left:6px}
   .ss-tools{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px} .ss-tools button{padding:4px 9px;font-size:12px;background:rgba(255,255,255,.06);border-radius:6px}
   .ss-ed{min-height:260px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);line-height:1.55;outline:none;overflow-wrap:anywhere} .ss-ed:focus{border-color:var(--acc)} .ss-ed:empty:before{content:attr(data-ph);color:var(--mut)} html .ss-ed.ss-ed h2,html .ss-ed.ss-ed h3{text-transform:none!important;letter-spacing:0!important;color:inherit!important;font-weight:700!important} html .ss-ed.ss-ed h2{font-size:19px!important;margin:8px 0 4px} html .ss-ed.ss-ed h3{font-size:16px!important;margin:8px 0 4px} .ss-ed a{color:var(--acc)} .ss-ed p{margin:4px 0}
@@ -1549,6 +1551,7 @@
   }
   // 📒 Sesiunea de lucru (retreat, evaluare, revedere, bilanț): docs/CERCETARE-PLANIFICARE.md. Pasul 1 „Unde suntem”: cifrele perioadei
   // adunate singure, notițele ca într-un document, atașamentele, cele patru întrebări și termometrul fără nume.
+  const ssTyping = () => { const a = document.activeElement; return !!(a?.matches?.('input, textarea, select, [contenteditable]') && a.closest('#ssEd, #dkBody .ss-keep')); };   // someone is writing in the session: the page waits
   let sesId = null, ssLater = false, ssTimer = null, sesStep = 'unde', sesAI = {};   // sesAI: the assistant's last proposals per session (not saved)
   const SSTEPS = [['unde', '1 · Unde suntem'], ['ce', '2 · Ce înseamnă'], ['incotro', '3 · Încotro'], ['acum', '4 · Ce rezolvăm acum']];
   function deskSessions() {
@@ -1590,8 +1593,27 @@
         ${cmp ? `<h4>Față de „${esc(cmp.prev.title)}” <small>${ro(cmp.prev.date)}</small></h4><div class="ss-cmp">${AZ.SWOT.map(([k, name]) => { const c = cmp[k];
             return `<div><b>${name}</b>${c.kept.map(t => `<div class="kept" title="Era și data trecută">= ${esc(t)}</div>`).join('')}${c.added.map(t => `<div class="added" title="Nou de data asta">＋ ${esc(t)}</div>`).join('')}${c.gone.map(t => `<div class="gone" title="Era data trecută, acum nu mai e">− ${esc(t)}</div>`).join('')}${!c.kept.length && !c.added.length && !c.gone.length ? '<small>nimic</small>' : ''}</div>`; }).join('')}</div>
           <p class="hint">= rămas la fel · ＋ nou de data asta · − era data trecută, acum nu mai e. Un punct slab care rămâne la fel de la o sesiune la alta e un semn bun că trebuie să devină prioritate.</p>` : '<p class="hint">Când veți avea și sesiunea următoare (aceeași ținută), aici le veți vedea una lângă alta: ce a rămas, ce e nou și ce a dispărut.</p>'}`;
+    const D = x.direction || { dream: '', accents: [], main: '', priorities: [] }, Y = P.year, stars = AZ.starred(x);
+    const smartRow = q => { const c = AZ.priorityCheck(q, Y); return c.letters.map(l => `<i class="${l.ok ? 'ok' : ''}" title="${esc(l.ok ? l.why : l.why + ' ' + l.fix)}">${l.k}</i>`).join('') + `<small>${c.score}/5</small>`; };
+    const prioCard = (q, i) => `<div class="ss-pr ss-keep" data-pi="${i}"><div class="dk-row"><b>${i + 1}</b><input data-f="text" value="${esc(q.text)}" placeholder="Ce vrem să se schimbe, pentru cine" maxlength="200"><span class="ss-smart" data-smart>${smartRow(q)}</span></div>
+        <div class="dk-row"><input data-f="target" type="number" min="1" value="${q.target ?? ''}" placeholder="Ținta" style="width:80px"><input data-f="unit" value="${esc(q.unit)}" placeholder="unitatea (oameni, vizite)" style="width:150px">
+          <input data-f="measure" value="${esc(q.measure)}" placeholder="Ce facem în fiecare săptămână" style="flex:1;min-width:180px"></div>
+        <div class="dk-row"><select data-f="owner"><option value="">— cine răspunde —</option>${peopleOpts(q.owner, x.dept)}</select><input data-f="due" type="date" value="${esc(q.due)}" title="Până când">
+          ${Y?.stages?.length ? `<select data-f="stage"><option value="">— etapa uceniciei —</option>${Y.stages.map(e => `<option value="${e.id}" ${e.id === q.stage ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select>` : ''}
+          ${q.goal && (P.goals || []).some(g => g.id === q.goal) ? '<span class="ss-ok">✓ obiectiv în plan</span>' : `<button data-mkgoal="${q.id}" title="O pune în Obiective, cu tot ce ai scris aici">🎯 Fă obiectiv în plan</button>`}<button class="ghost" data-unprio="${i}" title="Scoate prioritatea">✕</button></div>
+        ${q.from ? `<small class="hint">din SWOT: ${esc(q.from)}</small>` : ''}</div>`;
+    const incotroH = () => `<h4>Încotro <small>de la visul lung la ce facem în următoarele 90 de zile</small></h4>
+        <div class="ss-hz ss-keep">
+          <label>Visul <small>5–20 de ani${Y?.vision ? ' · viziunea din plan: „' + esc(Y.vision.slice(0, 140)) + '”' : ''}</small><textarea data-d="dream" rows="2" maxlength="600" placeholder="Cum arată biserica (sau departamentul) când visul s-a împlinit?">${esc(D.dream)}</textarea></label>
+          <label>Accentele pe 3 ani <small>cel mult 4</small><div class="ss-acc">${[0, 1, 2, 3].map(i => `<input data-acc="${i}" value="${esc(D.accents[i] || '')}" maxlength="200" placeholder="Accentul ${i + 1}">`).join('')}</div></label>
+          <label>Cel mai important lucru anul acesta <small>unul singur</small><input data-d="main" value="${esc(D.main)}" maxlength="240" placeholder="Ex.: Fiecare membru într-o echipă de slujire"></label>
+        </div>
+        <h4>Prioritățile pe 90 de zile <small>cel mult 3 · SMART se verifică pe loc</small></h4>
+        ${D.priorities.map(prioCard).join('')}
+        ${D.priorities.length < 3 ? `<div class="row"><button id="ssPrAdd" class="ghost">＋ Prioritate</button></div>` : '<p class="hint">Trei e destul: dacă totul e important, nimic nu e.</p>'}
+        ${stars.length ? `<h4>Candidații ⭐ din SWOT</h4>${stars.filter(z => !D.priorities.some(q => q.from === z.text)).map(z => `<div class="dk-line sug"><span>${esc(z.text)}</span>${D.priorities.length < 3 ? `<button data-fromstar="${esc(z.text)}" title="Fă din el o prioritate">＋</button>` : ''}</div>`).join('') || '<p class="hint">Toți candidații au devenit priorități.</p>'}` : '<p class="hint">Marchează cu ⭐ la pasul 2 rândurile din SWOT care trebuie să devină priorități; apar aici.</p>'}`;
     $('dkBody').innerHTML = `<div class="dk-bar"><button id="ssBack" class="ghost">← Sesiunile</button><h3>${esc(x.title)} <small>${SKINDS[x.kind]} · ${esc(dn(x.dept))} · ${ro(x.date)}</small></h3><button id="ssDel" class="ghost" title="Șterge sesiunea">🗑</button></div>
-      <div class="ss-steps">${SSTEPS.map(([k, n], i) => `<span data-step="${k}" class="${k === sesStep ? 'sel' : i > 1 ? 'soon' : ''}" title="${i > 1 ? 'Vine în pașii următori' : ''}">${n}</span>`).join('')}</div>
+      <div class="ss-steps">${SSTEPS.map(([k, n], i) => `<span data-step="${k}" class="${k === sesStep ? 'sel' : i > 2 ? 'soon' : ''}" title="${i > 2 ? 'Vine în pașul următor' : ''}">${n}</span>`).join('')}</div>
       <div class="ss-grid"><div>
         <h4>Notițele sesiunii</h4>
         <div class="ss-tools">${[['h2', 'Titlu'], ['h3', 'Subtitlu'], ['p', 'Text']].map(([t, n]) => `<button data-blk="${t}">${n}</button>`).join('')}<button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="underline"><u>U</u></button><button data-cmd="insertUnorderedList">• Listă</button><button data-cmd="insertOrderedList">1. Listă</button><button data-cmd="createLink">🔗 Link</button></div>
@@ -1599,20 +1621,31 @@
         <h4>Atașamente <small>fișierele rămân pe calculatorul bisericii</small></h4>
         ${(x.files || []).map(fileLine).join('')}
         <div class="row"><input id="ssUrl" placeholder="Lipește un link (https://…)"><button id="ssUrlAdd" class="ghost">＋ Link</button><label class="btn ghost">📎 Fișier<input id="ssFile" type="file" multiple hidden></label></div>
-      </div><div>${sesStep === 'ce' ? ceH() : undeH}
+      </div><div>${sesStep === 'ce' ? ceH() : sesStep === 'incotro' ? incotroH() : undeH}
       </div></div>`;
     const ed = $('ssEd'), sid = x.id;
     const saveNotes = render => { clearTimeout(ssTimer); const h = ed.innerHTML; if (h === (x.notes || '')) return; x.notes = h; api({ op: 'sessionNotes', id: sid, notes: h }).then(p => { P = p; if (render) renderVision(); }).catch(e => toast(e.message)); };
     ed.oninput = () => { clearTimeout(ssTimer); ssTimer = setTimeout(() => saveNotes(false), 1500); };
-    ed.onblur = () => { saveNotes(false); if (ssLater) { ssLater = false; setTimeout(renderVision, 0); } };
+    ed.onblur = () => saveNotes(false);
     document.querySelectorAll('#dkBody [data-cmd]').forEach(b => b.onmousedown = e => { e.preventDefault(); const c = b.dataset.cmd;
       if (c === 'createLink') { const u = prompt('Adresa linkului (https://…)'); if (u && /^https?:\/\//i.test(u.trim())) document.execCommand(c, false, u.trim()); else if (u) toast('Doar linkuri care încep cu https://'); }
       else document.execCommand(c); ed.dispatchEvent(new Event('input')); });
     document.querySelectorAll('#dkBody [data-blk]').forEach(b => b.onmousedown = e => { e.preventDefault(); document.execCommand('formatBlock', false, b.dataset.blk); ed.dispatchEvent(new Event('input')); });
     ed.onclick = e => { const a = e.target.closest('a'); if (a && (e.metaKey || e.ctrlKey)) window.open(a.href, '_blank', 'noopener'); };
     $('ssBack').onclick = () => { sesId = null; renderVision(); };
-    document.querySelectorAll('#dkBody [data-step]').forEach(el => el.onclick = () => { if (['unde', 'ce'].includes(el.dataset.step)) { sesStep = el.dataset.step; renderVision(); } });
+    document.querySelectorAll('#dkBody [data-step]').forEach(el => el.onclick = () => { if (['unde', 'ce', 'incotro'].includes(el.dataset.step)) { sesStep = el.dataset.step; renderVision(); } });
     const saveW = next => op({ op: 'sessionSwot', id: sid, swot: next });
+    // 📒 pasul 3: every field saves the whole direction on „change”; SMART letters follow each keystroke without saving
+    const readD = () => { const q = [...document.querySelectorAll('#dkBody [data-pi]')].map(c => { const o = { ...(D.priorities[+c.dataset.pi] || {}) }; c.querySelectorAll('[data-f]').forEach(f => o[f.dataset.f] = f.value); return o; });
+      return { dream: $('dkBody').querySelector('[data-d=dream]')?.value ?? D.dream, main: $('dkBody').querySelector('[data-d=main]')?.value ?? D.main, accents: [...document.querySelectorAll('#dkBody [data-acc]')].map(a => a.value), priorities: q }; };
+    const saveD = next => op({ op: 'sessionDirection', id: sid, direction: next });
+    document.querySelectorAll('#dkBody .ss-hz [data-d], #dkBody [data-acc], #dkBody [data-f]').forEach(el => el.onchange = () => saveD(readD()));
+    document.querySelectorAll('#dkBody [data-pi]').forEach(c => c.oninput = () => { const q = readD().priorities[+c.dataset.pi]; c.querySelector('[data-smart]').innerHTML = smartRow(q); });
+    if ($('ssPrAdd')) $('ssPrAdd').onclick = () => saveD({ ...readD(), priorities: [...readD().priorities, { text: 'Prioritate nouă' }] });
+    document.querySelectorAll('#dkBody [data-fromstar]').forEach(el => el.onclick = () => saveD({ ...readD(), priorities: [...readD().priorities, { text: el.dataset.fromstar, from: el.dataset.fromstar }] }));
+    document.querySelectorAll('#dkBody [data-unprio]').forEach(el => el.onclick = () => { const d = readD(); d.priorities.splice(+el.dataset.unprio, 1); saveD(d); });
+    document.querySelectorAll('#dkBody [data-mkgoal]').forEach(el => el.onclick = async () => { try { P = await api({ op: 'sessionDirection', id: sid, direction: readD() }); P = await api({ op: 'sessionGoal', id: sid, priority: el.dataset.mkgoal }); toast('E în Obiective, legat de sesiune.'); render(); } catch (e) { toast(e.message); } });
+    $('dkBody').onfocusout = () => setTimeout(() => { if (ssLater && !ssTyping()) { ssLater = false; renderVision(); } }, 0);
     document.querySelectorAll('#dkBody [data-sadd]').forEach(el => el.onkeydown = e => { const k = el.dataset.sadd; if (e.key === 'Enter' && el.value.trim()) saveW({ ...W, [k]: [...(W[k] || []), { text: el.value.trim() }] }); });
     document.querySelectorAll('#dkBody [data-sdel]').forEach(el => el.onclick = () => { const [k, i] = el.dataset.sdel.split(':'); saveW({ ...W, [k]: W[k].filter(y => y.id !== i) }); });
     document.querySelectorAll('#dkBody [data-star]').forEach(el => el.onclick = () => { const [k, i] = el.dataset.star.split(':'); saveW({ ...W, [k]: W[k].map(y => y.id === i ? { ...y, prio: !y.prio } : y) }); });
@@ -1677,7 +1710,7 @@
   }
   const bindDeskBar = () => document.querySelectorAll('#meetEd [data-dk]').forEach(b => b.onclick = () => { if (b.dataset.dk === 'meet') leadView = 'meet'; else { leadView = 'vision'; deskTab = b.dataset.dk; } renderLeaders(); });
   function renderVision() {
-    if (deskTab === 'ses' && document.activeElement?.id === 'ssEd') { ssLater = true; return; }   // never pull the page from under someone writing
+    if (deskTab === 'ses' && ssTyping()) { ssLater = true; return; }   // never pull the page from under someone writing
     $('meetEd').innerHTML = deskBar() + '<div id="dkBody" class="vz scroll"></div>'; bindDeskBar();
     if (deskTab !== 'viz') { if (!AZ) { $('dkBody').innerHTML = '<div class="empty">Se încarcă…</div>'; import('/analyze-core.js').then(m => { AZ = m; if (leadView === 'vision') renderVision(); }); return; }
       ({ ses: deskSessions, obj: deskGoals, swot: deskSwot, graf: deskCharts })[deskTab](); window.icons?.($('meetEd')); return; }

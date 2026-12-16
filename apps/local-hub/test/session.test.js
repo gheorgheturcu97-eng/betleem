@@ -73,3 +73,24 @@ test('📒 pasul 2: SWOT-ul sesiunii, propunerile din ce s-a scris, compararea c
   assert.ok(d.s.includes('Cântările noi')); assert.ok(d.s.some(t => t.startsWith('Închinare care inspiră'))); assert.ok(d.w.includes('Lipsește: un plan de formare')); assert.ok(d.w.some(t => t.startsWith('Grupe mici')));
   const brief = sessionBrief(p, p.sessions.find(x => x.id === b), SQUALITIES); assert.ok(brief.includes('Ce lipsește:')); assert.ok(brief.includes('Grupe mici: 2'));
 });
+
+import { priorityCheck, starred } from '../public/analyze-core.js';
+test('📒 pasul 3 „Încotro”: orizonturile, cel mult 3 priorități, SMART pe loc, prioritatea devine obiectiv legat de sesiune', () => {
+  const p = setup(), o = { op: 'saveSession', session: { title: 'Retreat', dept: 'dm' } }; applyPlanOp(p, o); const id = o.session.id, S = () => p.sessions.find(x => x.id === id);
+  applyPlanOp(p, { op: 'sessionSwot', id, swot: { w: [{ text: 'Puțini voluntari', prio: true }, { text: 'Altceva' }] } });
+  assert.deepEqual(starred(S()), [{ k: 'w', text: 'Puțini voluntari' }]);
+  assert.match(applyPlanOp(p, { op: 'sessionDirection', id, direction: { priorities: [1, 2, 3, 4].map(i => ({ text: 'P' + i })) } }), /Cel mult 3/);
+  assert.equal(applyPlanOp(p, { op: 'sessionDirection', id, direction: { dream: 'O biserică pentru oraș', accents: ['Ucenicie', 'Familii', '', 'Tineri', 'Al cincilea'], main: 'Fiecare membru într-o echipă',
+    priorities: [{ text: 'Să formăm 6 voluntari noi pentru media', target: 6, unit: 'voluntari', measure: 'o seară de formare pe săptămână', owner: 'v1', due: '2027-04-01', from: 'Puțini voluntari' }] } }), null);
+  assert.deepEqual(S().direction.accents, ['Ucenicie', 'Familii', 'Tineri', 'Al cincilea']);
+  const q = S().direction.priorities[0], c = priorityCheck(q);
+  assert.equal(c.letters.find(l => l.k === 'A').ok, true); assert.equal(c.letters.find(l => l.k === 'M').ok, true); assert.equal(c.letters.find(l => l.k === 'T').ok, true);
+  assert.equal(priorityCheck({ text: 'Mai mult' }).score < 2, true);
+  assert.equal(applyPlanOp(p, { op: 'sessionGoal', id, priority: q.id }), null);
+  const g = p.goals.find(x => x.id === S().direction.priorities[0].goal);
+  assert.equal(g.session, id); assert.equal(g.dept, 'dm'); assert.equal(g.target, 6); assert.match(g.indicator, /Săptămânal/);
+  assert.match(applyPlanOp(p, { op: 'sessionGoal', id, priority: q.id }), /deja/);
+  applyPlanOp(p, { op: 'sessionDirection', id, direction: { ...S().direction } }); assert.equal(S().direction.priorities[0].goal, g.id, 'legătura cu obiectivul rămâne');
+  applyPlanOp(p, { op: 'saveGoal', goal: { ...g, done: 2 } }); assert.equal(p.goals.find(x => x.id === g.id).session, id);
+  assert.match(mayDo({ role: 'leader', leads: ['Laudă'] }, { op: 'sessionGoal', id, priority: q.id }, p), /Media/);
+});
