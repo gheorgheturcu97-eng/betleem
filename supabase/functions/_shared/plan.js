@@ -404,6 +404,10 @@ export function applyPlanOp(plan, op) {
       // 🏠 N6b: the department it belongs to ('' = the whole church) and its work plan, answered on the church's „plan” template
       // rubrics (a page that does not know these fields keeps the old values)
       const was = plan.goals.find(x => x.id === clean.id) || {};
+      // 📈 N6b: how far the goal was on each day it changed (one point a day, the last 60), for the charts in time
+      const hist = (Array.isArray(was.hist) ? was.hist : []).filter(h => /^\d{4}-\d{2}-\d{2}$/.test(h?.d)).slice(-60), today = new Date().toISOString().slice(0, 10);
+      if (!was.id || was.done !== clean.done) { const i2 = hist.findIndex(h => h.d === today); if (i2 >= 0) hist[i2] = { d: today, v: clean.done }; else hist.push({ d: today, v: clean.done }); }
+      if (hist.length) clean.hist = hist.slice(-60);
       const dept = g.dept !== undefined ? str(g.dept, 40) : was.dept; if (dept && plan.departments.some(d => d.id === dept)) clean.dept = dept;
       const work = g.work !== undefined ? g.work : was.work;
       if (work && typeof work === 'object') { const w = Object.fromEntries(Object.entries(work).slice(0, 20).map(([k, v]) => [str(k, 80), str(v, 1500)]).filter(([k, v]) => k && v)); if (Object.keys(w).length) clean.work = w; }

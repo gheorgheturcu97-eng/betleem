@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-16 · Planificare Next Level, N6b pașii 6 și 7 · SWOT cu propuneri de la asistent, grafice în timp
+- **Înainte:** în SWOT apăreau doar rândurile scoase din cifrele planului; graficele arătau doar starea de azi.
+- **Acum:** în SWOT, **✨ Propuneri de la asistent** cere asistentului (Ollama sau Claude, ca în Asistent) câte cel mult trei rânduri
+  pe fiecare literă. Asistentul vede doar `planBrief`: viziunea, obiectivele și cifrele, fără nume de oameni. Rândurile apar
+  ca propuneri cu eticheta „asistent” și intră în listă doar dacă un lider apasă ＋ (regula liderului); nu se salvează nimic singur.
+  În **Grafice**: „sarcinile pe luni” (încheiate și începute, ultimele 6 luni) și „obiectivele cu țintă” în timp. Obiectivul își
+  ține acum istoricul (`hist`: un punct pe zi când se schimbă „Am ajuns la”, ultimele 60), deci graficul se umple de acum înainte.
+  Fără scoruri pe oameni. Ambele respectă filtrul pe departament. Nepublicat.
+
 ## 2026-12-16 · Planificare Next Level, N6b pasul 5 · calendarul la care te abonezi o dată
 - **Înainte:** în calendar intra doar câte un eveniment, descărcat de mână, și nu se mai schimba după aceea.
 - **Acum:** pe pagina personală, **📅 În calendarul tău → Pune-le în calendarul meu** face un link doar al omului. Apple (webcal)

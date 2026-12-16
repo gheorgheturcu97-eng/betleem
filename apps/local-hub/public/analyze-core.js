@@ -101,3 +101,30 @@ export function planBrief(plan = {}, now = Date.now()) {
     'Obiective:', ...checks.map(({ g, c, p }) => `- ${g.text} (${g.target == null ? 'fără țintă' : `${g.done} din ${g.target} ${g.unit || ''}`}; SMART ${c.score}/5; ${p.text})`),
     'Ce arată datele:', ...[...d.s, ...d.w, ...d.t].map(x => '- ' + x), (y.questions || []).length && 'Întrebări deschise:', ...(y.questions || []).slice(0, 8).map(q => '- ' + q)].filter(Boolean).join('\n').slice(0, 6000);
 }
+
+/** 🤖 What the assistant is asked for the SWOT (it sees only planBrief: numbers and goals, no names). Its lines are proposals:
+ *  each one enters a leader's list only when he presses ＋. */
+export const SWOT_SYSTEM = 'Ești un consultant pentru liderii unei biserici. Primești planul lor (viziune, obiective, cifre) și propui rânduri pentru o analiză SWOT, în română, scurte (cel mult 20 de cuvinte), concrete, fără nume de oameni și fără să inventezi cifre. Scrie DOAR rânduri care încep cu S: (puncte tari), W: (puncte slabe), O: (oportunități din afară), T: (amenințări din afară); cel mult 3 pe fiecare literă. Oportunitățile și amenințările sunt despre comunitate, oraș, perioadă, nu despre echipă.';
+
+/** 📈 Tasks per month, for the last `months` months: closed (by doneAt) and opened (by at). Counts only, no people. */
+export function tasksByMonth(plan = {}, months = 6, now = Date.now()) {
+  const d0 = new Date(now), out = [];
+  for (let k = months - 1; k >= 0; k--) {
+    const ym = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - k, 1)).toISOString().slice(0, 7);
+    const T = plan.tasks || [];
+    out.push({ month: ym, closed: T.filter(t => t.done && (t.doneAt || '').slice(0, 7) === ym).length, opened: T.filter(t => (t.at || '').slice(0, 7) === ym).length });
+  }
+  return out;
+}
+/** 📈 A goal with a target, in time: its points (from goal.hist) as a share of the target, month by month (the last value of each month). */
+export function goalSeries(g, months = 6, now = Date.now()) {
+  if (!g || !g.target) return [];
+  const d0 = new Date(now), H = (g.hist || []).slice().sort((a, b) => a.d.localeCompare(b.d)), out = [];
+  let last = null;
+  for (let k = months - 1; k >= 0; k--) {
+    const ym = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - k, 1)).toISOString().slice(0, 7);
+    for (const h of H) if (h.d.slice(0, 7) <= ym) last = h.v;
+    out.push({ month: ym, v: last, pct: last == null ? null : Math.min(100, Math.round(last / g.target * 100)) });
+  }
+  return out;
+}

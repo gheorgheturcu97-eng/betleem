@@ -3687,6 +3687,12 @@ async function handle(req, res) {
       const v = JSON.parse(await body(req, 5000) || '{}'), r = aiHub.genBackground(String(v.description || '').slice(0, 600), !!v.put);
       return json(res, r.error ? 400 : 200, r);
     }
+    if (p === '/api/plan/swot-ai' && req.method === 'POST') {  // 🤖 N6b: the assistant's SWOT proposals; it sees only planBrief (no names), nothing is saved here
+      if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const A = await import('../public/analyze-core.js');
+      try { const text = await askAI(aiSettings, A.SWOT_SYSTEM, A.planBrief(db.plan)); return json(res, 200, A.parseSwotLines(text)); }
+      catch (e) { return json(res, 200, { error: 'Asistentul nu răspunde acum (' + e.message + ').' }); }
+    }
     if (p === '/api/ai/chat' && req.method === 'POST') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const { history, images, serviceId, confirm } = JSON.parse(await body(req, 25_000_000));

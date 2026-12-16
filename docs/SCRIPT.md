@@ -261,8 +261,8 @@ câte un pas, cu „Înainte / Acum” și fără să publici înainte de concer
 5. [HUB FĂCUT 16 dec.; `reverb-cal` scrisă și arătată proprietarului, care a hotărât: se pune pe Supabase DUPĂ concertul din 20 dec., odată cu publicarea hubului; atunci și linkul online în pagina personală, plus întâlnirile și sarcinile în planul online] Calendar Apple / Google: un abonament .ics (webcal) cu serviciile, întâlnirile și sarcinile cu termen, ca să se țină singur la
    zi. Pe hub merge doar în rețeaua bisericii; de acasă trebuie o funcție în Reverb online, cu un link secret pe om, care se poate
    anula. Linkul e o cheie: nu-l tipări, nu-l pune în loguri. Fără nume de oameni în titluri dacă proprietarul nu a spus da.
-6. Propunerile asistentului pentru SWOT (regula liderului): asistentul propune rânduri din `planBrief`, fiecare intră doar cu ＋.
-7. Graficele: evoluția în timp (obiective cu țintă, sarcini închise pe luni), nu doar starea de azi. Fără scoruri pe oameni.
+6. [FĂCUT 16 dec.] Propunerile asistentului pentru SWOT (regula liderului): asistentul propune rânduri din `planBrief`, fiecare intră doar cu ＋.
+7. [FĂCUT 16 dec.: sarcini pe luni + `goal.hist`] Graficele: evoluția în timp (obiective cu țintă, sarcini închise pe luni), nu doar starea de azi. Fără scoruri pe oameni.
 8. Pe telefon (Reverb online, pagina „Azi”): aceleași obiective și „de făcut”, cu `saveSwot` repus în funcția `reverb-plan`.
 
 După fiecare pas: test, captură de ecran privită, docs/STARE.md, docs/PLAN.md, docs/SCHIMBARI.md, public/manual.js.

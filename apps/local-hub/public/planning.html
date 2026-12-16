@@ -192,6 +192,8 @@
   .dk-flow{display:grid;grid-template-columns:repeat(5,minmax(122px,1fr));gap:8px;overflow-x:auto;align-items:start} .dk-col{border-radius:14px;background:rgba(255,255,255,.035);padding:8px;display:flex;flex-direction:column;gap:6px;min-height:120px;border-top:3px solid var(--c)} .dk-col.over{background:rgba(255,255,255,.09)}
   .dk-col h4{margin:2px 4px 4px;font-size:13px;display:flex;justify-content:space-between} .dk-col h4 small{display:inline!important} .dk-card{padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.07);cursor:grab;display:flex;flex-direction:column;gap:3px} .dk-card b{font-size:13px;line-height:1.3;font-weight:600}
   .dk-mv{display:flex;justify-content:space-between} .dk-mv button{padding:1px 10px;font-size:15px}
+  .dk-time{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;height:120px} .dk-time>div{display:flex;flex-direction:column;align-items:center;gap:3px;height:100%} .dk-tb{flex:1;width:60%;position:relative;display:block} .dk-tb i{position:absolute;bottom:0;left:0;right:0;border-radius:5px 5px 0 0} .dk-tb .op{background:rgba(255,255,255,.14)} .dk-tb .cl{background:#3ec98a;left:18%;right:18%} .dk-time small{color:var(--mute);font-size:11px} .dk-time b{font-size:12px}
+  .dk-spark{display:flex;gap:3px;align-items:end;height:30px;justify-self:end;width:120px} .dk-spark i{flex:1;background:#5aa0ff;border-radius:3px 3px 0 0}
   .dk-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px} .dk-tile{padding:14px;border-radius:14px;background:rgba(255,255,255,.045)} .dk-tile b{font-size:28px;display:block} .dk-tile.good b{color:#7ee3a6} .dk-tile.warn b{color:#ffb340} .dk-tile.bad b{color:#ff7a70}
   .dk-prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:13.5px} .dk-prow .dk-smart{justify-self:end}
   .dk-stack{display:flex;height:22px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.06)} .dk-stack i{font-style:normal;font-size:11px;font-weight:700;color:#0b1020;display:grid;place-items:center;min-width:16px}
@@ -1466,7 +1468,7 @@
   // 🧭 the vision page (middle of Lideri): the vision large, the road of discipleship, the years as rising water, where we are now
   // 🧰 the leaders' desk (middle of Lideri): Viziune · Obiective (SMART) · SWOT · Flux de lucru · Grafice. One place, built on the
   // year plan, the goals and the tasks that already exist; the rules come from /analyze-core.js (shared with the tests).
-  let deskTab = 'viz', deskPer = '', deskDept = '', AZ = null;
+  let deskTab = 'viz', deskPer = '', deskDept = '', AZ = null, swotAI = null;   // swotAI: the assistant's last proposals (not saved; they enter only with ＋)
   // 🏛 N6b: the desk follows „Cum lucrăm noi”: a module switched off hides its tab; the department filter keeps a leader on his own
   const MODTAB = { obj: 'obiective', swot: 'obiective', graf: 'statistici' };
   const inDept = x => !deskDept || x.dept === deskDept;
@@ -1516,15 +1518,21 @@
   function deskSwot() {
     const W = P.swot || { s: [], w: [], o: [], t: [] }, draft = AZ.swotDraft(AZ.planFacts({ ...P, goals: (P.goals || []).filter(g => !g.period || deskPeriods().some(p => p.id === g.period)), tasks: (P.tasks || []).filter(k => !k.period || deskPeriods().some(p => p.id === k.period)) }).f), has = (k, t) => (W[k] || []).some(x => x.text === t);
     const save = next => op({ op: 'saveSwot', swot: next });
-    $('dkBody').innerHTML = `<div class="dk-bar"><h3>SWOT: unde suntem, cu ochii deschiși</h3></div>
-      <p class="hint" style="margin:0">Liderii scriu cele patru liste. Dedesubt, Reverb arată doar ce reiese din cifrele planului; apeși ＋ ca să iei un rând, altfel nu intră nimic.</p>
+    $('dkBody').innerHTML = `<div class="dk-bar"><h3>SWOT: unde suntem, cu ochii deschiși</h3><button id="swAI" class="ghost" title="Asistentul vede doar planul și cifrele, fără nume de oameni">✨ Propuneri de la asistent</button></div>
+      <p class="hint" style="margin:0">Liderii scriu cele patru liste. Dedesubt, Reverb arată ce reiese din cifrele planului și, dacă ceri, ce propune asistentul; apeși ＋ ca să iei un rând, altfel nu intră nimic.</p>
       <div class="dk-swot">${AZ.SWOT.map(([k, name, sub]) => `<div class="q-${k}"><h4>${name}<small>${sub}</small></h4>
-        ${(W[k] || []).map(x => `<div class="dk-line"><span>${esc(x.text)}${x.src === 'date' ? ' <em>din cifre</em>' : ''}</span><button class="ghost" data-del="${k}:${x.id}" title="Scoate rândul">✕</button></div>`).join('')}
+        ${(W[k] || []).map(x => `<div class="dk-line"><span>${esc(x.text)}${x.src === 'date' ? ' <em>din cifre</em>' : x.src === 'ai' ? ' <em>asistent</em>' : ''}</span><button class="ghost" data-del="${k}:${x.id}" title="Scoate rândul">✕</button></div>`).join('')}
         <input data-add="${k}" placeholder="Scrie și apasă Enter" maxlength="240">
+        ${(swotAI?.[k] || []).filter(t => !has(k, t)).map(t => `<div class="dk-line sug"><span>${esc(t)} <em>asistent</em></span><button data-take="${k}" data-src="ai" data-t="${esc(t)}" title="Ia rândul în listă">＋</button></div>`).join('')}
         ${draft[k].filter(t => !has(k, t)).map(t => `<div class="dk-line sug"><span>${esc(t)}</span><button data-take="${k}" data-t="${esc(t)}" title="Ia rândul în listă">＋</button></div>`).join('')}</div>`).join('')}</div>`;
     document.querySelectorAll('#dkBody [data-add]').forEach(el => el.onkeydown = e => { if (e.key === 'Enter' && el.value.trim()) save({ ...W, [el.dataset.add]: [...(W[el.dataset.add] || []), { text: el.value.trim() }] }); });
     document.querySelectorAll('#dkBody [data-del]').forEach(el => el.onclick = () => { const [k, id] = el.dataset.del.split(':'); save({ ...W, [k]: W[k].filter(x => x.id !== id) }); });
-    document.querySelectorAll('#dkBody [data-take]').forEach(el => el.onclick = () => save({ ...W, [el.dataset.take]: [...(W[el.dataset.take] || []), { text: el.dataset.t, src: 'date' }] }));
+    document.querySelectorAll('#dkBody [data-take]').forEach(el => el.onclick = () => save({ ...W, [el.dataset.take]: [...(W[el.dataset.take] || []), { text: el.dataset.t, src: el.dataset.src || 'date' }] }));
+    $('swAI').onclick = async () => { const b = $('swAI'); b.disabled = true; b.textContent = 'Asistentul se uită pe plan…';
+      try { const r = await fetch('/api/plan/swot-ai', { method: 'POST', headers: { 'x-pin': hub.pin?.() || '' } }).then(r => r.json());
+        if (r.error) toast(r.error); else { swotAI = r; if (!['s', 'w', 'o', 't'].some(k => r[k]?.length)) toast('Asistentul n-a propus nimic de data asta.'); } }
+      catch { toast('Asistentul nu răspunde acum.'); }
+      if (deskTab === 'swot') renderVision(); };
   }
   // ▦ the work flow: the same tasks as the Sarcini list, in columns (N6b: one place, a Listă / Coloane switch)
   function flowBoard(T, root) {
@@ -1549,6 +1557,12 @@
       <div><h3>Activitățile din plan, pe perioade</h3>${per.map(p => { const L = T.filter(k => k.period === p.id), n = L.length || 1;
         return `<div class="dk-prow"><span>${esc(p.name)}<small>${L.filter(k => k.done).length} din ${L.length} făcute</small></span><div class="dk-stack">${FLOW.map(([st, name]) => { const c = L.filter(k => taskState(k) === st).length; return c ? `<i style="flex:${c};background:${FCOL[st]}" title="${name}: ${c}">${c}</i>` : ''; }).join('')}</div></div>`; }).join('')}
         <div class="fleg" style="margin-top:8px">${FLOW.map(([st, name]) => `<span><i style="background:${FCOL[st]}"></i>${name}</span>`).join('')}</div></div>
+      ${(() => { const M = AZ.tasksByMonth({ ...P, tasks: (P.tasks || []).filter(inDept) }, 6), top = Math.max(1, ...M.flatMap(m => [m.closed, m.opened])), mo = ym => MONTHS[+ym.slice(5) - 1].slice(0, 3);
+        const G = (P.goals || []).filter(inDept).filter(g => g.target).map(g => ({ g, S: AZ.goalSeries(g, 6) })).filter(x => x.S.some(p => p.v != null));
+        return `<div><h3>În timp: sarcinile pe luni</h3><div class="dk-time">${M.map(m => `<div title="${mo(m.month)}: ${m.closed} încheiate, ${m.opened} începute"><span class="dk-tb"><i class="op" style="height:${m.opened / top * 100}%"></i><i class="cl" style="height:${m.closed / top * 100}%"></i></span><small>${mo(m.month)}</small><b>${m.closed}</b></div>`).join('')}</div>
+          <div class="fleg" style="margin-top:6px"><span><i style="background:#3ec98a"></i>încheiate</span><span><i style="background:rgba(255,255,255,.25)"></i>începute</span></div></div>
+          <div><h3>În timp: obiectivele cu țintă</h3>${G.map(({ g, S }) => `<div class="dk-prow"><span>${esc(g.code || '')} ${esc(g.text)}<small>${g.done} din ${g.target} ${esc(g.unit || '')}</small></span><div class="dk-spark">${S.map(p => `<i title="${mo(p.month)}: ${p.v == null ? 'nimic scris' : p.v + ' (' + p.pct + '%)'}" style="height:${p.pct == null ? 2 : Math.max(4, p.pct)}%;${p.pct == null ? 'opacity:.25' : ''}"></i>`).join('')}</div></div>`).join('')
+            || '<p class="hint">Apare după ce scrieți „Am ajuns la” pe obiectivele cu țintă: de acum, fiecare schimbare rămâne în istoric.</p>'}</div>`; })()}
       <div><h3>Obiectivele prin SMART</h3>${checks.map(({ g, c }) => `<div class="dk-prow"><span>${esc(g.code || '')} ${esc(g.text)}</span><div class="dk-smart">${c.letters.map(x => `<i class="${x.ok ? 'ok' : ''}" title="${esc(x.why)}">${x.k}</i>`).join('')}</div></div>`).join('') || '<p class="hint">Niciun obiectiv.</p>'}</div>
       <div><h3>De făcut în următoarele 30 de zile</h3>${soon.map(k => `<label class="dk-todo ${k.due < today ? 'late' : ''}"><input type="checkbox" data-done="${k.id}"><span>${esc(k.text)}<small>${esc([k.due.slice(8) + '.' + k.due.slice(5, 7), volName(k.who) || 'fără om'].join(' · '))}${k.due < today ? ' · a trecut termenul' : ''}</small></span></label>`).join('') || '<p class="hint">Nimic cu termen în următoarele 30 de zile.</p>'}</div>`;
     bindDept();
