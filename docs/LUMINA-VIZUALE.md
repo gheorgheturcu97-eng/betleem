@@ -1,6 +1,6 @@
-# Motorul vizual „Lumina” — arhitectura și planul (propunere, 18 dec. 2026)
+# Motorul vizual pentru fundaluri vii — arhitectura și planul (propunere, 18 dec. 2026)
 
-Concertul „Lumina a coborât în lume” (vezi lista în memoria proiectului). Cererea proprietarului: fundaluri care
+Cererea proprietarului: fundaluri care
 **construiesc o poveste odată cu muzica**, cinematografice și realiste, cu punct culminant care crește lumina până aproape de
 orbire. Nimic din acest document nu e implementat încă: așteaptă aprobarea.
 
@@ -38,7 +38,7 @@ Totul rămâne în Reverb, în `main.html` (fereastra sălii e deja separată de
 
 **Partitura vizuală** (câte una pe cântare, ca fișier `.scena` în media, se sincronizează ca orice fundal):
 ```json
-{ "song": "O, cine este acest copil", "plates": ["cer-noapte.jpg", "dealuri.png", "pestera.png"],
+{ "song": "(numele cântării)", "plates": ["cer-noapte.jpg", "dealuri.png", "pestera.png"],
   "moments": [
     { "at": "Intro",     "stage": 1, "exposure": 0.6, "particles": { "mode": "stele", "density": 0.3 }, "camera": "push-lent", "fade": 4 },
     { "at": "Verse 1",   "stage": 2, "fog": 0.5 },
@@ -65,7 +65,7 @@ partitură; operatorul o vede, o schimbă și o aprobă. Secțiunile nu le decid
 | V2 | Particule 3D pe GPU + forme (stea, iesle, coroană, cruce, cuvânt) | 20–21 dec. |
 | V3 | Partitura + dirijorul (interpolare pe secțiuni), tempoul trimis sălii | 21 dec. |
 | V4 | „Fundaluri vii” în Proiecție: timeline, momente, siguranță | 22 dec. |
-| V5 | Partiturile celor 12 momente ale concertului + asistentul care propune | 22–23 dec. |
+| V5 | Primele partituri (alese de proprietar) + asistentul care propune | 22–23 dec. |
 | V6 | Repetiție pe Mac mini și proiector, reglaje, lumina de orbire în sală | 23–24 dec. |
 
 Scenele de azi (`viu.js`) rămân cum sunt; „Nașterea” și „Mai mult decât o poveste” se refac ca partituri în motorul nou.
