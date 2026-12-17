@@ -35,6 +35,11 @@ export const MODULES = { intalniri: 'Întâlniri și decizii', sarcini: 'Sarcini
 /** 🧭 new features the church switches ON („Cum lucrăm noi”), off until then; read on the computer and in Reverb online */
 export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)' };
 const onList = v => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(FEATURES, k));
+/** 🧰 B4: the analysis tools, as templates: the church switches each on or off and rewrites its parts („Cum lucrăm noi”).
+ *  B5 adds „Sănătatea bisericii”. A row of a tool can become a goal, which remembers where it came from (goal.from). */
+export const TOOLS = { swot: { name: 'SWOT', parts: [['s', 'Puncte tari', 'Ce merge bine, din interior'], ['w', 'Puncte slabe', 'Ce ne ține în loc, din interior'], ['o', 'Oportunități', 'Ce putem folosi, din afară'], ['t', 'Amenințări', 'Ce ne poate încurca, din afară']] } };
+export const toolsOf = v => Object.fromEntries(Object.entries(TOOLS).map(([k, T]) => { const x = v && typeof v === 'object' && v[k] || {};
+  return [k, { on: x.on !== false, parts: T.parts.map(([pk, name, sub], i) => { const y = Array.isArray(x.parts) ? x.parts[i] || {} : {}; return [pk, str(y.name, 40) || name, str(y.sub, 120) || sub]; }) }]; }));
 // the starting templates, after the church's own ProLider notes and „Formarea echipei de închinare” (the rubrics only; the
 // documents stay with the church). The church copies and changes them in „Cum lucrăm noi”.
 export const STARTER_TEMPLATES = [
@@ -51,7 +56,7 @@ export function churchProfile(plan) {
   const p = plan.profile || {}, y = plan.year || {};
   return { vision: p.vision ?? y.vision ?? '', mission: p.mission ?? y.mission ?? '', values: p.values ?? y.values ?? [],
     style: STYLES[p.style] ? p.style : 'echipa', roles: { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar', ...(p.roles || {}) },
-    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on) };
+    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on), tools: toolsOf(p.tools) };
 }
 /** 🎯 the rubrics a goal's work plan answers: the church's first „plan” template, without what the year plan already says
  *  (vision, mission, values come from „Cum lucrăm noi”) */
@@ -520,10 +525,13 @@ export function applyPlanOp(plan, op) {
       op.resource = clean; break;
     }
     case 'saveProfile': {                                 // 🏛 „Cum lucrăm noi” (coordinator only: mayDo's default)
-      const p = op.profile || {}, list = (v, n, len) => (Array.isArray(v) ? v : String(v || '').split(/\n|,/)).map(x => str(x, len)).filter(Boolean).slice(0, n);
+      const old = plan.profile || {}, p = op.profile || {}, list = (v, n, len) => (Array.isArray(v) ? v : String(v || '').split(/\n|,/)).map(x => str(x, len)).filter(Boolean).slice(0, n);
       plan.profile = { vision: str(p.vision, 600), mission: str(p.mission, 600), values: list(p.values, 20, 60), style: STYLES[p.style] ? p.style : 'echipa',
         roles: Object.fromEntries(['coordinator', 'leader', 'member'].map(k => [k, str(p.roles?.[k], 30) || { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar' }[k]])),
         stages: list(p.stages, 12, 40), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on) };
+      const tl = toolsOf(p.tools ?? old.tools);             // a page that does not send the tools keeps them; only what differs from the start is stored
+      const diff = Object.fromEntries(Object.entries(tl).map(([k, x]) => [k, { ...(x.on ? {} : { on: false }), ...(x.parts.some((q, i) => q[1] !== TOOLS[k].parts[i][1] || q[2] !== TOOLS[k].parts[i][2]) ? { parts: x.parts.map(([, name, sub]) => ({ name, sub })) } : {}) }]).filter(([, x]) => Object.keys(x).length));
+      if (Object.keys(diff).length) plan.profile.tools = diff;
       break;
     }
     case 'saveTemplate': {
@@ -620,6 +628,8 @@ export function applyPlanOp(plan, op) {
       const work = g.work !== undefined ? g.work : was.work;
       if (work && typeof work === 'object') { const w = Object.fromEntries(Object.entries(work).slice(0, 20).map(([k, v]) => [str(k, 80), str(v, 1500)]).filter(([k, v]) => k && v)); if (Object.keys(w).length) clean.work = w; }
       if (was.session) clean.session = was.session;   // 📒 born in a work session
+      const from = g.from !== undefined ? g.from : was.from;   // 🧰 B4: born from a row of an analysis tool (SWOT: which list, which row)
+      if (from && typeof from === 'object' && Object.hasOwn(TOOLS, from.tool) && str(from.text, 240)) clean.from = { tool: from.tool, k: str(from.k, 4), text: str(from.text, 240) };
       const i = plan.goals.findIndex(x => x.id === clean.id); if (i >= 0) plan.goals[i] = clean; else plan.goals.push(clean);
       break;
     }

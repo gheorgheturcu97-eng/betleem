@@ -104,6 +104,9 @@
   .pd-row{display:flex;align-items:center;gap:6px;padding:1px 4px;border-radius:8px;border-top:2px solid transparent} .pd-row:hover{background:rgba(255,255,255,.035)} .pd-row.sel{background:rgba(255,255,255,.07)} .pd-row.over{border-top-color:var(--acc,#5aa0ff)} .pd-row.drag{opacity:.4}
   .pd-row .pd-tx{flex:1;min-width:0;font-size:14px} .pd-row.done .pd-tx{text-decoration:line-through;color:var(--mute)} .pd-row input.pd-dn{width:auto;margin:0}
   .pd-grip{cursor:grab;color:var(--mute);opacity:0;font-size:11px;letter-spacing:-2px;padding:0 2px;user-select:none} .pd-row:hover .pd-grip{opacity:.8}
+  .pd-gs{margin:0 6px 2px 30px;font-size:12.5px;color:#ffb38a} .pd-gs b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:rgba(255,105,97,.2);color:#ff9a9a;font-size:11px;margin-right:4px} .pd-gs small{color:var(--mute)} .pd-gs.ok{color:#7ee3a6}
+  .pd-side .pd-gs{margin:6px 0}
+  .pd-sm{display:flex;align-items:center;gap:10px;margin:0 0 10px} .pd-smb{flex:0 0 160px;height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden} .pd-smb i{display:block;height:100%;background:#3ec98a;border-radius:99px} .pd-sm small{color:var(--mute)}
   .pd-tags{display:flex;gap:4px;flex:none} .pd-tags i{font-style:normal;font-size:11.5px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--mute);white-space:nowrap} .pd-tags .pd-who{color:#9cc3ff} .pd-tags .late{color:#ff8a7a}
   #pdoc input.pd-new{font-size:13.5px;color:var(--mute);margin-left:22px;width:calc(100% - 22px)} #pdoc .pd-list>input.pd-new.pd-ins{margin-left:44px;width:calc(100% - 44px);color:var(--fg)} #pdoc input.pd-newgoal{font-size:14px;color:var(--mute);margin-top:4px}
   .pd-side{position:sticky;top:0;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);max-height:75vh;overflow:auto} .pd-side h4{margin:0;font-size:14px} .pd-side label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)} .pd-side textarea{width:100%}
@@ -596,7 +599,7 @@
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
   import { AUTOMATIONS, automationProposals } from '/core/plan.js';
-  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, TOOLS, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -664,7 +667,7 @@
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   const op = async o => { try { P = await api(o); render(); } catch (e) { toast(e.message); } };
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
-  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; render(); document.documentElement.classList.toggle('on-meniu', churchProfile(P).on.includes('meniu')); if (!churchProfile(P).on.includes('meniu') && document.querySelector('#views .sel')?.dataset.v === 'azi') document.querySelector('#views [data-v="services"]').click(); /* Azi lives only in the new menu */ if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
+  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; document.documentElement.classList.toggle('on-meniu', churchProfile(P).on.includes('meniu')); render();   /* the menu first: the views drawn next read it */ if (!churchProfile(P).on.includes('meniu') && document.querySelector('#views .sel')?.dataset.v === 'azi') document.querySelector('#views [data-v="services"]').click(); /* Azi lives only in the new menu */ if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
   let dnFirst = false;   // 🧭 B1: the menu opens the place chosen last time, once
   const upcoming = () => P.services.find(s => new Date(s.date) >= new Date(Date.now() - 6 * 3600e3));
   const volName = id => P.volunteers.find(v => v.id === id)?.name || '';
@@ -768,7 +771,7 @@
     { k: 'oam', n: 'Oameni', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }]] },
     { k: 'ev', n: 'Evenimente', ic: '💌', subs: [['evs', 'Evenimente', { v: 'guests' }], ['inv', 'Invitați', { v: 'guests', to: 'inv' }]] },
     { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'doc' }],
-      ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'swot' }]] },
+      ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'tools' }]] },
   ];
   let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
   function dnavDraw() {
@@ -1054,6 +1057,9 @@
       <div class="hmods">${Object.entries(MODULES).map(([k, v]) => `<label class="chip"><input type="checkbox" data-mod="${k}" ${pr.modules[k] ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
       <p class="hint" style="margin:10px 0 2px">Funcții noi (vin oprite; le porniți când sunteți gata, pe calculator și pe telefoane deodată)</p>
       <div class="hmods">${Object.entries(FEATURES).map(([k, v]) => `<label class="chip"><input type="checkbox" data-feat="${k}" ${pr.on.includes(k) ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
+      ${pr.on.includes('meniu') ? `<h3 style="margin:14px 0 6px;font-size:15px">Unelte de analiză</h3><p class="hint" style="margin:0 0 6px">Pornește-le pe cele pe care le folosiți și scrieți-le cu vorbele voastre. Ce lași gol rămâne cum era.</p>
+      ${Object.entries(TOOLS).map(([k, T]) => `<div class="tpl" data-tool="${k}"><label class="chip"><input type="checkbox" data-ton ${pr.tools[k].on ? 'checked' : ''}> ${esc(T.name)}</label>
+        ${pr.tools[k].parts.map(([, name, sub], i) => `<div class="row"><input class="grow" data-tpn="${i}" value="${esc(name)}" placeholder="${esc(T.parts[i][1])}" maxlength="40"><input class="grow" data-tps="${i}" value="${esc(sub)}" placeholder="${esc(T.parts[i][2])}" maxlength="120"></div>`).join('')}</div>`).join('')}` : ''}
       <h3 style="margin:14px 0 6px;font-size:15px">Șabloane</h3>
       <p class="hint" style="margin:0 0 6px">Pornesc din notițele ProLider și „Formarea echipei de închinare”. Schimbă rubricile (câte una pe rând), copiază-le sau adu-le de la altă biserică.</p>
       <div class="tpls">${T.map(t => `<div class="tpl" data-t="${t.id}"><div class="tkind">${TKINDS[t.kind]}</div><div class="row"><input class="grow tn" value="${esc(t.name)}"><button class="ghost" data-tcopy title="Fă o copie">Copiază</button><button class="icon ghost" data-tdel title="Șterge șablonul">✕</button></div>
@@ -1062,13 +1068,14 @@
         <button class="ghost" id="hExp">Exportă</button><label class="btn ghost" style="cursor:pointer">Importă<input type="file" id="hImp" accept=".json,application/json" hidden></label></div>`,
       async () => {
         await op({ op: 'saveProfile', profile: { vision: $('hV').value, mission: $('hM').value, values: $('hVal').value, style: $('hSt').value, stages: $('hStg').value,
-          roles: Object.fromEntries([...$('mBox').querySelectorAll('[data-role]')].map(i => [i.dataset.role, i.value])), modules: Object.fromEntries([...$('mBox').querySelectorAll('[data-mod]')].map(c => [c.dataset.mod, c.checked])), on: [...$('mBox').querySelectorAll('[data-feat]:checked')].map(c => c.dataset.feat) } });
-        for (const el of $('mBox').querySelectorAll('.tpl')) { const t = T.find(x => x.id === el.dataset.t), name = el.querySelector('.tn').value, fields = el.querySelector('.tf').value.split('\n').map(x => x.trim()).filter(Boolean);
+          roles: Object.fromEntries([...$('mBox').querySelectorAll('[data-role]')].map(i => [i.dataset.role, i.value])), modules: Object.fromEntries([...$('mBox').querySelectorAll('[data-mod]')].map(c => [c.dataset.mod, c.checked])), on: [...$('mBox').querySelectorAll('[data-feat]:checked')].map(c => c.dataset.feat),
+          ...($('mBox').querySelector('[data-tool]') ? { tools: Object.fromEntries([...$('mBox').querySelectorAll('[data-tool]')].map(el => [el.dataset.tool, { on: el.querySelector('[data-ton]').checked, parts: [...el.querySelectorAll('[data-tpn]')].map((n, i) => ({ name: n.value, sub: el.querySelector(`[data-tps="${i}"]`).value })) }])) } : {}) } });
+        for (const el of $('mBox').querySelectorAll('.tpl[data-t]')) { const t = T.find(x => x.id === el.dataset.t), name = el.querySelector('.tn').value, fields = el.querySelector('.tf').value.split('\n').map(x => x.trim()).filter(Boolean);
           if (name !== t.name || fields.join('\n') !== t.fields.join('\n')) await op({ op: 'saveTemplate', template: { ...t, name, fields } }); }
         toast('Salvat');
       }, 'Salvează');
     const again = () => setTimeout(howDialog, 250);
-    $('mBox').querySelectorAll('.tpl').forEach(el => { const t = T.find(x => x.id === el.dataset.t);
+    $('mBox').querySelectorAll('.tpl[data-t]').forEach(el => { const t = T.find(x => x.id === el.dataset.t);
       el.querySelector('[data-tcopy]').onclick = async () => { await op({ op: 'saveTemplate', template: { kind: t.kind, name: t.name + ' (copie)', fields: t.fields } }); again(); };
       el.querySelector('[data-tdel]').onclick = async () => { if (!confirm(`Ștergi șablonul „${t.name}”?`)) return; await op({ op: 'deleteTemplate', id: t.id }); again(); }; });
     $('hNew').onclick = async () => { await op({ op: 'saveTemplate', template: { kind: $('hNewK').value, name: TKINDS[$('hNewK').value], fields: ['Prima rubrică'] } }); again(); };
@@ -1583,7 +1590,7 @@
     const m = M.find(x => x.id === meetId);
     // 🧭 the vision and the plan fill the middle until a meeting is opened; a meeting in the next two days opens by itself, as before
     if (!leadView) leadView = P.year && !(m && Math.abs(new Date(m.date).getTime() - Date.now()) < 2 * 864e5) ? 'vision' : 'meet';
-    if (deskTab === 'doc' && !document.documentElement.classList.contains('on-meniu')) deskTab = 'viz';
+    if (MENUTAB[deskTab] !== undefined && MENUTAB[deskTab] !== document.documentElement.classList.contains('on-meniu')) deskTab = ({ doc: 'viz', tools: 'swot', obj: 'doc', swot: 'tools' })[deskTab];
     $('v-leaders').classList.toggle('docmode', leadView === 'vision' && deskTab === 'doc');   // 📄 B3: the document takes the whole width
     if (leadView === 'vision' && (P.year || deskTab === 'doc')) { document.querySelectorAll('#meetList .mt.sel').forEach(el => el.classList.remove('sel')); renderVision(); }
     else if (!m) $('meetEd').innerHTML = '<div class="empty">Alege sau adaugă o întâlnire.</div>';
@@ -1741,11 +1748,12 @@
   // year plan, the goals and the tasks that already exist; the rules come from /analyze-core.js (shared with the tests).
   let deskTab = 'viz', deskPer = '', deskDept = localStorage.getItem('reverb.myDept') || '', AZ = null, swotAI = null;   // swotAI: the assistant's last proposals (not saved; they enter only with ＋)
   // 🏛 N6b: the desk follows „Cum lucrăm noi”: a module switched off hides its tab; the department filter keeps a leader on his own
-  const MODTAB = { obj: 'obiective', swot: 'obiective', graf: 'statistici' };
+  const MODTAB = { obj: 'obiective', swot: 'obiective', tools: 'obiective', graf: 'statistici' };
+  const MENUTAB = { doc: true, tools: true, obj: false, swot: false };   // 🧭 B3/B4: with the new menu, Planul and Unelte take the place of „Obiective · SMART” and „SWOT”
   const inDept = x => !deskDept || x.dept === deskDept;
   const deptPick = () => P.departments.length ? `<select id="dkDept" title="Departamentul"><option value="">toată biserica</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === deskDept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : '';
   const bindDept = () => { if ($('dkDept')) $('dkDept').onchange = e => { deskDept = e.target.value; localStorage.setItem('reverb.myDept', deskDept); renderVision(); }; };   // 🏠 remembered: the leader comes back straight to his department
-  const DESK = [['viz', 'Viziune'], ['doc', '📄 Planul'], ['dep', '🏠 Departamentul'], ['ses', '📒 Sesiuni de lucru'], ['obj', 'Obiective · SMART'], ['swot', 'SWOT'], ['graf', 'Grafice și de făcut'], ['auto', '⚡ Automatizări']];
+  const DESK = [['viz', 'Viziune'], ['doc', '📄 Planul'], ['dep', '🏠 Departamentul'], ['ses', '📒 Sesiuni de lucru'], ['obj', 'Obiective · SMART'], ['swot', 'SWOT'], ['tools', '🧰 Unelte de analiză'], ['graf', 'Grafice și de făcut'], ['auto', '⚡ Automatizări']];
   const FLOW = [['propunere', 'Propunere'], ['planificat', 'Planificat'], ['in_curs', 'În curs'], ['de_confirmat', 'De confirmat'], ['realizat', 'Realizat']];
   const FCOL = { propunere: '#ffb340', planificat: '#9aa3b2', in_curs: '#5aa0ff', de_confirmat: '#ff7a70', realizat: '#3ec98a' };
   const taskState = k => k.done ? 'realizat' : (k.status && k.status !== 'realizat' ? k.status : k.status === 'realizat' ? 'in_curs' : 'planificat');
@@ -1826,6 +1834,9 @@
       <input type="checkbox" class="pd-dn" ${t.done ? 'checked' : ''} title="Gata"><input class="pd-tx" value="${esc(t.text)}" maxlength="300">
       <span class="pd-tags">${t.who ? `<i class="pd-who">@${esc(pdShort(t.who))}</i>` : ''}${t.due ? `<i class="pd-due${late ? ' late' : ''}">${esc(pdDay(t.due))}</i>` : ''}${m ? `<i class="pd-mt" title="Din întâlnirea ${esc(m.title)}">📝</i>` : ''}</span></div>`;
   }
+  // 🎯 B4: SMART runs by itself: one sentence under the goal (what is missing first), nothing stops, nothing changes
+  const pdSmart = g => { if (!AZ) return ''; const c = AZ.smartCheck(g, { tasks: P.tasks || [], year: P.year }), m = c.letters.find(x => !x.ok);
+    return `<div class="pd-gs${m ? '' : ' ok'}" data-gs title="${m ? esc(m.fix) : 'Trece toate cele cinci întrebări SMART'}">${m ? `<b>${m.k}</b> ${esc(m.why)} <small>${c.score}/5</small>` : '✓ SMART'}</div>`; };
   const pdList = (L, goal, per) => `<div class="pd-list" data-goal="${goal}" data-per="${per}">${pdSort(L).map(pdRow).join('')}<input class="pd-tx pd-new" placeholder="＋ activitate (Enter · @ omul · / dată, stare)" maxlength="300"></div>`;
   function deskDoc() {
     const D = pdData(), body = $('dkBody');
@@ -1834,13 +1845,15 @@
     let main = '';
     if (pdMode === 'doc') main = D.S.map(s => `<section class="pd-sec" id="pd-s-${esc(s.id || 'x')}"><div class="pd-h1">${esc(s.name)}${s.sub ? ` <small>${esc(s.sub)}</small>` : ''}</div>
         ${s.goals.map(g => `<div class="pd-goal${pdSel === 'g:' + g.id ? ' sel' : ''}" id="pd-g-${g.id}" data-g="${g.id}"><div class="pd-h2"><span class="pd-gi">🎯</span><input class="pd-gt" value="${esc(g.text)}" maxlength="200">
-          <span class="pd-tags">${g.owner ? `<i class="pd-who">@${esc(pdShort(g.owner))}</i>` : ''}${g.target ? `<i>${g.done} / ${g.target}${g.unit ? ' ' + esc(g.unit) : ''}</i>` : ''}${g.due ? `<i class="pd-due">${esc(pdDay(g.due))}</i>` : ''}${g.status ? stBadge(g.status) : ''}</span></div>
+          <span class="pd-tags">${g.from ? `<i title="Vine din ${esc(TOOLS[g.from.tool]?.name || '')}: ${esc(g.from.text)}">🧰</i>` : ''}${g.owner ? `<i class="pd-who">@${esc(pdShort(g.owner))}</i>` : ''}${g.target ? `<i>${g.done} / ${g.target}${g.unit ? ' ' + esc(g.unit) : ''}</i>` : ''}${g.due ? `<i class="pd-due">${esc(pdDay(g.due))}</i>` : ''}${g.status ? stBadge(g.status) : ''}</span></div>${pdSmart(g)}
           ${pdList(D.goalT(g.id), g.id, g.period || '')}</div>`).join('')}
         ${s.id ? `${s.loose.length ? `<div class="pd-h3">Alte activități ale perioadei</div>${pdList(s.loose, '', s.id)}` : ''}` : ''}
         <input class="pd-newgoal" data-per="${esc(s.id)}" placeholder="＋ Obiectiv nou în ${esc(s.name)} (Enter)" maxlength="200"></section>`).join('')
-      + `<section class="pd-sec" id="pd-s-other"><div class="pd-h1">Sarcini fără obiectiv <small>din întâlniri, de la departamente, scrise oricând</small></h2>${pdList(D.other, '', '')}</section>`;
+      + `<section class="pd-sec" id="pd-s-other"><div class="pd-h1">Sarcini fără obiectiv <small>din întâlniri, de la departamente, scrise oricând</small></div>${pdList(D.other, '', '')}</section>`;
     else if (pdMode === 'board') main = '<div id="pdBoard"></div>';
     else main = pdCal(D);
+    if (pdMode === 'doc' && AZ) { const GS = D.S.flatMap(s => s.goals), full = GS.filter(g => AZ.smartCheck(g, { tasks: P.tasks || [], year: P.year }).score === 5).length;
+      if (GS.length) main = `<div class="pd-sm" title="Un obiectiv e complet când trece toate cele cinci întrebări SMART"><span class="pd-smb"><i style="width:${Math.round(full / GS.length * 100)}%"></i></span><small>${full} din ${GS.length} ${GS.length === 1 ? 'obiectiv e complet' : 'obiective sunt complete'} (SMART)</small></div>` + main; }
     const toc = pdMode === 'doc' ? `<nav class="pd-toc">${D.S.map(s => `<a data-to="pd-s-${esc(s.id || 'x')}"><b>${esc(s.name)}</b></a>${s.goals.map(g => `<a data-to="pd-g-${g.id}">${esc(g.text)}</a>`).join('')}`).join('')}<a data-to="pd-s-other"><b>Sarcini fără obiectiv</b></a></nav>` : '';
     body.innerHTML = bar + `<div class="pd ${pdMode}" id="pdoc">${toc}<div class="pd-main">${main}</div><aside class="pd-side" id="pdSide"></aside><div class="pd-pop" id="pdPop" hidden></div></div>`;
     if (pdMode === 'board') flowBoard([...D.T, ...(pdDone ? [] : (P.tasks || []).filter(inDept).filter(k => k.done && k.code))], $('pdBoard'));
@@ -1875,7 +1888,7 @@
       <div class="row"><label class="grow">Departament<select data-f="dept">${deps(t.dept)}</select></label><label class="grow">Spre ce merge<select data-f="focus"><option value="">—</option><option value="oameni" ${t.focus === 'oameni' ? 'selected' : ''}>oameni</option><option value="programe" ${t.focus === 'programe' ? 'selected' : ''}>programe</option></select></label></div>
       <label>Notițe<textarea data-f="notes" rows="4" placeholder="Ce trebuie știut">${esc(t.notes || '')}</textarea></label>
       <div class="row"><button class="ghost" data-act="more" title="Se repetă, cine a preluat-o, comentarii, fișiere">Mai mult…</button><span class="grow"></span><button class="ghost" data-act="del">Șterge</button></div>`;
-    else if (g) box.innerHTML = `<h4>Obiectivul</h4><textarea data-f="text" rows="3">${esc(g.text)}</textarea>
+    else if (g) box.innerHTML = `<h4>Obiectivul</h4><textarea data-f="text" rows="3">${esc(g.text)}</textarea>${g.from ? `<p class="hint" style="margin:0">🧰 Vine din ${esc(TOOLS[g.from.tool]?.name || '')}${(() => { const q = churchProfile(P).tools[g.from.tool]?.parts.find(x => x[0] === g.from.k); return q ? ' · ' + esc(q[1]) : ''; })()}: „${esc(g.from.text)}”</p>` : ''}${pdSmart(g)}
       <label>Cine răspunde<select data-f="owner">${peopleOpts(g.owner, g.dept)}</select></label>
       <div class="row"><label class="grow">Ținta<input type="number" data-f="target" value="${g.target ?? ''}" placeholder="de stabilit"></label><label class="grow">Am ajuns la<input type="number" data-f="done" value="${g.done || 0}"></label><label class="grow">Unitatea<input data-f="unit" value="${esc(g.unit || '')}" placeholder="oameni"></label></div>
       <label>Până când<input type="date" data-f="due" value="${esc(g.due || '')}"></label>
@@ -1931,7 +1944,7 @@
     body.querySelectorAll('.pd-tx').forEach(pdBindInput);
     body.querySelectorAll('.pd-goal').forEach(el => { const g = P.goals.find(x => x.id === el.dataset.g), gt = el.querySelector('.pd-gt');
       el.querySelector('.pd-h2').onclick = () => { if (pdSel !== 'g:' + g.id) { pdSel = 'g:' + g.id; body.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel'); pdSide(); } };
-      gt.oninput = () => gt.dataset.dirty = '1';
+      gt.oninput = () => { gt.dataset.dirty = '1'; const box = el.querySelector('[data-gs]'); if (box) box.outerHTML = pdSmart({ ...g, text: gt.value }); };
       gt.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); gt.blur(); } if (e.key === 'Escape') { gt.value = g.text; delete gt.dataset.dirty; gt.blur(); } };
       gt.onchange = () => { delete gt.dataset.dirty; if (gt.value.trim() && gt.value.trim() !== g.text) pdOp({ op: 'saveGoal', goal: { ...g, text: gt.value.trim() } }); }; });
     body.querySelectorAll('.pd-newgoal').forEach(inp => inp.onkeydown = e => { if (e.key !== 'Enter' || !inp.value.trim()) return; e.preventDefault();
@@ -2012,24 +2025,43 @@
             $('mBox').querySelectorAll('[data-w]').forEach(b => b.onclick = async () => { const v = people[+b.dataset.w]; wa(v.phone, `${text}\n\nPagina ta: ${await linkOf(v)}`); b.textContent = '✓ Deschis'; }); }, 50); }
       }; });
   }
-  function deskSwot() {
+  // 🧰 B4: Unelte de analiză (only with the new menu): the tools the church switched on in „Cum lucrăm noi”, with its own words
+  let toolSel = 'swot';
+  function deskTools() {
+    const TL = churchProfile(P).tools, on = Object.entries(TOOLS).filter(([k]) => TL[k].on);
+    if (!on.length) { $('dkBody').innerHTML = '<div class="dk-bar"><h3>Unelte de analiză</h3></div><p class="hint">Nicio unealtă pornită. Coordonatorul le pornește din Planificare → Lideri → Cum lucrăm noi.</p>'; return; }
+    if (!TL[toolSel]?.on) toolSel = on[0][0];
+    deskSwot(TL.swot, on);
+  }
+  // 🎯 a row of a tool becomes a goal of the period we are in; the goal remembers the row; the Planul opens on it
+  async function rowToGoal(tool, k, text) {
+    const today = isoDay(new Date()), per = (P.year?.periods || []).find(p => p.start <= today && today <= p.end), id = 'g' + Date.now().toString(36);
+    pdSel = 'g:' + id;
+    await op({ op: 'saveGoal', goal: { id, text, from: { tool, k, text }, period: per?.id || '', dept: deskDept || '', target: null, done: 0, year: +(per?.start.slice(0, 4) || new Date().getFullYear()) } });
+    toast('E obiectiv în Planul. Scrie-l ca țintă: SMART îți arată ce lipsește.'); deskTab = 'doc'; renderLeaders();
+  }
+  function deskSwot(tl, tools) {
+    const parts = tl ? tl.parts : AZ.SWOT, goalOf = t => (P.goals || []).find(g => g.from?.tool === 'swot' && g.from.text === t);
     const W = P.swot || { s: [], w: [], o: [], t: [] }, draft = AZ.swotDraft(AZ.planFacts({ ...P, goals: (P.goals || []).filter(g => !g.period || deskPeriods().some(p => p.id === g.period)), tasks: (P.tasks || []).filter(k => !k.period || deskPeriods().some(p => p.id === k.period)) }).f), has = (k, t) => (W[k] || []).some(x => x.text === t);
     const save = next => op({ op: 'saveSwot', swot: next });
-    $('dkBody').innerHTML = `<div class="dk-bar"><h3>SWOT: unde suntem, cu ochii deschiși</h3><button id="swAI" class="ghost" title="Asistentul vede doar planul și cifrele, fără nume de oameni">✨ Propuneri de la asistent</button></div>
+    $('dkBody').innerHTML = `<div class="dk-bar">${tl ? `<h3>Unelte de analiză</h3><span class="seg">${tools.map(([k, T]) => `<button data-tool="${k}" class="${k === toolSel ? 'sel' : ''}">${esc(T.name)}</button>`).join('')}</span>` : '<h3>SWOT: unde suntem, cu ochii deschiși</h3>'}<button id="swAI" class="ghost" title="Asistentul vede doar planul și cifrele, fără nume de oameni">✨ Propuneri de la asistent</button></div>
       <p class="hint" style="margin:0">Liderii scriu cele patru liste. Dedesubt, Reverb arată ce reiese din cifrele planului și, dacă ceri, ce propune asistentul; apeși ＋ ca să iei un rând, altfel nu intră nimic.</p>
-      <div class="dk-swot">${AZ.SWOT.map(([k, name, sub]) => `<div class="q-${k}"><h4>${name}<small>${sub}</small></h4>
-        ${(W[k] || []).map(x => `<div class="dk-line"><span>${esc(x.text)}${x.src === 'date' ? ' <em>din cifre</em>' : x.src === 'ai' ? ' <em>asistent</em>' : ''}</span><button class="ghost" data-del="${k}:${x.id}" title="Scoate rândul">✕</button></div>`).join('')}
+      <div class="dk-swot">${parts.map(([k, name, sub]) => `<div class="q-${k}"><h4>${esc(name)}<small>${esc(sub)}</small></h4>
+        ${(W[k] || []).map(x => `<div class="dk-line"><span>${esc(x.text)}${x.src === 'date' ? ' <em>din cifre</em>' : x.src === 'ai' ? ' <em>asistent</em>' : ''}</span>${tl ? (goalOf(x.text) ? `<button class="ghost" data-seeg="${goalOf(x.text).id}" title="E deja obiectiv; deschide-l în Planul">🎯✓</button>` : `<button class="ghost" data-mkg="${k}:${x.id}" title="Fă din rând un obiectiv în Planul">🎯</button>`) : ''}<button class="ghost" data-del="${k}:${x.id}" title="Scoate rândul">✕</button></div>`).join('')}
         <input data-add="${k}" placeholder="Scrie și apasă Enter" maxlength="240">
         ${(swotAI?.[k] || []).filter(t => !has(k, t)).map(t => `<div class="dk-line sug"><span>${esc(t)} <em>asistent</em></span><button data-take="${k}" data-src="ai" data-t="${esc(t)}" title="Ia rândul în listă">＋</button></div>`).join('')}
         ${draft[k].filter(t => !has(k, t)).map(t => `<div class="dk-line sug"><span>${esc(t)}</span><button data-take="${k}" data-t="${esc(t)}" title="Ia rândul în listă">＋</button></div>`).join('')}</div>`).join('')}</div>`;
     document.querySelectorAll('#dkBody [data-add]').forEach(el => el.onkeydown = e => { if (e.key === 'Enter' && el.value.trim()) save({ ...W, [el.dataset.add]: [...(W[el.dataset.add] || []), { text: el.value.trim() }] }); });
     document.querySelectorAll('#dkBody [data-del]').forEach(el => el.onclick = () => { const [k, id] = el.dataset.del.split(':'); save({ ...W, [k]: W[k].filter(x => x.id !== id) }); });
     document.querySelectorAll('#dkBody [data-take]').forEach(el => el.onclick = () => save({ ...W, [el.dataset.take]: [...(W[el.dataset.take] || []), { text: el.dataset.t, src: el.dataset.src || 'date' }] }));
+    document.querySelectorAll('#dkBody [data-tool]').forEach(b => b.onclick = () => { toolSel = b.dataset.tool; renderVision(); });
+    document.querySelectorAll('#dkBody [data-mkg]').forEach(b => b.onclick = () => { const [k, id] = b.dataset.mkg.split(':'), x = (W[k] || []).find(y => y.id === id); if (x) rowToGoal('swot', k, x.text); });
+    document.querySelectorAll('#dkBody [data-seeg]').forEach(b => b.onclick = () => { pdSel = 'g:' + b.dataset.seeg; deskTab = 'doc'; renderLeaders(); });
     $('swAI').onclick = async () => { const b = $('swAI'); b.disabled = true; b.textContent = 'Asistentul se uită pe plan…';
       try { const r = await fetch('/api/plan/swot-ai', { method: 'POST', headers: { 'x-pin': hub.pin?.() || '' } }).then(r => r.json());
         if (r.error) toast(r.error); else { swotAI = r; if (!['s', 'w', 'o', 't'].some(k => r[k]?.length)) toast('Asistentul n-a propus nimic de data asta.'); } }
       catch { toast('Asistentul nu răspunde acum.'); }
-      if (deskTab === 'swot') renderVision(); };
+      if (['swot', 'tools'].includes(deskTab)) renderVision(); };
   }
   // 📒 Sesiunea de lucru (retreat, evaluare, revedere, bilanț): docs/CERCETARE-PLANIFICARE.md. Pasul 1 „Unde suntem”: cifrele perioadei
   // adunate singure, notițele ca într-un document, atașamentele, cele patru întrebări și termometrul fără nume.
@@ -2289,7 +2321,7 @@
   }
   // the desk's tabs; the meeting chosen on the left opens as one more tab („Întâlnire”), next to the others, not instead of them
   function deskBar() {
-    const mods = churchProfile(P).modules, tabs = DESK.filter(([k]) => (!MODTAB[k] || mods[MODTAB[k]]) && (k !== 'doc' || document.documentElement.classList.contains('on-meniu'))); if (!tabs.some(([k]) => k === deskTab)) deskTab = 'viz';
+    const mods = churchProfile(P).modules, tabs = DESK.filter(([k]) => (!MODTAB[k] || mods[MODTAB[k]]) && (MENUTAB[k] === undefined || MENUTAB[k] === document.documentElement.classList.contains('on-meniu'))); if (!tabs.some(([k]) => k === deskTab)) { const to = ({ obj: 'doc', swot: 'tools', tools: 'swot' })[deskTab]; deskTab = tabs.some(([k]) => k === to) ? to : 'viz'; }   // 🧭 the menu switched: the same thing, in its new place
     const m = mods.intalniri && (P.meetings || []).find(x => x.id === meetId), on = k => leadView === 'meet' ? k === 'meet' : k === deskTab;
     return `<div class="dk-tabs">${tabs.map(([k, n]) => `<button data-dk="${k}" class="${on(k) ? 'sel' : ''}">${n}</button>`).join('')}${m ? `<button data-dk="meet" class="${on('meet') ? 'sel' : ''}" title="${esc(m.title)}">📝 Întâlnire · ${new Date(m.date).getDate()} ${MONTHS[new Date(m.date).getMonth()].slice(0, 3)}</button>` : ''}${P.year ? '<button id="dkShow" class="dk-show" title="Arată pe tot ecranul, pentru proiector, doar zonele pe care le alegi">📽 Prezintă</button>' : ''}</div>`;
   }
@@ -2344,7 +2376,7 @@
     if (deskTab === 'doc' && pdTyping()) { pdLater = true; return; }
     $('meetEd').innerHTML = deskBar() + '<div id="dkBody" class="vz scroll"></div>'; bindDeskBar();
     if (deskTab !== 'viz') { if (!AZ) { $('dkBody').innerHTML = '<div class="empty">Se încarcă…</div>'; import('/analyze-core.js').then(m => { AZ = m; if (leadView === 'vision') renderVision(); }); return; }
-      ({ doc: deskDoc, dep: deskDep, ses: deskSessions, obj: deskGoals, swot: deskSwot, graf: deskCharts, auto: deskAuto })[deskTab](); window.icons?.($('meetEd')); return; }
+      ({ doc: deskDoc, dep: deskDep, ses: deskSessions, obj: deskGoals, swot: () => deskSwot(), tools: deskTools, graf: deskCharts, auto: deskAuto })[deskTab](); window.icons?.($('meetEd')); return; }
     const Y = P.year, now = periodNow(Y), today = isoDay(new Date()), ro = d => d ? d.slice(8) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + d.slice(0, 4) : '';
     const yNow = Y.years?.find(y => y.id === Y.long?.now), mine = Y.periods.filter(p => !yNow || p.year === yNow.id);
     const G = (P.goals || []).filter(g => g.code && (!now || g.period === now.id));

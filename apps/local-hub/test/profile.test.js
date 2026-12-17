@@ -74,3 +74,28 @@ test('📄 B3 Planul ca document: locul rândului (order) și notițele rămân,
   applyPlanOp(p, { op: 'saveTask', task: { id: 't1', text: 'Afișe mari', order: 'x' } });
   assert.equal(p.tasks[0].order, undefined, 'un loc care nu e număr nu se scrie');
 });
+
+test('🧰 B4 uneltele ca șabloane: pornite de la început, schimbate de biserică, păstrate de o pagină veche; obiectivul ține minte de unde vine', async () => {
+  const { TOOLS } = await import('../src/plan.js');
+  const p = defaultPlan();
+  let t = churchProfile(p).tools;
+  assert.equal(t.swot.on, true); assert.deepEqual(t.swot.parts, TOOLS.swot.parts);
+  applyPlanOp(p, { op: 'saveProfile', profile: { ...churchProfile(p), tools: { swot: { on: true, parts: [{ name: 'Ce ne bucură', sub: '' }, {}, {}, {}] } } } });
+  t = churchProfile(p).tools;
+  assert.equal(t.swot.parts[0][1], 'Ce ne bucură'); assert.equal(t.swot.parts[0][2], TOOLS.swot.parts[0][2], 'ce lași gol rămâne cum era');
+  assert.equal(t.swot.parts[1][1], 'Puncte slabe');
+  const { tools, ...rest } = churchProfile(p);
+  applyPlanOp(p, { op: 'saveProfile', profile: rest });   // a page that does not know the tools
+  assert.equal(churchProfile(p).tools.swot.parts[0][1], 'Ce ne bucură');
+  applyPlanOp(p, { op: 'saveProfile', profile: { ...rest, tools: { swot: { on: false } } } });
+  assert.equal(churchProfile(p).tools.swot.on, false); assert.deepEqual(p.profile.tools, { swot: { on: false } }, 'se scrie doar ce diferă');
+  applyPlanOp(p, { op: 'saveProfile', profile: { ...rest, tools: {} } });
+  assert.equal(p.profile.tools, undefined);
+  // a SWOT row becomes a goal and the goal remembers it, also when a page that does not know „from” saves it again
+  applyPlanOp(p, { op: 'saveGoal', goal: { id: 'g1', text: 'Echipa de sunet e prea mică', from: { tool: 'swot', k: 'w', text: 'Echipa de sunet e prea mică' } } });
+  assert.deepEqual(p.goals[0].from, { tool: 'swot', k: 'w', text: 'Echipa de sunet e prea mică' });
+  applyPlanOp(p, { op: 'saveGoal', goal: { id: 'g1', text: 'Încă 2 oameni la sunet până în martie' } });
+  assert.equal(p.goals[0].from.k, 'w');
+  applyPlanOp(p, { op: 'saveGoal', goal: { id: 'g2', text: 'Altceva', from: { tool: 'nu-exista', text: 'x' } } });
+  assert.equal(p.goals[1].from, undefined, 'o unealtă necunoscută nu se scrie');
+});

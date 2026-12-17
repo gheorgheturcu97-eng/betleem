@@ -117,7 +117,7 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   Document · Tablă · Calendar peste aceleași `goals` / `tasks` (Tabla = `deskFlow` de azi). Lista „Sarcini” din dreapta și
   filele Obiective / Flux se topesc aici, fără să se piardă vreo funcție. Fără editor de text bogat adus din afară: câmpuri
   simple, fără framework.
-- **B4 · Uneltele de analiză la locul lor.** SMART rulează singur când scrii un obiectiv: o propoziție lângă el („lipsește
+- **B4 · Uneltele de analiză la locul lor.** ✅ 17 dec. (în meniul nou, oprit; nepublicat). În meniul nou, „Obiective · SMART” și „SWOT” nu mai sunt file: SMART stă în Planul, SWOT în „🧰 Unelte de analiză”. Un rând de SWOT devenit obiectiv poartă 🧰 și „Vine din SWOT · Puncte slabe: …” în panou. Doar SWOT-ul general are 🎯 (cel din sesiunile de lucru are deja drumul lui spre priorități). SMART rulează singur când scrii un obiectiv: o propoziție lângă el („lipsește
   ținta în cifre”) și un grafic mic sus („câte obiective sunt complete”); nu oprește și nu schimbă nimic. SWOT se mută din
   file în „Unelte de analiză”. Din orice unealtă, un rând poate deveni obiectiv cu o apăsare, iar obiectivul ține minte din
   ce analiză a venit. Uneltele sunt șabloane (`plan.profile`): biserica le pornește și își schimbă întrebările.

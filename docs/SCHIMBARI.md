@@ -51,6 +51,17 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Acum:** îl tragi pe slide-ul oricărui moment și momentul acela îl ține (apare când intri pe slide, pleacă la ieșire). La
   cântări a rămas la fel (fundal pe secțiune + mutarea slide-urilor). `renderSlides` în control.html; serverul (`slideBg`) nu s-a schimbat.
 
+## 2026-12-17 · Zona bisericii B4 · Uneltele de analiză la locul lor (în meniul nou, oprit; nepublicat)
+
+**Înainte:** SMART stătea într-o filă separată („Obiective · SMART”), cu literele colorate; SWOT era altă filă. Un rând din SWOT nu putea deveni obiectiv, iar numele celor patru liste erau fixe.
+
+**Acum (doar cu meniul nou pornit):**
+- În Planul, sub fiecare obiectiv, o propoziție spune ce lipsește primul („Nu are nicio cifră…”), cu scorul din 5. Se schimbă cât scrii și nu oprește nimic. Sus, o bară: „3 din 12 obiective sunt complete”.
+- SWOT stă în Plan · „🧰 Unelte de analiză”. 🎯 pe un rând îl face obiectiv în perioada de acum și deschide Planul pe el. Obiectivul ține minte rândul (🧰 și „Vine din SWOT · Puncte slabe: …”), iar rândul arată 🎯✓.
+- În „Cum lucrăm noi”, coordonatorul pornește sau oprește fiecare unealtă și îi schimbă numele listelor și întrebările. Ce lasă gol rămâne cum era.
+
+Cu meniul oprit, filele „Obiective · SMART” și „SWOT” rămân exact ca înainte.
+
 ## 2026-12-17 · Zona bisericii B3 · Planul ca document (în meniul nou, oprit; nepublicat)
 - **Înainte:** obiectivele stăteau în „Obiective · SMART” și în lista din stânga Liderilor, sarcinile în lista „Sarcini” din
   dreapta, iar fluxul (Propunere → Realizat) era un mod al acelei liste. Erau trei locuri pentru același plan.
