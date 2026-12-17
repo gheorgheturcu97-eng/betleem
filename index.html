@@ -584,6 +584,8 @@
       <div>
       <div class="card zone"><p>În timpul programului: muți slide-urile de pe telefon (versuri, prezentări, predica). Merge pe Wi-Fi-ul bisericii.</p>
         <a id="goLive" class="btn acc big">Mută slide-urile</a></div>
+      <div class="card zone" style="margin-top:12px"><p>Doar te uiți: vezi pe telefon slide-ul care e acum pe ecran, fără să poți schimba ceva. Merge pe Wi-Fi-ul bisericii.</p>
+        <a id="goSee" class="btn big">Vezi slide-urile</a></div>
       <div class="card zone" style="margin-top:12px"><p>Pentru cine cântă: acordurile și versurile cântării de pe ecran, care se schimbă singure odată cu slide-urile. Merge pe Wi-Fi-ul bisericii.</p>
         <a id="goChords" class="btn big">Acorduri live</a></div>
       <p class="mute hubhint" style="margin:0 0 4px"></p>
@@ -946,7 +948,7 @@ Refren:
   function launcher(c) {           // Proiectez / MD&TRACK live on the church computer: only on the church Wi-Fi
     const hub = c?.hub_url || '';
     for (const [id, tab] of [['goLive', 'tLive'], ['goMd', 'tMd']]) { $(id).classList.toggle('off', !hub); if (hub) $(id).href = hub + '/m.html?tab=' + tab; else $(id).removeAttribute('href'); }
-    $('goChords').classList.toggle('off', !hub); if (hub) $('goChords').href = hub + '/live.html?v=chords'; else $('goChords').removeAttribute('href');   // 🎸 17 Dec 2026: the live chords, next to the slides
+    $('goChords').classList.toggle('off', !hub); if (hub) $('goChords').href = hub + '/live.html?v=chords'; else $('goChords').removeAttribute('href'); $('goSee').classList.toggle('off', !hub); if (hub) $('goSee').href = hub + '/live.html'; else $('goSee').removeAttribute('href');   // 🎸 17 Dec 2026: the live chords, next to the slides
     const hint = hub ? 'Se deschide doar pe Wi-Fi-ul bisericii, unde e calculatorul.'
       : (c?.role === 'coordinator' ? 'Încă nu știu unde e calculatorul bisericii: leagă-l din Planificare → „Leagă calculatorul” (își trimite singur adresa).'
         : 'Coordonatorul trebuie să lege întâi calculatorul bisericii.');
