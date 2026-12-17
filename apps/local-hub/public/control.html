@@ -640,6 +640,8 @@
   .kw-cols{display:inline-flex;gap:4px} .kw-cols button{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
   #pvKin .kw.kw-sel{outline:2px dashed #4da3ff;outline-offset:.05em}
   #pvKin{position:absolute;pointer-events:none} .pv.kinon #pvText{color:transparent!important;text-shadow:none!important} .pv.kinon #pvText:focus{color:var(--pvc,#fff)!important;text-shadow:0 .3cqh 1.2cqh rgba(0,0,0,.85)!important}   /* 10 Dec 2026: writing on a ✨ slide showed nothing (the !important above kept the letters transparent) */ .pv.kinon:has(#pvText:focus) #pvKin{visibility:hidden}   /* ✨ the concert style drawn on the preview; typing shows the plain words */
+  /* ✍️ 17 Dec 2026: on a ✨ slide you write straight on the styled words (no plain text in between) */
+  .pv.kinedit #pvKin{z-index:6} .pv.kinedit #pvKin .ks{pointer-events:auto;cursor:text;outline:none;caret-color:#fff} .pv.kinedit #pvText{pointer-events:none}
   #pvBox .h{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:6px;background:var(--acc);cursor:nwse-resize}
   #pvText{white-space:pre-wrap;pointer-events:auto;outline:none;cursor:text;min-height:1em}
   #pvBox .mv{position:absolute;left:-9px;top:-9px;width:20px;height:20px;border-radius:6px;background:var(--acc);color:#111;font-style:normal;font-size:12px;display:grid;place-items:center;cursor:move}
@@ -8459,17 +8461,46 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const style = /^kin:(.+)$/.exec(d.tr || '')?.[1] || '';
     const K = style ? await import('/kinetic.js').catch(() => null) : null, on = !!K?.STYLES[style];
     $('pv').classList.toggle('kinon', on); $('sedKinPlay').hidden = !on;
-    if (!on) { if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
+    if (!on) { $('pv').classList.remove('kinedit'); if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
     pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);
     $('pvKin').classList.toggle('vtop', d.valign === 'top'); $('pvKin').classList.toggle('vbot', d.valign === 'bottom');   // ⬆⬇ Sus / Jos in the preview, as in the hall   // 🟥 the same velvet look as the hall
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
     const lines = $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean), key = style + '|' + kinSpeed(d) + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + lines.join('\n');
     const kw = JSON.stringify([kwWords, d.emColor || '', d.emSize || 0, d.emFont || '', !!d.smPlain, K.lookOf ? K.lookOf(d) : null]);
-    if (key + kw === pvKKey && !again) return kwRender(); const play = again === 'play'; pvKKey = key + kw;
+    if (key + kw === pvKKey && !again) { kinArm(); return kwRender(); } const play = again === 'play'; pvKKey = key + kw;
     const it = ed?.it; pvK.show(lines, { style, bpm: (it?.bpm || it?.trackBpm || it?.origBpm || 100) * kinSpeed(d), entry: d.kinIn || '', one: !!d.oneLine, words: kwWords, emColor: d.emColor, emSize: d.emSize, emFont: d.emFont, smPlain: !!d.smPlain, look: K.lookOf ? K.lookOf(d) : {} });
     if (!play) setTimeout(() => pvK.finish(), 30);   // ✏️ while editing: the words as they end up; ▶ Vezi stilul plays the entry
-    kwRender();
+    kwRender(); setTimeout(kinArm, play ? 1500 : 60);
   }
+  // ✍️ 17 Dec 2026 („vreau să lucrez direct pe stil”): on a ✨ slide the styled words are the ones you write on. A word typed
+  // inside another keeps that word's look until you leave the slide (then the whole slide is dressed again). Only when the
+  // text is plain (no *marks*, no stage-only rows): otherwise the plain box is used, as before, so nothing hidden is lost.
+  const kinCur = () => [...$('pvKin').querySelectorAll('.ks')].at(-1) || null;
+  const kinPlain = () => { const L = $('sedText').value.split('\n').map(l => l.trim()).filter(Boolean); return !/[*<>]/.test(L.join('\n')) && L.every(l => hallLine(l, true) === l); };
+  const kinRows = el => [...el.querySelectorAll('.kl')].map(l => l.textContent.replace(/\u00a0/g, ' '));
+  const kinRead = el => kinRows(el).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  function kinArm() {
+    const el = kinCur(), on = !!el && $('pv').classList.contains('kinon') && kinPlain(); $('pv').classList.toggle('kinedit', on);
+    if (on && el.contentEditable !== 'plaintext-only') { el.contentEditable = 'plaintext-only'; el.spellcheck = false; el.title = 'Scrie direct aici'; }
+  }
+  const kinCaret = el => { const sl = getSelection(); if (!el || !sl.rangeCount || !el.contains(sl.anchorNode)) return null;
+    const L = [...el.querySelectorAll('.kl')], k = L.findIndex(l => l.contains(sl.anchorNode)); if (k < 0) return null;
+    const r = document.createRange(); r.selectNodeContents(L[k]); r.setEnd(sl.anchorNode, sl.anchorOffset); return { k, o: r.toString().length, n: L.length }; };
+  const kinSetCaret = (el, k, o) => { const l = el?.querySelectorAll('.kl')[k]; if (!l) return; el.focus();
+    const w = document.createTreeWalker(l, NodeFilter.SHOW_TEXT), r = document.createRange(); let n, last = null;
+    while ((n = w.nextNode())) { last = n; if (o <= n.length) { r.setStart(n, o); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); return; } o -= n.length; }
+    if (last) { r.setStart(last, last.length); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); } };
+  $('pvKin').addEventListener('input', () => { const el = kinCur(); if (el && ed) $('sedText').value = kinRead(el); });
+  $('pvKin').addEventListener('focusout', () => { if (ed && $('pv').classList.contains('kinedit')) setTimeout(() => { if (ed && !$('pvKin').contains(document.activeElement)) pvKin(ed.st, ed.st.box || FULL_BOX, true); }, 0); });   // out of the words: the whole slide dressed again
+  $('pvKin').addEventListener('keydown', e => { const el = kinCur(); if (!el || !ed) return; e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); el.blur(); return $('sedOk').click(); }
+    if (e.key !== 'Enter') return; e.preventDefault();
+    if (e.metaKey || e.ctrlKey) return $('sedBreak').click();
+    const c = kinCaret(el); if (!c) return;                // ↵ a new row at the cursor, drawn in the style at once
+    const rows = kinRows(el); rows.splice(c.k, 1, rows[c.k].slice(0, c.o), rows[c.k].slice(c.o));
+    if (!rows[c.k].trim() || !rows[c.k + 1].trim()) return;   // (a row cannot be empty on a slide)
+    $('sedText').value = rows.map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+    pvKin(ed.st, ed.st.box || FULL_BOX, true).then(() => setTimeout(() => { kinArm(); kinSetCaret(kinCur(), c.k + 1, 0); }, 90)); });
   // ✏️ 10 Dec 2026: the words of an animated slide. The text is typed in the panel and the preview shows it already
   // animated; a word is picked from the chips; its colour, size, effect and „stressed” are kept per slide (it.slideWords).
   let kwSel = -1, kwWords = {};
@@ -8562,18 +8593,19 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ✂ break the slide at the cursor (like Reflow in ProPresenter): the rows after the cursor become the next slide
   let lastCaret = -1;
   const caretLine = () => {
-    const t = $('pvText'), sel = getSelection();
+    const t = $('pvText'), sel = getSelection(), kc = kinCaret(kinCur());
+    if (kc) return kc.o === 0 ? kc.k : kc.k + 1;          // on the styled words: the row the cursor is on
     if (!sel.rangeCount || !t.contains(sel.anchorNode)) return lastCaret;
     const r = document.createRange(); r.selectNodeContents(t); r.setEnd(sel.anchorNode, sel.anchorOffset);
     const before = r.toString(), all = t.innerText, n = (before.match(/\n/g) || []).length;
     const atLineStart = before === '' || before.endsWith('\n');
     return atLineStart ? n : (all.slice(before.length).startsWith('\n') || before.length >= all.replace(/\n+$/, '').length ? n + 1 : n + 1);
   };
-  $('pvText').addEventListener('keyup', () => { lastCaret = caretLine(); }); $('pvText').addEventListener('mouseup', () => { lastCaret = caretLine(); });
+  for (const id of ['pvText', 'pvKin']) { $(id).addEventListener('keyup', () => { lastCaret = caretLine(); }); $(id).addEventListener('mouseup', () => { lastCaret = caretLine(); }); }
   $('sedBreak').onmousedown = e => { lastCaret = caretLine(); e.preventDefault(); };
   $('sedBreak').onclick = () => {
     if (!ed) return;
-    const line = $('pvText').contains(getSelection().anchorNode) ? caretLine() : lastCaret, n = $('sedText').value.split('\n').filter(l => l.trim()).length;
+    const line = $('pvText').contains(getSelection().anchorNode) || $('pvKin').contains(getSelection().anchorNode) ? caretLine() : lastCaret, n = $('sedText').value.split('\n').filter(l => l.trim()).length;
     if (line <= 0 || line >= n) return toast('Pune cursorul la capătul unui rând din mijloc (nu după ultimul) și apasă din nou ✂');
     const { i } = ed; saveSlideEdit(); send({ type: 'breakSlide', item: sel, slide: i, line });
     $('sedModal').classList.remove('show'); keepPlace(); ed = null; songCache.delete(S.setlist[sel]?.songId);
@@ -8613,7 +8645,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (near(o.x + o.w / 2, 50)) o.x = 50 - o.w / 2; if (near(o.y + o.h / 2, 50)) o.y = 50 - o.h / 2;
     return o; };
   $('pvBox').onpointerdown = e => {
-    if (e.target.closest('#pvText')) return;           // on the words: write, do not move
+    if (e.target.closest('#pvText') || e.target.closest('#pvKin .ks')) return;   // on the words: write, do not move
     e.preventDefault();
     LE.record(); ed.st = { ...ed.st };
     const pv = $('pv').getBoundingClientRect(), start = { ...(ed.st.box || FULL_BOX) }, x0 = e.clientX, y0 = e.clientY;
@@ -9639,6 +9671,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         { l: 'Mută mai sus', k: '⌥↑', run: () => send({ type: 'moveItem', item: p.i, dir: -1 }), dis: p.i === 0 },
         { l: 'Mută mai jos', k: '⌥↓', run: () => send({ type: 'moveItem', item: p.i, dir: 1 }), dis: p.i === S.setlist.length - 1 }, '-'];
     } else if (p?.kind === 'slide') own = [{ l: 'Pune pe ecran', k: '↵', run: () => send({ type: 'go', item: sel, slide: p.i }) }, { l: 'Editează…', k: MK + 'E', run: () => A.slide.open(p) },
+        S.setlist[sel]?.kind === 'song' ? { l: 'Slide nou după acesta…', run: () => newSlideAfter(p.i) } : null,
         lightScenes().length ? { l: S.setlist[sel]?.slideLights?.[p.i] ? `Lumini pe acest slide: ${lightName(S.setlist[sel].slideLights[p.i])}…` : 'Lumini pe acest slide…', run: () => slideLightAsk(sel, p.i) } : null,
         lightScenes().length ? { l: S.setlist[sel]?.lightOut ? `Lumini la ultimul slide: ${lightName(S.setlist[sel].lightOut)}…` : 'Lumini la ultimul slide al momentului…', run: () => lightOutAsk(sel) } : null, '-'];
     else if (p?.kind === 'bg') own = [{ l: 'Pune ca fundal', k: '↵', run: () => A.bg.open(p) }, { l: 'Fixează pe cântarea aleasă', run: () => { clip = { kind: 'bg', data: p.name }; pasteHere(); } }, '-'];
@@ -9648,7 +9681,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         { l: c?.solo ? 'Fără solo' : 'Solo', k: 'S', run: () => { c.solo = !c.solo; mt.apply(); renderMixer(); } },
         { l: 'Redenumește…', run: async () => { const v = await ask('Numele track-ului', [{ label: 'Nume', value: c.name || '' }], 'Salvează'); if (v) { c.name = v[0].slice(0, 30); renderMixer(); renderLane(); saveStemsSoon(); } } }, '-'];
     }
+    // ➕ 17 Dec 2026: an empty slide to write on, after the one clicked (or at the end, from the empty space next to the slides)
+    const newSlideAfter = i => { send({ type: 'duplicateSlide', item: sel, slide: i, empty: true }); toast('Slide nou, gol. Scrie pe el.', () => send({ type: 'undo' })); setTimeout(() => openSlideEditor(i + 1, lastSlides), 600); };
+    const inSlides = !p && S.setlist[sel]?.kind === 'song' && e.target.closest('#slides') && lastSlides?.length;
     const general = [
+      ...(inSlides ? [{ l: 'Slide nou la sfârșit…', run: () => newSlideAfter(lastSlides.length - 1) }] : []),
       { l: 'Lipește', k: MK + 'V', run: () => pasteHere(null), dis: !clip },
       { l: 'Adaugă fișiere (PowerPoint, PDF, poze, video, audio)…', run: () => pickFiles() },
       '-', { l: 'Anulează', k: MK + 'Z', run: () => undo() }, { l: 'Refă', k: ON_MAC ? '⇧⌘Z' : 'Ctrl+Y', run: () => redo() },

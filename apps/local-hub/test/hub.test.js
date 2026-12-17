@@ -230,6 +230,19 @@ test('🎚 a song with tracks but no chords: the tracks\' key becomes its key, t
   a.ws.close();
 });
 
+test('➕ „Slide nou”: an empty slide comes after the one clicked, the others keep their words (only in this program)', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Slide nou test', body: 'Verse 1:\nprima\n\nChorus:\nrefrenul' } }); await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=slide nou test`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  const st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id))).state, item = st.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'duplicateSlide', item, slide: 0, empty: true }); await a.next(m => m.type === 'state' && m.state.setlist[item]?.arrangement?.length === 3);
+  const sl = await fetch(`http://localhost:${PORT}/api/slides/${item}`).then(r => r.json()), L = (Array.isArray(sl) ? sl : sl.slides).map(x => x.lines.join('/'));
+  assert.deepEqual(L, ['Prima', '', 'Refrenul']);
+  const body = (await fetch(`http://localhost:${PORT}/api/songs/${id}`).then(r => r.json())).body; assert.equal((body.match(/prima/g) || []).length <= 2, true);
+});
+
 test('➕ a slide put by hand on the time: after slide 1 comes the words of slide 3, the later slides keep their times', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

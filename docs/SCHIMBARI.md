@@ -1,6 +1,20 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · 2026.12.17.14 · Editorul de slide: scrii direct pe stilul ✨ · „Slide nou” la cântări
+- **Înainte:** pe un slide cu stil de concert (Tranziție = ✨ Clasic, Cinema…), când dădeai clic ca să scrii, versurile se
+  schimbau în text simplu și stilul dispărea până ieșeai din casetă. La o cântare nu exista „adaugă un slide”: doar
+  „Repetă slide-ul” sau scrisul în Editor.
+- **Acum:** scrii direct pe cuvintele stilizate; stilul rămâne pe ecran cât scrii. Enter face rând nou, desenat pe loc în
+  stil; „✂ Rupe aici” taie la rândul pe care e cursorul, tot de pe stil. Un cuvânt scris în interiorul altuia ia aspectul
+  aceluia până ieși din slide, apoi tot slide-ul e îmbrăcat din nou. Dacă slide-ul are *cuvinte marcate* sau rânduri doar
+  pentru scenă, rămâne caseta simplă de dinainte, ca să nu se piardă nimic ascuns. Slide-urile fără stil ✨ merg ca înainte.
+  Clic dreapta pe un slide de cântare → „Slide nou după acesta…” (sau pe locul gol de lângă slide-uri → „Slide nou la
+  sfârșit…”): apare un slide gol și se deschide editorul pe el; e doar în acest program, cântarea din bibliotecă rămâne
+  neatinsă. `kinArm`, `kinCaret`, `kinRead` și `newSlideAfter` în control.html; `duplicateSlide` cu `empty` în `src/server.js`;
+  test în `test/hub.test.js`. Scrisul pe stil: încercat în browser (scris, Enter, ieșire), nu pe Mac mini.
+  (publicat dintr-o ramură peste 2026.12.17.13, fără B1)
+
 ## 2026-12-17 · Fundalul se poate trage pe slide-ul oricărui moment (timer, text, citire), nu doar la cântări
 - **Înainte:** un fundal din Fundaluri tras peste un slide era primit doar la cântări; la un Timer sau alt moment nu se întâmpla nimic.
 - **Acum:** îl tragi pe slide-ul oricărui moment și momentul acela îl ține (apare când intri pe slide, pleacă la ieșire). La

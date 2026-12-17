@@ -1717,6 +1717,8 @@ function handleMessage(ws, m) {
         if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, m.slide, 1);
         if (it.slideText) it.slideText = shiftSlides(it.slideText, m.slide, 1);
         if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, m.slide, 1);
+        // ➕ 17 Dec 2026 („Slide nou”): the copy comes in empty, for the operator to write on it (only in this program)
+        if (m.empty) it.slideText = { ...(it.slideText || {}), [Math.floor(Number(m.slide)) + 1]: '' };
         save(); break;
       }
       case 'slideCopyText': {                        // ➕ 12 Dec 2026: this slide shows the words of another slide (only in this program)
