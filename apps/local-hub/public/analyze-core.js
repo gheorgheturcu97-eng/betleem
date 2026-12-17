@@ -243,6 +243,12 @@ export function whatISee(plan = {}, qualities = [], now = Date.now(), max = 8) {
   for (const r of reviewsDue(plan, now)) out.push(r.set
     ? { level: r.days < 0 ? 'rosu' : 'galben', text: `Revederea pentru „${r.title}” ${r.days < 0 ? `a trecut de ${-r.days} zile` : r.days ? `e peste ${r.days} zile` : 'e azi'}`, why: 'Vedeți ce s-a ales de cele 3 priorități și hotărâți următoarele 90 de zile.', ses: r.next }
     : { level: r.days < 0 ? 'rosu' : 'galben', text: `„${r.title}” nu are revederea la 90 de zile`, why: 'Fără o dată fixă, prioritățile se uită. Pune-o în calendar din sesiune.', ses: r.id });
+  const stuck = {};   // 🌱 people in training whose path has not moved for a month (counted per department, never named)
+  for (const q of (plan.paths || []).filter(q => q.state === 'activ')) {
+    const last = Math.max(Date.parse(q.start + 'T12:00:00') || 0, ...(q.steps || []).filter(x => x.at).map(x => Date.parse(x.at) || 0));
+    if (now - last >= 30 * 864e5) stuck[q.dept] = (stuck[q.dept] || 0) + 1;
+  }
+  for (const [d, n] of Object.entries(stuck)) out.push({ level: 'galben', text: `${n === 1 ? 'Un om în formare' : n + ' oameni în formare'} în ${dn(d)} ${n === 1 ? 'stă' : 'stau'} pe loc de peste o lună`, why: 'Niciun pas bifat de 30 de zile. O întâlnire cu liderul sau o slujire alături de mentor îl pune iar în mișcare.' });
   for (const x of plan.sessions || []) {
     const urg = (x.issues || []).filter(q => q.urgent && q.state === 'deschis');
     if (urg.length) out.push({ level: 'rosu', text: `${urg.length === 1 ? 'O problemă urgentă' : urg.length + ' probleme urgente'} fără răspuns în „${x.title}”`, why: urg.slice(0, 2).map(q => '„' + q.text + '”').join(', ') + '. Fiecare se închide cu o hotărâre, o sarcină sau „nu acum”.', ses: x.id });
