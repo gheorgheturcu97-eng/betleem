@@ -1055,10 +1055,11 @@ export const AUTOMATIONS = [
   { id: 'reminder', name: 'Reminder pentru cine n-a confirmat', when: 'Cu 3 zile înainte de un program, propune un mesaj pe WhatsApp pentru oamenii care încă n-au confirmat locul.' },
   { id: 'thanks', name: 'Mulțumire după program', when: 'În cele două zile de după un program, propune un mesaj de mulțumire pentru cei care au slujit (apare pe pagina lor).' },
   { id: 'decisions', name: 'Deciziile întâlnirii devin sarcini', when: 'După o întâlnire, fiecare decizie deschisă care nu are încă o sarcină devine o propunere de sarcină.' },
+  { id: 'visitor', name: 'Vizitator nou → sarcină la lideri', when: 'După un program la care au venit vizitatori noi (din Evenimente și invitați), propune o sarcină: să fie sunați în 3 zile. Fără nume în sarcină.' },
 ];
 /** ⚡ the proposals of the automations switched on, not yet answered (plan.autoDone). Pure: the same plan and time, the same list.
  *  Each: { key (unique), auto, title, text, people?, op? (what approving does), service? }. */
-export function automationProposals(plan = {}, now = Date.now()) {
+export function automationProposals(plan = {}, now = Date.now(), extra = {}) {   // extra.visitors = { serviceId: n } (counted on the leaders' computer)
   const on = id => !!plan.automations?.[id]?.on, done = new Set((plan.autoDone || []).map(x => x.key)), out = [], H = 36e5;
   const svcs = plan.services || [], fmt = d => new Date(d).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
   if (on('reminder')) for (const s of svcs) { const t = +new Date(s.date); if (!(t > now && t - now <= 72 * H)) continue;
@@ -1072,6 +1073,10 @@ export function automationProposals(plan = {}, now = Date.now()) {
     if ((plan.tasks || []).some(t => t.meeting === m.id && foldN(t.text) === foldN(d.text))) continue;
     out.push({ key: `decision:${m.id}:${d.id}`, auto: 'decisions', title: `Sarcină din decizia „${d.text.slice(0, 80)}”`, text: d.text,
       op: { op: 'saveTask', task: { text: d.text, meeting: m.id, dept: m.dept || '', who: d.who && (plan.volunteers || []).some(v => v.id === d.who) ? d.who : '' } } }); }
+  if (on('visitor')) for (const [sid, n] of Object.entries(extra.visitors || {})) { const s = svcs.find(x => x.id === sid); if (!s || !(n > 0) || +new Date(s.date) > now || now - +new Date(s.date) > 14 * 24 * H) continue;
+    const due = new Date(+new Date(s.date) + 3 * 24 * H).toISOString().slice(0, 10);
+    out.push({ key: 'visitor:' + sid, auto: 'visitor', title: `${n} ${n === 1 ? 'vizitator nou' : 'vizitatori noi'} la ${s.title}`, text: `Sunați ${n === 1 ? 'vizitatorul nou' : `cei ${n} vizitatori noi`} de la ${s.title} (numele sunt în Evenimente și invitați)`,
+      op: { op: 'saveTask', task: { text: `Sunați ${n === 1 ? 'vizitatorul nou' : `cei ${n} vizitatori noi`} de la ${s.title} (numele sunt în Evenimente și invitați)`, due, focus: 'oameni' } } }); }
   return out.filter(p => !done.has(p.key));
 }
 /** Apply an op and write it in the log. who = { kind: 'om' | 'asistent' | 'echipa' | 'auto', name }. Returns the error, or null. */

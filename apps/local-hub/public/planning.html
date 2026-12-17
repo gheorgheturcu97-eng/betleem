@@ -1646,8 +1646,12 @@
       () => op({ op: 'saveGoal', goal: { ...g, work: Object.fromEntries(R.map((f, i) => [f, $('mBox').querySelector(`[data-wf="${i}"]`).value.trim()]).filter(([, v]) => v)) } }), 'Salvează');
   }
   // ⚡ etapa 12: the automations (all off from the factory) and what they propose; nothing leaves by itself, the leader approves each one
+  let autoVisitors = null;   // ⚡ { serviceId: n } new visitors, counted here from the guests list (names never leave this computer)
+  async function loadVisitors() { try { const r = await fetch('/api/contacts', { headers: { 'x-pin': hub.pin?.() || '' } }); if (!r.ok) return; const G = await r.json();
+    const { newVisitorCounts } = await import('/guests-core.js'); autoVisitors = newVisitorCounts(G.people || [], G.ev || {}); if (deskTab === 'auto') renderVision(); } catch {} }
   function deskAuto() {
-    const on = id => !!P.automations?.[id]?.on, props = automationProposals(P, Date.now()), aName = id => AUTOMATIONS.find(a => a.id === id)?.name || '';
+    if (P.automations?.visitor?.on && !autoVisitors) { autoVisitors = {}; loadVisitors(); }
+    const on = id => !!P.automations?.[id]?.on, props = automationProposals(P, Date.now(), { visitors: autoVisitors || {} }), aName = id => AUTOMATIONS.find(a => a.id === id)?.name || '';
     const ppl = ids => ids.map(volName).filter(Boolean);
     $('dkBody').innerHTML = `<div class="dk-bar"><h3>Automatizări</h3></div>
       <p class="hint" style="margin:0">Fiecare automatizare doar <b>propune</b>. Nimic nu pleacă singur către oameni: tu aprobi sau spui „nu acum”, iar ce aprobi apare în istoric cu numele automatizării. Toate sunt oprite până le pornești.</p>
@@ -1655,10 +1659,10 @@
       <h4 class="au-h">De aprobat${props.length ? ` <span class="pill">${props.length}</span>` : ''}</h4>
       <div class="au-props">${props.map((x, i) => `<div class="au-prop" data-i="${i}"><small>⚡ ${esc(aName(x.auto))}</small><b>${esc(x.title)}</b>
         ${x.people ? `<small class="au-ppl">${esc(ppl(x.people).join(', '))}</small>` : ''}
-        ${x.auto === 'decisions' ? '' : `<textarea data-t rows="2">${esc(x.text)}</textarea>`}
+        ${x.auto === 'decisions' || x.auto === 'visitor' ? (x.auto === 'visitor' ? `<small class="au-ppl">${esc(x.text)}</small>` : '') : `<textarea data-t rows="2">${esc(x.text)}</textarea>`}
         <div class="dk-row"><button data-ok>${x.auto === 'reminder' ? '✓ Aprob · deschide WhatsApp' : x.auto === 'thanks' ? '✓ Aprob · pune mesajul' : '✓ Aprob · fă sarcina'}</button><button class="ghost" data-no>Nu acum</button></div></div>`).join('')
         || `<div class="empty">${AUTOMATIONS.some(a => on(a.id)) ? 'Nimic de aprobat acum.' : 'Pornește o automatizare de mai sus ca să vezi ce propune.'}</div>`}</div>`;
-    document.querySelectorAll('#dkBody [data-au]').forEach(c => c.onchange = () => op({ op: 'setAutomation', id: c.dataset.au, on: c.checked }));
+    document.querySelectorAll('#dkBody [data-au]').forEach(c => c.onchange = () => { if (c.dataset.au === 'visitor') autoVisitors = null; op({ op: 'setAutomation', id: c.dataset.au, on: c.checked }); });
     const step = async o => { try { P = await api(o); return true; } catch (e) { toast(e.message); return false; } };
     document.querySelectorAll('#dkBody .au-prop').forEach(el => { const x = props[+el.dataset.i], txt = () => el.querySelector('[data-t]')?.value.trim() || x.text;
       el.querySelector('[data-no]').onclick = async () => { await step({ op: 'autoDone', key: x.key, how: 'nu', auto: x.auto }); render(); };

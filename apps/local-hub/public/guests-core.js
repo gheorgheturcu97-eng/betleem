@@ -119,3 +119,11 @@ export function docxLines(xml) {
   }
   return out.join('\n');
 }
+
+/** ⚡ etapa 12: how many new visitors came to each event ({ eventId: n }). Only the number leaves this file's data: the names
+ *  stay in contacte.json, on this computer (never in the plan or online). */
+export function newVisitorCounts(people = [], ev = {}) {
+  const out = {};
+  for (const [eid, recs] of Object.entries(ev)) { const n = followUps(people, recs || {}, ev).filter(x => ['Vizitator nou', 'A venit prima dată'].includes(x.why)).length; if (n) out[eid] = n; }
+  return out;
+}

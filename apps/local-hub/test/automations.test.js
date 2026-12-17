@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { newVisitorCounts } from '../public/guests-core.js';
 import { defaultPlan, applyPlanOp, applyLogged, automationProposals, mayDo, AUTOMATIONS } from '../src/plan.js';
 
 const NOW = +new Date('2026-12-17T10:00:00');
@@ -11,7 +12,7 @@ const setup = () => { const p = defaultPlan(); p.volunteers = [{ id: 'v1', name:
 
 test('⚡ toate automatizările sunt oprite din fabrică: nicio propunere', () => {
   assert.deepEqual(automationProposals(setup(), NOW), []);
-  assert.equal(AUTOMATIONS.length, 3); for (const a of AUTOMATIONS) assert.ok(a.when.length > 30, 'fiecare spune ce face și când');
+  assert.equal(AUTOMATIONS.length, 4); for (const a of AUTOMATIONS) assert.ok(a.when.length > 30, 'fiecare spune ce face și când');
 });
 
 test('⚡ pornite: reminder (doar cine n-a confirmat), mulțumire (fără cine a refuzat), decizie → sarcină', () => {
@@ -41,4 +42,16 @@ test('⚡ doar un lider al întregii biserici pornește automatizările', () => 
   assert.match(mayDo({ role: 'leader', leads: ['Media'] }, { op: 'setAutomation', id: 'thanks', on: true }, p), /întregii biserici/);
   assert.equal(mayDo({ role: 'leader', leads: [] }, { op: 'setAutomation', id: 'thanks', on: true }, p), '');
   assert.match(mayDo({ role: 'member' }, { op: 'setAutomation', id: 'thanks', on: true }, p), /Doar liderii/);
+});
+
+test('⚡ vizitator nou → sarcină: doar numărul ajunge în plan, niciodată numele', () => {
+  const people = [{ id: 'g1', name: 'Ion Vizitator', member: false }, { id: 'g2', name: 'Ana Musafir', member: false }, { id: 'v1', name: 'Andrei Test', member: true }];
+  const ev = { s0: { g1: { att: { fresh: true }, status: 'uninvited' }, g2: { att: {}, status: 'yes' }, v1: { att: {}, status: 'yes' } } };
+  const counts = newVisitorCounts(people, ev); assert.deepEqual(counts, { s0: 2 });
+  const p = setup(); assert.deepEqual(automationProposals(p, NOW, { visitors: counts }), [], 'oprită: nimic');
+  applyPlanOp(p, { op: 'setAutomation', id: 'visitor', on: true });
+  const pr = automationProposals(p, NOW, { visitors: counts }).find(x => x.auto === 'visitor');
+  assert.equal(pr.key, 'visitor:s0'); assert.equal(pr.op.task.due, '2026-12-19');
+  assert.doesNotMatch(JSON.stringify(pr), /Ion|Ana/, 'fără nume');
+  assert.deepEqual(automationProposals(p, NOW, { visitors: { s1: 3 } }), [], 'un program care n-a avut loc încă nu');
 });
