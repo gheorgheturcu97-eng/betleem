@@ -4197,6 +4197,10 @@ async function handle(req, res) {
       if (req.method === 'POST') {
         const m = JSON.parse(await body(req, 2000) || '{}');
         if (m.off) return json(res, 200, reverb.unlink());
+        // 🔑 a short code instead of the long key: made here for another coordinator's computer, or typed here to link this one
+        if (m.makeCode) { try { return json(res, 200, await reverb.makeCode()); } catch (e) { return json(res, 400, { error: e.message }); } }
+        if (m.code) { try { await reverb.useCode(m.code, activeChurch().id, os.hostname().replace(/\.local$/, '')); setTimeout(mediaSyncNow, 20e3).unref?.(); return json(res, 200, reverb.status()); }
+          catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.key) { const k = String(m.key).trim(); if (!/^[A-Za-z0-9_-]{24,80}$/.test(k)) return json(res, 400, { error: 'Cheia nu arată bine. Copiaz-o din nou din Reverb online.' });
           await reverb.link(k, activeChurch().id); setTimeout(mediaSyncNow, 20e3).unref?.(); }   // 🖼 the pictures soon after linking
         else await reverb.syncNow();

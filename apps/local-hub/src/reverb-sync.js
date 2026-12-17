@@ -311,6 +311,15 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   function start() { clearInterval(timer); if (st.key) { timer = setInterval(syncNow, every); timer.unref?.(); setTimeout(syncNow, 1500); } }
   return {
     status: () => ({ ...status, linked: !!st.key, local: st.local || null }),
+    // 🔑 17 Dec 2026: the short code. makeCode: this (linked) computer asks for one, to read to a coordinator.
+    // useCode: this computer gives a code it was told and is linked with a key of its own, which nobody sees.
+    async makeCode() { if (!st.key) throw new Error('Calculatorul acesta nu e legat încă.'); return call('make', {}, 'reverb-code'); },
+    async useCode(code, local, name) {
+      const was = st.key; st.key = ''; let r;
+      try { r = await call('use', { code: String(code || '').slice(0, 20), name: String(name || '').slice(0, 60) }, 'reverb-code'); } finally { st.key = was; }
+      if (!r?.key) throw new Error('Codul nu e bun sau a expirat. Cere unul nou.');
+      return this.link(r.key, local);
+    },
     async link(key, local) { st = { key: String(key || '').trim(), local }; status.state = 'linked'; saidHello = ''; keep(); start(); return syncNow(); },
     unlink() { st = {}; keep(); clearInterval(timer); Object.assign(status, { state: 'off', church: null, lastSync: null, error: '' }); return status; },
     changed() { if (!st.key) return; clearTimeout(soon); soon = setTimeout(syncNow, 3000); soon.unref?.(); },

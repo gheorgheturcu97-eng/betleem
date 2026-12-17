@@ -178,3 +178,24 @@ test('🧭 the leaders\' side (goals, tasks, guests) travels between two linked 
   for (const x of [a, b]) { const d = x.now(); assert.deepEqual(d.goals.map(g => g.id), ['ga', 'g2']); assert.equal(d.contacts.state.ev.s1.ca.status, 'yes'); assert.deepEqual(d.tasks.map(t => t.id), ['ta']); }
   assert.equal(firstMeet({ goals: [{ id: 'x', text: 'fără cod' }] }, { goals: [{ id: 'y', text: 'fără cod' }] }).goals.length, 1, 'things without a code are never taken for twins');
 });
+
+test('🔑 a short code links a second computer: it gets a key of its own, and the code is never sent with a key', async () => {
+  const seen = [], codes = new Map();
+  const fetchImpl = async (url, o) => {
+    const m = JSON.parse(o.body), ok = b => ({ ok: true, status: 200, json: async () => b }); seen.push([url.split('/').pop(), m.action, m.key || '']);
+    if (m.action === 'make') { codes.set('ABCD2345', 'c'); return ok({ code: 'ABCD-2345', minutes: 30 }); }
+    if (m.action === 'use') { const c = String(m.code).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!codes.delete(c)) return { ok: false, status: 403, json: async () => ({ error: 'Codul nu e bun sau a expirat. Cere unul nou.' }) };
+      return ok({ key: 'n'.repeat(32), church: { id: 'c', name: 'B' } }); }
+    if (m.action === 'pull') return ok({ church: { id: 'c', name: 'B' }, doc: { services: [], departments: [], volunteers: [] }, version: 1, people: [] });
+    return ok({ version: 2 });
+  };
+  const pc = () => { const files = {}; return createReverbSync({ file: '/z', fs: { readFileSync: f => { if (!files[f]) throw new Error('x'); return files[f]; }, writeFileSync: (f, d) => { files[f] = d; } },
+    getPlan: () => ({ services: [], departments: [], volunteers: [] }), liveId: () => null, applied: () => {}, newToken, hubUrl: () => '', fetchImpl, every: 1e9 }); };
+  const a = pc(), b = pc();
+  await assert.rejects(() => a.makeCode(), /nu e legat/);
+  await a.link('k'.repeat(30), 'c'); const made = await a.makeCode(); assert.equal(made.code, 'ABCD-2345');
+  await b.useCode('abcd 2345', 'loc', 'Laptop'); assert.equal(b.status().linked, true);
+  assert.deepEqual(seen.find(x => x[1] === 'use'), ['reverb-code', 'use', ''], 'no key travels with the code');
+  assert.ok(seen.some(x => x[1] === 'pull' && x[2] === 'n'.repeat(32)), 'the new computer talks with its own key');
+  await assert.rejects(() => pc().useCode('ABCD-2345', 'loc'), /nu e bun|expirat/, 'a code works once');
+});

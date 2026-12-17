@@ -5009,15 +5009,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const r = await reverbState(); if (!r) return toast('Nu pot vorbi cu aplicația');
     if (r.linked && r.state !== 'bad-key') {
       const v = await ask(`Legat la ${r.church?.name || 'Reverb online'}. Programul de aici și cel din linkuri sunt unul singur: ce schimbi aici apare pe telefoane în câteva secunde, ce se planifică pe telefoane apare aici în cel mult un minut. Telefoanele voluntarilor nu pleacă de pe acest calculator.`,
-        [{ type: 'checkbox', label: 'Dezleagă acest calculator (programul rămâne aici)', value: false }], 'Sincronizează acum');
+        [{ type: 'checkbox', label: 'Fă un cod pentru calculatorul altui coordonator', value: false }, { type: 'checkbox', label: 'Dezleagă acest calculator (programul rămâne aici)', value: false }], 'Sincronizează acum');
       if (!v) return;
+      if (v[0]) { const k = await api('/api/reverb', { method: 'POST', body: JSON.stringify({ makeCode: true }) });
+        if (k.error) return toast('⚠ ' + k.error);
+        return ask(`Codul este  ${k.code}  · Spune-l coordonatorului. El îl scrie în Reverb, la ⚙ Setări → Reverb online. Merge o singură dată, în următoarele ${k.minutes} de minute. Cine are codul vede toată planificarea bisericii: dă-l doar unui coordonator.`, [], 'Am înțeles'); }
+      v.shift();
       const x = await api('/api/reverb', { method: 'POST', body: JSON.stringify(v[0] ? { off: true } : {}) });
       toast(v[0] ? 'Calculatorul nu mai e legat' : x.error ? '⚠ ' + x.error : '✓ Sincronizat'); return reverbState();
     }
-    const v = await ask('Leagă acest calculator de Reverb online. În Reverb online (linkul tău de coordonator) → Planific → „Leagă calculatorul bisericii”: copiază cheia și pune-o aici. O singură dată.',
-      [{ label: 'Cheia calculatorului', placeholder: 'lipește cheia aici' }], 'Leagă');
+    const v = await ask('Leagă acest calculator de biserica ta. Scrie codul primit de la coordonator (8 semne, de ex. ABCD-2345). Sau, dacă ai cheia lungă din Reverb online → Planific → „Leagă calculatorul bisericii”, lipește-o pe aceea. O singură dată.',
+      [{ label: 'Codul sau cheia', placeholder: 'ABCD-2345' }], 'Leagă');
     if (!v?.[0]?.trim()) return;
-    const x = await api('/api/reverb', { method: 'POST', body: JSON.stringify({ key: v[0].trim() }) });
+    const t = v[0].trim(), isCode = t.replace(/[^A-Za-z0-9]/g, '').length === 8;
+    const x = await api('/api/reverb', { method: 'POST', body: JSON.stringify(isCode ? { code: t } : { key: t }) });
     toast(x.error ? '⚠ ' + x.error : x.state === 'bad-key' ? '⚠ Cheia nu e bună' : `✓ Legat la ${x.church?.name || 'Reverb online'}`); reverbState();
   }
   setTimeout(reverbState, 3000);

@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Un cod scurt leagă calculatorul unui coordonator (în loc de cheia lungă)
+- **Înainte:** un calculator se lega de biserică doar cu cheia lungă, copiată din Reverb online și lipită în ⚙ Setări → Reverb
+  online.
+- **Acum:** pe un calculator deja legat, ⚙ Setări → Reverb online → bifa „Fă un cod pentru calculatorul altui coordonator”
+  arată un cod de 8 semne (de ex. ABCD-2345), bun 30 de minute, o singură dată. Coordonatorul îl scrie pe calculatorul lui, în
+  același loc, și primește o cheie a lui, pe care n-o vede nimeni. Cheia lungă merge ca înainte. Codul stă doar ca amprentă
+  (`hub_codes`); codurile greșite sunt numărate (30 în zece minute → pauză). `makeCode` / `useCode` în `src/reverb-sync.js`,
+  `/api/reverb` în `src/server.js`, `openReverb` în control.html, funcția `reverb-code` și migrarea
+  `20261217090000_reverb_hub_codes.sql` (amândouă puse). **Neîncercat cu două calculatoare adevărate.**
+- Verificat în baza de date (17 dec.): zona liderilor a urcat cu adevărat de pe Mac mini la Betleem (`church_lead`, versiunea 2).
+  La Betleem e legat un singur calculator; la Râul Vieții, niciunul.
+
 ## 2026-12-17 · 2026.12.17.7 · Lideri: „📽 Prezintă” pe proiector · Reverb online: „Vezi slide-urile”
 - **Înainte:** zona Lideri se vedea doar ca ecran de lucru, cu toate listele și butoanele; nu aveai ce pune pe un proiector la
   un retreat. În Reverb online → Proiecție erau „Mută slide-urile” și „Acorduri live”.
