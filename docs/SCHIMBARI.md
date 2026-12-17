@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Stil de concert nou: ✨ Vitraliu (majuscule luminoase + scris de mână)
+- **Înainte:** stilurile de concert aveau un singur fel de literă pe tot slide-ul (Caligrafie scria de mână doar cuvântul cheie).
+- **Acum:** Tranziție → ✨ Vitraliu: primul rând în majuscule romane albe, cu strălucire caldă (Cinzel); al doilea rând
+  scris de mână (Great Vibes), puțin mai mare, lipit sub el. Pe slide-uri cu 4 rânduri, la fel rândurile 3–4. Rândurile
+  se aprind din ceață, în ritmul piesei. Nimic nu se schimbă până nu alegi stilul. Fonturile sunt deja în Reverb, fără internet.
+  (`kinetic.js` STYLES / STYLE_INFO / CSS `.kin.vitraliu`, `server.js` și `ai.js` îl acceptă, cele două liste din control.html)
+
 ## 2026-12-17 · B5 Sănătatea bisericii: cadrul, fără criterii (oprit, nepublicat)
 - **Înainte:** în „Unelte de analiză” era doar SWOT. Nu aveai unde nota cum stă biserica pe criteriile voastre.
 - **Acum:** o unealtă nouă, „Sănătatea bisericii”, oprită și fără criterii până le scrie biserica (Cum lucrăm noi →
