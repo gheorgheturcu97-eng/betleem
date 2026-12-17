@@ -881,7 +881,7 @@ Decizii:
 Meniu pe domenii (Azi · Închinare · Oameni · Evenimente · Plan), planul ca document, uneltele de analiză la un loc, apoi
 grupurile de casă, toți oamenii bisericii și prezența. **Nimic publicat înainte de 21 dec.**
 - [x] B0 Inventarul · [~] B1 Meniul pe domenii (calculator, telefon prin hub și Reverb online gata, oprit; pornim luni, 21 dec., la publicare) · [x] B2 „Azi” pe calculator (în meniul nou, oprit) · [x] B3 Planul ca document (în meniul nou, oprit) · [x] B4 Uneltele de analiză la locul lor (în meniul nou, oprit)
-- [ ] B5 Sănătatea bisericii (cadrul gata, oprit; așteaptă criteriile) · [ ] B6 Grupurile de casă
+- [ ] B5 Sănătatea bisericii (cadrul gata, oprit; așteaptă criteriile) · [ ] B6 Grupurile (gata pe calculator, oprit; lipsește telefonul)
 - [ ] B7 Toți oamenii și prezența (întreabă întâi) · [ ] B8 Drumul omului nou · [ ] B9 Indicatorii singuri · [ ] B10 la cerere
 
 ## 🚀 Planificare Next Level (hotărât pe 2026-12-16; auditul complet e în documentul „Reverb · Planificare Next Level: audit și strategie”)

@@ -166,6 +166,10 @@
   .empty{display:grid;place-items:center;text-align:center;color:var(--mute);padding:30px 12px;border:1px dashed var(--stroke);border-radius:var(--r-sm);line-height:1.6}
 
   /* team for a service */
+  /* 🏘 B6: the groups */
+  .grps{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px} .grp{border-radius:var(--r-sm);padding:12px;background:rgba(0,0,0,.2);border:1px solid var(--stroke);display:flex;flex-direction:column;gap:6px}
+  .grp h3{margin:0;font-size:14px;display:flex;gap:8px;align-items:center} .grp small{color:var(--muted)} .grp .gnum{display:flex;gap:14px;font-size:12px;color:var(--muted)} .grp .gnum b{font-size:17px;color:var(--text);display:block}
+  .grp .free{color:#3ec98a} .grp .full{color:#ff9a6a} .gpick{max-height:34vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 10px;padding:6px;border-radius:10px;background:rgba(255,255,255,.04)} .gpick label{display:flex!important;flex-direction:row!important;gap:6px;align-items:center;font-size:13px;margin:0!important} .gpick input{width:auto!important;margin:0}
   .dept{border-radius:var(--r-sm);padding:10px 12px;background:rgba(0,0,0,.2);border:1px solid var(--stroke)}
   .dept h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:8px} .dept h3 i{width:10px;height:10px;border-radius:50%}
   #items .it.done{opacity:.45} #items .it.now{box-shadow:inset 3px 0 0 #4d7cff}
@@ -571,6 +575,11 @@
       <div class="row"><h2 class="grow">Voluntari</h2><input id="volQ" placeholder="Caută…" style="width:180px"><button id="bAddVol" class="acc">＋ Voluntar</button></div>
       <div id="vols" class="scroll" style="display:flex;flex-direction:column;gap:6px"></div>
     </section>
+    <section class="panel glass" id="grpPanel" hidden>
+      <div class="row"><h2 class="grow" id="grpH">Grupuri</h2><button id="bAddGrp" class="acc">＋ Grup</button></div>
+      <p class="hint" id="grpHint" style="margin:0 0 8px"></p>
+      <div id="groups" class="grps"></div>
+    </section>
   </section>
 </div>
 <div class="pai glass" id="pai" hidden>
@@ -603,7 +612,7 @@
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
   import { AUTOMATIONS, automationProposals } from '/core/plan.js';
-  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, TOOLS, healthOf, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, TOOLS, healthOf, groupsOf, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -772,16 +781,18 @@
   const DNAV = [
     { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'azi' } },
     { k: 'inch', n: 'Închinare', ic: '🎵', subs: [['svc', 'Servicii', { v: 'services' }], ['cal', 'Calendarul lunii', { v: 'grid' }], ['song', 'Cântări', { v: 'songs' }]] },
-    { k: 'oam', n: 'Oameni', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }]] },
+    { k: 'oam', n: 'Oameni', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }], ['grp', 'Grupuri', { v: 'teams', to: 'grp' }, '', 'grupuri']] },
     { k: 'ev', n: 'Evenimente', ic: '💌', subs: [['evs', 'Evenimente', { v: 'guests' }], ['inv', 'Invitați', { v: 'guests', to: 'inv' }]] },
     { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'doc' }],
       ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'tools' }]] },
   ];
+  const grpPl = w => /^grup\b/i.test(w) ? w.replace(/^grup/i, m => m[0] === 'G' ? 'Grupuri' : 'grupuri') : /^celul[ăa]\b/i.test(w) ? w.replace(/^celul[ăa]/i, 'Celule') : w;   // „Grup de ucenicie” → „Grupuri de ucenicie”
   let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
   function dnavDraw() {
     const nav = $('dnav'); if (!document.documentElement.classList.contains('on-meniu')) { nav.innerHTML = ''; return; }
     const mods = P ? churchProfile(P).modules : {}, [g] = dnSel.split(':'), phone = matchMedia('(max-width: 900px)').matches;
-    const subsOf = d => (d.subs || []).filter(x => !x[3] || mods[x[3]] !== false);
+    const feats = P ? churchProfile(P).on : [], gw = P ? grpPl(churchProfile(P).groupWord) : 'Grupuri';
+    const subsOf = d => (d.subs || []).filter(x => (!x[3] || mods[x[3]] !== false) && (!x[4] || feats.includes(x[4]))).map(x => x[0] === 'grp' ? [x[0], gw, ...x.slice(2)] : x);
     const btn = (key, label, ic, cls = '') => `<button data-go="${key}" class="${cls}${dnSel === key || (cls === 'dn-top' && dnSel.split(':')[0] === key) ? ' sel' : ''}">${ic ? `<span aria-hidden="true">${ic}</span>` : ''}<span>${esc(label)}</span></button>`;
     const note = localStorage.getItem('rv.dnavSeen') ? '' : `<div class="dn-note"><span>Filele de sus s-au mutat aici, pe domenii. Totul e la fel, doar așezat altfel.</span><button id="dnSeen" title="Am înțeles">✕</button></div>`;
     if (phone) {
@@ -798,7 +809,7 @@
     dnSel = sub ? g + ':' + sub[0] : g; localStorage.setItem('rv.dnav', dnSel);
     if (go.desk || go.meet) { leadView = go.meet ? 'meet' : 'vision'; if (go.desk) deskTab = go.desk; }
     document.querySelector(`#views [data-v="${go.v}"]`)?.click();
-    const to = go.to === 'vols' ? $('vols') : go.to === 'inv' ? [...document.querySelectorAll('#v-guests h3')].find(h => /Pe cine invităm/.test(h.textContent)) : null;
+    const to = go.to === 'vols' ? $('vols') : go.to === 'grp' ? $('grpPanel') : go.to === 'inv' ? [...document.querySelectorAll('#v-guests h3')].find(h => /Pe cine invităm/.test(h.textContent)) : null;
     if (to && !quiet) setTimeout(() => to.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
     dnavDraw();
   }
@@ -1061,6 +1072,7 @@
       <div class="hmods">${Object.entries(MODULES).map(([k, v]) => `<label class="chip"><input type="checkbox" data-mod="${k}" ${pr.modules[k] ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
       <p class="hint" style="margin:10px 0 2px">Funcții noi (vin oprite; le porniți când sunteți gata, pe calculator și pe telefoane deodată)</p>
       <div class="hmods">${Object.entries(FEATURES).map(([k, v]) => `<label class="chip"><input type="checkbox" data-feat="${k}" ${pr.on.includes(k) ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
+      <label style="margin-top:8px">Cum se numește la voi un grup (grup de casă, grup de ucenicie, celulă)<input id="hGW" value="${esc(pr.groupWord)}" maxlength="30"></label>
       ${pr.on.includes('meniu') ? `<h3 style="margin:14px 0 6px;font-size:15px">Unelte de analiză</h3><p class="hint" style="margin:0 0 6px">Pornește-le pe cele pe care le folosiți și scrieți-le cu vorbele voastre. Ce lași gol rămâne cum era.</p>
       ${Object.entries(TOOLS).map(([k, T]) => `<div class="tpl" data-tool="${k}"><label class="chip"><input type="checkbox" data-ton ${pr.tools[k].on ? 'checked' : ''}> ${esc(T.name)}</label>
         ${T.free ? `<p class="hint" style="margin:2px 0">Criteriile voastre, câte unul pe rând: numele și ce întrebăm. Ce lași gol nu intră.</p>${[...pr.tools[k].parts, ['', '', ''], ['', '', '']].slice(0, T.max).map(([cid, name, sub], i) => `<div class="row"><input class="grow" data-tpn="${i}" data-tid="${esc(cid)}" value="${esc(name)}" placeholder="Criteriul ${i + 1}" maxlength="60"><input class="grow" data-tps="${i}" value="${esc(sub)}" placeholder="Ce întrebăm (opțional)" maxlength="160"></div>`).join('')}`
@@ -1073,7 +1085,7 @@
         <button class="ghost" id="hExp">Exportă</button><label class="btn ghost" style="cursor:pointer">Importă<input type="file" id="hImp" accept=".json,application/json" hidden></label></div>`,
       async () => {
         await op({ op: 'saveProfile', profile: { vision: $('hV').value, mission: $('hM').value, values: $('hVal').value, style: $('hSt').value, stages: $('hStg').value,
-          roles: Object.fromEntries([...$('mBox').querySelectorAll('[data-role]')].map(i => [i.dataset.role, i.value])), modules: Object.fromEntries([...$('mBox').querySelectorAll('[data-mod]')].map(c => [c.dataset.mod, c.checked])), on: [...$('mBox').querySelectorAll('[data-feat]:checked')].map(c => c.dataset.feat),
+          roles: Object.fromEntries([...$('mBox').querySelectorAll('[data-role]')].map(i => [i.dataset.role, i.value])), modules: Object.fromEntries([...$('mBox').querySelectorAll('[data-mod]')].map(c => [c.dataset.mod, c.checked])), on: [...$('mBox').querySelectorAll('[data-feat]:checked')].map(c => c.dataset.feat), groupWord: $('hGW')?.value,
           ...($('mBox').querySelector('[data-tool]') ? { tools: Object.fromEntries([...$('mBox').querySelectorAll('[data-tool]')].map(el => [el.dataset.tool, { on: el.querySelector('[data-ton]').checked, parts: [...el.querySelectorAll('[data-tpn]')].map((n, i) => ({ ...(n.dataset.tid ? { id: n.dataset.tid } : {}), name: n.value, sub: el.querySelector(`[data-tps="${i}"]`).value })) }])) } : {}) } });
         for (const el of $('mBox').querySelectorAll('.tpl[data-t]')) { const t = T.find(x => x.id === el.dataset.t), name = el.querySelector('.tn').value, fields = el.querySelector('.tf').value.split('\n').map(x => x.trim()).filter(Boolean);
           if (name !== t.name || fields.join('\n') !== t.fields.join('\n')) await op({ op: 'saveTemplate', template: { ...t, name, fields } }); }
@@ -2511,7 +2523,48 @@
   }
 
   // ================= TEAMS
+  // 🏘 B6: the groups (house groups, discipleship groups): people from the same list as the teams; the leader ticks who came
+  function renderGroups() {
+    const pr = churchProfile(P), on = pr.on.includes('grupuri'); $('grpPanel').hidden = !on; if (!on) return;
+    const W = pr.groupWord, G = groupsOf(P), day = d => d ? new Date(d + 'T12:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }) : '';
+    $('grpH').textContent = grpPl(W); $('bAddGrp').textContent = '＋ ' + W;
+    const overs = [...new Set(G.map(g => g.overName).filter(Boolean))];
+    $('grpHint').textContent = G.length ? `${G.length} ${G.length === 1 ? 'grup' : 'grupuri'} · ${G.reduce((a, g) => a + g.size, 0)} oameni${overs.length ? ' · supraveghează: ' + overs.join(', ') : ''}` : 'Fiecare grup are un lider, o zi și un loc. Liderul bifează cine a venit.';
+    $('groups').innerHTML = G.map(g => `<div class="grp"><h3><span class="grow">${esc(g.name)}</span><button class="ghost rbtn" data-gmeet="${g.id}" title="Bifează cine a venit">✅ Prezența</button><button class="icon ghost" data-gedit="${g.id}" title="Schimbă grupul">✎</button></h3>
+      <small>${esc([g.when, g.place].filter(Boolean).join(' · ') || 'fără zi și loc')}</small>
+      <small>${esc([g.leaderName && 'Lider: ' + g.leaderName, g.helperName && 'Ajutor: ' + g.helperName, g.overName && 'Supraveghează: ' + g.overName].filter(Boolean).join(' · ') || 'fără lider')}</small>
+      <div class="gnum"><span><b>${g.size}</b>${g.size === 1 ? 'om' : 'oameni'}</span>${g.free == null ? '' : `<span class="${g.free ? 'free' : 'full'}"><b>${g.free}</b>${g.free === 1 ? 'loc liber' : 'locuri libere'}</span>`}${g.avg == null ? '' : `<span title="Media ultimelor întâlniri (cu tot cu oaspeți)"><b>${g.avg}</b>vin de obicei</span>`}${g.lastDate ? `<span><b>${esc(day(g.lastDate))}</b>ultima dată</span>` : ''}</div></div>`).join('') || '<div class="empty">Niciun grup încă.</div>';
+    $('bAddGrp').onclick = () => editGroup();
+    document.querySelectorAll('#groups [data-gedit]').forEach(b => b.onclick = () => editGroup(P.groups.find(g => g.id === b.dataset.gedit)));
+    document.querySelectorAll('#groups [data-gmeet]').forEach(b => b.onclick = () => meetGroup(P.groups.find(g => g.id === b.dataset.gmeet)));
+  }
+  function editGroup(g = { name: '', members: [], seats: 12 }) {
+    const V = [...P.volunteers].sort((a, b) => a.name.localeCompare(b.name, 'ro')), sel = (id, cur) => `<select id="${id}"><option value="">—</option>${V.map(v => `<option value="${v.id}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`;
+    const DAYS = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'], W = churchProfile(P).groupWord;
+    dialog(g.id ? W : W + ' nou', `<label>Numele grupului<input id="ggN" value="${esc(g.name)}" maxlength="60" placeholder="de ex. Marți seara, la familia …"></label>
+      <div class="row"><label class="grow">Lider${sel('ggL', g.leader)}</label><label class="grow">Ajutor${sel('ggH', g.helper)}</label><label class="grow">Cine supraveghează${sel('ggO', g.over)}</label></div>
+      <div class="row"><label class="grow">Ziua<select id="ggD"><option value="">—</option>${DAYS.map((d, i) => `<option value="${i}" ${g.day === i ? 'selected' : ''}>${d}</option>`).join('')}</select></label><label class="grow">Ora<input id="ggT" type="time" value="${esc(g.time || '')}"></label><label class="grow">Locuri<input id="ggS" type="number" min="0" max="200" value="${g.seats ?? ''}"></label></div>
+      <label>Locul<input id="ggP" value="${esc(g.place || '')}" maxlength="80" placeholder="unde se întâlnește"></label>
+      <label>Oamenii din grup</label><div class="gpick">${V.map(v => `<label><input type="checkbox" data-gm="${v.id}" ${g.members.includes(v.id) ? 'checked' : ''}> ${esc(v.name)}</label>`).join('') || '<span class="hint">Adaugă întâi oamenii la Voluntari.</span>'}</div>
+      ${g.id ? '<button class="ghost" id="ggDel" style="margin-top:8px">Șterge grupul</button>' : ''}`, async () => {
+      if (!$('ggN').value.trim()) { toast('Scrie numele grupului'); return false; }
+      await op({ op: 'saveGroup', group: { ...(g.id ? { id: g.id } : {}), name: $('ggN').value, leader: $('ggL').value, helper: $('ggH').value, over: $('ggO').value, day: $('ggD').value === '' ? '' : +$('ggD').value, time: $('ggT').value, seats: +$('ggS').value || 0, place: $('ggP').value, members: [...$('mBox').querySelectorAll('[data-gm]:checked')].map(c => c.dataset.gm) } }); });
+    if ($('ggDel')) $('ggDel').onclick = () => { if (confirm(`Ștergi grupul „${g.name}” cu prezențele lui? Îl poți aduce înapoi din Istoric.`)) { $('modal').classList.remove('show'); op({ op: 'deleteGroup', id: g.id }); } };
+  }
+  function meetGroup(g) {
+    const name = id => P.volunteers.find(v => v.id === id)?.name || '?', all = [...new Set([g.leader, g.helper, ...g.members].filter(Boolean))], today = isoDay(new Date());
+    const fill = d => { const m = (g.meets || []).find(x => x.date === d); $('mBox').querySelectorAll('[data-gp]').forEach(c => c.checked = m ? m.present.includes(c.dataset.gp) : false); $('gmG').value = m?.guests || ''; $('gmNote').value = m?.note || ''; $('gmHas').textContent = m ? 'Fișa acestei zile există: o schimbi.' : ''; };
+    dialog('Prezența · ' + g.name, `<div class="row"><label class="grow">Ziua întâlnirii<input id="gmD" type="date" value="${today}" max="${today}"></label><label class="grow">Oaspeți (câți)<input id="gmG" type="number" min="0" max="99"></label></div>
+      <p class="hint" id="gmHas" style="margin:0"></p>
+      <div class="gpick">${all.map(v => `<label><input type="checkbox" data-gp="${v}"> ${esc(name(v))}</label>`).join('') || '<span class="hint">Grupul nu are încă oameni.</span>'}</div>
+      <label>O notă (opțional)<input id="gmNote" maxlength="200" placeholder="de ex. am studiat Ioan 3"></label>
+      ${(g.meets || []).length ? `<p class="hint" style="margin:6px 0 0">Ultimele: ${g.meets.slice(-5).reverse().map(m => `${m.date.slice(8)}.${m.date.slice(5, 7)}: ${m.present.length + (m.guests || 0)}`).join(' · ')}</p>` : ''}`, async () => {
+      if (!$('gmD').value) { toast('Alege ziua'); return false; }
+      await op({ op: 'groupMeet', id: g.id, date: $('gmD').value, present: [...$('mBox').querySelectorAll('[data-gp]:checked')].map(c => c.dataset.gp), guests: +$('gmG').value || 0, note: $('gmNote').value }); toast('Prezența e salvată.'); });
+    $('gmD').onchange = () => fill($('gmD').value); fill(today);
+  }
   function renderTeams() {
+    renderGroups();
     const mods = churchProfile(P).modules; $('bStats').hidden = !mods.statistici;
     $('depts').innerHTML = P.departments.map(d => `<div class="dept"><h3><i style="background:${d.color}"></i><span class="grow">${esc(d.name)}</span>
       ${mods.integrare ? `<button class="ghost rbtn" data-path="${d.id}" title="Oamenii noi pe drumul spre echipă">🌱 ${(P.paths || []).filter(q => q.dept === d.id && q.state === 'activ').length || ''}</button>` : ''}      ${mods.materiale ? `<button class="ghost rbtn" data-res="${d.id}" title="Procedurile, tutorialele și listele echipei">📚 ${(P.resources || []).filter(r => r.dept === d.id).length || ''}</button>` : ''}<button class="icon ghost" data-edit="${d.id}" title="Editează"><i data-ic="pencil"></i></button></h3>

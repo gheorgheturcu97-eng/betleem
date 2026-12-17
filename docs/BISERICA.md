@@ -124,7 +124,9 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
 - **B5 · Sănătatea bisericii (unealtă nouă).** 🟡 17 dec.: cadrul gata (runde, note 1–5 fără nume, grafic, 🎯 din cel mai slab), oprit, fără criterii; așteaptă criteriile proprietarului. Chestionar cu criterii notate de lideri și un grafic; criteriile le dă
   proprietarul. Scrie-le cu vorbele lui, ca șablon pe care alte biserici îl pot schimba; nu copia textul cărții.
   **Așteaptă criteriile de la proprietar; până atunci construiește doar cadrul, cu criterii goale.**
-- **B6 · Grupurile de casă** (domeniul Oameni): grup, lider, ajutor, supraveghetor peste mai multe grupuri, zi și loc, locuri
+- **B6 · Grupurile de casă** 🟡 18 dec.: gata pe calculator (Oameni → Grupuri…: grup, lider, ajutor, supraveghetor, zi, loc, locuri
+  libere, prezența pe zile, cu oaspeți), oprit implicit (`FEATURES.grupuri`), nepublicat; pe telefon (Reverb online) încă nu.
+  (domeniul Oameni): grup, lider, ajutor, supraveghetor peste mai multe grupuri, zi și loc, locuri
   libere, prezența bifată de lider. Refolosește departamentele și oamenii; nu un al doilea fel de „echipă”.
 - **B7 · Toți oamenii bisericii și prezența.** Oamenii care nu slujesc (membri, familii, cei care vin), cu acord; prezența
   duminica și la grupuri. Date personale: doar coordonatorii, ștergere la cerere, nimic în loguri sau teste, fără scoruri pe
@@ -159,4 +161,5 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
 - B1: ✅ luni, 21 dec. 2026, cu rândul de explicație de la prima deschidere.
 - B5: criteriile din carte și cum se notează.
 - B7: ce date despre membri ține biserica și cine le vede.
-- B6: cum se numesc la voi grupurile (grup de casă, celulă) și cine le supraveghează.
+- B6: ✅ 18 dec.: „grup de ucenicie”; un singur om le supraveghează pe toate, iar sub el e o echipă de lideri, câte unul pe grup.
+  (Numele e o setare, `profile.groupWord`; supraveghetorul se alege pe grup, ca alte biserici să poată avea mai mulți.)

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultPlan, applyPlanOp, mayDo, churchProfile, templatesOf, exportTemplates, STARTER_TEMPLATES } from '../src/plan.js';
+import { defaultPlan, applyPlanOp, mayDo, churchProfile, templatesOf, exportTemplates, STARTER_TEMPLATES, groupsOf } from '../src/plan.js';
 
 test('🏛 „Cum lucrăm noi”: pornește din planul anului, se scrie de coordonator, nu de lider', () => {
   const p = defaultPlan();
@@ -133,4 +133,42 @@ test('🩺 B5 Sănătatea bisericii: criteriile le scrie biserica, liderii notea
   assert.match(mayDo({ role: 'leader', leads: ['Sunet'] }, { op: 'healthRound', name: 'X' }, p), /întregii biserici/);
   assert.match(mayDo({ role: 'member' }, { op: 'healthVote', id: rid, crit: a, value: 3 }, p), /liderii/);
   applyPlanOp(p, { op: 'healthRound', remove: rid }); assert.equal(p.health.length, 0);
+});
+
+test('🏘 B6: grupurile: lider, ajutor, supraveghetor, locuri libere, prezența bifată de lider', () => {
+  const p = defaultPlan(); const pos = p.departments[0].positions[0].id;
+  const add = name => { const o = { op: 'saveVolunteer', volunteer: { name, positions: [pos] } }; assert.equal(applyPlanOp(p, o), null); return p.volunteers.at(-1).id; };
+  const [boss, lead, help, m1, m2] = ['Om Unu', 'Om Doi', 'Om Trei', 'Om Patru', 'Om Cinci'].map(add);
+  assert.equal(churchProfile(p).groupWord, 'Grup de casă'); assert.ok(!churchProfile(p).on.includes('grupuri'));   // off until the church turns it on
+  applyPlanOp(p, { op: 'saveProfile', profile: { groupWord: 'Grup de ucenicie', on: ['grupuri'] } });
+  assert.equal(churchProfile(p).groupWord, 'Grup de ucenicie'); assert.ok(churchProfile(p).on.includes('grupuri'));
+  applyPlanOp(p, { op: 'saveProfile', profile: { vision: 'x' } }); assert.equal(churchProfile(p).groupWord, 'Grup de ucenicie');   // a page that does not send it keeps it
+  assert.match(applyPlanOp(p, { op: 'saveGroup', group: { name: '' } }), /numele/);
+  const o = { op: 'saveGroup', group: { name: 'Marți seara', leader: lead, helper: help, over: boss, day: 2, time: '19:00', place: 'Acasă la lider', seats: 6, members: [m1, m2, lead, 'nimeni'] } };
+  assert.equal(applyPlanOp(p, o), null); const gid = o.group.id, g = p.groups[0];
+  assert.deepEqual(g.members, [m1, m2]);                                         // the leader is not counted twice; an unknown id is dropped
+  let v = groupsOf(p)[0]; assert.equal(v.size, 4); assert.equal(v.free, 2); assert.equal(v.when, 'Marți, 19:00'); assert.equal(v.leaderName, 'Om Doi'); assert.equal(v.avg, null);
+  assert.equal(applyPlanOp(p, { op: 'saveGroup', group: { id: gid, seats: 10 } }), null); assert.equal(p.groups[0].name, 'Marți seara'); assert.equal(groupsOf(p)[0].free, 6);
+  // the sheet
+  assert.match(applyPlanOp(p, { op: 'groupMeet', id: gid, date: 'ieri' }), /Dată/);
+  assert.equal(applyPlanOp(p, { op: 'groupMeet', id: gid, date: '2026-12-15', present: [lead, m1, 'strain'], guests: 1 }), null);
+  assert.equal(applyPlanOp(p, { op: 'groupMeet', id: gid, date: '2026-12-08', present: [lead, m1, m2, help] }), null);
+  assert.equal(applyPlanOp(p, { op: 'groupMeet', id: gid, date: '2026-12-15', present: [lead, m1, m2], guests: 1 }), null);   // the same day again: replaced
+  assert.equal(p.groups[0].meets.length, 2); assert.equal(p.groups[0].meets[0].date, '2026-12-08');
+  v = groupsOf(p)[0]; assert.equal(v.avg, 4); assert.equal(v.lastDate, '2026-12-15');
+  // who may
+  const G = { op: 'groupMeet', id: gid, date: '2026-12-22', present: [] }, S = { op: 'saveGroup', group: { id: gid, place: 'Altundeva' } };
+  assert.equal(mayDo({ role: 'member', person: lead }, G, p), ''); assert.equal(mayDo({ role: 'member', person: help }, G, p), ''); assert.equal(mayDo({ role: 'member', person: boss }, G, p), '');
+  assert.match(mayDo({ role: 'member', person: m1 }, G, p), /liderul grupului/); assert.match(mayDo({ role: 'leader', leads: ['Media'], person: m1 }, G, p), /liderul grupului/);
+  assert.equal(mayDo({ role: 'leader' }, G, p), ''); assert.equal(mayDo({ role: 'leader' }, S, p), '');
+  assert.equal(mayDo({ role: 'member', person: boss }, S, p), ''); assert.match(mayDo({ role: 'member', person: lead }, S, p), /supraveghează/);
+  assert.match(mayDo({ role: 'member', person: boss }, { op: 'saveGroup', group: { id: gid, over: lead } }, p), /supraveghează/);   // he does not hand the group over by himself
+  assert.match(mayDo({ role: 'member', person: boss }, { op: 'deleteGroup', id: gid }, p), /supraveghează/);
+  assert.match(mayDo({ role: 'member', person: boss }, { op: 'saveGroup', group: { name: 'Nou' } }, p), /supraveghează/);
+  // a person who leaves the church leaves the group too
+  applyPlanOp(p, { op: 'deleteVolunteer', id: m1 }); assert.deepEqual(p.groups[0].members, [m2]); assert.ok(p.groups[0].meets.every(m => !m.present.includes(m1)));
+  applyPlanOp(p, { op: 'deleteVolunteer', id: lead }); assert.equal(p.groups[0].leader, '');
+  // deleted, and brought back by „Anulează”
+  const keep = structuredClone(p.groups[0]); applyPlanOp(p, { op: 'deleteGroup', id: gid }); assert.equal(p.groups.length, 0);
+  assert.equal(applyPlanOp(p, { op: 'restoreGroup', group: keep }), null); assert.equal(p.groups[0].meets.length, 2);
 });

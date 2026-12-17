@@ -33,7 +33,7 @@ export const TKINDS = { plan: 'Plan de lucrare', agenda: 'Agendă de întâlnire
 export const STYLES = { pastor: 'Pastor cu comitet: pastorul și comitetul aprobă', echipa: 'Echipă de lideri: liderii hotărăsc împreună', autonome: 'Departamente autonome: fiecare lider hotărăște în departamentul lui' };
 export const MODULES = { intalniri: 'Întâlniri și decizii', sarcini: 'Sarcini', obiective: 'Obiective', materiale: 'Materialele departamentelor', integrare: 'Integrarea oamenilor noi', statistici: 'Statistici' };
 /** 🧭 new features the church switches ON („Cum lucrăm noi”), off until then; read on the computer and in Reverb online */
-export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)' };
+export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)', grupuri: 'Grupurile (de casă, de ucenicie): lider, zi și loc, locuri libere, prezența' };
 const onList = v => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(FEATURES, k));
 /** 🧰 B4: the analysis tools, as templates: the church switches each on or off and rewrites its parts („Cum lucrăm noi”).
  *  B5 adds „Sănătatea bisericii”. A row of a tool can become a goal, which remembers where it came from (goal.from). */
@@ -44,6 +44,14 @@ export const toolsOf = v => Object.fromEntries(Object.entries(TOOLS).map(([k, T]
   if (T.free) return [k, { on: typeof x.on === 'boolean' ? x.on : !T.off, parts: (Array.isArray(x.parts) ? x.parts : []).map((y, i) => [str(y?.id, 12) || 'c' + i, str(y?.name, 60), str(y?.sub, 160)]).filter(q => q[1]).slice(0, T.max) }];
   return [k, { on: x.on !== false, parts: T.parts.map(([pk, name, sub], i) => { const y = Array.isArray(x.parts) ? x.parts[i] || {} : {}; return [pk, str(y.name, 40) || name, str(y.sub, 120) || sub]; }) }]; }));
 // 🩺 the health of the church in one round: the average of the leaders' anonymous notes (1–5) per criterion; the weakest first
+/** 🏘 B6: the groups as the page shows them: people in it, free places, how many came lately (the last 4 sheets), the last day */
+export function groupsOf(plan) {
+  const DAYS = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'], name = v => (plan.volunteers || []).find(x => x.id === v)?.name || '';
+  return (plan.groups || []).map(g => { const size = g.members.length + (g.leader ? 1 : 0) + (g.helper && g.helper !== g.leader ? 1 : 0), last = (g.meets || []).slice(-4);
+    return { ...g, leaderName: name(g.leader), helperName: name(g.helper), overName: name(g.over), size, free: g.seats ? Math.max(0, g.seats - size) : null,
+      when: [g.day === '' || g.day == null ? '' : DAYS[g.day], g.time].filter(Boolean).join(', '), lastDate: last.at(-1)?.date || '',
+      avg: last.length ? Math.round(last.reduce((a, m) => a + m.present.length + (m.guests || 0), 0) / last.length * 10) / 10 : null }; });
+}
 export function healthOf(round, crit) {
   const rows = (crit || []).map(([cid, name]) => { const V = round?.votes?.[cid] || []; return { id: cid, name, n: V.length, avg: V.length ? Math.round(V.reduce((a, b) => a + b, 0) / V.length * 10) / 10 : null }; });
   const scored = rows.filter(r => r.n), weakest = scored.length ? scored.reduce((a, b) => (b.avg < a.avg ? b : a)) : null;
@@ -65,7 +73,7 @@ export function churchProfile(plan) {
   const p = plan.profile || {}, y = plan.year || {};
   return { vision: p.vision ?? y.vision ?? '', mission: p.mission ?? y.mission ?? '', values: p.values ?? y.values ?? [],
     style: STYLES[p.style] ? p.style : 'echipa', roles: { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar', ...(p.roles || {}) },
-    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on), tools: toolsOf(p.tools) };
+    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on), tools: toolsOf(p.tools), groupWord: p.groupWord || 'Grup de casă' };
 }
 /** 🎯 the rubrics a goal's work plan answers: the church's first „plan” template, without what the year plan already says
  *  (vision, mission, values come from „Cum lucrăm noi”) */
@@ -538,6 +546,7 @@ export function applyPlanOp(plan, op) {
       plan.profile = { vision: str(p.vision, 600), mission: str(p.mission, 600), values: list(p.values, 20, 60), style: STYLES[p.style] ? p.style : 'echipa',
         roles: Object.fromEntries(['coordinator', 'leader', 'member'].map(k => [k, str(p.roles?.[k], 30) || { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar' }[k]])),
         stages: list(p.stages, 12, 40), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on) };
+      const gw = str(p.groupWord ?? old.groupWord, 30); if (gw) plan.profile.groupWord = gw;   // 🏘 B6: what this church calls its groups
       const tl = toolsOf(p.tools ?? old.tools);             // a page that does not send the tools keeps them; only what differs from the start is stored
       for (const [k, T] of Object.entries(TOOLS)) if (T.free) {   // 🩺 a new criterion gets its own id (its notes stay with it when the list is reordered)
         const raw = Array.isArray(p.tools?.[k]?.parts) ? p.tools[k].parts : null, used = new Set();
@@ -737,12 +746,37 @@ export function applyPlanOp(plan, op) {
       if (!crit.some(([cid]) => cid === op.crit) || !(v >= 1 && v <= 5)) return 'Notă greșită';
       const V = r.votes[op.crit] ||= []; if (V.length >= 100) return 'Prea multe note'; V.push(Math.round(v)); break;
     }
+    case 'saveGroup': {                                   // 🏘 B6: a group (house group, discipleship group): people from the same list as the teams
+      plan.groups ||= []; const g = op.group || {}, old = plan.groups.find(x => x.id === g.id), has = v => plan.volunteers.some(x => x.id === v);
+      const name = str(g.name ?? old?.name, 60); if (!name) return 'Scrie numele grupului';
+      if (!old && plan.groups.length >= 200) return 'Prea multe grupuri';
+      const who = k => { const v = g[k] === undefined ? old?.[k] : g[k]; return v && has(v) ? v : ''; };
+      const n = { id: old?.id || id(), name, leader: who('leader'), helper: who('helper'), over: who('over'),
+        day: [0, 1, 2, 3, 4, 5, 6].includes(Number((g.day ?? old?.day) === '' ? NaN : g.day ?? old?.day)) ? Number(g.day ?? old?.day) : '',
+        time: /^\d{2}:\d{2}$/.test(g.time ?? old?.time ?? '') ? g.time ?? old.time : '', place: str(g.place ?? old?.place, 80),
+        seats: Math.min(200, Math.max(0, Math.round(Number(g.seats ?? old?.seats) || 0))),
+        members: [...new Set((Array.isArray(g.members) ? g.members : old?.members || []).filter(has))].slice(0, 100), meets: old?.meets || [] };
+      n.members = n.members.filter(v => v !== n.leader && v !== n.helper);
+      if (old) Object.assign(old, n); else plan.groups.push(n); op.group = { ...g, id: n.id }; break;
+    }
+    case 'deleteGroup': plan.groups = (plan.groups || []).filter(g => g.id !== op.id); break;
+    case 'restoreGroup': { const g = op.group; if (!g?.id || !g.name || (plan.groups ||= []).some(x => x.id === g.id)) return 'Grupul nu poate fi adus înapoi'; plan.groups.push(structuredClone(g)); break; }
+    case 'groupMeet': {                                   // ✅ who came, ticked by the group's leader (one sheet per day)
+      const g = (plan.groups || []).find(x => x.id === op.id); if (!g) return 'Grupul nu există';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(op.date || '')) return 'Dată greșită';
+      g.meets = (g.meets || []).filter(m => m.date !== op.date);
+      if (!op.remove) { const ok = new Set([g.leader, g.helper, ...g.members].filter(Boolean));
+        g.meets.push({ date: op.date, present: [...new Set((Array.isArray(op.present) ? op.present : []).filter(v => ok.has(v)))], ...(Number(op.guests) > 0 ? { guests: Math.min(99, Math.round(Number(op.guests))) } : {}), ...(str(op.note, 200) ? { note: str(op.note, 200) } : {}) });
+        g.meets.sort((a, b) => a.date < b.date ? -1 : 1); g.meets = g.meets.slice(-150); }
+      break;
+    }
     case 'deleteGoal': plan.goals = (plan.goals || []).filter(g => g.id !== op.id); break;
     case 'deleteMessage': plan.messages = (plan.messages || []).filter(m => m.id !== op.id); break;
     case 'deleteVolunteer': {
       plan.volunteers = plan.volunteers.filter(v => v.id !== op.id);
       for (const s of plan.services) for (const k of Object.keys(s.assignments)) if (s.assignments[k].volunteer === op.id) delete s.assignments[k];
       for (const s of plan.services) if (s.no) { s.no = s.no.filter(x => x !== op.id); if (!s.no.length) delete s.no; }
+      for (const g of plan.groups || []) { for (const k of ['leader', 'helper', 'over']) if (g[k] === op.id) g[k] = ''; g.members = g.members.filter(x => x !== op.id); for (const m of g.meets || []) m.present = m.present.filter(x => x !== op.id); }
       if (plan.paths) plan.paths = plan.paths.filter(q => q.person !== op.id).map(q => q.mentor === op.id ? (({ mentor, ...r }) => r)(q) : q);   // 🌱 his path goes with him
       break;
     }
@@ -1106,6 +1140,7 @@ function undoFor(plan, op) {
       return { after: x => Object.keys(x.assignments).filter(k => !had.has(k)).map(k => ({ op: 'assign', id: s.id, position: k.split('#')[0], slot: +k.split('#')[1], volunteer: '' })) }; }
     case 'updateService': return s ? [{ op: 'updateService', id: s.id, title: s.title, date: s.date, status: s.status, end: s.end || '' }] : null;
     case 'archiveService': return s ? [{ op: 'archiveService', id: s.id, on: !s.archived }] : null;
+    case 'deleteGroup': { const g = (plan.groups || []).find(x => x.id === op.id); return g ? [{ op: 'restoreGroup', group: structuredClone(g) }] : null; }
     case 'deleteService': return s && JSON.stringify(s).length < UNDO_MAX ? [{ op: 'restoreService', service: structuredClone(s) }] : null;
     case 'setItems': return s && JSON.stringify(s.items).length < UNDO_MAX ? [{ op: 'setItems', id: s.id, items: structuredClone(s.items) }] : null;
     default: return null;
@@ -1114,7 +1149,7 @@ function undoFor(plan, op) {
 const OP_WORDS = { setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
-  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
+  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup' };
 /** What happened, in words, for the log (read AFTER the op, so names are known). */
 function describe(plan, op, extra) {
   const s = plan.services.find(x => x.id === op.id), svcName = s ? ` · ${s.title}, ${s.date.slice(0, 10)}` : '';
@@ -1225,6 +1260,17 @@ const LEADING_OPS = ['setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting'
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
+  if (op?.op === 'groupMeet') {                             // 🏘 the sheet of a group: its leader, his helper, the one over the group (even if only a volunteer)
+    const g = (plan?.groups || []).find(x => x.id === op.id), me = actor?.person;
+    if (g && me && [g.leader, g.helper, g.over].includes(me)) return '';
+    return role === 'leader' && !(actor.leads || []).filter(Boolean).length ? '' : 'Prezența o bifează liderul grupului.';
+  }
+  if (['saveGroup', 'deleteGroup', 'restoreGroup'].includes(op?.op)) {  // a group is made and changed by a leader of the whole church, or changed by the one over it
+    if (role === 'leader' && !(actor.leads || []).filter(Boolean).length) return '';
+    const g = (plan?.groups || []).find(x => x.id === (op.group?.id || op.id));
+    if (op.op === 'saveGroup' && g?.over && actor?.person === g.over && (op.group.over === undefined || op.group.over === g.over)) return '';
+    return 'Grupurile le schimbă un lider al întregii biserici sau cel care le supraveghează.';
+  }
   if (role !== 'leader') {                                  // 🏠 etapa 4: a volunteer may tick his own task, take it, comment on it
     const t = op?.op === 'saveTask' && (plan?.tasks || []).find(x => x.id === op.task?.id);
     if (t && actor?.person && t.who === actor.person) {

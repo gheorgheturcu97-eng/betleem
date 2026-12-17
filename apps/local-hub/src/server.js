@@ -5049,7 +5049,7 @@ setInterval(() => {                                     // once a night, quietly
 }, 20 * 60000).unref?.();
 
 // the leaders' side of a church's plan: it travels only between computers that hold the church's key (never to the links)
-const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions', 'reviews', 'paths', 'automations', 'autoDone', 'health'];
+const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions', 'reviews', 'paths', 'automations', 'autoDone', 'health', 'groups'];
 var reverb = createReverbSync({
   file: path.join(DATA_DIR, 'reverb-online.json'), fs,
   getPlan: id => (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan) || null,
@@ -5088,7 +5088,7 @@ var reverb = createReverbSync({
       for (const k of LEAD_KEYS) if (plan[k] != null) d[k] = plan[k];
       return structuredClone(d); },
     apply(id, d) { const plan = (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan), c = db.churches.find(x => x.id === id); if (!plan || !c) return;
-      for (const k of LEAD_KEYS) { if (d[k] != null) plan[k] = structuredClone(d[k]); else if (!['reviews', 'paths', 'automations', 'autoDone', 'health'].includes(k)) delete plan[k]; }   // 📝🌱 a computer that does not know the sheets or the paths yet does not wipe them
+      for (const k of LEAD_KEYS) { if (d[k] != null) plan[k] = structuredClone(d[k]); else if (!['reviews', 'paths', 'automations', 'autoDone', 'health', 'groups'].includes(k)) delete plan[k]; }   // 📝🌱 a computer that does not know the sheets or the paths yet does not wipe them
       if (d.vision != null) c.vision = String(d.vision).slice(0, 600);
       contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json')); if (d.contacts) contactsDb.importChurch(id, d.contacts);
       reverbQuiet = true; save(); reverbQuiet = false; broadcast();

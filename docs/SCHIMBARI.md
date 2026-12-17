@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 🏘 B6: grupurile (de casă, de ucenicie) în Planificare → Oameni (oprit implicit, nepublicat)
+- **Înainte:** Reverb știa doar de departamente și echipe; grupurile din timpul săptămânii se țineau pe hârtie.
+- **Acum:** „Cum lucrăm noi” → Funcții noi → „Grupurile…” + cum se numește la voi un grup (aici: „Grup de ucenicie”). În meniul
+  nou apare Oameni → „Grupuri de ucenicie”: fiecare grup are nume, lider, ajutor, cine îl supraveghează, zi, oră, loc, locuri
+  (se văd locurile libere) și oamenii lui, aleși din aceeași listă ca echipele. „✅ Prezența”: o fișă pe zi, cu cine a venit,
+  câți oaspeți și o notă; cartonașul arată câți vin de obicei și ultima dată.
+- Cine poate: un grup îl face și îl schimbă un lider al întregii biserici sau cel care îl supraveghează; prezența o bifează
+  liderul grupului, ajutorul lui sau supraveghetorul. Ștergerea se poate anula din Istoric. Omul scos din biserică iese și din grup.
+  (`saveGroup`, `deleteGroup`, `restoreGroup`, `groupMeet`, `groupsOf`, `mayDo` în plan.js ×3; `renderGroups` în planning.html;
+  `groups` în `LEAD_KEYS`; test în profile.test.js)
+
 ## 2026-12-18 · 👑 Coroana face parte din scenă (nu mai pare lipită) și e mai mare
 - **Înainte:** coroana de la ultimul refren arăta ca o poză pusă peste fundal.
 - **Acum:** e mai mare (30% din lățime, implicit) și primește lumina scenei: lumina de sus îi arde muchia de sus, are propria
