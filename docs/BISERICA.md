@@ -46,11 +46,63 @@ departament își arată oamenii, sarcinile și obiectivele lui.
 - Planul anului și pe mai mulți ani (`importYear`, `plan.year`), Evenimente și invitați (`src/contacts.js`, `guests.js`).
 - Sincronizarea zonei liderilor între calculatoarele coordonatorilor (`syncLead`, `reverb-lead`) și codul scurt (`reverb-code`).
 
+## B0 · Inventarul (17 dec. 2026, fără cod)
+Fiecare funcție din Planificare de azi (`public/planning.html`, `guests.js`) și casa ei din hartă. „Se vede și în” = aceeași
+funcție arătată în alt loc (regula 1: nu o copie). Nimic nu se șterge.
+
+| Funcția de azi (unde e acum) | Casa nouă | Se vede și în | De ce (unde avea două case) |
+|---|---|---|---|
+| Asistentul `#aiOpen`, panoul `#pai` (sus) | bara de sus, peste tot | — | lucrează în toate domeniile, nu e domeniu |
+| Live / MD&TRACK `#toLive`, `#toMusicP` (sus) | bara de sus | — | sunt alte uși ale aplicației, nu Planificare |
+| Logo `#tLogo` (sus) | bara de sus | — | aspectul bisericii |
+| „Viziunea echipei” `#tEdit` (sus) | Plan · Viziune | — | două case: sus și în Lideri. Viziunea e una singură (`plan.profile`), se scrie în Plan |
+| Planning Center `#bPco`, `openPco` (sus) | Închinare · Servicii (meniul ⋯ „Adu din Planning Center”) | Închinare · Cântări | aduce programe și cântări; casa e la Servicii |
+| Ce cere atenție `#bFind`, `#finds`, butoanele `fixesFor` (Servicii) | Azi | departamentul (rândurile lui) | era doar la Servicii, dar vine din toate domeniile |
+| „Duminica e gata?” `renderReady` (Servicii) | Închinare · Servicii (pe program) | Azi (serviciul care urmează) | aceeași listă, o singură sursă |
+| Lista de servicii, ＋ 8 duminici, ＋ Alt serviciu | Închinare · Servicii | — | — |
+| Programul: momente, zoom, ora de final `#sEnd`, copiere `copyFrom`, cântări `songQ`, Anunțuri, Cue-uri `cueDialog` | Închinare · Servicii | — | — |
+| Echipa pe program (locuri, 💬 WhatsApp, Completează) | Închinare · Servicii | Oameni · Departamente (locurile goale ale departamentului) | omul se pune pe program; departamentul doar arată |
+| PDF `#bPdf`, QR birou `#bQrOffice`, ▶ Pune pe Live `#bLive`, Șterge `#bDelSvc` | Închinare · Servicii | — | — |
+| Istoricul programului `#bLog` | Închinare · Servicii (pe program) | — | e Istoricul general, filtrat pe program |
+| Grilă lunară (oameni × zile) `renderGrid` | Închinare · Calendarul lunii | — | vedere a serviciilor, nu lucru separat (regula 2) |
+| Cântări: căutare, perioadă, CCLI, categorii | Închinare · Cântări | — | — |
+| Echipe: departamente și poziții `editDept`, `#bAddDept` | Oameni · Departamente și echipe | — | două case: fila Echipe și „🏠 Departamentul” din masa liderilor. Rămâne una: pagina departamentului |
+| 🏠 Departamentul (masa liderilor, `deskDep`, `deptPage`) | Oameni · Departamente și echipe | Azi (ce are de făcut liderul lui) | aceeași pagină ca mai sus |
+| Echipa de conducere (rol, înlocuitor, în formare) | Oameni · Departamente (pagina departamentului) | — | — |
+| 📚 Materiale `resDialog` | Oameni · Departamente (pagina departamentului) | pagina omului (ce are de parcurs) | — |
+| 🌱 Parcurs de integrare `pathDialog` | Oameni · Departamente (pagina departamentului) | Azi (parcursuri oprite de mult) | — |
+| 📝 Fișa departamentului `reviewDialog` | Oameni · Departamente (pagina departamentului) | Plan · Unelte (cifrele) | e a departamentului; uneltele doar citesc cifrele |
+| Voluntari: listă, `editVol`, link personal, 📅 link de calendar | Oameni · Voluntari | — | — |
+| 📣 Cuvânt de la păstor `#bMsg` | Oameni · Voluntari („Mesaj către echipă”) | pagina fiecărui om | era în Lideri; e un mesaj către oameni |
+| Evenimente și invitați: „Evenimente și invitați”, „Rezultatele evenimentului”, „Comparație între evenimente” | Evenimente · Evenimente | — | — |
+| „Pe cine invităm”, „Invitația”, „Traseul invitației”, „Urmărirea invitațiilor”, „Răspunsurile în timp” | Evenimente · Invitați | — | — |
+| „Cu cine ținem legătura”, „După eveniment”, „De câte ori au venit oamenii” | Evenimente · Invitați | (B8: Oameni · drumul omului nou) | rămâne la Invitați până la B8, ca să nu mute nimic acum |
+| Planul anului `#yearCard`, `renderYear`, importul `importYear` | Plan · Planul | Azi („unde suntem în plan”) | — |
+| Viziunea `renderVision` (masa: Viziune) | Plan · Viziune | — | — |
+| Obiective `#goals`, `editGoal`, planul de lucru `workDialog`, „Obiective · SMART” din masă | Plan · Planul | — | două case (lista din Lideri și fila din masă): rămâne una, documentul (B3) |
+| Verificarea SMART (în „Obiective · SMART”) | Plan · Unelte de analiză | Plan · Planul (o propoziție lângă obiectiv, B4) | unealtă, nu domeniu (regula 3) |
+| Sarcini `#tasks`, `taskDialog`, filtrul `#tkFilter`, formularul `#tkForm` | Plan · Planul (activitățile) | Azi (ale mele, săptămâna asta), departamentul (ale lui) | regula 1: o sarcină stă în Plan, restul o arată |
+| Sarcini ca listă / coloane `#tkMode` | Plan · Planul (comutator Document · Tablă) | — | vederi, nu meniu (regula 2) |
+| „Grafice și de făcut” `deskCharts`, graficul pe luni `#fchart` | Plan · Planul (vederea Grafice) | Azi („de făcut”) | două lucruri într-o filă: graficele = vedere a planului; „de făcut” = Azi |
+| SWOT `deskSwot`, SWOT de la asistent | Plan · Unelte de analiză | — | unealtă (regula 3) |
+| 📊 Statistici `#bStats`, `statsDialog` | Plan · Unelte de analiză | pagina departamentului (cifrele lui) | sunt cifre de analiză, din date |
+| Întâlniri `#meetList`, `#meetEd`, decizii, proces-verbal (și cu asistentul) | Plan · Întâlniri | Azi (deciziile deschise) | — |
+| 📒 Sesiuni de lucru `deskSessions` (retreat, evaluare, revedere la 90 de zile) | Plan · Întâlniri | Plan · Unelte (SWOT-ul și termometrul sesiunii) | două case posibile (Întâlniri sau Unelte): o sesiune e o întâlnire mai lungă; uneltele ei rămân unelte |
+| 📽 Prezintă `presentPick` | Plan (buton în capul Planului) | — | prezintă Viziunea și Planul |
+| ⚡ Automatizări `deskAuto`: comutatoarele | Setări · Automatizări | — | se pornesc o dată, nu se lucrează zilnic |
+| ⚡ Automatizări: propunerile | Azi | — | sunt rânduri de „ce am de făcut”, aceeași listă |
+| 🏛 Cum lucrăm noi `#bHow`, `howDialog` (stil, nume de roluri, etape, module, șabloane) | Setări · Profilul bisericii | Plan · Viziune (viziunea, misiunea, valorile) | două case pentru viziune: rămâne în Plan · Viziune; restul profilului în Setări |
+| 📜 Istoricul general `#bLogAll`, `logDialog` | bara de sus (meniul ⋯) | Închinare · Servicii (filtrat pe program) | e despre toate domeniile |
+| Mai multe biserici (alegerea bisericii) | bara de sus | — | — |
+
+Ce lipsește azi și vine în pașii următori: Azi pe calculator (B2), Grupuri de casă (B6), toți oamenii și prezența (B7),
+Sănătatea bisericii (B5, criteriile de la proprietar).
+
 ## Pașii
 Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran privită, „Înainte / Acum” în `docs/SCHIMBARI.md`,
 `docs/STARE.md`, `docs/PLAN.md`, `public/manual.js`. Funcțiile noi vin oprite sau în loc neutru.
 
-- **B0 · Inventarul.** Un tabel în acest fișier: fiecare funcție din Planificare (buton, listă, fereastră) → casa ei din hartă.
+- **B0 · Inventarul.** ✅ 17 dec. (tabelul de mai sus). Un tabel în acest fișier: fiecare funcție din Planificare (buton, listă, fereastră) → casa ei din hartă.
   Unde o funcție ar avea două case, alege una și scrie de ce. Nimic nu se șterge. Fără cod.
 - **B1 · Meniul pe domenii.** Meniu în stânga cu domeniile și subdomeniile din hartă, peste aceleași `section.view`. Filele
   vechi rămân ca rezervă, cu un comutator în Setări („Meniu nou”), oprit implicit până îl pornește proprietarul. Aceleași
