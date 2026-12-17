@@ -438,7 +438,7 @@
   .empty{display:grid;place-items:center;text-align:center;color:var(--mute);padding:36px 12px;border:1px dashed var(--stroke);border-radius:var(--r-sm);line-height:1.6}
 
   .bg-panel{padding:12px 14px;flex:none;height:var(--bgH,auto);display:flex;flex-direction:column;min-height:0}
-  .bg-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .bg-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;row-gap:6px;min-width:0}
   .qlook{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
   .qlook .ql{display:inline-flex;align-items:center;gap:3px;padding:2px 4px 2px 8px;border-radius:999px;background:rgba(255,255,255,.06)}
   .qlook small{font-size:10.5px;color:var(--mute);margin-right:2px} .qlook b{min-width:14px;text-align:center;font-size:13px}
@@ -469,7 +469,7 @@
   #ltScenes button{min-width:120px;height:64px;border-radius:12px;border:1px solid color-mix(in srgb,var(--lc) 60%,transparent);background:color-mix(in srgb,var(--lc) 18%,transparent);font-weight:650;display:flex;flex-direction:column;justify-content:center;gap:2px}
   #ltScenes button small{font-weight:400;color:var(--mute);font-size:11px} #ltScenes button.on{box-shadow:0 0 0 3px var(--lc);background:color-mix(in srgb,var(--lc) 35%,transparent)}
   .lt-msg{display:grid;grid-template-columns:110px 70px 80px 80px 30px;gap:6px;margin-bottom:6px;align-items:center}
-  .bg-head .btn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 12px}
+  .bg-head .btn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 12px;flex:none;white-space:nowrap}
   #gallery{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;min-height:0}
   .bg-panel.tall #gallery{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;align-content:flex-start}
   /* tall: the pictures share the whole width (no dead space on the right, 7 Dec); the zoom slider sets their smallest size */
@@ -4632,7 +4632,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!slides) slides = await previewSlides(it);
     const bgKey = (sl, i) => sl?.label ? 'l:' + sl.label : '#' + i;      // 🖼 a background dropped on a slide belongs to its section
     if (!slides.length) {
-      $('slides').innerHTML = `<div class="slide pp ${sel === S.live.item ? 'live' : ''}" data-s="0" style="--sc:#8c929a"><div class="thumb"><div class="txt">${esc(it.title || KIND[it.kind])}</div></div><div class="foot"><span class="n">1</span><span class="lb">${esc(KIND[it.kind])}</span></div></div>`;
+      $('slides').innerHTML = `<div class="slide pp ${sel === S.live.item ? 'live' : ''}" data-s="0" style="--sc:#8c929a"><div class="thumb"${(n => n && !/\.(mp4|webm|mov|viu)$/i.test(n) ? ` style="background:#000 url('/media/${encodeURIComponent(n)}') center/cover"` : '')(it.slideBgs?.['#0'] || it.background || '')}><div class="txt">${esc(it.title || KIND[it.kind])}</div></div><div class="foot"><span class="n">1</span><span class="lb">${esc(KIND[it.kind])}</span></div></div>`;
     } else {
       // 🖼 like ProPresenter: a small 16:9 screen (the song's background, the projector's font), a coloured band below
       // 🖼 a section can have its own background (dragged from Fundaluri onto one of its slides)

@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · 2026.12.17.17 · Fundal tras pe timer; bara Fundalurilor nu mai iese din panou
+- **Înainte:** un fundal tras pe pătratul unui moment fără slide-uri (timer, predică) se salva, dar ecranele nu îl luau
+  și pătratul nu îl arăta. Bara de sus de la Fundaluri (căutare, Automat, Fixează, Adaugă…) ieșea pe sub lista de cântări.
+- **Acum:** fundalul tras pe timer apare pe ecrane cât e timerul pe ecran și se vede în pătratul lui; după timer revine
+  fundalul momentului următor. Bara de la Fundaluri trece pe al doilea rând când nu are loc. (`slideBackground` în
+  server.js, `.bg-head` în control.html; test în hub.test.js; publicat dintr-o ramură, fără B1)
+
 ## 2026-12-17 · 2026.12.17.16 · Lista programului merge odată cu ecranele
 - **Înainte:** când pe ecrane venea alt moment (cu săgețile sau cu clic pe slide-uri), lista „Program” din stânga rămânea
   unde o lăsaseși; la un program lung nu mai vedeai unde ești.

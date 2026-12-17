@@ -911,7 +911,8 @@ function slideBackground() {
   const it = db.setlist[live.item], seen = `${live.item}:${live.slide}:${live.pre ? 1 : 0}`;
   if (seen === slideBgSeen) return; slideBgSeen = seen;
   const sl = it?.slideBgs && !live.pre ? slidesFor(live.item)[live.slide] : null;
-  const want = sl ? (it.slideBgs[sl.label ? 'l:' + sl.label : ''] ?? it.slideBgs['#' + live.slide]) : undefined;
+  // 17 Dec 2026: a moment with no slides of its own (a timer, a sermon) keeps the background dropped on its one tile ('#0')
+  const want = it?.slideBgs && !live.pre ? ((sl?.label ? it.slideBgs['l:' + sl.label] : undefined) ?? it.slideBgs['#' + live.slide]) : undefined;
   if (want != null) { if (!slideBgOn) slideBgBase = live.background || ''; live.background = want; slideBgOn = true; }
   else if (slideBgOn) { live.background = it?.background || slideBgBase; slideBgOn = false; }
 }

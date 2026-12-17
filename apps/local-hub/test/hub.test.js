@@ -243,6 +243,16 @@ test('➕ „Slide nou”: an empty slide comes after the one clicked, the other
   const body = (await fetch(`http://localhost:${PORT}/api/songs/${id}`).then(r => r.json())).body; assert.equal((body.match(/prima/g) || []).length <= 2, true);
 });
 
+test('🖼 a background dropped on a moment with no slides (a timer): the screens get it when the timer is on', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'addItem', kind: 'countdown', title: 'Timer fundal' });
+  const st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.title === 'Timer fundal'))).state, item = st.setlist.findIndex(i => i.title === 'Timer fundal');
+  a.send({ type: 'slideBg', item, key: '#0', value: 'afis.jpg' }); await a.next(m => m.type === 'state' && m.state.setlist[item]?.slideBgs?.['#0'] === 'afis.jpg');
+  a.send({ type: 'go', item, slide: 0 });
+  const on = (await a.next(m => m.type === 'state' && m.state.live.item === item)).state; assert.equal(on.live.background, 'afis.jpg');
+});
+
 test('➕ a slide put by hand on the time: after slide 1 comes the words of slide 3, the later slides keep their times', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
