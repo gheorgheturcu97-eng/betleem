@@ -111,7 +111,7 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
 - **B2 · „Azi” pe calculator.** ✅ 17 dec. (oprit odată cu meniul; nepublicat). Pagina de pornire a Planificării: serviciul care urmează (cine nu a răspuns), ce e de făcut
   săptămâna asta, „Ce cere atenție” din toate domeniile, unde suntem în plan. Aceleași date ca „Azi” de pe telefon și ca
   `attention`: o singură sursă.
-- **B3 · Planul ca document.** Perioada = titlu, obiectivul = subtitlu, activitățile = rânduri cu bifă sub el. Clic și scrii;
+- **B3 · Planul ca document.** ✅ 17 dec. (în meniul nou, oprit; nepublicat). SMART-ul din „Obiective · SMART” rămâne acolo până la B4. Perioada = titlu, obiectivul = subtitlu, activitățile = rânduri cu bifă sub el. Clic și scrii;
   Enter = rând nou; `@` alege omul; `/` = dată, stare, obiectiv nou; tragi ca să reordonezi. Pe rând doar omul și data, ca
   etichete; restul într-un panou în dreapta când alegi rândul (cine, când, stare, notițe). Cuprins în stânga. Comutator
   Document · Tablă · Calendar peste aceleași `goals` / `tasks` (Tabla = `deskFlow` de azi). Lista „Sarcini” din dreapta și

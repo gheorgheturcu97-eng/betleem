@@ -44,6 +44,25 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Acum:** îl tragi pe slide-ul oricărui moment și momentul acela îl ține (apare când intri pe slide, pleacă la ieșire). La
   cântări a rămas la fel (fundal pe secțiune + mutarea slide-urilor). `renderSlides` în control.html; serverul (`slideBg`) nu s-a schimbat.
 
+## 2026-12-17 · Zona bisericii B3 · Planul ca document (în meniul nou, oprit; nepublicat)
+- **Înainte:** obiectivele stăteau în „Obiective · SMART” și în lista din stânga Liderilor, sarcinile în lista „Sarcini” din
+  dreapta, iar fluxul (Propunere → Realizat) era un mod al acelei liste. Erau trei locuri pentru același plan.
+- **Acum:** în meniul nou, Plan · Planul e un singur document: perioada e titlu, obiectivul e subtitlu, iar activitățile sunt
+  rânduri cu bifă sub el. La final e „Sarcini fără obiectiv” (din întâlniri, de la departamente).
+  - Clic pe rând și scrii. Enter face rândul următor, @ alege omul, iar / pune data (azi, mâine, peste o săptămână sau
+    alta), starea sau face un obiectiv nou.
+  - Tragi de ⋮⋮ ca să muți un rând, și sub alt obiectiv.
+  - Pe rând se văd doar omul și data. Restul e în panoul din dreapta când alegi rândul: cine, când, starea, obiectivul,
+    departamentul, spre ce merge, notițele, plus „Mai mult…” (se repetă, cine a preluat-o, comentarii, fișiere) și
+    „Șterge”. La obiectiv: cine răspunde, ținta, data, starea, perioada, departamentul, pașii uceniciei, planul de lucrare.
+  - Cuprinsul e în stânga. Comutatorul Document · Tablă (fluxul de dinainte) · Calendar (luna, fiecare activitate pe ziua
+    ei).
+  - Filtru pe departament și „și cele făcute”.
+  - Ce scrie altcineva între timp nu mută rândul la care scrii: apare după ce ieși din el.
+  Cu meniul oprit, Liderii sunt exact ca înainte. Verificarea SMART rămâne în „Obiective · SMART” până la B4. Locul
+  rândului (`order`) și notițele (`notes`) se păstrează în plan.js (testat). `deskDoc`, `pdSide`, `pdBindInput`, `pdCal`
+  în planning.html. Verificat în browser pe hub-ul de probă (scris, @, /, Enter, mutat, panou, Tablă, Calendar, oprit).
+
 ## 2026-12-17 · Zona bisericii B2 · „Azi” pe calculator (în meniul nou, oprit; nepublicat)
 - **Înainte:** în meniul nou, „Azi” deschidea doar Serviciile cu lista „Ce cere atenție”. Ce era de făcut, deciziile
   deschise și planul anului erau fiecare în fila lor.

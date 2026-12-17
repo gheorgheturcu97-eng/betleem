@@ -62,3 +62,15 @@ test('☀️ B2 „Azi”: serviciul care urmează, ce e de făcut săptămâna 
   assert.ok(findings(p, now).every(f => ['Închinare', 'Oameni'].includes(f.domain)), 'fiecare rând spune din ce domeniu vine');
   assert.equal(todayOf(defaultPlan(), now).next, null);
 });
+
+test('📄 B3 Planul ca document: locul rândului (order) și notițele rămân, și când o pagină veche salvează sarcina', () => {
+  const p = defaultPlan();
+  applyPlanOp(p, { op: 'saveTask', task: { id: 't1', text: 'Afișe', order: 2.5, notes: 'la tipografie' } });
+  assert.equal(p.tasks[0].order, 2.5); assert.equal(p.tasks[0].notes, 'la tipografie');
+  applyPlanOp(p, { op: 'saveTask', task: { id: 't1', text: 'Afișe mari' } });   // a page that does not know them
+  assert.equal(p.tasks[0].order, 2.5); assert.equal(p.tasks[0].notes, 'la tipografie');
+  applyPlanOp(p, { op: 'saveTask', task: { id: 't1', text: 'Afișe mari', order: -1, notes: '' } });
+  assert.equal(p.tasks[0].order, -1); assert.equal(p.tasks[0].notes, undefined);
+  applyPlanOp(p, { op: 'saveTask', task: { id: 't1', text: 'Afișe mari', order: 'x' } });
+  assert.equal(p.tasks[0].order, undefined, 'un loc care nu e număr nu se scrie');
+});

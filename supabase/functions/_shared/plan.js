@@ -482,6 +482,8 @@ export function applyPlanOp(plan, op) {
       keep('repeat', v => ['week', 'month'].includes(v) ? v : '');
       keep('taken', v => str(v, 60));
       keep('session', v => str(v, 40));   // 📒 born in a work session (pasul 4)
+      keep('notes', v => str(v, 2000));   // 📄 B3: the row's notes (the panel on the right of „Planul”)
+      { const o = t.order !== undefined ? Number(t.order) : old?.order; if (Number.isFinite(o) && o !== null && t.order !== '') clean.order = o; }   // 📄 B3: its place in the document (dragged)
       keep('comments', v => (Array.isArray(v) ? v : []).filter(c => str(c?.text, 600)).slice(-50).map(c => ({ by: str(c.by, 60), text: str(c.text, 600), at: str(c.at, 30) || new Date().toISOString() })));
       if (old?.files?.length) clean.files = old.files;   // 📎 only taskFile changes them
       const i = plan.tasks.findIndex(x => x.id === clean.id);

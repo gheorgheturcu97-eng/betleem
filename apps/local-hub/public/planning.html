@@ -91,6 +91,30 @@
   .hmods{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .hmods label.chip{display:inline-flex!important;flex-direction:row;gap:5px;align-items:center;font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);margin:0} .hmods input{width:auto;margin:0}
   .tpls{display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow:auto} .tpl{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)} .tpl .tkind{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px} .tpl textarea{margin-top:6px;font-size:13px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
+  /* 📄 B3: Planul as a document (Plan · Planul, only in the menu by domains) */
+  #v-leaders.docmode{grid-template-columns:minmax(0,1fr)} #v-leaders.docmode>aside,#v-leaders.docmode>section:last-child{display:none}
+  .pd{position:relative;display:grid;grid-template-columns:190px minmax(0,1fr) 290px;gap:18px;align-items:start} .pd.board,.pd.cal{grid-template-columns:minmax(0,1fr) 290px}
+  .pd-toc{position:sticky;top:0;display:flex;flex-direction:column;gap:1px;max-height:70vh;overflow:auto;font-size:12.5px} .pd-toc a{cursor:pointer;padding:3px 8px;border-radius:8px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pd-toc a:hover{background:rgba(255,255,255,.06);color:var(--fg)} .pd-toc a b{color:var(--fg);font-weight:600} .pd-toc a:not(:has(b)){padding-left:18px}
+  .pd-main{min-width:0;display:flex;flex-direction:column;gap:22px}
+  .pd-h1{margin:0 0 8px;font-size:21px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--fg)} .pd-h1 small{font-size:12px;font-weight:500;color:var(--mute);margin-left:6px} .pd-h3{font-size:12px;color:var(--mute);margin:10px 0 2px 26px}
+  .pd-goal{margin:6px 0 10px;border-radius:12px} .pd-goal.sel>.pd-h2{background:rgba(255,255,255,.06)}
+  .pd-h2{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:10px;cursor:pointer} .pd-gi{font-size:14px} .pd-gt{flex:1;min-width:0;font-size:16px;font-weight:600}
+  #pdoc input.pd-tx,#pdoc input.pd-gt,#pdoc input.pd-newgoal{background:transparent;border:0;box-shadow:none;padding:3px 4px;border-radius:6px;width:100%} #pdoc input.pd-tx:focus,#pdoc input.pd-gt:focus,#pdoc input.pd-newgoal:focus{background:rgba(255,255,255,.06);outline:none}
+  .pd-list{display:flex;flex-direction:column;gap:1px;padding-left:22px;border-radius:10px} .pd-list.over{background:rgba(90,160,255,.08)}
+  .pd-row{display:flex;align-items:center;gap:6px;padding:1px 4px;border-radius:8px;border-top:2px solid transparent} .pd-row:hover{background:rgba(255,255,255,.035)} .pd-row.sel{background:rgba(255,255,255,.07)} .pd-row.over{border-top-color:var(--acc,#5aa0ff)} .pd-row.drag{opacity:.4}
+  .pd-row .pd-tx{flex:1;min-width:0;font-size:14px} .pd-row.done .pd-tx{text-decoration:line-through;color:var(--mute)} .pd-row input.pd-dn{width:auto;margin:0}
+  .pd-grip{cursor:grab;color:var(--mute);opacity:0;font-size:11px;letter-spacing:-2px;padding:0 2px;user-select:none} .pd-row:hover .pd-grip{opacity:.8}
+  .pd-tags{display:flex;gap:4px;flex:none} .pd-tags i{font-style:normal;font-size:11.5px;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--mute);white-space:nowrap} .pd-tags .pd-who{color:#9cc3ff} .pd-tags .late{color:#ff8a7a}
+  #pdoc input.pd-new{font-size:13.5px;color:var(--mute);margin-left:22px;width:calc(100% - 22px)} #pdoc .pd-list>input.pd-new.pd-ins{margin-left:44px;width:calc(100% - 44px);color:var(--fg)} #pdoc input.pd-newgoal{font-size:14px;color:var(--mute);margin-top:4px}
+  .pd-side{position:sticky;top:0;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);max-height:75vh;overflow:auto} .pd-side h4{margin:0;font-size:14px} .pd-side label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)} .pd-side textarea{width:100%}
+  .pd-pop{position:absolute;z-index:30;display:flex;flex-direction:column;min-width:220px;padding:4px;border-radius:12px;background:var(--glass-3,#2a2d33);box-shadow:0 10px 30px rgba(0,0,0,.45)} .pd-pop[hidden]{display:none} .pd-pop button{justify-content:flex-start;text-align:left;border:0;background:none;box-shadow:none;padding:6px 10px;border-radius:8px;font-size:13px} .pd-pop button.sel,.pd-pop button:hover{background:rgba(255,255,255,.08)}
+  .pd-date{position:absolute;opacity:0;width:1px;height:1px}
+  .pd-chk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--mute)} .pd-chk input{width:auto;margin:0}
+  .pd-calh{display:flex;align-items:center;gap:8px;margin-bottom:8px} .pd-calh b{font-size:17px;min-width:150px;text-align:center}
+  .pd-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px} .pd-dh{font-size:11px;color:var(--mute);text-align:center}
+  .pd-day{min-height:86px;padding:4px;border-radius:10px;background:rgba(255,255,255,.035);display:flex;flex-direction:column;gap:2px;min-width:0} .pd-day.empty{background:none} .pd-day.today{box-shadow:inset 0 0 0 1.5px var(--acc,#5aa0ff)} .pd-day small{color:var(--mute);font-size:11px}
+  .pd-ev{font-style:normal;font-size:11.5px;padding:2px 6px;border-radius:6px;background:rgba(90,160,255,.16);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .pd-ev.g{background:rgba(62,201,138,.18)} .pd-ev.done{opacity:.5;text-decoration:line-through}
+  @media (max-width: 1100px){.pd,.pd.board,.pd.cal{grid-template-columns:minmax(0,1fr)} .pd-toc{display:none} .pd-side{position:static}}
   /* ☀️ B2: Azi, four cards */
   #v-azi.sel{display:block} .azgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
   .azgrid h3{margin:0;font-size:15px} .azgrid .finds{margin:0;padding:0;background:none} .azgrid .finds .fh{font-size:15px;color:var(--fg)} .azgrid .finds .fh b{font-weight:600}
@@ -743,7 +767,7 @@
     { k: 'inch', n: 'Închinare', ic: '🎵', subs: [['svc', 'Servicii', { v: 'services' }], ['cal', 'Calendarul lunii', { v: 'grid' }], ['song', 'Cântări', { v: 'songs' }]] },
     { k: 'oam', n: 'Oameni', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }]] },
     { k: 'ev', n: 'Evenimente', ic: '💌', subs: [['evs', 'Evenimente', { v: 'guests' }], ['inv', 'Invitați', { v: 'guests', to: 'inv' }]] },
-    { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'obj' }],
+    { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'doc' }],
       ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'swot' }]] },
   ];
   let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
@@ -1559,7 +1583,9 @@
     const m = M.find(x => x.id === meetId);
     // 🧭 the vision and the plan fill the middle until a meeting is opened; a meeting in the next two days opens by itself, as before
     if (!leadView) leadView = P.year && !(m && Math.abs(new Date(m.date).getTime() - Date.now()) < 2 * 864e5) ? 'vision' : 'meet';
-    if (leadView === 'vision' && P.year) { document.querySelectorAll('#meetList .mt.sel').forEach(el => el.classList.remove('sel')); renderVision(); }
+    if (deskTab === 'doc' && !document.documentElement.classList.contains('on-meniu')) deskTab = 'viz';
+    $('v-leaders').classList.toggle('docmode', leadView === 'vision' && deskTab === 'doc');   // 📄 B3: the document takes the whole width
+    if (leadView === 'vision' && (P.year || deskTab === 'doc')) { document.querySelectorAll('#meetList .mt.sel').forEach(el => el.classList.remove('sel')); renderVision(); }
     else if (!m) $('meetEd').innerHTML = '<div class="empty">Alege sau adaugă o întâlnire.</div>';
     else {
       $('meetEd').innerHTML = `<div class="ed-head"><input id="mtT" value="${esc(m.title)}"><input id="mtD" type="datetime-local" value="${localDT(m.date)}">
@@ -1719,7 +1745,7 @@
   const inDept = x => !deskDept || x.dept === deskDept;
   const deptPick = () => P.departments.length ? `<select id="dkDept" title="Departamentul"><option value="">toată biserica</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === deskDept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : '';
   const bindDept = () => { if ($('dkDept')) $('dkDept').onchange = e => { deskDept = e.target.value; localStorage.setItem('reverb.myDept', deskDept); renderVision(); }; };   // 🏠 remembered: the leader comes back straight to his department
-  const DESK = [['viz', 'Viziune'], ['dep', '🏠 Departamentul'], ['ses', '📒 Sesiuni de lucru'], ['obj', 'Obiective · SMART'], ['swot', 'SWOT'], ['graf', 'Grafice și de făcut'], ['auto', '⚡ Automatizări']];
+  const DESK = [['viz', 'Viziune'], ['doc', '📄 Planul'], ['dep', '🏠 Departamentul'], ['ses', '📒 Sesiuni de lucru'], ['obj', 'Obiective · SMART'], ['swot', 'SWOT'], ['graf', 'Grafice și de făcut'], ['auto', '⚡ Automatizări']];
   const FLOW = [['propunere', 'Propunere'], ['planificat', 'Planificat'], ['in_curs', 'În curs'], ['de_confirmat', 'De confirmat'], ['realizat', 'Realizat']];
   const FCOL = { propunere: '#ffb340', planificat: '#9aa3b2', in_curs: '#5aa0ff', de_confirmat: '#ff7a70', realizat: '#3ec98a' };
   const taskState = k => k.done ? 'realizat' : (k.status && k.status !== 'realizat' ? k.status : k.status === 'realizat' ? 'in_curs' : 'planificat');
@@ -1769,6 +1795,192 @@
     dialog(`Plan de lucrare: ${g.text}`, `<p class="hint">${d ? `Departamentul ${esc(d.name)}. ` : ''}Rubricile vin din șablonul „Plan de lucrare” (Cum lucrăm noi). Viziunea bisericii: ${esc(pr.vision || 'încă nescrisă')}.</p>
       ${R.map((f, i) => `<label>${esc(f)}<textarea data-wf="${i}" rows="2" style="width:100%">${esc(w[f] || '')}</textarea></label>`).join('') || '<p class="hint">Șablonul nu are rubrici. Adaugă-le în Cum lucrăm noi.</p>'}`,
       () => op({ op: 'saveGoal', goal: { ...g, work: Object.fromEntries(R.map((f, i) => [f, $('mBox').querySelector(`[data-wf="${i}"]`).value.trim()]).filter(([, v]) => v)) } }), 'Salvează');
+  }
+  // 📄 B3 (docs/BISERICA.md): „Planul” as a document, over the same goals and tasks (nothing copied). The period is a title,
+  // the goal a subtitle, its activities rows with a tick. Click and write; Enter = a new row; @ picks the person; / = date,
+  // state, new goal; ⋮⋮ drags a row (its place is `order`). On a row only the person and the date; the rest in the panel on
+  // the right. Document · Tablă (flowBoard, the old „Flux”) · Calendar. Only in the menu by domains (Plan · Planul).
+  let pdMode = localStorage.getItem('rv.pdMode') || 'doc', pdSel = '', pdDone = false, pdMonth = '', pdLater = false;
+  const pdEff = t => Number.isFinite(t.order) ? t.order : Date.parse((t.due || (t.at || '').slice(0, 10) || '2100-01-01') + 'T12:00') / 864e5;
+  const pdSort = L => L.slice().sort((a, b) => pdEff(a) - pdEff(b));
+  // a line being written is never pulled from under the hand: a change from another computer waits until the cursor leaves
+  // (pdLater); our own saves (pdOp) redraw at once
+  let pdForce = false;
+  const pdTyping = () => { const a = document.activeElement; return !pdForce && !!(a?.closest?.('#pdoc') && (a.matches('textarea') || a.matches('input') && !['checkbox', 'date', 'number'].includes(a.type))); };
+  const pdOp = async o => { pdForce = true; try { await op(o); } finally { pdForce = false; } };
+  const pdShort = id => (volName(id) || '').split(' ')[0];
+  const pdDay = d => d ? `${+d.slice(8)} ${MONTHS[+d.slice(5, 7) - 1].slice(0, 3)}` : '';
+  function pdData() {
+    const Y = P.year, pers = Y ? deskPeriods() : [], allPer = new Set((Y?.periods || []).map(p => p.id));
+    const G = (P.goals || []).filter(inDept), shown = new Set(), T = (P.tasks || []).filter(inDept).filter(t => pdDone || !t.done);
+    const sec = (id, name, sub, goals, loose) => { goals.forEach(g => shown.add(g.id)); return { id, name, sub, goals, loose }; };
+    const S = pers.map(p => sec(p.id, p.name, `${pdDay(p.start)} – ${pdDay(p.end)} ${p.end.slice(0, 4)}`, G.filter(g => g.period === p.id), T.filter(t => !t.goal && t.period === p.id)));
+    const free = G.filter(g => !allPer.has(g.period));
+    if (free.length || !Y) S.push(sec('', Y ? 'Obiective fără perioadă' : 'Obiectivele', '', free, []));
+    const other = T.filter(t => !(t.goal && (P.goals || []).some(g => g.id === t.goal)) && !(t.period && allPer.has(t.period)));
+    return { S, T, other, goalT: id => pdSort(T.filter(t => t.goal === id)) };
+  }
+  function pdRow(t) {
+    const m = t.meeting && (P.meetings || []).find(x => x.id === t.meeting), late = !t.done && t.due && t.due < isoDay(new Date());
+    return `<div class="pd-row${t.done ? ' done' : ''}${pdSel === 't:' + t.id ? ' sel' : ''}" data-t="${t.id}"><span class="pd-grip" draggable="true" title="Trage ca să muți">⋮⋮</span>
+      <input type="checkbox" class="pd-dn" ${t.done ? 'checked' : ''} title="Gata"><input class="pd-tx" value="${esc(t.text)}" maxlength="300">
+      <span class="pd-tags">${t.who ? `<i class="pd-who">@${esc(pdShort(t.who))}</i>` : ''}${t.due ? `<i class="pd-due${late ? ' late' : ''}">${esc(pdDay(t.due))}</i>` : ''}${m ? `<i class="pd-mt" title="Din întâlnirea ${esc(m.title)}">📝</i>` : ''}</span></div>`;
+  }
+  const pdList = (L, goal, per) => `<div class="pd-list" data-goal="${goal}" data-per="${per}">${pdSort(L).map(pdRow).join('')}<input class="pd-tx pd-new" placeholder="＋ activitate (Enter · @ omul · / dată, stare)" maxlength="300"></div>`;
+  function deskDoc() {
+    const D = pdData(), body = $('dkBody');
+    const seg = `<span class="seg pd-mode">${[['doc', 'Document'], ['board', 'Tablă'], ['cal', 'Calendar']].map(([k, n]) => `<button data-pm="${k}" class="${pdMode === k ? 'sel' : ''}">${n}</button>`).join('')}</span>`;
+    const bar = `<div class="dk-bar"><h3>Planul</h3>${seg}${deptPick()}<label class="pd-chk"><input type="checkbox" id="pdDone" ${pdDone ? 'checked' : ''}> și cele făcute</label></div>`;
+    let main = '';
+    if (pdMode === 'doc') main = D.S.map(s => `<section class="pd-sec" id="pd-s-${esc(s.id || 'x')}"><div class="pd-h1">${esc(s.name)}${s.sub ? ` <small>${esc(s.sub)}</small>` : ''}</div>
+        ${s.goals.map(g => `<div class="pd-goal${pdSel === 'g:' + g.id ? ' sel' : ''}" id="pd-g-${g.id}" data-g="${g.id}"><div class="pd-h2"><span class="pd-gi">🎯</span><input class="pd-gt" value="${esc(g.text)}" maxlength="200">
+          <span class="pd-tags">${g.owner ? `<i class="pd-who">@${esc(pdShort(g.owner))}</i>` : ''}${g.target ? `<i>${g.done} / ${g.target}${g.unit ? ' ' + esc(g.unit) : ''}</i>` : ''}${g.due ? `<i class="pd-due">${esc(pdDay(g.due))}</i>` : ''}${g.status ? stBadge(g.status) : ''}</span></div>
+          ${pdList(D.goalT(g.id), g.id, g.period || '')}</div>`).join('')}
+        ${s.id ? `${s.loose.length ? `<div class="pd-h3">Alte activități ale perioadei</div>${pdList(s.loose, '', s.id)}` : ''}` : ''}
+        <input class="pd-newgoal" data-per="${esc(s.id)}" placeholder="＋ Obiectiv nou în ${esc(s.name)} (Enter)" maxlength="200"></section>`).join('')
+      + `<section class="pd-sec" id="pd-s-other"><div class="pd-h1">Sarcini fără obiectiv <small>din întâlniri, de la departamente, scrise oricând</small></h2>${pdList(D.other, '', '')}</section>`;
+    else if (pdMode === 'board') main = '<div id="pdBoard"></div>';
+    else main = pdCal(D);
+    const toc = pdMode === 'doc' ? `<nav class="pd-toc">${D.S.map(s => `<a data-to="pd-s-${esc(s.id || 'x')}"><b>${esc(s.name)}</b></a>${s.goals.map(g => `<a data-to="pd-g-${g.id}">${esc(g.text)}</a>`).join('')}`).join('')}<a data-to="pd-s-other"><b>Sarcini fără obiectiv</b></a></nav>` : '';
+    body.innerHTML = bar + `<div class="pd ${pdMode}" id="pdoc">${toc}<div class="pd-main">${main}</div><aside class="pd-side" id="pdSide"></aside><div class="pd-pop" id="pdPop" hidden></div></div>`;
+    if (pdMode === 'board') flowBoard([...D.T, ...(pdDone ? [] : (P.tasks || []).filter(inDept).filter(k => k.done && k.code))], $('pdBoard'));
+    bindDept();
+    body.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { pdMode = b.dataset.pm; localStorage.setItem('rv.pdMode', pdMode); renderVision(); });
+    $('pdDone').onchange = e => { pdDone = e.target.checked; renderVision(); };
+    body.querySelectorAll('.pd-toc [data-to]').forEach(a => a.onclick = () => $(a.dataset.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    pdSide(); pdBind(body);
+    $('pdoc').addEventListener('focusout', () => setTimeout(() => { if (pdLater && !pdTyping() && deskTab === 'doc') { pdLater = false; renderVision(); } }, 250));
+  }
+  // the calendar: the month, each task on its day (the goals with a date too); click = it opens in the panel
+  function pdCal(D) {
+    const m = pdMonth || isoDay(new Date()).slice(0, 7), [y, mo] = m.split('-').map(Number), first = new Date(y, mo - 1, 1), start = (first.getDay() + 6) % 7, days = new Date(y, mo, 0).getDate();
+    const T = (P.tasks || []).filter(inDept).filter(t => t.due && t.due.startsWith(m) && (pdDone || !t.done)), G = (P.goals || []).filter(inDept).filter(g => g.due && g.due.startsWith(m));
+    const cells = []; for (let i = 0; i < start; i++) cells.push('<div class="pd-day empty"></div>');
+    for (let d = 1; d <= days; d++) { const iso = `${m}-${String(d).padStart(2, '0')}`;
+      cells.push(`<div class="pd-day${iso === isoDay(new Date()) ? ' today' : ''}"><small>${d}</small>${G.filter(g => g.due === iso).map(g => `<i class="pd-ev g" data-sel="g:${g.id}">🎯 ${esc(g.text)}</i>`).join('')}${T.filter(t => t.due === iso).map(t => `<i class="pd-ev${t.done ? ' done' : ''}" data-sel="t:${t.id}">${esc(t.text)}</i>`).join('')}</div>`); }
+    const undated = D.T.filter(t => !t.due).length;
+    return `<div class="pd-calh"><button class="ghost" data-mon="-1">‹</button><b>${MONTHS[mo - 1]} ${y}</b><button class="ghost" data-mon="1">›</button><button class="ghost" data-mon="0">Luna asta</button>${undated ? `<small class="hint">${undated} activități fără dată (le vezi în Document)</small>` : ''}</div>
+      <div class="pd-grid">${['Lu', 'Ma', 'Mi', 'Jo', 'Vi', 'Sâ', 'Du'].map(x => `<div class="pd-dh">${x}</div>`).join('')}${cells.join('')}</div>`;
+  }
+  // the panel on the right: everything about the chosen row (the task) or subtitle (the goal); nothing chosen = how it works
+  function pdSide() {
+    const box = $('pdSide'), [kind, id] = pdSel.split(':'), t = kind === 't' && P.tasks.find(x => x.id === id), g = kind === 'g' && (P.goals || []).find(x => x.id === id);
+    const deps = cur => `<option value="">toată biserica</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === cur ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}`;
+    const pers = cur => `<option value="">fără perioadă</option>${(P.year?.periods || []).map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}`;
+    if (t) box.innerHTML = `<h4>Activitatea</h4><textarea data-f="text" rows="3">${esc(t.text)}</textarea>
+      <label>Cine<select data-f="who">${peopleOpts(t.who, t.dept)}</select></label>
+      <div class="row"><label class="grow">Până când<input type="date" data-f="due" value="${esc(t.due || '')}"></label><button class="icon ghost" data-act="cal" title="Reminder în calendar" ${t.due ? '' : 'disabled'}>📅</button></div>
+      <label>Starea<select data-f="status">${FLOW.map(([k, n]) => `<option value="${k}" ${taskState(t) === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label>Obiectivul<select data-f="goal"><option value="">fără obiectiv</option>${(P.goals || []).map(x => `<option value="${x.id}" ${x.id === t.goal ? 'selected' : ''}>${esc(x.text)}</option>`).join('')}</select></label>
+      <div class="row"><label class="grow">Departament<select data-f="dept">${deps(t.dept)}</select></label><label class="grow">Spre ce merge<select data-f="focus"><option value="">—</option><option value="oameni" ${t.focus === 'oameni' ? 'selected' : ''}>oameni</option><option value="programe" ${t.focus === 'programe' ? 'selected' : ''}>programe</option></select></label></div>
+      <label>Notițe<textarea data-f="notes" rows="4" placeholder="Ce trebuie știut">${esc(t.notes || '')}</textarea></label>
+      <div class="row"><button class="ghost" data-act="more" title="Se repetă, cine a preluat-o, comentarii, fișiere">Mai mult…</button><span class="grow"></span><button class="ghost" data-act="del">Șterge</button></div>`;
+    else if (g) box.innerHTML = `<h4>Obiectivul</h4><textarea data-f="text" rows="3">${esc(g.text)}</textarea>
+      <label>Cine răspunde<select data-f="owner">${peopleOpts(g.owner, g.dept)}</select></label>
+      <div class="row"><label class="grow">Ținta<input type="number" data-f="target" value="${g.target ?? ''}" placeholder="de stabilit"></label><label class="grow">Am ajuns la<input type="number" data-f="done" value="${g.done || 0}"></label><label class="grow">Unitatea<input data-f="unit" value="${esc(g.unit || '')}" placeholder="oameni"></label></div>
+      <label>Până când<input type="date" data-f="due" value="${esc(g.due || '')}"></label>
+      <label>Starea<select data-f="status"><option value="">—</option>${Object.entries(ST).map(([k, n]) => `<option value="${k}" ${g.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <div class="row"><label class="grow">Perioada<select data-f="period">${pers(g.period)}</select></label><label class="grow">Departament<select data-f="dept">${deps(g.dept)}</select></label></div>
+      ${AZ ? `<div class="dk-stg" title="Ce pas din drumul uceniciei slujește obiectivul">${AZ.stagesOf(P).map(e => `<button class="${(g.stages || []).includes(e.id) ? 'on' : ''}" data-stg="${esc(e.id)}" style="--c:${esc(e.color)}">${esc(e.name)}</button>`).join('')}</div>` : ''}
+      <div class="row"><button class="ghost" data-act="work" title="Scopul, metodele, activitățile, pe rubricile bisericii">Plan de lucrare</button><button class="ghost" data-act="goal">Toate detaliile</button></div>`;
+    else box.innerHTML = `<h4>Cum scrii</h4><p class="hint">Clic pe un rând și scrii. <b>Enter</b> face rândul următor. <b>@</b> alege omul, <b>/</b> pune data, starea sau face un obiectiv nou. Tragi de <b>⋮⋮</b> ca să muți un rând, și sub alt obiectiv.</p><p class="hint">Alege un rând sau un obiectiv și aici apar toate ale lui.</p>`;
+    const it = t || g; if (!it) return;
+    const save = patch => pdOp(t ? { op: 'saveTask', task: { ...t, ...patch } } : { op: 'saveGoal', goal: { ...g, ...patch } });
+    box.querySelectorAll('[data-f]').forEach(el => el.onchange = () => { const f = el.dataset.f, v = el.value;
+      if (t && f === 'status') return save({ status: v, done: v === 'realizat' });
+      if (t && f === 'goal') { const ng = (P.goals || []).find(x => x.id === v); return save({ goal: v, ...(ng ? { period: ng.period || '' } : {}) }); }
+      if (g && f === 'target') return save({ target: v === '' ? null : +v });
+      if (g && f === 'done') return save({ done: +v || 0 });
+      save({ [f]: v }); });
+    box.querySelectorAll('[data-stg]').forEach(b => b.onclick = () => { const S = g.stages || [], s = b.dataset.stg; save({ stages: S.includes(s) ? S.filter(x => x !== s) : [...S, s].slice(0, 4) }); });
+    const act = (k, fn) => { const b = box.querySelector(`[data-act="${k}"]`); if (b) b.onclick = fn; };
+    act('cal', () => ics('Reverb: ' + t.text + (t.who ? ' (' + volName(t.who) + ')' : ''), t.due, 0, true));
+    act('more', () => taskDialog(t));
+    act('del', () => dialog('Ștergi activitatea?', `<p class="hint">„${esc(t.text)}”. O poți aduce înapoi din Istoricul planificării („Anulează”).</p>`, () => { pdSel = ''; pdOp({ op: 'deleteTask', id: t.id }); }, 'Șterge'));
+    act('work', () => workDialog(g));
+    act('goal', () => editGoal(g));
+  }
+  // where a new row goes: between the row before and the one after (`order`), or at the end of its list
+  function pdOrderAt(list, beforeEl) {
+    const rows = [...list.querySelectorAll('.pd-row')], eff = el => pdEff(P.tasks.find(x => x.id === el.dataset.t) || {});
+    const i = beforeEl ? rows.indexOf(beforeEl) : rows.length, a = rows[i - 1], b = rows[i];
+    return a && b ? (eff(a) + eff(b)) / 2 : a ? eff(a) + 1 : b ? eff(b) - 1 : Date.now() / 864e5;
+  }
+  async function pdAdd(inp) {
+    const text = inp.value.trim(); if (!text) return;
+    const list = inp.closest('.pd-list'), goal = list.dataset.goal, g = goal && P.goals.find(x => x.id === goal), next = inp.nextElementSibling?.classList.contains('pd-row') ? inp.nextElementSibling : null;
+    const before = new Set(P.tasks.map(t => t.id)); delete inp.dataset.dirty;
+    await pdOp({ op: 'saveTask', task: { text, goal, period: list.dataset.per, dept: g?.dept || deskDept || '', who: inp.dataset.who || (g?.owner ?? ''), due: inp.dataset.due || '', status: inp.dataset.st || '', done: inp.dataset.st === 'realizat', order: pdOrderAt(list, next) } });
+    const nu = P.tasks.find(t => !before.has(t.id)); if (nu) pdBlankAfter(nu.id);
+  }
+  // Enter on a row: an empty row right under it, ready to write
+  function pdBlankAfter(id) {
+    const row = document.querySelector(`#pdoc .pd-row[data-t="${id}"]`); if (!row) return;
+    const inp = document.createElement('input'); inp.className = 'pd-tx pd-new pd-ins'; inp.maxLength = 300; inp.placeholder = 'Scrie… (Enter)';
+    row.after(inp); pdBindInput(inp); inp.focus();
+  }
+  function pdBind(body) {
+    body.querySelectorAll('[data-mon]').forEach(b => b.onclick = () => { const k = +b.dataset.mon, [y, mo] = (pdMonth || isoDay(new Date()).slice(0, 7)).split('-').map(Number), d = new Date(y, mo - 1 + k, 1);
+      pdMonth = k ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : ''; renderVision(); });
+    body.querySelectorAll('[data-sel]').forEach(el => el.onclick = () => { pdSel = el.dataset.sel; pdSide(); });
+    body.querySelectorAll('.pd-row').forEach(row => { const t = P.tasks.find(x => x.id === row.dataset.t);
+      row.onclick = e => { if (e.target.matches('.pd-dn')) return; if (pdSel !== 't:' + t.id) { pdSel = 't:' + t.id; body.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); row.classList.add('sel'); pdSide(); } };
+      row.querySelector('.pd-dn').onchange = e => pdOp({ op: 'saveTask', task: { ...t, done: e.target.checked, ...(t.code || t.status ? { status: e.target.checked ? 'realizat' : 'in_curs' } : {}) } });
+      row.querySelector('.pd-grip').ondragstart = e => { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; row.classList.add('drag'); };
+      row.querySelector('.pd-grip').ondragend = () => row.classList.remove('drag'); });
+    body.querySelectorAll('.pd-tx').forEach(pdBindInput);
+    body.querySelectorAll('.pd-goal').forEach(el => { const g = P.goals.find(x => x.id === el.dataset.g), gt = el.querySelector('.pd-gt');
+      el.querySelector('.pd-h2').onclick = () => { if (pdSel !== 'g:' + g.id) { pdSel = 'g:' + g.id; body.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel'); pdSide(); } };
+      gt.oninput = () => gt.dataset.dirty = '1';
+      gt.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); gt.blur(); } if (e.key === 'Escape') { gt.value = g.text; delete gt.dataset.dirty; gt.blur(); } };
+      gt.onchange = () => { delete gt.dataset.dirty; if (gt.value.trim() && gt.value.trim() !== g.text) pdOp({ op: 'saveGoal', goal: { ...g, text: gt.value.trim() } }); }; });
+    body.querySelectorAll('.pd-newgoal').forEach(inp => inp.onkeydown = e => { if (e.key !== 'Enter' || !inp.value.trim()) return; e.preventDefault();
+      pdOp({ op: 'saveGoal', goal: { text: inp.value.trim(), period: inp.dataset.per, dept: deskDept || '', target: null, done: 0, year: +(P.year?.periods.find(p => p.id === inp.dataset.per)?.start.slice(0, 4) || new Date().getFullYear()) } }); });
+    // ⋮⋮ drag: dropped on a row = right before it; on the empty end of a list = at the end. Under another goal = it moves there
+    body.querySelectorAll('.pd-list').forEach(list => {
+      list.ondragover = e => { e.preventDefault(); list.querySelectorAll('.over').forEach(x => x.classList.remove('over')); (e.target.closest('.pd-row') || list).classList.add('over'); };
+      list.ondragleave = e => { if (!list.contains(e.relatedTarget)) list.querySelectorAll('.over').forEach(x => x.classList.remove('over')), list.classList.remove('over'); };
+      list.ondrop = e => { e.preventDefault(); const t = P.tasks.find(x => x.id === e.dataTransfer.getData('text/plain')); list.classList.remove('over'); if (!t) return;
+        const target = e.target.closest('.pd-row'); if (target?.dataset.t === t.id) return;
+        const g = list.dataset.goal && P.goals.find(x => x.id === list.dataset.goal), mine = document.querySelector(`#pdoc .pd-row[data-t="${t.id}"]`); mine?.remove();
+        pdOp({ op: 'saveTask', task: { ...t, goal: list.dataset.goal, period: list.dataset.per, ...(g && !t.dept ? { dept: g.dept || '' } : {}), order: pdOrderAt(list, target) } }); };
+    });
+  }
+  // one line of the document: Enter, Escape, @ (the person), / (date, state, new goal) with a small menu under it
+  const PDCMD = [['data', '📅 Dată…'], ['azi', '📅 Azi'], ['maine', '📅 Mâine'], ['sapt', '📅 Peste o săptămână'], ...FLOW.map(([k, n]) => ['st:' + k, '◐ Stare: ' + n]), ['obiectiv', '🎯 Obiectiv nou din rândul acesta']];
+  function pdBindInput(inp) {
+    const row = inp.closest('.pd-row'), t = row && P.tasks.find(x => x.id === row.dataset.t), pop = $('pdPop');
+    let items = [], at = 0, tok = null;
+    const close = () => { pop.hidden = true; items = []; tok = null; };
+    const show = () => { if (!items.length) return close(); const r = inp.getBoundingClientRect(), base = $('pdoc').getBoundingClientRect();
+      pop.style.left = Math.max(0, r.left - base.left + Math.min(r.width - 220, inp.selectionStart * 7)) + 'px'; pop.style.top = (r.bottom - base.top + 4) + 'px';
+      pop.innerHTML = items.map(([k, n], i) => `<button data-pi="${i}" class="${i === at ? 'sel' : ''}">${esc(n)}</button>`).join(''); pop.hidden = false;
+      pop.querySelectorAll('[data-pi]').forEach(b => b.onmousedown = e => { e.preventDefault(); at = +b.dataset.pi; pick(); }); };
+    const set = patch => { if (t) return pdOp({ op: 'saveTask', task: { ...t, text: inp.value.trim() || t.text, ...patch } }); Object.assign(inp.dataset, patch.who !== undefined ? { who: patch.who } : {}, patch.due !== undefined ? { due: patch.due } : {}, patch.status !== undefined ? { st: patch.status } : {});
+      const tag = [inp.dataset.who && '@' + pdShort(inp.dataset.who), inp.dataset.due && pdDay(inp.dataset.due), inp.dataset.st && FLOW.find(f => f[0] === inp.dataset.st)?.[1]].filter(Boolean).join(' · '); inp.title = tag; inp.placeholder = tag ? tag + ' · scrie… (Enter)' : inp.placeholder; };
+    const pick = () => { const [k] = items[at] || []; if (!k || !tok) return close(); const v = inp.value, s = tok.start; inp.value = (v.slice(0, s) + v.slice(inp.selectionStart)).replace(/\s{2,}/g, ' '); inp.setSelectionRange(s, s);
+      const kind = tok.kind; close();
+      if (kind === '@') return set({ who: k });
+      const d = n => isoDay(new Date(Date.now() + n * 864e5));
+      if (k === 'azi') return set({ due: d(0) }); if (k === 'maine') return set({ due: d(1) }); if (k === 'sapt') return set({ due: d(7) });
+      if (k.startsWith('st:')) return set({ status: k.slice(3), ...(t ? { done: k === 'st:realizat' } : {}) });
+      if (k === 'data') { const di = document.createElement('input'); di.type = 'date'; di.className = 'pd-date'; inp.after(di); di.onchange = () => { set({ due: di.value }); di.remove(); inp.focus(); }; di.onblur = () => setTimeout(() => di.remove(), 200); di.focus(); try { di.showPicker(); } catch {} return; }
+      if (k === 'obiectiv') { const list = inp.closest('.pd-list'), text = inp.value.trim(); if (!text) return toast('Scrie întâi obiectivul, apoi /obiectiv');
+        if (!t) { inp.value = ''; delete inp.dataset.dirty; } pdOp({ op: 'saveGoal', goal: { text, period: list?.dataset.per || '', dept: deskDept || '', target: null, done: 0 } }); } };
+    inp.oninput = () => { inp.dataset.dirty = '1'; const before = inp.value.slice(0, inp.selectionStart), m = before.match(/(^|\s)([@/])([^\s@/]*)$/);
+      if (!m) return close(); tok = { kind: m[2], start: before.length - m[3].length - 1 }; at = 0; const q = fold(m[3]);
+      items = m[2] === '@' ? P.volunteers.filter(v => fold(v.name).includes(q)).sort((a, b) => (b.leader - a.leader) || a.name.localeCompare(b.name, 'ro')).slice(0, 7).map(v => [v.id, v.name])
+        : PDCMD.filter(([k, n]) => fold(k + ' ' + n).includes(q)); show(); };
+    inp.onkeydown = e => {
+      if (!pop.hidden && items.length) { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; return show(); }
+        if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); return pick(); } if (e.key === 'Escape') { e.preventDefault(); return close(); } }
+      if (e.key === 'Escape') { if (t) inp.value = t.text; delete inp.dataset.dirty; return inp.blur(); }
+      if (e.key !== 'Enter') return; e.preventDefault();
+      if (!t) return pdAdd(inp);
+      const v = inp.value.trim(); delete inp.dataset.dirty;
+      if (v && v !== t.text) pdOp({ op: 'saveTask', task: { ...t, text: v } }).then(() => pdBlankAfter(t.id)); else pdBlankAfter(t.id); };
+    inp.onblur = () => { setTimeout(close, 150); if (!t) { if (inp.classList.contains('pd-ins') && !inp.value.trim()) setTimeout(() => inp.isConnected && document.activeElement !== inp && inp.remove(), 200); else if (inp.value.trim() && inp.dataset.dirty) pdAdd(inp); return; }
+      const v = inp.value.trim(); if (!inp.dataset.dirty) return; delete inp.dataset.dirty; if (v && v !== t.text) pdOp({ op: 'saveTask', task: { ...t, text: v } }); else if (pdLater) { pdLater = false; renderVision(); } };
   }
   // ⚡ etapa 12: the automations (all off from the factory) and what they propose; nothing leaves by itself, the leader approves each one
   let autoVisitors = null;   // ⚡ { serviceId: n } new visitors, counted here from the guests list (names never leave this computer)
@@ -2077,7 +2289,7 @@
   }
   // the desk's tabs; the meeting chosen on the left opens as one more tab („Întâlnire”), next to the others, not instead of them
   function deskBar() {
-    const mods = churchProfile(P).modules, tabs = DESK.filter(([k]) => !MODTAB[k] || mods[MODTAB[k]]); if (!tabs.some(([k]) => k === deskTab)) deskTab = 'viz';
+    const mods = churchProfile(P).modules, tabs = DESK.filter(([k]) => (!MODTAB[k] || mods[MODTAB[k]]) && (k !== 'doc' || document.documentElement.classList.contains('on-meniu'))); if (!tabs.some(([k]) => k === deskTab)) deskTab = 'viz';
     const m = mods.intalniri && (P.meetings || []).find(x => x.id === meetId), on = k => leadView === 'meet' ? k === 'meet' : k === deskTab;
     return `<div class="dk-tabs">${tabs.map(([k, n]) => `<button data-dk="${k}" class="${on(k) ? 'sel' : ''}">${n}</button>`).join('')}${m ? `<button data-dk="meet" class="${on('meet') ? 'sel' : ''}" title="${esc(m.title)}">📝 Întâlnire · ${new Date(m.date).getDate()} ${MONTHS[new Date(m.date).getMonth()].slice(0, 3)}</button>` : ''}${P.year ? '<button id="dkShow" class="dk-show" title="Arată pe tot ecranul, pentru proiector, doar zonele pe care le alegi">📽 Prezintă</button>' : ''}</div>`;
   }
@@ -2129,9 +2341,10 @@
   function renderVision() {
     if (show) presentDraw();                             // the projector follows what is written meanwhile on another computer
     if (deskTab === 'ses' && ssTyping()) { ssLater = true; return; }   // never pull the page from under someone writing
+    if (deskTab === 'doc' && pdTyping()) { pdLater = true; return; }
     $('meetEd').innerHTML = deskBar() + '<div id="dkBody" class="vz scroll"></div>'; bindDeskBar();
     if (deskTab !== 'viz') { if (!AZ) { $('dkBody').innerHTML = '<div class="empty">Se încarcă…</div>'; import('/analyze-core.js').then(m => { AZ = m; if (leadView === 'vision') renderVision(); }); return; }
-      ({ dep: deskDep, ses: deskSessions, obj: deskGoals, swot: deskSwot, graf: deskCharts, auto: deskAuto })[deskTab](); window.icons?.($('meetEd')); return; }
+      ({ doc: deskDoc, dep: deskDep, ses: deskSessions, obj: deskGoals, swot: deskSwot, graf: deskCharts, auto: deskAuto })[deskTab](); window.icons?.($('meetEd')); return; }
     const Y = P.year, now = periodNow(Y), today = isoDay(new Date()), ro = d => d ? d.slice(8) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + d.slice(0, 4) : '';
     const yNow = Y.years?.find(y => y.id === Y.long?.now), mine = Y.periods.filter(p => !yNow || p.year === yNow.id);
     const G = (P.goals || []).filter(g => g.code && (!now || g.period === now.id));
