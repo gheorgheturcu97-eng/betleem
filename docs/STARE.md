@@ -43,6 +43,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Telefon: `rvGuide` în apps/web/index.html, butonul „Ghid” sus; singur la prima intrare (`rv.tour.phone`).
   Pornește de pe Planificare. Test: `tools/reverb-online-fals/run.cjs` (capturi `9-ghid-*`).
 
+## 🎹 Reverb conduce Ableton (`public/ableton-out.js`, 2026-12-17) — teste + hub de probă; neverificat cu Ableton
+- Calculatorul cu Ableton (zona MD&TRACK): MD&TRACK → „Ableton” → Pornit, ieșirea MIDI (IAC / Network), „Citește setul Ableton
+  (.als)”. Momentul din program → nota locatorului (0–99), ▶ = 120, ⏹ = 121, canalul 16. În Ableton: MIDI Map o singură dată.
+- Programul de concert: cele 22 de momente cu locator se leagă singure de setul „Concert colinde 2026 - Backup.als”.
+- Pedala MIDI (rezervă): se leagă direct în Ableton (MIDI Map), fără Reverb.
+
 ## 🎚 R4: MD&TRACK pe cântare sincronizat între calculatoare (`src/tracksync.js`, 2026-12-09) — verificat local; online nepublicat
 - Document al bisericii `{ songId: { stems:[{id:fișier, name, vol, muted, pan, env, src, clips}], track, cues, cueOrder,
   guide, trackBpm, beatOffset, trackMap, trackBeats, trackKey } }`, `mergeDoc` pe chei (track-urile pe id = fișier), în

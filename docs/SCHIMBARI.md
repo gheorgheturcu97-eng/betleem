@@ -1,12 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Reverb conduce Ableton (MD&TRACK → note MIDI)
+- **Înainte:** Reverb și Ableton nu vorbeau. Dacă schimbai cântarea în program sau apăsai ▶ / ⏹ (în MD&TRACK sau pe
+  telefon), Ableton nu făcea nimic.
+- **Acum:** în MD&TRACK, butonul „Ableton” (oprit implicit, ținut minte doar pe calculatorul cu Ableton). Pornit: cântarea
+  pusă în program trimite nota locatorului ei, iar ▶ / ⏹ trimit Play (nota 120) și Stop (121). Totul pleacă pe canalul 16,
+  pe ieșirea aleasă (IAC Driver sau Network MIDI). Locatorii se iau din setul .als și se leagă singuri de program după titlu;
+  legătura se poate schimba din listă. ▶ apăsat de două ori nu repornește piesa. Track-urile din MD&TRACK tac pe acel
+  calculator. Luminile rămân pe canalul 1 și pe cablul pupitrului: ieșirea luminilor nu poate fi aleasă pentru Ableton,
+  iar notele de pe canalul 16 întoarse prin IAC nu pornesc comenzi sau scene. Bifa „La schimbarea cântării pornește și Play”
+  e oprită implicit. `public/ableton-out.js`, `test/ableton-out.test.js`, `ablState` / `ablCmd` în control.html.
+  **Neverificat cu Ableton adevărat** (încercat pe hub-ul de probă cu o ieșire MIDI simulată).
 ## 2026-12-17 · 2026.12.17.17 · Fundal tras pe timer; bara Fundalurilor nu mai iese din panou
 - **Înainte:** un fundal tras pe pătratul unui moment fără slide-uri (timer, predică) se salva, dar ecranele nu îl luau
   și pătratul nu îl arăta. Bara de sus de la Fundaluri (căutare, Automat, Fixează, Adaugă…) ieșea pe sub lista de cântări.
 - **Acum:** fundalul tras pe timer apare pe ecrane cât e timerul pe ecran și se vede în pătratul lui; după timer revine
   fundalul momentului următor. Bara de la Fundaluri trece pe al doilea rând când nu are loc. (`slideBackground` în
   server.js, `.bg-head` în control.html; test în hub.test.js; publicat dintr-o ramură, fără B1)
+
 
 ## 2026-12-17 · 2026.12.17.16 · Lista programului merge odată cu ecranele
 - **Înainte:** când pe ecrane venea alt moment (cu săgețile sau cu clic pe slide-uri), lista „Program” din stânga rămânea

@@ -1633,8 +1633,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <button id="mVoice" class="voice-btn" title="Comandă vocală: „refrenul”, „strofa doi”, „următoarea”, „tobele mai încet”, „tempo 72”…"><i data-ic="mic"></i></button>
         <button id="mTools" class="icon" title="Cue-uri, track-uri, sunet"><i data-ic="sliders-horizontal"></i></button>
         <button id="mTl" class="icon" title="Cronologia programului: tot programul pe o axă (cântări cu track-urile lor, momentele fără track-uri, pauze și durate). Oprită, MD & Track rămâne ca până acum."><i data-ic="blocks"></i></button>
+        <button id="mAbl" class="mini" title="Ableton: Reverb îi spune lui Ableton ce cântare e acum și îi trimite ▶ / ⏹ (note MIDI). Oprit = ca până acum.">Ableton</button>
         <small class="hint" id="mOrig" hidden></small>
         <button id="tlStart" hidden></button>
+      </div>
+      <!-- 🎹 Reverb conduce Ableton (public/ableton-out.js): note MIDI pe canalul 16 spre Ableton, pe acest calculator -->
+      <div class="pop glass" id="ablPop" style="right:24px;top:90px;width:min(520px,94vw);max-height:80vh;overflow:auto;z-index:70">
+        <b>Ableton cântă track-urile</b>
+        <label class="check"><input type="checkbox" id="ablOn"> Pornit pe acest calculator (cel cu Ableton)</label>
+        <label class="row" style="gap:6px">Ieșire MIDI <select id="ablPort" style="flex:1"></select></label>
+        <label class="check"><input type="checkbox" id="ablAuto"> La schimbarea cântării pornește și Play (altfel doar sare la locator)</label>
+        <div class="row" style="gap:6px"><button class="mini" id="ablAls">Citește setul Ableton (.als)</button><input type="file" id="ablFile" accept=".als" hidden>
+          <button class="mini" id="ablPlay">Trimite ▶ Play</button><button class="mini" id="ablStop">Trimite ⏹ Stop</button></div>
+        <small class="hint">O singură dată, în Ableton: Preferințe → Link, Tempo &amp; MIDI → la ieșirea aleasă bifează Remote la intrare. Apoi MIDI Map (Cmd+M): clic pe un locator (sau pe Play / Stop) și apasă „Trimite” lângă el aici. Notele merg pe canalul 16; luminile rămân pe canalul 1 și pe cablul pupitrului, deci nu se încurcă.</small>
+        <div id="ablList"></div>
       </div>
       <!-- ✦ etapa 6: the sections found in the guide, to confirm -->
       <div class="pop glass" id="cuePop" style="left:50%;top:90px;transform:translateX(-50%);width:min(560px,92vw);z-index:70"></div>
@@ -2261,7 +2273,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     }
   }
   let skewC = 0;                                     // ⏯ the hub's clock minus this computer's (the film's place)
-  const hub = connect(s => { const was = S?.live?.item; S = s; if (s.now) skewC = s.now - Date.now(); if (sel < 0 && s.live.item >= 0) sel = s.live.item;
+  const hub = connect(s => { const was = S?.live?.item; S = s; try { ablState(s); } catch {} if (s.now) skewC = s.now - Date.now(); if (sel < 0 && s.live.item >= 0) sel = s.live.item;
     else if (sel >= 0 && was === sel && s.live.item >= 0 && s.live.item !== sel) { sel = s.live.item; pickedSlide = -1; pickedMany.clear(); }   // ⏭ the screen went on to the next moment: its slides come with it
     render(); try { ltFollow(); } catch {} try { routesFromHub(); } catch {} try { qLookFill(); } catch {} try { DMX?.state(s); } catch {}
     { const d = s.door, k = d ? (d.ok === false ? 'bad:' + (d.msg || '') : d.ok ? 'ok' : '') : '';   // 🩺 the home door: say it once when it changes
@@ -2293,7 +2305,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'aiOpen') rvShow({ p: e.place, g: e.show });           // 🧭 the assistant opens the place it was asked about
     if (e.type === 'aiImage') toast(e.error ? '🎨 Fundalul AI n-a mers: ' + e.error : `🎨 Fundal nou: Fundaluri → „Generate cu AI”`);
     if (e.type === 'joinAsk') joinAskShow(e.name);    // 🔗 another computer asks to work on this program: its PIN prompt is open now
-    if (e.type === 'mdState') { const was = !!MDR; MDR = e.md?.playing ? { md: e.md, at: performance.now() } : null; if (was && !MDR) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; } ltRun(); }   // 🎚→💡 the tracks play on another computer: the lights here stay on them
+    if (e.type === 'mdState') { const was = !!MDR; MDR = e.md?.playing && !e.md.ableton ? { md: e.md, at: performance.now() } : null; if (was && !MDR) { ltRest(); ltl.key = ''; ltl.ended = false; ltRun.key = ''; } ltRun(); }   // 🎚→💡 the tracks play on another computer: the lights here stay on them
     if (e.type === 'macroDone' && !e.ok) toast('' + e.name + ': ' + e.problems.join(' · '));
     if (e.type === 'restarting') toast('Reverb ' + e.version + ' pornește acum. Revin în câteva secunde.');
     if (e.type === 'actionTested') toast((e.ok ? '✓ ' : '⚠ ') + e.result);
@@ -3321,6 +3333,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function onMidi(ev) {
     const [st, n, v] = ev.data, type = (st & 0xf0) === 0x90 && v > 0 ? 'note' : (st & 0xf0) === 0xb0 && v > 0 ? 'cc' : ''; if (!type) return;
     const ch = (st & 0x0f) + 1;
+    if (ABL.on && ch === 16) return;                  // 🎹 canalul 16 e al lui Ableton: notele noastre întoarse prin IAC nu pornesc comenzi sau lumini
     if (macLearn === 'midi' && macEdit) { macEdit.midi = { type, ch, n }; macLearn = ''; return macEditor(); }
     if (DMX?.learn(type, ch, n)) return;              // 🎹 learning the note of a DMX scene
     if (MM && mdLearn) return mdMidiLearned({ type, ch, n });   // 🎹 etapa 11: learning a MD&TRACK button
@@ -6538,7 +6551,81 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 📱 the phone's MD&TRACK: it sends play / stop / a section, this computer (the one with the tracks) does it
   // and tells the phone the song, its sections and where the music is. Only the computer with tracks loaded answers.
   const mdHere = () => mt.ch.length > 0 && (mt.playing || !$('musicView').hidden);
+  // 🎹 Reverb conduce Ableton (17 dec 2026, public/ableton-out.js): pe calculatorul cu Ableton, bifat „Pornit”, cântarea pusă
+  // în program sare la locatorul ei, iar ▶ / ⏹ (de aici sau de pe telefon) pornesc / opresc Ableton; track-urile din MD&TRACK
+  // tac atunci pe acest calculator (să nu sune de două ori). Ținut minte doar pe acest calculator. Oprit = ca înainte.
+  const ABL = Object.assign({ on: false, port: '', auto: false, locs: [], map: {}, set: '' }, (() => { try { return JSON.parse(localStorage.ablOut || '{}'); } catch { return {}; } })());
+  ABL.playing = false; ABL.item = undefined;
+  const ablSave = () => { const { on, port, auto, locs, map, set } = ABL; localStorage.ablOut = JSON.stringify({ on, port, auto, locs, map, set }); };
+  let ablMod = null;
+  async function ablSend(cmd, loc) {
+    try {
+      ablMod ||= await import('/ableton-out.js');
+      const L = await import('/lights.js'); await L.midiOutputs();
+      const outs = [...(await navigator.requestMIDIAccess({ sysex: false })).outputs.values()];
+      const o = ABL.port && ABL.port !== S?.lights?.port ? outs.find(x => x.name === ABL.port) || null : null;   // nu pe ieșirea luminilor
+      if (!o) { toast('Ableton: nu găsesc ieșirea MIDI „' + (ABL.port || '—') + '”. Alege-o în panoul Ableton.'); return false; }
+      return ablMod.pulse(o, ablMod.notesFor(cmd, loc));
+    } catch (e) { toast('Ableton: ' + e.message); return false; }
+  }
+  function ablTell() {                                   // telefonul vede ▶ / ❚❚ și titlul; fără secțiuni (le are Ableton)
+    const it = S?.setlist?.[S.live?.item];
+    send({ type: 'mdState', md: { ableton: true, item: S?.live?.item ?? -1, title: 'Ableton · ' + (it?.title || ''), key: '', bpm: 0, orig: 0, playing: ABL.playing, click: false, t: 0, dur: 0, cur: -1, sections: [], bar: 0 } });
+  }
+  async function ablCmd(cmd) {                           // play / pause / stop → Ableton; Play de două ori nu repornește piesa
+    if (cmd === 'play' && ABL.playing) return;
+    if ((cmd === 'pause' || cmd === 'stop') && !(await ablSend('stop'))) return;
+    if (cmd === 'play' && !(await ablSend('play'))) return;
+    ABL.playing = cmd === 'play'; ablTell();
+  }
+  function ablState(s) {                                 // la fiecare stare: s-a schimbat momentul din program?
+    const i = s?.live?.item; if (!ABL.on) { ABL.item = i; return; }
+    if (ABL.item === undefined) { ABL.item = i; return; }   // prima stare după pornire: nu sare nimic
+    if (i === ABL.item) return; ABL.item = i;
+    const it = s.setlist?.[i], loc = it && ABL.map[it.id];
+    if (!Number.isInteger(loc)) return;
+    ablSend('loc', loc).then(ok => { if (!ok) return; if (ABL.auto) { ABL.playing = false; setTimeout(() => ablCmd('play'), 150); } else if (ABL.playing) { ABL.playing = true; ablTell(); } });
+  }
+  async function ablFill() {
+    $('ablOn').checked = !!ABL.on; $('ablAuto').checked = !!ABL.auto;
+    try { const L = await import('/lights.js'); const list = await L.midiOutputs();
+      $('ablPort').innerHTML = '<option value="">— alege —</option>' + list.map(o => `<option${o.name === ABL.port ? ' selected' : ''}>${esc(o.name)}</option>`).join(''); }
+    catch (e) { $('ablPort').innerHTML = `<option value="">${esc(e.message)}</option>`; }
+    ablMod ||= await import('/ableton-out.js');
+    const items = (S?.setlist || []).filter(it => it.title && !/^⬛/.test(it.title));
+    if (!ABL.locs.length) { $('ablList').innerHTML = '<p class="hint">Citește întâi setul Ableton (.als): iau din el locatorii și îi leg de momentele programului.</p>'; return; }
+    const opts = sel => '<option value="">—</option>' + ABL.locs.map((l, j) => `<option value="${j}"${j === sel ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    $('ablList').innerHTML = `<small class="hint">Setul: ${esc(ABL.set || '')} · ${ABL.locs.length} locatori</small>` + items.map(it => { const j = ABL.map[it.id];
+      return `<div class="row" style="gap:6px;align-items:center;margin-top:4px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(it.title)}">${esc(it.title)}</span>
+        <select data-abl="${esc(it.id)}" style="max-width:220px">${opts(Number.isInteger(j) ? j : -1)}</select>
+        <button class="mini" data-ablsend="${Number.isInteger(j) ? j : ''}" ${Number.isInteger(j) ? '' : 'disabled'} title="Trimite nota locatorului (pentru MIDI Map)">Trimite ${Number.isInteger(j) ? ablMod.noteName(j) : ''}</button></div>`; }).join('');
+    $('ablList').querySelectorAll('[data-abl]').forEach(x => x.onchange = () => { const v = x.value === '' ? undefined : +x.value; if (v === undefined) delete ABL.map[x.dataset.abl]; else ABL.map[x.dataset.abl] = v; ablSave(); ablFill(); });
+    $('ablList').querySelectorAll('[data-ablsend]').forEach(x => x.onclick = () => ablSend('loc', +x.dataset.ablsend));
+  }
+  $('mAbl').onclick = () => { $('ablPop').classList.toggle('show'); if ($('ablPop').classList.contains('show')) ablFill(); };
+  $('ablOn').onchange = () => { ABL.on = $('ablOn').checked; ABL.item = S?.live?.item; ablSave(); $('mAbl').classList.toggle('on', ABL.on); toast(ABL.on ? 'Ableton: pornit. Track-urile din MD&TRACK tac pe acest calculator.' : 'Ableton: oprit. MD&TRACK ca înainte.'); };
+  $('ablAuto').onchange = () => { ABL.auto = $('ablAuto').checked; ablSave(); };
+  $('ablPort').onchange = () => {                       // 💡 niciodată pe cablul pupitrului de lumini (alt cablu, alt canal)
+    if ($('ablPort').value && $('ablPort').value === S?.lights?.port) { $('ablPort').value = ABL.port; return toast('Aceea e ieșirea luminilor (pupitrul). Alege IAC Driver sau Network pentru Ableton.'); }
+    ABL.port = $('ablPort').value; ablSave(); };
+  $('ablPlay').onclick = () => ablSend('play'); $('ablStop').onclick = () => ablSend('stop');
+  $('ablAls').onclick = () => $('ablFile').click();
+  $('ablFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    let r; try { r = await api('/api/import/ableton', { method: 'POST', body: f }); if (r.error) throw new Error(r.error); } catch (err) { return toast(err.message); }
+    ablMod ||= await import('/ableton-out.js');
+    ABL.locs = (r.markers || []).slice().sort((a, b) => a.beat - b.beat).map(m => m.name || '').slice(0, ablMod.MAX_LOCS);
+    ABL.set = f.name; ABL.map = ablMod.matchLocators(S?.setlist || [], ABL.locs); ablSave(); ablFill();
+    toast(`Ableton: ${ABL.locs.length} locatori, ${Object.keys(ABL.map).length} legați de program. Verifică lista.`);
+  };
+  // ▶ / ⏹ din MD&TRACK pe acest calculator, cu Ableton pornit: merg la Ableton, nu la track-urile de aici
+  for (const [id, cmd] of [['tlPlay', 'toggle'], ['tlStop', 'stop']]) $(id).addEventListener('click', ev => {
+    if (!ABL.on) return; ev.stopImmediatePropagation(); ev.preventDefault();
+    ablCmd(cmd === 'toggle' ? (ABL.playing ? 'pause' : 'play') : 'stop');
+  }, true);
+  $('mAbl').classList.toggle('on', !!ABL.on);
   async function mdRemote(e) {
+    if (ABL.on && ['play', 'pause', 'stop'].includes(e.cmd)) return ablCmd(e.cmd);   // 🎹 Ableton cântă: ▶ / ⏹ de pe telefon merg la el
     if (!mdHere() && e.wake && !e.woke) {              // 🖥 Z3: no computer with MD&TRACK is connected: this one does it (the hub warned)
       mdWoken = true; syncMusic();
       for (let k = 0; k < 160 && !mt.ch.length; k++) await new Promise(r => setTimeout(r, 250));
