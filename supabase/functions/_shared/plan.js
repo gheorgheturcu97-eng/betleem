@@ -578,6 +578,17 @@ export function applyPlanOp(plan, op) {
     case 'autoAssign': { const s = svc(); if (!s) return 'Serviciul nu există'; op.filled = autoAssign(plan, s, op.department || ''); break; }
     // 📣 a word from the pastor / leader to the team: everyone, the people of one service, or one department.
     // It shows on each person's own page; the WhatsApp sending stays a click of the leader (free).
+    // ⚡ etapa 12: an automation switched on or off (all off from the factory) and a proposal answered (its key is kept, so
+    // the same proposal never comes back and nothing is sent twice)
+    case 'setAutomation': {
+      if (!AUTOMATIONS.some(a => a.id === op.id)) return 'Nu știu automatizarea asta';
+      plan.automations ||= {}; plan.automations[op.id] = { on: !!op.on, at: new Date().toISOString() }; break;
+    }
+    case 'autoDone': {
+      const key = str(op.key, 120); if (!key) return 'Lipsește propunerea';
+      plan.autoDone ||= []; if (plan.autoDone.some(x => x.key === key)) return 'Propunerea a fost deja hotărâtă.';
+      plan.autoDone.push({ key, how: op.how === 'nu' ? 'nu' : 'aprobat', at: new Date().toISOString() }); plan.autoDone = plan.autoDone.slice(-400); break;
+    }
     case 'saveMessage': {
       plan.messages ||= [];
       const m = op.message || {}; if (!str(m.text, 2000)) return 'Scrie mesajul';
@@ -1024,7 +1035,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
@@ -1038,6 +1049,30 @@ function describe(plan, op, extra) {
   if (op.op === 'autoAssign') return `a completat echipa: ${extra || 0} ${extra === 1 ? 'loc' : 'locuri'}${svcName}`;
   if (op.op === 'updateService' && op.end !== undefined && Object.keys(op).length <= 3) return `ora de final ${op.end || 'scoasă'}${svcName}`;
   return (OP_WORDS[op.op] || op.op) + svcName;
+}
+/** ⚡ etapa 12: the automations a leader can switch on. Each one only makes proposals; a leader approves them one by one. */
+export const AUTOMATIONS = [
+  { id: 'reminder', name: 'Reminder pentru cine n-a confirmat', when: 'Cu 3 zile înainte de un program, propune un mesaj pe WhatsApp pentru oamenii care încă n-au confirmat locul.' },
+  { id: 'thanks', name: 'Mulțumire după program', when: 'În cele două zile de după un program, propune un mesaj de mulțumire pentru cei care au slujit (apare pe pagina lor).' },
+  { id: 'decisions', name: 'Deciziile întâlnirii devin sarcini', when: 'După o întâlnire, fiecare decizie deschisă care nu are încă o sarcină devine o propunere de sarcină.' },
+];
+/** ⚡ the proposals of the automations switched on, not yet answered (plan.autoDone). Pure: the same plan and time, the same list.
+ *  Each: { key (unique), auto, title, text, people?, op? (what approving does), service? }. */
+export function automationProposals(plan = {}, now = Date.now()) {
+  const on = id => !!plan.automations?.[id]?.on, done = new Set((plan.autoDone || []).map(x => x.key)), out = [], H = 36e5;
+  const svcs = plan.services || [], fmt = d => new Date(d).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (on('reminder')) for (const s of svcs) { const t = +new Date(s.date); if (!(t > now && t - now <= 72 * H)) continue;
+    const people = [...new Set(Object.values(s.assignments || {}).filter(a => a?.volunteer && (a.status || 'pending') === 'pending').map(a => a.volunteer))];
+    if (people.length) out.push({ key: 'reminder:' + s.id, auto: 'reminder', service: s.id, people, title: `${people.length} ${people.length === 1 ? 'om n-a confirmat' : 'oameni n-au confirmat'} la ${s.title}`, text: `Bună! Te rog confirmă locul tău la ${s.title}, ${fmt(s.date)}. Mulțumesc!` }); }
+  if (on('thanks')) for (const s of svcs) { const t = +new Date(s.date); if (!(t < now - 3 * H && now - t <= 48 * H)) continue;
+    const people = [...new Set(Object.values(s.assignments || {}).filter(a => a?.volunteer && a.status !== 'declined').map(a => a.volunteer))];
+    if (people.length) out.push({ key: 'thanks:' + s.id, auto: 'thanks', service: s.id, people, title: `Mulțumire pentru cei ${people.length} care au slujit la ${s.title}`, text: `Vă mulțumim pentru slujirea de la ${s.title}! „Lucrați din toată inima, ca pentru Domnul.” Coloseni 3:23`,
+      op: { op: 'saveMessage', message: { text: '', from: 'Liderii', to: 'service', ref: s.id } } }); }
+  if (on('decisions')) for (const m of plan.meetings || []) for (const d of m.decisions || []) { if (d.closed || !d.text) continue;
+    if ((plan.tasks || []).some(t => t.meeting === m.id && foldN(t.text) === foldN(d.text))) continue;
+    out.push({ key: `decision:${m.id}:${d.id}`, auto: 'decisions', title: `Sarcină din decizia „${d.text.slice(0, 80)}”`, text: d.text,
+      op: { op: 'saveTask', task: { text: d.text, meeting: m.id, dept: m.dept || '', who: d.who && (plan.volunteers || []).some(v => v.id === d.who) ? d.who : '' } } }); }
+  return out.filter(p => !done.has(p.key));
 }
 /** Apply an op and write it in the log. who = { kind: 'om' | 'asistent' | 'echipa' | 'auto', name }. Returns the error, or null. */
 export function applyLogged(plan, op, who = { kind: 'om', name: 'Lider' }, now = new Date()) {
@@ -1105,7 +1140,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath'];
+const LEADING_OPS = ['setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
@@ -1123,6 +1158,7 @@ export function mayDo(actor, op, plan) {
   const deps = plan?.departments || [], depOfPos = pid => deps.find(d => d.positions.some(p => p.id === pid));
   const notMine = d => `Poți schimba doar echipa departamentului tău${d?.name ? ` („${d.name}” are alt lider)` : ''}.`;
   const k = op?.op;
+  if (k === 'setAutomation' && !all) return 'Automatizările le pornește un lider al întregii biserici.';
   if (k === 'taskFile' && !all) {   // 📎 a file at a department's task: its leader
     const d = deps.find(x => x.id === (plan?.tasks || []).find(t => t.id === op.id)?.dept); if (d && !mine(d)) return `Sarcinile departamentului „${d.name}” le schimbă liderul lui.`;
   }

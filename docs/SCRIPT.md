@@ -317,7 +317,7 @@ trimestru și an în Lideri. Niciun scor pe persoană, niciun clasament al oamen
 „Etapa 11. Pe telefon, doar pe Wi-Fi-ul bisericii: scenele de lumini ca butoane mari și controlul MD (piese, secțiuni, play,
 click, pad, ghid, cât permite motorul). Nota de Blackout (126) rămâne blocată și aici. Nimic din afara bisericii.”
 
-### ☐ N12 · Automatizări pornite de lider
+### ◐ N12 · Automatizări pornite de lider (FĂCUT 17 dec. pe hub: reminder, mulțumire, decizii → sarcini; rămân vizitatorul nou și reverb-notify)
 „Etapa 12. Un ecran cu comutatoare, toate oprite din fabrică, fiecare cu o propoziție care spune ce face și când: reminder
 pentru cei care n-au răspuns, mulțumire după eveniment, vizitator nou → sarcină la lideri, deciziile întâlnirii → sarcini.
 Automatizările produc propuneri pe care liderul le aprobă; nimic nu pleacă singur către oameni. Rulează pe server prin

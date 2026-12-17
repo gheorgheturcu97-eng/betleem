@@ -11,6 +11,16 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   `presentSlides`, `presentDraw` în planning.html. Văzut în browser la 1600×900.
   În Reverb online → Proiecție e și „Vezi slide-urile” (`goSee` → `/live.html`, doar privit), urcat pe app.reverbw.com.
 
+## 2026-12-17 · Planificare Next Level, etapa 12 · Automatizări pornite de lider
+- **Înainte:** remindere, mulțumiri și sarcinile din decizii se făceau doar de mână; nimic nu le propunea.
+- **Acum:** în Lideri e fila **⚡ Automatizări**, cu trei comutatoare, toate oprite din fabrică, fiecare cu o propoziție
+  despre ce face și când: reminder pentru cine n-a confirmat (cu 3 zile înainte), mulțumire după program (în cele două zile
+  de după), deciziile întâlnirii devin sarcini. Ele doar **propun**; liderul aprobă sau spune „nu acum”. Nimic nu pleacă singur:
+  reminderul deschide WhatsApp om cu om, iar tu apeși Trimite. Fiecare propunere are o cheie unică, deci nu vine înapoi și nu
+  se aprobă de două ori. Ce aprobi apare în istoric cu numele automatizării. Le pornește doar un lider al întregii biserici.
+  `AUTOMATIONS`, `automationProposals`, operațiile `setAutomation` și `autoDone` în `src/plan.js`; testat în
+  `test/automations.test.js`. Rămâne: „vizitator nou → sarcină” (lista de invitați stă în contacte.json, nu în plan) și rularea
+  pe server prin `reverb-notify` pentru Reverb online.
 ## 2026-12-17 · Planificare Next Level, etapa 6c · Pașii obiectivului, drumul uceniciei, echipa de conducere
 - **Înainte:** pașii unui obiectiv se scriau separat, ca sarcini, și trebuiau legați de mână. Etapele uceniciei se puteau lega
   de un obiectiv doar dacă biserica importase planul anului și nu se vedea ce etapă nu are nimic planificat. La departament

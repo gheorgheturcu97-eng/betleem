@@ -38,7 +38,7 @@ import { quickRoute, isYes, isNo } from './quick.js';
 import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
-import { defaultPlan, applyPlanOp, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings, applyLogged, undoLogged, calendarFeed } from './plan.js';
+import { defaultPlan, applyPlanOp, AUTOMATIONS, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings, applyLogged, undoLogged, calendarFeed } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import { tracksDoc, takeTracksDoc, missingFiles, mergeTracks, stampTracks } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
@@ -3592,7 +3592,8 @@ async function handle(req, res) {
           if (err) return json(res, 400, { error: err });
           planToLive(); save(); broadcast();
         } else {
-          const err = applyLogged(db.plan, op, op.op === 'autoAssign' ? { kind: 'echipa', name: 'Completează echipa' } : { kind: 'om', name: checkLeader(req) ? 'Lider' : 'Operator' });
+          const au = op.auto && AUTOMATIONS.find(a => a.id === op.auto);   // ⚡ etapa 12: what a leader approved from an automation says so in the log
+          const err = applyLogged(db.plan, op, op.op === 'autoAssign' ? { kind: 'echipa', name: 'Completează echipa' } : au ? { kind: 'auto', name: au.name + ' (aprobat de ' + (checkLeader(req) ? 'Lider' : 'Operator') + ')' } : { kind: 'om', name: checkLeader(req) ? 'Lider' : 'Operator' });
           if (err) return json(res, 400, { error: err });
           planToLive();
           save(); broadcast();
@@ -5029,7 +5030,7 @@ setInterval(() => {                                     // once a night, quietly
 }, 20 * 60000).unref?.();
 
 // the leaders' side of a church's plan: it travels only between computers that hold the church's key (never to the links)
-const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions', 'reviews', 'paths'];
+const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions', 'reviews', 'paths', 'automations', 'autoDone'];
 var reverb = createReverbSync({
   file: path.join(DATA_DIR, 'reverb-online.json'), fs,
   getPlan: id => (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan) || null,
@@ -5068,7 +5069,7 @@ var reverb = createReverbSync({
       for (const k of LEAD_KEYS) if (plan[k] != null) d[k] = plan[k];
       return structuredClone(d); },
     apply(id, d) { const plan = (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan), c = db.churches.find(x => x.id === id); if (!plan || !c) return;
-      for (const k of LEAD_KEYS) { if (d[k] != null) plan[k] = structuredClone(d[k]); else if (k !== 'reviews' && k !== 'paths') delete plan[k]; }   // 📝🌱 a computer that does not know the sheets or the paths yet does not wipe them
+      for (const k of LEAD_KEYS) { if (d[k] != null) plan[k] = structuredClone(d[k]); else if (!['reviews', 'paths', 'automations', 'autoDone'].includes(k)) delete plan[k]; }   // 📝🌱 a computer that does not know the sheets or the paths yet does not wipe them
       if (d.vision != null) c.vision = String(d.vision).slice(0, 600);
       contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json')); if (d.contacts) contactsDb.importChurch(id, d.contacts);
       reverbQuiet = true; save(); reverbQuiet = false; broadcast();
