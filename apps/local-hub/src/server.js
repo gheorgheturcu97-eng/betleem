@@ -30,7 +30,7 @@ import { readConfig, configFolders, messageText, readMediaConfig, findMediaFile 
 import { parseAls } from './ableton.js';
 import { matchSong as libMatch, fold as libFold, wavSeconds } from './tracklib.js';                 // 📚 MD&TRACK etapa 9: the tracks library (computer + NAS)
 import { Worker } from 'node:worker_threads';
-import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
+import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected, churchOnly } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
 import { open as openContacts } from './contacts.js';      // 💌 Invitați: guests and their invitations, leaders only, in their own file
@@ -994,6 +994,7 @@ function handleMessage(ws, m) {
     if (m.type === 'iam') {                         // 🖥 Z3: this page runs on computer X, which has zones Y (only kept; nothing else changes)
       const s = sessions.get(ws); if (s) { s.pc = cleanIam(m); s.local = localReq(ws._req || {}); } return;
     }
+    { const no = churchOnly(m.type, ws._req && { viaDoor: !!ws._req.viaDoor, lan: isLan(ws._req.socket?.remoteAddress) }); if (no) return reply({ type: 'error', error: no }); }   // 💡 etapa 11
     if (typeof m.type === 'string' && m.type.startsWith('dmx')) {     // 💡 Lumini DMX: checked and kept in src/lights/
       const r = lights.handle(m, sessions.get(ws)?.role || 'viewer', ws); if (r) reply(r); if (r?.changed) broadcast(); return;
     }

@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Planificare Next Level, etapa 11 · Lumini pe telefon, doar în biserică (NEPUBLICAT: așteaptă „da”-ul proprietarului)
+- **Înainte:** pe telefon (m.html) erau Planificare, Proiectez, MD&TRACK și Asistentul, dar nu luminile. Comenzile de lumini și
+  de track-uri treceau și prin ușa de internet, dacă cineva avea PIN-ul.
+- **Acum:** fila **Lumini** pe telefon: scenele DMX și cele de pupitru ca butoane mari, cea aprinsă marcată, plus „↺ Automat”.
+  Fără Blackout pe telefon (rămâne la pupitru și pe calculator; nota 126 tot nu intră în nicio scenă). Ce aprinde sau pornește
+  ceva acum (scene, Blackout, Master, canale, MD) se primește doar din rețeaua bisericii, niciodată prin ușa de internet;
+  editarea scenelor de acasă merge ca înainte. `churchOnly` în `src/zones.js`, testat în `test/churchonly.test.js`.
 ## 2026-12-17 · Planificare Next Level, etapa 6c · Pașii obiectivului, drumul uceniciei, echipa de conducere
 - **Înainte:** pașii unui obiectiv se scriau separat, ca sarcini, și trebuiau legați de mână. Etapele uceniciei se puteau lega
   de un obiectiv doar dacă biserica importase planul anului și nu se vedea ce etapă nu are nimic planificat. La departament
