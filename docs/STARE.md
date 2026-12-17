@@ -57,6 +57,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   tempo-ul; versurile neatinse; backup făcut.
 - Online (verificat 2026-12-10, doar citit): tabelul `church_tracks` e aplicat (migrarea `reverb_church_tracks`) și
   `reverb-hub` v12 are `tracksPull/tracksPush`. **Neverificat:** proba cu laptopul + Mac mini prin Reverb online real.
+- Reparat 2026-12-17 (hubul real, „Lumina să o urmezi” și-a pierdut track-urile după saveSong): `tracksDoc` nu mai
+  sare peste ce așteaptă (`tracksPending`) când `updatedAt` e mai nou (versurile, și când vin prin sincronizarea de
+  cântări); acum doar dacă MD&TRACK s-a schimbat aici (`was`; pentru așteptări vechi fără `was`, `mdAt`). Înainte, un
+  calculator fără WAV-uri trimitea cântarea ca scoasă și `mergeTracks` („scoasă acolo, neschimbată aici”) o scotea
+  peste tot. `stampTracks` pune `mdAt` și când track-urile sunt scoase aici. 2 teste noi (pe codul vechi cad).
 - Reparat 2026-12-16 (găsit pe hubul real, 2026.12.14.1): `eqv` din reverb-sync.js și `eq` din tracksync.js compară acum
   fără ordinea cheilor (jsonb le reordonează; înainte cloud ≠ bază mereu ⇒ push la fiecare rundă, R2 inclus, și un stem
   șters părea „schimbat acolo” ⇒ revenea). `mergeTracks` (opțiunea `tracks.merge`): un stem scos pe o parte rămâne scos;

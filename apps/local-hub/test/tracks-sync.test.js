@@ -183,3 +183,37 @@ test('something waiting does not hide a change made here meanwhile (setStems doe
   takeTracksDoc(lib, tracksDoc(lib.songs, lib.pending));
   assert.deepEqual(lib.pending, {}); assert.equal(lib.songs[0].stems.length, 1);
 });
+
+// 🐞 2026-12-17 (hubul real): „Lumina să o urmezi” lost all its tracks a minute after its lyrics were saved. The laptop had
+// no WAVs for it (the change waited there); the new lyrics (updatedAt) cancelled the wait, the laptop sent the song as
+// „tracks taken out”, and the Mac mini took them out.
+test('new lyrics do not cancel what waits for its WAVs', () => {
+  const lib = { songs: [{ id: 'l', title: 'Lumina', body: 'v', updatedAt: '2026-12-17T10:00:00Z' }], seen: {} };
+  const want = { l: tracksOf(song('l')) };
+  takeTracksDoc(lib, want, { have: () => false, now: Date.parse('2026-12-17T10:30:00Z') });
+  lib.songs[0].body = 'versurile întregi'; lib.songs[0].updatedAt = '2026-12-17T10:38:38Z';   // saveSong (or the songs sync)
+  assert.deepEqual(tracksDoc(lib.songs, lib.pending).l.stems.map(x => x.id), want.l.stems.map(x => x.id));
+});
+
+test('sync: lyrics saved on a song with tracks never take its tracks out (Mac mini + a laptop without the WAVs)', async () => {
+  let online = { doc: null, version: 0 };
+  const fetchImpl = async (u, o) => { const m = JSON.parse(o.body); let j = {};
+    if (m.action === 'pull') j = { church: { id: 'c', name: 'B' }, doc: { services: [], departments: [], volunteers: [] }, version: 1, people: [] };
+    if (m.action === 'tracksPull') j = { doc: online.doc ? jsonb(online.doc) : null, version: online.version };
+    if (m.action === 'tracksPush') { if (m.version !== online.version) return { status: 409, ok: false, json: async () => ({}) }; online = { doc: m.doc, version: online.version + 1 }; j = { version: online.version }; }
+    return { status: 200, ok: true, json: async () => j }; };
+  const mem = {}, fsx = { readFileSync: f => { if (!(f in mem)) throw new Error('no'); return mem[f]; }, writeFileSync: (f, d) => { mem[f] = d; } };
+  const mk = (name, songs, have) => { const plan = { services: [], departments: [], volunteers: [] }, lib = { songs, pending: {}, seen: {} };
+    const sync = createReverbSync({ file: name, fs: fsx, getPlan: () => plan, applied: () => {}, liveId: () => null, newToken: () => 'x', hubUrl: () => '', fetchImpl, every: 1e9,
+      tracks: { get: () => { stampTracks(lib.songs, lib.seen); return tracksDoc(lib.songs, lib.pending); }, merge: mergeTracks,
+        apply: d => takeTracksDoc(lib, d, { have }), settle: () => takeTracksDoc(lib, tracksDoc(lib.songs, lib.pending), { have }) } });
+    return { sync, lib }; };
+  const mini = mk('mini', [song('l')], () => true);
+  const laptop = mk('laptop', [{ id: 'l', title: 'Cântarea l', body: 'v', updatedAt: '2026-12-01T00:00:00Z' }], () => false);   // no WAVs here
+  await mini.sync.link('k'.repeat(30), 'c'); await laptop.sync.link('k'.repeat(30), 'c');
+  assert.ok(laptop.lib.pending.l, 'the laptop waits for the WAVs');
+  for (const c of [mini, laptop]) { c.lib.songs[0].body = 'versurile întregi'; c.lib.songs[0].updatedAt = new Date(Date.now() + 60e3).toISOString(); }   // saveSong + songs sync, a minute later
+  for (let i = 0; i < 3; i++) { await laptop.sync.syncNow(); await mini.sync.syncNow(); }
+  assert.equal(mini.lib.songs[0].stems.length, 2); assert.equal(mini.lib.songs[0].trackBpm, 72);
+  assert.equal(online.doc.l.stems.length, 2); assert.ok(laptop.lib.pending.l, 'still waiting on the laptop, nothing lost');
+});

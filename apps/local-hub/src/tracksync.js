@@ -44,7 +44,7 @@ export function stampTracks(songs, seen, now = Date.now()) {
   for (const s of songs || []) {
     const e = tracksOf(s), h = e ? hash(canon(core(e))) : null;
     if (h === (seen[s.id] ?? null)) continue;
-    if (s.id in seen && e) { s.mdAt = now; any = true; }
+    if (s.id in seen) { s.mdAt = now; any = true; }                         // also when its tracks were taken out here
     if (h) seen[s.id] = h; else delete seen[s.id];
   }
   return any;
@@ -61,8 +61,10 @@ export function tracksDoc(songs, pending = {}) {
   for (const s of songs || []) { const e = tracksOf(s); if (e) doc[s.id] = e; }
   for (const [id, p] of Object.entries(pending || {})) {
     const s = byId.get(id);
-    if (s && Date.parse(s.updatedAt || 0) > (p.at || 0)) continue;           // changed here after it came: what is here counts
-    if (s && 'was' in p && !eq(tracksOf(s), p.was)) continue;               // MD&TRACK changed here meanwhile (setStems does not touch updatedAt)
+    // MD&TRACK changed here meanwhile: what is here counts. Only MD&TRACK: new lyrics (updatedAt, also when they come from
+    // another computer) are not a change of the tracks; before 2026-12-17 they cancelled the wait, and a computer without
+    // the WAVs sent the song as „tracks taken out”, which took them out on the others too.
+    if (s && ('was' in p ? !eq(tracksOf(s), p.was) : (Number(s.mdAt) || 0) > (p.at || 0))) continue;
     if (p.data) doc[id] = structuredClone(p.data); else delete doc[id];
   }
   return doc;

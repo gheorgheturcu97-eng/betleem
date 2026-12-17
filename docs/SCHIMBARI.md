@@ -7,6 +7,14 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Acum:** când se schimbă momentul de pe ecrane, lista se rostogolește singură până la el (o dată; poți derula apoi oriunde).
   `slLiveSeen` în `render` (control.html). (publicat dintr-o ramură, fără B1)
 
+## 2026-12-17 · MD&TRACK: versurile salvate nu mai scot track-urile unei cântări (R4)
+- **Înainte:** după ce salvai versurile unei cântări cu track-uri, la următoarea sincronizare cântarea își putea pierde
+  toate track-urile, marcajele și tempo-ul (s-a întâmplat la „Lumina să o urmezi”). Pe un calculator legat care nu avea
+  încă WAV-urile, track-urile așteptau acolo, iar versurile noi anulau așteptarea. Calculatorul acela trimitea cântarea ca
+  „fără track-uri”, iar celelalte calculatoare le scoteau și ele.
+- **Acum:** ce așteaptă WAV-urile se anulează doar dacă pe acel calculator s-a schimbat chiar MD&TRACK (un track, un
+  marcaj, tempo-ul), nu versurile. Versurile nu mai ating track-urile pe niciun calculator.
+
 ## 2026-12-17 · 2026.12.17.15 · Lumini: orice moment se deschide în listă, cu secțiunile și slide-urile lui
 - **Înainte:** în vederea Lumini, lista „Programul” arăta secțiunile doar pentru momentul selectat în Proiecție; la celelalte
   vedeai numai scena momentului, iar lumina pe un slide se punea doar din Proiecție (clic dreapta pe slide).
