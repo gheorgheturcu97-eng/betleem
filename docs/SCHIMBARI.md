@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 🖼 La ultimul refren fundalul trece în altă imagine (ieslea → ieslea cu coroana)
+- **Înainte:** la ultimul refren se putea doar lipi o imagine mică peste fundal; nu arăta ca o randare adevărată.
+- **Acum:** „La ultimul refren” → „🖼 fundalul trece în altă imagine”: după valul de lumină, tot fundalul se topește în 5 s
+  în imaginea aleasă la „Imaginea” (aceeași scenă, acum cu coroana) și se apropie foarte încet. Cele două fundaluri 16:9
+  făcute din afișul bisericii („Iesle - fara coroana”, „Iesle - cu coroana”) stau la proprietar, nu în repo.
+  (`#crown.full`, `climaxFx: 'fundal'`)
+
 ## 2026-12-18 · 👑 La ultimul refren: raze și o imagine reală (coroana) care coboară peste iesle
 - **Înainte:** la ultimul refren venea doar valul de lumină. (O primă coroană desenată din cod arăta rău și a fost scoasă.)
 - **Acum:** Ecrane → aspectul sălii → „La ultimul refren”: doar lumina / ✨ raze / 👑 raze și o imagine care coboară.

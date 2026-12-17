@@ -49,6 +49,8 @@
   /* the crown is a real picture (a render on a dark ground) chosen from the media; its edges melt into the background */
   #crown{position:fixed;left:50%;width:30vw;height:auto;opacity:0;pointer-events:none;transform:translate(-50%,-50%);filter:contrast(1.12) brightness(1.05);
     -webkit-mask:radial-gradient(ellipse 50% 50% at 50% 52%,#000 66%,transparent 100%);mask:radial-gradient(ellipse 50% 50% at 50% 52%,#000 66%,transparent 100%)}
+  /* 🖼 «fundal»: the whole background melts into another picture (the same scene, now with the crown) */
+  #crown.full{left:0!important;top:0!important;width:100vw!important;height:100vh;object-fit:cover;-webkit-mask:none;mask:none;filter:none;transform:none}
   #crownGlow{position:fixed;left:50%;width:46vw;height:22vw;opacity:0;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;
     background:radial-gradient(ellipse at 50% 50%,rgba(255,230,170,.75),rgba(255,190,100,.25) 45%,transparent 70%)}
   html.orbire #text{text-shadow:0 0 .3em rgba(70,35,0,.85),0 0 .9em rgba(40,20,0,.6),0 .04em .1em rgba(0,0,0,.9)!important}
@@ -329,13 +331,19 @@
   let gFx = '';
   function glory(fx) {
     const cy = (GD.crownY ?? 63) + 'vh'; $('crown').style.top = cy; $('crownGlow').style.top = `calc(${cy} + 2.5vw)`;
+    if (fx === 'fundal' && !GD.climaxImg) fx = '';
+    if (fx === 'fundal') { const u = '/media/' + encodeURIComponent(GD.climaxImg); if ($('crown').getAttribute('src') !== u) $('crown').src = u; }
     if (fx === 'coroana' && !GD.climaxImg) fx = 'raze';                       // no picture chosen: only the rays
     if (fx === 'coroana') { const u = '/media/' + encodeURIComponent(GD.climaxImg); if ($('crown').getAttribute('src') !== u) $('crown').src = u; $('crown').style.width = (GD.crownW ?? 30) + 'vw'; }
     if (fx === gFx) return; gFx = fx;
     const R = $('rays'), C = $('crown'), G = $('crownGlow'), E = 'cubic-bezier(.25,.1,.2,1)';
     const was = [R, C, G].map(x => getComputedStyle(x).opacity);
     [R, C, G].forEach(x => x.getAnimations().forEach(a => a.cancel()));
-    if (fx) {
+    C.classList.toggle('full', fx === 'fundal');
+    if (fx === 'fundal') {
+      C.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 5000, delay: 900, easing: E, fill: 'forwards' });
+      C.animate([{ scale: '1' }, { scale: '1.07' }], { duration: 40000, delay: 900, easing: 'ease-out', fill: 'forwards' });
+    } else if (fx) {
       R.animate([{ opacity: 0, transform: 'scaleY(.6)' }, { opacity: .9, transform: 'scaleY(1)' }], { duration: 3200, delay: 700, easing: E, fill: 'forwards' });
       R.animate([{ rotate: '-2.5deg' }, { rotate: '2.5deg' }], { duration: 14000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out', composite: 'add' });
     }
