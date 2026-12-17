@@ -44,6 +44,21 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Acum:** îl tragi pe slide-ul oricărui moment și momentul acela îl ține (apare când intri pe slide, pleacă la ieșire). La
   cântări a rămas la fel (fundal pe secțiune + mutarea slide-urilor). `renderSlides` în control.html; serverul (`slideBg`) nu s-a schimbat.
 
+## 2026-12-17 · Zona bisericii B2 · „Azi” pe calculator (în meniul nou, oprit; nepublicat)
+- **Înainte:** în meniul nou, „Azi” deschidea doar Serviciile cu lista „Ce cere atenție”. Ce era de făcut, deciziile
+  deschise și planul anului erau fiecare în fila lor.
+- **Acum:** „Azi” e o pagină a ei, cu patru carduri:
+  - **Serviciul care urmează:** câți au confirmat, cine n-a răspuns (cu „Amintește” pe WhatsApp), locurile libere (cu
+    „Completează”) și „Deschide programul”.
+  - **De făcut săptămâna asta:** sarcinile întârziate sau cu termen în 7 zile. ✓ le bifează, iar un clic deschide sarcina.
+  - **Ce cere atenție:** aceleași rânduri ca „Azi” de pe telefon, fiecare cu domeniul din care vine (Închinare / Oameni).
+  - **Unde suntem în plan:** perioada de acum („ziua 108 din 153”), câte obiective sunt atinse, cele încă deschise și
+    deciziile încă deschise din întâlniri (un clic duce la Întâlniri).
+  Fiecare rând duce la casa lui; nimic nu e copiat. Pagina există doar în meniul nou: oprit, totul e ca înainte. Dacă
+  meniul se oprește cât ești pe Azi, se deschid Serviciile. `todayOf()` și `domain` pe `findings()` în plan.js (testate în
+  profile.test.js); `renderAzi`, `drawFinds`, `openSvc` în planning.html. Verificat în browser pe hub-ul de probă
+  (calculator și telefon, pornit și oprit).
+
 ## 2026-12-17 · Zona bisericii B1 · Meniul pe domenii și în Reverb online; comutatorul mutat în „Cum lucrăm noi” (oprit; nepublicat)
 - **Înainte:** meniul pe domenii era doar în Planificarea de pe calculator, pornit din ⚙ Setări → Aspect și funcții (o setare
   ținută doar pe calculatorul bisericii, pe care telefoanele n-o vedeau). Reverb online avea doar bara Planificare · Proiecție ·

@@ -91,6 +91,16 @@
   .hmods{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .hmods label.chip{display:inline-flex!important;flex-direction:row;gap:5px;align-items:center;font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);margin:0} .hmods input{width:auto;margin:0}
   .tpls{display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow:auto} .tpl{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)} .tpl .tkind{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px} .tpl textarea{margin-top:6px;font-size:13px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
+  /* ☀️ B2: Azi, four cards */
+  #v-azi.sel{display:block} .azgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  .azgrid h3{margin:0;font-size:15px} .azgrid .finds{margin:0;padding:0;background:none} .azgrid .finds .fh{font-size:15px;color:var(--fg)} .azgrid .finds .fh b{font-weight:600}
+  .azh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .azh b{font-size:17px} .azh small{color:var(--mute)}
+  .azbar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden} .azbar i{display:block;height:100%;background:var(--acc,#6aa8ff);border-radius:3px}
+  .azl{display:flex;flex-direction:column;gap:4px} .azsub{font-size:12px;color:var(--mute);margin-top:6px}
+  .azr{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13px} .azr span{flex:1;min-width:0} .azr small{display:block;color:var(--mute);font-size:11.5px}
+  .azr[data-task],.azr[data-meet]{cursor:pointer} .azr[data-task]:hover,.azr[data-meet]:hover{background:rgba(255,255,255,.07)} .azr.late small{color:#ff8a7a}
+  .azr button{font-size:12px;padding:3px 10px} .azgo{align-self:flex-start} .finds .fdom{display:inline-block;font-size:10.5px;padding:0 6px;margin-right:6px;border-radius:6px;background:rgba(255,255,255,.08);color:var(--mute)}
+  @media (max-width: 900px){.azgrid{grid-template-columns:minmax(0,1fr)}}
 
   /* service editor */
   .ed-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -407,7 +417,7 @@
     <button class="mode-chip" id="modeChip" title="Schimbă ce faci: Planificare / Proiectez / MD&amp;TRACK">Planificare</button>
     <div class="seg nav"><button id="toLive">Live</button><button id="toMusicP" data-mod="md">MD&amp;TRACK</button><button class="sel">Planificare</button></div>
     <div class="seg views" id="views">
-      <button data-v="services" class="sel">Servicii</button><button data-v="grid">Grilă lunară</button><button data-v="teams">Echipe</button><button data-v="songs">Cântări</button><button data-v="guests" title="Evenimente și invitați: pe cine invităm, cine a răspuns, cine a venit și cu cine ținem legătura după. Doar liderii văd.">Invitați</button><button data-v="leaders" data-mod="lideri" title="Întâlnirea liderilor: agendă, sarcini, remindere">Lideri<span class="badge" id="tkBadge" hidden></span></button>
+      <button data-v="azi" hidden>Azi</button><button data-v="services" class="sel">Servicii</button><button data-v="grid">Grilă lunară</button><button data-v="teams">Echipe</button><button data-v="songs">Cântări</button><button data-v="guests" title="Evenimente și invitați: pe cine invităm, cine a răspuns, cine a venit și cu cine ținem legătura după. Doar liderii văd.">Invitați</button><button data-v="leaders" data-mod="lideri" title="Întâlnirea liderilor: agendă, sarcini, remindere">Lideri<span class="badge" id="tkBadge" hidden></span></button>
     </div>
     <button id="bPco" title="Ia cântările și programele din Planning Center"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3.5-3.5M17 17H4l3.5 3.5"/></svg>Planning Center</button>
     <span id="role" class="hint"></span>
@@ -422,6 +432,9 @@
     </div>
     <button id="tEdit" class="ghost" title="Scrie viziunea echipei și pune logo-ul"><i data-ic="pencil"></i> Viziune și logo</button>
   </section>
+
+  <!-- ☀️ B2: AZI, the home page (only through the menu by domains) -->
+  <section class="view" id="v-azi"></section>
 
   <!-- SERVICES -->
   <section class="view sel" id="v-services">
@@ -559,7 +572,7 @@
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
   import { AUTOMATIONS, automationProposals } from '/core/plan.js';
-  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -627,7 +640,7 @@
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   const op = async o => { try { P = await api(o); render(); } catch (e) { toast(e.message); } };
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
-  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; render(); document.documentElement.classList.toggle('on-meniu', churchProfile(P).on.includes('meniu')); if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
+  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; render(); document.documentElement.classList.toggle('on-meniu', churchProfile(P).on.includes('meniu')); if (!churchProfile(P).on.includes('meniu') && document.querySelector('#views .sel')?.dataset.v === 'azi') document.querySelector('#views [data-v="services"]').click(); /* Azi lives only in the new menu */ if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
   let dnFirst = false;   // 🧭 B1: the menu opens the place chosen last time, once
   const upcoming = () => P.services.find(s => new Date(s.date) >= new Date(Date.now() - 6 * 3600e3));
   const volName = id => P.volunteers.find(v => v.id === id)?.name || '';
@@ -724,9 +737,9 @@
 
   // 🧭 B1 (docs/BISERICA.md): the menu by domains. The same views and the same render(): an entry only picks the view (and,
   // in Plan, the leaders' desk file). The old tabs stay as they are and come back when the church switches the menu off
-  // (⚙ Setări → Aspect și funcții). On a phone it is a bar at the bottom: the domains, with the open domain's places above.
+  // (Lideri → Cum lucrăm noi → Funcții noi). On a phone it is a bar at the bottom: the domains, with the open domain's places above.
   const DNAV = [
-    { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'services', azi: 1 }, t: 'Ce urmează și ce cere atenție (pagina „Azi” vine la pasul următor)' },
+    { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'azi' } },
     { k: 'inch', n: 'Închinare', ic: '🎵', subs: [['svc', 'Servicii', { v: 'services' }], ['cal', 'Calendarul lunii', { v: 'grid' }], ['song', 'Cântări', { v: 'songs' }]] },
     { k: 'oam', n: 'Oameni', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }]] },
     { k: 'ev', n: 'Evenimente', ic: '💌', subs: [['evs', 'Evenimente', { v: 'guests' }], ['inv', 'Invitați', { v: 'guests', to: 'inv' }]] },
@@ -754,8 +767,7 @@
     dnSel = sub ? g + ':' + sub[0] : g; localStorage.setItem('rv.dnav', dnSel);
     if (go.desk || go.meet) { leadView = go.meet ? 'meet' : 'vision'; if (go.desk) deskTab = go.desk; }
     document.querySelector(`#views [data-v="${go.v}"]`)?.click();
-    if (go.azi && !findsOn()) $('finds').hidden = true;
-    const to = go.azi ? $('finds') : go.to === 'vols' ? $('vols') : go.to === 'inv' ? [...document.querySelectorAll('#v-guests h3')].find(h => /Pe cine invităm/.test(h.textContent)) : null;
+    const to = go.to === 'vols' ? $('vols') : go.to === 'inv' ? [...document.querySelectorAll('#v-guests h3')].find(h => /Pe cine invităm/.test(h.textContent)) : null;
     if (to && !quiet) setTimeout(() => to.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
     dnavDraw();
   }
@@ -775,6 +787,7 @@
   function render() {
     if (!P) return;
     const view = document.querySelector('#views .sel').dataset.v;
+    if (view === 'azi') renderAzi();
     if (view === 'services') renderServices();
     if (view === 'grid') renderGrid();
     if (view === 'teams') renderTeams();
@@ -863,12 +876,15 @@
   function renderFinds() {
     const box = $('finds'), f = P.findings || [], on = findsOn();
     $('bFind').classList.toggle('on', on); box.hidden = !on;
-    if (!on) return;
+    if (on) drawFinds(box, f, 7);
+  }
+  // the rows of „Ce cere atenție” (on Servicii and on Azi): the text, why, the buttons that fix it; tag = the domain it comes from
+  function drawFinds(box, f, max, tag) {
     box.innerHTML = `<div class="fh"><i data-ic="bell"></i><b>Ce cere atenție</b>${f.length ? ' · ' + f.length : ''}</div>`
-      + (f.length ? f.slice(0, 7).map(x => `<div class="f l${x.level}"${x.serviceId ? ` data-svc="${x.serviceId}"` : ''}><i class="d"></i><div>${esc(x.text)}<small>${esc(x.why || '')}</small>${(b => b.length ? `<span class="fxs">${b.map((y, j) => `<button class="ghost fx" data-fi="${f.indexOf(x)}" data-fj="${j}">${y.label}</button>`).join('')}</span>` : '')(fixesFor(x).filter(y => y.act !== 'open'))}</div></div>`).join('')
-        + (f.length > 7 ? `<small class="hint">și încă ${f.length - 7}</small>` : '')
+      + (f.length ? f.slice(0, max).map(x => `<div class="f l${x.level}"${x.serviceId ? ` data-svc="${x.serviceId}"` : ''}><i class="d"></i><div>${tag && x.domain ? `<span class="fdom">${esc(x.domain)}</span>` : ''}${esc(x.text)}<small>${esc(x.why || '')}</small>${(b => b.length ? `<span class="fxs">${b.map((y, j) => `<button class="ghost fx" data-fi="${f.indexOf(x)}" data-fj="${j}">${y.label}</button>`).join('')}</span>` : '')(fixesFor(x).filter(y => y.act !== 'open'))}</div></div>`).join('')
+        + (f.length > max ? `<small class="hint">și încă ${f.length - max}</small>` : '')
         : '<small class="hint">Nimic de rezolvat acum.</small>');
-    box.querySelectorAll('[data-svc]').forEach(el => el.onclick = () => { selId = el.dataset.svc; render(); });
+    box.querySelectorAll('[data-svc]').forEach(el => el.onclick = () => openSvc(el.dataset.svc));
     // 🧭 etapa 8c: the fix, one press (saved like any change: it is in the history, with „Anulează”)
     box.querySelectorAll('[data-fi]').forEach(b => b.onclick = async e => {
       e.stopPropagation();
@@ -876,6 +892,48 @@
       if (fx.act === 'remind') { const r = await serveText(sv, x.key); return wa(r.v.phone, r.text); }
       b.disabled = true; for (const o of fx.ops) await op(o);
     });
+  }
+  // opens a service: on Servicii it is chosen; from Azi (or any other view) Servicii opens on it
+  function openSvc(id) { selId = id; if (document.querySelector('#views .sel')?.dataset.v === 'services') return render(); if (document.documentElement.classList.contains('on-meniu')) dnavGo('inch:svc'); else document.querySelector('#views [data-v="services"]').click(); }
+  // ☀️ B2 (docs/BISERICA.md): „Azi”, the home page. Four cards: the next service, what is to do this week, „Ce cere atenție”
+  // (the same rows as Azi on the phone: findings, each with its domain) and where we are in the plan. Everything comes from
+  // src/plan.js todayOf + findings; each row opens its own home (Servicii, the task, Întâlniri, Planul), nothing is copied.
+  function renderAzi() {
+    const box = $('v-azi'), A = todayOf(P), vn = id => P.volunteers.find(v => v.id === id)?.name || '?', mods = churchProfile(P).modules;
+    const dd = iso => new Date(iso.length > 10 ? iso : iso + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' });
+    const n = A.next, sv = n && P.services.find(x => x.id === n.id);
+    const nextH = n ? `<div class="azh"><b>${esc(n.title)}</b><small>${esc(dd(n.date))} · ${hhmm(new Date(n.date))}</small></div>
+      <div class="azbar"><i style="width:${n.places ? Math.round(100 * n.confirmed / n.places) : 0}%"></i></div><small class="hint">${n.confirmed} din ${n.places} au confirmat</small>
+      ${n.waiting.length ? `<div class="azl">${n.waiting.map(w => `<div class="azr"><span><b>${esc(vn(w.volunteerId))}</b> · ${esc(w.post)}<small>${w.leave ? 'cere să fie scos' : 'n-a răspuns'}</small></span>${w.leave ? '' : `<button class="ghost" data-remind="${esc(w.key)}">Amintește</button>`}</div>`).join('')}</div>` : ''}
+      ${n.free.length ? `<div class="azr"><span><b>${n.free.length} ${n.free.length === 1 ? 'loc liber' : 'locuri libere'}</b><small>${esc((g => g.slice(0, 4).map(([k, c]) => c > 1 ? `${k} ×${c}` : k).join(', ') + (g.length > 4 ? '…' : ''))(Object.entries(n.free.reduce((m, k) => (m[k] = (m[k] || 0) + 1, m), {}))))}</small></span><button class="ghost" data-fill>Completează</button></div>` : ''}
+      ${!n.waiting.length && !n.free.length ? '<p class="hint">Toată echipa e pusă și a răspuns.</p>' : ''}
+      <button class="ghost azgo" data-open>Deschide programul</button>` : '<p class="hint">Niciun serviciu planificat. Îl adaugi din Închinare · Servicii.</p>';
+    const tk = A.tasks.filter(t => mods.sarcini !== false);
+    const tasksH = tk.length ? `<div class="azl">${tk.slice(0, 8).map(t => `<div class="azr${t.late ? ' late' : ''}" data-task="${t.id}"><span><b>${esc(t.text)}</b><small>${t.late ? 'întârziată · ' : ''}${esc(dd(t.due))}${t.who ? ' · ' + esc(t.who) : ''}</small></span><button class="ghost" data-done="${t.id}" title="Gata">✓</button></div>`).join('')}</div>`
+        + (tk.length > 8 ? `<small class="hint">și încă ${tk.length - 8}</small>` : '')
+      : '<p class="hint">Nimic cu termen săptămâna asta.</p>';
+    const dec = mods.intalniri !== false ? A.decisions.slice(0, 4) : [];
+    const pl = A.plan, per = pl.period;
+    const planH = (per ? `<div class="azh"><b>${esc(per.name)}</b><small>ziua ${per.day} din ${per.days}</small></div><div class="azbar"><i style="width:${Math.min(100, Math.round(100 * per.day / per.days))}%"></i></div>`
+        : pl.theme ? `<div class="azh"><b>${esc(pl.theme)}</b></div>` : '')
+      + (pl.total ? `<small class="hint">${pl.reached} din ${pl.total} obiective atinse${per ? ' în perioada asta' : ' anul acesta'}</small>
+        <div class="azl">${pl.goals.filter(g => !g.reached).slice(0, 4).map(g => `<div class="azr"><span>${esc(g.text)}${g.target ? `<small>${g.done} din ${g.target}${g.unit ? ' ' + esc(g.unit) : ''}</small>` : ''}</span></div>`).join('')}</div>`
+        : `<p class="hint">${per ? 'Nu are încă obiective.' : 'Planul anului nu e pus încă.'}</p>`)
+      + (dec.length ? `<div class="azsub">Decizii încă deschise</div><div class="azl">${dec.map(x => `<div class="azr" data-meet><span>${esc(x.text)}<small>${esc(x.title)}</small></span></div>`).join('')}</div>` : '')
+      + (mods.obiective !== false && document.documentElement.classList.contains('on-meniu') ? '<button class="ghost azgo" data-plan>Deschide Planul</button>' : '');
+    box.innerHTML = `<div class="azgrid">
+      <section class="panel glass"><h3>Serviciul care urmează</h3>${nextH}</section>
+      <section class="panel glass"><h3>De făcut săptămâna asta</h3>${tasksH}</section>
+      <section class="panel glass"><div id="aziFinds" class="finds"></div></section>
+      <section class="panel glass"><h3>Unde suntem în plan</h3>${planH}</section></div>`;
+    drawFinds($('aziFinds'), P.findings || [], 8, true);
+    box.querySelectorAll('[data-remind]').forEach(b => b.onclick = async () => { const r = await serveText(sv, b.dataset.remind); wa(r.v.phone, r.text); });
+    box.querySelector('[data-fill]')?.addEventListener('click', e => { e.target.disabled = true; op({ op: 'autoAssign', id: n.id }); });
+    box.querySelector('[data-open]')?.addEventListener('click', () => openSvc(n.id));
+    box.querySelectorAll('[data-done]').forEach(b => b.onclick = e => { e.stopPropagation(); const t = P.tasks.find(x => x.id === b.dataset.done); b.disabled = true; op({ op: 'saveTask', task: { ...t, done: true } }); });
+    box.querySelectorAll('[data-task]').forEach(el => el.onclick = () => taskDialog(P.tasks.find(x => x.id === el.dataset.task)));
+    box.querySelectorAll('[data-meet]').forEach(el => el.onclick = () => dnavGo('plan:meet'));
+    box.querySelector('[data-plan]')?.addEventListener('click', () => dnavGo('plan:planul'));
   }
   $('bFind').onclick = () => { localStorage.setItem('rv.finds', findsOn() ? '0' : '1'); renderFinds(); };
   function renderServices() {

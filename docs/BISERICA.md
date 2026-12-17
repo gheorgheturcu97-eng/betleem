@@ -104,11 +104,11 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
 
 - **B0 · Inventarul.** ✅ 17 dec. (tabelul de mai sus). Un tabel în acest fișier: fiecare funcție din Planificare (buton, listă, fereastră) → casa ei din hartă.
   Unde o funcție ar avea două case, alege una și scrie de ce. Nimic nu se șterge. Fără cod.
-- **B1 · Meniul pe domenii.** 🟡 17 dec.: planning.html (calculator + telefon prin hub) și Reverb online gata, oprite implicit; comutatorul în „Cum lucrăm noi” → Funcții noi (profilul bisericii, ajunge și pe telefoane). Rămâne întrebarea: când îl pornim. Meniu în stânga cu domeniile și subdomeniile din hartă, peste aceleași `section.view`. Filele
+- **B1 · Meniul pe domenii.** 🟡 17 dec.: planning.html (calculator + telefon prin hub) și Reverb online gata, oprite implicit; comutatorul în „Cum lucrăm noi” → Funcții noi (profilul bisericii, ajunge și pe telefoane). ✅ Răspuns: îl pornim **luni, 21 decembrie 2026**, odată cu publicarea (hub + gh-pages), cu rândul de explicație de la prima deschidere; tot atunci ghidul din Reverb online („Ghid”) se potrivește pe meniul nou. Meniu în stânga cu domeniile și subdomeniile din hartă, peste aceleași `section.view`. Filele
   vechi rămân ca rezervă, cu un comutator în Setări („Meniu nou”), oprit implicit până îl pornește proprietarul. Aceleași
   scurtături de taste. Pe telefon (m.html, Reverb online): meniul de jos cu Azi + cele patru domenii. Un rând de explicație
   la prima deschidere („unde s-au mutat”).
-- **B2 · „Azi” pe calculator.** Pagina de pornire a Planificării: serviciul care urmează (cine nu a răspuns), ce e de făcut
+- **B2 · „Azi” pe calculator.** ✅ 17 dec. (oprit odată cu meniul; nepublicat). Pagina de pornire a Planificării: serviciul care urmează (cine nu a răspuns), ce e de făcut
   săptămâna asta, „Ce cere atenție” din toate domeniile, unde suntem în plan. Aceleași date ca „Azi” de pe telefon și ca
   `attention`: o singură sursă.
 - **B3 · Planul ca document.** Perioada = titlu, obiectivul = subtitlu, activitățile = rânduri cu bifă sub el. Clic și scrii;
@@ -156,7 +156,7 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   sunt la el; cere-i o captură dacă ai nevoie de ele.
 
 ## Întrebări pentru proprietar (pune-le când ajungi la pas, în cuvinte simple)
-- B1: când pornim meniul nou pentru voluntari (după concert, cu ce explicație).
+- B1: ✅ luni, 21 dec. 2026, cu rândul de explicație de la prima deschidere.
 - B5: criteriile din carte și cum se notează.
 - B7: ce date despre membri ține biserica și cine le vede.
 - B6: cum se numesc la voi grupurile (grup de casă, celulă) și cine le supraveghează.

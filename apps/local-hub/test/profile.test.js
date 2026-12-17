@@ -40,3 +40,25 @@ test('📋 șabloanele: cele generale, copiate și schimbate, export / import f�
   applyPlanOp(q, { op: 'deleteTemplate', id: 'start-plan' });
   assert.ok(!templatesOf(q).some(t => t.id === 'start-plan'));
 });
+
+test('☀️ B2 „Azi”: serviciul care urmează, ce e de făcut săptămâna asta, deciziile deschise, unde suntem în plan', async () => {
+  const { todayOf, findings } = await import('../src/plan.js');
+  const p = defaultPlan(), now = new Date('2026-12-17T09:00:00'), d = n => new Date(now.getTime() + n * 864e5).toISOString().slice(0, 10);
+  p.departments = [{ id: 'd1', name: 'Închinare', color: '#fff', positions: [{ id: 'pv', name: 'Vocal', needed: 2 }] }];
+  p.volunteers = [{ id: 'v1', name: 'Ana Probă', positions: ['pv'] }, { id: 'v2', name: 'Bob Probă', positions: ['pv'] }];
+  p.services = [{ id: 'old', date: d(-7) + 'T10:00', title: 'Trecut', items: [], assignments: {} },
+    { id: 's1', date: d(3) + 'T10:00', title: 'Duminică', items: [], assignments: { 'pv#0': { volunteer: 'v1', status: 'confirmed' }, 'pv#1': { volunteer: 'v2', status: 'pending' } } }];
+  p.tasks = [{ id: 't1', text: 'Târziu', due: d(-2), done: false }, { id: 't2', text: 'Săptămâna asta', due: d(4), done: false }, { id: 't3', text: 'Mai încolo', due: d(20), done: false }, { id: 't4', text: 'Gata', due: d(1), done: true }];
+  p.meetings = [{ id: 'm1', title: 'Ședința', date: d(-3), decisions: [{ id: 'x', text: 'Cumpărăm stative' }, { id: 'y', text: 'Închis', closed: true }] }];
+  p.year = { theme: 'Tema', periods: [{ id: 'P1', name: 'Iarna', start: d(-10), end: d(19) }] };
+  p.goals = [{ id: 'g1', text: '10 oameni noi', period: 'P1', done: 4, target: 10 }, { id: 'g2', text: 'Gata', period: 'P1', status: 'realizat', done: 0, target: null }, { id: 'g3', text: 'Altă perioadă', period: 'P2' }];
+  const a = todayOf(p, now);
+  assert.equal(a.next.id, 's1'); assert.equal(a.next.places, 2); assert.equal(a.next.confirmed, 1);
+  assert.deepEqual(a.next.waiting.map(w => w.volunteerId), ['v2']); assert.deepEqual(a.next.free, []);
+  assert.deepEqual(a.tasks.map(t => t.id + (t.late ? '!' : '')), ['t1!', 't2']);
+  assert.deepEqual(a.decisions.map(x => x.text), ['Cumpărăm stative']);
+  assert.equal(a.plan.period.name, 'Iarna'); assert.equal(a.plan.period.day, 11); assert.equal(a.plan.period.days, 30);
+  assert.equal(a.plan.total, 2); assert.equal(a.plan.reached, 1);
+  assert.ok(findings(p, now).every(f => ['Închinare', 'Oameni'].includes(f.domain)), 'fiecare rând spune din ce domeniu vine');
+  assert.equal(todayOf(defaultPlan(), now).next, null);
+});

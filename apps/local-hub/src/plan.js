@@ -891,7 +891,39 @@ export function findings(plan, now = new Date(), days = 14) {
   // 🔋 no Sunday off this month or the next
   for (const k of [0, 1]) { const d = new Date(t0.getFullYear(), t0.getMonth() + k, 1), m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     for (const x of noBreak(plan, m)) out.push({ volunteerId: x.id, level: 1, kind: 'tired', text: `${x.name || vname(x.id)} slujește în toate cele ${x.sundays} duminici din ${d.toLocaleDateString('ro-RO', { month: 'long' })}`, why: 'dă-i o duminică liberă' }); }
+  // 🧭 B2: each row says which domain it comes from (the map in docs/BISERICA.md): the service rows are Închinare's, the rest Oameni's
+  for (const f of out) f.domain = f.serviceId ? 'Închinare' : 'Oameni';
   return out.sort((a, b) => b.level - a.level);
+}
+
+/** ☀️ B2 (docs/BISERICA.md): „Azi”, the home page of Planificare. The next service (who has not answered yet, the places still
+ *  free), what is to do this week (tasks late or due in the next 7 days), the decisions still open, where we are in the plan
+ *  (today's period of the year plan and its goals). „Ce cere atenție” is NOT here: it is findings(), the same rows as „Azi” on
+ *  the phone (one source). Ids, counts and names of posts only; the page puts the people's names. */
+export function todayOf(plan, now = new Date()) {
+  const pad = x => String(x).padStart(2, '0'), isoD = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = isoD(new Date(now)), week = isoD(new Date(new Date(now).getTime() + 7 * 864e5));
+  const posName = pid => (plan.departments || []).flatMap(d => d.positions).find(p => p.id === pid)?.name || 'loc';
+  const s = (plan.services || []).filter(x => !x.archived && x.date.slice(0, 10) >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+  let next = null;
+  if (s) {
+    const A = s.assignments || {}, P = placesOf(plan, s);
+    next = { id: s.id, title: s.title, date: s.date, places: P.length,
+      confirmed: P.filter(x => A[x.k]?.volunteer && A[x.k].status === 'confirmed').length,
+      waiting: P.filter(x => A[x.k]?.volunteer && ['pending', 'leave'].includes(A[x.k].status || 'pending')).map(x => ({ key: x.k, volunteerId: A[x.k].volunteer, post: posName(x.k.split('#')[0]), leave: A[x.k].status === 'leave' })),
+      free: P.filter(x => !A[x.k]?.volunteer || A[x.k].status === 'declined').map(x => x.p.name) };
+  }
+  const tasks = (plan.tasks || []).filter(t => !t.done && t.due && t.due <= week).sort((a, b) => a.due.localeCompare(b.due))
+    .map(t => ({ id: t.id, text: t.text, who: t.who || '', due: t.due, late: t.due < today, dept: t.dept || '', goal: t.goal || '' }));
+  const decisions = (plan.meetings || []).flatMap(m => (m.decisions || []).filter(x => !x.closed).map(x => ({ meeting: m.id, title: m.title, date: m.date, text: x.text })))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const per = (plan.year?.periods || []).find(p => p.start <= today && today <= p.end) || null;
+  const G = (plan.goals || []).filter(g => per ? g.period === per.id : String(g.year) === today.slice(0, 4));
+  const reached = g => g.status === 'realizat' || (g.target ? g.done >= g.target : false);
+  const span = per ? Math.max(1, Math.round((Date.parse(per.end) - Date.parse(per.start)) / 864e5) + 1) : 0;
+  return { today, next, tasks, decisions,
+    plan: { period: per ? { id: per.id, name: per.name, start: per.start, end: per.end, day: Math.round((Date.parse(today) - Date.parse(per.start)) / 864e5) + 1, days: span } : null,
+      theme: plan.year?.theme || '', goals: G.map(g => ({ id: g.id, text: g.text, done: g.done, target: g.target, unit: g.unit || '', reached: reached(g) })), reached: G.filter(reached).length, total: G.length } };
 }
 
 /** 📊 Etapa 10a: the numbers of each department for a period, ONLY from the data (no score per person, no ranking).
