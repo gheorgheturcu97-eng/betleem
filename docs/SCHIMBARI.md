@@ -10,7 +10,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   etapele cu un clic și scrii **pașii** direct sub el: fiecare pas e o sarcină (cu omul, departamentul și ținta obiectivului),
   bifată tot acolo. La departament (Echipe → ✎) e **Echipa de conducere**: rolul, cine îl poartă, cine îl poate înlocui, pe
   cine formează; se vede pe pagina departamentului. „👀 Ce văd” spune ce etapă nu are nimic planificat și ce rol nu are
-  înlocuitor. `stagesOf`, `discipleRoute`, `leadGaps` în `public/analyze-core.js`; `department.team` în `src/plan.js`.
+  înlocuitor. `stagesOf`, `discipleRoute`, `leadGaps` în `public/analyze-core.js`; `department.team` în `src/plan.js`. Publicat în 2026.12.17.6.
 ## 2026-12-17 · Reverb online → Proiecție: buton „Acorduri live” (pe app.reverbw.com, fără actualizare de aplicație)
 - **Înainte:** fila Proiecție din Reverb online avea un singur buton, „Mută slide-urile”. La acordurile live se ajungea doar prin
   codul QR din Telefoane.
