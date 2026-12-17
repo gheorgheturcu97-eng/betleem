@@ -313,7 +313,7 @@ materiale, listă de pregătire, confirmarea liderului. Liderul hotărăște câ
 activități, oameni noi integrați, oameni în formare, posturi fără înlocuitor), restul îl scrie liderul. Statistici pe lună,
 trimestru și an în Lideri. Niciun scor pe persoană, niciun clasament al oamenilor.”
 
-### ☐ N11 · Lumini și MD pe telefon, în biserică
+### ☑ N11 · Lumini și MD pe telefon, în biserică (FĂCUT și publicat 17 dec. în 2026.12.17.9)
 „Etapa 11. Pe telefon, doar pe Wi-Fi-ul bisericii: scenele de lumini ca butoane mari și controlul MD (piese, secțiuni, play,
 click, pad, ghid, cât permite motorul). Nota de Blackout (126) rămâne blocată și aici. Nimic din afara bisericii.”
 

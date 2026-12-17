@@ -117,3 +117,12 @@ export function mergeConnected(list, pcs) {
   }
   return out;
 }
+
+/** 💡 etapa 11: what lights the stage or moves the tracks NOW is pressed only from the church network, never through the 🌐
+ *  internet door (editing scenes and fixtures from home stays allowed). req = the connection's { viaDoor, lan }; none = the
+ *  hub's own sockets (macros, the assistant on this computer). Returns the refusal, or ''. */
+export const LIVE_ONLY = new Set(['md', 'lightScene', 'dmxGo', 'dmxBlackout', 'dmxMaster', 'dmxChannel', 'dmxChannelsOff', 'dmxGroupLevel', 'dmxIdentify', 'dmxAuto', 'dmxFxStop', 'dmxRelease', 'dmxEnable']);
+export function churchOnly(type, req) {
+  if (!req || !LIVE_ONLY.has(type)) return '';
+  return req.viaDoor || !req.lan ? 'Luminile și track-urile se comandă doar din rețeaua bisericii.' : '';
+}

@@ -175,6 +175,12 @@
   <div class="ctl"><button id="mPrev">⏮</button><button id="mPlay" class="play">▶</button><button id="mStop">⏹</button><button id="mClick">♩</button><button id="mNext">⏭</button></div>
 </section>
 
+<!-- 💡 Lumini (etapa 11): the scenes as big buttons, only on the church Wi-Fi. No Blackout here: it stays on the desk and the laptop. -->
+<section class="tab" id="tLumi">
+  <header><span class="dot" id="dot4"></span><h1>Lumini</h1><button class="ib" id="uPin" title="PIN">🔑</button><button class="ib who" title="Schimbă ce faci (echipă, muzician, versuri)">⇄</button></header>
+  <div class="scroll"><div class="secs" id="uScenes"></div><p class="hint" id="uHint"></p></div>
+</section>
+
 <!-- ✦ Asistentul: you say what you want, the church computer does it (the same assistant as on the laptop) -->
 <section class="tab" id="tAi">
   <header><span class="dot" id="dot3"></span><h1>✦ Asistent</h1><button class="ib" id="aPin" title="PIN">🔑</button></header>
@@ -188,6 +194,7 @@
   <button data-t="tPlan"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></b>Planificare</button>
   <button data-t="tLive"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M10 7.5v5l4-2.5z"/><path d="M8 21l4-4 4 4"/></svg></b>Proiectez</button>
   <button data-t="tMd"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></b>MD&amp;TRACK</button>
+  <button data-t="tLumi"><b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></b>Lumini</button>
   <button data-t="tAi"><b>✦</b>Asistent</button>
 </nav>
 
@@ -223,22 +230,23 @@
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     if (t === 'tPlan' && !$('planFrame').src) $('planFrame').src = '/planning.html';
     if (t === 'tMd') { if (!can()) $('pinSheet').classList.add('on'); else hub.send({ type: 'mdAsk' }); }
-    if (t === 'tAi' && !can()) $('pinSheet').classList.add('on');
+    if ((t === 'tAi' || t === 'tLumi') && !can()) $('pinSheet').classList.add('on');
     render();
   }
   document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
   const can = () => hub.role === 'operator' || hub.role === 'leader';
   const hub = connect(s => { S = s; if (s?.church?.name) document.title = s.church.name; render(); }, e => {
-    if (e.type === 'online' || e.type === 'offline') for (const d of ['dot', 'dot2', 'dot3']) $(d).classList.toggle('on', e.type === 'online');
+    if (e.type === 'online' || e.type === 'offline') for (const d of ['dot', 'dot2', 'dot3', 'dot4']) $(d).classList.toggle('on', e.type === 'online');
     if (e.type === 'login') { if (e.ok) { $('pinSheet').classList.remove('on'); hub.send({ type: 'mdAsk' }); } else $('pin').value = ''; }
     if (e.type === 'mdState') { MD = e.md; renderMd(); }
+    if (e.type === 'error' && e.error && (tab === 'tLumi' || tab === 'tMd')) { const h = $(tab === 'tLumi' ? 'uHint' : 'mHint'); h.textContent = '⚠ ' + e.error; }
     if (e.role) render();
   });
   $('pOk').onclick = () => hub.login($('pin').value.trim());
   $('pin').onkeydown = e => { if (e.key === 'Enter') $('pOk').click(); };
   $('pClose').onclick = () => $('pinSheet').classList.remove('on');
   if (window.Capacitor) { $('pChange').hidden = false; $('pChange').onclick = () => { location.href = 'capacitor://localhost/index.html?change=1'; }; }   // in the iPhone app
-  $('lPin').onclick = $('mPin').onclick = $('aPin').onclick = () => $('pinSheet').classList.add('on');
+  $('lPin').onclick = $('mPin').onclick = $('aPin').onclick = $('uPin').onclick = () => $('pinSheet').classList.add('on');
   const go = m => { if (!can()) return $('pinSheet').classList.add('on'); hub.send(m); navigator.vibrate?.(8); };
 
   // songs of the program: their slides (the same as on the screen) and their chord chart
@@ -376,6 +384,19 @@
   // ---------------- 🎛 MD&TRACK: the sections trigger the tracks on the computer
   let MD = null;
   const clock = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  // 💡 the light scenes (DMX on this computer, MIDI through the computer with the cable); the lit one is marked
+  function renderLumi() {
+    if (tab !== 'tLumi') return;
+    if (!can()) { $('uScenes').innerHTML = ''; $('uHint').textContent = 'Introdu PIN-ul echipei (🔑) ca să aprinzi scenele.'; return; }
+    const dmx = S?.dmx?.scenes || [], midi = S?.lights?.scenes || [], on = S?.dmx?.active || S?.live?.light?.id || '';
+    const btn = (id, name, color, sub) => `<button data-l="${esc(id)}" class="${id === on ? 'armed' : ''}" style="--sc:${esc(/^#[0-9a-f]{6}$/i.test(color || '') ? color : '#f5b301')}">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+    $('uScenes').innerHTML = [...dmx.map(x => btn(x.id, x.name, x.color, x.id === on ? 'aprinsă' : '')), ...midi.map(x => btn(x.id, x.name, x.color, 'pupitru')),
+      ...(dmx.length ? [btn('@dmx-auto', '↺ Automat', '#5aa0ff', 'după program')] : [])].join('');
+    const lock = [S?.lights?.lockStage && 'scena', S?.lights?.lockHall && 'sala'].filter(Boolean);
+    $('uHint').textContent = !dmx.length && !midi.length ? 'Nu e nicio scenă salvată. Le faci pe calculator, în Lumini.'
+      : (lock.length ? `🔒 Închise din calculator: ${lock.join(' și ')}. ` : '') + 'Merge doar pe Wi-Fi-ul bisericii. Blackout-ul rămâne la pupitru și pe calculator.';
+    $('uScenes').querySelectorAll('[data-l]').forEach(b => b.onclick = () => go({ type: 'lightScene', id: b.dataset.l }));
+  }
   function renderMd() {
     if (tab !== 'tMd') return;
     if (!can()) { $('mSecs').innerHTML = ''; $('mHint').textContent = 'Introdu PIN-ul echipei (🔑) ca să comanzi track-urile.'; return; }
@@ -442,6 +463,7 @@
     if (!S) return;
     if (tab === 'tLive') renderLive();
     if (tab === 'tMd') renderMd();
+    if (tab === 'tLumi') renderLumi();
   }
   show(tab);
 </script>
