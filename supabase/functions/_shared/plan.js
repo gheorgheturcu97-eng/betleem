@@ -152,6 +152,29 @@ export function nextSundays(from = new Date(), n = 8, time = '10:00') {
 const str = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 
 const SHOWS = it => it.kind !== 'song' && it.kind !== 'bible';
+/** ✍️ Three-way merge of a program's moments: `now` = what is saved today, `base` = what the phone saw, `mine` = what it wants.
+ *  Only the phone's own changes are applied: fields it changed, moments it added, removed or moved. A moment someone else added
+ *  meanwhile stays (after the moment it followed); one someone else removed stays removed unless the phone changed it; fields the
+ *  phone did not touch keep today's value (a light set on the Mac in the meantime is not wiped). */
+export function rebaseItems(now = [], base = [], mine = []) {
+  const N = new Map(now.filter(x => x?.id).map(x => [x.id, x])), B = new Map(base.filter(x => x?.id).map(x => [x.id, x])), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const out = [];
+  for (const m of mine) {
+    if (!m?.id || !B.has(m.id)) { if (!m?.id || !N.has(m.id)) out.push(m); else out.push(N.get(m.id)); continue; }   // new on the phone (or already saved)
+    const b = B.get(m.id), n = N.get(m.id);
+    if (!n) { if (!same(m, b)) out.push(m); continue; }                    // removed elsewhere: gone, unless the phone changed it
+    const x = { ...n };
+    for (const k of new Set([...Object.keys(m), ...Object.keys(b)])) if (!same(m[k], b[k])) { if (m[k] === undefined) delete x[k]; else x[k] = m[k]; }
+    out.push(x);
+  }
+  const inOut = new Set(out.map(x => x.id));
+  now.forEach((n, i) => {                                                  // added elsewhere since the phone looked: kept, in its place
+    if (!n?.id || inOut.has(n.id) || B.has(n.id)) return;
+    let at = out.length; for (let j = i - 1; j >= 0; j--) { const k = out.findIndex(x => x.id === now[j]?.id); if (k >= 0) { at = k + 1; break; } if (j === 0) at = 0; }
+    if (i === 0) at = 0; out.splice(at, 0, n); inOut.add(n.id);
+  });
+  return out;
+}
 export function cleanItems(items) {
   return (Array.isArray(items) ? items : []).slice(0, 80).map(it => ({
     id: it.id || id(),
@@ -235,10 +258,15 @@ export function applyPlanOp(plan, op) {
       if (from.need) s.need = { ...from.need }; else delete s.need;          // the same posts as there (✕ / + per service)
       break;
     }
-    case 'setItems': { const s = svc(); if (!s) return 'Serviciul nu există'; s.items = cleanItems(op.items); break; }
+    case 'setItems': { const s = svc(); if (!s) return 'Serviciul nu există';
+      // ✍️ etapa 7: a phone sends the list it saw (base) with the one it wants: only ITS changes go on today's list, so what another
+      // computer added meanwhile (a light, a slide text, a new moment) stays. Without base: the list as sent (the hub, older pages).
+      s.items = cleanItems(Array.isArray(op.base) ? rebaseItems(s.items, op.base, op.items) : op.items); break; }
     case 'assign': {
       const s = svc(); if (!s) return 'Serviciul nu există';
       const key = `${str(op.position, 40)}#${Number(op.slot) || 0}`;
+      // ✍️ etapa 7: a phone says who it saw on the place (was); if someone else changed it meanwhile, nothing is overwritten
+      if (typeof op.was === 'string' && (s.assignments[key]?.volunteer || '') !== op.was && (s.assignments[key]?.volunteer || '') !== (op.volunteer || '')) return 'Locul a fost schimbat între timp de altcineva. Uită-te din nou și alege.';
       if (op.volunteer && s.assignments[key]?.volunteer !== op.volunteer) { const why = cannotServe(plan, s, op.volunteer, key); if (why) return why; }
       // ✕ kept: someone who said no (or asked to be taken off) and whose place went to another stays written on the service
       // (s.no), so the people × days grid still shows who could not come that day. Put back in this service → forgotten.

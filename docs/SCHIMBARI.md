@@ -7,6 +7,21 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Acum:** sub el e și „Acorduri live”, care deschide pe Wi-Fi-ul bisericii pagina de acorduri a calculatorului
   (`/live.html?v=chords`). „Mută slide-urile” a rămas la locul lui. `goChords` în `apps/web/index.html`.
 
+## 2026-12-17 · Planificare Next Level, etapa 7b · Telefonul: scrierea sigură, fără internet, intrarea pe departament
+- **Înainte:** când telefonul muta sau scotea un moment din program, trimitea toată lista de momente așa cum o avea el; ce se
+  pusese între timp pe Mac (o lumină, textul unui slide, un moment nou) se pierdea. La fel, un loc din echipă ales pe telefon
+  putea călca peste alegerea făcută între timp de alt lider. Fără internet, schimbarea nu se salva deloc („Fără internet:
+  nesalvat”), iar dacă pagina se reîncărca fără semnal, programul apărea gol. Liderul unui departament vedea în „Azi” toate
+  avertizările bisericii.
+- **Acum:** telefonul trimite și ce a văzut, iar pe copia cea nouă intră doar schimbarea lui: momentele mutate, scoase sau
+  adăugate de el și câmpurile atinse de el; ce a pus altcineva între timp rămâne. Dacă un loc din echipă a fost schimbat între
+  timp de altcineva, schimbarea nu-l suprascrie: apare „Locul a fost schimbat între timp de altcineva”. Fără internet, schimbarea
+  se vede pe loc, rămâne pe telefon („O schimbare așteaptă internetul · rămân pe telefon”, cu „Trimite acum”) și pleacă singură,
+  în ordine, când revine internetul; ce nu mai poate intra se spune într-un rând. Fără semnal se vede ultima copie de pe telefon,
+  nu un program gol, iar codul paginii se păstrează ca aplicația să pornească și fără semnal. Liderul unui departament are sus în
+  „Azi” cardul departamentului lui (următoarele programe cu locuri libere sau neconfirmate, sarcini, posturi fără înlocuitor,
+  „Completează echipa”) și doar avertizările despre el. `rebaseItems` + `setItems {base}` + `assign {was}` în `src/plan.js`;
+  în `apps/web/index.html`: `withSeen`, coada `rv.queue.<biserică>`, `flush`, `rv.doc.<biserică>`; `sw.js` păstrează codul.
 ## 2026-12-17 · Planificare Next Level, etapa 4b · Pagina departamentului și fișierele la sarcini
 - **Înainte:** ce avea de făcut liderul unui departament era împrăștiat: locurile goale în Servicii, sarcinile în lista tuturor
   (cu filtru), deciziile în întâlniri, obiectivele pe masa de lucru, materialele și oamenii noi în Echipe. La o sarcină nu se

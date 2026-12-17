@@ -290,7 +290,7 @@ Cercetarea și propunerea: `docs/CERCETARE-PLANIFICARE.md`.
 - [FĂCUT 17 dec., publicat în 2026.12.17.1] **5. După sesiune:** revederea la 90 de zile în calendar, punctul „Scorul priorităților” la întâlnirea liderilor, panoul
   asistentului „Ce văd”, rânduri trase din notițe în SWOT, în priorități sau în probleme.
 
-### ◐ N7 · Telefonul: bară jos și pagina „Azi” (7a FĂCUT 16 dec.: zona Azi pentru lideri, Oameni mutat în ea, starea salvării; rămân coada fără internet și intrarea directă pe departament. Alegerea proprietarului: bara rămâne Planificare · Proiecție · Muzică · Azi)
+### ☑ N7 · Telefonul: bară jos și pagina „Azi” (7a FĂCUT 16 dec.: zona Azi pentru lideri, Oameni mutat în ea, starea salvării; 7b FĂCUT 17 dec.: scrierea sigură, coada fără internet, intrarea directă pe departament. Alegerea proprietarului: bara rămâne Planificare · Proiecție · Muzică · Azi)
 „Etapa 7. În Reverb online, interfață de telefon cu bară jos: Azi · Program · Echipă · Sarcini · Mai mult. „Azi” arată cel
 mult șapte lucruri care cer atenție săptămâna aceasta, fiecare cu o singură acțiune; dacă nu e nimic, spune asta. Liderul de
 departament intră direct în departamentul lui. Stări vizibile: salvat, se trimite, nesincronizat (cu „încearcă din nou”),
