@@ -18,11 +18,13 @@
 
 import { forSection, parseFx, pulseRate, pulse, alt, darkScene } from './lightlane.js';
 
-export const LOOP = 15;                                   // seconds of one loop at speed 1
+export const LOOP = 15;
+/** the scenes that are built along the song by themselves (uStage), without the „Din întuneric spre lumină” tick */
+export const GROWS = { nastere: true, poveste: true };                                   // seconds of one loop at speed 1
 export const KINDS = { divina: 'Lumina cerească', matase: 'Lumea de mătase', stea: 'Steaua Betleemului', particule: 'Particule fără sfârșit', cruce: 'Crucea de lumină', sarbatoare: 'Sărbătoarea',
-  fereastra: 'Fereastra (monolog)', lumanare: 'Lumânarea (poezie)', nastere: 'Nașterea (se construiește pe cântare)' };
+  fereastra: 'Fereastra (monolog)', lumanare: 'Lumânarea (poezie)', nastere: 'Nașterea (se construiește pe cântare)', poveste: 'Mai mult decât o poveste (coroana și ieslea)' };
 // where the light sits in each scene (x: −0.89 left … 0.89 right on 16:9, y: −0.5 bottom … 0.5 top)
-const KIND_SRC = { divina: [0, 0.40], matase: [-0.7, 0.35], stea: [0.28, 0.30], particule: [0, 0.02], cruce: [0, 0.07], sarbatoare: [0.35, 0.28], fereastra: [0.0, 0.1], lumanare: [0, -0.2], nastere: [0.56, 0.27] };
+const KIND_SRC = { divina: [0, 0.40], matase: [-0.7, 0.35], stea: [0.28, 0.30], particule: [0, 0.02], cruce: [0, 0.07], sarbatoare: [0.35, 0.28], fereastra: [0.0, 0.1], lumanare: [0, -0.2], nastere: [0.56, 0.27], poveste: [0, 0.62] };
 export const DEFAULTS = Object.freeze({
   kind: 'divina', intensity: 1, speed: 1, light: 1, particles: 1, depth: 1, blur: 0, contrast: 1, brightness: 1, clean: 0.6,
   textPos: 'centru', srcX: null, srcY: null, center: 'luminos', palette: 'aur',
@@ -530,6 +532,64 @@ vec3 scene(vec2 p){
   return col;
 }`,
 
+// 10 · Mai mult decât o poveste (17 Dec 2026, the concert's poster): black and gold. A beam of light from above, golden dust
+// in it, straw on the floor, the manger with its cloth, and a crown of light above it. Built along the song (uStage 0–6):
+// 1 dust in the dark · 2 the beam opens from above · 3 the straw floor catches the light · 4 the manger · 5 the crown comes
+// down into the beam · 6 everything glows, sparks rise. Our own drawing.
+poveste: `
+float crownD(vec2 q){
+  float band=sdBox(q-vec2(0.0,-0.10),vec2(0.62*(1.0-0.08*q.y),0.10))-0.02;
+  float pts=1e3;
+  for (int i=0;i<5;i++){ float fi=float(i)-2.0, x=fi*0.29, hgt=0.42-abs(fi)*0.07;
+    vec2 t=vec2(x,hgt);
+    float inside=step(0.0,q.y)*step(abs(q.x-x),0.11*(1.0-q.y/hgt));
+    pts=min(pts,inside>0.5?-0.001:1e3);
+    pts=min(pts,length(q-t-vec2(0.0,0.035))-0.045); }
+  return min(band,pts);
+}
+vec3 scene(vec2 p){
+  float S1=smoothstep(0.0,1.0,uStage), S2=smoothstep(1.0,2.0,uStage), S3=smoothstep(2.0,3.0,uStage), S4=smoothstep(3.0,4.0,uStage),
+        S5=smoothstep(4.0,5.0,uStage), S6=smoothstep(5.0,6.0,uStage);
+  vec3 col=vec3(0.010,0.007,0.004)*(1.0+0.6*fl(p*1.2,.2,uSeed+3.0,4));
+  float k=uLight*(0.75+0.45*E)*(1.0+uPulse*0.05*sin(th));
+  float bw=mix(0.02,0.30,S2)*(0.55+0.45*(0.5-p.y)), bx=abs(p.x);
+  float smoke=0.55+0.9*fl(vec2(p.x*3.0,p.y*1.3-PH*1.0),.35,uSeed+13.0,5);
+  float beam=exp(-pow(bx/max(bw,1e-3),2.0))*smoothstep(-0.48,0.5,p.y+0.2)*S2*smoke;
+  col+=mix(uGold,uChamp,0.45)*beam*0.30*k*uRays;
+  col+=mix(uGold,uWhite,0.6)*exp(-pow(p.x/0.06,2.0))*smoothstep(0.2,0.55,p.y)*0.25*S2*k;
+  for (int i=0;i<3;i++){ float fi=float(i), sc=60.0+fi*55.0; vec2 g=(p+vec2(0.013*fi,-PH*(0.10+0.06*fi)))*sc, id=floor(g); float hs=h12(id+uSeed+fi*7.0);
+    float inB=exp(-pow(p.x/max(bw*1.4,0.05),2.0));
+    if (hs>0.972-0.14*inB*S2){ vec2 pos=id+0.2+0.6*h22(id+fi); float dd=length(g-pos);
+      float tw=0.5+0.5*sin(TAU*(PH*float(1+int(hs*37.0)%3))+hs*30.0);
+      col+=mix(uGold,uChamp,hs)*exp(-dd*dd*(6.0+fi*4.0))*tw*(0.35+1.1*inB*S2)*(0.35+0.65*S1)*0.75*uDens; } }
+  float fy=-0.36+0.012*sin(p.x*9.0);
+  float floorM=smoothstep(fy+0.01,fy-0.01,p.y);
+  float straw=fl(vec2(p.x*22.0,p.y*60.0),.05,uSeed+23.0,4); straw=smoothstep(0.55,0.75,straw);
+  float pool=exp(-pow(p.x/0.38,2.0)-pow((p.y-fy+0.04)/0.08,2.0));
+  vec3 fl0=mix(vec3(0.02,0.012,0.005),mix(uAmber,uGold,0.5)*0.55,pool*(0.4+0.6*straw))*S3;
+  col=mix(col,fl0+col*0.3,floorM*S3);
+  vec2 mp=vec2(0.0,-0.30), u=(p-mp)/0.16; u.y+=(1.0-S4)*0.2;
+  float leg=min(min(sdSeg(u,vec2(-0.95,-0.85),vec2(-0.35,0.25)),sdSeg(u,vec2(-0.35,-0.85),vec2(-0.95,0.25))),
+                min(sdSeg(u,vec2(0.95,-0.85),vec2(0.35,0.25)),sdSeg(u,vec2(0.35,-0.85),vec2(0.95,0.25))));
+  float trough=sdBox(u-vec2(0.0,0.26),vec2(1.0-0.12*(0.35-u.y),0.14));
+  float hay=smoothstep(0.02,-0.02,u.y-0.40-0.10*exp(-u.x*u.x*1.5)-0.05*fl(vec2(u.x*6.0,0.0),.1,uSeed+33.0,3))*step(abs(u.x),1.08)*step(0.30,u.y);
+  float cloth=smoothstep(0.03,-0.02,abs(u.x+0.05)-0.34+0.08*(0.4-u.y))*step(-0.25+0.06*sin(u.x*14.0),u.y)*step(u.y,0.42);
+  float lit=0.35+0.65*S2;
+  vec3 woodC=mix(vec3(0.05,0.025,0.01),mix(uAmber,uGold,0.3)*0.45,clamp(0.35+0.5*u.y,0.0,1.0))*lit*(0.8+0.4*fl(u*vec2(1.0,8.0),.05,uSeed+43.0,3));
+  col=mix(col,woodC,max(smoothstep(0.07,0.045,leg),smoothstep(0.02,0.0,trough))*S4);
+  col=mix(col,mix(uGold,uChamp,0.3)*(0.30+0.45*straw)*lit*(0.7+0.6*S6),hay*S4);
+  col=mix(col,mix(vec3(0.45,0.38,0.26),uChamp,0.4)*(0.5+0.175*sin(u.x*12.0+u.y*2.0))*lit,cloth*S4);
+  vec2 cp=vec2(0.0,mix(0.66,0.13,S5)), cq=(p-cp)/0.20;
+  float cd=crownD(cq);
+  float cin=smoothstep(0.02,-0.02,cd)*S5;
+  vec3 gold=mix(uAmber*0.22,mix(uGold,uChamp,0.15),clamp(0.40+0.9*cq.y+0.25*sin(cq.x*6.0+th),0.0,1.3));
+  col=mix(col,gold*(0.62+0.4*E),cin);
+  col+=mix(uGold,uWhite,0.4)*exp(-max(cd,0.0)*14.0)*0.16*S5*k;
+  col+=mix(uGold,uWhite,0.5)*exp(-pow(cq.x/0.6,2.0)-pow((cq.y+0.22)/0.05,2.0))*0.55*S5*k;
+  vec2 g0=p-vec2(0.0,-0.24); col+=mix(uAmber,uGold,0.5)*exp(-dot(g0,g0)*14.0)*0.22*S6*k;
+  vec2 spk=sparks(p,vec2(0.0,-0.26),uDens*0.16*S6)*uParts; col+=mix(uGold,uWhite,0.4)*spk.x*0.4;
+  return col;
+}`,
 };
 
 const POST = `
@@ -582,7 +642,7 @@ function program(gl, kind) {
 function draw(gl, P, ph, w, h, s) {
   // 🌅 „Din întuneric spre lumină” (17 Dec 2026, the concert's idea: Lumina): every scene grows with the song like Nașterea:
   // at the first slide only a little light, a few sparks, no rays; at the last slide all of it. Between songs it holds.
-  const B = P.build && P.kind !== 'nastere' ? Math.min(1, Math.max(0, ((s.stage ?? 6) - 1) / 5)) : 1;
+  const B = P.build && !GROWS[P.kind] ? Math.min(1, Math.max(0, ((s.stage ?? 6) - 1) / 5)) : 1;
   if (B < 1) P = { ...P, light: P.light * (0.28 + 0.72 * B), particles: P.particles * (0.12 + 0.88 * B), brightness: P.brightness * (0.7 + 0.3 * B), rays: P.rays ? Math.max(0.05, B) : 0, veils: P.veils ? 0.3 + 0.7 * B : 0 };
   const U = program(gl, P.kind), c = PALETTES[P.palette] || PALETTES.aur, [sx, sy] = sourceOf(P);
   gl.viewport(0, 0, w, h);

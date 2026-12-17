@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Fundal viu nou: 👑 Mai mult decât o poveste (după afișul concertului)
+- **Înainte:** nu era o scenă în culorile concertului (negru și auriu, ieslea și coroana).
+- **Acum:** scena „Mai mult decât o poveste (coroana și ieslea)” (`miscare-10-mai-mult-decat-o-poveste.viu`, vine cu Reverb)
+  crește pe cântare, ca Nașterea: 1 praf auriu în întuneric, 2 se deschide raza de lumină de sus, 3 paiele de pe jos prind
+  lumina, 4 ieslea cu pânza, 5 coroana coboară în rază, 6 totul strălucește și urcă scântei. Desen propriu, în cod
+  (`poveste` în viu.js; `GROWS` = scenele care cresc singure). Nimic nu se schimbă până nu alegi fundalul.
+
 ## 2026-12-17 · Fundal viu: 🌅 „Din întuneric spre lumină” (orice scenă crește cu cântarea)
 - **Înainte:** doar „Nașterea” creștea pe cântare; celelalte scene erau întregi de la primul slide.
 - **Acum:** în Studio fundal viu, bifa „🌅 Din întuneric spre lumină” (oprită implicit). Pornită, scena pornește cu puțină

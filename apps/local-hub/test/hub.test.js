@@ -1440,7 +1440,7 @@ test('✨ viu.js: orice preset devine unul curat (limite, culoare, efecte)', asy
   assert.equal(V.LOOP, 15);
   assert.equal(d.sections, false, 'a first-version preset keeps its old look: no sections');
   // the six scenes: each bundled preset is one of them, and a scene that does not exist becomes Lumina cerească
-  const six = ['1-lumina-cereasca', '2-lumea-de-matase', '3-steaua-betleemului', '4-particule', '5-crucea-de-lumina', '6-sarbatoarea', '7-fereastra-monolog', '8-lumanarea-poezie', '9-nasterea']
+  const six = ['1-lumina-cereasca', '2-lumea-de-matase', '3-steaua-betleemului', '4-particule', '5-crucea-de-lumina', '6-sarbatoarea', '7-fereastra-monolog', '8-lumanarea-poezie', '9-nasterea', '10-mai-mult-decat-o-poveste']
     .map(n => V.cleanPreset(JSON.parse(fs.readFileSync(new URL(`../backgrounds/miscare-${n}.viu`, import.meta.url), 'utf8'))).kind);
   assert.deepEqual(six, Object.keys(V.KINDS));
   assert.equal(V.cleanPreset({ kind: 'nimic' }).kind, 'divina');
