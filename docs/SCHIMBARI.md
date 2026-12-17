@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 👑 Coroana face parte din scenă (nu mai pare lipită) și e mai mare
+- **Înainte:** coroana de la ultimul refren arăta ca o poză pusă peste fundal.
+- **Acum:** e mai mare (30% din lățime, implicit) și primește lumina scenei: lumina de sus îi arde muchia de sus, are propria
+  strălucire difuză în jur, iar razele și o pâclă de lumină trec prin fața ei. (`#crown .ci/.cb/.cw`, `#rays2`)
+
 ## 2026-12-18 · 👑 Coroana stă sus, deasupra versurilor; razele cad din ea; se leagănă ușor
 - **Înainte:** coroana venea jos, lângă iesle, iar versurile ajungeau la buza ei; razele porneau din marginea de sus.
 - **Acum:** la „👑 raze și o imagine care coboară” imaginea (un PNG decupat) coboară sus, la „Înălțime” (implicit 16%),

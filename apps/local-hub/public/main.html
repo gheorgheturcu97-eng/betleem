@@ -47,10 +47,18 @@
     background:repeating-conic-gradient(from 160deg at 50% var(--cy,16vh),rgba(255,226,160,.0) 0deg,rgba(255,226,160,.5) 1.6deg,rgba(255,226,160,0) 4.2deg,rgba(255,240,200,0) 6.5deg,rgba(255,236,190,.3) 7.6deg,rgba(255,236,190,0) 10deg);
     -webkit-mask:radial-gradient(ellipse 80% 105% at 50% var(--cy,16vh),#000 10%,rgba(0,0,0,.55) 45%,transparent 82%);mask:radial-gradient(ellipse 80% 105% at 50% var(--cy,16vh),#000 10%,rgba(0,0,0,.55) 45%,transparent 82%)}
   /* the crown is a real picture chosen from the media (best: a PNG cut out, with transparency); it sits where the rays come from */
-  #crown{position:fixed;left:50%;width:24vw;height:auto;opacity:0;pointer-events:none;transform:translate(-50%,-50%);
-    filter:brightness(1.22) saturate(1.25) drop-shadow(0 0 1.2vw rgba(255,210,120,.7)) drop-shadow(0 0 3.5vw rgba(255,190,90,.4))}
+  #crown{position:fixed;left:50%;width:30vw;opacity:0;pointer-events:none;transform:translate(-50%,-50%);line-height:0}
+  #crown img{width:100%;height:auto;display:block}
+  /* so it belongs to the scene: the same warm-white light as the rays, a bloom of its own light around it, the light from above
+     burning its top edge, and the rays passing in front of it */
+  #crown .ci{filter:saturate(.95) brightness(1.12)}
+  #crown .cb{position:absolute;inset:0;filter:blur(1.1vw) brightness(1.7) saturate(.9);mix-blend-mode:screen;opacity:.85}
+  #crown .cw{position:absolute;inset:0;mix-blend-mode:screen;background:linear-gradient(180deg,rgba(255,248,228,.6),rgba(255,236,196,.2) 45%,rgba(255,220,160,0) 80%);
+    -webkit-mask-size:100% 100%;mask-size:100% 100%}
+  #rays2{position:fixed;inset:0;opacity:0;pointer-events:none;mix-blend-mode:screen;
+    background:radial-gradient(ellipse 34vw 20vw at 50% calc(var(--cy,16vh) - 5vw),rgba(255,246,224,.85),rgba(255,230,180,.3) 45%,transparent 75%)}
   /* 🖼 «fundal»: the whole background melts into another picture (the same scene, now with the crown) */
-  #crown.full{left:0!important;top:0!important;width:100vw!important;height:100vh;object-fit:cover;-webkit-mask:none;mask:none;filter:none;transform:none}
+  #crown.full{left:0!important;top:0!important;width:100vw!important;height:100vh;transform:none} #crown.full .ci{width:100vw;height:100vh;object-fit:cover;filter:none} #crown.full .cb,#crown.full .cw{display:none}
   #crownGlow{position:fixed;left:50%;width:46vw;height:22vw;opacity:0;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;
     background:radial-gradient(ellipse at 50% 50%,rgba(255,230,170,.75),rgba(255,190,100,.25) 45%,transparent 70%)}
   html.orbire #text{text-shadow:0 0 .3em rgba(70,35,0,.85),0 0 .9em rgba(40,20,0,.6),0 .04em .1em rgba(0,0,0,.9)!important}
@@ -109,7 +117,7 @@
 </style>
 </head>
 <body>
-<div id="bg"></div><div id="tone"></div><div id="shade"></div><div id="gdark"></div><div id="grow"></div><div id="orb"></div><div id="rays"></div><div id="crownGlow"></div><img id="crown" alt=""><div id="vig"></div><canvas id="fx"></canvas><video id="cam" muted playsinline autoplay></video>
+<div id="bg"></div><div id="tone"></div><div id="shade"></div><div id="gdark"></div><div id="grow"></div><div id="orb"></div><div id="rays"></div><div id="crownGlow"></div><div id="crown"><img class="cb" alt=""><img class="ci" alt=""><div class="cw"></div></div><div id="rays2"></div><div id="vig"></div><canvas id="fx"></canvas><video id="cam" muted playsinline autoplay></video>
 <div id="lyUnder" class="ly-box"></div>
 <div id="band"></div><div id="text" class="txt"></div>
 <div id="kin"></div>
@@ -330,15 +338,16 @@
   // 👑 rays (and the crown) at the last chorus; they come in slowly after the wave of light and leave softly with the song
   let gFx = '';
   function glory(fx) {
-    const cy = (GD.crownY ?? 16) + 'vh'; $('crown').style.top = cy; $('crownGlow').style.top = cy; $('rays').style.setProperty('--cy', cy);
+    const cy = (GD.crownY ?? 16) + 'vh'; $('crown').style.top = cy; $('crownGlow').style.top = cy; $('rays').style.setProperty('--cy', cy); $('rays2').style.setProperty('--cy', cy);
     if (fx === 'fundal' && !GD.climaxImg) fx = '';
-    if (fx === 'fundal') { const u = '/media/' + encodeURIComponent(GD.climaxImg); if ($('crown').getAttribute('src') !== u) $('crown').src = u; }
+    const put = () => { const u = '/media/' + encodeURIComponent(GD.climaxImg), c = $('crown'); if (c.dataset.u === u) return; c.dataset.u = u; c.querySelectorAll('img').forEach(i => i.src = u); const w = c.querySelector('.cw'); w.style.maskImage = w.style.webkitMaskImage = `url("${u}")`; };
+    if (fx === 'fundal') put();
     if (fx === 'coroana' && !GD.climaxImg) fx = 'raze';                       // no picture chosen: only the rays
-    if (fx === 'coroana') { const u = '/media/' + encodeURIComponent(GD.climaxImg); if ($('crown').getAttribute('src') !== u) $('crown').src = u; $('crown').style.width = (GD.crownW ?? 24) + 'vw'; }
+    if (fx === 'coroana') { put(); $('crown').style.width = (GD.crownW ?? 30) + 'vw'; }
     if (fx === gFx) return; gFx = fx;
-    const R = $('rays'), C = $('crown'), G = $('crownGlow'), E = 'cubic-bezier(.25,.1,.2,1)';
-    const was = [R, C, G].map(x => getComputedStyle(x).opacity);
-    [R, C, G].forEach(x => x.getAnimations().forEach(a => a.cancel()));
+    const R = $('rays'), C = $('crown'), G = $('crownGlow'), R2 = $('rays2'), E = 'cubic-bezier(.25,.1,.2,1)';
+    const was = [R, C, G, R2].map(x => getComputedStyle(x).opacity);
+    [R, C, G, R2].forEach(x => x.getAnimations().forEach(a => a.cancel()));
     C.classList.toggle('full', fx === 'fundal');
     if (fx === 'fundal') {
       C.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 5000, delay: 900, easing: E, fill: 'forwards' });
@@ -349,12 +358,13 @@
     }
     if (fx === 'coroana') {
       C.animate([{ opacity: 0, translate: '0 -12vh', scale: '.9' }, { opacity: 1, translate: '0 0', scale: '1' }], { duration: 4500, delay: 1200, easing: E, fill: 'forwards' });
+      R2.animate([{ opacity: 0 }, { opacity: .38 }], { duration: 3500, delay: 3000, easing: E, fill: 'forwards' });
       G.animate([{ opacity: 0 }, { opacity: .4 }], { duration: 3000, delay: 2600, easing: E, fill: 'forwards' });
       // it turns gently, like a real thing hanging in the light (one picture cannot spin all the way round)
       const T = d => `translate(-50%,-50%) perspective(70vw) rotateY(${d}deg)`;
       C.animate([{ transform: T(0) }, { transform: T(20) }, { transform: T(0) }, { transform: T(-20) }, { transform: T(0) }], { duration: 16000, delay: 1200, iterations: Infinity, easing: 'ease-in-out' });
     }
-    if (!fx) [R, C, G].forEach((x, i) => { if (+was[i] > 0) x.animate([{ opacity: was[i] }, { opacity: 0 }], { duration: 2000, easing: 'ease', fill: 'forwards' }); });
+    if (!fx) [R, C, G, R2].forEach((x, i) => { if (+was[i] > 0) x.animate([{ opacity: was[i] }, { opacity: 0 }], { duration: 2000, easing: 'ease', fill: 'forwards' }); });
   }
   setInterval(() => { try { growNow(); } catch {} }, 250);
   setInterval(() => { if (!S) return; if (S.live.message?.includes('{')) $('msg').textContent = fillMessage(S.live.message, S, skew);
