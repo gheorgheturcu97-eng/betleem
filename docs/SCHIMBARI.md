@@ -10,7 +10,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   apeși **✓ E integrat** (sau **⏸ Oprește**; se poate relua). Statisticile și fișa lunară arată câți au fost integrați și câți
   sunt în formare. „👀 Ce văd” spune când un om în formare stă pe loc de peste o lună, numărat pe departament, fără nume. Un om
   scos din echipă își ia și parcursul. Doar liderul departamentului (sau coordonatorul) îl urmărește. Modulul se oprește din Cum
-  lucrăm noi („Integrarea oamenilor noi”). `startPath` / `savePath` / `pathStep` / `pathEnd` / `deletePath`, `pathInfo` în `src/plan.js`.
+  lucrăm noi („Integrarea oamenilor noi”). `startPath` / `savePath` / `pathStep` / `pathEnd` / `deletePath`, `pathInfo` în `src/plan.js`. Publicat în 2026.12.17.3.
 ## 2026-12-17 · Planificare Next Level, etapa 10b · Fișa lunară și trimestrială a departamentului
 - **Înainte:** Statistici arăta cifrele fiecărui departament, dar liderul nu avea unde să scrie ce înseamnă ele: ce a mers, ce
   nu, de ce are nevoie, ce face luna viitoare.
