@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · reverb-plan pusă din nou și reverb-cal pusă pe Supabase (cu „da”-ul proprietarului)
+- **Înainte:** `reverb-plan` online era cea din 16 dec. (fără operațiile noi: automatizări, sesiuni, fișe, scrierea sigură fără
+  internet); `reverb-cal` nu era online, deci linkul de calendar mergea doar acasă, din rețeaua bisericii.
+- **Acum:** `reverb-plan` v3 are aceleași reguli ca calculatorul bisericii. O folosesc doar telefoanele cu `?planFn=1`; ceilalți
+  lideri salvează ca înainte (regulile de pe `plans` NU s-au schimbat). `reverb-cal` v1 răspunde la linkul de calendar și doar
+  citește. Probat: link greșit → „Linkul de calendar nu mai e valabil.” (404); `reverb-plan` fără cont → „Intră întâi în
+  Reverb online.” (401). Linkurile de calendar merg online după ce calculatorul trimite amprentele (`calHash`).
+- La prima punere (v2) a plecat din greșeală fără fișierul cu regulile; a fost înlocuită în câteva minute cu v3. Nu o folosea
+  niciun telefon.
+
 ## 2026-12-17 · Un cod scurt leagă calculatorul unui coordonator (în loc de cheia lungă)
 - **Înainte:** un calculator se lega de biserică doar cu cheia lungă, copiată din Reverb online și lipită în ⚙ Setări → Reverb
   online.
