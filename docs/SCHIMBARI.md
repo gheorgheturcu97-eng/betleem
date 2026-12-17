@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · 2026.12.17.15 · Lumini: orice moment se deschide în listă, cu secțiunile și slide-urile lui
+- **Înainte:** în vederea Lumini, lista „Programul” arăta secțiunile doar pentru momentul selectat în Proiecție; la celelalte
+  vedeai numai scena momentului, iar lumina pe un slide se punea doar din Proiecție (clic dreapta pe slide).
+- **Acum:** clic pe numele oricărui moment (cântare, monolog, citire) îl deschide pe loc: secțiunile cântării și fiecare slide,
+  cu primele cuvinte, fiecare cu eticheta lui de lumină; la capăt, „La ultimul slide al momentului”. La cântări, ＋ de lângă
+  un slide pune un slide gol după el (doar în acest program), ca să-i dai o lumină a lui. Momentul de pe ecrane rămâne deschis
+  singur, ca înainte, iar slide-ul de pe ecrane e marcat. Ecranele nu se mută când deschizi un moment aici.
+  `lvRender`, `lvSlidesOf` în control.html; serverul nu s-a schimbat (`linkLight` cu `slide` / `out`, `/api/slides`).
+  Încercat în browser pe o cântare de probă. (publicat dintr-o ramură, fără B1)
+
 ## 2026-12-17 · 2026.12.17.14 · Editorul de slide: scrii direct pe stilul ✨ · „Slide nou” la cântări
 - **Înainte:** pe un slide cu stil de concert (Tranziție = ✨ Clasic, Cinema…), când dădeai clic ca să scrii, versurile se
   schimbau în text simplu și stilul dispărea până ieșeai din casetă. La o cântare nu exista „adaugă un slide”: doar

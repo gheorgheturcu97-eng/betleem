@@ -461,6 +461,9 @@
   #lvHost #ltScenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px} #lvHost #ltScenes button{height:96px;font-size:16px;min-width:0}
   .lv-it{padding:8px 8px;border-radius:10px;display:flex;flex-direction:column;gap:5px} .lv-it.live{background:rgba(255,255,255,.07)} .lv-it .r{display:flex;align-items:center;gap:8px}
   .lv-it .r b{flex:1;min-width:0;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .lv-it .r span{flex:1;min-width:0;font-size:12px;color:var(--mute);padding-left:10px}
+  .lv-it .r b[data-oi]{cursor:pointer} .lv-it.open{background:rgba(255,255,255,.07)} .lv-sub{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:6px 10px 0}
+  .lv-it .r.sl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .lv-it .r.sl span i{font-style:normal;display:inline-block;min-width:20px;color:var(--fg);opacity:.6} .lv-it .r.sl.now span{color:var(--fg)} .lv-it .r.sl.now span i{color:#ff6b5e;opacity:1}
+  .lv-add{height:22px;width:22px;padding:0;border-radius:6px;background:transparent;border:1px dashed rgba(255,255,255,.18);color:var(--mute);flex:none}
   .lv-chip{height:24px;padding:0 8px;border-radius:7px;font-size:11.5px;white-space:nowrap;border:1px dashed rgba(255,255,255,.18);background:transparent;color:var(--mute);max-width:150px;overflow:hidden;text-overflow:ellipsis}
   .lv-chip.set{border:0;background:color-mix(in srgb,var(--lc) 32%,rgba(0,0,0,.4));color:var(--fg);box-shadow:inset 3px 0 0 var(--lc)}
   #ltScenes button{min-width:120px;height:64px;border-radius:12px;border:1px solid color-mix(in srgb,var(--lc) 60%,transparent);background:color-mix(in srgb,var(--lc) 18%,transparent);font-weight:650;display:flex;flex-direction:column;justify-content:center;gap:2px}
@@ -1595,7 +1598,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <section class="ltview" id="lightsView" hidden>
     <aside class="panel glass" id="lvSide">
       <div class="panel-head"><h2>Programul</h2></div>
-      <p class="hint" style="margin:0 0 8px">Clic pe eticheta unui moment sau a unei secțiuni: alegi scena cu care pornește și dacă pulsează.</p>
+      <p class="hint" style="margin:0 0 8px">Clic pe numele unui moment: îi vezi secțiunile și slide-urile. Clic pe o etichetă din dreapta: alegi scena cu care pornește.</p>
       <div id="lvList" class="scroll"></div>
     </aside>
     <div class="panel glass" id="lvMain"><div class="panel-head"><h2>Lumini</h2><span class="grow"></span><span class="hint" id="lvNow"></span></div><div id="lvHost"></div></div>
@@ -5268,10 +5271,26 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const sc = S.lights?.scenes || [], L = S.live, chip = (id, attrs, fx) => { const z = sc.find(x => x.id === id);
       return `<button class="lv-chip ${z ? 'set' : ''}" ${attrs} style="--lc:${z?.color || '#888'}">${z ? esc(z.name) : '＋ lumină'}${fx ? ' · ' + esc(fxShort(fx)) : ''}</button>`; };
     $('lvNow').textContent = $('ltNow').textContent;
-    $('lvList').innerHTML = S.setlist.map((it, i) => { const live = i === L.item, labels = live && it.kind === 'song' ? [...new Set((L.slides || []).map(x => x.label).filter(Boolean))] : [];
-      return `<div class="lv-it ${live ? 'live' : ''}"><div class="r"><b>${esc(lvTitle(it))}</b>${chip(it.light, `data-mi="${i}"`)}</div>
-        ${labels.map(l => `<div class="r"><span>${esc(l)}</span>${chip(LLx?.forSection(it.lights, l), `data-si="${i}" data-l="${esc(l)}"`, it.lightFx?.[l])}</div>`).join('')}</div>`; }).join('')
+    // 💡 17 Dec 2026: any moment opens here (a click on its name), not only the one on the screens: its sections and every
+    // slide, each with its own scene. The slides come from the same place the screens take them (/api/slides/<i>).
+    const open = lvOpen >= 0 && lvOpen < S.setlist.length ? lvOpen : lvOpen === -2 ? -1 : L.item;
+    $('lvList').innerHTML = S.setlist.map((it, i) => { const live = i === L.item, isOpen = i === open, sl = isOpen ? lvSlidesOf(i, it) : null;
+      const labels = isOpen && it.kind === 'song' ? [...new Set((sl || (live ? L.slides : []) || []).map(x => x.label).filter(Boolean))] : [];
+      const words = x => (x.lines || []).map(l => stripChords(String(l)).replace(/^>\s*/, '')).find(t => t.trim()) || (x.label || 'slide gol');
+      return `<div class="lv-it ${live ? 'live' : ''} ${isOpen ? 'open' : ''}"><div class="r"><b data-oi="${i}" title="Deschide slide-urile momentului">${isOpen ? '▾' : '▸'} ${esc(lvTitle(it))}</b>${chip(it.light, `data-mi="${i}"`)}</div>
+        ${labels.map(l => `<div class="r"><span>${esc(l)}</span>${chip(LLx?.forSection(it.lights, l), `data-si="${i}" data-l="${esc(l)}"`, it.lightFx?.[l])}</div>`).join('')}
+        ${isOpen ? (sl ? (sl.length ? `<div class="lv-sub">Slide-urile, pe rând</div>` + sl.map((x, k) => `<div class="r sl ${live && k === L.slide ? 'now' : ''}"><span><i>${k + 1}</i>${esc(words(x)).slice(0, 60)}</span>${it.kind === 'song' ? `<button class="lv-add" data-ai="${i}" data-k="${k}" title="Un slide gol după acesta (doar în acest program): îi poți pune o lumină a lui">＋</button>` : ''}${chip(it.slideLights?.[k], `data-li="${i}" data-k="${k}"`)}</div>`).join('')
+          + `<div class="r sl"><span>La ultimul slide al momentului</span>${chip(it.lightOut, `data-lo="${i}"`)}</div>` : '<p class="hint" style="margin:2px 10px">Momentul acesta nu are slide-uri.</p>') : '<p class="hint" style="margin:2px 10px">Se încarcă slide-urile…</p>') : ''}</div>`; }).join('')
       || '<p class="hint">Programul e gol.</p>';
+  }
+  let lvOpen = -1; const lvCache = new Map();
+  const lvSig = it => [it.id, it.songId || '', JSON.stringify(it.arrangement || ''), Object.keys(it.slideText || {}).join(','), it.maxLines || '', (it.texts || []).length, (it.slides || []).length, it.ref || ''].join('|');
+  function lvSlidesOf(i, it) {
+    const sig = lvSig(it), hit = lvCache.get(i); if (hit?.sig === sig && hit.slides) return hit.slides;
+    if (hit?.sig === sig && hit.wait) return null;
+    lvCache.set(i, { sig, wait: true });
+    api('/api/slides/' + i).then(r => { const slides = Array.isArray(r) ? r : r?.slides || []; if (lvCache.get(i)?.sig === sig) { lvCache.set(i, { sig, slides }); lvRender(); } }).catch(() => lvCache.delete(i));
+    return null;
   }
   let LLx = null; import('/lightlane.js').then(m => { LLx = m; });
   /** the menu of a section: its scene and whether it pulses in tempo (the same data the „Lumini” row of MD & Track shows) */
@@ -5293,7 +5312,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (v) send({ type: 'linkLight', item, section: label, fx: v[1] + '>' + v[0] });
   }
   $('lvList').onclick = e => {
+    const t = e.target.closest('[data-oi]'); if (t) { const i = +t.dataset.oi; const cur = lvOpen >= 0 ? lvOpen : S.live.item; lvOpen = cur === i ? -2 : i; return lvRender(); }   // (-2: closed by hand; -1: follows the moment on the screens)
+    const add = e.target.closest('.lv-add'); if (add) { send({ type: 'duplicateSlide', item: +add.dataset.ai, slide: +add.dataset.k, empty: true }); return toast('Slide gol adăugat după slide-ul ' + (+add.dataset.k + 1) + '. Pune-i lumina lui.', () => send({ type: 'undo' })); }
     const b = e.target.closest('.lv-chip'); if (!b || !LLx) return;
+    if (b.dataset.li || b.dataset.lo) { const i = +(b.dataset.li || b.dataset.lo), it = S.setlist[i], out = !!b.dataset.lo, k = +b.dataset.k, cur = out ? it.lightOut : it.slideLights?.[k];
+      return ctxOpen(e.clientX, e.clientY, [...(S.lights?.scenes || []).map(z => ({ l: (z.id === cur ? '● ' : '○ ') + z.name, run: () => send(out ? { type: 'linkLight', item: i, out: z.id } : { type: 'linkLight', item: i, slide: k, id: z.id }) })),
+        cur ? { l: out ? 'Fără scenă la ultimul slide' : 'Fără scenă pe acest slide', run: () => send(out ? { type: 'linkLight', item: i, out: '' } : { type: 'linkLight', item: i, slide: k, id: '' }) } : null]); }
     if (b.dataset.si) return ltSectionMenu(e.clientX, e.clientY, +b.dataset.si, b.dataset.l);
     const i = +b.dataset.mi, it = S.setlist[i];
     ctxOpen(e.clientX, e.clientY, [...(S.lights?.scenes || []).map(z => ({ l: (z.id === it.light ? '● ' : '○ ') + z.name, run: () => send({ type: 'linkLight', item: i, id: z.id }) })),
