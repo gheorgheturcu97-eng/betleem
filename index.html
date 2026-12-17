@@ -214,10 +214,15 @@
   .propose .prop div{flex:1} .propose small{display:block;color:var(--text-2);font-size:13px;margin-top:2px}
   body[data-tab]:not([data-tab="vProg"]) #gPropose{display:none!important}
   .azi{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:12px 14px} .azi>div{flex:1;min-width:0} .azi b{display:block;font-weight:600} .azi small{display:block;color:var(--mute,#9a9aa2);margin-top:3px}
+  .dhome{padding:14px 16px} .dh-h{display:flex;align-items:center;gap:9px;margin-bottom:8px} .dh-h i{width:10px;height:10px;border-radius:50%;flex:none} .dh-h b{font-size:17px;font-weight:600} .dh-h small{color:var(--text-2);font-size:13px;margin-left:auto}
+  .dh-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line,rgba(255,255,255,.07));font-size:14px} .dh-d{color:var(--text-2);flex:none;min-width:92px;white-space:nowrap;font-variant-numeric:tabular-nums} .dh-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+  .pill{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px} .pill.ok{color:var(--ok);background:rgba(50,208,116,.13)} .pill.warn{color:var(--warn);background:rgba(255,179,64,.14)} .pill.mid{color:var(--text-2);background:var(--fill-2,rgba(255,255,255,.08))}
+  .dh-n{display:block;color:var(--warn);font-size:13px;margin-top:8px} .dh-go{width:100%;margin-top:12px}
   .azi button{flex:none} .azi.u3{box-shadow:inset 3px 0 0 #ff453a} .azi.u2{box-shadow:inset 3px 0 0 #ffb340} .azi.u1{box-shadow:inset 3px 0 0 #8e8e93}
   .aziPeople{width:100%;margin-top:8px}
-  .savest{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:30;padding:7px 14px;border-radius:999px;font-size:13px;white-space:nowrap;max-width:calc(100vw - 24px);background:rgba(36,36,40,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;gap:10px;align-items:center}
-  .savest[hidden]{display:none} .savest.ok{color:#30d158} .savest.off,.savest.fail{color:#ffb340} .savest button{font-size:12px;padding:3px 10px}
+  .savest{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:30;padding:7px 14px;border-radius:999px;font-size:13px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:rgba(36,36,40,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;gap:10px;align-items:center}
+  .savest[hidden]{display:none} .savest>span{display:flex;align-items:center;gap:7px;line-height:1.3;flex:1 1 auto;min-width:0} .savest.ok{color:var(--ok)} .savest.queued,.savest.nonet,.savest.fail{color:var(--warn)} .savest.lost{color:#ff9a8f} .savest button{font-size:12px;padding:4px 11px;white-space:nowrap;flex:none}
+  .savest .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;animation:svpulse 1.6s ease-in-out infinite} @keyframes svpulse{50%{opacity:.35}} @media (prefers-reduced-motion:reduce){.savest .dot{animation:none}}
   .archbtn{width:100%;margin-top:16px;color:var(--text-3)} .arch{opacity:.75}
   .props{margin-top:10px} .props .key{font-size:12px;padding:0 5px;border-radius:6px;background:var(--fill)}
   #songPick .photo{display:block;margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:var(--fill);font-weight:600;cursor:pointer} #songPick .photo small{display:block;font-weight:400;color:var(--text-3);font-size:12.5px;margin-top:2px}
@@ -622,6 +627,7 @@
 <div id="saveSt" class="savest" hidden role="status" aria-live="polite"></div>
     <div id="vAzi" hidden>
       <div class="sect"><h2>Azi</h2><small id="aziWhen">Ce ai de rezolvat săptămâna asta</small></div>
+      <div id="aziDep"></div>
       <div id="aziList"></div>
       <button id="aziPeople" class="aziPeople" hidden>Oameni · linkurile echipei</button>
     </div>
@@ -718,7 +724,7 @@ Refren:
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor } from './core/plan.js?v=7';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage } from './core/plan.js?v=8';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
   const $ = id => document.getElementById(id);
@@ -1681,9 +1687,13 @@ Refren:
       sb.from('plans').select('doc, version').eq('church_id', c.church_id).maybeSingle(),
       sb.rpc('reverb_people', { c: c.church_id }), sb.rpc('reverb_me', { c: c.church_id }),
       sb.from('departments').select('name').eq('church_id', c.church_id).order('sort')]);
-    G.doc = plan.data?.doc?.services ? plan.data.doc : empty(); G.version = plan.data?.version || 0;
-    G.people = ppl.data || []; G.me = me.data || null; G.deps = (ds.data || []).map(d => d.name);
+    // 📴 etapa 7: no internet → the last copy kept on this phone (never an empty program), plus what still waits to be sent
+    if (plan.error) { const kept = G.doc?.services && G.church === c.church_id ? G.doc : docKept(c.church_id); G.doc = kept || empty(); if (!navigator.onLine) saveState(qGet().length ? 'queued' : 'nonet'); }
+    else { G.doc = plan.data?.doc?.services ? plan.data.doc : empty(); G.version = plan.data?.version || 0; docKeep(c.church_id, G.doc); }
+    G.church = c.church_id; G.doc = withQueue(G.doc);
+    if (!ppl.error) G.people = ppl.data || []; if (!me.error) G.me = me.data || null; if (!ds.error) G.deps = (ds.data || []).map(d => d.name);
     drawProgram(); drawMyRep(c.church_id);
+    if (!G.firstFlush) { G.firstFlush = 1; flush(); }   // 📴 what waited on this phone from last time goes now
   }
   // 🎧 Repetițiile mele: the songs of the services I am on (from today, the next 45 days), the ones with audio marked 🎧.
   // The database decides who may hear what (private.can_hear): only the rows this person may hear come back.
@@ -1707,49 +1717,88 @@ Refren:
   $('myRepList').onclick = e => { const b = e.target.closest('.rsong'); if (!b) return; withChords = true; $('sChords').classList.add('on');
     openSong(b.dataset.song || null, b.dataset.title, null, { svc: b.dataset.svc, i: +b.dataset.i }); };
   $('gChurch').onchange = program;
-  addEventListener('visibilitychange', () => { if (!document.hidden && G.doc && $('vSong').hidden) program(); });   // came back: fresh program
+  addEventListener('visibilitychange', () => { if (document.hidden) return; flush(); if (G.doc && $('vSong').hidden) program(); });   // came back: fresh program
 
   // the departments and positions of the program come from the church's departments (Închinare, Media…)
   const withBase = doc => alignBase(doc, G.deps, G.people);
-  // 💾 etapa 7: the leader sees what happens to a change: se trimite… / salvat ✓ / fără internet or nesalvat, with „Încearcă din nou”
-  function saveState(st, op) {
-    const el = $('saveSt'); clearTimeout(el._t); el.hidden = false; el.className = 'savest ' + st;
-    el.innerHTML = { busy: 'Se trimite…', ok: 'Salvat ✓', off: 'Fără internet: nesalvat', fail: 'Nesalvat' }[st] + (op ? ' <button>Încearcă din nou</button>' : '');
-    if (op) el.querySelector('button').onclick = () => change(op);
+  // 💾 etapa 7: the leader always sees what happens to a change: se trimite… / salvat ✓ / așteaptă internetul (kept on this phone,
+  // sent by itself when the internet is back, in the order made) / nesalvat, with one button that does the next thing.
+  function saveState(st, op, why) {
+    const el = $('saveSt'); clearTimeout(el._t); el.hidden = false; el.className = 'savest ' + st; const n = qGet().length;
+    const T = { busy: n > 1 ? `Se trimit ${n} schimbări…` : 'Se trimite…', ok: 'Salvat ✓', queued: `<i class="dot"></i>${n === 1 ? 'O schimbare așteaptă' : n + ' schimbări așteaptă'} internetul · rămân pe telefon`,
+      nonet: '<i class="dot"></i>Fără internet · vezi ultima copie de pe telefon', fail: 'Nesalvat', lost: esc(why || 'O schimbare n-a intrat') };
+    el.innerHTML = `<span>${T[st]}</span>` + (st === 'fail' && op ? '<button data-s="retry">Încearcă din nou</button>' : st === 'queued' ? '<button data-s="send">Trimite acum</button>' : st === 'lost' ? '<button data-s="x" aria-label="Am înțeles">Am înțeles</button>' : '');
+    const b = el.querySelector('button'); if (b) b.onclick = () => b.dataset.s === 'retry' ? change(op) : b.dataset.s === 'send' ? flush(true) : (el.hidden = true);
     if (st === 'ok') el._t = setTimeout(() => { el.hidden = true; }, 1800);
   }
+  // ✍️ each change says what the phone saw (the moments, who was on the place): only its own change lands on the newest copy,
+  // never an old list over what another computer added meanwhile (lights, slide texts, a new moment)
+  function withSeen(op) {
+    const list = [].concat(op).map(o => ({ ...o })), seen = new Set();
+    for (const o of list) { const s = G.doc?.services.find(x => x.id === o.id); if (!s) continue;
+      if (o.op === 'setItems' && !o.base && !seen.has('i' + s.id)) { o.base = structuredClone(s.items || []); seen.add('i' + s.id); }
+      if (o.op === 'assign' && o.was === undefined) { const k = `${o.position}#${Number(o.slot) || 0}`; if (!seen.has(s.id + k)) { o.was = s.assignments?.[k]?.volunteer || ''; seen.add(s.id + k); } } }
+    return list;
+  }
+  // 📴 the waiting changes and the last copy, per church, on this phone only
+  const qKey = () => 'rv.queue.' + (cur()?.church_id || '');
+  const qGet = () => { try { return JSON.parse(localStorage.getItem(qKey()) || '[]'); } catch { return []; } };
+  const qSet = q => { try { q.length ? localStorage.setItem(qKey(), JSON.stringify(q)) : localStorage.removeItem(qKey()); } catch {} };
+  const docKeep = (c, d) => { try { localStorage.setItem('rv.doc.' + c, JSON.stringify(d)); } catch {} };
+  const docKept = c => { try { return JSON.parse(localStorage.getItem('rv.doc.' + c) || 'null'); } catch { return null; } };
+  const withQueue = doc => { const q = qGet(); if (!q.length) return doc; const d = structuredClone(doc); for (const list of q) for (const o of list) applyPlanOp(d, structuredClone(o)); return d; };
+  function keepForLater(list) {                     // shown at once, sent later
+    const d = structuredClone(G.doc), done = list.map(o => structuredClone(o)); for (const o of done) { const err = applyPlanOp(d, o); if (err) { alert(err); return false; } }
+    qSet([...qGet(), list]); G.doc = d; drawProgram(); saveState('queued'); return done;
+  }
   async function change(op) {
-    if (!navigator.onLine) { saveState('off', op); return false; }
-    saveState('busy'); let r = false;
-    try { r = await changeNow(op); } catch { r = false; }
-    if (r) saveState('ok'); else saveState(navigator.onLine ? 'fail' : 'off', op);
+    const list = withSeen(op);
+    if (qGet().length || !navigator.onLine) { const r = keepForLater(list); if (r && navigator.onLine) flush(); return r; }   // behind what already waits, in order
+    saveState('busy'); let r = false, net = false;
+    try { r = await changeNow(list); } catch { net = true; }
+    if (net) return keepForLater(list);
+    if (r) saveState('ok'); else saveState(navigator.onLine ? 'fail' : 'queued', op);
     if (G.doc) drawAzi(); return r;
   }
-  async function changeNow(op) {                      // leaders: apply one operation (or a list) and save, again on the newest copy if needed
+  let flushing = false;
+  async function flush(now) {                       // send what waits, one change at a time, in the order made
+    if (flushing || !qGet().length) return; if (!navigator.onLine) { if (now) saveState('queued'); return; }
+    flushing = true; const lost = [];
+    try { for (let q = qGet(); q.length; q = qGet()) {
+      saveState('busy'); let r; try { r = await changeNow(q[0], true); } catch { break; }
+      if (r?.err) lost.push(r.err); else if (!r) break;
+      qSet(qGet().slice(1)); } } finally { flushing = false; }
+    if (qGet().length) saveState('queued'); else if (lost.length) saveState('lost', null, (lost.length === 1 ? 'O schimbare n-a intrat: ' : lost.length + ' schimbări n-au intrat. Prima: ') + lost[0]); else saveState('ok');
+    program();
+  }
+  addEventListener('online', () => flush());
+  async function changeNow(op, quiet) {               // leaders: apply one operation (or a list) and save, again on the newest copy if needed (quiet: the queue; an error is returned, not shown)
     const c = cur(), list = [].concat(op);
     // 🔐 etapa 2 (switched on only with localStorage „rv.planFn” = 1, until it is tried; the link ?planFn=1 / ?planFn=0 turns it on / off on this phone): the server checks and saves the operations
     if (localStorage.getItem('rv.planFn') === '1') {
       const { data, error } = await sb.functions.invoke('reverb-plan', { body: { church_id: c.church_id, ops: list } });
+      if (error && /FetchError|RelayError/.test(error.name || '')) throw new Error('net');
       const why = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || (error ? error.message : '');
-      if (why || !data?.doc) { alert(why || 'Nu s-a putut salva.'); program(); return false; }
-      G.doc = data.doc; G.version = data.version;
-      drawProgram(); if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return data.done || list;
+      if (why || !data?.doc) { if (quiet) return { err: why || 'Nu s-a putut salva.' }; alert(why || 'Nu s-a putut salva.'); program(); return false; }
+      G.version = data.version; docKeep(c.church_id, data.doc); if (!quiet) { G.doc = data.doc; drawProgram(); } if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return data.done || list;
     }
     for (let tries = 0; tries < 3; tries++) {
-      const { data: row } = await sb.from('plans').select('doc, version').eq('church_id', c.church_id).maybeSingle();
+      const { data: row, error: rerr } = await sb.from('plans').select('doc, version').eq('church_id', c.church_id).maybeSingle();
+      if (rerr) throw new Error('net');                 // 📴 never write on top of an empty copy when the read failed
       const doc = withBase(row?.doc?.services ? row.doc : empty()), v = row?.version || 0;
       const done = list.map(o => structuredClone(o));
-      for (const o of done) { const err = applyPlanOp(doc, o); if (err) { alert(err); return false; } }
+      for (const o of done) { const err = applyPlanOp(doc, o); if (err) { if (quiet) return { err }; alert(err); if (/între timp/.test(err)) program(); return false; } }
       const q = row ? sb.from('plans').update({ doc, version: v + 1, updated_at: new Date().toISOString(), updated_by: me.id }).eq('church_id', c.church_id).eq('version', v).select('version')
         : sb.from('plans').insert({ church_id: c.church_id, doc, version: 1, updated_by: me.id }).select('version');
       const { data, error } = await q;
+      if (error && /fetch|network|Failed/i.test(error.message || '')) throw new Error('net');
       if (!error && data?.length) {
-        G.doc = doc; G.version = data[0].version;
+        G.version = data[0].version; docKeep(c.church_id, doc); if (!quiet) G.doc = doc;
         sb.from('plan_ops').insert(list.map(o => ({ church_id: c.church_id, op: o, user_id: me.id }))).then(() => {});
-        drawProgram(); if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return done;
+        if (!quiet) drawProgram(); if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return done;
       }
     }
-    alert('Altcineva a schimbat programul în același timp. Mai încearcă o dată.'); program(); return false;
+    if (quiet) return false; alert('Altcineva a schimbat programul în același timp. Mai încearcă o dată.'); program(); return false;
   }
 
   function drawProgram() {
@@ -1921,7 +1970,20 @@ Refren:
     if (!lead) { if (document.body.dataset.tab === 'vAzi') tabTo('vProg'); return; }
     $('aziPeople').hidden = !G.coord;
     const week = Date.now() + 7 * 864e5, svc = id => G.doc.services.find(s => s.id === id);
-    const all = findings(G.doc).filter(f => !f.serviceId || new Date(svc(f.serviceId)?.date || 0) <= week), list = all.slice(0, 7);
+    // 🏠 etapa 7: a department's leader comes straight into his department: its card on top, and only the warnings about it
+    const fold = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const L = cur()?.role === 'leader' ? (cur().leads || []).map(fold) : [], myDeps = G.doc.departments.filter(d => L.includes(fold(d.name)));
+    const depOf = k => G.doc.departments.find(d => d.positions.some(p => p.id === String(k || '').split('#')[0]));
+    const all = findings(G.doc).filter(f => (!f.serviceId || new Date(svc(f.serviceId)?.date || 0) <= week) && (!myDeps.length || (f.key ? myDeps.includes(depOf(f.key)) : f.posts ? f.posts.some(n => myDeps.some(d => d.positions.some(p => p.name === n))) : f.kind !== 'empty'))), list = all.slice(0, 7);
+    const sd = d => day(d).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' });
+    $('aziDep').innerHTML = myDeps.map(d => { const x = deptPage(G.doc, d.id); if (!x) return '';
+      const t = x.tasks.open.length ? `<div class="dh-row"><span class="dh-d">Sarcini</span><span class="dh-t">${x.tasks.open.length} deschise</span>${x.tasks.late.length ? `<span class="pill warn">${x.tasks.late.length} ${x.tasks.late.length === 1 ? 'întârziată' : 'întârziate'}</span>` : ''}</div>` : '';
+      return `<div class="card dhome"><div class="dh-h"><i style="background:${esc(d.color)}"></i><b>${esc(d.name)}</b><small>departamentul tău · ${x.team} ${x.team === 1 ? 'om' : 'oameni'}</small></div>
+        ${x.services.map(s => `<div class="dh-row"><span class="dh-d">${esc(sd(s.date))}</span><span class="dh-t">${esc(s.title)}</span>${s.empty.length ? `<span class="pill warn" title="${esc(s.empty.join(', '))}">${s.empty.length} ${s.empty.length === 1 ? 'loc liber' : 'locuri libere'}</span>` : s.wait ? `<span class="pill mid">${s.wait} ${s.wait === 1 ? 'neconfirmat' : 'neconfirmați'}</span>` : '<span class="pill ok">complet</span>'}</div>`).join('') || '<div class="dh-row"><span class="dh-t mute">Niciun program în următoarele 3 săptămâni</span></div>'}
+        ${t}${x.noBackup.length ? `<small class="dh-n">Fără înlocuitor: ${esc(x.noBackup.join(', '))}</small>` : ''}
+        <button class="dh-go" data-dh="${x.services.find(s => s.empty.length || s.wait)?.id || x.services[0]?.id || ''}">${x.services.some(s => s.empty.length) ? 'Completează echipa' : 'Vezi echipa pe program'}</button></div>`; }).join('');
+    $('aziDep').onclick = e => { const b = e.target.closest('[data-dh]'); if (!b) return; tabTo('vProg'); const id = b.dataset.dh; if (!id) return;
+      G.open.add(id); G.edit.add(id); drawProgram(); document.querySelector(`[data-svc="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     bt.classList.toggle('dot', list.some(f => f.level >= 2));
     $('aziWhen').textContent = all.length > 7 ? `Cele mai grabnice 7 din ${all.length}` : 'Ce ai de rezolvat săptămâna asta';
     $('aziList').innerHTML = list.map((f, i) => { const fx = fixesFor(f).find(x => x.act !== 'open'), s = svc(f.serviceId);
