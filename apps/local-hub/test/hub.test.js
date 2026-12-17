@@ -1440,7 +1440,7 @@ test('✨ viu.js: orice preset devine unul curat (limite, culoare, efecte)', asy
   assert.equal(V.LOOP, 15);
   assert.equal(d.sections, false, 'a first-version preset keeps its old look: no sections');
   // the six scenes: each bundled preset is one of them, and a scene that does not exist becomes Lumina cerească
-  const six = ['1-lumina-cereasca', '2-lumea-de-matase', '3-steaua-betleemului', '4-particule', '5-crucea-de-lumina', '6-sarbatoarea', '7-fereastra-monolog', '8-lumanarea-poezie']
+  const six = ['1-lumina-cereasca', '2-lumea-de-matase', '3-steaua-betleemului', '4-particule', '5-crucea-de-lumina', '6-sarbatoarea', '7-fereastra-monolog', '8-lumanarea-poezie', '9-nasterea']
     .map(n => V.cleanPreset(JSON.parse(fs.readFileSync(new URL(`../backgrounds/miscare-${n}.viu`, import.meta.url), 'utf8'))).kind);
   assert.deepEqual(six, Object.keys(V.KINDS));
   assert.equal(V.cleanPreset({ kind: 'nimic' }).kind, 'divina');
@@ -1453,6 +1453,12 @@ test('✨ viu.js: orice preset devine unul curat (limite, culoare, efecte)', asy
 
 test('✨ viu.js: liniște în strofe, momentul mare la refren și final; fundalul ia culoarea și pulsul barelor LED', async () => {
   const V = await import('../public/viu.js');
+  // 🌟 Nașterea grows along the song: first slide 0, last slide 1; nothing between songs
+  const sl = Array.from({ length: 5 }, () => ({ label: 'Verse 1' })), S0 = { setlist: [{ kind: 'song' }], live: { item: 0, slide: 0, slides: sl } };
+  assert.equal(V.stageOf(S0).prog, 0); assert.equal(V.stageOf({ ...S0, live: { ...S0.live, slide: 4 } }).prog, 1);
+  assert.equal(V.stageOf({ ...S0, live: { ...S0.live, slide: 2 } }).prog, 0.5);
+  assert.equal(V.stageOf({ ...S0, live: { ...S0.live, blank: true } }).prog, null);
+  assert.equal(V.KINDS.nastere, 'Nașterea (se construiește pe cântare)');
   assert.ok(V.sectionEnergy('Verse 1') < V.sectionEnergy('Chorus') && V.sectionEnergy('Chorus') < V.sectionEnergy('Final'));
   assert.equal(V.sectionEnergy('Strofa 2'), V.sectionEnergy('Verse'));
   assert.ok(V.sectionEnergy('Pre-Chorus') < V.sectionEnergy('Refren')); assert.ok(V.sectionEnergy('Intro') < 0.2);

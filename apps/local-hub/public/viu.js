@@ -20,9 +20,9 @@ import { forSection, parseFx, pulseRate, pulse, alt, darkScene } from './lightla
 
 export const LOOP = 15;                                   // seconds of one loop at speed 1
 export const KINDS = { divina: 'Lumina cerească', matase: 'Lumea de mătase', stea: 'Steaua Betleemului', particule: 'Particule fără sfârșit', cruce: 'Crucea de lumină', sarbatoare: 'Sărbătoarea',
-  fereastra: 'Fereastra (monolog)', lumanare: 'Lumânarea (poezie)' };
+  fereastra: 'Fereastra (monolog)', lumanare: 'Lumânarea (poezie)', nastere: 'Nașterea (se construiește pe cântare)' };
 // where the light sits in each scene (x: −0.89 left … 0.89 right on 16:9, y: −0.5 bottom … 0.5 top)
-const KIND_SRC = { divina: [0, 0.40], matase: [-0.7, 0.35], stea: [0.28, 0.30], particule: [0, 0.02], cruce: [0, 0.07], sarbatoare: [0.35, 0.28], fereastra: [0.0, 0.1], lumanare: [0, -0.2] };
+const KIND_SRC = { divina: [0, 0.40], matase: [-0.7, 0.35], stea: [0.28, 0.30], particule: [0, 0.02], cruce: [0, 0.07], sarbatoare: [0.35, 0.28], fereastra: [0.0, 0.1], lumanare: [0, -0.2], nastere: [0.56, 0.27] };
 export const DEFAULTS = Object.freeze({
   kind: 'divina', intensity: 1, speed: 1, light: 1, particles: 1, depth: 1, blur: 0, contrast: 1, brightness: 1, clean: 0.6,
   textPos: 'centru', srcX: null, srcY: null, center: 'luminos', palette: 'aur',
@@ -99,7 +99,8 @@ export function stageOf(S, mem = {}, now = 0) {
   const z = sc.find(x => x.id === id) || null;
   const f = song && label && z && id === autoId ? parseFx(it.lightFx?.[label]) : null;
   const bpm = it?.trackBpm || it?.bpm || it?.origBpm, beats = it?.trackBeats || 4;
-  return { energy, scene: z, other: f?.partner ? sc.find(x => x.id === f.partner) || null : null, rate: f?.rate || '',
+  const n = L.slides?.length || 0, prog = song && n && !L.pre && !L.blank ? (n > 1 ? Math.min(1, (L.slide ?? 0) / (n - 1)) : 1) : null;   // 🌟 Nașterea: how far into the song
+  return { energy, prog, scene: z, other: f?.partner ? sc.find(x => x.id === f.partner) || null : null, rate: f?.rate || '',
     g: bpm ? { bar: 60 / bpm * beats, beats, off: 0 } : null, t0: mem.t0 ?? now, dark: darkScene(sc) };
 }
 const hexRgb = h => /^#[0-9a-f]{6}$/i.test(h || '') ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) : [0, 0, 0];
@@ -119,7 +120,7 @@ const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
 const HEAD = `#version 300 es
 precision highp float;
-uniform vec2 R, uSrc; uniform float PH, uLight, uBright, uDens, uDepth, uContrast, uClean, uTextY, uEnergy, uPulse, uRays, uVeils, uSmoke, uParts, uSeed, uLedA, uReveal;
+uniform vec2 R, uSrc; uniform float PH, uLight, uBright, uDens, uDepth, uContrast, uClean, uTextY, uEnergy, uPulse, uRays, uVeils, uSmoke, uParts, uSeed, uLedA, uReveal, uStage;
 uniform vec3 uGold, uChamp, uAmber, uWhite, uLed;
 out vec4 outc;
 const float TAU = 6.2831853;
@@ -456,6 +457,79 @@ vec3 scene(vec2 p){
   float hz=fl(p*1.4,.3,uSeed+157.0,4); col+=uAmber*pow(clamp(hz*1.5-.45,0.0,1.0),2.0)*exp(-r*2.0)*0.06*uSmoke*k;
   return col;
 }`,
+// 09 · Nașterea (17 Dec 2026, „O, cine este acest copil”): the scene is built along the song, one step at a time (uStage 0–6):
+// 1 the night sky and its stars · 2 the hills out of the mist · 3 the cave's arch drawn by light · 4 the manger with its
+// white cloth · 5 the star lights up and its beam comes down on the manger · 6 a warm light fills the cave. Our own drawing.
+nastere: `
+vec3 scene(vec2 p){
+  float S1=smoothstep(0.0,1.0,uStage), S2=smoothstep(1.0,2.0,uStage), S3=smoothstep(2.0,3.0,uStage), S4=smoothstep(3.0,4.0,uStage),
+        S5=smoothstep(4.0,4.8,uStage), SB=smoothstep(4.4,5.3,uStage), S6=smoothstep(5.0,6.0,uStage);
+  vec3 ink=vec3(0.006,0.005,0.030), night=vec3(0.048,0.040,0.165), vio=vec3(0.20,0.11,0.42), lav=vec3(0.55,0.50,0.95);
+  vec3 col=mix(night*1.35,ink,smoothstep(-0.25,0.55,p.y));
+  float neb=fl(p*vec2(1.5,2.3)+vec2(3.0,1.0),.25,uSeed+11.0,5);
+  col+=vio*pow(clamp(neb*1.6-.55,0.0,1.0),1.5)*0.6*(0.25+0.75*S1);
+  for (int i=0;i<2;i++){
+    float sc=i==0?46.0:105.0; vec2 g=p*sc, id=floor(g); float hs=h12(id+uSeed+float(i)*9.0);
+    if (hs>0.87){ vec2 pos=id+0.2+0.6*h22(id+float(i)); float dd=length(g-pos);
+      float on=clamp(S1*1.25-(hs-0.87)/0.13,0.0,1.0);
+      float tw=0.55+0.45*sin(TAU*(PH*float(1+int(hs*97.0)%3))+hs*40.0);
+      col+=uWhite*(exp(-dd*dd*80.0)*1.5+exp(-dd*12.0)*0.07)*tw*(hs-0.87)*(i==0?8.0:5.0)*on; }
+  }
+  float rise=(1.0-S2)*0.12;
+  float hA=-0.13-rise+0.045*sin(p.x*2.2+0.7)+0.028*sin(p.x*5.3+2.0)+0.05*(fl(vec2(p.x*2.4,0.0),.08,uSeed+21.0,4)-0.5);
+  float hB=-0.25-rise*1.3+0.035*sin(p.x*1.6+2.4)+0.022*sin(p.x*4.1);
+  col+=mix(vio,lav,0.2)*exp(-abs(p.y-hA-0.02)*10.0)*0.22*S2*(0.5+0.5*fl(p*vec2(2.0,6.0),.3,uSeed+31.0,4));
+  col=mix(col,mix(night*1.7,vio*0.32,0.5),S2*smoothstep(hA+0.004,hA-0.004,p.y));
+  col=mix(col,night*0.9+vio*0.05,S2*smoothstep(hB+0.004,hB-0.004,p.y));
+  col+=vio*0.18*exp(-abs(p.y-hB+0.03)*7.0)*S2*fl(p*vec2(1.4,5.0)+2.0,.35,uSeed+41.0,4);
+  vec2 c=vec2(0.12,-0.47), q=(p-c)/vec2(0.86,0.90);
+  float rn=fl(p*3.2,.12,uSeed+51.0,5), e=length(q)+(rn-0.5)*0.07, ang=atan(q.y,q.x);
+  float drw=clamp(S3*4.2-(3.3-ang),0.0,1.0);
+  float rock=smoothstep(0.985,1.015,e)*step(-0.15,q.y+0.2)*S3;
+  vec3 rk=mix(vio*0.16,vio*0.62,0.25+0.6*fl(p*vec2(2.0,5.0)+vec2(ang*2.0,0.0),.15,uSeed+61.0,5));
+  rk+=lav*0.10*exp(-max(e-1.0,0.0)*9.0)+ink;
+  rk+=vio*0.25*smoothstep(0.6,0.75,fl(p*vec2(3.0,9.0),.1,uSeed+66.0,4))*smoothstep(1.25,1.0,e);
+  col=mix(col,rk,rock);
+  float rim=exp(-abs(e-1.0)*55.0)*drw*step(-0.12,q.y);
+  vec2 sd=p-uSrc;
+  float toward=0.45+0.9*exp(-length(sd)*1.6)*(0.3+S5);
+  col+=mix(lav,uChamp,0.25+0.4*S6)*rim*0.55*toward;
+  vec2 b1=(p-vec2(-0.78,-0.43))/vec2(0.30,0.13), b2=(p-vec2(0.84,-0.42))/vec2(0.22,0.14);
+  float bo=max(smoothstep(1.02,0.96,length(b1)+(rn-0.5)*0.12),smoothstep(1.02,0.96,length(b2)+(rn-0.5)*0.12));
+  vec2 bb=length(b1)<length(b2)?b1:b2;
+  col=mix(col,vio*0.17+ink+lav*0.10*smoothstep(0.7,0.98,length(bb))*step(0.0,bb.y)+vio*0.08*fl(p*6.0,.1,uSeed+77.0,4),bo*S3);
+  col=mix(col,ink*1.2+vio*0.05,S3*smoothstep(-0.36,-0.45,p.y)*(1.0-bo));
+  vec2 mp=vec2(-0.02,-0.30), u=(p-mp)/0.15;
+  u.y+=(1.0-S4)*0.25;
+  float th0=0.075, leg=min(min(sdSeg(u,vec2(-0.95,-0.95),vec2(-0.35,0.28)),sdSeg(u,vec2(-0.35,-0.95),vec2(-0.95,0.28))),
+                           min(sdSeg(u,vec2(0.95,-0.95),vec2(0.35,0.28)),sdSeg(u,vec2(0.35,-0.95),vec2(0.95,0.28))));
+  float box=sdBox(u-vec2(0.0,0.28),vec2(1.0,0.16));
+  float cbot=0.14-0.62*smoothstep(0.35,1.05,abs(u.x))*(0.8+0.2*sin(u.x*9.0+1.0))+0.05*sin(u.x*7.0);
+  float cl=smoothstep(1.17,1.12,abs(u.x))*smoothstep(0.03,-0.01,u.y-0.50-0.16*exp(-u.x*u.x*2.5)-0.04*sin(u.x*5.0+0.4))*smoothstep(-0.01,0.03,u.y-cbot);
+  float wood=max(smoothstep(th0,th0*0.6,leg),smoothstep(0.02,0.0,box));
+  float lit=SB*(0.55+0.45*E)+S6;
+  col+=vio*0.25*exp(-pow(u.x/2.2,2.0)-pow((u.y+0.95)/0.25,2.0))*S4;
+  col=mix(col,vio*0.42+ink+mix(uAmber,uGold,0.5)*0.22*lit*smoothstep(-1.0,0.4,u.y),wood*S4);
+  vec3 cloth=mix(vec3(0.30,0.34,0.62),vec3(0.80,0.86,1.0),clamp(0.15+0.45*u.y+0.25*lit,0.0,1.0));
+  cloth*=(0.72+0.28*sin(u.x*9.0+u.y*3.0))*(0.75+0.25*fl(vec2(u.x*3.0,u.y),.15,uSeed+71.0,4));
+  col=mix(col,cloth*(0.42+0.5*lit),cl*S4);
+  float r=length(sd), k=uLight*S5*(0.6+0.8*E)*(1.0+uPulse*0.07*sin(th));
+  float spikes=exp(-abs(sd.x)*420.0)*exp(-abs(sd.y)*mix(9.0,5.5,E))+exp(-abs(sd.y)*420.0)*exp(-abs(sd.x)*mix(10.0,6.0,E))*0.8;
+  vec2 dr=rot(0.785)*sd; spikes+=(exp(-abs(dr.x)*650.0)*exp(-abs(dr.y)*12.0)+exp(-abs(dr.y)*650.0)*exp(-abs(dr.x)*12.0))*0.35;
+  col+=mix(uGold,uWhite,0.5)*(exp(-r*60.0)*2.4+exp(-r*13.0)*0.45+exp(-r*3.2)*0.08+spikes*1.1)*k;
+  vec2 tgt=mp+vec2(0.0,0.085), ab=tgt-uSrc; float h=clamp(dot(sd,ab)/dot(ab,ab),0.0,1.0);
+  float dist=length(sd-ab*h), w=0.012+0.075*h;
+  float dust=0.6+0.8*fl(vec2(dot(sd,normalize(ab))*6.0-PH*2.0,dist*30.0),.3,uSeed+81.0,4);
+  float beam=exp(-pow(dist/w,2.0))*smoothstep(0.0,0.08,h)*(1.0-smoothstep(0.92,1.02,h)*0.4)*dust;
+  col+=mix(uChamp,uWhite,0.4)*beam*0.30*SB*uLight*(0.7+0.5*E)*uRays;
+  vec2 g0=p-tgt; float gl0=exp(-dot(g0,g0)*35.0);
+  col+=mix(uAmber,uGold,0.5)*(gl0*0.30+exp(-length(g0)*9.0)*0.08)*S6*uLight*(0.7+0.5*E);
+  col+=mix(uGold,uAmber,0.4)*exp(-length(g0)*2.2)*0.05*S6;
+  vec2 spk=sparks(p,tgt,uDens*0.18*S6)*uParts;
+  col+=mix(uGold,uWhite,0.4)*spk.x*0.4;
+  return col;
+}`,
+
 };
 
 const POST = `
@@ -488,7 +562,7 @@ void main(){
 /** the whole fragment shader of a scene (the 4K video exporter translates the same text) */
 export const shaderOf = kind => HEAD + (SCENES[kind] || SCENES.divina) + POST;
 
-const UNI = ['R', 'uSrc', 'PH', 'uLight', 'uBright', 'uDens', 'uDepth', 'uContrast', 'uClean', 'uTextY', 'uEnergy', 'uPulse', 'uRays', 'uVeils', 'uSmoke', 'uParts', 'uSeed', 'uLedA', 'uReveal', 'uGold', 'uChamp', 'uAmber', 'uWhite', 'uLed'];
+const UNI = ['R', 'uSrc', 'PH', 'uLight', 'uBright', 'uDens', 'uDepth', 'uContrast', 'uClean', 'uTextY', 'uEnergy', 'uPulse', 'uRays', 'uVeils', 'uSmoke', 'uParts', 'uSeed', 'uLedA', 'uReveal', 'uStage', 'uGold', 'uChamp', 'uAmber', 'uWhite', 'uLed'];
 function program(gl, kind) {
   gl._viuProgs ||= {};
   if (gl._viuProgs[kind]) { gl.useProgram(gl._viuProgs[kind].p); return gl._viuProgs[kind].U; }
@@ -513,7 +587,7 @@ function draw(gl, P, ph, w, h, s) {
   gl.uniform1f(U.uContrast, P.contrast); gl.uniform1f(U.uClean, P.clean); gl.uniform1f(U.uTextY, P.textPos === 'jos' ? -0.30 : -0.04);
   gl.uniform1f(U.uEnergy, Math.min(1.4, s.energy * P.intensity)); gl.uniform1f(U.uPulse, P.pulse ? 1 : 0);
   gl.uniform1f(U.uRays, P.rays ? 1 : 0); gl.uniform1f(U.uVeils, P.veils ? 1 : 0); gl.uniform1f(U.uSmoke, P.smoke ? 1 : 0); gl.uniform1f(U.uParts, P.sparks ? 1 : 0);
-  gl.uniform1f(U.uSeed, 1.3); gl.uniform1f(U.uLedA, s.ledA * P.led); gl.uniform3fv(U.uLed, s.led); gl.uniform1f(U.uReveal, s.reveal);
+  gl.uniform1f(U.uSeed, 1.3); gl.uniform1f(U.uLedA, s.ledA * P.led); gl.uniform3fv(U.uLed, s.led); gl.uniform1f(U.uReveal, s.reveal); gl.uniform1f(U.uStage, s.stage ?? 6);
   gl.uniform3fv(U.uGold, c.gold); gl.uniform3fv(U.uChamp, c.champ); gl.uniform3fv(U.uAmber, c.amber); gl.uniform3fv(U.uWhite, c.white);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
@@ -530,7 +604,7 @@ const blurCss = P => P.blur > 0 ? `blur(${(P.blur * 1.6).toFixed(2)}vh)` : '';
  */
 export function mount(canvas, preset) {
   let P = cleanPreset(preset), stillMode = false, paused = false, raf = 0, last = 0, ph = 0, scale = 1, slow = 0, dead = false;
-  let S = null, F = null, mem = {}, st = null, E = P.moment, led = [0, 0, 0], ledA = 0, rv0 = performance.now();
+  let S = null, F = null, mem = {}, st = null, E = P.moment, SG = 6, sT = 6, led = [0, 0, 0], ledA = 0, rv0 = performance.now();
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
   const none = { set() {}, still() {}, live() {}, force() {}, pause() {}, seek() {}, phase: () => 0, replay() {}, destroy() {}, ok: false };
   if (!gl) return none;
@@ -554,7 +628,12 @@ export function mount(canvas, preset) {
     const kA = dt ? 1 - Math.exp(-dt / (L.a > ledA ? 0.06 : 0.22)) : 1;  // the LEDs: fast on, a little slower off
     ledA += (L.a - ledA) * kA; if (L.a > 0) led = led.map((v, i) => v + (L.rgb[i] - v) * (dt ? 1 - Math.exp(-dt / 0.15) : 1));
     const rv = Math.min(1, (now - rv0) / 1000 * P.speed / 8);
-    return { energy: E, led, ledA, reveal: ease(rv) };
+    // 🌟 Nașterea grows with the song: first slide = the night sky (1), last slide = the light in the cave (6). Between songs
+    // (a blank, a pause) it holds; a new song starts it again, quickly. The studio's „Moment” scrubs it (0 … 6).
+    if (F) sT = (F.energy ?? P.moment) * 6; else if (st?.prog != null) sT = 1 + 5 * st.prog;
+    const back = sT < SG - 0.5, kS = dt ? 1 - Math.exp(-dt / (back ? 0.6 : 2.6)) : 1;
+    SG += (sT - SG) * kS;
+    return { energy: E, led, ledA, reveal: ease(rv), stage: SG };
   };
   const frame = now => {
     raf = 0; if (dead) return;
@@ -592,7 +671,7 @@ export async function snapshot(preset, w = 320, h = 180, at = 0.3) {
     if (!shared) { const c = document.createElement('canvas'); const gl = c.getContext('webgl2', { preserveDrawingBuffer: true, alpha: false }); if (!gl) return null; shared = { c, gl }; }
     shared.c.width = w; shared.c.height = h;
     const P = cleanPreset(preset);
-    draw(shared.gl, P, at, w, h, { energy: P.moment, led: [0, 0, 0], ledA: 0, reveal: 1 });
+    draw(shared.gl, P, at, w, h, { energy: P.moment, led: [0, 0, 0], ledA: 0, reveal: 1, stage: 6 });
     return await new Promise(ok => shared.c.toBlob(ok, 'image/jpeg', 0.8));
   } catch { return null; }
 }

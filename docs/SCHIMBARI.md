@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Fundal viu nou: 🌟 Nașterea, care se construiește pe cântare
+- **Înainte:** scenele Fundalului viu erau întregi de la început; doar lumina creștea la refren.
+- **Acum:** scena „Nașterea (se construiește pe cântare)” (fișierul `miscare-9-nasterea.viu`, vine cu Reverb) crește de la
+  primul la ultimul slide al cântării: 1 cerul de noapte și stelele, 2 dealurile din ceață, 3 arcul peșterii desenat de
+  lumină, 4 ieslea cu pânza albă, 5 steaua se aprinde și raza ei coboară pe iesle, 6 o lumină caldă umple peștera.
+  Gândită pentru „O, cine este acest copil”, merge pe orice cântare. Între cântări rămâne cum era; o cântare nouă o ia
+  de la capăt. În Studio fundal viu, „Moment” o arată la orice pas. Desenul e al nostru, în cod (`nastere` în viu.js,
+  `uStage`, `stageOf().prog`). Nimic nu se schimbă până nu alegi fundalul.
+
 ## 2026-12-17 · Stil de concert nou: ✨ Vitraliu (majuscule luminoase + scris de mână)
 - **Înainte:** stilurile de concert aveau un singur fel de literă pe tot slide-ul (Caligrafie scria de mână doar cuvântul cheie).
 - **Acum:** Tranziție → ✨ Vitraliu: primul rând în majuscule romane albe, cu strălucire caldă (Cinzel); al doilea rând
