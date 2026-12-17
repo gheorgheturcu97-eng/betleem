@@ -2101,6 +2101,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <div class="lf main-only"><span>Contrast fundal</span><input type="range" id="lBgCon" min="20" max="200" step="5" title="100 = cum e"><b id="lBgConV"></b></div>
   <div class="lf main-only"><span>Nuanța fundalului</span><input type="range" id="lBgHue" min="-180" max="180" step="5" title="0 = culorile lui; rotește culorile (de ex. auriu → roșiatic sau albastru)"><b id="lBgHueV"></b></div>
   <div class="lf main-only"><span>Schimbarea fundalului</span><select id="lBgFade" title="Cum trece un fundal în altul (la altă cântare sau secțiune)"><option value="0">Imediat (tăiere)</option><option value="500">Lină · 0,5 s</option><option value="1000">Lină · 1 s</option><option value="2000">Lină · 2 s</option><option value="3000">Lină · 3 s</option></select></div>
+  <label class="check main-only" title="Peste orice fundal (imagine sau film): la primul slide e mai întunecat, lumina caldă urcă slide cu slide, iar la ultimul refren vine un val de lumină care aproape orbește, apoi se așază. Pune-l într-un Look ca să fie doar pe anumite cântări."><input type="checkbox" id="lGrow"> 🌅 Fundalul crește cu cântarea</label>
+  <label class="check main-only" title="Fără valul de lumină de la ultimul refren (lumina crește la fel)"><input type="checkbox" id="lOrbOff"> fără valul de lumină</label>
   <label class="check main-only" title="O umbră moale în jurul fiecărei litere: versurile se citesc pe un fundal luminos și plin de viață, fără să întuneci tot fundalul (pune Întunecare mai mică)."><input type="checkbox" id="lHalo"> 🌑 Umbră în jurul versurilor</label>
   <label class="check main-only" title="Pozele de fundal (nu filmele) se mișcă foarte încet: se apropie și se depărtează, ca un film. Placa video face mișcarea, nu încarcă procesorul."><input type="checkbox" id="lBgMove"> 🎞 Poze în mișcare lentă</label>
   <div class="lf main-only"><span>Filtru gata făcut</span><select id="lBgLook" title="Un aspect gata făcut peste fundal, ca în programele de montaj"><option value="">— fără —</option><option value="cald">Cald (auriu)</option><option value="cinematic">Cinematic (turcoaz + portocaliu)</option><option value="rece">Rece (albastru)</option><option value="albnegru">Alb-negru</option><option value="sepia">Sepia (vechi)</option><option value="vis">Vis (lumină moale)</option><option value="duo">Două tonuri (culoarea aleasă)</option></select><input type="color" id="lBgDuo" value="#c9a24a" title="Culoarea pentru „Două tonuri”" hidden></div>
@@ -2980,7 +2982,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('lBgLook').value = d.bgLook || ''; $('lBgDuo').value = d.bgDuo || '#c9a24a'; $('lBgDuo').hidden = d.bgLook !== 'duo'; $('lBgVig').value = d.bgVig || 0; $('lBgVigV').textContent = d.bgVig || 0; $('lBgFx').value = d.bgFx || ''; contrastCheck(d);
     $('lBgBlur').value = d.bgBlur || 0; $('lBgBlurV').textContent = d.bgBlur || 0; $('lBgSat').value = d.bgSat ?? 100; $('lBgSatV').textContent = (d.bgSat ?? 100) + '%'; $('lBgBr').value = d.bgBr ?? 100; $('lBgBrV').textContent = (d.bgBr ?? 100) + '%'; $('lBgCon').value = d.bgCon ?? 100; $('lBgConV').textContent = (d.bgCon ?? 100) + '%'; $('lBgHue').value = d.bgHue ?? 0; $('lBgHueV').textContent = (d.bgHue ?? 0) + '°'; $('lBgFade').value = String(d.bgFade ?? 0);
     for (const k of ['t', 'r', 'b', 'l']) { const el = $('mk' + k.toUpperCase()); if (document.activeElement !== el) el.value = S.display.main.mask?.[k] || 0; }
-    $('lUpper').checked = !!d.upper; $('lShadow').checked = d.shadow !== false; $('lNext').checked = d.next !== false; $('lVelvet').checked = !!d.velvet; $('lBgMove').checked = !!d.bgMove; $('lHalo').checked = !!d.halo;
+    $('lUpper').checked = !!d.upper; $('lShadow').checked = d.shadow !== false; $('lNext').checked = d.next !== false; $('lVelvet').checked = !!d.velvet; $('lBgMove').checked = !!d.bgMove; $('lHalo').checked = !!d.halo; $('lGrow').checked = !!d.grow; $('lOrbOff').checked = !!d.orbOff;
     $('lLine').value = d.lineHeight || 1.3; $('lLineV').textContent = (+(d.lineHeight || 1.3)).toFixed(2);
     $('lLabels').checked = d.labels !== false; $('lChords').checked = d.chords !== false; $('lNumbers').checked = !!d.numbers; $('lSameFont').checked = d.sameFont !== false;
     $('lFont').disabled = lookScreen === 'stage' && d.sameFont !== false; $('lFont').title = $('lFont').disabled ? 'Scena are fontul din sală (debifează „Aa Fontul ca în sală” ca să alegi altul)' : '';
@@ -3001,7 +3003,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('lBgHue').oninput = e => { $('lBgHueV').textContent = e.target.value + '°'; setLook({ bgHue: +e.target.value }); };
   $('lBgFade').onchange = e => setLook({ bgFade: +e.target.value });
   $('lBgMove').onchange = e => setLook({ bgMove: e.target.checked });
-  $('lHalo').onchange = e => setLook({ halo: e.target.checked });   // 🌑 10 Dec 2026   // 🎞 10 Dec 2026
+  $('lHalo').onchange = e => setLook({ halo: e.target.checked });
+  $('lGrow').onchange = e => setLook({ grow: e.target.checked }); $('lOrbOff').onchange = e => setLook({ orbOff: e.target.checked });   // 🌅 18 Dec 2026   // 🌑 10 Dec 2026   // 🎞 10 Dec 2026
   $('lBgReset').onclick = () => setLook({ bgBr: 100, bgCon: 100, bgHue: 0, bgSat: 100, bgBlur: 0, bgLook: '', bgVig: 0, bgFx: '' });
   // ⚖️ 11 Dec 2026: can the words be read on this background? The picture (or a video's poster) is measured where the words
   // sit, darkened as the hall darkens it, against the colour of the words. Below 4.5 : 1 a hint and a „Repară” (more dark).

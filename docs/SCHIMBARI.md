@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 🌅 Fundalul crește cu cântarea (orice imagine sau film) și valul de lumină la ultimul refren
+- **Înainte:** un fundal (imagine sau film) arăta la fel de la primul la ultimul slide.
+- **Acum:** Ecrane → aspectul sălii → „🌅 Fundalul crește cu cântarea” (oprit implicit; pus într-un Look, e doar pe cântările
+  alese). La primul slide fundalul e mai întunecat; o lumină caldă coboară de sus și crește slide cu slide. De la începutul
+  **ultimului refren** (sau la o secțiune Final / Ending / Tag / Coda) vine un val de lumină care umple ecranul aproape alb
+  (~1,5 s), apoi se așază într-o lumină caldă până la sfârșit; versurile primesc o umbră caldă ca să se citească.
+  „fără valul de lumină” îl oprește, lumina crește la fel. O singură creștere lentă, fără clipiri. (`#gdark`, `#grow`, `#orb`,
+  `growNow()` în main.html; `grow`, `orbOff` în setările ecranului)
+
 ## 2026-12-17 · Fundal viu nou: 👑 Mai mult decât o poveste (după afișul concertului)
 - **Înainte:** nu era o scenă în culorile concertului (negru și auriu, ieslea și coroana).
 - **Acum:** scena „Mai mult decât o poveste (coroana și ieslea)” (`miscare-10-mai-mult-decat-o-poveste.viu`, vine cu Reverb)
