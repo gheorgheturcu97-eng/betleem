@@ -1577,7 +1577,7 @@ test('🎚 the separate stems of a song from its pack: its own files, not a long
   const media = path.join(dir, 'media'); fs.mkdirSync(media, { recursive: true });
   for (const f of ['trk-lumina-lumii-01_Click.wav', 'trk-lumina-lumii-03_Drums.wav', 'trk-lumina-lumii-06_Vocals.wav',
     'trk-lumina-lumii-04_Lumina_-_Instrumental___Guide___Click__156_BPM_.wav', 'trk-lumina-lumii-revers-03_Drums.wav']) fs.writeFileSync(path.join(media, f), 'RIFF');
-  const songs = await fetch(`http://localhost:${PORT}/api/songs`).then(r => r.json()), id = songs.find(x => x.title === 'Lumina lumii').id;
+  const songs = await fetch(`http://localhost:${PORT}/api/songs?q=Lumina%20lumii`).then(r => r.json()), id = songs.find(x => x.title === 'Lumina lumii').id;
   const alt = await fetch(`http://localhost:${PORT}/api/stems-alt?song=${id}`).then(r => r.json());
   assert.deepEqual(alt.map(x => x.file).sort(), ['trk-lumina-lumii-01_Click.wav', 'trk-lumina-lumii-03_Drums.wav', 'trk-lumina-lumii-06_Vocals.wav']);
   assert.equal(alt.find(x => /Drums/.test(x.file)).name, '03 Drums');
