@@ -204,6 +204,7 @@ rămâne neschimbat. Pe calculatorul bisericii, PIN-ul de lider = coordonator. N
 asta e o sesiune separată, după ce probez pe telefon. Arată-mi migrarea și funcția înainte să le pui pe Supabase.”
 
 ### ☐ N2b · Pornirea drumului nou
+(17 dec.: ciorna migrării și proba ei sunt în `supabase/ciorne/`, NEAPLICATE; așteaptă proba pe telefon, reverb-plan pus din nou după concert și „da”-ul proprietarului.)
 „Am probat `rv.planFn` pe telefon și merge. Fă-l implicit pentru toți, apoi scrie migrarea care lasă `plans` să fie scris
 direct doar de coordonatori și de calculatorul bisericii (reverb-hub); liderii scriu doar prin `reverb-plan`. Testează cu
 `supabase/tests` că un lider nu mai poate rescrie documentul întreg. Păstrează o cale de întoarcere scrisă în SCHIMBARI.”
