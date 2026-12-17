@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · 2026.12.17.18 · „Slide gol” intră după slide-ul pe care ești, fără editor
+- **Înainte:** „Slide nou după acesta…” punea slide-ul după cel pe care dădeai clic dreapta (sau la sfârșit) și deschidea editorul.
+- **Acum:** „Slide gol după slide-ul N” îl pune imediat după slide-ul pe care ești (cel de pe ecrane când cântarea e pe
+  ecrane; altfel cel ales, altfel cel pe care ai dat clic). Nu se mai deschide editorul. (`curSlide`, `newSlideAfter`
+  în control.html; publicat dintr-o ramură, fără B1)
+
 ## 2026-12-17 · Reverb conduce Ableton (MD&TRACK → note MIDI)
 - **Înainte:** Reverb și Ableton nu vorbeau. Dacă schimbai cântarea în program sau apăsai ▶ / ⏹ (în MD&TRACK sau pe
   telefon), Ableton nu făcea nimic.

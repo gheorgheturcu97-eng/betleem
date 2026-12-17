@@ -9775,6 +9775,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { l: 'Dublează', k: MK + 'D', run: () => A[p.kind].dup(p) },
       '-', { l: p.kind === 'bg' ? 'Mută în Coș' : p.kind === 'song' ? 'Șterge din bibliotecă…' : 'Șterge', k: DEL, run: () => A[p.kind].del(p) },
     ] : [];
+    // ➕ 17 Dec 2026 (seara): an empty slide right after the one you are on (the one on the screens when this moment is
+    // live, else the selected one, else the clicked one). No editor opens: the next arrow lands on the empty slide.
+    const curSlide = fb => sel === S.live.item && S.live.slide >= 0 ? S.live.slide : (pickedSlide >= 0 && pickedSlide < (lastSlides?.length || 0) ? pickedSlide : fb);
+    const newSlideAfter = i => { send({ type: 'duplicateSlide', item: sel, slide: i, empty: true }); toast('Slide gol adăugat după slide-ul ' + (i + 1), () => send({ type: 'undo' })); };
     let own = [];
     if (p?.kind === 'item') { const it = S.setlist[p.i];
       own = [{ l: 'Pune pe ecran', k: '↵', run: () => send({ type: 'go', item: p.i, slide: 0 }) }, { l: 'Deschide', run: () => A.item.open(p) },
@@ -9785,7 +9789,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         { l: 'Mută mai sus', k: '⌥↑', run: () => send({ type: 'moveItem', item: p.i, dir: -1 }), dis: p.i === 0 },
         { l: 'Mută mai jos', k: '⌥↓', run: () => send({ type: 'moveItem', item: p.i, dir: 1 }), dis: p.i === S.setlist.length - 1 }, '-'];
     } else if (p?.kind === 'slide') own = [{ l: 'Pune pe ecran', k: '↵', run: () => send({ type: 'go', item: sel, slide: p.i }) }, { l: 'Editează…', k: MK + 'E', run: () => A.slide.open(p) },
-        S.setlist[sel]?.kind === 'song' ? { l: 'Slide nou după acesta…', run: () => newSlideAfter(p.i) } : null,
+        S.setlist[sel]?.kind === 'song' ? { l: 'Slide gol după slide-ul ' + (curSlide(p.i) + 1), run: () => newSlideAfter(curSlide(p.i)) } : null,
         lightScenes().length ? { l: S.setlist[sel]?.slideLights?.[p.i] ? `Lumini pe acest slide: ${lightName(S.setlist[sel].slideLights[p.i])}…` : 'Lumini pe acest slide…', run: () => slideLightAsk(sel, p.i) } : null,
         lightScenes().length ? { l: S.setlist[sel]?.lightOut ? `Lumini la ultimul slide: ${lightName(S.setlist[sel].lightOut)}…` : 'Lumini la ultimul slide al momentului…', run: () => lightOutAsk(sel) } : null, '-'];
     else if (p?.kind === 'bg') own = [{ l: 'Pune ca fundal', k: '↵', run: () => A.bg.open(p) }, { l: 'Fixează pe cântarea aleasă', run: () => { clip = { kind: 'bg', data: p.name }; pasteHere(); } }, '-'];
@@ -9795,11 +9799,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         { l: c?.solo ? 'Fără solo' : 'Solo', k: 'S', run: () => { c.solo = !c.solo; mt.apply(); renderMixer(); } },
         { l: 'Redenumește…', run: async () => { const v = await ask('Numele track-ului', [{ label: 'Nume', value: c.name || '' }], 'Salvează'); if (v) { c.name = v[0].slice(0, 30); renderMixer(); renderLane(); saveStemsSoon(); } } }, '-'];
     }
-    // ➕ 17 Dec 2026: an empty slide to write on, after the one clicked (or at the end, from the empty space next to the slides)
-    const newSlideAfter = i => { send({ type: 'duplicateSlide', item: sel, slide: i, empty: true }); toast('Slide nou, gol. Scrie pe el.', () => send({ type: 'undo' })); setTimeout(() => openSlideEditor(i + 1, lastSlides), 600); };
     const inSlides = !p && S.setlist[sel]?.kind === 'song' && e.target.closest('#slides') && lastSlides?.length;
     const general = [
-      ...(inSlides ? [{ l: 'Slide nou la sfârșit…', run: () => newSlideAfter(lastSlides.length - 1) }] : []),
+      ...(inSlides ? [{ l: 'Slide gol după slide-ul ' + (curSlide(lastSlides.length - 1) + 1), run: () => newSlideAfter(curSlide(lastSlides.length - 1)) }] : []),
       { l: 'Lipește', k: MK + 'V', run: () => pasteHere(null), dis: !clip },
       { l: 'Adaugă fișiere (PowerPoint, PDF, poze, video, audio)…', run: () => pickFiles() },
       '-', { l: 'Anulează', k: MK + 'Z', run: () => undo() }, { l: 'Refă', k: ON_MAC ? '⇧⌘Z' : 'Ctrl+Y', run: () => redo() },
