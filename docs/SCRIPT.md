@@ -268,7 +268,7 @@ câte un pas, cu „Înainte / Acum” și fără să publici înainte de concer
 După fiecare pas: test, captură de ecran privită, docs/STARE.md, docs/PLAN.md, docs/SCHIMBARI.md, public/manual.js.
 ```
 
-### ☐ N6 (restul) · Obiective pe departament, planul de lucrare
+### ☑ N6 (restul) · Obiective pe departament, planul de lucrare (FĂCUT 17 dec.: pași ca sarcini, drumul uceniciei, echipa de conducere; stash-ul vechi nu mai trebuie, masa de lucru l-a înlocuit)
 „Etapa 6. Obiectivele primesc departament, trimestru, responsabil, termen, resurse și pași care devin sarcini (fără să scriu
 de două ori). Planul de lucrare al departamentului folosește șablonul din profilul bisericii. Adaugă „scop sau program?” la
 activități, traseul uceniciei (ce etapă nu are nimic planificat) și echipa de conducere (cine poartă rolul, cine îl poate

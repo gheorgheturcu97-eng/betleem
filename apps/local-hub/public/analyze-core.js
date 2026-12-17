@@ -61,7 +61,7 @@ export function planFacts(plan = {}, now = Date.now()) {
     onTime: dueDone.length ? Math.round(dueDone.filter(t => t.doneAt.slice(0, 10) <= t.due).length / dueDone.length * 100) : null, closed: closed.length,
     people: closed.filter(t => t.focus === 'oameni').length, programs: closed.filter(t => t.focus === 'programe').length,
     vision: !!(year?.vision), mission: !!(year?.mission), theme: year?.theme || '', questions: (year?.questions || []).length,
-    stages: (year?.stages || []).map(s => ({ id: s.id, name: s.name, goals: goals.filter(g => (g.stages || []).includes(s.id)).length })),
+    stages: stagesOf({ year, profile: plan.profile }).map(s => ({ id: s.id, name: s.name, goals: goals.filter(g => (g.stages || []).includes(s.id)).length })),
     periods: (year?.periods || []).map(p => ({ id: p.id, name: p.name, goals: goals.filter(g => g.period === p.id).length, now: p.start && p.end && t0(p.start) <= now && now < t0(p.end) + DAY })),
     hasYear: !!year };
   return { f, checks };
@@ -230,6 +230,25 @@ export function reviewsDue(plan = {}, now = Date.now()) {
 
 /** 👀 „Ce văd”: the weak points the assistant sees in what is written (rules, not a model: same data, same answer). Each: { level: 'rosu' | 'galben',
  *  text, why, ses? (the session to open) }. No names: who answers is said only as „cineva” / „nimeni”. Rosu first, at most `max`. */
+/** 🛤 etapa 6: the stages of discipleship: the year plan's (with their colors), else the ones written in „Cum lucrăm noi”
+ *  (ids u1, u2… by their order), else the starting four. A goal points at them with goal.stages. */
+const STAGE_COLORS = ['#5aa0ff', '#32d074', '#f5b301', '#c77dff', '#ff7a59', '#2ec4b6'];
+export function stagesOf(plan = {}) {
+  if (plan.year?.stages?.length) return plan.year.stages.map(s => ({ id: s.id, name: s.name, color: s.color || '#888', desc: s.desc || '' }));
+  const names = plan.profile?.stages?.length ? plan.profile.stages : ['Convertit', 'Integrat', 'Stabilizat', 'Specializat'];
+  return names.map((name, i) => ({ id: 'u' + (i + 1), name, color: STAGE_COLORS[i % STAGE_COLORS.length], desc: '' }));
+}
+/** 🛤 the road of discipleship, planned: for each stage, the goals still open that serve it and their open tasks. A stage with
+ *  nothing is where the church plans nothing for people at that step. dept: only one department's goals ('' = all). */
+export function discipleRoute(plan = {}, dept = '') {
+  const G = (plan.goals || []).filter(g => g.status !== 'realizat' && (!dept || g.dept === dept));
+  return stagesOf(plan).map(s => { const mine = G.filter(g => (g.stages || []).includes(s.id));
+    return { ...s, goals: mine.length, tasks: (plan.tasks || []).filter(t => !t.done && mine.some(g => g.id === t.goal)).length }; });
+}
+/** 👥 etapa 6: the leading roles with nobody who could take them over (department.team rows without a backup) */
+export function leadGaps(plan = {}) {
+  return (plan.departments || []).flatMap(d => (d.team || []).filter(r => r.role && !r.backup).map(r => ({ dept: d.id, deptName: d.name, role: r.role, who: r.who || '' })));
+}
 export function whatISee(plan = {}, qualities = [], now = Date.now(), max = 8) {
   const out = [], today = new Date(now).toISOString().slice(0, 10), dn = id => (plan.departments || []).find(d => d.id === id)?.name || 'toată biserica';
   for (const blk of priorityScore(plan, now)) for (const r of blk.rows) {
@@ -243,6 +262,10 @@ export function whatISee(plan = {}, qualities = [], now = Date.now(), max = 8) {
   for (const r of reviewsDue(plan, now)) out.push(r.set
     ? { level: r.days < 0 ? 'rosu' : 'galben', text: `Revederea pentru „${r.title}” ${r.days < 0 ? `a trecut de ${-r.days} zile` : r.days ? `e peste ${r.days} zile` : 'e azi'}`, why: 'Vedeți ce s-a ales de cele 3 priorități și hotărâți următoarele 90 de zile.', ses: r.next }
     : { level: r.days < 0 ? 'rosu' : 'galben', text: `„${r.title}” nu are revederea la 90 de zile`, why: 'Fără o dată fixă, prioritățile se uită. Pune-o în calendar din sesiune.', ses: r.id });
+  const route = discipleRoute(plan), empty = route.filter(s => !s.goals);   // 🛤 a step of the road with nothing planned (only once there are goals at all)
+  if ((plan.goals || []).length && empty.length && empty.length < route.length) out.push({ level: 'galben', text: empty.length === 1 ? `Etapa „${empty[0].name}” din drumul uceniciei nu are nimic planificat` : `${empty.length} etape din drumul uceniciei nu au nimic planificat: ${empty.map(s => '„' + s.name + '”').join(', ')}`, why: 'Oamenii de la pasul acela nu au un obiectiv care să-i ducă mai departe. În Obiective · SMART, alege etapa la un obiectiv sau fă unul nou.' });
+  const gaps = leadGaps(plan);   // 👥 a leading role nobody could take over
+  if (gaps.length) out.push({ level: 'galben', text: gaps.length === 1 ? `Rolul „${gaps[0].role}” din ${gaps[0].deptName} nu are înlocuitor` : `${gaps.length} roluri de conducere nu au înlocuitor`, why: 'Dacă omul lipsește sau pleacă, lucrul se oprește. Alege pe cineva pe care să-l formeze (Echipe → ✎ → Echipa de conducere).' });
   const stuck = {};   // 🌱 people in training whose path has not moved for a month (counted per department, never named)
   for (const q of (plan.paths || []).filter(q => q.state === 'activ')) {
     const last = Math.max(Date.parse(q.start + 'T12:00:00') || 0, ...(q.steps || []).filter(x => x.at).map(x => Date.parse(x.at) || 0));

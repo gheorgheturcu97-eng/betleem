@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Planificare Next Level, etapa 6c · Pașii obiectivului, drumul uceniciei, echipa de conducere
+- **Înainte:** pașii unui obiectiv se scriau separat, ca sarcini, și trebuiau legați de mână. Etapele uceniciei se puteau lega
+  de un obiectiv doar dacă biserica importase planul anului și nu se vedea ce etapă nu are nimic planificat. La departament
+  era scris doar numele liderului, fără cine îl poate înlocui sau pe cine formează.
+- **Acum:** în Lideri → Obiective · SMART, sus stă **Drumul uceniciei**: fiecare etapă (din planul anului sau din Cum lucrăm
+  noi) cu câte obiective deschise și pași o slujesc; cea fără nimic apare cu „nimic planificat”. Pe fiecare obiectiv alegi
+  etapele cu un clic și scrii **pașii** direct sub el: fiecare pas e o sarcină (cu omul, departamentul și ținta obiectivului),
+  bifată tot acolo. La departament (Echipe → ✎) e **Echipa de conducere**: rolul, cine îl poartă, cine îl poate înlocui, pe
+  cine formează; se vede pe pagina departamentului. „👀 Ce văd” spune ce etapă nu are nimic planificat și ce rol nu are
+  înlocuitor. `stagesOf`, `discipleRoute`, `leadGaps` în `public/analyze-core.js`; `department.team` în `src/plan.js`.
 ## 2026-12-17 · Reverb online → Proiecție: buton „Acorduri live” (pe app.reverbw.com, fără actualizare de aplicație)
 - **Înainte:** fila Proiecție din Reverb online avea un singur buton, „Mută slide-urile”. La acordurile live se ajungea doar prin
   codul QR din Telefoane.

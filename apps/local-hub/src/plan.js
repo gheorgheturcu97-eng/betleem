@@ -285,7 +285,9 @@ export function applyPlanOp(plan, op) {
       // does not know these fields (an older phone) sends the department without them: the old values are kept.
       const was = plan.departments.find(x => x.id === clean.id) || {};
       const names = v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 60)).filter(Boolean).slice(0, 20);
-      for (const [k, fix] of [['purpose', v => str(v, 400)], ['lead', v => str(v, 60)], ['helpers', names], ['subteams', names], ['roles', v => str(v, 2000)], ['procedures', v => str(v, 4000)]]) {
+      for (const [k, fix] of [['purpose', v => str(v, 400)], ['lead', v => str(v, 60)], ['helpers', names], ['subteams', names], ['roles', v => str(v, 2000)], ['procedures', v => str(v, 4000)],
+        // 👥 etapa 6: the leading team: who carries each role, who could take it over, whom he is training (people's ids)
+        ['team', v => (Array.isArray(v) ? v : []).map(r => ({ role: str(r?.role, 60), ...Object.fromEntries(['who', 'backup', 'trains'].map(k => [k, str(r?.[k], 40)]).filter(([, x]) => x)) })).filter(r => r.role).slice(0, 12)]]) {
         const v = d[k] !== undefined ? fix(d[k]) : was[k];
         if (v && (!Array.isArray(v) || v.length)) clean[k] = v;
       }
@@ -938,7 +940,8 @@ export function deptPage(plan, deptId, now = new Date()) {
   const team = (plan.volunteers || []).filter(v => (v.positions || []).some(x => pids.has(x))).length;
   return { id: d.id, name: d.name, purpose: d.purpose || '', lead: d.lead || '', helpers: d.helpers || [], subteams: d.subteams || [], roles: d.roles || '', procedures: d.procedures || '',
     team, services, tasks: { late: tasks.filter(t => t.due && t.due < today).map(t => t.id), open: tasks.map(t => t.id) }, decisions, goals, paths,
-    resources: { count: res.length, given: given.length, done: given.filter(g => g.done).length }, sheet: { per, done: sheet }, noBackup };
+    resources: { count: res.length, given: given.length, done: given.filter(g => g.done).length }, sheet: { per, done: sheet }, noBackup,
+    leaders: (d.team || []).map(r => ({ ...r })) };
 }
 /** 🌱 how far one path is: steps ticked, the department's materials given to the person and gone through, and how many days
  *  since anything moved (the start or the last ticked step) */

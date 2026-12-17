@@ -201,6 +201,10 @@
   .ss-th>div{display:grid;grid-template-columns:minmax(0,1fr) 70px 28px 52px auto;gap:6px;align-items:center;padding:3px 0;font-size:13px} .ss-th small{color:var(--mut)} .ss-th .min span:first-child{color:#ffb340} .ss-th em{display:block;font-size:11px;font-style:normal} .ss-v button{padding:2px 7px;font-size:12px;background:rgba(255,255,255,.06);border-radius:6px;margin-left:2px}
   .dk-tabs{display:flex;gap:4px;flex-wrap:wrap;padding:2px 2px 10px} .dk-tabs button{padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.06);font-size:13px} .dk-tabs button.sel{background:var(--acc);color:#fff}
   .dk-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .dk-bar h3{margin:0;flex:1;min-width:180px} .dk-bar select{width:auto}
+  .dk-route{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:2px 0 4px} .dk-route>small{width:100%;color:var(--mute);font-size:12px} .dk-route span{flex:1;min-width:120px;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border-top:3px solid var(--c)} .dk-route span i{font-style:normal;font-size:11px;color:var(--c);font-weight:700} .dk-route span b{font-size:13px} .dk-route span em{font-style:normal;font-size:12px;color:var(--mute)} .dk-route span.none{border-top-style:dashed} .dk-route span.none em{color:#ffcf7a}
+  .dk-stg{display:flex;flex-wrap:wrap;gap:5px} .dk-stg button{font-size:11px;padding:3px 9px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,.14);color:var(--mute)} .dk-stg button.on{border-color:var(--c);color:var(--text,#fff);background:color-mix(in srgb,var(--c) 22%,transparent)}
+  .dk-steps{display:flex;flex-direction:column;gap:3px} .dk-steps label{display:flex;gap:7px;align-items:center;font-size:13px} .dk-steps label input{width:auto;margin:0} .dk-steps label span{flex:1} .dk-steps label small{color:var(--mute)} .dk-steps label.done span{text-decoration:line-through;color:var(--mute)} .dk-steps [data-addstep]{font-size:13px;padding:6px 9px;margin-top:2px}
+  .ltrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;margin-bottom:8px;padding:10px;border-radius:12px;background:rgba(255,255,255,.04)} .ltrow [data-lt=role]{grid-column:1/-1;font-weight:600} .ltrow label{display:flex;flex-direction:column;gap:3px;margin:0} .ltrow label small{font-size:11px;color:var(--mute)} .ltrow select,.ltrow input{font-size:13px;min-width:0;width:100%}
   .dk-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px} .dk-goal{padding:14px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;gap:6px;min-width:0}
   .dk-gh{display:flex;justify-content:space-between;align-items:center;gap:8px} .dk-goal>b{font-size:15px;line-height:1.3;cursor:pointer} .dk-okline{color:#7ee3a6!important}
   .dk-smart{display:inline-flex;gap:3px;flex:none} .dk-smart i{font-style:normal;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11.5px;font-weight:800;background:rgba(255,105,97,.2);color:#ff9a9a} .dk-smart i.ok{background:rgba(62,201,138,.22);color:#7ee3a6}
@@ -1590,13 +1594,18 @@
 
   function deskGoals() {
     const pick = perPick(), G = (P.goals || []).filter(inPer).filter(inDept), dName = id => P.departments.find(d => d.id === id)?.name;
+    const route = AZ.discipleRoute(P, deskDept), ST = AZ.stagesOf(P), stepsOf = g => (P.tasks || []).filter(t => t.goal === g.id);
     $('dkBody').innerHTML = `<div class="dk-bar"><h3>Obiectivele, trecute prin SMART</h3>${deptPick()}${pick}<button id="dkAddG">＋ Obiectiv</button></div>
+      <div class="dk-route" title="Câte obiective deschise duc oamenii de la fiecare pas mai departe"><small>Drumul uceniciei</small>${route.map((s, i) => `<span class="${s.goals ? '' : 'none'}" style="--c:${esc(s.color)}"><i>${i + 1}</i><b>${esc(s.name)}</b><em>${s.goals ? `${s.goals} ${s.goals === 1 ? 'obiectiv' : 'obiective'}${s.tasks ? ` · ${s.tasks} ${s.tasks === 1 ? 'pas' : 'pași'}` : ''}` : 'nimic planificat'}</em></span>`).join('')}</div>
       <p class="hint" style="margin:0">Fiecare literă e o întrebare: <b>S</b>pecific, <b>M</b>ăsurabil, <b>A</b>bordabil, <b>R</b>elevant, în <b>T</b>imp. Verde = trece. Sub obiectiv scrie ce îi lipsește. Tu hotărăști ce schimbi.</p>
       <div class="dk-goals">${G.map(g => { const c = AZ.smartCheck(g, { tasks: P.tasks || [], year: P.year }), p = AZ.pace(g, P.year), miss = c.letters.filter(x => !x.ok);
         return `<div class="dk-goal" data-g="${g.id}"><div class="dk-gh"><small>${esc(g.code || '')} ${stBadge(g.status)}</small><span class="dk-smart">${c.letters.map(x => `<i class="${x.ok ? 'ok' : ''}" title="${esc(x.why)}">${x.k}</i>`).join('')}</span></div>
           <b class="dk-open" title="Deschide obiectivul">${esc(g.text)}</b>${g.indicator ? `<small>Cum măsurăm: ${esc(g.indicator)}</small>` : ''}
           ${miss.length ? `<ul class="dk-miss">${miss.map(x => `<li><b>${x.k}</b> ${esc(x.why)} <span>${esc(x.fix)}</span></li>`).join('')}</ul>` : '<small class="dk-okline">Trece toate cele cinci întrebări.</small>'}
           <div class="dk-row">${P.departments.length ? `<select data-dept title="Departamentul obiectivului"><option value="">toată biserica</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === g.dept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : ''}<button class="ghost" data-work title="Scopul, metodele, activitățile și evaluarea, după șablonul bisericii">📋 Plan de lucrare${g.work ? ` · ${Object.keys(g.work).length}/${workRubrics(P).length}` : ''}</button></div>
+          <div class="dk-stg" title="Ce pas din drumul uceniciei slujește obiectivul">${ST.map(e => `<button class="${(g.stages || []).includes(e.id) ? 'on' : ''}" data-stg="${esc(e.id)}" style="--c:${esc(e.color)}">${esc(e.name)}</button>`).join('')}</div>
+          ${(() => { const S = stepsOf(g); return `<div class="dk-steps">${S.map(t => `<label class="${t.done ? 'done' : ''}"><input type="checkbox" data-step="${t.id}" ${t.done ? 'checked' : ''}><span>${esc(t.text)}</span>${t.due ? `<small>${esc(t.due.slice(8) + '.' + t.due.slice(5, 7))}</small>` : ''}</label>`).join('')}
+            <input data-addstep placeholder="＋ Pas (devine sarcină${g.owner ? ' pentru ' + esc(volName(g.owner).split(' ')[0]) : ''})" maxlength="300"></div>`; })()}
           <div class="dk-row"><select data-own>${peopleOpts(g.owner, g.dept)}</select><input type="date" data-due value="${esc(g.due || '')}" title="Până când"><span class="dk-pace ${p.state}">${g.target == null ? 'ținta: de stabilit' : `${g.done} din ${g.target} ${esc(g.unit || '')} · ${esc(p.text)}`}</span></div>
           ${g.target ? `<span class="bar"><i style="width:${Math.min(100, g.done / g.target * 100)}%"></i></span>` : ''}</div>`; }).join('') || '<div class="empty">Niciun obiectiv în perioada aceasta.</div>'}</div>`;
     bindPer(); bindDept(); $('dkAddG').onclick = () => editGoal(deskDept ? { text: '', target: 10, done: 0, unit: '', focus: 'oameni', dept: deskDept } : undefined);
@@ -1605,7 +1614,12 @@
       el.querySelector('[data-own]').onchange = e => op({ op: 'saveGoal', goal: { ...g, owner: e.target.value } });
       el.querySelector('[data-work]').onclick = () => workDialog(g);
       const ds = el.querySelector('[data-dept]'); if (ds) ds.onchange = e => op({ op: 'saveGoal', goal: { ...g, dept: e.target.value } });
-      el.querySelector('[data-due]').onchange = e => op({ op: 'saveGoal', goal: { ...g, due: e.target.value } }); });
+      el.querySelector('[data-due]').onchange = e => op({ op: 'saveGoal', goal: { ...g, due: e.target.value } });
+      el.querySelectorAll('[data-stg]').forEach(b => b.onclick = () => { const id = b.dataset.stg, S = g.stages || [];
+        op({ op: 'saveGoal', goal: { ...g, stages: S.includes(id) ? S.filter(x => x !== id) : [...S, id].slice(0, 4) } }); });
+      el.querySelectorAll('[data-step]').forEach(c => c.onchange = () => { const t = P.tasks.find(x => x.id === c.dataset.step); op({ op: 'saveTask', task: { ...t, done: c.checked } }); });
+      el.querySelector('[data-addstep]').onkeydown = e => { const v = e.target.value.trim(); if (e.key !== 'Enter' || !v) return;   // 👣 a step of the goal is a task: written once
+        op({ op: 'saveTask', task: { text: v, goal: g.id, who: g.owner || '', dept: g.dept || '', focus: g.focus || '' } }); }; });
   }
   // 📋 a goal's work plan, on the rubrics of the church's „plan” template (vision, mission and values stay in „Cum lucrăm noi”)
   function workDialog(g) {
@@ -1694,7 +1708,7 @@
         <div class="dk-row"><input data-f="target" type="number" min="1" value="${q.target ?? ''}" placeholder="Ținta" style="width:80px"><input data-f="unit" value="${esc(q.unit)}" placeholder="unitatea (oameni, vizite)" style="width:150px">
           <input data-f="measure" value="${esc(q.measure)}" placeholder="Ce facem în fiecare săptămână" style="flex:1;min-width:180px"></div>
         <div class="dk-row"><select data-f="owner"><option value="">— cine răspunde —</option>${peopleOpts(q.owner, x.dept)}</select><input data-f="due" type="date" value="${esc(q.due)}" title="Până când">
-          ${Y?.stages?.length ? `<select data-f="stage"><option value="">— etapa uceniciei —</option>${Y.stages.map(e => `<option value="${e.id}" ${e.id === q.stage ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select>` : ''}
+          ${AZ.stagesOf(P).length ? `<select data-f="stage"><option value="">— etapa uceniciei —</option>${AZ.stagesOf(P).map(e => `<option value="${e.id}" ${e.id === q.stage ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select>` : ''}
           ${q.goal && (P.goals || []).some(g => g.id === q.goal) ? '<span class="ss-ok">✓ obiectiv în plan</span>' : `<button data-mkgoal="${q.id}" title="O pune în Obiective, cu tot ce ai scris aici">🎯 Fă obiectiv în plan</button>`}<button class="ghost" data-unprio="${i}" title="Scoate prioritatea">✕</button></div>
         ${q.from ? `<small class="hint">din SWOT: ${esc(q.from)}</small>` : ''}</div>`;
     const incotroH = () => `<h4>Încotro <small>de la visul lung la ce facem în următoarele 90 de zile</small></h4>
@@ -1840,6 +1854,7 @@
         ${mods.integrare ? `<div class="dp-row"><span>🌱 ${x.paths.length ? `${x.paths.length} în formare` : 'Nimeni în formare'}</span><small>${x.paths.map(q => `${esc(volName(q.person))}: ${q.done}/${q.total} pași${q.idle >= 30 ? ' (pe loc)' : ''}`).join(' · ')} <button class="ghost rbtn" id="dpPath">Deschide</button></small></div>` : ''}
         ${mods.materiale ? `<div class="dp-row"><span>📚 ${x.resources.count} materiale</span><small>${x.resources.given ? `${x.resources.done} din ${x.resources.given} date au fost parcurse` : 'încă nedate nimănui'} <button class="ghost rbtn" id="dpRes">Deschide</button></small></div>` : ''}
         ${mods.statistici ? `<div class="dp-row ${x.sheet.done ? '' : 'warn'}"><span>📝 Fișa pentru ${esc(x.sheet.per.label)}</span><small>${x.sheet.done ? 'completată ✓' : 'încă necompletată'} <button class="ghost rbtn" id="dpRv">${x.sheet.done ? 'Vezi' : 'Completează'}</button></small></div>` : ''}
+        ${x.leaders.length ? `<div class="dp-lead">${x.leaders.map(r => `<div class="dp-row ${r.backup ? '' : 'warn'}"><span>${esc(r.role)}: <b>${esc(volName(r.who) || '—')}</b></span><small>${r.backup ? 'înlocuitor: ' + esc(volName(r.backup)) : 'fără înlocuitor'}${r.trains ? ' · formează: ' + esc(volName(r.trains)) : ''}</small></div>`).join('')}</div>` : '<div class="dp-row warn"><span>Echipa de conducere</span><small>nescrisă încă · ✎ Scop, roluri, proceduri</small></div>'}
         ${x.roles || x.procedures ? `<details style="margin-top:6px"><summary>Roluri și proceduri</summary>${x.roles ? `<p style="white-space:pre-wrap">${esc(x.roles)}</p>` : ''}${x.procedures ? `<p style="white-space:pre-wrap">${esc(x.procedures)}</p>` : ''}</details>` : ''}</div>
       </div>`;
     bindDept();
@@ -2075,6 +2090,10 @@
       () => true, 'Gata');
     $('mBox').querySelectorAll('[data-w]').forEach(b => b.onclick = () => { const r = rows[+b.dataset.w]; wa(r.v.phone, r.text); b.textContent = '✓ Deschis'; });
   }
+  // 👥 one row of a department's leading team: the role, who carries it, who could take it over, whom he is training
+  const ltRow = d => r => { const inD = v => d.positions?.some(p => (v.positions || []).includes(p.id)), by = (a, b) => (inD(b) - inD(a)) || a.name.localeCompare(b.name, 'ro');
+    const sel = (k, ph, lab) => `<label><small>${lab}</small><select data-lt="${k}"><option value="">${ph}</option>${P.volunteers.slice().sort(by).map(v => `<option value="${v.id}" ${r[k] === v.id ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>`;
+    return `<div class="ltrow"><input data-lt="role" value="${esc(r.role || '')}" placeholder="Rolul (ex. Sunet duminica)">${sel('who', '—', 'Îl poartă')}${sel('backup', '— nimeni încă', 'Îl poate înlocui')}${sel('trains', '—', 'Formează pe')}</div>`; };
   function editDept(d) {
     const rows = () => [...$('mBox').querySelectorAll('.posrow')].map(r => ({ id: r.dataset.id || undefined, name: r.querySelector('.pn').value, needed: +r.querySelector('.pq').value, optional: r.querySelector('.po').checked })).filter(p => p.name.trim());
     const rowHtml = p => `<div class="posrow" data-id="${p.id || ''}"><input class="pn" value="${esc(p.name)}" placeholder="Poziție (ex. Vocal)"><input class="pq" type="number" min="1" max="10" value="${p.needed || 1}" title="Câți oameni"><label class="hint" title="Opțional: nu apare singur în programe, îl adaugi cu „＋ Adaugă un post” doar când e nevoie (ex. Chitară 2, Camera 2)"><input type="checkbox" class="po"${p.optional ? ' checked' : ''}> opțional</label><button class="icon ghost" onclick="this.parentElement.remove()">✕</button></div>`;
@@ -2088,9 +2107,14 @@
         <label>Subechipe<input id="dSub" value="${esc((d.subteams || []).join(', '))}" placeholder="ex. Sunet, Video, Live stream"></label>
         <label>Rolurile, scrise<textarea id="dRoles" rows="3" placeholder="Ce face fiecare și când vine">${esc(d.roles || '')}</textarea></label>
         <label>Proceduri<textarea id="dProc" rows="4" placeholder="Pașii de fiecare duminică: ce pornești, ce verifici, ce închizi">${esc(d.procedures || '')}</textarea></label>
-      </details>`,
+      </details>
+      <details class="dspace"${(d.team || []).length ? ' open' : ''}><summary>Echipa de conducere: cine poartă rolul, cine îl poate înlocui, pe cine formează</summary>
+        <div id="ltRows">${(d.team?.length ? d.team : [{ role: 'Liderul departamentului' }]).map(ltRow(d)).join('')}</div><button class="ghost" id="ltAdd">＋ rol</button>
+        <p class="hint">Un rol fără înlocuitor apare în „👀 Ce văd”: dacă omul lipsește, lucrul se oprește.</p></details>`,
       () => op({ op: 'saveDepartment', department: { id: d.id, name: $('dN').value, color: $('dC').value, positions: rows(),
-        purpose: $('dPur').value, lead: $('dLead').value, helpers: $('dHelp').value, subteams: $('dSub').value, roles: $('dRoles').value, procedures: $('dProc').value } }));
+        purpose: $('dPur').value, lead: $('dLead').value, helpers: $('dHelp').value, subteams: $('dSub').value, roles: $('dRoles').value, procedures: $('dProc').value,
+        team: [...$('mBox').querySelectorAll('.ltrow')].map(r => ({ role: r.querySelector('[data-lt=role]').value.trim(), who: r.querySelector('[data-lt=who]').value, backup: r.querySelector('[data-lt=backup]').value, trains: r.querySelector('[data-lt=trains]').value })).filter(r => r.role && (r.who || r.backup || r.trains || r.role !== 'Liderul departamentului')) } }));
+    $('ltAdd').onclick = () => $('ltRows').insertAdjacentHTML('beforeend', ltRow(d)({ role: '' }));
     $('pAdd').onclick = () => $('pRows').insertAdjacentHTML('beforeend', rowHtml({ name: '', needed: 1 }));
     if (d.id) $('dDel').onclick = () => { $('modal').classList.remove('show'); op({ op: 'deleteDepartment', id: d.id }); };
   }
