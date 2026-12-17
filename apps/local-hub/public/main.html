@@ -45,10 +45,10 @@
   /* 👑 the glorious moment of the last chorus: rays opening from the light above, and a crown of gold coming down over the manger */
   #rays{position:fixed;inset:0;opacity:0;pointer-events:none;mix-blend-mode:screen;transform-origin:50% var(--cy,16vh);
     background:repeating-conic-gradient(from 160deg at 50% var(--cy,16vh),rgba(255,226,160,.0) 0deg,rgba(255,226,160,.5) 1.6deg,rgba(255,226,160,0) 4.2deg,rgba(255,240,200,0) 6.5deg,rgba(255,236,190,.3) 7.6deg,rgba(255,236,190,0) 10deg);
-    -webkit-mask:radial-gradient(ellipse 38% 115% at 50% var(--cy,16vh),#000 6%,rgba(0,0,0,.45) 40%,transparent 80%);mask:radial-gradient(ellipse 38% 115% at 50% var(--cy,16vh),#000 6%,rgba(0,0,0,.45) 40%,transparent 80%)}
+    -webkit-mask:radial-gradient(ellipse 80% 105% at 50% var(--cy,16vh),#000 10%,rgba(0,0,0,.55) 45%,transparent 82%);mask:radial-gradient(ellipse 80% 105% at 50% var(--cy,16vh),#000 10%,rgba(0,0,0,.55) 45%,transparent 82%)}
   /* the crown is a real picture chosen from the media (best: a PNG cut out, with transparency); it sits where the rays come from */
   #crown{position:fixed;left:50%;width:24vw;height:auto;opacity:0;pointer-events:none;transform:translate(-50%,-50%);
-    filter:drop-shadow(0 0 1.2vw rgba(255,200,110,.55)) drop-shadow(0 0 3.5vw rgba(255,180,80,.3))}
+    filter:brightness(1.22) saturate(1.25) drop-shadow(0 0 1.2vw rgba(255,210,120,.7)) drop-shadow(0 0 3.5vw rgba(255,190,90,.4))}
   /* 🖼 «fundal»: the whole background melts into another picture (the same scene, now with the crown) */
   #crown.full{left:0!important;top:0!important;width:100vw!important;height:100vh;object-fit:cover;-webkit-mask:none;mask:none;filter:none;transform:none}
   #crownGlow{position:fixed;left:50%;width:46vw;height:22vw;opacity:0;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;
@@ -318,12 +318,12 @@
     let start = last; while (start > 0 && sl[start - 1]?.label === sl[last]?.label) start--;
     const big = on && ((start >= 0 && k >= start) || fin(sl[k]?.label)), climax = big && !!GD.grow && !GD.orbOff;
     $('gdark').style.opacity = g ? (0.3 * (1 - p)).toFixed(3) : '0';
-    $('grow').style.opacity = g ? Math.min(0.42, 0.08 + 0.3 * p + (big ? 0.1 : 0)).toFixed(3) : '0';
+    $('grow').style.opacity = g ? (0.12 + 0.5 * p + (big ? 0.3 : 0)).toFixed(3) : '0';
     glory(big ? GD.climaxFx || '' : '');
     document.documentElement.classList.toggle('orbire', big);
     if (climax !== gClimax) {
       gClimax = climax; const o = $('orb'); o.getAnimations().forEach(a => a.cancel());
-      if (climax) o.animate([{ opacity: 0 }, { opacity: 0.93, offset: 0.22 }, { opacity: 0.93, offset: 0.34 }, { opacity: 0.14 }], { duration: 6500, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' });
+      if (climax) o.animate([{ opacity: 0 }, { opacity: 0.93, offset: 0.22 }, { opacity: 0.93, offset: 0.34 }, { opacity: 0.36 }], { duration: 6500, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' });
       else o.animate([{ opacity: getComputedStyle(o).opacity }, { opacity: 0 }], { duration: 1800, easing: 'ease', fill: 'forwards' });
     }
   }
@@ -344,7 +344,7 @@
       C.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 5000, delay: 900, easing: E, fill: 'forwards' });
       C.animate([{ scale: '1' }, { scale: '1.07' }], { duration: 40000, delay: 900, easing: 'ease-out', fill: 'forwards' });
     } else if (fx) {
-      R.animate([{ opacity: 0, transform: 'scaleY(.6)' }, { opacity: .55, transform: 'scaleY(1)' }], { duration: 3200, delay: 2600, easing: E, fill: 'forwards' });
+      R.animate([{ opacity: 0, transform: 'scaleY(.6)' }, { opacity: .9, transform: 'scaleY(1)' }], { duration: 3200, delay: 700, easing: E, fill: 'forwards' });
       R.animate([{ rotate: '-2.5deg' }, { rotate: '2.5deg' }], { duration: 14000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out', composite: 'add' });
     }
     if (fx === 'coroana') {

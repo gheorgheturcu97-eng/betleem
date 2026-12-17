@@ -5,7 +5,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Înainte:** coroana venea jos, lângă iesle, iar versurile ajungeau la buza ei; razele porneau din marginea de sus.
 - **Acum:** la „👑 raze și o imagine care coboară” imaginea (un PNG decupat) coboară sus, la „Înălțime” (implicit 16%),
   razele pornesc din ea ca un fascicul în jos, iar ea se rotește ușor stânga-dreapta (±20°, 16 s). Lumina de la ultimul
-  refren e mai blândă (fundalul rămâne întunecat, cinematografic). Versurile stau între coroană și iesle.
+  refren a rămas cea de la început (valul și razele largi, peste fundalul ales). Versurile stau între coroană și iesle.
   (`--cy` pe `#rays`, `glory()`)
 
 ## 2026-12-18 · 🖼 La ultimul refren fundalul trece în altă imagine (ieslea → ieslea cu coroana)
