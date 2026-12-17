@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Fundalul se poate trage pe slide-ul oricărui moment (timer, text, citire), nu doar la cântări
+- **Înainte:** un fundal din Fundaluri tras peste un slide era primit doar la cântări; la un Timer sau alt moment nu se întâmpla nimic.
+- **Acum:** îl tragi pe slide-ul oricărui moment și momentul acela îl ține (apare când intri pe slide, pleacă la ieșire). La
+  cântări a rămas la fel (fundal pe secțiune + mutarea slide-urilor). `renderSlides` în control.html; serverul (`slideBg`) nu s-a schimbat.
+
 ## 2026-12-17 · Zona bisericii B1 · Meniul Planificării pe domenii (oprit; nepublicat până pe 21 dec.)
 - **Înainte:** Planificarea avea doar filele de sus: Servicii, Grilă lunară, Echipe, Cântări, Invitați, Lideri.
 - **Acum:** neschimbat pentru toți, până când biserica pornește ⚙ Setări → Aspect și funcții → „Meniul nou al Planificării”.

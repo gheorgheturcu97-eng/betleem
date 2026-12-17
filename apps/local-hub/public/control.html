@@ -4709,6 +4709,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         toast('Slide-ul ' + (f + 1) + ' e acum al ' + (to + 1) + '-lea', () => send({ type: 'undo' }));
       };
     });
+    // 🖼 17 Dec 2026: a background from Fundaluri can be dropped on the slides of ANY moment (a timer, a text, a reading), not
+    // only on a song's. A song's slides keep the handlers above (they also move by dragging).
+    if (it.kind !== 'song') document.querySelectorAll('#slides .slide:not(.gol):not(.nextup)').forEach(el => {
+      el.ondragover = e => { if (!e.dataTransfer.types.includes('text/x-bg')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; el.classList.add('bg-over'); };
+      el.ondragleave = () => el.classList.remove('bg-over');
+      el.ondrop = e => { el.classList.remove('bg-over'); if (!e.dataTransfer.types.includes('text/x-bg')) return;
+        e.preventDefault(); const i = +el.dataset.s, sl = slides[i], name = e.dataTransfer.getData('text/x-bg');
+        send({ type: 'slideBg', item: sel, key: bgKey(sl, i), value: name || null });
+        toast((sl?.label ? `„${sl.label}”` : `Slide-ul ${i + 1}`) + (name ? ' are acum fundalul lui' : ': fundalul lui a fost scos'), () => send({ type: 'undo' })); };
+    });
     // ▢ the empty slide before the song: one click shows the song on the stage, a double-click empties the hall too
     const gol = document.querySelector('#slides .slide.gol');
     if (gol) gol.onclick = () => { send({ type: 'go', item: sel, slide: 0, pre: true }); screensUp(); };
