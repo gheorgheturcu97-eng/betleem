@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Reverb online → Proiecție: buton „Acorduri live” (pe app.reverbw.com, fără actualizare de aplicație)
+- **Înainte:** fila Proiecție din Reverb online avea un singur buton, „Mută slide-urile”. La acordurile live se ajungea doar prin
+  codul QR din Telefoane.
+- **Acum:** sub el e și „Acorduri live”, care deschide pe Wi-Fi-ul bisericii pagina de acorduri a calculatorului
+  (`/live.html?v=chords`). „Mută slide-urile” a rămas la locul lui. `goChords` în `apps/web/index.html`.
+
 ## 2026-12-17 · Planificare Next Level, etapa 4b · Pagina departamentului și fișierele la sarcini
 - **Înainte:** ce avea de făcut liderul unui departament era împrăștiat: locurile goale în Servicii, sarcinile în lista tuturor
   (cu filtru), deciziile în întâlniri, obiectivele pe masa de lucru, materialele și oamenii noi în Echipe. La o sarcină nu se
