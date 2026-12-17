@@ -42,6 +42,14 @@
   #orb{position:fixed;inset:0;opacity:0;pointer-events:none;mix-blend-mode:screen;
     background:radial-gradient(ellipse 90% 85% at 50% 36%,rgba(255,250,232,1),rgba(255,224,160,.95) 30%,rgba(255,186,96,.6) 62%,rgba(255,150,60,.15) 100%)}
   #shade{transition:opacity 2.5s ease} html.orbire #shade{opacity:.35}
+  /* 👑 the glorious moment of the last chorus: rays opening from the light above, and a crown of gold coming down over the manger */
+  #rays{position:fixed;inset:-20% -10% 0;opacity:0;pointer-events:none;mix-blend-mode:screen;transform-origin:50% 0;
+    background:repeating-conic-gradient(from 160deg at 50% 4%,rgba(255,226,160,.0) 0deg,rgba(255,226,160,.55) 1.6deg,rgba(255,226,160,0) 4.2deg,rgba(255,240,200,0) 6.5deg,rgba(255,236,190,.35) 7.6deg,rgba(255,236,190,0) 10deg);
+    -webkit-mask:radial-gradient(ellipse 80% 95% at 50% 4%,#000 10%,rgba(0,0,0,.55) 45%,transparent 80%);mask:radial-gradient(ellipse 80% 95% at 50% 4%,#000 10%,rgba(0,0,0,.55) 45%,transparent 80%)}
+  #crown{position:fixed;left:50%;width:19vw;height:auto;opacity:0;pointer-events:none;transform:translate(-50%,-50%);overflow:visible;
+    filter:drop-shadow(0 0 1.4vw rgba(255,205,110,.85)) drop-shadow(0 0 4vw rgba(255,180,80,.45))}
+  #crownGlow{position:fixed;left:50%;width:46vw;height:22vw;opacity:0;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;
+    background:radial-gradient(ellipse at 50% 50%,rgba(255,230,170,.75),rgba(255,190,100,.25) 45%,transparent 70%)}
   html.orbire #text{text-shadow:0 0 .3em rgba(70,35,0,.85),0 0 .9em rgba(40,20,0,.6),0 .04em .1em rgba(0,0,0,.9)!important}
   html.orbire #kin .kw{text-shadow:0 0 .3em rgba(70,35,0,.85),0 0 .9em rgba(40,20,0,.6)!important}
   html.halo #text{text-shadow:0 0 .32em rgba(0,0,0,.8),0 0 .9em rgba(0,0,0,.55),0 .04em .1em rgba(0,0,0,.9)!important}   /* ✨ the kinetic words (kinetic.js), instead of #text */
@@ -98,7 +106,22 @@
 </style>
 </head>
 <body>
-<div id="bg"></div><div id="tone"></div><div id="shade"></div><div id="gdark"></div><div id="grow"></div><div id="orb"></div><div id="vig"></div><canvas id="fx"></canvas><video id="cam" muted playsinline autoplay></video>
+<div id="bg"></div><div id="tone"></div><div id="shade"></div><div id="gdark"></div><div id="grow"></div><div id="orb"></div><div id="rays"></div><div id="crownGlow"></div><svg id="crown" viewBox="0 0 200 130" aria-hidden="true">
+  <defs>
+    <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".35" stop-color="#f3c862"/><stop offset=".7" stop-color="#b17a22"/><stop offset="1" stop-color="#f7d983"/></linearGradient>
+    <linearGradient id="cb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#c8902c"/><stop offset="1" stop-color="#7a4d12"/></linearGradient>
+    <radialGradient id="cj" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffd2c0"/><stop offset=".4" stop-color="#c0282c"/><stop offset="1" stop-color="#4a0610"/></radialGradient>
+    <radialGradient id="cj2" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#d6ecff"/><stop offset=".4" stop-color="#2a6ac8"/><stop offset="1" stop-color="#0a1a4a"/></radialGradient>
+  </defs>
+  <path d="M28 86 L22 36 L47 62 L62 24 L82 60 L100 12 L118 60 L138 24 L153 62 L178 36 L172 86 Z" fill="url(#cg)" stroke="#fff1c4" stroke-width="1.2" stroke-opacity=".7"/>
+  <path d="M100 12 L100 60 M62 24 L70 58 M138 24 L130 58" stroke="#fff8e0" stroke-width="1" opacity=".55"/>
+  <g fill="url(#cg)" stroke="#fff4d0" stroke-width=".8"><circle cx="22" cy="34" r="6"/><circle cx="62" cy="21" r="6.5"/><circle cx="138" cy="21" r="6.5"/><circle cx="178" cy="34" r="6"/></g>
+  <path d="M100 -6 V14 M92 2 H108" stroke="#ffe7a0" stroke-width="4" stroke-linecap="round"/>
+  <path d="M24 82 Q100 96 176 82 L173 108 Q100 122 27 108 Z" fill="url(#cb)" stroke="#ffe8a8" stroke-width="1.2"/>
+  <path d="M27 88 Q100 101 173 88" stroke="#fff3c8" stroke-width="1.4" fill="none" opacity=".7"/>
+  <ellipse cx="100" cy="101" rx="8" ry="9" fill="url(#cj)"/><ellipse cx="62" cy="98" rx="6" ry="7" fill="url(#cj2)"/><ellipse cx="138" cy="98" rx="6" ry="7" fill="url(#cj2)"/>
+  <g fill="#fff8e6"><circle cx="44" cy="96" r="2.2"/><circle cx="81" cy="100" r="2.2"/><circle cx="119" cy="100" r="2.2"/><circle cx="156" cy="96" r="2.2"/></g>
+</svg><div id="vig"></div><canvas id="fx"></canvas><video id="cam" muted playsinline autoplay></video>
 <div id="lyUnder" class="ly-box"></div>
 <div id="band"></div><div id="text" class="txt"></div>
 <div id="kin"></div>
@@ -300,20 +323,40 @@
   let gClimax = false;
   function growNow() {
     const L = S?.live, it = S?.setlist?.[L?.item], sl = L?.slides || [], n = sl.length;
-    const on = !!GD.grow && it?.kind === 'song' && n > 0 && !L.pre && !L.blank;
+    const on = !!(GD.grow || GD.climaxFx) && it?.kind === 'song' && n > 0 && !L.pre && !L.blank, g = on && !!GD.grow;
     const k = Math.min(n - 1, Math.max(0, L?.slide ?? 0)), p = n > 1 ? k / (n - 1) : 1;
     const chorus = l => /^(chorus|refren|cor\b|c\d)/i.test(String(l || '').trim()), fin = l => /^(final|ending|end\b|tag|coda|outro)/i.test(String(l || '').trim());
     let last = -1; for (let j = n - 1; j >= 0; j--) if (chorus(sl[j]?.label)) { last = j; break; }
     let start = last; while (start > 0 && sl[start - 1]?.label === sl[last]?.label) start--;
-    const climax = on && !GD.orbOff && ((start >= 0 && k >= start) || fin(sl[k]?.label));
-    $('gdark').style.opacity = on ? (0.3 * (1 - p)).toFixed(3) : '0';
-    $('grow').style.opacity = on ? (0.12 + 0.5 * p + (climax ? 0.3 : 0)).toFixed(3) : '0';
-    document.documentElement.classList.toggle('orbire', climax);
+    const big = on && ((start >= 0 && k >= start) || fin(sl[k]?.label)), climax = big && !!GD.grow && !GD.orbOff;
+    $('gdark').style.opacity = g ? (0.3 * (1 - p)).toFixed(3) : '0';
+    $('grow').style.opacity = g ? (0.12 + 0.5 * p + (big ? 0.3 : 0)).toFixed(3) : '0';
+    glory(big ? GD.climaxFx || '' : '');
+    document.documentElement.classList.toggle('orbire', big);
     if (climax !== gClimax) {
       gClimax = climax; const o = $('orb'); o.getAnimations().forEach(a => a.cancel());
       if (climax) o.animate([{ opacity: 0 }, { opacity: 0.93, offset: 0.22 }, { opacity: 0.93, offset: 0.34 }, { opacity: 0.36 }], { duration: 6500, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' });
       else o.animate([{ opacity: getComputedStyle(o).opacity }, { opacity: 0 }], { duration: 1800, easing: 'ease', fill: 'forwards' });
     }
+  }
+  // 👑 rays (and the crown) at the last chorus; they come in slowly after the wave of light and leave softly with the song
+  let gFx = '';
+  function glory(fx) {
+    const cy = (GD.crownY ?? 63) + 'vh'; $('crown').style.top = cy; $('crownGlow').style.top = `calc(${cy} + 2.5vw)`;
+    if (fx === gFx) return; gFx = fx;
+    const R = $('rays'), C = $('crown'), G = $('crownGlow'), E = 'cubic-bezier(.25,.1,.2,1)';
+    const was = [R, C, G].map(x => getComputedStyle(x).opacity);
+    [R, C, G].forEach(x => x.getAnimations().forEach(a => a.cancel()));
+    if (fx) {
+      R.animate([{ opacity: 0, transform: 'scaleY(.6)' }, { opacity: .9, transform: 'scaleY(1)' }], { duration: 3200, delay: 700, easing: E, fill: 'forwards' });
+      R.animate([{ rotate: '-2.5deg' }, { rotate: '2.5deg' }], { duration: 14000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out', composite: 'add' });
+    }
+    if (fx === 'coroana') {
+      C.animate([{ opacity: 0, transform: 'translate(-50%,-50%) translateY(-9vh) scale(.86)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 4200, delay: 1400, easing: E, fill: 'forwards' });
+      G.animate([{ opacity: 0 }, { opacity: .9 }], { duration: 3000, delay: 2600, easing: E, fill: 'forwards' });
+      C.animate([{ filter: 'drop-shadow(0 0 1.4vw rgba(255,205,110,.85)) drop-shadow(0 0 4vw rgba(255,180,80,.45))' }, { filter: 'drop-shadow(0 0 2.2vw rgba(255,215,130,1)) drop-shadow(0 0 6vw rgba(255,190,90,.6))' }], { duration: 2600, delay: 5600, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
+    }
+    if (!fx) [R, C, G].forEach((x, i) => { if (+was[i] > 0) x.animate([{ opacity: was[i] }, { opacity: 0 }], { duration: 2000, easing: 'ease', fill: 'forwards' }); });
   }
   setInterval(() => { try { growNow(); } catch {} }, 250);
   setInterval(() => { if (!S) return; if (S.live.message?.includes('{')) $('msg').textContent = fillMessage(S.live.message, S, skew);

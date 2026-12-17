@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 👑 La ultimul refren: raze și coroana de aur peste iesle
+- **Înainte:** la ultimul refren venea doar valul de lumină.
+- **Acum:** Ecrane → aspectul sălii → „La ultimul refren”: doar lumina / ✨ raze / 👑 raze și coroană. După valul de lumină se
+  deschid raze din lumina de sus (se leagănă foarte încet), apoi o coroană de aur cu pietre coboară lin peste iesle și
+  strălucește, până la sfârșitul cântării; la cântarea următoare dispar în 2 s. „Coroana la” = cât de jos stă (63% = peste
+  ieslea din D5). Pus într-un Look, e doar pe cântarea aleasă. (`#rays`, `#crown`, `glory()` în main.html; `climaxFx`, `crownY`)
+
 ## 2026-12-18 · 🌅 Fundalul crește cu cântarea (orice imagine sau film) și valul de lumină la ultimul refren
 - **Înainte:** un fundal (imagine sau film) arăta la fel de la primul la ultimul slide.
 - **Acum:** Ecrane → aspectul sălii → „🌅 Fundalul crește cu cântarea” (oprit implicit; pus într-un Look, e doar pe cântările
