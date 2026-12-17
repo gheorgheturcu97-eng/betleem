@@ -730,12 +730,12 @@ export function mount(canvas, preset) {
 
 let shared = null;
 /** One picture of a preset (a small JPEG), for the gallery and the slide thumbnails. → Promise<Blob|null> */
-export async function snapshot(preset, w = 320, h = 180, at = 0.3) {
+export async function snapshot(preset, w = 320, h = 180, at = 0.3, stage = 6) {   // stage: how far a scene that grows with the song is (0–6)
   try {
     if (!shared) { const c = document.createElement('canvas'); const gl = c.getContext('webgl2', { preserveDrawingBuffer: true, alpha: false }); if (!gl) return null; shared = { c, gl }; }
     shared.c.width = w; shared.c.height = h;
     const P = cleanPreset(preset);
-    draw(shared.gl, P, at, w, h, { energy: P.moment, led: [0, 0, 0], ledA: 0, reveal: 1, stage: 6 });
+    draw(shared.gl, P, at, w, h, { energy: P.moment, led: [0, 0, 0], ledA: 0, reveal: 1, stage });
     return await new Promise(ok => shared.c.toBlob(ok, 'image/jpeg', 0.8));
   } catch { return null; }
 }
