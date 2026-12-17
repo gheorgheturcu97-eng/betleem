@@ -99,3 +99,38 @@ test('🧰 B4 uneltele ca șabloane: pornite de la început, schimbate de biseri
   applyPlanOp(p, { op: 'saveGoal', goal: { id: 'g2', text: 'Altceva', from: { tool: 'nu-exista', text: 'x' } } });
   assert.equal(p.goals[1].from, undefined, 'o unealtă necunoscută nu se scrie');
 });
+
+test('🩺 B5 Sănătatea bisericii: criteriile le scrie biserica, liderii notează fără nume, cel mai slab iese întâi', async () => {
+  const { healthOf, toolsOf } = await import('../src/plan.js');
+  const p = defaultPlan();
+  let tl = churchProfile(p).tools.sanatate;
+  assert.equal(tl.on, false); assert.deepEqual(tl.parts, []);            // oprită și fără criterii până le dă proprietarul
+  const pr = churchProfile(p);
+  assert.equal(applyPlanOp(p, { op: 'saveProfile', profile: { ...pr, tools: { sanatate: { on: true, parts: [{ name: 'Criteriul A', sub: 'Întrebarea A' }, { name: '' }, { name: 'Criteriul B' }] } } } }), null);
+  tl = churchProfile(p).tools.sanatate;
+  assert.equal(tl.on, true); assert.deepEqual(tl.parts.map(q => q[1]), ['Criteriul A', 'Criteriul B']);
+  const [a, b] = tl.parts.map(q => q[0]); assert.ok(a && b && a !== b);
+  assert.equal(churchProfile(p).tools.swot.on, true);                     // SWOT rămâne cum era
+  // re-saving keeps the ids (the notes stay with their criterion)
+  applyPlanOp(p, { op: 'saveProfile', profile: { ...churchProfile(p), tools: { sanatate: { on: true, parts: [{ id: b, name: 'Criteriul B' }, { id: a, name: 'Criteriul A' }] } } } });
+  assert.deepEqual(churchProfile(p).tools.sanatate.parts.map(q => q[0]), [b, a]);
+  // a round and anonymous notes
+  assert.match(applyPlanOp(p, { op: 'healthRound', name: '' }), /numele/);
+  const o = { op: 'healthRound', name: 'Decembrie 2026', date: '2026-12-17' }; assert.equal(applyPlanOp(p, o), null);
+  const rid = o.round.id;
+  for (const v of [4, 5]) applyPlanOp(p, { op: 'healthVote', id: rid, crit: a, value: v });
+  for (const v of [2, 3]) applyPlanOp(p, { op: 'healthVote', id: rid, crit: b, value: v });
+  assert.match(applyPlanOp(p, { op: 'healthVote', id: rid, crit: 'nimic', value: 3 }), /Notă/);
+  assert.match(applyPlanOp(p, { op: 'healthVote', id: rid, crit: a, value: 7 }), /Notă/);
+  assert.ok(!JSON.stringify(p.health).match(/person|name":"[^D]/));      // nicio urmă de om în note
+  const H = healthOf(p.health[0], toolsOf(p.profile.tools).sanatate.parts);
+  assert.equal(H.weakest.id, b); assert.equal(H.rows.find(r => r.id === a).avg, 4.5); assert.equal(H.votes, 2);
+  // the weakest becomes a goal that remembers where it came from
+  applyPlanOp(p, { op: 'saveGoal', goal: { id: 'g1', text: 'Criteriul B', from: { tool: 'sanatate', k: b, text: 'Criteriul B' } } });
+  assert.equal(p.goals.find(g => g.id === 'g1').from.k, b);
+  // who may: any leader votes; only a leader of the whole church starts a round
+  assert.equal(mayDo({ role: 'leader', leads: ['Sunet'] }, { op: 'healthVote', id: rid, crit: a, value: 3 }, p), '');
+  assert.match(mayDo({ role: 'leader', leads: ['Sunet'] }, { op: 'healthRound', name: 'X' }, p), /întregii biserici/);
+  assert.match(mayDo({ role: 'member' }, { op: 'healthVote', id: rid, crit: a, value: 3 }, p), /liderii/);
+  applyPlanOp(p, { op: 'healthRound', remove: rid }); assert.equal(p.health.length, 0);
+});

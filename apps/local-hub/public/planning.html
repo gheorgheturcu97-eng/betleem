@@ -265,6 +265,10 @@
   .dk-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto} .dk-row select,.dk-row input{width:auto;flex:1;min-width:120px;padding:6px 8px;font-size:12.5px} .dk-pace{font-size:12px;color:var(--mute);flex-basis:100%} .dk-pace.behind,.dk-pace.late{color:#ffb340} .dk-pace.on,.dk-pace.done{color:#7ee3a6}
   .dk-swot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} .dk-swot>div{padding:14px;border-radius:14px;background:rgba(255,255,255,.045);border-top:3px solid var(--c);display:flex;flex-direction:column;gap:6px;min-width:0}
   .dk-swot h4{margin:0 0 4px;font-size:15px} .dk-swot h4 small{font-weight:400} .q-s{--c:#3ec98a} .q-w{--c:#ff7a70} .q-o{--c:#5aa0ff} .q-t{--c:#ffb340}
+  .hl{display:flex;flex-direction:column;gap:8px} .hl-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)} .hl-row.weak{outline:1px solid rgba(255,122,112,.5)}
+  .hl-t{display:flex;flex-direction:column;gap:2px;min-width:0} .hl-t small{color:var(--mute);font-size:12px} .hl-bar{position:relative;height:22px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden} .hl-bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#3ec98a,#5aa0ff);opacity:.55;border-radius:999px}
+  .hl-bar span{position:relative;padding:0 10px;font-size:12.5px;line-height:22px;font-weight:600} .hl-bar small{font-weight:400;color:var(--mute)} .hl-v{display:flex;gap:4px;align-items:center} .hl-v button{padding:2px 9px} .hl-v small{color:var(--mute);font-size:12px}
+  @media (max-width:700px){.hl-row{grid-template-columns:minmax(0,1fr)}}
   .dk-line{display:flex;gap:6px;align-items:flex-start;font-size:13.5px} .dk-line span{flex:1;min-width:0} .dk-line em{font-style:normal;font-size:10.5px;color:var(--mute);border:1px solid var(--stroke);border-radius:999px;padding:0 6px} .dk-line button{padding:2px 8px;flex:none} .dk-line.sug{color:var(--mute);border:1px dashed var(--stroke);border-radius:10px;padding:6px 8px}
   .dk-flow{display:grid;grid-template-columns:repeat(5,minmax(122px,1fr));gap:8px;overflow-x:auto;align-items:start} .dk-col{border-radius:14px;background:rgba(255,255,255,.035);padding:8px;display:flex;flex-direction:column;gap:6px;min-height:120px;border-top:3px solid var(--c)} .dk-col.over{background:rgba(255,255,255,.09)}
   .dk-col h4{margin:2px 4px 4px;font-size:13px;display:flex;justify-content:space-between} .dk-col h4 small{display:inline!important} .dk-card{padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.07);cursor:grab;display:flex;flex-direction:column;gap:3px} .dk-card b{font-size:13px;line-height:1.3;font-weight:600}
@@ -599,7 +603,7 @@
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
   import { AUTOMATIONS, automationProposals } from '/core/plan.js';
-  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, TOOLS, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, TOOLS, healthOf, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -1059,7 +1063,8 @@
       <div class="hmods">${Object.entries(FEATURES).map(([k, v]) => `<label class="chip"><input type="checkbox" data-feat="${k}" ${pr.on.includes(k) ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
       ${pr.on.includes('meniu') ? `<h3 style="margin:14px 0 6px;font-size:15px">Unelte de analiză</h3><p class="hint" style="margin:0 0 6px">Pornește-le pe cele pe care le folosiți și scrieți-le cu vorbele voastre. Ce lași gol rămâne cum era.</p>
       ${Object.entries(TOOLS).map(([k, T]) => `<div class="tpl" data-tool="${k}"><label class="chip"><input type="checkbox" data-ton ${pr.tools[k].on ? 'checked' : ''}> ${esc(T.name)}</label>
-        ${pr.tools[k].parts.map(([, name, sub], i) => `<div class="row"><input class="grow" data-tpn="${i}" value="${esc(name)}" placeholder="${esc(T.parts[i][1])}" maxlength="40"><input class="grow" data-tps="${i}" value="${esc(sub)}" placeholder="${esc(T.parts[i][2])}" maxlength="120"></div>`).join('')}</div>`).join('')}` : ''}
+        ${T.free ? `<p class="hint" style="margin:2px 0">Criteriile voastre, câte unul pe rând: numele și ce întrebăm. Ce lași gol nu intră.</p>${[...pr.tools[k].parts, ['', '', ''], ['', '', '']].slice(0, T.max).map(([cid, name, sub], i) => `<div class="row"><input class="grow" data-tpn="${i}" data-tid="${esc(cid)}" value="${esc(name)}" placeholder="Criteriul ${i + 1}" maxlength="60"><input class="grow" data-tps="${i}" value="${esc(sub)}" placeholder="Ce întrebăm (opțional)" maxlength="160"></div>`).join('')}`
+          : pr.tools[k].parts.map(([, name, sub], i) => `<div class="row"><input class="grow" data-tpn="${i}" value="${esc(name)}" placeholder="${esc(T.parts[i][1])}" maxlength="40"><input class="grow" data-tps="${i}" value="${esc(sub)}" placeholder="${esc(T.parts[i][2])}" maxlength="120"></div>`).join('')}</div>`).join('')}` : ''}
       <h3 style="margin:14px 0 6px;font-size:15px">Șabloane</h3>
       <p class="hint" style="margin:0 0 6px">Pornesc din notițele ProLider și „Formarea echipei de închinare”. Schimbă rubricile (câte una pe rând), copiază-le sau adu-le de la altă biserică.</p>
       <div class="tpls">${T.map(t => `<div class="tpl" data-t="${t.id}"><div class="tkind">${TKINDS[t.kind]}</div><div class="row"><input class="grow tn" value="${esc(t.name)}"><button class="ghost" data-tcopy title="Fă o copie">Copiază</button><button class="icon ghost" data-tdel title="Șterge șablonul">✕</button></div>
@@ -1069,7 +1074,7 @@
       async () => {
         await op({ op: 'saveProfile', profile: { vision: $('hV').value, mission: $('hM').value, values: $('hVal').value, style: $('hSt').value, stages: $('hStg').value,
           roles: Object.fromEntries([...$('mBox').querySelectorAll('[data-role]')].map(i => [i.dataset.role, i.value])), modules: Object.fromEntries([...$('mBox').querySelectorAll('[data-mod]')].map(c => [c.dataset.mod, c.checked])), on: [...$('mBox').querySelectorAll('[data-feat]:checked')].map(c => c.dataset.feat),
-          ...($('mBox').querySelector('[data-tool]') ? { tools: Object.fromEntries([...$('mBox').querySelectorAll('[data-tool]')].map(el => [el.dataset.tool, { on: el.querySelector('[data-ton]').checked, parts: [...el.querySelectorAll('[data-tpn]')].map((n, i) => ({ name: n.value, sub: el.querySelector(`[data-tps="${i}"]`).value })) }])) } : {}) } });
+          ...($('mBox').querySelector('[data-tool]') ? { tools: Object.fromEntries([...$('mBox').querySelectorAll('[data-tool]')].map(el => [el.dataset.tool, { on: el.querySelector('[data-ton]').checked, parts: [...el.querySelectorAll('[data-tpn]')].map((n, i) => ({ ...(n.dataset.tid ? { id: n.dataset.tid } : {}), name: n.value, sub: el.querySelector(`[data-tps="${i}"]`).value })) }])) } : {}) } });
         for (const el of $('mBox').querySelectorAll('.tpl[data-t]')) { const t = T.find(x => x.id === el.dataset.t), name = el.querySelector('.tn').value, fields = el.querySelector('.tf').value.split('\n').map(x => x.trim()).filter(Boolean);
           if (name !== t.name || fields.join('\n') !== t.fields.join('\n')) await op({ op: 'saveTemplate', template: { ...t, name, fields } }); }
         toast('Salvat');
@@ -1888,7 +1893,7 @@
       <div class="row"><label class="grow">Departament<select data-f="dept">${deps(t.dept)}</select></label><label class="grow">Spre ce merge<select data-f="focus"><option value="">—</option><option value="oameni" ${t.focus === 'oameni' ? 'selected' : ''}>oameni</option><option value="programe" ${t.focus === 'programe' ? 'selected' : ''}>programe</option></select></label></div>
       <label>Notițe<textarea data-f="notes" rows="4" placeholder="Ce trebuie știut">${esc(t.notes || '')}</textarea></label>
       <div class="row"><button class="ghost" data-act="more" title="Se repetă, cine a preluat-o, comentarii, fișiere">Mai mult…</button><span class="grow"></span><button class="ghost" data-act="del">Șterge</button></div>`;
-    else if (g) box.innerHTML = `<h4>Obiectivul</h4><textarea data-f="text" rows="3">${esc(g.text)}</textarea>${g.from ? `<p class="hint" style="margin:0">🧰 Vine din ${esc(TOOLS[g.from.tool]?.name || '')}${(() => { const q = churchProfile(P).tools[g.from.tool]?.parts.find(x => x[0] === g.from.k); return q ? ' · ' + esc(q[1]) : ''; })()}: „${esc(g.from.text)}”</p>` : ''}${pdSmart(g)}
+    else if (g) box.innerHTML = `<h4>Obiectivul</h4><textarea data-f="text" rows="3">${esc(g.text)}</textarea>${g.from ? `<p class="hint" style="margin:0">🧰 Vine din ${esc(TOOLS[g.from.tool]?.name || '')}${(() => { const q = churchProfile(P).tools[g.from.tool]?.parts.find(x => x[0] === g.from.k); return q && q[1] !== g.from.text ? ' · ' + esc(q[1]) : ''; })()}: „${esc(g.from.text)}”</p>` : ''}${pdSmart(g)}
       <label>Cine răspunde<select data-f="owner">${peopleOpts(g.owner, g.dept)}</select></label>
       <div class="row"><label class="grow">Ținta<input type="number" data-f="target" value="${g.target ?? ''}" placeholder="de stabilit"></label><label class="grow">Am ajuns la<input type="number" data-f="done" value="${g.done || 0}"></label><label class="grow">Unitatea<input data-f="unit" value="${esc(g.unit || '')}" placeholder="oameni"></label></div>
       <label>Până când<input type="date" data-f="due" value="${esc(g.due || '')}"></label>
@@ -2031,7 +2036,7 @@
     const TL = churchProfile(P).tools, on = Object.entries(TOOLS).filter(([k]) => TL[k].on);
     if (!on.length) { $('dkBody').innerHTML = '<div class="dk-bar"><h3>Unelte de analiză</h3></div><p class="hint">Nicio unealtă pornită. Coordonatorul le pornește din Planificare → Lideri → Cum lucrăm noi.</p>'; return; }
     if (!TL[toolSel]?.on) toolSel = on[0][0];
-    deskSwot(TL.swot, on);
+    if (toolSel === 'sanatate') deskHealth(TL.sanatate, on); else deskSwot(TL.swot, on);
   }
   // 🎯 a row of a tool becomes a goal of the period we are in; the goal remembers the row; the Planul opens on it
   async function rowToGoal(tool, k, text) {
@@ -2039,6 +2044,33 @@
     pdSel = 'g:' + id;
     await op({ op: 'saveGoal', goal: { id, text, from: { tool, k, text }, period: per?.id || '', dept: deskDept || '', target: null, done: 0, year: +(per?.start.slice(0, 4) || new Date().getFullYear()) } });
     toast('E obiectiv în Planul. Scrie-l ca țintă: SMART îți arată ce lipsește.'); deskTab = 'doc'; renderLeaders();
+  }
+  // 🩺 B5 Sănătatea bisericii: the church's own criteria; in each round the leaders give every criterion a note 1–5, without a name.
+  // The bars are the averages; the weakest criterion can become a goal. This computer remembers what it voted, so nobody votes twice by mistake.
+  let healthSel = '';
+  function deskHealth(tl, tools) {
+    const crit = tl.parts, R = [...(P.health || [])].sort((a, b) => b.date.localeCompare(a.date)), r = R.find(x => x.id === healthSel) || R[0], prev = r && R[R.indexOf(r) + 1];
+    const H = r ? healthOf(r, crit) : null, Hp = prev ? healthOf(prev, crit) : null, mine = cid => r && localStorage.getItem(`reverb.hv.${r.id}.${cid}`);
+    const goalOf = cid => (P.goals || []).find(g => g.from?.tool === 'sanatate' && g.from.k === cid);
+    const month = new Date().toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }), bar = `<div class="dk-bar"><h3>Unelte de analiză</h3><span class="seg">${tools.map(([k, T]) => `<button data-tool="${k}" class="${k === toolSel ? 'sel' : ''}">${esc(T.name)}</button>`).join('')}</span></div>`;
+    $('dkBody').innerHTML = bar + (!crit.length ? `<div class="empty">Criteriile încă nu sunt scrise. Coordonatorul le scrie în Planificare → Lideri → Cum lucrăm noi → Unelte de analiză → Sănătatea bisericii.</div>` : `
+      <p class="hint" style="margin:0">Fiecare lider dă o notă de la 1 la 5 fiecărui criteriu, fără nume. Barele arată media; cel mai slab criteriu poate deveni obiectiv.</p>
+      <div class="dk-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${R.length ? `<select id="hlR" style="width:auto">${R.map(x => `<option value="${x.id}" ${x === r ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select><button class="ghost" id="hlDel" title="Scoate runda">✕</button>` : ''}
+        <span class="grow"></span><input id="hlN" placeholder="Rundă nouă, de ex. ${esc(month)}" maxlength="60" style="width:auto"><button id="hlAdd">＋ Rundă</button></div>
+      ${!r ? '<div class="empty">Pornește o rundă ca liderii să dea note.</div>' : `<div class="hl">${H.rows.map(x => { const q = crit.find(c => c[0] === x.id), p = Hp?.rows.find(y => y.id === x.id), g = goalOf(x.id), weak = H.weakest?.id === x.id;
+        return `<div class="hl-row${weak ? ' weak' : ''}"><div class="hl-t"><b>${esc(x.name)}</b>${q[2] ? `<small>${esc(q[2])}</small>` : ''}</div>
+          <div class="hl-bar"><i style="width:${(x.avg || 0) / 5 * 100}%"></i><span>${x.avg ?? '–'}<small>${x.n ? ` · ${x.n} ${x.n === 1 ? 'notă' : 'note'}` : ''}${p?.avg != null ? ` · înainte ${p.avg}` : ''}</small></span></div>
+          <div class="hl-v">${mine(x.id) ? `<small>Ai dat ${mine(x.id)}</small>` : [1, 2, 3, 4, 5].map(v => `<button class="ghost" data-hv="${x.id}:${v}">${v}</button>`).join('')}
+          ${weak ? (g ? `<button class="ghost" data-seeg="${g.id}" title="E deja obiectiv; deschide-l în Planul">🎯✓</button>` : `<button class="ghost" data-hmk="${x.id}" title="Cel mai slab criteriu: fă din el un obiectiv în Planul">🎯</button>`) : ''}</div></div>`; }).join('')}</div>`}`);
+    document.querySelectorAll('#dkBody [data-tool]').forEach(b => b.onclick = () => { toolSel = b.dataset.tool; renderVision(); });
+    if (!crit.length) return;
+    $('hlAdd').onclick = async () => { const name = $('hlN').value.trim() || month; await op({ op: 'healthRound', name, date: isoDay(new Date()) }); healthSel = ''; };
+    if ($('hlR')) { $('hlR').onchange = () => { healthSel = $('hlR').value; renderVision(); };
+      $('hlDel').onclick = () => { if (confirm(`Scoți runda „${r.name}” cu notele ei?`)) { healthSel = ''; op({ op: 'healthRound', remove: r.id }); } }; }
+    document.querySelectorAll('#dkBody [data-hv]').forEach(b => b.onclick = async () => { const [cid, v] = b.dataset.hv.split(':');
+      localStorage.setItem(`reverb.hv.${r.id}.${cid}`, v); await op({ op: 'healthVote', id: r.id, crit: cid, value: +v }); toast('Nota ta a intrat, fără nume.'); });
+    document.querySelectorAll('#dkBody [data-hmk]').forEach(b => b.onclick = () => { const x = H.rows.find(y => y.id === b.dataset.hmk); rowToGoal('sanatate', x.id, x.name); });
+    document.querySelectorAll('#dkBody [data-seeg]').forEach(b => b.onclick = () => { pdSel = 'g:' + b.dataset.seeg; deskTab = 'doc'; renderLeaders(); });
   }
   function deskSwot(tl, tools) {
     const parts = tl ? tl.parts : AZ.SWOT, goalOf = t => (P.goals || []).find(g => g.from?.tool === 'swot' && g.from.text === t);

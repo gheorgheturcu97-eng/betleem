@@ -121,7 +121,7 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   ținta în cifre”) și un grafic mic sus („câte obiective sunt complete”); nu oprește și nu schimbă nimic. SWOT se mută din
   file în „Unelte de analiză”. Din orice unealtă, un rând poate deveni obiectiv cu o apăsare, iar obiectivul ține minte din
   ce analiză a venit. Uneltele sunt șabloane (`plan.profile`): biserica le pornește și își schimbă întrebările.
-- **B5 · Sănătatea bisericii (unealtă nouă).** Chestionar cu criterii notate de lideri și un grafic; criteriile le dă
+- **B5 · Sănătatea bisericii (unealtă nouă).** 🟡 17 dec.: cadrul gata (runde, note 1–5 fără nume, grafic, 🎯 din cel mai slab), oprit, fără criterii; așteaptă criteriile proprietarului. Chestionar cu criterii notate de lideri și un grafic; criteriile le dă
   proprietarul. Scrie-le cu vorbele lui, ca șablon pe care alte biserici îl pot schimba; nu copia textul cărții.
   **Așteaptă criteriile de la proprietar; până atunci construiește doar cadrul, cu criterii goale.**
 - **B6 · Grupurile de casă** (domeniul Oameni): grup, lider, ajutor, supraveghetor peste mai multe grupuri, zi și loc, locuri

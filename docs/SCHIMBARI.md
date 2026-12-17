@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · B5 Sănătatea bisericii: cadrul, fără criterii (oprit, nepublicat)
+- **Înainte:** în „Unelte de analiză” era doar SWOT. Nu aveai unde nota cum stă biserica pe criteriile voastre.
+- **Acum:** o unealtă nouă, „Sănătatea bisericii”, oprită și fără criterii până le scrie biserica (Cum lucrăm noi →
+  Unelte de analiză). Pornești o rundă (de ex. „Decembrie 2026”), fiecare lider dă fiecărui criteriu o notă 1–5, fără
+  nume. Barele arată media, cu „înainte” față de runda trecută. Cel mai slab criteriu are 🎯 și devine obiectiv în Planul.
+  Rundele le pornește un lider al întregii biserici. Se vede doar cu meniul nou. Criteriile proprietarului încă nu sunt
+  scrise. (`TOOLS.sanatate`, `healthOf`, `healthRound` / `healthVote`, `plan.health`; `deskHealth` în planning.html)
+
 ## 2026-12-17 · 2026.12.17.18 · „Slide gol” intră după slide-ul pe care ești, fără editor
 - **Înainte:** „Slide nou după acesta…” punea slide-ul după cel pe care dădeai clic dreapta (sau la sfârșit) și deschidea editorul.
 - **Acum:** „Slide gol după slide-ul N” îl pune imediat după slide-ul pe care ești (cel de pe ecrane când cântarea e pe

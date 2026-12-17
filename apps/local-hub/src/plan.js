@@ -37,9 +37,18 @@ export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · O
 const onList = v => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(FEATURES, k));
 /** 🧰 B4: the analysis tools, as templates: the church switches each on or off and rewrites its parts („Cum lucrăm noi”).
  *  B5 adds „Sănătatea bisericii”. A row of a tool can become a goal, which remembers where it came from (goal.from). */
-export const TOOLS = { swot: { name: 'SWOT', parts: [['s', 'Puncte tari', 'Ce merge bine, din interior'], ['w', 'Puncte slabe', 'Ce ne ține în loc, din interior'], ['o', 'Oportunități', 'Ce putem folosi, din afară'], ['t', 'Amenințări', 'Ce ne poate încurca, din afară']] } };
+// 🩺 B5 „Sănătatea bisericii”: free = the church writes its own criteria (none to start with: the owner gives them); off until switched on
+export const TOOLS = { swot: { name: 'SWOT', parts: [['s', 'Puncte tari', 'Ce merge bine, din interior'], ['w', 'Puncte slabe', 'Ce ne ține în loc, din interior'], ['o', 'Oportunități', 'Ce putem folosi, din afară'], ['t', 'Amenințări', 'Ce ne poate încurca, din afară']] },
+  sanatate: { name: 'Sănătatea bisericii', free: true, off: true, max: 12, parts: [] } };
 export const toolsOf = v => Object.fromEntries(Object.entries(TOOLS).map(([k, T]) => { const x = v && typeof v === 'object' && v[k] || {};
+  if (T.free) return [k, { on: typeof x.on === 'boolean' ? x.on : !T.off, parts: (Array.isArray(x.parts) ? x.parts : []).map((y, i) => [str(y?.id, 12) || 'c' + i, str(y?.name, 60), str(y?.sub, 160)]).filter(q => q[1]).slice(0, T.max) }];
   return [k, { on: x.on !== false, parts: T.parts.map(([pk, name, sub], i) => { const y = Array.isArray(x.parts) ? x.parts[i] || {} : {}; return [pk, str(y.name, 40) || name, str(y.sub, 120) || sub]; }) }]; }));
+// 🩺 the health of the church in one round: the average of the leaders' anonymous notes (1–5) per criterion; the weakest first
+export function healthOf(round, crit) {
+  const rows = (crit || []).map(([cid, name]) => { const V = round?.votes?.[cid] || []; return { id: cid, name, n: V.length, avg: V.length ? Math.round(V.reduce((a, b) => a + b, 0) / V.length * 10) / 10 : null }; });
+  const scored = rows.filter(r => r.n), weakest = scored.length ? scored.reduce((a, b) => (b.avg < a.avg ? b : a)) : null;
+  return { rows, weakest, votes: Math.max(0, ...rows.map(r => r.n)) };
+}
 // the starting templates, after the church's own ProLider notes and „Formarea echipei de închinare” (the rubrics only; the
 // documents stay with the church). The church copies and changes them in „Cum lucrăm noi”.
 export const STARTER_TEMPLATES = [
@@ -530,7 +539,12 @@ export function applyPlanOp(plan, op) {
         roles: Object.fromEntries(['coordinator', 'leader', 'member'].map(k => [k, str(p.roles?.[k], 30) || { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar' }[k]])),
         stages: list(p.stages, 12, 40), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on) };
       const tl = toolsOf(p.tools ?? old.tools);             // a page that does not send the tools keeps them; only what differs from the start is stored
-      const diff = Object.fromEntries(Object.entries(tl).map(([k, x]) => [k, { ...(x.on ? {} : { on: false }), ...(x.parts.some((q, i) => q[1] !== TOOLS[k].parts[i][1] || q[2] !== TOOLS[k].parts[i][2]) ? { parts: x.parts.map(([, name, sub]) => ({ name, sub })) } : {}) }]).filter(([, x]) => Object.keys(x).length));
+      for (const [k, T] of Object.entries(TOOLS)) if (T.free) {   // 🩺 a new criterion gets its own id (its notes stay with it when the list is reordered)
+        const raw = Array.isArray(p.tools?.[k]?.parts) ? p.tools[k].parts : null, used = new Set();
+        if (raw) tl[k].parts = raw.map(y => [str(y?.id, 12), str(y?.name, 60), str(y?.sub, 160)]).filter(q => q[1]).slice(0, T.max).map(([cid, name, sub]) => { cid = cid && !used.has(cid) ? cid : 'c' + id().slice(0, 8); used.add(cid); return [cid, name, sub]; });
+      }
+      const diff = Object.fromEntries(Object.entries(tl).map(([k, x]) => [k, TOOLS[k].free ? { ...(x.on !== !TOOLS[k].off ? { on: x.on } : {}), ...(x.parts.length ? { parts: x.parts.map(([cid, name, sub]) => ({ id: cid, name, sub })) } : {}) }
+        : { ...(x.on ? {} : { on: false }), ...(x.parts.some((q, i) => q[1] !== TOOLS[k].parts[i][1] || q[2] !== TOOLS[k].parts[i][2]) ? { parts: x.parts.map(([, name, sub]) => ({ name, sub })) } : {}) }]).filter(([, x]) => Object.keys(x).length));
       if (Object.keys(diff).length) plan.profile.tools = diff;
       break;
     }
@@ -629,7 +643,7 @@ export function applyPlanOp(plan, op) {
       if (work && typeof work === 'object') { const w = Object.fromEntries(Object.entries(work).slice(0, 20).map(([k, v]) => [str(k, 80), str(v, 1500)]).filter(([k, v]) => k && v)); if (Object.keys(w).length) clean.work = w; }
       if (was.session) clean.session = was.session;   // 📒 born in a work session
       const from = g.from !== undefined ? g.from : was.from;   // 🧰 B4: born from a row of an analysis tool (SWOT: which list, which row)
-      if (from && typeof from === 'object' && Object.hasOwn(TOOLS, from.tool) && str(from.text, 240)) clean.from = { tool: from.tool, k: str(from.k, 4), text: str(from.text, 240) };
+      if (from && typeof from === 'object' && Object.hasOwn(TOOLS, from.tool) && str(from.text, 240)) clean.from = { tool: from.tool, k: str(from.k, 12), text: str(from.text, 240) };
       const i = plan.goals.findIndex(x => x.id === clean.id); if (i >= 0) plan.goals[i] = clean; else plan.goals.push(clean);
       break;
     }
@@ -707,6 +721,21 @@ export function applyPlanOp(plan, op) {
       const w = op.swot || {}, L = a => (Array.isArray(a) ? a : []).map(x => ({ id: str(x?.id, 40) || id(), text: str(x?.text, 240), src: ['date', 'ai'].includes(x?.src) ? x.src : '' })).filter(x => x.text).slice(0, 14);
       plan.swot = { s: L(w.s), w: L(w.w), o: L(w.o), t: L(w.t), updatedAt: new Date().toISOString() };
       break;
+    }
+    // 🩺 B5: a round of „Sănătatea bisericii” (e.g. „Decembrie 2026”); the leaders give each criterion a note 1–5, without a name
+    case 'healthRound': {
+      plan.health ||= [];
+      if (op.remove) { plan.health = plan.health.filter(r => r.id !== op.remove); break; }
+      const name = str(op.name, 60); if (!name) return 'Scrie numele rundei';
+      if (plan.health.length >= 40) return 'Prea multe runde';
+      const r = { id: id(), name, date: /^\d{4}-\d{2}-\d{2}$/.test(op.date || '') ? op.date : new Date().toISOString().slice(0, 10), votes: {} };
+      plan.health.push(r); op.round = r; break;
+    }
+    case 'healthVote': {
+      const r = (plan.health || []).find(z => z.id === op.id); if (!r) return 'Runda nu există';
+      const crit = toolsOf(plan.profile?.tools).sanatate.parts, v = Number(op.value);
+      if (!crit.some(([cid]) => cid === op.crit) || !(v >= 1 && v <= 5)) return 'Notă greșită';
+      const V = r.votes[op.crit] ||= []; if (V.length >= 100) return 'Prea multe note'; V.push(Math.round(v)); break;
     }
     case 'deleteGoal': plan.goals = (plan.goals || []).filter(g => g.id !== op.id); break;
     case 'deleteMessage': plan.messages = (plan.messages || []).filter(m => m.id !== op.id); break;
@@ -1192,7 +1221,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath'];
+const LEADING_OPS = ['setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
@@ -1210,6 +1239,7 @@ export function mayDo(actor, op, plan) {
   const deps = plan?.departments || [], depOfPos = pid => deps.find(d => d.positions.some(p => p.id === pid));
   const notMine = d => `Poți schimba doar echipa departamentului tău${d?.name ? ` („${d.name}” are alt lider)` : ''}.`;
   const k = op?.op;
+  if (k === 'healthRound' && !all) return 'Rundele „Sănătatea bisericii” le pornește un lider al întregii biserici.';
   if (k === 'setAutomation' && !all) return 'Automatizările le pornește un lider al întregii biserici.';
   if (k === 'taskFile' && !all) {   // 📎 a file at a department's task: its leader
     const d = deps.find(x => x.id === (plan?.tasks || []).find(t => t.id === op.id)?.dept); if (d && !mine(d)) return `Sarcinile departamentului „${d.name}” le schimbă liderul lui.`;
