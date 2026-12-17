@@ -98,6 +98,9 @@ test('🔒 lights: the stage and the hall can be closed from the top bar (kept),
   a.send({ type: 'lightsLock', stage: false, hall: false }); await a.next(m => m.type === 'state' && m.state.lights?.lockHall === false && m.state.lights?.lockStage === false);
   a.send({ type: 'lightsAuto', mode: 'off' }); await a.next(m => m.type === 'state' && m.state.lights?.autoMode === 'off');
   a.send({ type: 'lightsAuto', mode: 'all' }); await a.next(m => m.type === 'state' && m.state.lights?.autoMode === 'all');
+  // 🌅 the base light (17 Dec 2026): kept, cut to 40 characters, '' = none
+  a.send({ type: 'lightsBase', id: 'r-pornire' }); await a.next(m => m.type === 'state' && m.state.lights?.baseScene === 'r-pornire');
+  a.send({ type: 'lightsBase', id: '' }); await a.next(m => m.type === 'state' && m.state.lights?.baseScene === '');
   a.ws.close();
 });
 

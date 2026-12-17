@@ -36,6 +36,7 @@ export async function sendScene(portName, msgs = [], fade = 0) {
     if (k >= steps) clearInterval(fadeTimer);
   };
   tick(); if (steps > 1) fadeTimer = setInterval(tick, 40);
+  try { globalThis.localStorage?.setItem('betleem.lightsSentAt', String(Date.now())); } catch {}   // 🌅 the scene „La pornire” waits after a recent light
 }
 /** 🎓 learn: the next message that comes in from a MIDI controller (a fader or a button on the desk) */
 export async function learnOne(timeoutMs = 15000) {

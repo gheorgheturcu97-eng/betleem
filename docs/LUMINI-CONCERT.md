@@ -118,6 +118,11 @@ Halogenele: „5” = preîncălzire. FADE 3 s. Nota MIDI = (bank − 1) × 8 + 
 > (A–O și cel cu Bank 3) sunt înlocuite.
 
 ## Planul în vigoare
+
+**Scena de pornire (2026-12-17):** Bank 4 / scena 1 = **nota 24**, „Pornire (sală + fundal ușor)”: Sala (f. 1) 80 · fundal
+(f. 3–4) 30 · față (f. 5–8) 5 · Scanner 2 bare R/G/B 30 / 17 / 4 (auriu la 30 %). Reverb o trimite singur când se deschide pe
+Mac mini și la momentele fără lumini proprii (Lumini → „Lumina de bază”).
+
 FADE TIME 3 s pentru toate scenele. În Reverb: scene MIDI, Notă, canal 1, nota din tabel, valoare 127, trecere 0.
 Proiectoarele stau la 5% în scenele colorate (preîncălzire); doar „Stins” are 0. Pupitrul ține o singură scenă odată:
 o culoare înseamnă proiectoare la 5%, iar scena 1 stinge barele. Scene combinate (culoare + proiectoare) se pot adăuga

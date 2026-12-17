@@ -833,6 +833,8 @@ Etape:
   tot programul (paginile de previzualizare `PREVIEW` există deja în `main.html`).
 - [ ] **K7. Luminile urmează tema**: scena din pupitru pe fel de secțiune (docs/LUMINI-CONCERT.md, Bank 3–5) și jocul în
   3–4 pași în tempo (azi `lightFx` știe doar două scene care alternează).
+- [x] **Lumina de bază** (2026-12-17): Lumini → „Lumina de bază” (la deschidere + momentele fără lumini), nota 24 (Bank 4/1) = sala 80 · fundal 30 · bare calde.
+  **Rămas:** proprietarul salvează scena pe pupitru; probă pe Mac mini. (Nota 24 e ocupată de acum: K7 să ia alt bank.)
 
 ## Pasul 7. Poze
 Decizii:

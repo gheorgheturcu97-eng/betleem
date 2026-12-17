@@ -1003,6 +1003,11 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `#lxHall` (op `lightsLock` → `db.lights.lockStage/lockHall`). control.html `lxParts()`/`lxApply()` scot partea închisă din
   scena trimisă (r-* : culoare+scenă → culoare; Colinde → Sală când scena e închisă …); în `ltFollow` o schimbare de comutator
   retrimite pe loc scena dorită (`LT.want`). Vechile lxOff / data-lx / lxAuto / lxMore au fost scoase.
+- 🌅 Lumina de bază (2026.12.17, verificat pe hub de test + captură): `#ltBase` în `#lightPanel` (op `lightsBase` →
+  `db.lights.baseScene`, sincronizat R2 cu scenele). `ltFollow`: o dată pe pagină (`LT.startSeen`), dacă scena există, `lxAllowed`
+  și `localStorage betleem.lightsSentAt` (scris de lights.js `sendScene`) e mai vechi de 10 min → o trimite și ține programul
+  pe loc (`LT.hold`) până la alt slide / o scenă apăsată. Un moment fără nicio scenă existentă (light, lightOut, slideLights,
+  lights pe secțiuni) primește `baseScene`. `lxParts('r-pornire')` = sală + scenă + auriu (ca Colinde).
 - ⏱ Numărătoare: `go` / săgețile pe alt moment (fără `countdown`) → `live.countdown = null`; `startCountdown` primește și
   `seconds`; ⏱ are `#cMin`/`#cSec`/`#cMinGo`.
 - 🧩 Editorul slide-ului (2026.12.11.12, verificat cu capturi 1920×1080 și 1512×945): `#sedMid` între `.sed-left` și

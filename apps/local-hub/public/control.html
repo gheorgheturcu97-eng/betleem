@@ -1495,7 +1495,8 @@
         <div id="lightPanel" hidden>
           <div class="lt-top"><label class="check" title="Bifează doar pe calculatorul la care e conectat cablul USB–MIDI"><input type="checkbox" id="ltHere"> Lumini de pe acest calculator</label>
             <label class="check" id="ltBgWrap" title="Când se schimbă fundalul pe ecran, LED-urile iau culoarea lui: Reverb pornește scena de culoare cea mai apropiată (Roșu, Portocaliu, Albastru…). Atenție: pe pupitru, o scenă de culoare are și proiectoarele ei, deci proiectoarele merg cum sunt în acea scenă."><input type="checkbox" id="ltBg"> LED-uri după fundal</label>
-            <select id="ltPort" title="Ieșirea MIDI (cablul spre dimmer)"></select><span class="grow"></span><span class="hint" id="ltNow"></span>
+            <select id="ltPort" title="Ieșirea MIDI (cablul spre dimmer)"></select>
+            <select id="ltBase" title="Lumina de bază: se aprinde singură când se deschide Reverb pe calculatorul cu cablul MIDI și la fiecare moment din program care nu are luminile lui (de ex. o piesă nouă). Un moment cu scena lui (și „Stins” pus de tine) o schimbă. La deschidere nu se aprinde dacă Reverb a trimis o lumină în ultimele 10 minute (o repornire în timpul slujbei nu strică scena pusă de operator)."></select><span class="grow"></span><span class="hint" id="ltNow"></span>
             <button id="dmxOpen" class="btn" title="Lumini DMX (Art-Net / sACN): ieșirile, aparatele, adresele, harta universurilor, Identifică și test de canal"><i data-ic="settings"></i> Instalația DMX</button>
             <button id="ltPreset" class="btn" title="Pune deodată cele 16 butoane colorate pentru pupitrul Eurolite DMX Operator: Scenă, Sala, apoi culorile (Bank 1–2). Apăsat din nou, le reface, nu le dublează."><i data-ic="inbox"></i> Pupitru Eurolite</button>
             <button id="ltAdd" class="btn"><i data-ic="plus"></i> Scenă</button></div>
@@ -3970,6 +3971,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function lxParts(id) {
     if (id === 'r-stins') return {}; if (id === 'r-scena') return { stage: 1 }; if (id === 'r-sala') return { hall: 1 }; if (id === 'r-ambele') return { stage: 1, hall: 1 };
     if (id === 'r-predica') return { stage: 1, hall: 1, pred: 1 }; if (id === 'r-colinde') return { stage: 1, hall: 1, color: 'auriu' };
+    if (id === 'r-pornire') return { stage: 1, hall: 1, color: 'auriu' };   // 🌅 the hall on, the stage softly, the bars warm
     if (id === 'r-lat-dr' || id === 'r-lat-st') return { stage: 1, side: id };
     const m = /^r-([a-z]+?)(-scena)?$/.exec(id || ''); if (m && LX_COLS.includes(m[1])) return { color: m[1], stage: m[2] ? 1 : 0 };
     return null;                                                    // a scene of another map: sent as it is
@@ -3978,7 +3980,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const L = S?.lights || {}; if (!z || (!L.lockStage && !L.lockHall)) return z;
     const p = lxParts(z.id); if (!p) return z;
     const st = p.stage && !L.lockStage, ha = p.hall && !L.lockHall;
-    const id = p.color ? (st && ha && z.id === 'r-colinde' ? 'r-colinde' : st ? `r-${p.color}-scena` : ha ? 'r-sala' : `r-${p.color}`)   // the hall before the colour: people must see
+    const id = p.color ? (st && ha && (z.id === 'r-colinde' || z.id === 'r-pornire') ? z.id : st ? `r-${p.color}-scena` : ha ? 'r-sala' : `r-${p.color}`)   // the hall before the colour: people must see
       : st && ha ? (p.pred ? 'r-predica' : 'r-ambele') : ha ? 'r-sala' : st ? (p.side || 'r-scena') : 'r-stins';
     return (S.lights.scenes || []).find(x => x.id === id) || z;
   }
@@ -5263,6 +5265,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (!cur && list[0]) send({ type: 'lightPort', port: list[0].name });
     } catch (e) { $('ltPort').innerHTML = `<option value="">${esc(e.message)}</option>`; }
   }
+  $('ltBase').onchange = () => send({ type: 'lightsBase', id: $('ltBase').value });
   $('ltHere').checked = LT.here; $('ltPort').hidden = $('ltBgWrap').hidden = !LT.here;
   $('ltHere').onchange = () => { LT.here = $('ltHere').checked; try { localStorage.setItem('betleem.lightsHere', LT.here ? '1' : '0'); } catch {} $('ltPort').hidden = $('ltBgWrap').hidden = !LT.here; if (LT.here) ltPorts(); };
   // 🎨 the LEDs follow the background (this computer only): on, it takes the background now on screen at once
@@ -5289,6 +5292,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       || '<p class="hint">Nicio scenă încă. Apasă „＋ Scenă” (de ex. Închinare, Predică, Toate aprinse, Stins).</p>';
     $('ltNow').textContent = LT.active ? '● ' + (sc.find(z => z.id === LT.active)?.name || '') : '';
     $('ltGames').hidden = !LT.here || !sc.length; gameMark(); lvRender();
+    const bs = S?.lights?.baseScene || '';                          // 🌅 the base light (when Reverb opens, and moments with no lights)
+    $('ltBase').innerHTML = `<option value="">Lumina de bază: nimic</option>` + sc.map(z => `<option value="${esc(z.id)}" ${z.id === bs ? 'selected' : ''}>Lumina de bază: ${esc(z.name)}</option>`).join('');
   }
   // ---- 💡 the lights page: the program with the scene of every moment and of every section of the song on screen
   const lvTitle = it => it.title || S.songs?.find?.(x => x.id === it.songId)?.title || it.kind;
@@ -5477,6 +5482,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const z0 = S.lights.scenes.find(x => x.id === (LT.want || 'r-ambele')), z = lxApply(z0); if (!z) return;
       try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender(); } catch (e) { toast('Lumini: ' + e.message); }
       return; }
+    // 🌅 17 Dec 2026: the base light („Lumina de bază”) goes once when Reverb opens here (the computer with the cable), unless a
+    // light went out from here in the last 10 minutes (a restart in the middle of a service keeps what the operator put). Then
+    // the program's light waits until the operator moves to another slide or presses a scene.
+    const base = S.lights.scenes.find(x => x.id === S.lights.baseScene);
+    if (!LT.startSeen) { LT.startSeen = true;
+      let sent = 0; try { sent = +localStorage.getItem('betleem.lightsSentAt') || 0; } catch {}
+      const z0 = base;
+      if (z0 && Date.now() - sent > 600e3 && lxAllowed(z0)) {
+        LT.hold = L.item + ':' + L.slide; LT.lastManual = L.light?.at || 0; LT.want = z0.id; const z = lxApply(z0);
+        try { const M = await import('/lights.js'); await M.sendScene(S.lights.port, z.msgs, z.fade); LT.active = z.id; ltRender(); } catch (e) { toast('Lumini: ' + e.message); }
+        return; } }
+    if (LT.hold) { if (LT.hold === L.item + ':' + L.slide && !(L.light?.at && L.light.at !== LT.lastManual)) return; LT.hold = ''; }
     let id = '';
     if (L.light?.at && L.light.at !== LT.lastManual) { LT.lastManual = L.light.at; id = L.light.id; LT.lastKey = L.item + ':' + label;
       if (L.light.auto && !lxAllowed(S.lights.scenes.find(x => x.id === id))) return; }   // the countdown's step obeys „Program: …”
@@ -5487,6 +5504,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       // the scene of the nearest slide before it that has one (a build-up stays), else the moment's own scene
       let want = ''; if (it && !L.pre) { let b = -1; for (const [k, v] of Object.entries(it.slideLights || {})) if (+k <= L.slide && +k > b) { b = +k; want = v; } want ||= it.light || ''; }
       id = sl || (label && (LLx ? LLx.forSection(it?.lights, label) : it?.lights?.[label])) || want || '';   // 💡 a scene put on this very slide comes first
+      // 🌅 17 Dec 2026: a moment with no lights of its own (a new song, nothing set) gets the base light, not the last one
+      if (!id && base && it && !L.pre) { const has = v => !!v && S.lights.scenes.some(z => z.id === (v?.id || v));
+        if (![it.light, it.lightOut, ...Object.values(it.slideLights || {}), ...Object.values(it.lights || {})].some(has)) id = base.id; }
       if (!enter && id === LT.want) return;                          // already the scene this slide wants: nothing to send
       if (!enter && !newSec && it?.kind !== 'song') return;          // other moments change light only when you enter them or a part with its own scene
     }

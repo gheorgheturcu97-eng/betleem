@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Lumini · „Lumina de bază” (sala aprinsă, scena ușor, puțin fundal)
+- **Înainte:** la deschiderea Reverb se trimitea lumina momentului din program (des „Stins”), iar un moment fără lumini
+  (de ex. o piesă nouă) lăsa aprins ce era înainte, adesea stins.
+- **Acum:** în **Lumini**, lângă cablul MIDI, e alegerea **„Lumina de bază: …”**. Scena aleasă se aprinde (1) o dată, când se
+  deschide Reverb pe calculatorul bifat „Lumini de pe acest calculator” (Mac mini-ul), și (2) la orice moment din program
+  care **nu are luminile lui**. Un moment cu scena lui, inclusiv „Stins” pus intenționat, o schimbă ca înainte. Scena nouă
+  **„Pornire (sală + fundal ușor)”** = nota 24 (Bank 4, scena 1): Sala 80 %, fundal 30 %, față 5 %, barele auriu ~30 %; se
+  salvează o dată pe pupitru. La deschidere **nu** se aprinde dacă Reverb a trimis o lumină în ultimele 10 minute (o
+  repornire în timpul slujbei nu strică scena operatorului), nici cu „Lumini program: oprite”. „Lumina de bază: nimic” = ca înainte.
+
+
 ## 2026-12-18 · 🏘 B6: grupurile (de casă, de ucenicie) în Planificare → Oameni (oprit implicit, nepublicat)
 - **Înainte:** Reverb știa doar de departamente și echipe; grupurile din timpul săptămânii se țineau pe hârtie.
 - **Acum:** „Cum lucrăm noi” → Funcții noi → „Grupurile…” + cum se numește la voi un grup (aici: „Grup de ucenicie”). În meniul

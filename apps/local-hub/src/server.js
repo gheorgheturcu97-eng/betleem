@@ -1126,6 +1126,8 @@ function handleMessage(ws, m) {
         db.lights ||= { scenes: [] }; db.lights.autoMode = ['all', 'colors', 'off'].includes(m.mode) ? m.mode : 'all'; save(); break;
       case 'lightsLock':                             // 🔒 11 Dec 2026: the stage / the hall closed (kept off) from the top bar
         db.lights ||= { scenes: [] }; if (typeof m.stage === 'boolean') db.lights.lockStage = m.stage; if (typeof m.hall === 'boolean') db.lights.lockHall = m.hall; save(); break;
+      case 'lightsBase':                             // 🌅 17 Dec 2026: the base light: when Reverb opens (computer with the cable) and for moments with no lights
+        db.lights ||= { scenes: [] }; db.lights.baseScene = String(m.id || '').slice(0, 40); save(); break;
       case 'lightPort': db.lights ||= { scenes: [] }; db.lights.port = String(m.port || '').slice(0, 120); break;
       case 'lightScene':                             // 💡 a DMX scene goes through the hub's light engine; a MIDI one is sent by the computer with the cable
         if (m.id === '@dmx-auto' || lights.isScene(m.id)) { const r = lights.handle({ type: 'dmxGo', id: m.id === '@dmx-auto' ? '' : m.id }, sessions.get(ws)?.role || 'viewer'); if (r && !r.ok) return reply({ type: 'error', error: r.error }); break; }
@@ -5098,7 +5100,7 @@ var reverb = createReverbSync({
     ready(id) { return activeChurch().id === id; },
     get() { const main = { ...db.display.main }; delete main.fix;
       return structuredClone({ display: { main, stage: db.display.stage }, looks: db.looks || [], stageLayouts: db.stageLayouts || [], mediaFolders: db.mediaFolders || {},
-        lights: { scenes: db.lights?.scenes || [] }, macros: db.macros || [], messages: db.messages || [], props: db.props || [], labelStd: db.labelStd ?? null, linesDefault: db.linesDefault ?? null,
+        lights: { scenes: db.lights?.scenes || [], baseScene: db.lights?.baseScene || '' }, macros: db.macros || [], messages: db.messages || [], props: db.props || [], labelStd: db.labelStd ?? null, linesDefault: db.linesDefault ?? null,
         audioRoutes: cleanRoutes(db.audioRoutes) }); },
     apply(d) {
       // the hall is in use (a slide changed in the last 3 minutes): the look of the screens waits, the rest comes now
@@ -5108,7 +5110,7 @@ var reverb = createReverbSync({
       const fix = db.display.main.fix;
       if (d.display) db.display = { main: { ...DISPLAY_DEFAULTS.main, ...(d.display.main || {}), ...(fix ? { fix } : {}) }, stage: { ...DISPLAY_DEFAULTS.stage, ...(d.display.stage || {}) } };
       for (const k of ['looks', 'stageLayouts', 'mediaFolders', 'macros', 'messages', 'props']) if (d[k] !== undefined) db[k] = d[k];
-      if (d.lights) db.lights = { ...(db.lights || {}), scenes: d.lights.scenes || [] };
+      if (d.lights) db.lights = { ...(db.lights || {}), scenes: d.lights.scenes || [], ...(typeof d.lights.baseScene === 'string' ? { baseScene: d.lights.baseScene } : {}) };
       if (d.audioRoutes !== undefined) db.audioRoutes = cleanRoutes(d.audioRoutes);   // 🎛 R4b: each page applies its own card's routing when nothing plays
       for (const k of ['labelStd', 'linesDefault']) if (d[k] != null) db[k] = d[k];
       if (db.stageLayoutOn && !db.stageLayouts?.some(l => l.id === db.stageLayoutOn)) db.stageLayoutOn = null;
