@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · 2026.12.17.16 · Lista programului merge odată cu ecranele
+- **Înainte:** când pe ecrane venea alt moment (cu săgețile sau cu clic pe slide-uri), lista „Program” din stânga rămânea
+  unde o lăsaseși; la un program lung nu mai vedeai unde ești.
+- **Acum:** când se schimbă momentul de pe ecrane, lista se rostogolește singură până la el (o dată; poți derula apoi oriunde).
+  `slLiveSeen` în `render` (control.html). (publicat dintr-o ramură, fără B1)
+
 ## 2026-12-17 · 2026.12.17.15 · Lumini: orice moment se deschide în listă, cu secțiunile și slide-urile lui
 - **Înainte:** în vederea Lumini, lista „Programul” arăta secțiunile doar pentru momentul selectat în Proiecție; la celelalte
   vedeai numai scena momentului, iar lumina pe un slide se punea doar din Proiecție (clic dreapta pe slide).

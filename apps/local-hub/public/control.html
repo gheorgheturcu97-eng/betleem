@@ -4560,6 +4560,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       ${it.minutes ? `<span class="dur" title="Minute planificate">${it.minutes}′</span>` : ''}<span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)"><i data-ic="paperclip"></i></button><button data-a="cva" title="Prezentarea acestui moment din Canva"><i data-ic="palette"></i></button>' : ''}<button data-a="del" title="Scoate din program"><i data-ic="x"></i></button></span></div>`).join('')
       || '<div class="empty">Programul e gol.<br>Alege cântări din Bibliotecă →</div>';
     if ($('setlist').dataset.html !== slHtml) { $('setlist').innerHTML = slHtml; $('setlist').dataset.html = slHtml; }
+    // 📍 17 Dec 2026: the program list goes with the screens. When another moment comes on the screens, the list rolls to it
+    // (once, so the operator can still scroll away to look at something else).
+    if (S.live.item !== slLiveSeen) { slLiveSeen = S.live.item; const lv = document.querySelector('#setlist .item.live');
+      if (lv) { const box = $('setlist'), r = lv.getBoundingClientRect(), b = box.getBoundingClientRect(); if (r.top < b.top + 40 || r.bottom > b.bottom - 90) box.scrollTo({ top: Math.max(0, box.scrollTop + r.top - b.top - b.height * 0.3), behavior: 'smooth' }); } }
     document.querySelectorAll('#setlist .item').forEach(el => {
       const i = +el.dataset.i;
       el.onclick = async e => {
@@ -8400,6 +8404,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('sFont').innerHTML = $('lFont').innerHTML;
   $('secList').innerHTML = SECS.map(x => `<option value="${x}">`).join('');
   let ed = null;                                     // { i, it, st, base, text, label, scope }
+  let slLiveSeen = -2;
   let lastSlides = [], pickedSlide = -1; const pickedMany = new Set();   // ⇧/⌘-clic: more slides chosen (to copy)               // the slide clicked last: Delete removes it
   function removeSlide(i) {
     const it = S.setlist[sel]; if (!it || it.kind !== 'song' || !lastSlides[i]) return;
