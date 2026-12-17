@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · (nepublicat pe calculatoare) · Lideri: „📽 Prezintă” pe proiector · Reverb online: „Vezi slide-urile”
+- **Înainte:** zona Lideri se vedea doar ca ecran de lucru, cu toate listele și butoanele; nu aveai ce pune pe un proiector la
+  un retreat. În Reverb online → Proiecție erau „Mută slide-urile” și „Acorduri live”.
+- **Acum:** în Lideri, butonul „📽 Prezintă” (dreapta filelor) te lasă să bifezi zonele (Viziunea, Planul pe ani, Obiectivele
+  perioadei, SWOT, Activitățile pe stări, Cifrele) și le arată pe tot ecranul, câte una, cu litere mari; săgeți sau clic, Esc
+  ca să ieși. Numele celor care răspund apar doar dacă bifezi; invitații și telefoanele niciodată. Se desenează în aceeași
+  fereastră, din ce vede deja liderul: nimic nou deschis în rețea. Urmează singur ce se scrie între timp. `presentPick`,
+  `presentSlides`, `presentDraw` în planning.html. Văzut în browser la 1600×900.
+  În Reverb online → Proiecție e și „Vezi slide-urile” (`goSee` → `/live.html`, doar privit), urcat pe app.reverbw.com.
+
 ## 2026-12-17 · Planificare Next Level, etapa 6c · Pașii obiectivului, drumul uceniciei, echipa de conducere
 - **Înainte:** pașii unui obiectiv se scriau separat, ca sarcini, și trebuiau legați de mână. Etapele uceniciei se puteau lega
   de un obiectiv doar dacă biserica importase planul anului și nu se vedea ce etapă nu are nimic planificat. La departament
