@@ -20,7 +20,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   se aprobă de două ori. Ce aprobi apare în istoric cu numele automatizării. Le pornește doar un lider al întregii biserici.
   `AUTOMATIONS`, `automationProposals`, operațiile `setAutomation` și `autoDone` în `src/plan.js`; testat în
   `test/automations.test.js`. Rămâne: „vizitator nou → sarcină” (lista de invitați stă în contacte.json, nu în plan) și rularea
-  pe server prin `reverb-notify` pentru Reverb online.
+  pe server prin `reverb-notify` pentru Reverb online. Publicat în 2026.12.17.8.
 ## 2026-12-17 · Planificare Next Level, etapa 6c · Pașii obiectivului, drumul uceniciei, echipa de conducere
 - **Înainte:** pașii unui obiectiv se scriau separat, ca sarcini, și trebuiau legați de mână. Etapele uceniciei se puteau lega
   de un obiectiv doar dacă biserica importase planul anului și nu se vedea ce etapă nu are nimic planificat. La departament
