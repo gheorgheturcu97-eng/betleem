@@ -1459,6 +1459,7 @@ test('✨ viu.js: liniște în strofe, momentul mare la refren și final; fundal
   assert.equal(V.stageOf({ ...S0, live: { ...S0.live, slide: 2 } }).prog, 0.5);
   assert.equal(V.stageOf({ ...S0, live: { ...S0.live, blank: true } }).prog, null);
   assert.equal(V.KINDS.nastere, 'Nașterea (se construiește pe cântare)');
+  assert.equal(V.cleanPreset({}).build, false, '🌅 off until the operator ticks it'); assert.equal(V.cleanPreset({ build: true }).build, true);
   assert.ok(V.sectionEnergy('Verse 1') < V.sectionEnergy('Chorus') && V.sectionEnergy('Chorus') < V.sectionEnergy('Final'));
   assert.equal(V.sectionEnergy('Strofa 2'), V.sectionEnergy('Verse'));
   assert.ok(V.sectionEnergy('Pre-Chorus') < V.sectionEnergy('Refren')); assert.ok(V.sectionEnergy('Intro') < 0.2);

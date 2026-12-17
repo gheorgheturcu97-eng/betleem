@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Fundal viu: 🌅 „Din întuneric spre lumină” (orice scenă crește cu cântarea)
+- **Înainte:** doar „Nașterea” creștea pe cântare; celelalte scene erau întregi de la primul slide.
+- **Acum:** în Studio fundal viu, bifa „🌅 Din întuneric spre lumină” (oprită implicit). Pornită, scena pornește cu puțină
+  lumină, câteva particule și fără raze la primul slide, și ajunge la toată lumina la ultimul. Refrenul rămâne mai aprins
+  decât strofa, ca înainte. Între cântări rămâne cum era; o cântare nouă o ia din întuneric. Gândită pentru concertul
+  „Lumina”. (`build` în preset, `draw()` în viu.js, folosește același mers pe cântare ca Nașterea)
+
 ## 2026-12-17 · Fundal viu nou: 🌟 Nașterea, care se construiește pe cântare
 - **Înainte:** scenele Fundalului viu erau întregi de la început; doar lumina creștea la refren.
 - **Acum:** scena „Nașterea (se construiește pe cântare)” (fișierul `miscare-9-nasterea.viu`, vine cu Reverb) crește de la

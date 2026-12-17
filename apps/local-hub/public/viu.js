@@ -26,7 +26,7 @@ const KIND_SRC = { divina: [0, 0.40], matase: [-0.7, 0.35], stea: [0.28, 0.30], 
 export const DEFAULTS = Object.freeze({
   kind: 'divina', intensity: 1, speed: 1, light: 1, particles: 1, depth: 1, blur: 0, contrast: 1, brightness: 1, clean: 0.6,
   textPos: 'centru', srcX: null, srcY: null, center: 'luminos', palette: 'aur',
-  rays: true, veils: true, smoke: true, sparks: true, pulse: true, sections: true, moment: 0.7, led: 0.6, quality: 'auto',
+  rays: true, veils: true, smoke: true, sparks: true, pulse: true, sections: true, build: false, moment: 0.7, led: 0.6, quality: 'auto',
 });
 // colours: deep black under, warm gold, champagne, soft amber, warm white
 export const PALETTES = {
@@ -52,7 +52,7 @@ export function cleanPreset(o = {}) {
     center: o.center === 'liber' ? 'liber' : 'luminos', palette: PALETTES[o.palette] ? o.palette : d.palette,
     rays: b(o.rays, d.rays), veils: b(o.veils, d.veils), smoke: b(o.smoke, d.smoke), sparks: b(o.sparks, d.sparks), pulse: b(o.pulse, d.pulse),
     // the first presets (v 1) stay as they were: no sections
-    sections: b(o.sections, o.v === 1 ? false : d.sections), moment: num(o.moment, 0, 1, d.moment), led: num(o.led, 0, 1, d.led),
+    sections: b(o.sections, o.v === 1 ? false : d.sections), build: b(o.build, d.build), moment: num(o.moment, 0, 1, d.moment), led: num(o.led, 0, 1, d.led),
     quality: ['auto', '4k', '1080', 'eco'].includes(o.quality) ? o.quality : d.quality,
   };
 }
@@ -580,13 +580,17 @@ function program(gl, kind) {
 }
 /** s = the moment of the show: { energy 0–1, led [r,g,b], ledA 0–1, reveal 0–1 } */
 function draw(gl, P, ph, w, h, s) {
+  // 🌅 „Din întuneric spre lumină” (17 Dec 2026, the concert's idea: Lumina): every scene grows with the song like Nașterea:
+  // at the first slide only a little light, a few sparks, no rays; at the last slide all of it. Between songs it holds.
+  const B = P.build && P.kind !== 'nastere' ? Math.min(1, Math.max(0, ((s.stage ?? 6) - 1) / 5)) : 1;
+  if (B < 1) P = { ...P, light: P.light * (0.28 + 0.72 * B), particles: P.particles * (0.12 + 0.88 * B), brightness: P.brightness * (0.7 + 0.3 * B), rays: P.rays ? Math.max(0.05, B) : 0, veils: P.veils ? 0.3 + 0.7 * B : 0 };
   const U = program(gl, P.kind), c = PALETTES[P.palette] || PALETTES.aur, [sx, sy] = sourceOf(P);
   gl.viewport(0, 0, w, h);
   gl.uniform2f(U.R, w, h); gl.uniform1f(U.PH, ph); gl.uniform2f(U.uSrc, sx, sy);
   gl.uniform1f(U.uLight, P.light); gl.uniform1f(U.uBright, P.brightness); gl.uniform1f(U.uDens, P.particles); gl.uniform1f(U.uDepth, P.depth);
   gl.uniform1f(U.uContrast, P.contrast); gl.uniform1f(U.uClean, P.clean); gl.uniform1f(U.uTextY, P.textPos === 'jos' ? -0.30 : -0.04);
   gl.uniform1f(U.uEnergy, Math.min(1.4, s.energy * P.intensity)); gl.uniform1f(U.uPulse, P.pulse ? 1 : 0);
-  gl.uniform1f(U.uRays, P.rays ? 1 : 0); gl.uniform1f(U.uVeils, P.veils ? 1 : 0); gl.uniform1f(U.uSmoke, P.smoke ? 1 : 0); gl.uniform1f(U.uParts, P.sparks ? 1 : 0);
+  gl.uniform1f(U.uRays, +P.rays); gl.uniform1f(U.uVeils, +P.veils); gl.uniform1f(U.uSmoke, P.smoke ? 1 : 0); gl.uniform1f(U.uParts, P.sparks ? 1 : 0);
   gl.uniform1f(U.uSeed, 1.3); gl.uniform1f(U.uLedA, s.ledA * P.led); gl.uniform3fv(U.uLed, s.led); gl.uniform1f(U.uReveal, s.reveal); gl.uniform1f(U.uStage, s.stage ?? 6);
   gl.uniform3fv(U.uGold, c.gold); gl.uniform3fv(U.uChamp, c.champ); gl.uniform3fv(U.uAmber, c.amber); gl.uniform3fv(U.uWhite, c.white);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
