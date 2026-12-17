@@ -3709,6 +3709,27 @@ async function handle(req, res) {
       if (!(S.files || []).some(x => x.stored === f)) return json(res, 404, { error: 'Fișierul nu există' });
       return file(res, dir, f, req);
     }
+    if (p === '/api/plan/task-file') {                        // 📎 etapa 4: a task's files: the bytes stay on the church computer (data/sarcini/<task>/)
+      if (req.viaDoor || !checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
+      const tid = String(url.searchParams.get('id') || ''), T = (db.plan.tasks || []).find(x => x.id === tid);
+      if (!T || !/^[\w-]+$/.test(tid)) return json(res, 404, { error: 'Sarcina nu există' });
+      const dir = path.join(DATA_DIR, 'sarcini', tid);
+      if (req.method === 'POST') {
+        const raw = String(url.searchParams.get('name') || 'fisier').normalize('NFC'), ext = (path.extname(raw).toLowerCase().match(/^\.[a-z0-9]{1,6}$/) || ['.bin'])[0];
+        const base = path.basename(raw, path.extname(raw)).replace(/[^\w ăâîșțĂÂÎȘȚ().,-]+/g, ' ').trim().slice(0, 80) || 'fisier';
+        let buf; try { buf = await body(req, 25_000_000, true); } catch { return json(res, 413, { error: 'Fișierul e prea mare (cel mult 25 MB).' }); }
+        if (!buf.length) return json(res, 400, { error: 'Fișier gol' });
+        fs.mkdirSync(dir, { recursive: true }); let stored = base + ext;
+        for (let i = 2; fs.existsSync(path.join(dir, stored)); i++) stored = `${base} (${i})${ext}`;
+        fs.writeFileSync(path.join(dir, stored), buf);
+        const err = applyLogged(db.plan, { op: 'taskFile', id: tid, file: { stored, name: base + ext, size: buf.length } }, { kind: 'om', name: checkLeader(req) ? 'Lider' : 'Operator' });
+        if (err) { fs.rmSync(path.join(dir, stored), { force: true }); return json(res, 400, { error: err }); }
+        save(); broadcast(); return json(res, 200, { ok: true });
+      }
+      const f = String(url.searchParams.get('f') || '');
+      if (!(T.files || []).some(x => x.stored === f)) return json(res, 404, { error: 'Fișierul nu există' });
+      return file(res, dir, f, req);
+    }
     if (p === '/api/plan/swot-ai' && req.method === 'POST') {  // 🤖 N6b: the assistant's SWOT proposals; it sees only planBrief (no names), nothing is saved here
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const A = await import('../public/analyze-core.js');

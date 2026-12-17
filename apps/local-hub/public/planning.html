@@ -87,7 +87,7 @@
   .odec{border:1px solid rgba(255,159,10,.35);background:rgba(255,159,10,.07);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px} .odec>div{display:flex;align-items:center;gap:8px;margin-top:5px} .odec span{flex:1} .odec small{color:var(--mute);margin-left:6px}
   .finds .fxs{display:flex;gap:6px;margin-top:5px} .finds .fx{font-size:12px;padding:3px 10px}
   .stt{display:flex;flex-direction:column;gap:8px;max-height:58vh;overflow:auto} .sd{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)} .sd b{width:100%} .sd span{font-size:12.5px;color:var(--mute)} .sd span i{font-style:normal;font-weight:700;color:var(--text,#fff);margin-right:4px;font-size:15px} .sd small.warn{width:100%;color:#ffb340} .sd .rvb{margin-left:auto;font-size:12px;padding:4px 10px} .rvn{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12.5px;color:var(--mute);margin:6px 0} .rvn i{font-style:normal;font-weight:700;color:var(--text,#fff);margin-right:3px} .rvn em{font-style:normal;font-size:11.5px;margin-left:3px} .rvf{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto} .rvf label{display:flex;flex-direction:column;gap:3px;font-size:13px} .rvf textarea{width:100%;resize:vertical} .rvf small{color:var(--mute)}
-  .resl{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto} .res{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)} .rh{display:flex;align-items:center;gap:8px} .rh b{flex:1} .rh small{color:var(--mute)} .rg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center} .rg label.chip{font-size:12px;display:inline-flex!important;flex-direction:row;gap:5px;align-items:center;margin:0;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06)} .rg .chip input{width:auto;margin:0} .rg select{width:auto;font-size:12px} .rbtn{font-size:12px;padding:3px 8px} .pbar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:6px 0 3px;overflow:hidden} .pbar i{display:block;height:100%;background:var(--ok,#3fb950)} .psteps{display:flex;flex-direction:column;gap:4px;margin-top:6px} .psteps label.chip{font-size:13px;display:flex!important;flex-direction:row;gap:7px;align-items:center;margin:0} .psteps input{width:auto;margin:0} .pth summary{cursor:pointer;font-size:12px;color:var(--mute);margin-top:4px}
+  .resl{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto} .res{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)} .rh{display:flex;align-items:center;gap:8px} .rh b{flex:1} .rh small{color:var(--mute)} .rg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center} .rg label.chip{font-size:12px;display:inline-flex!important;flex-direction:row;gap:5px;align-items:center;margin:0;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06)} .rg .chip input{width:auto;margin:0} .rg select{width:auto;font-size:12px} .rbtn{font-size:12px;padding:3px 8px} .dp-hero{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);margin:8px 0} .dp-hero b{font-size:18px} .dp-hero p{margin:4px 0} .dp-hero small{color:var(--mute)} .dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px} .dp-grid h3{font-size:14px;margin:6px 0} .dp-row{display:flex;flex-direction:column;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.06)} .dp-row small{color:var(--mute)} .dp-row.warn small{color:#ffcf7a} .tdf{margin-top:8px;display:flex;flex-direction:column;gap:4px} .tdf .chip{display:inline-flex;gap:6px;align-items:center;margin-right:6px} .pbar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:6px 0 3px;overflow:hidden} .pbar i{display:block;height:100%;background:var(--ok,#3fb950)} .psteps{display:flex;flex-direction:column;gap:4px;margin-top:6px} .psteps label.chip{font-size:13px;display:flex!important;flex-direction:row;gap:7px;align-items:center;margin:0} .psteps input{width:auto;margin:0} .pth summary{cursor:pointer;font-size:12px;color:var(--mute);margin-top:4px}
   .hmods{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} .hmods label.chip{display:inline-flex!important;flex-direction:row;gap:5px;align-items:center;font-size:12px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);margin:0} .hmods input{width:auto;margin:0}
   .tpls{display:flex;flex-direction:column;gap:8px;max-height:36vh;overflow:auto} .tpl{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)} .tpl .tkind{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px} .tpl textarea{margin-top:6px;font-size:13px}
   .finds[hidden]{display:none} #bFind.on{color:var(--acc,#6aa8ff)}
@@ -515,7 +515,7 @@
 <script type="module">
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
-  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -1508,9 +1508,21 @@
       <label>Cine a preluat-o („am preluat”)<input id="tdTaken" value="${esc(k.taken || '')}" placeholder="Numele celui care se ocupă"></label>
       <div class="tdc">${(k.comments || []).map(c => `<div><b>${esc(c.by || '')}</b> ${esc(c.text)}<small>${new Date(c.at).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' })}</small></div>`).join('') || '<small class="hint">Niciun comentariu.</small>'}</div>
       <label>Comentariu nou<input id="tdCom" placeholder="Scrie și apasă Salvează"></label>
+      <div class="tdf"><b>📎 Fișiere</b>${(k.files || []).map(f => `<span class="chip">${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>` : `<a href="#" data-tfo="${esc(f.stored)}">${esc(f.name)}</a>`}<button class="icon ghost" data-tfx="${f.id}" title="Scoate">✕</button></span>`).join('') || '<small class="hint">Niciun fișier.</small>'}
+        <div class="row" style="margin-top:4px"><input id="tdUrl" class="grow" placeholder="Link (Drive, YouTube…)"><button type="button" class="ghost" id="tdUrlAdd">＋ Link</button><label class="btn ghost">📎 Fișier<input type="file" id="tdFile" multiple hidden></label></div>
+        <small class="hint">Fișierele rămân pe calculatorul bisericii, nu pleacă pe internet.</small></div>
       <p class="hint">${k.repeat ? 'Când o bifezi, se scrie singură următoarea, cu data următoare.' : 'Cu „Se repetă”, la bifare se scrie singură următoarea.'}</p>`,
       () => op({ op: 'saveTask', task: { ...k, dept: $('tdDep').value, repeat: $('tdRep').value, taken: $('tdTaken').value,
         comments: [...(k.comments || []), ...($('tdCom').value.trim() ? [{ by: 'Lider', text: $('tdCom').value.trim(), at: new Date().toISOString() }] : [])] } }));
+    const again = () => setTimeout(() => { const t = P.tasks.find(z => z.id === k.id); if (t) taskDialog(t); }, 300);
+    $('mBox').querySelectorAll('[data-tfx]').forEach(b => b.onclick = async () => { await op({ op: 'taskFile', id: k.id, remove: b.dataset.tfx }); again(); });
+    $('tdUrlAdd').onclick = async () => { const u = $('tdUrl').value.trim(); if (!u) return; await op({ op: 'taskFile', id: k.id, file: { url: u } }); again(); };
+    $('tdFile').onchange = async e => { for (const f of e.target.files) {
+      const r = await fetch(`/api/plan/task-file?id=${k.id}&name=${encodeURIComponent(f.name)}`, { method: 'POST', headers: { 'x-pin': hub.pin() }, body: f }).then(r => r.json()).catch(() => ({ error: 'Nu s-a putut trimite' }));
+      if (r.error) toast(f.name + ': ' + r.error); } await load(); again(); };
+    $('mBox').querySelectorAll('[data-tfo]').forEach(el => el.onclick = async e => { e.preventDefault();
+      const r = await fetch(`/api/plan/task-file?id=${k.id}&f=${encodeURIComponent(el.dataset.tfo)}`, { headers: { 'x-pin': hub.pin() } }); if (!r.ok) return toast('Fișierul nu mai e pe calculator');
+      const u = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = u; a.target = '_blank'; a.download = /\.(pdf|png|jpe?g|gif|webp|txt)$/i.test(el.dataset.tfo) ? '' : el.dataset.tfo; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
   }
   // 📅 the church's year plan (theme, periods, series) — imported from the pastor's document
   const ST = { realizat: 'realizat', in_curs: 'în curs', planificat: 'planificat', propunere: 'propunere', de_confirmat: 'de confirmat' };
@@ -1555,13 +1567,13 @@
   // 🧭 the vision page (middle of Lideri): the vision large, the road of discipleship, the years as rising water, where we are now
   // 🧰 the leaders' desk (middle of Lideri): Viziune · Obiective (SMART) · SWOT · Flux de lucru · Grafice. One place, built on the
   // year plan, the goals and the tasks that already exist; the rules come from /analyze-core.js (shared with the tests).
-  let deskTab = 'viz', deskPer = '', deskDept = '', AZ = null, swotAI = null;   // swotAI: the assistant's last proposals (not saved; they enter only with ＋)
+  let deskTab = 'viz', deskPer = '', deskDept = localStorage.getItem('reverb.myDept') || '', AZ = null, swotAI = null;   // swotAI: the assistant's last proposals (not saved; they enter only with ＋)
   // 🏛 N6b: the desk follows „Cum lucrăm noi”: a module switched off hides its tab; the department filter keeps a leader on his own
   const MODTAB = { obj: 'obiective', swot: 'obiective', graf: 'statistici' };
   const inDept = x => !deskDept || x.dept === deskDept;
   const deptPick = () => P.departments.length ? `<select id="dkDept" title="Departamentul"><option value="">toată biserica</option>${P.departments.map(d => `<option value="${d.id}" ${d.id === deskDept ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>` : '';
-  const bindDept = () => { if ($('dkDept')) $('dkDept').onchange = e => { deskDept = e.target.value; renderVision(); }; };
-  const DESK = [['viz', 'Viziune'], ['ses', '📒 Sesiuni de lucru'], ['obj', 'Obiective · SMART'], ['swot', 'SWOT'], ['graf', 'Grafice și de făcut']];
+  const bindDept = () => { if ($('dkDept')) $('dkDept').onchange = e => { deskDept = e.target.value; localStorage.setItem('reverb.myDept', deskDept); renderVision(); }; };   // 🏠 remembered: the leader comes back straight to his department
+  const DESK = [['viz', 'Viziune'], ['dep', '🏠 Departamentul'], ['ses', '📒 Sesiuni de lucru'], ['obj', 'Obiective · SMART'], ['swot', 'SWOT'], ['graf', 'Grafice și de făcut']];
   const FLOW = [['propunere', 'Propunere'], ['planificat', 'Planificat'], ['in_curs', 'În curs'], ['de_confirmat', 'De confirmat'], ['realizat', 'Realizat']];
   const FCOL = { propunere: '#ffb340', planificat: '#9aa3b2', in_curs: '#5aa0ff', de_confirmat: '#ff7a70', realizat: '#3ec98a' };
   const taskState = k => k.done ? 'realizat' : (k.status && k.status !== 'realizat' ? k.status : k.status === 'realizat' ? 'in_curs' : 'planificat');
@@ -1807,6 +1819,41 @@
       const r = await fetch(`/api/plan/session-file?id=${sid}&f=${encodeURIComponent(el.dataset.open)}`, { headers: { 'x-pin': hub.pin() } }); if (!r.ok) return toast('Fișierul nu mai e pe calculator');
       const u = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = u; a.target = '_blank'; a.download = /\.(pdf|png|jpe?g|gif|webp|txt)$/i.test(el.dataset.open) ? '' : el.dataset.open; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
   }
+  // 🏠 etapa 4: one department's page: what its leader has to do now (the rules in deptPage, shared with the tests)
+  function deskDep() {
+    if (!P.departments.some(d => d.id === deskDept)) deskDept = P.departments[0]?.id || '';
+    const x = deskDept && deptPage(P, deskDept); if (!x) { $('dkBody').innerHTML = '<div class="empty">Niciun departament încă. Adaugă-l din Echipe.</div>'; return; }
+    const mods = churchProfile(P).modules, d = P.departments.find(z => z.id === x.id), today = isoDay(new Date());
+    const dd = s => new Date(s).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }), T = x.tasks.open.map(i => P.tasks.find(t => t.id === i));
+    const who = [x.lead && 'Lider: ' + x.lead, x.helpers.length && 'Responsabili: ' + x.helpers.join(', '), x.subteams.length && 'Subechipe: ' + x.subteams.join(', '), x.team + (x.team === 1 ? ' om' : ' oameni') + ' în echipă'].filter(Boolean).join(' · ');
+    $('dkBody').innerHTML = `<div class="row">${deptPick().replace('<option value="">toată biserica</option>', '')}<span class="grow"></span><button class="ghost" id="dpEdit">✎ Scop, roluri, proceduri</button></div>
+      <div class="dp-hero"><b>${esc(x.name)}</b><p>${x.purpose ? esc(x.purpose) : '<span class="hint">Scrie scopul departamentului: de ce există, într-o propoziție.</span>'}</p><small>${esc(who)}</small></div>
+      <div class="dp-grid">
+      <div><h3>📅 Următoarele programe</h3>${x.services.map(s => `<div class="dp-row ${s.empty.length ? 'warn' : ''}"><b>${esc(dd(s.date))}</b> ${esc(s.title)}<small>${s.empty.length ? 'lipsesc: ' + esc(s.empty.join(', ')) : 'toate locurile ocupate'}${s.wait ? ` · ${s.wait} neconfirmat${s.wait === 1 ? '' : 'e'}` : ''}</small></div>`).join('') || '<p class="hint">Niciun program în următoarele 3 săptămâni.</p>'}
+        ${x.noBackup.length ? `<small class="warn">Fără înlocuitor: ${esc(x.noBackup.join(', '))}</small>` : ''}</div>
+      ${mods.sarcini ? `<div><h3>✅ Sarcini${T.length ? ` (${T.length}${x.tasks.late.length ? `, ${x.tasks.late.length} întârziate` : ''})` : ''}</h3>${T.map(k => `<label class="dk-todo ${x.tasks.late.includes(k.id) ? 'late' : ''}"><input type="checkbox" data-dpdone="${k.id}"><span data-dpk="${k.id}">${esc(k.text)}<small>${esc([k.due ? k.due.slice(8) + '.' + k.due.slice(5, 7) : 'fără termen', volName(k.who) || k.taken || 'fără om'].join(' · '))}${k.files?.length ? ' · 📎 ' + k.files.length : ''}${k.comments?.length ? ' · 💬 ' + k.comments.length : ''}</small></span></label>`).join('') || '<p class="hint">Nimic de făcut. 🙌</p>'}
+        <form id="dpTk" class="row" style="margin-top:6px"><input id="dpTkT" class="grow" placeholder="＋ Sarcină nouă pentru ${esc(x.name)}"></form></div>` : ''}
+      ${mods.intalniri && x.decisions.length ? `<div><h3>⚖️ Decizii încă deschise</h3>${x.decisions.map(c => `<div class="dp-row"><span>${esc(c.text)}</span><small>${esc(c.title)} · ${esc(dd(c.date))}${c.id ? ` · <button class="ghost rbtn" data-dpdc="${c.meeting}|${c.id}">✓ făcută</button>` : ''}</small></div>`).join('')}</div>` : ''}
+      ${mods.obiective ? `<div><h3>🎯 Obiective</h3>${x.goals.map(g => `<div class="dp-row" data-dpg="${g.id}" style="cursor:pointer"><span>${esc(g.text)}</span><small>${g.target ? `${g.done} din ${g.target} ${esc(g.unit || '')}` : 'ținta: de stabilit'}${g.due ? ' · până pe ' + esc(g.due.slice(8) + '.' + g.due.slice(5, 7)) : ''}</small>${g.target ? `<div class="pbar"><i style="width:${Math.min(100, g.done / g.target * 100)}%"></i></div>` : ''}</div>`).join('') || '<p class="hint">Niciun obiectiv al departamentului încă.</p>'}
+        <button class="ghost rbtn" id="dpAddG" style="margin-top:6px">＋ Obiectiv</button></div>` : ''}
+      <div><h3>👥 Echipa</h3>
+        ${mods.integrare ? `<div class="dp-row"><span>🌱 ${x.paths.length ? `${x.paths.length} în formare` : 'Nimeni în formare'}</span><small>${x.paths.map(q => `${esc(volName(q.person))}: ${q.done}/${q.total} pași${q.idle >= 30 ? ' (pe loc)' : ''}`).join(' · ')} <button class="ghost rbtn" id="dpPath">Deschide</button></small></div>` : ''}
+        ${mods.materiale ? `<div class="dp-row"><span>📚 ${x.resources.count} materiale</span><small>${x.resources.given ? `${x.resources.done} din ${x.resources.given} date au fost parcurse` : 'încă nedate nimănui'} <button class="ghost rbtn" id="dpRes">Deschide</button></small></div>` : ''}
+        ${mods.statistici ? `<div class="dp-row ${x.sheet.done ? '' : 'warn'}"><span>📝 Fișa pentru ${esc(x.sheet.per.label)}</span><small>${x.sheet.done ? 'completată ✓' : 'încă necompletată'} <button class="ghost rbtn" id="dpRv">${x.sheet.done ? 'Vezi' : 'Completează'}</button></small></div>` : ''}
+        ${x.roles || x.procedures ? `<details style="margin-top:6px"><summary>Roluri și proceduri</summary>${x.roles ? `<p style="white-space:pre-wrap">${esc(x.roles)}</p>` : ''}${x.procedures ? `<p style="white-space:pre-wrap">${esc(x.procedures)}</p>` : ''}</details>` : ''}</div>
+      </div>`;
+    bindDept();
+    $('dpEdit').onclick = () => editDept(d);
+    document.querySelectorAll('#dkBody [data-dpdone]').forEach(el => el.onchange = () => { const k = P.tasks.find(t => t.id === el.dataset.dpdone); op({ op: 'saveTask', task: { ...k, done: true, status: k.status ? 'realizat' : '' } }); });
+    document.querySelectorAll('#dkBody [data-dpk]').forEach(el => el.onclick = e => { e.preventDefault(); taskDialog(P.tasks.find(t => t.id === el.dataset.dpk)); });
+    if ($('dpTk')) $('dpTk').onsubmit = e => { e.preventDefault(); const t = $('dpTkT').value.trim(); if (t) op({ op: 'saveTask', task: { text: t, dept: x.id } }); };
+    document.querySelectorAll('#dkBody [data-dpdc]').forEach(b => b.onclick = () => { const [mm, dc] = b.dataset.dpdc.split('|'); op({ op: 'closeDecision', meeting: mm, decision: dc }); });
+    document.querySelectorAll('#dkBody [data-dpg]').forEach(el => el.onclick = () => editGoal(P.goals.find(g => g.id === el.dataset.dpg)));
+    if ($('dpAddG')) $('dpAddG').onclick = () => editGoal({ text: '', target: 10, done: 0, unit: '', focus: 'oameni', dept: x.id });
+    if ($('dpPath')) $('dpPath').onclick = () => pathDialog(d);
+    if ($('dpRes')) $('dpRes').onclick = () => resDialog(d);
+    if ($('dpRv')) $('dpRv').onclick = () => reviewDialog(x.id, 'luna', 1);
+  }
   // ▦ the work flow: the same tasks as the Sarcini list, in columns (N6b: one place, a Listă / Coloane switch)
   function flowBoard(T, root) {
     const move = (k, st) => op({ op: 'saveTask', task: { ...k, status: st, done: st === 'realizat' } });
@@ -1852,7 +1899,7 @@
     if (deskTab === 'ses' && ssTyping()) { ssLater = true; return; }   // never pull the page from under someone writing
     $('meetEd').innerHTML = deskBar() + '<div id="dkBody" class="vz scroll"></div>'; bindDeskBar();
     if (deskTab !== 'viz') { if (!AZ) { $('dkBody').innerHTML = '<div class="empty">Se încarcă…</div>'; import('/analyze-core.js').then(m => { AZ = m; if (leadView === 'vision') renderVision(); }); return; }
-      ({ ses: deskSessions, obj: deskGoals, swot: deskSwot, graf: deskCharts })[deskTab](); window.icons?.($('meetEd')); return; }
+      ({ dep: deskDep, ses: deskSessions, obj: deskGoals, swot: deskSwot, graf: deskCharts })[deskTab](); window.icons?.($('meetEd')); return; }
     const Y = P.year, now = periodNow(Y), today = isoDay(new Date()), ro = d => d ? d.slice(8) + ' ' + MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + d.slice(0, 4) : '';
     const yNow = Y.years?.find(y => y.id === Y.long?.now), mine = Y.periods.filter(p => !yNow || p.year === yNow.id);
     const G = (P.goals || []).filter(g => g.code && (!now || g.period === now.id));

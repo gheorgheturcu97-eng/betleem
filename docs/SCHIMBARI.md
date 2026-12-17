@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Planificare Next Level, etapa 4b · Pagina departamentului și fișierele la sarcini
+- **Înainte:** ce avea de făcut liderul unui departament era împrăștiat: locurile goale în Servicii, sarcinile în lista tuturor
+  (cu filtru), deciziile în întâlniri, obiectivele pe masa de lucru, materialele și oamenii noi în Echipe. La o sarcină nu se
+  putea pune un fișier sau un link.
+- **Acum:** în Lideri, fila **🏠 Departamentul** strânge totul pe o pagină: scopul și oamenii departamentului, următoarele
+  programe pe 3 săptămâni (ce locuri lipsesc, câți n-au confirmat), posturile fără înlocuitor, sarcinile (întârziate primele,
+  bifezi pe loc, adaugi una nouă), deciziile încă deschise (✓ făcută), obiectivele cu bara lor, oamenii în formare, materialele
+  și fișa lunii trecute. Departamentul ales rămâne ținut minte pe calculatorul acela, așa că liderul intră direct în al lui. La
+  fiecare sarcină (fereastra „…”) pui **📎 linkuri și fișiere**; fișierele rămân pe calculatorul bisericii (`data/sarcini/`),
+  nu pleacă pe internet. Când o sarcină care se repetă se scrie din nou, fișierele rămân la cea veche. `deptPage`, op-ul
+  `taskFile` în `src/plan.js`; `/api/plan/task-file` în server.
 ## 2026-12-17 · Planificare Next Level, etapa 9b · Parcursul de integrare al unui om nou
 - **Înainte:** liderul putea da materiale unui om nou și vedea dacă le-a parcurs, dar drumul lui spre echipă (ales, testat,
   întâlnirea cu liderul, repetiții, slujit alături de un mentor, echipat, confirmat) se ținea doar în cap sau pe hârtie.

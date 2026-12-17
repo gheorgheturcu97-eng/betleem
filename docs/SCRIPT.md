@@ -223,7 +223,7 @@ agendă de întâlnire, fișă de evaluare, parcurs de integrare. Nimic din cod 
 etapele următoare citesc rubricile de aici. Șabloanele se pot exporta și importa între biserici. Dacă am pus fișierele
 atelierelor ProLider în `docs/prolider/`, potrivește șabloanele de pornire după ele; altfel lasă-le generale și spune-mi.”
 
-### ◐ N4 · Spațiul departamentului și sarcinile complete (4a FĂCUT 16 dec.; rămân pagina pe departament și fișierele)
+### ☑ N4 · Spațiul departamentului și sarcinile complete (4a FĂCUT 16 dec.; 4b FĂCUT 17 dec.: pagina departamentului și fișierele la sarcini)
 „Etapa 4. Pornește de la ce ai văzut în B1 și ChurchCRM la grupuri, membri și prezență (doar din cod MIT, cu autorii menționați). Extinde `saveDepartment` (scop, lider, responsabili, subechipe, roluri scrise, proceduri) și `saveTask`
 (departament, echipă, repetare, „am preluat”, comentarii, fișiere, istoric). Un singur sistem de sarcini: cel existent.
 Fiecare lider intră direct în departamentul lui și vede ce are de făcut. Permisiunile prin `mayDo`: liderul doar
