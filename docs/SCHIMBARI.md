@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Asistentul trece oameni noi în lista de invitați, din voce sau din poza unui cartonaș
+- **Înainte:** un om nou intra în Invitați doar scris de mână în formular sau dintr-o listă adusă ca fișier.
+- **Acum:** liderul îi spune asistentului din Planificare numele (cu voce tare sau scris) ori îi dă poza unui cartonaș completat;
+  asistentul arată lista citită („Trec 3 oameni… Verifică numele și numerele”) și o salvează doar după „da”. Nu ghicește: ce nu
+  se citește rămâne gol. Merge doar cu PIN-ul de lider, pe rețeaua bisericii; același om nu se dublează. Formularul și „Adu o
+  listă” merg ca înainte. Unealta `add_guests` + `DANGER.add_guests` în `src/ai.js`, `addGuests` în `/api/ai/chat`
+  (`src/server.js`), test în `test/ai.test.js`. **Neîncercat cu un cartonaș adevărat și cu modelul local.**
+
 ## 2026-12-17 · reverb-plan pusă din nou și reverb-cal pusă pe Supabase (cu „da”-ul proprietarului)
 - **Înainte:** `reverb-plan` online era cea din 16 dec. (fără operațiile noi: automatizări, sesiuni, fișe, scrierea sigură fără
   internet); `reverb-cal` nu era online, deci linkul de calendar mergea doar acasă, din rețeaua bisericii.

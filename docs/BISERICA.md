@@ -77,6 +77,14 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
 - **B7 · Toți oamenii bisericii și prezența.** Oamenii care nu slujesc (membri, familii, cei care vin), cu acord; prezența
   duminica și la grupuri. Date personale: doar coordonatorii, ștergere la cerere, nimic în loguri sau teste, fără scoruri pe
   oameni. **Întreabă proprietarul înainte**: ce date ține biserica despre membri și cine le vede.
+- **B7a · Oamenii intră ușor (cerut 17 dec.: „să nu fie o muncă de ore întregi”).** Patru căi către aceeași listă, fiecare cu un
+  ecran de verificare înainte de salvare: (1) cu vocea sau dintr-o poză de cartonaș, prin asistent (**făcut pentru invitați:**
+  unealta `add_guests` în `src/ai.js`, doar pentru lider; extinde-o la membri când există B7); (2) un document cu membrii
+  (Word, Excel, CSV, text lipit: refolosește `parseList` / `docxLines` din `contacts.js` / `guests-core.js`); (3) exportul din
+  Planning Center People (CSV) sau direct din contul PCO deja legat (`src/pco.js`), și din alte programe (Breeze, ChurchSuite,
+  ChurchTrac: CSV cu potrivirea coloanelor arătată omului); (4) export înapoi în CSV, oricând. Același om adus de două ori
+  nu se dublează (telefon, apoi nume). Pozele și vocea merg implicit pe AI-ul local; spre Claude pleacă doar dacă biserica
+  și-a pus cheia, și atunci spune-i liderului că poza iese din calculator.
 - **B8 · Drumul omului nou.** Invitatul care a venit nu dispare după eveniment: pași pe drumul uceniciei al bisericii
   (etapele din `plan.year.stages`), cu cine îl însoțește. Liderul alege; asistentul doar propune (regula liderului).
 - **B9 · Indicatorii se completează singuri.** `plan.year.indicators` (prezența medie, membri în echipe, grupuri care se

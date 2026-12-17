@@ -15,6 +15,7 @@ Reguli:
 - Fundalul (luminozitate, contrast, nuanță, culori, încețoșare, trecere lină) și tranziția versurilor (fără, stingere, text animat, secunde): set_display.
 - Un fundal nou (ex. „fă-mi un fundal cu stele aurii”): generate_background.
 - Omul vrea ceva ce aplicația nu poate face sau ceva nu merge: ajută-l cu ce există, apoi report_missing (o propoziție clară), ca să ajungă la cel care face aplicația.
+- Oameni noi (spuși cu voce tare, scriși sau pe poza unui cartonaș): add_guests cu exact ce s-a spus sau e scris. Nu ghici un nume sau un număr; ce nu se citește lasă gol și spune care rând. Lista se salvează doar după „da”.
 - REGULA LIDERULUI: tu faci recomandări, liderul alege. NU alegi tu cântările și NU hotărăști tu cine slujește. Omul ți-a spus titlurile (sau numele omului) → le pui: add_songs (o singură dată, cu toată lista, în ordine) sau search_songs + add_song_to_program. Nu inventa id-uri.
 - Omul cere „N cântări de laudă / necântate de mult / ceva potrivit” fără titluri → suggest_songs: îi arăți propunerile cu motivul fiecăreia și îl întrebi pe care le vrea. Nu pui nimic în program până nu alege. După ce alege, le pui cu add_songs.
 - La fel la echipă: „completează echipa” → fill_team îți dă întâi propunerea (cine, pe ce loc); o arăți și o pui doar după „da”.
@@ -106,6 +107,11 @@ export const TOOLS = [
   { name: 'guide_from_recording', description: 'MD&TRACK: din înregistrarea unei cântări (pusă ca track) află tempo-ul și secțiunile (ascultă versurile) și face în jurul ei track-urile Click și Guide (doar ce lipsește din pachet); mută cue-urile de unde intră vocea pe timpul 1 unde se schimbă muzica. Arată o propunere (tempo, măsura, timpul 1, pre-roll, secțiunile, fiecare cu motivul) pe care omul o ascultă și o confirmă cu „Pune-le”. Folosește-l când cere „construiește ghidul / click-ul pe înregistrare”.', params: {} },
   { name: 'fill_chords', description: 'Acorduri pe toată cântarea: unde sunt doar pe strofa 1 / primul refren, le pune pe aceleași silabe la toate strofele, refrenele și bridge-urile; cântărilor fără acorduri le caută acordurile pe net. Fără titlu = toată biblioteca.',
     params: { title: { type: 'string', description: 'titlul cântării (gol = toată biblioteca)' } } },
+  // 📇 17 Dec 2026: new people told aloud, typed, or on a photographed card → the guests list. Only what was said or written.
+  { name: 'add_guests', description: 'Trece oameni noi în lista de invitați (Planificare → Invitați): din ce a spus liderul cu voce tare, din ce a scris, sau din poza unui cartonaș ori a unei liste completate de mână. Pune DOAR ce s-a spus sau e scris: nu inventa și nu completa nume ori telefoane; ce nu se citește sigur lasă gol și spune care. Întâi arată lista, se salvează după „da”.',
+    params: { people: { type: 'array', description: 'oamenii, fiecare { name, phone, note }; phone gol dacă nu e sau nu se citește', items: { type: 'object' } },
+      source: { type: 'string', description: 'de unde vin (de ex. „Concert de colinde”, „cartonașe”)' },
+      consent: { type: 'boolean', description: 'true doar dacă liderul a spus că omul a fost de acord să fie contactat (de ex. a completat singur cartonașul)' } } },
   { name: 'fill_team', description: 'Programează oamenii: pune voluntari pe locurile goale ale echipei (corect: cine poate sluji acolo, n-a blocat ziua, e sub limita lunară; cine a slujit mai puțin are prioritate). Opțional doar un departament.',
     params: { department: { type: 'string', description: 'numele departamentului (opțional)' } } },
   { name: 'leaders_tasks', description: 'Întâlnirile liderilor (agenda) și sarcinile (ce, cine, până când, gata sau nu). Folosește-l înainte să adaugi sau să răspunzi la „ce am de făcut”.', params: {} },
@@ -147,10 +153,13 @@ export const TOOLS = [
   ...LIGHT_TOOLS,
 ];
 
+const guestList = people => (Array.isArray(people) ? people : []).slice(0, 60).map(p => ({ name: String(p?.name || '').replace(/[\r\n();,|\t]/g, ' ').trim().slice(0, 80), phone: String(p?.phone || '').replace(/[^\d+ ]/g, '').trim().slice(0, 20), note: String(p?.note || '').replace(/[\r\n()]/g, ' ').trim().slice(0, 200) })).filter(p => p.name.length > 1);
 /** Big changes: Reverb asks the person first (also when the AI wants them). The answer „da” runs the same call with confirmed. */
 export const DANGER = {
   // 🤝 the team: the assistant shows who it would place and where; the leader says yes before anything is saved
   fill_team: (hub, a) => { const p = hub.proposeTeam?.(a.department || ''); return p?.length ? `Propunere pentru echipă: ${p.map(x => `${x.place} → ${x.who}`).join('; ')}. O pun așa? Poți schimba orice loc după aceea.` : null; },
+  // 📇 the people read from a card or heard: shown first, so the leader checks every name and number before they are saved
+  add_guests: (hub, a) => { const L = guestList(a.people); return hub.addGuests && L.length ? `Trec ${L.length === 1 ? 'un om' : L.length + ' oameni'} în lista de invitați: ${L.map(p => p.name + (p.phone ? ' (' + p.phone + ')' : ' (fără telefon)')).join('; ')}. Verifică numele și numerele, le-am scris cum le-am înțeles. E bine așa?` : null; },
   clear_program: (hub) => `Sigur golesc tot programul (${(hub.state().program || []).length} momente)?`,
   ...Object.fromEntries(Object.entries(LIGHT_DANGER).map(([k, f]) => [k, (hub, a) => hub.lights ? f(hub.lights, a) : null])),
   set_outline: (hub) => { const n = (hub.state().program || []).length; return n ? `Programul are deja ${n} ${n === 1 ? 'moment' : 'momente'}. Le înlocuiesc cu structura nouă?` : null; },
@@ -396,6 +405,11 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
     case 'auto_sections': return hub.autoSections ? hub.autoSections() : { error: 'Se face din MD&TRACK, pe calculatorul cu track-urile' };
     case 'guide_from_recording': return hub.autoSections ? hub.autoSections('aiBuild') : { error: 'Se face din MD&TRACK, pe calculatorul cu track-urile' };
     case 'fill_chords': return hub.chords ? hub.chords(String(a.title || '')) : { error: 'Nu e disponibil aici' };
+    case 'add_guests': {
+      if (!hub.addGuests) return { error: 'Lista de invitați o completează doar liderul: deschide Planificarea cu PIN-ul de lider.' };
+      const L = guestList(a.people); if (!L.length) return { error: 'Nu am niciun nume de trecut. Spune-mi sau arată-mi numele.' };
+      return hub.addGuests(L, String(a.source || '').slice(0, 80), a.consent === true);
+    }
     case 'fill_team': {
       if (!hub.fillTeam) return { error: 'Nu e disponibil aici' };
       const P = hub.plan?.(), d = a.department && P ? P.departments.find(x => x.name.toLowerCase().includes(String(a.department).toLowerCase())) : null;

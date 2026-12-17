@@ -100,3 +100,15 @@ test('9 Dec 2026: relative steps for the background and the transition', () => {
   runTool(h, 'set_display', { screen: 'main', bg_reset: true });
   assert.deepEqual(h.log.at(-1).patch, { bgBr: 100, bgCon: 100, bgHue: 0, bgSat: 100, bgBlur: 0 });
 });
+
+test('📇 new people from a card or from voice: shown first, saved only for a leader and only after „da”', async () => {
+  const { runTool } = await import('../src/ai.js'); const got = [];
+  const leader = { addGuests: (L, source, consent) => { got.push({ L, source, consent }); return { ok: true, added: L.length }; } };
+  const people = [{ name: 'Om Unu', phone: '0700 000 301', note: 'vine cu soția' }, { name: 'Om (Doi)\nX', phone: 'abc' }, { name: '' }];
+  const ask = runTool(leader, 'add_guests', { people, source: 'Cartonașe' });
+  assert.match(ask.needs_confirm, /Trec 2 oameni/); assert.match(ask.needs_confirm, /Om Unu \(0700 000 301\)/); assert.match(ask.needs_confirm, /fără telefon/); assert.equal(got.length, 0);
+  const done = runTool(leader, 'add_guests', { people, source: 'Cartonașe' }, { confirmed: true });
+  assert.equal(done.added, 2); assert.equal(got[0].consent, false, 'consent only when the leader said so'); assert.equal(got[0].L[1].name, 'Om  Doi  X');
+  assert.match(runTool({}, 'add_guests', { people }).error, /doar liderul/);
+  assert.match(runTool(leader, 'add_guests', { people: [] }, { confirmed: true }).error, /niciun nume/);
+});

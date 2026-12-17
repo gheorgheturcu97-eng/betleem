@@ -3754,7 +3754,14 @@ async function handle(req, res) {
     if (p === '/api/ai/chat' && req.method === 'POST') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const { history, images, serviceId, confirm } = JSON.parse(await body(req, 25_000_000));
-      const hubFor = serviceId && db.plan.services.some(x => x.id === serviceId) ? planHub(serviceId) : aiHub;
+      const hub0 = serviceId && db.plan.services.some(x => x.id === serviceId) ? planHub(serviceId) : aiHub;
+      // 📇 the guests list is the leaders' (names and phones): the assistant can add to it only for a leader, on the church network
+      const hubFor = !req.viaDoor && checkLeader(req) ? { ...hub0, addGuests(people, source, consent) {
+        contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
+        const text = people.map(p => [p.name, p.phone, p.note ? '(' + p.note + ')' : ''].filter(Boolean).join(' ')).join('\n');
+        const err = contactsDb.apply(activeChurch().id, { op: 'import', text, source: source || 'Asistent', consent: !!consent }, db.plan.volunteers);
+        if (err) return { error: err }; reverb?.changed();
+        return { ok: true, added: people.length, where: 'Planificare → Invitați' }; } } : hub0;
       const pics = (Array.isArray(images) ? images : []).slice(0, 4).filter(im => /^image\/(png|jpeg|webp|gif)$/.test(im?.type) && typeof im.data === 'string' && im.data.length < 7_000_000);
       const clean = (Array.isArray(history) ? history : []).slice(-16)
         .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
