@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 👑 Coroana stă sus, deasupra versurilor; razele cad din ea; se leagănă ușor
+- **Înainte:** coroana venea jos, lângă iesle, iar versurile ajungeau la buza ei; razele porneau din marginea de sus.
+- **Acum:** la „👑 raze și o imagine care coboară” imaginea (un PNG decupat) coboară sus, la „Înălțime” (implicit 16%),
+  razele pornesc din ea ca un fascicul în jos, iar ea se rotește ușor stânga-dreapta (±20°, 16 s). Lumina de la ultimul
+  refren e mai blândă (fundalul rămâne întunecat, cinematografic). Versurile stau între coroană și iesle.
+  (`--cy` pe `#rays`, `glory()`)
+
 ## 2026-12-18 · 🖼 La ultimul refren fundalul trece în altă imagine (ieslea → ieslea cu coroana)
 - **Înainte:** la ultimul refren se putea doar lipi o imagine mică peste fundal; nu arăta ca o randare adevărată.
 - **Acum:** „La ultimul refren” → „🖼 fundalul trece în altă imagine”: după valul de lumină, tot fundalul se topește în 5 s
