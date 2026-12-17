@@ -21,7 +21,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   nu un program gol, iar codul paginii se păstrează ca aplicația să pornească și fără semnal. Liderul unui departament are sus în
   „Azi” cardul departamentului lui (următoarele programe cu locuri libere sau neconfirmate, sarcini, posturi fără înlocuitor,
   „Completează echipa”) și doar avertizările despre el. `rebaseItems` + `setItems {base}` + `assign {was}` în `src/plan.js`;
-  în `apps/web/index.html`: `withSeen`, coada `rv.queue.<biserică>`, `flush`, `rv.doc.<biserică>`; `sw.js` păstrează codul.
+  în `apps/web/index.html`: `withSeen`, coada `rv.queue.<biserică>`, `flush`, `rv.doc.<biserică>`; `sw.js` păstrează codul. Publicat pe app.reverbw.com și în hub 2026.12.17.5.
 ## 2026-12-17 · Planificare Next Level, etapa 4b · Pagina departamentului și fișierele la sarcini
 - **Înainte:** ce avea de făcut liderul unui departament era împrăștiat: locurile goale în Servicii, sarcinile în lista tuturor
   (cu filtru), deciziile în întâlniri, obiectivele pe masa de lucru, materialele și oamenii noi în Echipe. La o sarcină nu se
