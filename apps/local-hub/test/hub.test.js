@@ -1030,8 +1030,8 @@ test('📄 a songbook PDF in the assistant: the hub finds the songs itself (titl
 
 test('🎨 the church layer (colour, modules switched off) is kept apart and only leaders change it', async () => {
   assert.equal((await fetch(`http://localhost:${PORT}/api/brand`, { method: 'POST', body: '{"off":["md"]}' })).status, 403);
-  const b = await fetch(`http://localhost:${PORT}/api/brand`, { method: 'POST', headers: { 'x-pin': '2222' }, body: JSON.stringify({ accent: '#2e86ff', off: ['md', 'lumini', 'nope'], on: ['meniu', 'nope'] }) }).then(r => r.json());
-  assert.deepEqual(b, { accent: '#2e86ff', off: ['md', 'lumini'], on: ['meniu'] });
+  const b = await fetch(`http://localhost:${PORT}/api/brand`, { method: 'POST', headers: { 'x-pin': '2222' }, body: JSON.stringify({ accent: '#2e86ff', off: ['md', 'lumini', 'nope'] }) }).then(r => r.json());
+  assert.deepEqual(b, { accent: '#2e86ff', off: ['md', 'lumini'] });
   assert.deepEqual(await fetch(`http://localhost:${PORT}/api/brand`).then(r => r.json()), b);
   assert.ok(fs.existsSync(path.join(dir, 'personalizare.json')));
 });

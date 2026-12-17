@@ -20,6 +20,20 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 - **Acum:** îl tragi pe slide-ul oricărui moment și momentul acela îl ține (apare când intri pe slide, pleacă la ieșire). La
   cântări a rămas la fel (fundal pe secțiune + mutarea slide-urilor). `renderSlides` în control.html; serverul (`slideBg`) nu s-a schimbat.
 
+## 2026-12-17 · Zona bisericii B1 · Meniul pe domenii și în Reverb online; comutatorul mutat în „Cum lucrăm noi” (oprit; nepublicat)
+- **Înainte:** meniul pe domenii era doar în Planificarea de pe calculator, pornit din ⚙ Setări → Aspect și funcții (o setare
+  ținută doar pe calculatorul bisericii, pe care telefoanele n-o vedeau). Reverb online avea doar bara Planificare · Proiecție ·
+  Muzică · Azi (· Oameni).
+- **Acum:** comutatorul e în Planificare → Lideri → Cum lucrăm noi → „Funcții noi” → „Meniul nou, pe domenii” (doar
+  coordonatorul). Stă în profilul bisericii (`profile.on`, `FEATURES` în plan.js), deci pornește deodată pe calculator și pe
+  toate telefoanele. Oprit implicit. În Reverb online, pornit: bara (jos pe telefon, în stânga pe laptop) devine Azi (doar
+  liderii) · Închinare (Servicii, Calendarul lunii doar pentru lideri, Cântări) · Oameni (doar coordonatorul: voluntarii și
+  linkurile) · Proiecție · Muzică (Repetiții, Studio). Evenimente și Plan nu apar încă acolo, fiindcă n-au nimic pe telefon.
+  Biblioteca de cântări s-a mutat la Închinare · Cântări (nu mai e și sub Muzică), iar butonul „Oameni” din Azi se ascunde,
+  fiindcă Oameni are locul lui. Un rând la prima deschidere spune unde s-au mutat. Oprit = bara veche, exact ca înainte.
+  `dtabsDraw` / `dGo` în apps/web/index.html, peste aceleași `tabTo` / `seg`. Verificat în browser cu Supabase fals
+  (telefon 375px și laptop, pornit și oprit) și în hub (bifa salvată pornește și oprește meniul).
+
 ## 2026-12-17 · Zona bisericii B1 · Meniul Planificării pe domenii (oprit; nepublicat până pe 21 dec.)
 - **Înainte:** Planificarea avea doar filele de sus: Servicii, Grilă lunară, Echipe, Cântări, Invitați, Lideri.
 - **Acum:** neschimbat pentru toți, până când biserica pornește ⚙ Setări → Aspect și funcții → „Meniul nou al Planificării”.

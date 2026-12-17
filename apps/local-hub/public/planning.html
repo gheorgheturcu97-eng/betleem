@@ -559,7 +559,7 @@
   import { backdrop } from '/glass.js';
   import { connect, esc } from '/client.js';
   import { AUTOMATIONS, automationProposals } from '/core/plan.js';
-  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
+  import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage } from '/core/plan.js';
   const $ = id => document.getElementById(id);
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
@@ -627,7 +627,7 @@
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   const op = async o => { try { P = await api(o); render(); } catch (e) { toast(e.message); } };
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
-  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; render(); if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
+  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; render(); document.documentElement.classList.toggle('on-meniu', churchProfile(P).on.includes('meniu')); if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
   let dnFirst = false;   // 🧭 B1: the menu opens the place chosen last time, once
   const upcoming = () => P.services.find(s => new Date(s.date) >= new Date(Date.now() - 6 * 3600e3));
   const volName = id => P.volunteers.find(v => v.id === id)?.name || '';
@@ -970,6 +970,8 @@
       <p class="hint" style="margin:10px 0 2px">Cum le spunem rolurilor la noi</p><div class="row">${['coordinator', 'leader', 'member'].map(k => `<input class="grow" data-role="${k}" value="${esc(pr.roles[k])}" title="${{ coordinator: 'Coordonatorul', leader: 'Liderul', member: 'Voluntarul' }[k]}">`).join('')}</div>
       <label>Etapele uceniciei (câte una pe rând, în ordine)<textarea id="hStg" rows="3" style="width:100%">${esc(pr.stages.join('\n'))}</textarea></label>
       <div class="hmods">${Object.entries(MODULES).map(([k, v]) => `<label class="chip"><input type="checkbox" data-mod="${k}" ${pr.modules[k] ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
+      <p class="hint" style="margin:10px 0 2px">Funcții noi (vin oprite; le porniți când sunteți gata, pe calculator și pe telefoane deodată)</p>
+      <div class="hmods">${Object.entries(FEATURES).map(([k, v]) => `<label class="chip"><input type="checkbox" data-feat="${k}" ${pr.on.includes(k) ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
       <h3 style="margin:14px 0 6px;font-size:15px">Șabloane</h3>
       <p class="hint" style="margin:0 0 6px">Pornesc din notițele ProLider și „Formarea echipei de închinare”. Schimbă rubricile (câte una pe rând), copiază-le sau adu-le de la altă biserică.</p>
       <div class="tpls">${T.map(t => `<div class="tpl" data-t="${t.id}"><div class="tkind">${TKINDS[t.kind]}</div><div class="row"><input class="grow tn" value="${esc(t.name)}"><button class="ghost" data-tcopy title="Fă o copie">Copiază</button><button class="icon ghost" data-tdel title="Șterge șablonul">✕</button></div>
@@ -978,7 +980,7 @@
         <button class="ghost" id="hExp">Exportă</button><label class="btn ghost" style="cursor:pointer">Importă<input type="file" id="hImp" accept=".json,application/json" hidden></label></div>`,
       async () => {
         await op({ op: 'saveProfile', profile: { vision: $('hV').value, mission: $('hM').value, values: $('hVal').value, style: $('hSt').value, stages: $('hStg').value,
-          roles: Object.fromEntries([...$('mBox').querySelectorAll('[data-role]')].map(i => [i.dataset.role, i.value])), modules: Object.fromEntries([...$('mBox').querySelectorAll('[data-mod]')].map(c => [c.dataset.mod, c.checked])) } });
+          roles: Object.fromEntries([...$('mBox').querySelectorAll('[data-role]')].map(i => [i.dataset.role, i.value])), modules: Object.fromEntries([...$('mBox').querySelectorAll('[data-mod]')].map(c => [c.dataset.mod, c.checked])), on: [...$('mBox').querySelectorAll('[data-feat]:checked')].map(c => c.dataset.feat) } });
         for (const el of $('mBox').querySelectorAll('.tpl')) { const t = T.find(x => x.id === el.dataset.t), name = el.querySelector('.tn').value, fields = el.querySelector('.tf').value.split('\n').map(x => x.trim()).filter(Boolean);
           if (name !== t.name || fields.join('\n') !== t.fields.join('\n')) await op({ op: 'saveTemplate', template: { ...t, name, fields } }); }
         toast('Salvat');

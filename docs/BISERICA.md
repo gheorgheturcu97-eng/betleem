@@ -104,7 +104,7 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
 
 - **B0 · Inventarul.** ✅ 17 dec. (tabelul de mai sus). Un tabel în acest fișier: fiecare funcție din Planificare (buton, listă, fereastră) → casa ei din hartă.
   Unde o funcție ar avea două case, alege una și scrie de ce. Nimic nu se șterge. Fără cod.
-- **B1 · Meniul pe domenii.** 🟡 17 dec.: planning.html (calculator + telefon prin hub) gata, oprit implicit; Reverb online așteaptă răspunsul proprietarului. Meniu în stânga cu domeniile și subdomeniile din hartă, peste aceleași `section.view`. Filele
+- **B1 · Meniul pe domenii.** 🟡 17 dec.: planning.html (calculator + telefon prin hub) și Reverb online gata, oprite implicit; comutatorul în „Cum lucrăm noi” → Funcții noi (profilul bisericii, ajunge și pe telefoane). Rămâne întrebarea: când îl pornim. Meniu în stânga cu domeniile și subdomeniile din hartă, peste aceleași `section.view`. Filele
   vechi rămân ca rezervă, cu un comutator în Setări („Meniu nou”), oprit implicit până îl pornește proprietarul. Aceleași
   scurtături de taste. Pe telefon (m.html, Reverb online): meniul de jos cu Azi + cele patru domenii. Un rând de explicație
   la prima deschidere („unde s-au mutat”).

@@ -4380,8 +4380,7 @@ async function handle(req, res) {
       if (req.method === 'POST') {
         if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul.' });
         const m = JSON.parse(await body(req, 5000) || '{}');
-        b = { accent: /^#[0-9a-f]{6}$/i.test(m.accent || '') ? m.accent : '', off: (Array.isArray(m.off) ? m.off : []).filter(x => ['md', 'lumini', 'lideri', 'asistent', 'voluntari'].includes(x)),
-          on: (Array.isArray(m.on) ? m.on : []).filter(x => ['meniu'].includes(x)) };   // 🧭 B1: the new features the church switches ON (off by default)
+        b = { accent: /^#[0-9a-f]{6}$/i.test(m.accent || '') ? m.accent : '', off: (Array.isArray(m.off) ? m.off : []).filter(x => ['md', 'lumini', 'lideri', 'asistent', 'voluntari'].includes(x)) };
         fs.writeFileSync(F, JSON.stringify(b, null, 1)); broadcast();
       }
       return json(res, 200, b);

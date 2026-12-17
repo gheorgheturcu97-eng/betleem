@@ -15,6 +15,12 @@ test('🏛 „Cum lucrăm noi”: pornește din planul anului, se scrie de coord
   assert.ok(mayDo({ role: 'leader', leads: [] }, { op: 'saveProfile', profile: {} }, p), 'online: doar coordonatorul');
   assert.ok(mayDo({ role: 'leader', leads: ['Media'] }, { op: 'saveProfile', profile: {} }, p), 'liderul unui departament: nu');
   assert.ok(mayDo({ role: 'member' }, { op: 'saveTemplate', template: {} }, p));
+  // 🧭 B1: the new features are off until the church switches them on; only the known ones are kept
+  assert.deepEqual(churchProfile(p).on, []);
+  applyPlanOp(p, { op: 'saveProfile', profile: { ...churchProfile(p), on: ['meniu', 'nope'] } });
+  assert.deepEqual(churchProfile(p).on, ['meniu']);
+  applyPlanOp(p, { op: 'saveProfile', profile: { ...churchProfile(p), on: [] } });
+  assert.deepEqual(churchProfile(p).on, []);
 });
 
 test('📋 șabloanele: cele generale, copiate și schimbate, export / import fără să le calce pe ale noastre', () => {

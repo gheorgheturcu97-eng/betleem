@@ -516,6 +516,15 @@
   }
   @media (min-width:1500px){main{max-width:1240px}}
   @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+  /* 🧭 B1 (BISERICA.md): the menu by domains, over the same zones; only when the church switched it on (body.on-meniu) */
+  #dtabs,#dnote{display:none} #dsubs:empty,body:not(.on-meniu) #dsubs{display:none}
+  body.on-meniu #tabs,body.on-meniu #gView,body.on-meniu #aziPeople,body.on-meniu .vseg [data-s="lib"]{display:none!important}
+  body.dn-song #vMd>.sect:first-child,body.dn-song #vMd>.vseg,body.dn-song #mdShout{display:none!important}   /* Cântări is Închinare's, not Muzică's */
+  body.on-meniu #dtabs{display:flex} body.full #dtabs{display:none!important} #dtabs button{position:relative}
+  #dtabs .dot::after{content:"";position:absolute;top:8px;right:14px;width:9px;height:9px;border-radius:50%;background:#ffb340}
+  body.on-meniu #dnote:not([hidden]){display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;margin:0 0 var(--sp-3);border-radius:12px;background:var(--accent-soft);font-size:14px;line-height:1.4}
+  #dnote span{flex:1} #dnote button{flex:none;background:none;padding:4px 8px;color:var(--text-2)}
+  @media (min-width:980px){#dtabs button:not(.dgate)+.dgate{margin-top:var(--sp-3)}}
 </style>
 </head>
 <body>
@@ -560,8 +569,11 @@
       <button data-tab="vAzi" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><b>Azi</b><small>Ce ai de rezolvat</small></span></button>
       <button data-tab="vPeople" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3.2 3-5 5.5-5s4.8 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.2.1 4 1.6 4.6 4.3"/></svg><span><b>Oameni</b><small>Linkurile echipei</small></span></button>
     </nav>
+    <nav class="tabs" id="dtabs" aria-label="Domenii"></nav><!-- 🧭 B1: the menu by domains (only with body.on-meniu) -->
    </aside>
    <div class="zones">
+    <div id="dnote" hidden><span>Meniul e acum pe domenii: programul, calendarul și cântările sunt la <b>Închinare</b>. Proiecția și Muzica au rămas în meniu.</span><button aria-label="Am înțeles">✕</button></div>
+    <div class="pseg" id="dsubs"></div>
     <div id="vProg">
       <div id="gAwayBox"><div class="sect"><h2>Zile în care nu pot</h2><small>Liderii nu te pun în ele</small></div>
         <div class="awayrow"><span class="chips" id="gAway"></span><input id="gAwayDay" type="date" aria-label="Ziua"><button id="gAwayAdd">Adaugă ziua</button></div></div>
@@ -726,7 +738,7 @@ Refren:
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage } from './core/plan.js?v=8';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile } from './core/plan.js?v=9';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
   const $ = id => document.getElementById(id);
@@ -929,6 +941,7 @@ Refren:
     for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === t);
     for (const v of ['vProg', 'vProj', 'vMd', 'vPeople', 'vAzi']) $(v).hidden = v !== t;
     document.body.dataset.tab = t;                    // „Ești programat” and the notification cards belong to Planific only
+    dtabsDraw();
   }
   $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const same = b.classList.contains('on'); tabTo(b.dataset.tab); if (innerWidth < 980) scrollTo({ top: 0, behavior: same ? 'smooth' : 'instant' }); };
   // each zone has its spaces (Repetiții | Bibliotecă | Studio; Pregătește | Controlează): one on screen at a time, remembered
@@ -938,6 +951,7 @@ Refren:
     for (const b of bar.children) b.classList.toggle('on', b.dataset.s === s);
     for (const p of $(view).querySelectorAll('[data-p]')) p.hidden = p.dataset.p !== s;
     try { localStorage.setItem('rv.seg.' + view, s); } catch {}
+    dtabsDraw();
   }
   for (const bar of document.querySelectorAll('.vseg')) {
     bar.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { seg(bar.dataset.seg, b.dataset.s); scrollTo(0, 0); } };
@@ -945,6 +959,40 @@ Refren:
     seg(bar.dataset.seg, last);
   }
   $('pjToPlan2').onclick = e => { e.preventDefault(); tabTo('vProg'); scrollTo(0, 0); };
+  // 🧭 B1 (BISERICA.md): the menu by domains, when the church switched it on („Cum lucrăm noi” → Funcții noi). The same zones
+  // under it, so nothing is copied. A domain shows only if it has something here for this person (Evenimente and Plan are on
+  // the computer for now); Proiecție and Muzică stay as the app's other doors, after the domains.
+  function dtabsDraw() {
+    const nav = $('dtabs'), subs = $('dsubs'); if (!nav) return;
+    document.body.classList.remove('dn-song');
+    if (!document.body.classList.contains('on-meniu')) { nav.innerHTML = subs.innerHTML = ''; $('dnote').hidden = true; return; }
+    const T = t => $('tabs').querySelector(`[data-tab="${t}"]`), tab = document.body.dataset.tab || 'vProg';
+    let ms = ''; try { ms = localStorage.getItem('rv.seg.vMd') || ''; } catch {}
+    const at = { vAzi: 'azi', vProg: G.view === 'grid' ? 'inch:cal' : 'inch:svc', vMd: ms === 'lib' ? 'inch:song' : 'md', vPeople: 'oam:vol', vProj: 'proj' }[tab] || '', g = at.split(':')[0];
+    document.body.classList.toggle('dn-song', at === 'inch:song');
+    const D = [
+      { k: 'azi', b: 'Azi', s: 'Ce ai de rezolvat', t: 'vAzi', show: !T('vAzi').hidden },
+      { k: 'inch', b: 'Închinare', s: 'Servicii, calendar, cântări', t: 'vProg', show: true, subs: [['svc', 'Servicii'], ...(canPlan() ? [['cal', 'Calendarul lunii']] : []), ['song', 'Cântări']] },
+      { k: 'oam', b: 'Oameni', s: 'Voluntarii și linkurile lor', t: 'vPeople', show: !!G.coord },
+      { k: 'proj', b: 'Proiecție', s: 'Pregătește și controlează', t: 'vProj', show: !T('vProj').hidden, door: 1 },
+      { k: 'md', b: 'Muzică', s: 'Repetiții și studio', t: 'vMd', show: !T('vMd').hidden, door: 1 }];
+    nav.innerHTML = D.filter(d => d.show).map(d => `<button data-dom="${d.k}" class="${[g === d.k && 'on', d.door && 'dgate', T(d.t).classList.contains('dot') && 'dot'].filter(Boolean).join(' ')}">${T(d.t).querySelector('svg').outerHTML}<span><b>${d.b}</b><small>${d.s}</small></span></button>`).join('');
+    const open = D.find(d => d.k === g && d.subs);
+    subs.innerHTML = open ? open.subs.map(([k, l]) => `<button data-sub="${g}:${k}" class="${at === g + ':' + k ? 'on' : ''}">${l}</button>`).join('') : '';
+    let seen = ''; try { seen = localStorage.getItem('rv.dnavSeen') || ''; } catch {}
+    $('dnote').hidden = !!seen;
+  }
+  function dGo(key) {
+    const [g, s] = key.split(':');
+    if (g === 'inch' && s === 'song') { tabTo('vMd'); seg('vMd', 'lib'); }
+    else if (g === 'inch') { tabTo('vProg'); const v = s === 'cal' ? 'grid' : 'list'; if ((G.view || 'list') !== v) { G.view = v; drawProgram(); dtabsDraw(); } }
+    else if (g === 'md') { let s2 = ''; try { s2 = localStorage.getItem('rv.seg.vMd') || ''; } catch {} tabTo('vMd'); seg('vMd', s2 === 'lib' ? 'rep' : s2); }
+    else tabTo({ azi: 'vAzi', oam: 'vPeople', proj: 'vProj' }[g]);
+    if (innerWidth < 980) scrollTo({ top: 0, behavior: 'instant' });
+  }
+  $('dtabs').onclick = e => { const b = e.target.closest('[data-dom]'); if (b) dGo(b.dataset.dom === 'inch' ? 'inch:svc' : b.dataset.dom); };
+  $('dsubs').onclick = e => { const b = e.target.closest('[data-sub]'); if (b) dGo(b.dataset.sub); };
+  $('dnote').querySelector('button').onclick = () => { try { localStorage.setItem('rv.dnavSeen', '1'); } catch {} $('dnote').hidden = true; };
   function launcher(c) {           // Proiectez / MD&TRACK live on the church computer: only on the church Wi-Fi
     const hub = c?.hub_url || '';
     for (const [id, tab] of [['goLive', 'tLive'], ['goMd', 'tMd']]) { $(id).classList.toggle('off', !hub); if (hub) $(id).href = hub + '/m.html?tab=' + tab; else $(id).removeAttribute('href'); }
@@ -1695,6 +1743,7 @@ Refren:
     G.church = c.church_id; G.doc = withQueue(G.doc);
     if (!ppl.error) G.people = ppl.data || []; if (!me.error) G.me = me.data || null; if (!ds.error) G.deps = (ds.data || []).map(d => d.name);
     drawProgram(); drawMyRep(c.church_id);
+    document.body.classList.toggle('on-meniu', churchProfile(G.doc).on.includes('meniu')); dtabsDraw();   // 🧭 B1: the church's switch
     if (!G.firstFlush) { G.firstFlush = 1; flush(); }   // 📴 what waited on this phone from last time goes now
   }
   // 🎧 Repetițiile mele: the songs of the services I am on (from today, the next 45 days), the ones with audio marked 🎧.

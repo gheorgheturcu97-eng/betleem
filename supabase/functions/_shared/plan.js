@@ -32,6 +32,9 @@ export const needFor = (s, p) => s?.need && s.need[p.id] !== undefined ? s.need[
 export const TKINDS = { plan: 'Plan de lucrare', agenda: 'Agendă de întâlnire', evaluare: 'Fișă de evaluare', integrare: 'Parcurs de integrare' };
 export const STYLES = { pastor: 'Pastor cu comitet: pastorul și comitetul aprobă', echipa: 'Echipă de lideri: liderii hotărăsc împreună', autonome: 'Departamente autonome: fiecare lider hotărăște în departamentul lui' };
 export const MODULES = { intalniri: 'Întâlniri și decizii', sarcini: 'Sarcini', obiective: 'Obiective', materiale: 'Materialele departamentelor', integrare: 'Integrarea oamenilor noi', statistici: 'Statistici' };
+/** 🧭 new features the church switches ON („Cum lucrăm noi”), off until then; read on the computer and in Reverb online */
+export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)' };
+const onList = v => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(FEATURES, k));
 // the starting templates, after the church's own ProLider notes and „Formarea echipei de închinare” (the rubrics only; the
 // documents stay with the church). The church copies and changes them in „Cum lucrăm noi”.
 export const STARTER_TEMPLATES = [
@@ -48,7 +51,7 @@ export function churchProfile(plan) {
   const p = plan.profile || {}, y = plan.year || {};
   return { vision: p.vision ?? y.vision ?? '', mission: p.mission ?? y.mission ?? '', values: p.values ?? y.values ?? [],
     style: STYLES[p.style] ? p.style : 'echipa', roles: { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar', ...(p.roles || {}) },
-    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])) };
+    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on) };
 }
 /** 🎯 the rubrics a goal's work plan answers: the church's first „plan” template, without what the year plan already says
  *  (vision, mission, values come from „Cum lucrăm noi”) */
@@ -518,7 +521,7 @@ export function applyPlanOp(plan, op) {
       const p = op.profile || {}, list = (v, n, len) => (Array.isArray(v) ? v : String(v || '').split(/\n|,/)).map(x => str(x, len)).filter(Boolean).slice(0, n);
       plan.profile = { vision: str(p.vision, 600), mission: str(p.mission, 600), values: list(p.values, 20, 60), style: STYLES[p.style] ? p.style : 'echipa',
         roles: Object.fromEntries(['coordinator', 'leader', 'member'].map(k => [k, str(p.roles?.[k], 30) || { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar' }[k]])),
-        stages: list(p.stages, 12, 40), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])) };
+        stages: list(p.stages, 12, 40), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on) };
       break;
     }
     case 'saveTemplate': {
