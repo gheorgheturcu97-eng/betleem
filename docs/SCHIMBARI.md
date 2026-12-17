@@ -19,7 +19,7 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   vizitatori noi au venit la fiecare program din ultimele două săptămâni și propune o sarcină: „Sunați cei N vizitatori noi de la
   X”, cu termen peste 3 zile. **Fără nume în sarcină:** datele invitaților rămân doar pe calculatorul bisericii, cum au fost
   mereu; în plan (care ajunge și online) intră doar numărul. `newVisitorCounts` în `public/guests-core.js`, al treilea argument
-  al `automationProposals`; testat în `test/automations.test.js`.
+  al `automationProposals`; testat în `test/automations.test.js`. Publicat în 2026.12.17.11.
 ## 2026-12-17 · 2026.12.17.7 · Lideri: „📽 Prezintă” pe proiector · Reverb online: „Vezi slide-urile”
 - **Înainte:** zona Lideri se vedea doar ca ecran de lucru, cu toate listele și butoanele; nu aveai ce pune pe un proiector la
   un retreat. În Reverb online → Proiecție erau „Mută slide-urile” și „Acorduri live”.
