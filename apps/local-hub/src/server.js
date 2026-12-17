@@ -294,6 +294,8 @@ function cleanDisplay(screen, patch) {
   if (['left', 'center', 'right'].includes(p.align)) d.align = p.align;
   if (['top', 'middle', 'bottom'].includes(p.valign)) d.valign = p.valign;
   if (['', 'raze', 'coroana'].includes(p.climaxFx)) d.climaxFx = p.climaxFx;   // 👑 18 Dec 2026: what comes at the last chorus (rays, rays + crown)
+  if (typeof p.climaxImg === 'string') d.climaxImg = p.climaxImg.replace(/[\/\\]/g, '').slice(0, 200);   // the picture that comes down (from the media)
+  if (Number.isFinite(+p.crownW)) d.crownW = Math.min(80, Math.max(8, Math.round(+p.crownW)));
   if (Number.isFinite(+p.crownY)) d.crownY = Math.min(90, Math.max(20, Math.round(+p.crownY)));
   if ([400, 500, 600, 700, 800].includes(+p.weight)) d.weight = +p.weight;
   for (const k of ['upper', 'shadow', 'next', 'italic', 'labels', 'title', 'clock', 'timer', 'service', 'mirror', 'oneLine', 'chords', 'numbers', 'sameFont', 'velvet', 'bgMove', 'halo', 'smPlain', 'bigOff', 'rulesOff', 'grow', 'orbOff']) if (typeof p[k] === 'boolean') d[k] = p[k];   // mirror: the stage shows the hall screen · velvet: 🟥 the words for a red velvet curtain (kinetic.js)
