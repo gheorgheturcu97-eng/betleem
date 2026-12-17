@@ -875,6 +875,13 @@ Decizii:
   hub-ul citește doar deschiderile. Cere pasul de securitate pentru orice e deschis spre internet.
 - [ ] Pasul 3 (după sărbători, de hotărât): trimitere complet automată (WhatsApp Business / SMS / email, cu cost).
 
+## 🏛 Zona bisericii: Planificarea pe domenii (cerută 17 dec. 2026; planul în [`docs/BISERICA.md`](BISERICA.md))
+Meniu pe domenii (Azi · Închinare · Oameni · Evenimente · Plan), planul ca document, uneltele de analiză la un loc, apoi
+grupurile de casă, toți oamenii bisericii și prezența. **Nimic publicat înainte de 21 dec.**
+- [ ] B0 Inventarul · [ ] B1 Meniul pe domenii · [ ] B2 „Azi” pe calculator · [ ] B3 Planul ca document
+- [ ] B4 Uneltele de analiză · [ ] B5 Sănătatea bisericii (așteaptă criteriile) · [ ] B6 Grupurile de casă
+- [ ] B7 Toți oamenii și prezența (întreabă întâi) · [ ] B8 Drumul omului nou · [ ] B9 Indicatorii singuri · [ ] B10 la cerere
+
 ## 🚀 Planificare Next Level (hotărât pe 2026-12-16; auditul complet e în documentul „Reverb · Planificare Next Level: audit și strategie”)
 **Regula liderului:** liderii conduc, Reverb ajută. Asistentul RECOMANDĂ, liderul alege: nu alege cântările, nu hotărăște cine
 slujește, nu stabilește obiective, nu dă note oamenilor. Orice propunere are motivul ei și se salvează doar după ce liderul acceptă.

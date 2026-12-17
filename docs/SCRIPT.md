@@ -323,3 +323,16 @@ pentru cei care n-au răspuns, mulțumire după eveniment, vizitator nou → sar
 Automatizările produc propuneri pe care liderul le aprobă; nimic nu pleacă singur către oameni. Rulează pe server prin
 `reverb-notify` pentru ce e online și pe calculatorul bisericii pentru ce e local. O cheie unică împiedică trimiterea de
 două ori. Totul apare în jurnalul de acțiuni.”
+
+---
+
+## 🏛 Zona bisericii: Planificarea refăcută pe domenii (17 dec. 2026)
+
+Planul întreg e în [`docs/BISERICA.md`](BISERICA.md). Promptul de pornire:
+
+```
+Fă git pull. Citește CLAUDE.md, docs/STARE.md, docs/PLAN.md și apoi docs/BISERICA.md de la cap la coadă. Lucrează pașii B0,
+B1, B2… în ordine, câte unul, cu regulile din CLAUDE.md. Începe cu B0 (inventarul, fără cod) și arată-mi tabelul înainte de B1.
+Respectă cele patru reguli de așezare din document. Nu publica nimic din acest plan înainte de luni, 21 decembrie 2026:
+construiește și testează, cu funcțiile noi oprite. La pașii care au o întrebare pentru mine, oprește-te și întreabă-mă.
+```
