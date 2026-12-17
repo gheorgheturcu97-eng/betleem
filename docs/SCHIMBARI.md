@@ -1,6 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-17 · Zona bisericii B1 · Meniul Planificării pe domenii (oprit; nepublicat până pe 21 dec.)
+- **Înainte:** Planificarea avea doar filele de sus: Servicii, Grilă lunară, Echipe, Cântări, Invitați, Lideri.
+- **Acum:** neschimbat pentru toți, până când biserica pornește ⚙ Setări → Aspect și funcții → „Meniul nou al Planificării”.
+  Pornit: în stânga, Azi · Închinare (Servicii, Calendarul lunii, Cântări) · Oameni (Departamente și echipe, Voluntari) ·
+  Evenimente (Evenimente, Invitați) · Plan (Viziune, Planul, Întâlniri, Unelte de analiză), peste aceleași ecrane; filele de sus
+  se ascund. Pe telefon (pagina Planificare din hub, deci și în m.html) e o bară jos cu Azi + cele patru domenii și locurile
+  domeniului deschis deasupra. Un rând la prima deschidere spune „Filele de sus s-au mutat aici”. Azi deschide deocamdată
+  Serviciile cu „Ce cere atenție” (pagina Azi vine la B2). Oprit = filele vechi, exact ca înainte. `brand.on` (`/api/brand`,
+  doar `meniu`), `html.on-meniu` (glass.js), `DNAV` / `dnavDraw` / `dnavGo` în planning.html. Reverb online încă nu.
+
 ## 2026-12-17 · Asistentul trece oameni noi în lista de invitați, din voce sau din poza unui cartonaș
 - **Înainte:** un om nou intra în Invitați doar scris de mână în formular sau dintr-o listă adusă ca fișier.
 - **Acum:** liderul îi spune asistentului din Planificare numele (cu voce tare sau scris) ori îi dă poza unui cartonaș completat;

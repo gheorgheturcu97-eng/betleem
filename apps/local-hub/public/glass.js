@@ -2,12 +2,13 @@
 try { if (localStorage.getItem('betleem.theme') === 'light') document.documentElement.classList.add('light'); } catch {}
 // 🎨 The church's own layer (River): accent colour, name, and modules it doesn't use. Kept in Documents/Betleem
 // (never touched by updates). The core stays the same for everyone; only this layer changes.
-const MODS = ['md', 'lumini', 'lideri', 'asistent', 'voluntari'];
+const MODS = ['md', 'lumini', 'lideri', 'asistent', 'voluntari'], ONMODS = ['meniu'];
 export function applyBrand(b) {
   if (!b) return;
   const r = document.documentElement;
   if (/^#[0-9a-f]{6}$/i.test(b.accent || '')) { r.style.setProperty('--acc', b.accent); r.style.setProperty('--acc-2', b.accent); } else { r.style.removeProperty('--acc'); r.style.removeProperty('--acc-2'); }
   for (const m of MODS) r.classList.toggle('no-' + m, (b.off || []).includes(m));
+  for (const m of ONMODS) r.classList.toggle('on-' + m, (b.on || []).includes(m));   // 🧭 new features, switched on by the church
   try { localStorage.setItem('betleem.brand', JSON.stringify(b)); } catch {}
 }
 try { applyBrand(JSON.parse(localStorage.getItem('betleem.brand') || 'null')); } catch {}

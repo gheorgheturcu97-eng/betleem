@@ -221,6 +221,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   (în browser apare „?”). Verificat pe hub de test: Ollama de pe acest Mac răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
+- 🧭 **Meniul pe domenii** (2026-12-17, BISERICA B1; oprit, nepublicat): `personalizare.json` are `on: ['meniu']` (POST `/api/brand`, listă permisă doar `meniu`, testat în hub.test.js); `glass.js` `ONMODS` pune `html.on-meniu`; comutatorul în control.html → Setări → Aspect și funcții („Funcții noi”). planning.html: `#dnav`, `DNAV` (domenii → `{v, desk?, meet?, to?, azi?}`), `dnavGo` apasă aceeași filă din `#views` (deci același `render()`), setează `leadView` / `deskTab` pentru Plan; `localStorage rv.dnav` (ultimul loc), `rv.dnavSeen` (rândul de explicație). Sub 900px: bară jos. Modulele oprite (`data-mod=lideri`, `profile.modules.intalniri`) ascund intrările. Verificat în browser (calculator, telefon 375px, oprit = file vechi). Reverb online (apps/web) încă nu.
 - 📜 **Istoricul planificării** (2026-12-16, etapa 3): `applyLogged(plan, op, who)` aplică și scrie în `plan.log` (`{ id, at, who:{kind,name},
   op, serviceId, text, undo?, undone? }`, ultimele `LOG_MAX` = 2.000); `undoFor` calculează drumul înapoi ÎNAINTE de op (assign, autoAssign
   doar locurile noi, updateService, archiveService, deleteService → restoreService, setItems sub 50 KB). `undoLogged` + `POST /api/plan

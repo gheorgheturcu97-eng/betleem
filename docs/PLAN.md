@@ -878,7 +878,7 @@ Decizii:
 ## 🏛 Zona bisericii: Planificarea pe domenii (cerută 17 dec. 2026; planul în [`docs/BISERICA.md`](BISERICA.md))
 Meniu pe domenii (Azi · Închinare · Oameni · Evenimente · Plan), planul ca document, uneltele de analiză la un loc, apoi
 grupurile de casă, toți oamenii bisericii și prezența. **Nimic publicat înainte de 21 dec.**
-- [ ] B0 Inventarul · [ ] B1 Meniul pe domenii · [ ] B2 „Azi” pe calculator · [ ] B3 Planul ca document
+- [x] B0 Inventarul · [~] B1 Meniul pe domenii (calculatorul și telefonul prin hub gata, oprit; Reverb online așteaptă răspunsul proprietarului) · [ ] B2 „Azi” pe calculator · [ ] B3 Planul ca document
 - [ ] B4 Uneltele de analiză · [ ] B5 Sănătatea bisericii (așteaptă criteriile) · [ ] B6 Grupurile de casă
 - [ ] B7 Toți oamenii și prezența (întreabă întâi) · [ ] B8 Drumul omului nou · [ ] B9 Indicatorii singuri · [ ] B10 la cerere
 

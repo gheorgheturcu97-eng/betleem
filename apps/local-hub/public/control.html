@@ -5459,6 +5459,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="row"><label class="grow">Culoarea bisericii<input id="brAcc" type="color" value="${b.accent || '#ffbf2f'}" style="width:60px;height:38px;padding:2px"></label><button id="brReset" class="ghost">Culoarea Reverb</button></div>
       <p class="hint" style="margin:10px 0 4px">Ce folosiți (debifat = se ascunde peste tot):</p>
       ${mods.map(([k, l]) => `<label class="sec-row" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-bm="${k}" ${(b.off || []).includes(k) ? '' : 'checked'} style="width:18px;height:18px"> ${l}</label>`).join('')}
+      <p class="hint" style="margin:14px 0 4px">Funcții noi (vin oprite; le porniți voi când sunteți gata):</p>
+      <label class="sec-row" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-bon="meniu" ${(b.on || []).includes('meniu') ? 'checked' : ''} style="width:18px;height:18px"> Meniul nou al Planificării, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)</label>
       <div class="row" style="justify-content:flex-end"><button id="brSave" class="acc">Salvează</button></div>`;
     $('brandModal').classList.add('show');
     let acc = b.accent || '';
@@ -5466,7 +5468,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('brReset').onclick = () => { acc = ''; document.documentElement.style.removeProperty('--acc'); toast('Culoarea Reverb'); };
     $('brSave').onclick = async () => {
       const off = [...$('brandBox').querySelectorAll('[data-bm]')].filter(c => !c.checked).map(c => c.dataset.bm);
-      const r = await fetch('/api/brand', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': hub.pin?.() || '' }, body: JSON.stringify({ accent: acc, off }) }).then(r => r.json()).catch(() => ({}));
+      const r = await fetch('/api/brand', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pin': hub.pin?.() || '' }, body: JSON.stringify({ accent: acc, off, on: [...$('brandBox').querySelectorAll('[data-bon]')].filter(c => c.checked).map(c => c.dataset.bon) }) }).then(r => r.json()).catch(() => ({}));
       if (r.error) return toast(r.error);
       const { applyBrand } = await import('/glass.js'); applyBrand(r); $('brandModal').classList.remove('show'); toast('Salvat pentru biserica voastră');
     };

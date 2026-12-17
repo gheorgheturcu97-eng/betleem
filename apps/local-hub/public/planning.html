@@ -317,6 +317,28 @@
   .signin h3{margin:0;font-size:19px} .signin input{text-align:center;font-size:22px;letter-spacing:.3em;padding:12px}
   .signin button{padding:12px;font-size:16px}
 
+
+  /* 🧭 B1 (BISERICA.md): the menu by domains, over the same views; only when the church switches it on (html.on-meniu) */
+  .dnav{display:none}
+  html.on-meniu .app{grid-template-columns:212px minmax(0,1fr)} html.on-meniu .app>*{grid-column:2} html.on-meniu #views{display:none}
+  html.on-meniu .dnav{display:flex;flex-direction:column;gap:2px;grid-column:1;grid-row:1 / 4;padding:12px 10px;border-radius:22px;overflow:auto;min-height:0}
+  .dnav .dn-note{font-size:12px;color:var(--mute);background:rgba(255,191,47,.12);border:1px solid rgba(255,191,47,.35);border-radius:12px;padding:8px 10px;margin:0 0 8px;display:flex;gap:6px;align-items:flex-start}
+  .dnav .dn-note button{padding:0 4px;border:0;background:none;box-shadow:none;color:var(--mute)}
+  .dnav .dn-g{margin:8px 0 2px;padding:0 10px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .dnav .dn-subs{display:flex;flex-direction:column;gap:2px}
+  .dnav button[data-go]{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;border:0;background:transparent;box-shadow:none;padding:8px 10px;border-radius:12px;font-weight:600;color:rgba(235,238,245,.82)}
+  .dnav button[data-go]:hover{background:rgba(255,255,255,.06)} .dnav button[data-go].sel{background:var(--glass-3);color:var(--fg)}
+  .dnav .dn-top{font-size:15px}
+  @media (max-width: 900px){
+    html.on-meniu .app{grid-template-columns:minmax(0,1fr);padding-bottom:calc(132px + env(safe-area-inset-bottom))} html.on-meniu .app>*{grid-column:1}
+    html.on-meniu .dnav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:40;flex-direction:column;padding:6px;border-radius:20px;grid-row:auto}
+    .dnav .dn-g,.dnav .dn-note{display:none}
+    .dnav .dn-subs{flex-direction:row;overflow-x:auto;gap:4px;order:1;padding-bottom:6px;border-bottom:1px solid var(--stroke);margin-bottom:6px}
+    .dnav .dn-subs:empty{display:none}
+    .dnav .dn-bar{display:flex;order:2;justify-content:space-around}
+    .dnav .dn-bar button[data-go]{flex-direction:column;gap:2px;font-size:11.5px;padding:6px 4px;flex:1;justify-content:center;text-align:center}
+    .dnav .dn-subs button[data-go]{flex:none;font-size:13px;padding:6px 10px;white-space:nowrap}
+  }
   /* ---------- phone */
   @media (max-width: 900px){
     body{overflow:auto} .app{height:auto;min-height:100vh;padding:10px;gap:10px}
@@ -378,6 +400,7 @@
 <div class="rv-mark" aria-hidden="true"></div>
 <div class="aurora"><i></i><i></i><i></i></div>
 <div class="app">
+  <nav id="dnav" class="dnav glass" aria-label="Domenii"></nav>   <!-- 🧭 B1: the menu by domains (only with html.on-meniu) -->
   <header class="top glass">
     <div class="brand"><span class="star"><i data-ic="sparkles"></i></span><span id="church">Reverb<small></small></span></div>
  <button class="ai-open" id="aiOpen" data-mod="asistent" title="Asistentul: spune-i sau scrie-i ce program vrei"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>Asistent</button>
@@ -604,7 +627,8 @@
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   const op = async o => { try { P = await api(o); render(); } catch (e) { toast(e.message); } };
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
-  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; render(); } catch (e) { toast(e.message); } }
+  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; render(); if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
+  let dnFirst = false;   // 🧭 B1: the menu opens the place chosen last time, once
   const upcoming = () => P.services.find(s => new Date(s.date) >= new Date(Date.now() - 6 * 3600e3));
   const volName = id => P.volunteers.find(v => v.id === id)?.name || '';
   const localDT = iso => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -697,6 +721,47 @@
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('sel', v.id === 'v-' + b.dataset.v));
     render();
   });
+
+  // 🧭 B1 (docs/BISERICA.md): the menu by domains. The same views and the same render(): an entry only picks the view (and,
+  // in Plan, the leaders' desk file). The old tabs stay as they are and come back when the church switches the menu off
+  // (⚙ Setări → Aspect și funcții). On a phone it is a bar at the bottom: the domains, with the open domain's places above.
+  const DNAV = [
+    { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'services', azi: 1 }, t: 'Ce urmează și ce cere atenție (pagina „Azi” vine la pasul următor)' },
+    { k: 'inch', n: 'Închinare', ic: '🎵', subs: [['svc', 'Servicii', { v: 'services' }], ['cal', 'Calendarul lunii', { v: 'grid' }], ['song', 'Cântări', { v: 'songs' }]] },
+    { k: 'oam', n: 'Oameni', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }]] },
+    { k: 'ev', n: 'Evenimente', ic: '💌', subs: [['evs', 'Evenimente', { v: 'guests' }], ['inv', 'Invitați', { v: 'guests', to: 'inv' }]] },
+    { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'obj' }],
+      ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'swot' }]] },
+  ];
+  let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
+  function dnavDraw() {
+    const nav = $('dnav'); if (!document.documentElement.classList.contains('on-meniu')) { nav.innerHTML = ''; return; }
+    const mods = P ? churchProfile(P).modules : {}, [g] = dnSel.split(':'), phone = matchMedia('(max-width: 900px)').matches;
+    const subsOf = d => (d.subs || []).filter(x => !x[3] || mods[x[3]] !== false);
+    const btn = (key, label, ic, cls = '') => `<button data-go="${key}" class="${cls}${dnSel === key || (cls === 'dn-top' && dnSel.split(':')[0] === key) ? ' sel' : ''}">${ic ? `<span aria-hidden="true">${ic}</span>` : ''}<span>${esc(label)}</span></button>`;
+    const note = localStorage.getItem('rv.dnavSeen') ? '' : `<div class="dn-note"><span>Filele de sus s-au mutat aici, pe domenii. Totul e la fel, doar așezat altfel.</span><button id="dnSeen" title="Am înțeles">✕</button></div>`;
+    if (phone) {
+      const open = DNAV.find(d => d.k === g);
+      nav.innerHTML = `<div class="dn-subs">${open?.subs ? subsOf(open).map(([k, n]) => btn(g + ':' + k, n)).join('') : ''}</div>
+        <div class="dn-bar">${DNAV.map(d => `<span${d.mod ? ` data-mod="${d.mod}"` : ''} style="display:contents">${btn(d.subs ? d.k : d.k, d.n, d.ic, 'dn-top')}</span>`).join('')}</div>`;
+    } else nav.innerHTML = note + DNAV.map(d => `<div${d.mod ? ` data-mod="${d.mod}"` : ''}>${d.subs ? `<div class="dn-g">${esc(d.n)}</div><div class="dn-subs">${subsOf(d).map(([k, n]) => btn(d.k + ':' + k, n)).join('')}</div>` : btn(d.k, d.n, d.ic, 'dn-top')}</div>`).join('');
+    nav.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dnavGo(b.dataset.go));
+    if ($('dnSeen')) $('dnSeen').onclick = () => { localStorage.setItem('rv.dnavSeen', '1'); dnavDraw(); };
+  }
+  function dnavGo(key, quiet) {
+    const [g, s] = key.split(':'), d = DNAV.find(x => x.k === g); if (!d) return;
+    const sub = d.subs ? (d.subs.find(x => x[0] === s) || d.subs[0]) : null, go = sub ? sub[2] : d.go;
+    dnSel = sub ? g + ':' + sub[0] : g; localStorage.setItem('rv.dnav', dnSel);
+    if (go.desk || go.meet) { leadView = go.meet ? 'meet' : 'vision'; if (go.desk) deskTab = go.desk; }
+    document.querySelector(`#views [data-v="${go.v}"]`)?.click();
+    if (go.azi && !findsOn()) $('finds').hidden = true;
+    const to = go.azi ? $('finds') : go.to === 'vols' ? $('vols') : go.to === 'inv' ? [...document.querySelectorAll('#v-guests h3')].find(h => /Pe cine invităm/.test(h.textContent)) : null;
+    if (to && !quiet) setTimeout(() => to.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+    dnavDraw();
+  }
+  matchMedia('(max-width: 900px)').addEventListener?.('change', () => dnavDraw());
+  new MutationObserver(() => { const on = document.documentElement.classList.contains('on-meniu'); if (on !== !!$('dnav').childElementCount) { dnavDraw(); if (on && P) dnavGo(dnSel, true); } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   // ---------- dialog
   function dialog(title, html, onOk, okText = 'Salvează') {
