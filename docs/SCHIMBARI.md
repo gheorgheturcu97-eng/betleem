@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · Program: listă simplă, iar clicul pe fiecare informație duce unde se setează
+- **Înainte (2026.12.18.6):** fiecare moment era o placă de sticlă cu chenar colorat; prea mult pentru program.
+- **Acum:** o listă simplă, o linie fină între momente; LIVE = dungă roșie în stânga, selectat = fundal ușor.
+  Lumina stă la vedere: punctul în culoarea ei și numele întreg.
+  - clic pe **lumină** → ecranul Lumini, cu momentul acela deschis (secțiunile și slide-urile lui);
+  - clic pe **timp** → detaliile momentului, cu cursorul în „Minute”;
+  - clic pe **track-uri** → MD&TRACK pe momentul acela; clic pe **automatizări** → „Comandă” a momentului;
+  - clic pe **ecran** sau în rest → ca înainte (momentul se deschide în mijloc). Nimic nu trimite pe ecrane.
 ## 2026-12-18 · „Adaugă în program” se vede și în Proiecție
 - **Înainte:** în modul Proiecție (cel simplu, pentru duminică) alegerea felului de moment și butonul ＋ de sub program erau ascunse,
   deci nu puteai adăuga o predică, o rugăciune sau un moment de mână.

@@ -212,3 +212,27 @@ html.og #setlist .item .ogm { flex-wrap: wrap; row-gap: 3px; white-space: normal
 html.og #setlist .item .ogs { overflow: visible; text-overflow: clip; white-space: normal; flex: 0 1 auto; }
 html.og #setlist .item .ogd { white-space: nowrap; }
 html.og .og-ln small { white-space: normal; overflow: visible; text-overflow: clip; }
+
+
+/* ═══ the program as a plain, fast list (the owner, 18 Dec 2026: „gloss-ul și chenarele, prea mult pentru program”)
+   no glass and no box around each moment: a hairline between them; LIVE = a red bar on the left and a faint red tint,
+   selected = a faint fill. The light stays in sight: its real colour as a dot and its name. Click it → Lumini. */
+html.og #setlist { gap: 0 !important; }
+html.og #setlist .item, html.og #setlist .item.cue-glass, html.og:root #setlist .item.cue-glass[data-i] {
+  background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  border-bottom: 1px solid var(--og-hair) !important; min-height: 52px; padding: 7px 10px 7px 8px !important; }
+html.og #setlist .item::before, html.og #setlist .item::after, html.og:root #setlist .item.cue-glass[data-i]::before, html.og:root #setlist .item.cue-glass[data-i]::after { display: none !important; }
+html.og #setlist .item:hover { background: var(--og-fill) !important; }
+html.og:root #setlist .item.sel[data-i], html.og #setlist .item.sel { background: var(--og-fill-2) !important; box-shadow: none !important; }
+html.og:root #setlist .item.live[data-i], html.og #setlist .item.live { background: var(--og-live-soft) !important; box-shadow: inset 3px 0 0 var(--og-live) !important; }
+html.og #setlist .item.og-next { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--og-next) 60%, transparent) !important; }
+html.og #setlist .item.ltonly.cg-dark { border-bottom: 1px solid var(--og-hair) !important; background: transparent !important; min-height: 32px !important; }
+html.og #setlist .item.ltonly.cg-dark .t { background: transparent; }
+/* the light: its colour, bigger and clear, and its name in full; it is a link to Lumini */
+html.og #setlist .item .ogs { cursor: pointer; padding: 1px 6px 1px 3px; margin-left: -3px; border-radius: 6px; color: var(--og-fg-2) !important; }
+html.og #setlist .item .ogs:hover { background: var(--og-fill-2); color: var(--og-fg) !important; }
+html.og #setlist .item .ogdot { width: 9px; height: 9px; }
+html.og #setlist .item [data-go] { cursor: pointer; }
+html.og #setlist .item .ogr time { padding: 3px 5px; margin: -3px -5px; border-radius: 6px; }
+html.og #setlist .item .ogr time:hover { background-color: var(--og-fill-3); color: var(--og-fg); }
+html.og #setlist .item .ogi i:hover { opacity: 1; color: var(--og-fg); }
