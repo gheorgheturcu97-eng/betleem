@@ -256,7 +256,9 @@ export function createInspector(ctx) {
     if (!e.type.startsWith('dbl') && (n = x.closest('#results .lib[data-id]:not(.web)'))) return { kind: 'song', id: n.dataset.id, title: n.querySelector('.t')?.firstChild?.textContent?.trim() || '' };   // a double click on a song renames it (control.html); one click opens it here
     return null;
   };
-  addEventListener('dblclick', e => { if (!ctx.enabled()) return; const w = target(e); if (!w) return; e.preventDefault(); e.stopPropagation(); getSelection()?.removeAllRanges(); open(w); }, true);
+  addEventListener('dblclick', e => { if (!ctx.enabled()) return;
+    if (e.target.closest?.('#setlist [data-go]:not([data-go="screen"])') && document.documentElement.classList.contains('og')) return;   // a moment's light / time / tracks / command: its own place (control.html)
+    const w = target(e); if (!w) return; e.preventDefault(); e.stopPropagation(); getSelection()?.removeAllRanges(); open(w); }, true);
   let hold = null;
   addEventListener('pointerdown', e => {
     if (!ctx.enabled() || e.button !== 0) return; const w = target(e); if (!w) return;

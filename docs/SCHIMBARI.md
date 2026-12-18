@@ -10,6 +10,12 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · Program: lumina, timpul și iconițele se deschid la dublu clic
+- **Înainte:** un clic pe lumina unui moment te ducea imediat în Lumini (la fel timpul, track-urile, comanda); în grabă,
+  voiai doar să alegi momentul și săreai în alt loc.
+- **Acum:** un clic oriunde pe rând alege momentul, atât. Dublu clic pe lumină = Lumini la momentul acela; pe timp =
+  „Minute”; pe track-uri = MD&TRACK; pe ⚡ = Comanda momentului.
+
 ## 2026-12-18 · 🖼 Fundal pe un singur slide (ca să se construiască slide cu slide)
 - **Înainte:** un fundal tras pe un slide mergea pe toată secțiunea (toate slide-urile „Refren”); în panoul din dreapta
   (dublu clic pe slide → Fundal) se schimba fundalul întregii cântări, și se vedeau doar primele 90 de fundaluri.
