@@ -1,0 +1,152 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   REVERB · OPTICAL GLASS (Dec 2026) — the one design system of every module.
+   Spec: docs/OPTICAL-GLASS.md (from „Reverb_Optical_Glass_Design.pdf”). Loaded LAST on every page; everything is under
+   html.og, so taking the class away (Vizualizare → „Optical Glass”) gives back the interface of before, untouched.
+   It only draws: no element, id, command, shortcut or engine is changed by this file.
+     1 tokens       surfaces · text · type · space · radius · focus · semantic states
+     2 the bridge   the tokens of ds.css / calm.css (--l0, --fg, --acc…) take the new values, so every module follows
+     3 components   ChromaticGlass · CueRow · StatusIndicator · LiveNextHeader · Inspector · SceneTile · EmptyState
+   Performance: no new blur, no animation that runs on its own; reduced motion and visible focus respected.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ───────────────────────────── 1 · tokens */
+html.og {
+  /* graphite surfaces, neutral, from the window to what floats */
+  --og-bg: #0e0f12;  --og-s1: #141519;  --og-s2: #1a1c21;  --og-s3: #212329;  --og-s4: #2a2d34;
+  --og-line: rgba(255,255,255,.07);  --og-line-2: rgba(255,255,255,.12);  --og-hair: rgba(255,255,255,.045);
+  --og-fill: rgba(255,255,255,.05);  --og-fill-2: rgba(255,255,255,.08);  --og-fill-3: rgba(255,255,255,.12);
+  /* text: never pure white, never colour as the only sign */
+  --og-fg: #f1f2f4;  --og-fg-2: rgba(235,236,242,.68);  --og-fg-3: rgba(235,236,242,.44);
+  /* type: SF Pro by the system stack, Inter otherwise; titles 28–32, a moment 14–15/500, metadata 11–12, tabular times */
+  --og-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --og-font-d: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", Inter, "Segoe UI Variable Display", system-ui, sans-serif;
+  --og-fs-title: 30px; --og-fs-h2: 18px; --og-fs-h3: 15px; --og-fs-moment: 14.5px; --og-fs-body: 13px; --og-fs-meta: 11.5px; --og-fs-cap: 10.5px;
+  /* space and corners */
+  --og-1: 4px; --og-2: 8px; --og-3: 12px; --og-4: 16px; --og-5: 24px; --og-6: 32px;
+  --og-r1: 6px; --og-r2: 9px; --og-r3: 12px; --og-r4: 16px; --og-r5: 22px;
+  /* semantic states, independent of any scene colour */
+  --og-live: #ff453a;  --og-live-soft: rgba(255,69,58,.14);
+  --og-next: #64d2ff;  --og-next-soft: rgba(100,210,255,.12);
+  --og-sel: rgba(255,255,255,.62);
+  --og-ok: #30d158;  --og-warn: #ffc53d;  --og-err: #ff6b6b;  --og-err-soft: rgba(255,107,107,.12);
+  --og-acc: #5b8cff;  --og-acc-soft: rgba(91,140,255,.15);
+  --og-focus: 0 0 0 2px var(--og-bg), 0 0 0 4px rgba(120,160,255,.85);
+  /* the floating material: the only blur, shared and small */
+  --og-mat: rgba(24,25,30,.78); --og-mat-blur: blur(18px) saturate(150%);
+  --og-spec: inset 0 1px 0 rgba(255,255,255,.07);
+  --og-shadow: 0 10px 30px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.25);
+  --og-ease: cubic-bezier(.22,.8,.24,1);
+  color-scheme: dark;
+}
+html.og.light {
+  --og-bg: #eceef2; --og-s1: #f4f5f7; --og-s2: #fbfbfc; --og-s3: #ffffff; --og-s4: #ffffff;
+  --og-line: rgba(20,24,40,.08); --og-line-2: rgba(20,24,40,.14); --og-hair: rgba(20,24,40,.05);
+  --og-fill: rgba(20,24,40,.045); --og-fill-2: rgba(20,24,40,.07); --og-fill-3: rgba(20,24,40,.1);
+  --og-fg: #16171b; --og-fg-2: rgba(22,23,27,.66); --og-fg-3: rgba(22,23,27,.42);
+  --og-sel: rgba(0,0,0,.45); --og-mat: rgba(250,250,252,.82); --og-spec: inset 0 1px 0 rgba(255,255,255,.9);
+  --og-shadow: 0 10px 30px rgba(20,30,60,.12), 0 1px 3px rgba(20,30,60,.08);
+  --og-focus: 0 0 0 2px var(--og-bg), 0 0 0 4px rgba(47,102,240,.7);
+  color-scheme: light;
+}
+
+/* ───────────────────────────── 2 · the bridge: the existing system takes the new values (every module at once) */
+html.og.ui2, html.og {
+  --l0: var(--og-bg); --l1: var(--og-s1); --l2: var(--og-s2); --l3: var(--og-s3);
+  --fill: var(--og-fill); --fill-2: var(--og-fill-2); --fill-3: var(--og-fill-3);
+  --sep: var(--og-line); --sep-2: var(--og-line-2);
+  --fg: var(--og-fg); --mute: var(--og-fg-2); --faint: var(--og-fg-3);
+  --acc: var(--og-acc); --acc-soft: var(--og-acc-soft); --acc-line: color-mix(in srgb, var(--og-acc) 55%, transparent);
+  --live: var(--og-live); --live-soft: var(--og-live-soft); --ok: var(--og-ok); --warn: var(--og-warn);
+  --mat: var(--og-mat); --mat-blur: var(--og-mat-blur); --mat-edge: var(--og-spec);
+  --font: var(--og-font);
+  --r1: var(--og-r1); --r2: var(--og-r2); --r3: var(--og-r3); --r4: var(--og-r4); --r5: var(--og-r5);
+  --fs-cap: var(--og-fs-cap); --fs-meta: var(--og-fs-meta); --fs-body: var(--og-fs-body); --fs-h3: var(--og-fs-h3); --fs-h2: var(--og-fs-h2);
+}
+html.og body { background: var(--og-bg) !important; color: var(--og-fg); font-family: var(--og-font); -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
+html.og :focus-visible { outline: none !important; box-shadow: var(--og-focus) !important; }
+html.og .tnum, html.og .dur, html.og .tmr, html.og time { font-variant-numeric: tabular-nums; }
+/* big surfaces are matte graphite with a hairline; only what floats is glass */
+html.og .panel { background: var(--og-s1) !important; border: 1px solid var(--og-hair) !important; box-shadow: var(--og-spec) !important; border-radius: var(--og-r4) !important; }
+html.og .panel h2, html.og .panel-head h2 { font-family: var(--og-font-d); font-size: var(--og-fs-cap) !important; font-weight: 600 !important; letter-spacing: .08em; text-transform: uppercase; color: var(--og-fg-3) !important; }
+html.og .hint { color: var(--og-fg-3); }
+
+/* ───────────────────────────── 3 · components */
+
+/* ChromaticGlass: the rim in the colours of the real light scene (cue-glass.css draws the layers; here only the defaults) */
+html.og .cue-glass { --cg-surface: var(--og-s2); }
+html.og .og-glass { position: relative; isolation: isolate; background: var(--og-s2); border: 1px solid var(--og-line); border-radius: var(--og-r3); box-shadow: var(--og-spec); }
+
+/* StatusIndicator: a dot AND a word, never the colour alone */
+.og-status { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 999px; font: 600 10.5px/1 var(--og-font, system-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--og-fg-2, #aaa); background: var(--og-fill, rgba(255,255,255,.05)); white-space: nowrap; }
+.og-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.og-status.live { color: var(--og-live); background: var(--og-live-soft); }
+.og-status.next { color: var(--og-next); background: var(--og-next-soft); }
+.og-status.ok { color: var(--og-ok); } .og-status.warn { color: var(--og-warn); } .og-status.err { color: var(--og-err); background: var(--og-err-soft); }
+.og-status.off { color: var(--og-fg-3); } .og-status.off::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+
+/* LiveNextHeader: what runs and what follows, always in sight; it shows, it never sends anything */
+.og-ln { display: none; }
+html.og .og-ln { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; margin: 2px 0 10px; }
+.og-ln > div { min-width: 0; padding: 9px 11px 10px; border-radius: var(--og-r3); background: var(--og-s2); border: 1px solid var(--og-line); box-shadow: var(--og-spec); position: relative; overflow: hidden; }
+.og-ln .og-status { margin-bottom: 6px; }
+.og-ln b { display: block; font: 500 var(--og-fs-moment)/1.25 var(--og-font); color: var(--og-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.og-ln small { display: block; margin-top: 3px; font-size: var(--og-fs-meta); color: var(--og-fg-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.og-ln .bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--og-live); width: var(--p, 0%); transition: width .3s var(--og-ease); }
+.og-ln .live.idle .og-status { color: var(--og-fg-3); background: var(--og-fill); }
+.og-ln .live.idle b { color: var(--og-fg-3); font-weight: 400; }
+
+/* CueRow: one moment, 54–64 px, title · kind · lights · duration; the states have their own marks */
+html.og #setlist { gap: 6px !important; }
+html.og #setlist .item { min-height: 56px; padding: 8px 12px 8px 10px !important; gap: 10px !important; border-radius: var(--og-r3) !important; align-items: center; }
+html.og #setlist .item.ltonly { min-height: 40px; }
+html.og #setlist .item { flex: none !important; }
+html.og #setlist .item .t { min-width: 0; flex: 1 1 auto; display: block; }
+html.og #setlist .item .t b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.og #setlist .item .t small { display: inline; margin-top: 0 !important; }
+html.og #setlist .item .ltrow { display: inline-flex !important; flex-wrap: nowrap !important; margin: 0 0 0 6px !important; vertical-align: middle; max-width: 100%; overflow: hidden; }
+html.og #setlist .item .lname { padding: 1px 8px 1px 4px !important; }
+html.og #setlist .item .t b { font: 500 var(--og-fs-moment)/1.25 var(--og-font) !important; color: var(--og-fg) !important; letter-spacing: -.01em; }
+html.og #setlist .item small, html.og #setlist .item .ltrow { font-size: var(--og-fs-meta) !important; color: var(--og-fg-3); }
+html.og #setlist .item .num { width: 22px !important; height: 22px !important; border-radius: 7px !important; font: 600 11px/1 var(--og-font) !important; font-variant-numeric: tabular-nums; background: var(--og-fill) !important; color: var(--og-fg-3) !important; }
+html.og #setlist .item .kb { font-size: 9.5px !important; letter-spacing: .08em !important; background: var(--og-fill) !important; color: var(--og-fg-2) !important; border-radius: 5px; }
+html.og #setlist .item .dur { background: transparent !important; color: var(--og-fg-2) !important; font: 500 12px/1 var(--og-font) !important; font-variant-numeric: tabular-nums; padding: 0 !important; }
+html.og #setlist .item .lname { background: var(--og-fill) !important; border-color: transparent !important; color: var(--og-fg-2) !important; }
+/* LIVE: a red number and a word, whatever the scene; SELECTED (for editing): a white ring, it does not project */
+html.og #setlist .item.live .num { background: var(--og-live) !important; color: #fff !important; }
+html.og #setlist .item.live .t b::after { content: "LIVE"; margin-left: 8px; font: 700 9.5px/1 var(--og-font); letter-spacing: .1em; color: var(--og-live); vertical-align: 2px; }
+html.og #setlist .item.og-next .num { box-shadow: inset 0 0 0 1.5px var(--og-next) !important; color: var(--og-next) !important; }
+html.og #setlist .item.og-next .t b::after { content: "URMEAZĂ"; margin-left: 8px; font: 700 9.5px/1 var(--og-font); letter-spacing: .1em; color: var(--og-next); vertical-align: 2px; }
+html.og #setlist .item.og-miss .t b::before { content: "!"; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 6px; border-radius: 50%; font: 800 9px/1 var(--og-font); background: var(--og-err-soft); color: var(--og-err); vertical-align: 1px; }
+
+/* SceneTile: a light scene as glass, its real colours on the rim; the active one is told by a word and a ring */
+html.og #ltScenes button { position: relative; isolation: isolate; height: 84px !important; min-width: 0; padding: 12px 14px !important; border-radius: var(--og-r3) !important; display: flex !important; flex-direction: column; align-items: flex-start !important; justify-content: flex-end !important; gap: 3px; text-align: left;
+  font: 500 var(--og-fs-moment)/1.2 var(--og-font) !important; color: var(--og-fg) !important; }
+html.og #ltScenes button small { font-size: var(--og-fs-meta) !important; color: var(--og-fg-3) !important; font-weight: 400 !important; }
+html.og #ltScenes button:not(.cue-glass) { background: var(--og-s2) !important; border: 1px solid var(--og-line) !important; }
+html.og #ltScenes button.cue-glass { background: var(--cg-bg) !important; border: 1px solid transparent !important; box-shadow: var(--cg-shadow) !important; }
+html.og #ltScenes button.on { box-shadow: var(--cg-shadow, none), 0 0 0 2px var(--og-sel) !important; }
+.og-on { display: none; }
+html.og #ltScenes .og-on { display: block; position: absolute; top: 10px; right: 12px; font: 700 9.5px/1 var(--og-font); letter-spacing: .1em; text-transform: uppercase; color: var(--og-fg); background: var(--og-fill-3); padding: 4px 7px; border-radius: 999px; }
+html.og #lvHost #ltScenes { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important; gap: 10px !important; }
+html.og #lvHost #ltScenes button { height: 96px !important; }
+
+/* Inspector: the right side, details on demand */
+html.og .og-inspector, html.og #pRight { background: var(--og-s1) !important; }
+
+/* EmptyState: useful, with what to do next */
+html.og .empty { color: var(--og-fg-3) !important; font-size: var(--og-fs-body); line-height: 1.6; text-align: center; padding: 28px 16px !important; border: 1px dashed var(--og-line-2); border-radius: var(--og-r3); background: transparent !important; }
+
+/* controls: 32 px on desktop, 44 px under the finger */
+html.og button, html.og select, html.og input { font-family: var(--og-font); }
+@media (pointer: coarse) { html.og button, html.og select, html.og input:not([type=checkbox]):not([type=radio]) { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { html.og *, html.og *::before, html.og *::after { transition: none !important; animation-duration: .001ms !important; } }
+
+/* Lighting Studio · the program column: each moment's scene as a small piece of the same glass (its real colour on the rim) */
+html.og .lv-chip { font: 500 11.5px/1 var(--og-font) !important; padding: 5px 10px !important; border-radius: 999px !important; color: var(--og-fg-2) !important; background: var(--og-fill) !important; border: 1px dashed var(--og-line-2) !important; box-shadow: none !important; }
+html.og .lv-chip.set { color: var(--og-fg) !important; border-style: solid !important;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--lc) 10%, var(--og-s2)), var(--og-s2) 70%) padding-box,
+              linear-gradient(135deg, color-mix(in srgb, var(--lc) 75%, rgba(255,255,255,.22)), rgba(255,255,255,.06) 60%, color-mix(in srgb, var(--lc) 40%, rgba(255,255,255,.12))) border-box !important;
+  border-color: transparent !important; }
+html.og .lv-it { border-radius: var(--og-r2) !important; }
+html.og .lv-it.live { background: var(--og-live-soft) !important; box-shadow: inset 2px 0 0 var(--og-live) !important; }
+html.og .lv-it .r b { font: 500 13.5px/1.3 var(--og-font) !important; color: var(--og-fg) !important; }

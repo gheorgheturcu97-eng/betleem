@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="/fonts/display/display.css">
 <title>Reverb</title>
 <link rel="stylesheet" href="/reverb-mark.css">
+<script>try { if (localStorage.getItem('rv.og') !== '0') document.documentElement.classList.add('og'); } catch { document.documentElement.classList.add('og'); }   // 💠 Optical Glass (og.css); Vizualizare → „Optical Glass” takes it away
+</script>
 <script>document.documentElement.classList.add('ui2');   // one interface for everybody: the old one is gone (4 Dec 2026), every computer follows the update</script>
 <style>
   #mTitle{white-space:pre-line}
@@ -1369,6 +1371,7 @@
   .main.noL>#pLeft:hover::after,.main.noR>#pRight:hover::after,.main.auto>#pLeft:hover::after,.main.auto>#pRight:hover::after{color:var(--fg)}
 </style>
 
+<link rel="stylesheet" href="/og.css">
 </head>
 <body>
 <div class="rv-mark" aria-hidden="true"></div>
@@ -1438,6 +1441,7 @@
         <input id="svcTitle" placeholder="Titlul serviciului">
         <input id="svcStart" type="datetime-local">
       </div>
+      <div class="og-ln" id="ogLN" aria-live="polite"></div>
       <div id="setlist" class="scroll"></div>
       <div class="add-row">
         <select id="addKind" class="grow">
@@ -2640,6 +2644,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { l: 'Previzualizare: doar scena', chk: () => $('screens').dataset.vis === 'stage', run: () => setVis('stage') },
     ]],
     ['Vizualizare', [
+      { l: 'Optical Glass (aspectul nou)', chk: () => document.documentElement.classList.contains('og'), run: () => { const on = !document.documentElement.classList.contains('og'); document.documentElement.classList.toggle('og', on); try { localStorage.setItem('rv.og', on ? '1' : '0'); } catch {} render(); } },
       { l: 'Modulele în stânga (în loc de bara de sus)', chk: () => document.documentElement.classList.contains('rail'), run: async () => { const R = await import('/rail.js'); R.setPlace(R.railPlace() === 'left' ? 'top' : 'left'); lookStates(); } },
       '-',
       '-',
@@ -4616,6 +4621,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const one = v => typeof v === 'string' ? v : v?.id, ids = [it.light, ...Object.values(it.slideLights || {}).map(one), it.lightOut].filter(Boolean);
     return GLASS.cgAttrs([...new Set(ids)].map(id => GLASS.scenePalette(fullScene(id))));
   }
+  // 💠 Optical Glass: LIVE / URMEAZĂ always in sight above the program. It only shows: a click here sends nothing to the screens.
+  function ogLiveNext() {
+    const el = $('ogLN'); if (!el || !S) return;
+    const L = S.setlist || [], li = S.live?.item ?? -1, cur = L[li], next = L.slice(li + 1).find(it => !slLightOnly(it)), ni = next ? L.indexOf(next) : -1;
+    const ttl = it => it ? esc(it.title || KIND[it.kind] || '') : '';
+    const n = S.live?.slides?.length || cur?.slideCount || 0, sl = (S.live?.slide ?? 0) + 1, p = cur && n ? Math.min(100, Math.round(sl / n * 100)) : 0;
+    const meta = it => [it.minutes ? it.minutes + ' min' : '', it.light ? lightName(it.light) : ''].filter(Boolean).join(' · ');
+    const html = `<div class="live ${cur ? '' : 'idle'}"><span class="og-status ${cur && !S.live?.blank ? 'live' : 'off'}">${cur ? (S.live?.blank ? 'Ecran gol' : 'Live') : 'Nimic pe ecran'}</span><b>${cur ? ttl(cur) : 'Alege un moment din program'}</b>${cur ? `<small>${n ? `slide ${sl} din ${n}` : ''}${meta(cur) ? ' · ' + esc(meta(cur)) : ''}</small><i class="bar" style="--p:${p}%"></i>` : ''}</div>
+      <div class="next"><span class="og-status ${next ? 'next' : 'off'}">Urmează</span><b>${next ? ttl(next) : 'Sfârșitul programului'}</b>${next && meta(next) ? `<small>${esc(meta(next))}</small>` : ''}</div>`;
+    if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+    document.querySelectorAll('#setlist .item').forEach(x => { const i = +x.dataset.i, it = L[i];
+      x.classList.toggle('og-next', i === ni);
+      x.classList.toggle('og-miss', !!it && it.kind === 'song' && !(it.slideCount > 0)); });   // a song with no slides: said, not hidden
+  }
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
@@ -4647,6 +4666,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       ${it.minutes ? `<span class="dur" title="Minute planificate">${it.minutes}′</span>` : ''}<span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)"><i data-ic="paperclip"></i></button><button data-a="cva" title="Prezentarea acestui moment din Canva"><i data-ic="palette"></i></button>' : ''}<button data-a="del" title="Scoate din program"><i data-ic="x"></i></button></span></div>`; }).join('')
       || '<div class="empty">Programul e gol.<br>Alege cântări din Bibliotecă →</div>';
     if ($('setlist').dataset.html !== slHtml) { $('setlist').innerHTML = slHtml; $('setlist').dataset.html = slHtml; }
+    ogLiveNext();
     // 📍 17 Dec 2026: the program list goes with the screens. When another moment comes on the screens, the list rolls to it
     // (once, so the operator can still scroll away to look at something else).
     if (S.live.item !== slLiveSeen) { slLiveSeen = S.live.item; const lv = document.querySelector('#setlist .item.live');
@@ -5351,7 +5371,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   if (LT.here) setTimeout(ltPorts, 1500);
   function ltRender() {
     const sc = S?.lights?.scenes || [];
-    $('ltScenes').innerHTML = sc.map(z => `<button data-lt="${z.id}" style="--lc:${z.color}" class="${LT.active === z.id ? 'on' : ''}">${esc(z.name)}<small>${z.msgs.length} mesaje${z.fade ? ' · ' + z.fade + ' s' : ''}</small></button>`).join('')
+    $('ltScenes').innerHTML = sc.map(z => { const g = GLASS ? GLASS.cgAttrs([GLASS.scenePalette(z)]) : { cls: '', style: '' };
+      return `<button data-lt="${z.id}" style="--lc:${z.color};${g.style}" class="${LT.active === z.id ? 'on' : ''} ${g.cls}" aria-pressed="${LT.active === z.id}">${LT.active === z.id ? '<span class="og-on">Activă</span>' : ''}${esc(z.name)}<small>${z.msgs.length} mesaje${z.fade ? ' · ' + z.fade + ' s' : ''}</small></button>`; }).join('')
       || '<p class="hint">Nicio scenă încă. Apasă „＋ Scenă” (de ex. Închinare, Predică, Toate aprinse, Stins).</p>';
     $('ltNow').textContent = LT.active ? '● ' + (sc.find(z => z.id === LT.active)?.name || '') : '';
     $('ltGames').hidden = !LT.here || !sc.length; gameMark(); lvRender();
