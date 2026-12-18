@@ -10,6 +10,16 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · 🗂 Fundaluri pe categorii clare; Proiecția mai aerisită
+- **Înainte:** la fundaluri erau trei rânduri (foldere, subfoldere, teme ghicite: Crăciun, Cruce și Paște, Laudă…), care se
+  amestecau între ele și ieșeau din panou, pe sub coloana Cântări / Biblia / Editor; printre fundaluri apăreau și piste audio
+  și logo-uri; numele erau tăiate. Deasupra programului stăteau două carduri LIVE / URMEAZĂ.
+- **Acum:** un singur rând de categorii, găsite din numele fișierelor: Să fie lumină · Lumina a coborât în lume · Fundaluri
+  vii · Video · Poze · Anunțuri · Prezentări și predici (+ folderele făcute de mână). La „Să fie lumină” alegi dintr-un meniu
+  cântarea, în ordinea din concert (Veniți să ne-nchinăm Lui, Tu-mi ești Lumina, Why God…). Categoriile se așază pe rânduri
+  în panou, fără să iasă din el; numele fundalurilor și ale momentelor din program se scriu întregi (pe două rânduri).
+  Fără cardurile LIVE / URMEAZĂ. Căutarea găsește în continuare după temă și culoare.
+
 ## 2026-12-18 · 💡 Lumini: cântarea pe secțiuni, cu slide-urile sub ele; slide-ul are prioritate
 - **Înainte:** în Lumini, secțiunile (Chorus, Tag…) erau o listă sus, iar slide-urile o listă separată dedesubt; nu vedeai
   ce lumină ia de fapt fiecare slide.

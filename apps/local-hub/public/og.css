@@ -302,3 +302,20 @@ html:root body #slides .slide.slide.drop-before::before { left: -7px; right: aut
 .lv-it .r.sl > span { padding-left: 14px !important; }
 .lv-chip.inh { opacity: .5; font-style: italic; }
 .lv-chip.inh:hover { opacity: .85; }
+
+/* 🗂 the categories of the backgrounds (18 Dec 2026): they wrap inside the panel (never under the column beside it), names whole */
+#bgPanel { min-width: 0; overflow: hidden; }
+#bgPanel .bgfolders { flex-wrap: wrap !important; overflow: visible !important; row-gap: 6px; max-width: 100%; min-width: 0; padding: 2px 2px 6px !important; }
+#bgPanel .bgfolders button { flex: none; max-width: 100%; white-space: nowrap; overflow: visible; text-overflow: clip; }
+#bgPanel .bgfolders.sub { padding-top: 0 !important; padding-left: 10px !important; border-left: 2px solid rgba(255,255,255,.08); margin-left: 4px; }
+#bgPanel .bgfolders.sub button { font-size: 11.5px !important; padding: 4px 9px !important; }
+#ogLN[hidden] { display: none !important; }
+#bgPanel .bgfolders.sub { border-left: 0 !important; margin-left: 0 !important; padding-left: 2px !important; }
+#bgPanel .bgsubsel { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mute, #999); }
+#bgPanel .bgsubsel select { font-size: 12.5px; padding: 4px 8px; border-radius: 8px; max-width: 360px; }
+/* the name of a background is written whole (two lines at most), not cut after a few letters */
+#gallery .bg > span { white-space: normal !important; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; text-overflow: clip; word-break: break-word; }
+/* the kind of moment you add (Predică, Rugăciune…) never shrinks to one letter */
+body.mode-proiectez #addKind { min-width: 104px !important; }
+/* the name of a moment in the program is written whole (up to two lines), not cut with „…” */
+#setlist .item .t > b, #setlist .item .t b:first-child { white-space: normal !important; overflow: hidden; text-overflow: clip !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
