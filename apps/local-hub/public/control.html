@@ -2281,6 +2281,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 <script type="module">
   const ICON_SUN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>', ICON_MOON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>', ICON_TIMER = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>';
   import { backdrop } from '/glass.js';
+  import { liveSort } from '/live-sort.js';   // ✥ fluid drag in the program and the slides
   import * as BR from '/bibleref.js';
   import * as DS from '/deepsearch.js';   // 🔎 the deep search (also the assistant's)
   import { MANUAL, manualItems } from '/manual.js';     // 🧭 the map of every menu
@@ -4275,9 +4276,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (k === 'f') { e.preventDefault(); showTab('lib'); $('q').focus(); $('q').select(); }
     else if (k === 'n') { e.preventDefault(); $('bNew2').click(); }
     else if (k === 'e' && S.live.item >= 0 && S.live.slides.length) { e.preventDefault(); sel = S.live.item; openSlideEditor(S.live.slide, S.live.slides); }
+    else if (k === 'd' && e.defaultPrevented) {}   // ⌘D already done by the shortcut on what was clicked: never twice
     else if (k === 'd' && S.setlist[sel]?.kind === 'song' && (pickedSlide >= 0 || pickedMany.size)) {   // the slide(s) you chose
-      e.preventDefault(); const list = (pickedMany.size ? [...pickedMany] : [pickedSlide]).sort((a, b) => b - a);   // from the last one, so numbers stay right
-      list.forEach(i => send({ type: 'duplicateSlide', item: sel, slide: i })); toast(list.length > 1 ? `${list.length} slide-uri repetate` : 'Slide-ul ' + (list[0] + 1) + ' se repetă', () => send({ type: 'undo' }));
+      e.preventDefault(); dupSlides(pickedMany.size ? [...pickedMany] : [pickedSlide]);
     }
     else if (k === 'd' && S.live.item >= 0 && S.live.slides.length) { e.preventDefault(); send({ type: 'duplicateSlide', item: S.live.item, slide: S.live.slide }); toast('Slide-ul se repetă'); }
     else if (k === 'c' && e.shiftKey && S.live.slides[S.live.slide]) { e.preventDefault(); copyText(S.live.slides[S.live.slide].lines.map(l => stripChords(l)).join('\n')); toast('Text copiat'); }
@@ -4289,7 +4290,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); send({ type: 'next' }); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') send({ type: 'prev' });
     if (e.key === 'b' || e.key === 'B' || e.key === '.') offToggle();
-    if ((e.key === 'Delete' || e.key === 'Backspace') && pickedSlide >= 0) { e.preventDefault(); removeSlide(pickedSlide); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && pickedSlide >= 0) { e.preventDefault(); removeSlides(pickedMany.size > 1 ? [...pickedMany] : [pickedSlide]); }
     if (e.key === 'l' || e.key === 'L') send({ type: 'logo' });
     if (e.key === 't' || e.key === 'T') send({ type: 'noText' });
     if (e.key === 'Escape' && !document.querySelector('.pop.show,#look.show,#morePop.show')) offToggle();
@@ -4715,20 +4716,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         if (a === 'cva') { openCanva(i); return; }
         sel = i; pickedSlide = -1; pickedMany.clear(); render(); loadSongInEditor(S.setlist[i]);
       };
-      // ✥ 18 Dec 2026: the line shows exactly where the moment lands (above or below the one under the pointer), and it lands there
-      const clearDrop = () => document.querySelectorAll('#setlist .drop-before,#setlist .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
-      el.ondragstart = e => { dragFrom = i; el.classList.add('drag'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-item', String(i)); } catch {} };
-      el.ondragend = () => { el.classList.remove('drag'); clearDrop(); dragFrom = -1; };
-      el.ondragover = e => { if (dragFrom < 0) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move';
-        const r = el.getBoundingClientRect(), below = e.clientY > r.top + r.height / 2;
-        if (!el.classList.contains(below ? 'drop-after' : 'drop-before')) { clearDrop(); el.classList.add(below ? 'drop-after' : 'drop-before'); } };
-      el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('drop-before', 'drop-after'); };
-      el.ondrop = e => { if (dragFrom < 0) return; e.preventDefault();
-        const below = el.classList.contains('drop-after'); clearDrop();
-        let to = i + (below ? 1 : 0); if (to > dragFrom) to--;
-        if (to !== dragFrom) { const f = dragFrom, t = S.setlist[f]; send({ type: 'moveItem', item: f, to }); if (sel === f) sel = to;
-          toast('„' + (t?.title || KIND[t?.kind] || 'Momentul') + '” e acum al ' + (to + 1) + '-lea', () => send({ type: 'undo' })); }
-        dragFrom = -1; };
     });
     backdrop(S.live.background, posterOf);
     await renderSlides();
@@ -4840,14 +4827,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // ✥ drag a slide onto another one: it moves there (only in this program; ⌘Z undoes)
     if (it.kind === 'song') document.querySelectorAll('#slides .slide:not(.gol):not(.nextup)').forEach(el => {
       el.draggable = true;
-      el.ondragstart = e => { e.dataTransfer.setData('text/x-slide', el.dataset.s); e.dataTransfer.effectAllowed = 'move'; el.classList.add('dragging'); };
-      el.ondragend = () => { el.classList.remove('dragging'); document.querySelectorAll('#slides .drop-before,#slides .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after')); };
+      // (moving slides: liveSort on #slides, set once below; here only a background dropped from Fundaluri)
       el.ondragover = e => {
         if (e.dataTransfer.types.includes('text/x-bg')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; el.classList.add('bg-over'); return; }
-        if (!e.dataTransfer.types.includes('text/x-slide')) return; e.preventDefault();
-        const r = el.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
-        if (!el.classList.contains(after ? 'drop-after' : 'drop-before')) { document.querySelectorAll('#slides .drop-before,#slides .drop-after').forEach(x => x !== el && x.classList.remove('drop-before', 'drop-after'));
-          el.classList.toggle('drop-after', after); el.classList.toggle('drop-before', !after); } };
+        };
       el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('drop-before', 'drop-after', 'bg-over'); };   // not when the pointer only crosses the words inside
       el.ondrop = e => {
         el.classList.remove('bg-over');
@@ -4856,12 +4839,6 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
           send({ type: 'slideBg', item: sel, key: bgKey(sl, i), value: name || null });
           return toast((sl?.label ? `„${sl.label}”` : `Slide-ul ${i + 1}`) + (name ? ' are acum fundalul lui' : ': fundalul lui a fost scos'), () => send({ type: 'undo' }));
         }
-        const from = e.dataTransfer.getData('text/x-slide'); if (from === '') return; e.preventDefault();
-        const after = el.classList.contains('drop-after'); el.classList.remove('drop-before', 'drop-after');
-        let to = +el.dataset.s + (after ? 1 : 0); const f = +from; if (to > f) to--;
-        if (to === f) return;
-        send({ type: 'moveSlide', item: sel, from: f, to }); pickedSlide = to; pickedMany.clear();
-        toast('Slide-ul ' + (f + 1) + ' e acum al ' + (to + 1) + '-lea', () => send({ type: 'undo' }));
       };
     });
     // 🖼 17 Dec 2026: a background from Fundaluri can be dropped on the slides of ANY moment (a timer, a text, a reading), not
@@ -8718,6 +8695,29 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   let ed = null;                                     // { i, it, st, base, text, label, scope }
   let slLiveSeen = -2;
   let lastSlides = [], pickedSlide = -1; const pickedMany = new Set();   // ⇧/⌘-clic: more slides chosen (to copy)               // the slide clicked last: Delete removes it
+  // ⇧/⌘-clic chose several slides: every action works on all of them (18 Dec 2026)
+  const chosenSlides = i => pickedMany.size > 1 && pickedMany.has(i) ? [...pickedMany].sort((a, b) => a - b) : [i];
+  const undoN = n => () => { for (let k = 0; k < n; k++) send({ type: 'undo' }); };
+  // the moves that turn the order `cur` into `want` (both lists of the same ids), each one a moveSlide the hub can do
+  function slideMoves(cur, want) { cur = [...cur]; const out = [];
+    for (let j = 0; j < want.length; j++) { if (cur[j] === want[j]) continue; const f = cur.indexOf(want[j]); if (f < 0) continue;
+      out.push({ from: f, to: j }); cur.splice(f, 1); cur.splice(j, 0, want[j]); } return out; }
+  function removeSlides(list) {
+    const it = S.setlist[sel]; if (!it || it.kind !== 'song') return; list = list.filter(i => lastSlides[i]);
+    if (list.length < 2) return list.length && removeSlide(list[0]);
+    [...list].sort((a, b) => b - a).forEach(i => send({ type: 'removeSlide', item: sel, slide: i }));   // from the last one: numbers stay right
+    pickedSlide = -1; pickedMany.clear();
+    toast(`Am șters ${list.length} slide-uri din acest program`, undoN(list.length));
+  }
+  function dupSlides(list) {   // the copies come right after the last slide chosen, in the same order (one slide: right after itself)
+    const it = S.setlist[sel]; if (!it || it.kind !== 'song') return; list = list.filter(i => lastSlides[i]).sort((a, b) => a - b); if (!list.length) return;
+    const n = lastSlides.length, cur = Array.from({ length: n }, (_, i) => i);
+    for (const i of [...list].reverse()) { send({ type: 'duplicateSlide', item: sel, slide: cur.indexOf(i) }); cur.splice(cur.indexOf(i) + 1, 0, 'c' + i); }
+    const last = list[list.length - 1], want = [...Array.from({ length: last + 1 }, (_, i) => i), ...list.map(i => 'c' + i), ...Array.from({ length: n - last - 1 }, (_, i) => last + 1 + i)];
+    const moves = slideMoves(cur, want); moves.forEach(m => send({ type: 'moveSlide', item: sel, ...m }));
+    pickedMany.clear(); pickedSlide = -1;   // nothing stays chosen that you cannot see
+    toast(list.length > 1 ? `${list.length} slide-uri dublate, după slide-ul ${last + 1}` : 'Slide-ul ' + (list[0] + 1) + ' se repetă după el', undoN(list.length + moves.length));
+  }
   function removeSlide(i) {
     const it = S.setlist[sel]; if (!it || it.kind !== 'song' || !lastSlides[i]) return;
     send({ type: 'removeSlide', item: sel, slide: i }); pickedSlide = -1;
@@ -9912,9 +9912,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         copyText(idx.map(i => lastSlides[i].lines.map(l => stripChords(l)).join('\n')).join('\n\n'));
         toast(idx.length > 1 ? `${idx.length} slide-uri copiate · ${MK}V le lipește după slide-ul ales (și în altă cântare)` : `Slide copiat · ${MK}V îl lipește după slide-ul ales (și în altă cântare)`);
       },
-      cut: p => { A.slide.copy(p); removeSlide(p.i); },
-      del: p => removeSlide(p.i),
-      dup: p => { send({ type: 'duplicateSlide', item: sel, slide: p.i }); toast('Slide-ul se repetă'); },
+      cut: p => { const l = chosenSlides(p.i); A.slide.copy(p); removeSlides(l); },
+      del: p => removeSlides(chosenSlides(p.i)),
+      dup: p => dupSlides(chosenSlides(p.i)),
       open: p => openSlideEditor(p.i, lastSlides),
     },
     bg: {
@@ -9946,6 +9946,21 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     },
   };
   // paste: files, then our own clipboard, then text
+  // ✥ fluid drag (18 Dec 2026): the moment / slide you hold moves through the list, the others make room, it lands where you let go
+  liveSort($('setlist'), { items: '.item', axis: 'y', onDrop: (from, to) => {
+    const t = S.setlist[from]; send({ type: 'moveItem', item: from, to });
+    if (sel === from) sel = to; else if (sel > from && sel <= to) sel--; else if (sel < from && sel >= to) sel++;
+    toast('„' + (t?.title || KIND[t?.kind] || 'Momentul') + '” e acum al ' + (to + 1) + '-lea', () => send({ type: 'undo' })); } });
+  liveSort($('slides'), { items: '.slide[draggable="true"]', axis: 'grid',
+    group: el => { const i = +el.dataset.s; return pickedMany.size > 1 && pickedMany.has(i) ? [...pickedMany].map(k => document.querySelector(`#slides .slide[data-s="${k}"]`)).filter(Boolean) : []; },
+    onDrop: (from, to, d) => {
+      const n = lastSlides.length, held = +d.el.dataset.s, chosen = d.others.length ? [...pickedMany].sort((a, b) => a - b) : [held];
+      const rest = Array.from({ length: n }, (_, i) => i).filter(i => !chosen.includes(i));
+      const want = [...rest.slice(0, to), ...chosen, ...rest.slice(to)];
+      const moves = slideMoves(Array.from({ length: n }, (_, i) => i), want); if (!moves.length) return;
+      moves.forEach(m => send({ type: 'moveSlide', item: sel, ...m }));
+      pickedMany.clear(); pickedSlide = want.indexOf(held);
+      toast(chosen.length > 1 ? `${chosen.length} slide-uri mutate` : 'Slide-ul ' + (held + 1) + ' e acum al ' + (want.indexOf(held) + 1) + '-lea', undoN(moves.length)); } });
   async function pasteHere(p) {
     if (!clip) return toast('Nimic de lipit. Copiază ceva întâi (' + MK + 'C).');
     const at = p?.kind === 'item' ? p.i + 1 : sel >= 0 ? sel + 1 : S.setlist.length;
@@ -10055,7 +10070,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const mod = ON_MAC ? e.metaKey : e.ctrlKey, k = e.key.toLowerCase(), p = pick && (pick.kind !== 'item' || S.setlist[pick.i]) ? pick : null;
     if (mod && k === 'c' && p && !e.shiftKey) { e.preventDefault(); A[p.kind].copy(p); }
     else if (mod && k === 'x' && p) { e.preventDefault(); A[p.kind].cut(p); }
-    else if (mod && k === 'd' && p) { e.preventDefault(); e.stopImmediatePropagation(); A[p.kind].dup(p); }
+    else if (mod && k === 'd' && p && !e.defaultPrevented) { e.preventDefault(); e.stopImmediatePropagation(); A[p.kind].dup(p); }
     else if (mod && k === 'e' && p && (p.kind === 'song' || p.kind === 'slide')) { e.preventDefault(); e.stopImmediatePropagation(); A[p.kind].open(p); }
     else if ((e.key === 'Delete' || e.key === 'Backspace') && p && p.kind !== 'slide') { e.preventDefault(); e.stopImmediatePropagation(); A[p.kind].del(p); pick = null; }
     else if (e.key === 'Enter' && p) { e.preventDefault(); p.kind === 'item' ? send({ type: 'go', item: p.i, slide: 0 }) : p.kind === 'slide' ? send({ type: 'go', item: sel, slide: p.i }) : A[p.kind].open(p); }

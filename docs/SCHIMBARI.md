@@ -10,6 +10,15 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · ✥ Tragere fluidă și mai multe slide-uri deodată
+- **Înainte:** la tragere, momentul sau slide-ul stătea pe loc și doar o linie arăta unde va cădea; se trăgea câte un
+  singur slide. Cu mai multe slide-uri alese (⇧ / ⌘-clic), doar ⌘C și ⌘D lucrau pe toate; Delete și meniul (Dublează,
+  Șterge, Taie) lucrau pe unul. ⌘D putea fi prins de două scurtături și dubla de două ori.
+- **Acum:** ce ții în mână se mută prin listă cât tragi, celelalte se dau la o parte lin (fără sărituri), și rămâne exact
+  unde îi dai drumul (în program și la slide-uri). Mai multe slide-uri alese se trag împreună și ajung în ordinea lor.
+  ⌘C, ⌘X, ⌘D, Delete și meniul de clic dreapta lucrează pe toate slide-urile alese; copiile vin în bloc după ultimul
+  ales. Fiecare acțiune are Anulează. Componenta: `public/live-sort.js`.
+
 ## 2026-12-18 · 🎼 Structură ca în ProPresenter: o etichetă pentru fiecare slide
 - **Înainte:** un refren care umplea 3 slide-uri apărea sus ca o singură etichetă „Refren”; uneori aducea tot refrenul,
   alteori un singur slide (după cum fusese rupt înainte), și nu puteai trage un slide anume în structură.

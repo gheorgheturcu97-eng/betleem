@@ -274,3 +274,8 @@ html:root body #slides .slide.slide.drop-before::before { left: -7px; right: aut
 #arrChips .chip { position: relative; }
 #arrChips .chip.over-l::before, #arrChips .chip.over-r::before { content: ""; position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 3px; background: var(--og-acc, #5b8cff); z-index: 3; }
 #arrChips .chip.over-l::before { left: -4px; } #arrChips .chip.over-r::before { right: -4px; }
+
+/* ✥ live-sort: the thing you hold stays in the list as a soft „here it lands” shape; the others chosen with it fade */
+.ls-drag { opacity: .45 !important; outline: 2px dashed var(--og-acc, #5b8cff) !important; outline-offset: -2px; }
+.ls-carried { opacity: .22 !important; }
+.ls-on .ls-drag * { pointer-events: none; }
