@@ -580,7 +580,8 @@
     </section>
     <section class="panel glass" id="pplPanel" hidden>
       <div class="row"><h2 class="grow">Oamenii bisericii</h2><select id="pplK" style="width:auto"><option value="">Toți</option><option value="apartinator">Aparținători</option><option value="membru">Membri</option><option value="voluntar">Voluntari</option><option value="lider">Lideri</option></select><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAttPpl" class="ghost">✅ Prezența</button><button id="bAddPpl" class="acc">＋ Om</button></div>
-      <p class="hint" id="pplHint" style="margin:0 0 8px"></p>
+      <p class="hint" id="pplHint" style="margin:0 0 4px"></p>
+      <p class="hint" id="pplLock" style="margin:0 0 8px"></p>
       <div id="people" class="scroll" style="display:flex;flex-direction:column;gap:10px"></div>
     </section>
     <section class="panel glass" id="grpPanel" hidden>
@@ -2545,7 +2546,7 @@
   const pStep = p => (p.member && stepOf(P, P.volunteers.find(v => 'v:' + v.id === p.id))) || (pKind(p) === 'membru' ? 'membru' : 'apartinator');
   function renderPeople() {
     const on = churchProfile(P).on.includes('oameni'); $('pplPanel').hidden = !on; if (!on) return;
-    $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl(); $('bAttPpl').onclick = () => PPL && attendPpl();
+    drawLock(); $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl(); $('bAttPpl').onclick = () => PPL && attendPpl();
     if (PPL) return drawPeople();
     pplApi().then(g => { PPL = g; pplErr = ''; drawPeople(); }).catch(e => { pplErr = e.message; drawPeople(); });
   }
@@ -2578,6 +2579,28 @@
         try { PPL = await pplApi({ op: 'attend', event: sid, ids: [b.dataset.at], on: b.checked }); } catch (e) { toast(e.message); b.checked = !b.checked; }
         b.disabled = false; $('atN').textContent = `Au venit ${came().length} din ${all.length} oameni din listă.`; }); };
     $('atS').onchange = () => { sid = $('atS').value; draw(); }; $('atQ').oninput = draw; draw();
+  }
+  // 🔒 B7: the list between the coordinators' computers goes online encrypted, with a key that never leaves the church's computers
+  const keyApi = async o => { const r = await fetch('/api/people-key', { method: o ? 'POST' : 'GET', headers: { 'x-pin': hub.pin?.() || '', 'content-type': 'application/json' }, body: o ? JSON.stringify(o) : undefined });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Nu am putut citi cheia'); return j; };
+  async function drawLock() {
+    let k; try { k = await keyApi(); } catch { $('pplLock').textContent = ''; return; }
+    $('pplLock').innerHTML = k.bad ? '⚠️ Cheia de pe acest calculator nu deschide lista de online. <a href="#" id="lkGo">Lipește cheia corectă</a>'
+      : k.on ? '🔒 Lista pleacă online criptată; doar calculatoarele cu cheia o pot citi. <a href="#" id="lkGo">Cheia</a>'
+      : `⚠️ ${k.linked ? 'Lista pleacă online necriptată către calculatoarele coordonatorilor.' : 'Calculatorul nu e legat de Reverb online; când îl legi, lista ar pleca necriptată.'} <a href="#" id="lkGo">🔒 Criptează lista</a>`;
+    $('lkGo').onclick = e => { e.preventDefault(); lockDialog(k); };
+  }
+  function lockDialog(k) {
+    const showCode = code => dialog('🔒 Cheia listei de oameni', `<p class="hint" style="margin:0 0 8px">Scrie sau lipește cheia aceasta pe fiecare calculator al coordonatorilor (Toți oamenii → 🔒). Păstreaz-o ca pe o parolă: nu o trimite pe grupuri și nu o pune în poze. Fără ea, lista de online nu se poate citi, nici de noi.</p>
+      <code style="display:block;padding:10px;border-radius:8px;background:rgba(0,0,0,.3);font-size:15px;letter-spacing:.5px;word-break:break-all;user-select:all">${esc(code)}</code>`, () => true, 'Gata');
+    dialog('🔒 Criptează lista de oameni', `<p class="hint" style="margin:0 0 10px">Lista oamenilor ajunge la celelalte calculatoare ale coordonatorilor prin Reverb online. Cu o cheie, ea pleacă încurcată: serverul și oricine altcineva văd doar litere fără sens. Cheia stă doar pe calculatoarele voastre.</p>
+      <p class="hint" style="margin:0 0 10px">Înainte: toate calculatoarele coordonatorilor să aibă versiunea nouă de Reverb.</p>
+      ${k.on ? '<button type="button" id="lkShow" class="ghost">Arată cheia de pe acest calculator</button>' : '<button type="button" id="lkMake" class="acc">Fac cheia (primul calculator)</button>'}
+      <label style="margin-top:12px">${k.on ? 'Altă cheie (dacă un alt calculator are alta)' : 'Am deja cheia de pe alt calculator'}<input id="lkCode" placeholder="64 de litere și cifre" autocomplete="off" spellcheck="false"></label>`, async () => {
+      if (!$('lkCode').value.trim()) return true;
+      try { await keyApi({ action: 'set', code: $('lkCode').value }); toast('Cheia e pusă. Lista se deschide la următoarea sincronizare.'); drawLock(); return true; } catch (e) { toast(e.message); return false; } }, 'Pune cheia');
+    if ($('lkMake')) $('lkMake').onclick = async () => { try { const r = await keyApi({ action: 'make' }); drawLock(); showCode(r.code); } catch (e) { toast(e.message); } };
+    if ($('lkShow')) $('lkShow').onclick = async () => { try { const r = await keyApi({ action: 'show' }); showCode(r.code); } catch (e) { toast(e.message); } };
   }
   function editPpl(p) {
     const fams = [...new Set(PPL.people.map(x => x.family).filter(Boolean))].sort(), team = !!p?.member, cats = ['membru', 'vizitator'];

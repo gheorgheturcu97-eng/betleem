@@ -246,11 +246,15 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   async function syncLead() {
     for (let round = 0; round < 3; round++) {
       const r = await call('leadPull', {}, 'reverb-lead'); let mine = lead.get(st.local); if (!mine) return;
-      const cloud = r.doc || null; if (cloud && !st.leadBase) mine = firstMeet(mine, cloud);
-      const agreed = cloud ? mergeDoc(mine, st.leadBase || {}, cloud) : mine;
-      if (!eqv(agreed, lead.get(st.local))) lead.apply(st.local, agreed);
+      // 🔒 B7: the people list online is sealed; it is opened (with this computer's key) and merged here, plain, then sealed again.
+      // A computer that cannot open it leaves it alone: the list is taken out of all three copies, so nothing reads as „deleted”.
+      const o = r.doc && lead.open ? lead.open(st.local, r.doc) : { doc: r.doc || null, blind: false };
+      const strip = d => { if (!o.blind || !d) return d; const { contacts: _c, ...x } = d; return x; };
+      const cloud = o.doc; mine = strip(mine); if (cloud && !st.leadBase) mine = firstMeet(mine, cloud);
+      const agreed = cloud ? mergeDoc(mine, strip(st.leadBase) || {}, cloud) : mine;
+      if (!eqv(agreed, strip(lead.get(st.local)))) lead.apply(st.local, agreed);
       if (cloud && eqv(agreed, cloud)) { st.leadBase = structuredClone(agreed); return; }
-      const p = await call('leadPush', { doc: agreed, version: r.version || 0 }, 'reverb-lead');
+      const p = await call('leadPush', { doc: lead.seal ? lead.seal(st.local, agreed) : agreed, version: r.version || 0 }, 'reverb-lead');
       if (p.conflict) continue;
       st.leadBase = structuredClone(agreed); return;
     }

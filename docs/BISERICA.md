@@ -132,8 +132,9 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   slujesc, pe familii, patru trepte: aparținători, membri, voluntari, lideri; 🔑 acces dat unui om pe o zonă; acord, coș și
   „Șterge de tot”), oprit (`FEATURES.oameni`), nepublicat. 18 dec. (3): ✅ prezența duminica pe om
   („✅ Prezența”, aceleași bife ca Invitați → Ziua) și ✅ oamenii care nu slujesc în grupuri (`c:<id>`, numele rămâne în listă;
-  „Șterge de tot” îi scoate și din grupuri). Lipsesc: lista criptată online, accesul dat de pe telefon, vederea liderului
-  de grup doar pe grupul lui.
+  „Șterge de tot” îi scoate și din grupuri). ✅ 18 dec. (4): lista criptată între calculatoarele
+  coordonatorilor (src/peoplekey.js). Lipsesc: accesul dat de pe telefon, vederea liderului de grup doar pe grupul lui,
+  lista pe telefonul celor cu acces „Lista oamenilor” (cheia o dată pe telefon).
   Oamenii care nu slujesc (membri, familii, cei care vin), cu acord; prezența
   duminica și la grupuri. Date personale: doar coordonatorii, ștergere la cerere, nimic în loguri sau teste, fără scoruri pe
   oameni. **Întreabă proprietarul înainte**: ce date ține biserica despre membri și cine le vede.

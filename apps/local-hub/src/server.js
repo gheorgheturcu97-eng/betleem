@@ -33,7 +33,10 @@ import { Worker } from 'node:worker_threads';
 import { createZones, lanOrigin, cleanIam, pickTargets, mergeConnected, churchOnly } from './zones.js';                 // 🖥 zonele calculatorului: Planificare · Proiecție · MD&TRACK · Lumini
 import { createLights } from './lights/index.js';             // 💡 Lumini DMX (Art-Net / sACN), off until a leader switches it on
 import { feedbackProposal, runAssistant, askAI, runTool } from './ai.js';
-import { open as openContacts } from './contacts.js';      // 💌 Invitați: guests and their invitations, leaders only, in their own file
+import { open as openContacts } from './contacts.js';
+import { openDoc, sealDoc, keyStore, keyCode } from './peoplekey.js';   // 🔒 the people list, encrypted between the coordinators' computers
+let peopleKeyDb = null; const peopleKeyBad = {};
+const peopleKeys = () => (peopleKeyDb ||= keyStore(path.join(DATA_DIR, 'cheie-oameni.json'), fs));      // 💌 Invitați: guests and their invitations, leaders only, in their own file
 import { quickRoute, isYes, isNo } from './quick.js';
 import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
@@ -3579,6 +3582,18 @@ async function handle(req, res) {
       return json(res, 200, hit ? { id: hit.id, title: hit.title } : {});
     }
     if (p === '/api/add-chords/stop' && req.method === 'POST') { chordsJob.stop = true; return json(res, 200, { ok: true }); }
+    if (p === '/api/people-key') {                       // 🔒 the key of the people list: leaders on the church computer only; never logged
+      if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Cheia o folosesc doar coordonatorii, pe calculatorul bisericii' });
+      const church = activeChurch()?.id || '', K = peopleKeys();
+      if (req.method === 'POST') {
+        let o; try { o = JSON.parse((await body(req, 4000)) || '{}'); } catch { return json(res, 400, { error: 'Cerere greșită' }); }
+        if (o.action === 'make') { K.make(church); reverb?.changed(); return json(res, 200, { on: true, code: keyCode(K.get(church)) }); }
+        if (o.action === 'show') return K.get(church) ? json(res, 200, { on: true, code: keyCode(K.get(church)) }) : json(res, 404, { error: 'Nu există încă o cheie aici' });
+        if (o.action === 'set') { if (!K.set(church, o.code)) return json(res, 400, { error: 'Cheia are 64 de litere și cifre (0–9, a–f). Verifică ce ai lipit.' }); peopleKeyBad[church] = false; reverb?.changed(); return json(res, 200, { on: true }); }
+        return json(res, 400, { error: 'Cerere greșită' });
+      }
+      return json(res, 200, { on: !!K.get(church), bad: !!peopleKeyBad[church], linked: !!reverb?.status?.().linked });
+    }
     if (p === '/api/contacts') {                         // 💌 Invitați: personal data. Leaders only, never through the public door, never in the plan or online.
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderii văd lista de invitați' });
       contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
@@ -5108,6 +5123,9 @@ var reverb = createReverbSync({
   // this computer stays here: which monitor, the projector colour, the stage layout chosen for this stage screen.
   // 🧭 what the coordinators plan with, shared between their computers (the church's key = a coordinator gave it)
   lead: {
+    // 🔒 B7: with the church's people key on this computer, the list goes online sealed (src/peoplekey.js)
+    open(id, doc) { const r = openDoc(doc, peopleKeys().get(id)); peopleKeyBad[id] = r.bad; return r; },
+    seal(id, doc) { return sealDoc(doc, peopleKeys().get(id)); },
     get(id) { const plan = (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan), c = db.churches.find(x => x.id === id); if (!plan || !c) return null;
       contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
       const d = { contacts: contactsDb.exportChurch(id) }; if (c.vision) d.vision = c.vision;

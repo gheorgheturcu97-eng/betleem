@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 🔒 B7: lista oamenilor pleacă online criptată (pornești tu, din Toți oamenii)
+- **Înainte:** lista invitaților și a oamenilor mergea între calculatoarele coordonatorilor prin Reverb online necriptată
+  (tabelul `church_lead`, citit doar de funcția `reverb-lead` cu cheia unui calculator, dar text simplu acolo).
+- **Acum:** în „Toți oamenii”, sub numere, scrie dacă lista pleacă criptată. „🔒 Criptează lista” → „Fac cheia” pe primul
+  calculator; cheia (64 de litere și cifre) o lipești o dată pe fiecare calculator al coordonatorilor. Online stă doar
+  `contactsSealed` (AES-256-GCM): fără cheie nu se poate citi, nici de server. Îmbinarea schimbărilor se face pe calculator,
+  pe lista deschisă, deci o schimbare făcută pe două calculatoare rămâne. Un calculator fără cheie își lasă lista lui în pace
+  și nu o strică pe cea de online. Cheia stă în `cheie-oameni.json` (0600), nu ajunge în jurnal, în plan sau online.
+- Fără cheie, totul merge ca înainte. Înainte de pornire: toate calculatoarele coordonatorilor cu versiunea nouă (una veche
+  ar putea pune lista la loc necriptată dacă schimbă ceva în ea). (src/peoplekey.js, `lead.open` / `lead.seal` în
+  reverb-sync.js, `/api/people-key`; test/peoplekey.test.js)
 ## 2026-12-18 · 2026.12.18.4 · Lumini pe ritm și la cântările cu track-uri, fără track-uri pornite
 - **Înainte:** o secțiune care pulsează / alternează două culori pe ritm mergea la o cântare cu track-uri doar cu track-urile pornite.
 - **Acum:** când nu rulează track-uri nicăieri, ritmul se ia din BPM-ul cântării (ca la cântările fără track-uri), de la
