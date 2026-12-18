@@ -137,6 +137,9 @@ float fbm(vec3 p, int o){ float a=.5, s=0.0; for(int i=0;i<6;i++){ if(i>=o) brea
 // a field that moves and comes back exactly to where it was after one loop: it slides along a small circle in noise space
 float fl(vec2 p, float r, float sd, int o){ float t=TAU*PH+sd; return fbm(vec3(p + r*vec2(cos(t), sin(t)), sd + r*.8*sin(t)), o); }
 mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+// 18 Dec 2026: smoothstep with the edges reversed (from big to small) is „undefined” in WebGL; most graphics cards do it
+// right, some give garbage and the whole picture goes white. ss() is the same curve, defined both ways, on every card.
+float ss(float a, float b, float x){ float d=b-a; d=abs(d)<1e-6?1e-6:d; float t=clamp((x-a)/d,0.0,1.0); return t*t*(3.0-2.0*t); }
 float sdBox(vec2 p, vec2 b){ vec2 d=abs(p)-b; return length(max(d,0.0))+min(max(d.x,d.y),0.0); }
 float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/max(dot(ba,ba),1e-8),0.0,1.0); return length(pa-ba*h); }
 // rays opening downwards from a light (open = how wide)
@@ -519,9 +522,9 @@ vec3 scene(vec2 p){
   float spikes=exp(-abs(sd.x)*420.0)*exp(-abs(sd.y)*mix(9.0,5.5,E))+exp(-abs(sd.y)*420.0)*exp(-abs(sd.x)*mix(10.0,6.0,E))*0.8;
   vec2 dr=rot(0.785)*sd; spikes+=(exp(-abs(dr.x)*650.0)*exp(-abs(dr.y)*12.0)+exp(-abs(dr.y)*650.0)*exp(-abs(dr.x)*12.0))*0.35;
   col+=mix(uGold,uWhite,0.5)*(exp(-r*60.0)*2.4+exp(-r*13.0)*0.45+exp(-r*3.2)*0.08+spikes*1.1)*k;
-  vec2 tgt=mp+vec2(0.0,0.085), ab=tgt-uSrc; float h=clamp(dot(sd,ab)/dot(ab,ab),0.0,1.0);
+  vec2 tgt=mp+vec2(0.0,0.085), ab=tgt-uSrc; float h=clamp(dot(sd,ab)/max(dot(ab,ab),1e-4),0.0,1.0);   // the star dragged onto the manger: no division by zero
   float dist=length(sd-ab*h), w=0.012+0.075*h;
-  float dust=0.6+0.8*fl(vec2(dot(sd,normalize(ab))*6.0-PH*2.0,dist*30.0),.3,uSeed+81.0,4);
+  float dust=0.6+0.8*fl(vec2(dot(sd,ab/max(length(ab),1e-3))*6.0-PH*2.0,dist*30.0),.3,uSeed+81.0,4);
   float beam=exp(-pow(dist/w,2.0))*smoothstep(0.0,0.08,h)*(1.0-smoothstep(0.92,1.02,h)*0.4)*dust;
   col+=mix(uChamp,uWhite,0.4)*beam*0.30*SB*uLight*(0.7+0.5*E)*uRays;
   vec2 g0=p-tgt; float gl0=exp(-dot(g0,g0)*35.0);
@@ -620,7 +623,7 @@ void main(){
   outc=vec4(clamp(col,0.0,1.0),1.0);
 }`;
 /** the whole fragment shader of a scene (the 4K video exporter translates the same text) */
-export const shaderOf = kind => HEAD + (SCENES[kind] || SCENES.divina) + POST;
+export const shaderOf = kind => (HEAD + (SCENES[kind] || SCENES.divina) + POST).replace(/\bsmoothstep\(/g, 'ss(');   // every card the same (see ss)
 
 const UNI = ['R', 'uSrc', 'PH', 'uLight', 'uBright', 'uDens', 'uDepth', 'uContrast', 'uClean', 'uTextY', 'uEnergy', 'uPulse', 'uRays', 'uVeils', 'uSmoke', 'uParts', 'uSeed', 'uLedA', 'uReveal', 'uStage', 'uGold', 'uChamp', 'uAmber', 'uWhite', 'uLed'];
 function program(gl, kind) {
@@ -697,6 +700,8 @@ export function mount(canvas, preset) {
     if (F) sT = (F.energy ?? P.moment) * 6; else if (st?.prog != null) sT = 1 + 5 * st.prog;
     const back = sT < SG - 0.5, kS = dt ? 1 - Math.exp(-dt / (back ? 0.6 : 2.6)) : 1;
     SG += (sT - SG) * kS;
+    if (!Number.isFinite(E)) E = P.moment; if (!Number.isFinite(SG)) SG = Number.isFinite(sT) ? sT : 6; if (!Number.isFinite(sT)) sT = 6;   // 18 Dec 2026: a bad number never sticks (it made the picture white)
+    if (!Number.isFinite(ledA)) ledA = 0; if (led.some(v => !Number.isFinite(v))) led = [0, 0, 0];
     return { energy: E, led, ledA, reveal: ease(rv), stage: SG };
   };
   const frame = now => {
@@ -705,7 +710,7 @@ export function mount(canvas, preset) {
     if (last && dt < 1 / 31) { raf = requestAnimationFrame(frame); return; }      // 30 frames a second is plenty for slow light
     last = now;
     if (P.quality === 'auto' && dt > 0.045 && dt < 1) { if (++slow > 20 && scale > 0.4) { scale = Math.max(0.4, scale * 0.85); slow = 0; } } else slow = Math.max(0, slow - 1);
-    if (!paused) ph = (ph + Math.min(dt, 0.1) * P.speed / LOOP) % 1;
+    if (!paused) ph = (ph + Math.min(dt, 0.1) * P.speed / LOOP) % 1; if (!Number.isFinite(ph)) ph = 0;
     if (S) st = stageOf(S, mem, now);
     size(); draw(gl, P, ph, canvas.width, canvas.height, moment(now, Math.min(dt, 0.1)));
     if (!stillMode && !document.hidden) raf = requestAnimationFrame(frame);

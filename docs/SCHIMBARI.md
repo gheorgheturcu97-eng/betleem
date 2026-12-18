@@ -10,6 +10,14 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · Fundal viu: imaginea nu mai poate ieși albă pe alte plăci video
+- **Înainte:** pe calculatorul bisericii, „9 · Nașterea” apărea toată albă în Studio fundal viu (pe alt calculator, normal).
+  Desenul folosea tranziții scrise invers (smoothstep de la mare la mic), pe care WebGL le lasă „nedefinite”: unele plăci
+  video dau numere greșite și imaginea se umple de alb; plus o împărțire la zero când steaua ajungea peste iesle; iar un
+  număr greșit odată primit rămânea până redeschideai.
+- **Acum:** toate cele 10 scene folosesc o tranziție definită în ambele sensuri (`ss`), aceeași imagine pe orice placă;
+  împărțirea e păzită; un număr greșit (moment, pas al cântării, culoare LED) se corectează singur la cadrul următor.
+
 ## 2026-12-18 · ✥ Tragere fluidă și mai multe slide-uri deodată
 - **Înainte:** la tragere, momentul sau slide-ul stătea pe loc și doar o linie arăta unde va cădea; se trăgea câte un
   singur slide. Cu mai multe slide-uri alese (⇧ / ⌘-clic), doar ⌘C și ⌘D lucrau pe toate; Delete și meniul (Dublează,
