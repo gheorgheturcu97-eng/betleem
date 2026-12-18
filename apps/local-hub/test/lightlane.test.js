@@ -49,3 +49,16 @@ test('alt: the colours change on the bar lines of the tracks', () => {
   assert.equal(alt(1.3, G, 'beat').k, 0); assert.equal(alt(1.6, G, 'beat').k, 1);
   assert.equal(alt(1, null, 'bar'), null); assert.equal(alt(1, { bar: 0.4, beats: 4, off: 0 }, 'half'), null); assert.equal(alt(1, G, 'x'), null);
 });
+
+test('💡 slideScene: the last thing set wins going down the song (18 Dec 2026)', async () => {
+  const { slideScene } = await import('../public/lightlane.js');
+  const slides = [{ label: 'Verse 1' }, { label: 'Verse 1' }, { label: 'Chorus' }, { label: 'Chorus' }, { label: 'Chorus' }, { label: 'Verse 2' }, { label: 'Chorus' }];
+  const lights = { Chorus: 'rosu' }, base = { slides, lights, light: 'auriu' };
+  assert.equal(slideScene({ ...base, slide: 0 }), 'auriu', 'nothing set: the moment');
+  assert.equal(slideScene({ ...base, slide: 2 }), 'rosu', 'the section');
+  const sl = { 3: 'alb' };
+  assert.equal(slideScene({ ...base, slideLights: sl, slide: 3 }), 'alb', 'this slide');
+  assert.equal(slideScene({ ...base, slideLights: sl, slide: 4 }), 'alb', 'the slide before, same chorus: it stays (was rosu)');
+  assert.equal(slideScene({ ...base, slideLights: sl, slide: 5 }), 'alb', 'Verse 2 has nothing of its own: the build-up stays');
+  assert.equal(slideScene({ ...base, slideLights: sl, slide: 6 }), 'rosu', 'a new chorus began after it: the section again');
+});

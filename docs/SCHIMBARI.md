@@ -10,6 +10,12 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · 💡 Lumini: ce pui pe slide-uri pe rând nu mai e acoperit de lumina secțiunii
+- **Înainte:** dacă o secțiune (Chorus) avea lumina ei și puneai o lumină pe un slide din ea, slide-ul acela o pornea, dar
+  la slide-ul următor revenea lumina secțiunii — ce construiai pe slide-uri pe rând „nu mai pornea”.
+- **Acum:** câștigă ultimul lucru pus, mergând în jos prin cântare: lumina slide-ului; altfel cea a unui slide dinainte
+  (rămâne aprinsă), până începe o secțiune nouă care are lumina ei; altfel a secțiunii; altfel a momentului.
+
 ## 2026-12-18 · Lumini: în coloana programului luminile nu se mai suprapun
 - **Înainte:** la slide-urile unei cântări, ＋ și eticheta luminii („Alb cald + scenă”) se împingeau în text și una în alta,
   fiecare rând la altă înălțime.
