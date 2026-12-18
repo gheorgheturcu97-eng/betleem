@@ -251,3 +251,14 @@ html.og #ltScenes button.on { background: color-mix(in srgb, var(--lc, #888) 14%
 /* Lumini · the program column: the scene as a plain label with its colour dot */
 html.og .lv-chip.set { background: var(--og-fill) !important; border: 1px solid var(--og-line) !important; color: var(--og-fg) !important; }
 html.og .lv-chip.set::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; background: var(--lc); box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
+
+
+/* ✥ dragging: a clear line where it lands, the dragged one faded (program and slides) */
+#setlist .item { position: relative; }
+html:root body #setlist .item.item.drop-before[data-i]::after, html:root body #setlist .item.item.drop-after[data-i]::after { content: "" !important; display: block !important; position: absolute; left: 6px; right: 6px; height: 3px; border-radius: 3px; background: var(--og-acc, #5b8cff) !important; box-shadow: 0 0 0 2px rgba(91,140,255,.25); z-index: 5; pointer-events: none; opacity: 1 !important; }
+html:root body #setlist .item.item.drop-before[data-i]::after { top: -2px; bottom: auto; } html:root body #setlist .item.item.drop-after[data-i]::after { bottom: -2px; top: auto; }
+#setlist .item.drag { opacity: .35; }
+#slides .slide { position: relative; }
+html:root body #slides .slide.slide.drop-before::before, html:root body #slides .slide.slide.drop-after::before { content: ""; position: absolute; top: 4px; bottom: 4px; width: 4px; border-radius: 4px; background: var(--og-acc, #5b8cff); box-shadow: 0 0 0 2px rgba(91,140,255,.25); z-index: 5; pointer-events: none; }
+html:root body #slides .slide.slide.drop-before::before { left: -7px; right: auto; } html:root body #slides .slide.slide.drop-after::before { right: -7px; left: auto; }
+#slides .slide.dragging { opacity: .35; }

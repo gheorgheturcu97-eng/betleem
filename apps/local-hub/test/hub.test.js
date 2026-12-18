@@ -455,6 +455,26 @@ test('pasteSlides: a slide copied from one song goes after a slide of another; t
   a.ws.close();
 });
 
+test('⌘V and Dublează: the slides go right after the slide you chose, even in the middle of a long section (18 Dec 2026)', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Lipire mijloc', body: 'Refren:\nUnu unu\nDoi doi\nTrei trei\nPatru patru\n\nStrofa:\nCinci cinci' } });
+  await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=lipire mijloc`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
+  const item = st.state.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'arrangement', item, value: null, maxLines: 2 }); await a.next(m => m.type === 'state');
+  const words = async () => (await fetch(`http://localhost:${PORT}/api/slides/` + item).then(r => r.json())).map(x => (x.lines || []).map(l => l.replace(/\[[^\]]*\]/g, '')).join(' / '));
+  assert.deepEqual(await words(), ['Unu unu / Doi doi', 'Trei trei / Patru patru', 'Cinci cinci']);
+  a.send({ type: 'pasteSlides', item, after: 0, slides: [{ label: 'Bridge', lines: ['Nou nou'] }] });
+  await a.next(m => m.type === 'pasted'); await a.next(m => m.type === 'state');
+  assert.deepEqual(await words(), ['Unu unu / Doi doi', 'Nou nou', 'Trei trei / Patru patru', 'Cinci cinci'], '⌘V: right after slide 1, not after the whole chorus');
+  a.send({ type: 'duplicateSlide', item, slide: 2 }); await a.next(m => m.type === 'state');
+  assert.deepEqual(await words(), ['Unu unu / Doi doi', 'Nou nou', 'Trei trei / Patru patru', 'Trei trei / Patru patru', 'Cinci cinci'], 'Dublează: right after itself');
+  a.ws.close();
+});
+
 test('programs: several in Live, synced with Planning; undo removal; search without diacritics', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

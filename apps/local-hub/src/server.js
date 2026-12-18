@@ -1803,6 +1803,10 @@ function handleMessage(ws, m) {
           .map(x => ({ label: String(x?.label || '').replace(/[:\n]/g, ' ').trim().slice(0, 40), lines: (Array.isArray(x?.lines) ? x.lines : []).map(l => String(l).replace(/\r|\n/g, ' ').slice(0, 300)).filter(l => l.trim()).slice(0, 20) }))
           .filter(x => x.lines.length);
         if (!list.length) break;
+        // 18 Dec 2026: the slide chosen may be only part of a longer section (half a chorus): it becomes a section of its own
+        // first (as Dublează does), so the paste lands right after THAT slide, not after the whole section
+        if (Number.isInteger(m.after) && m.after >= 0) { const h = slideSource(it, song, m.after);
+          if (h && !(h.from === 0 && h.to === h.sec.lines.length)) splitAtSlide(song, h, h.sec.label); }
         let parsed = core.parseSong(song.body);
         const order = core.arrangementIndexes(parsed, it.arrangement || song.arrangement);
         if (!song.arrangement?.length) { const names = parsed.map(c => c.label.toLowerCase());   // the library order stays as it was (by number when a name comes twice or is missing: a name plays all its blocks)

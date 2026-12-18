@@ -4715,11 +4715,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         if (a === 'cva') { openCanva(i); return; }
         sel = i; pickedSlide = -1; pickedMany.clear(); render(); loadSongInEditor(S.setlist[i]);
       };
-      el.ondragstart = () => { dragFrom = i; el.classList.add('drag'); };
-      el.ondragend = () => el.classList.remove('drag');
-      el.ondragover = e => { e.preventDefault(); el.classList.add('over'); };
-      el.ondragleave = () => el.classList.remove('over');
-      el.ondrop = e => { e.preventDefault(); el.classList.remove('over'); if (dragFrom >= 0 && dragFrom !== i) send({ type: 'moveItem', item: dragFrom, to: i }); dragFrom = -1; };
+      // ✥ 18 Dec 2026: the line shows exactly where the moment lands (above or below the one under the pointer), and it lands there
+      const clearDrop = () => document.querySelectorAll('#setlist .drop-before,#setlist .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+      el.ondragstart = e => { dragFrom = i; el.classList.add('drag'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-item', String(i)); } catch {} };
+      el.ondragend = () => { el.classList.remove('drag'); clearDrop(); dragFrom = -1; };
+      el.ondragover = e => { if (dragFrom < 0) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+        const r = el.getBoundingClientRect(), below = e.clientY > r.top + r.height / 2;
+        if (!el.classList.contains(below ? 'drop-after' : 'drop-before')) { clearDrop(); el.classList.add(below ? 'drop-after' : 'drop-before'); } };
+      el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('drop-before', 'drop-after'); };
+      el.ondrop = e => { if (dragFrom < 0) return; e.preventDefault();
+        const below = el.classList.contains('drop-after'); clearDrop();
+        let to = i + (below ? 1 : 0); if (to > dragFrom) to--;
+        if (to !== dragFrom) { const f = dragFrom, t = S.setlist[f]; send({ type: 'moveItem', item: f, to }); if (sel === f) sel = to;
+          toast('„' + (t?.title || KIND[t?.kind] || 'Momentul') + '” e acum al ' + (to + 1) + '-lea', () => send({ type: 'undo' })); }
+        dragFrom = -1; };
     });
     backdrop(S.live.background, posterOf);
     await renderSlides();
@@ -4837,8 +4846,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         if (e.dataTransfer.types.includes('text/x-bg')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; el.classList.add('bg-over'); return; }
         if (!e.dataTransfer.types.includes('text/x-slide')) return; e.preventDefault();
         const r = el.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
-        el.classList.toggle('drop-after', after); el.classList.toggle('drop-before', !after); };
-      el.ondragleave = () => el.classList.remove('drop-before', 'drop-after', 'bg-over');
+        if (!el.classList.contains(after ? 'drop-after' : 'drop-before')) { document.querySelectorAll('#slides .drop-before,#slides .drop-after').forEach(x => x !== el && x.classList.remove('drop-before', 'drop-after'));
+          el.classList.toggle('drop-after', after); el.classList.toggle('drop-before', !after); } };
+      el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('drop-before', 'drop-after', 'bg-over'); };   // not when the pointer only crosses the words inside
       el.ondrop = e => {
         el.classList.remove('bg-over');
         if (e.dataTransfer.types.includes('text/x-bg')) {          // 🖼 a background from Fundaluri: this section gets it (every slide of it)
