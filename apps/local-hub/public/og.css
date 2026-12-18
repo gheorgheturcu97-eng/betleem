@@ -113,9 +113,7 @@ html.og #setlist .item .dur { background: transparent !important; color: var(--o
 html.og #setlist .item .lname { background: var(--og-fill) !important; border-color: transparent !important; color: var(--og-fg-2) !important; }
 /* LIVE: a red number and a word, whatever the scene; SELECTED (for editing): a white ring, it does not project */
 html.og #setlist .item.live .num { background: var(--og-live) !important; color: #fff !important; }
-html.og #setlist .item.live .t b::after { content: "LIVE"; margin-left: 8px; font: 700 9.5px/1 var(--og-font); letter-spacing: .1em; color: var(--og-live); vertical-align: 2px; }
 html.og #setlist .item.og-next .num { box-shadow: inset 0 0 0 1.5px var(--og-next) !important; color: var(--og-next) !important; }
-html.og #setlist .item.og-next .t b::after { content: "URMEAZĂ"; margin-left: 8px; font: 700 9.5px/1 var(--og-font); letter-spacing: .1em; color: var(--og-next); vertical-align: 2px; }
 html.og #setlist .item.og-miss .t b::before { content: "!"; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 6px; border-radius: 50%; font: 800 9px/1 var(--og-font); background: var(--og-err-soft); color: var(--og-err); vertical-align: 1px; }
 
 /* SceneTile: a light scene as glass, its real colours on the rim; the active one is told by a word and a ring */
@@ -150,3 +148,52 @@ html.og .lv-chip.set { color: var(--og-fg) !important; border-style: solid !impo
 html.og .lv-it { border-radius: var(--og-r2) !important; }
 html.og .lv-it.live { background: var(--og-live-soft) !important; box-shadow: inset 2px 0 0 var(--og-live) !important; }
 html.og .lv-it .r b { font: 500 13.5px/1.3 var(--og-font) !important; color: var(--og-fg) !important; }
+
+
+/* ═══ the program, refined (18 Dec 2026): number · title over „kind · scene · key · slides” · time and what the moment has */
+.ogm, .ogr { display: none; }
+html.og #setlist .item .t > small, html.og #setlist .item .t > .ltrow, html.og #setlist .item > .dur { display: none !important; }
+html.og #setlist .item .ogm { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 3px; font: 400 var(--og-fs-meta)/1.3 var(--og-font); color: var(--og-fg-3); white-space: nowrap; overflow: hidden; }
+html.og #setlist .item .ogk { flex: none; font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--og-fg-3); }
+html.og #setlist .item .ogs { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500;
+  color: color-mix(in srgb, var(--light-primary, #9aa0aa) 55%, var(--og-fg)); }
+html.og #setlist .item .ogs::before, html.og #setlist .item .ogd::before, html.og #setlist .item .ogk + .ogd::before { content: "·"; margin-right: 6px; color: var(--og-fg-3); font-weight: 400; }
+html.og #setlist .item .ogs::before { margin-right: 0; }
+html.og #setlist .item .ogdot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--light-primary, #8a8f98); box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+html.og #setlist .item.cg-dark .ogdot { background: #0b0b0d; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
+html.og #setlist .item.cg-dark .ogs, html.og #setlist .item.cg-plain .ogs { color: var(--og-fg-2); }
+html.og #setlist .item .ogd { overflow: hidden; text-overflow: ellipsis; }
+html.og #setlist .item .ogr { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 5px; flex: none; margin-left: auto; }
+html.og #setlist .item .ogr time { font: 500 12px/1 var(--og-font); font-variant-numeric: tabular-nums; color: var(--og-fg-2); letter-spacing: .01em; }
+html.og #setlist .item .ogr time.no { color: var(--og-fg-3); }
+html.og #setlist .item .ogi { display: flex; gap: 7px; }
+html.og #setlist .item .ogi i { width: 13px !important; height: 13px !important; opacity: .28; color: var(--og-fg-2); background: currentColor; }
+html.og #setlist .item .ogi i.on { opacity: .9; }
+html.og #setlist .item .ogi i[data-ic="zap"].on { color: color-mix(in srgb, var(--light-primary, #9aa0aa) 70%, var(--og-fg)); }
+html.og #setlist .item .num { font-variant-numeric: tabular-nums; width: 24px !important; background: transparent !important; color: var(--og-fg-3) !important; font-weight: 500 !important; font-size: 12px !important; }
+html.og #setlist .item .t b { font-size: 15px !important; }
+html.og #setlist .item .acts { order: 5; }
+html.og #setlist .item:not(:hover):not(.sel) .acts { display: none !important; }
+html.og #setlist .item .tmr { order: 4; }
+/* a moment that only turns the lights off: a compact separator, still a moment (click, drag, LIVE all work) */
+html.og #setlist .item.ltonly.cg-dark { min-height: 30px !important; padding: 2px 10px !important; background: linear-gradient(var(--og-line-2), var(--og-line-2)) center / 100% 1px no-repeat !important; border-color: transparent !important; box-shadow: none !important; justify-content: center; }
+html.og #setlist .item.ltonly.cg-dark::before, html.og #setlist .item.ltonly.cg-dark::after, html.og #setlist .item.ltonly.cg-dark .num, html.og #setlist .item.ltonly.cg-dark .ogr, html.og #setlist .item.ltonly.cg-dark .ogm { display: none !important; }
+html.og #setlist .item.ltonly.cg-dark .t { flex: 0 1 auto; padding: 0 12px; background: var(--og-s1); }
+html.og #setlist .item.ltonly.cg-dark .t b { font: 500 12px/1 var(--og-font) !important; color: var(--og-fg-3) !important; letter-spacing: .02em; }
+html.og #setlist .item.ltonly.cg-dark .t b::before { content: "☾"; margin-right: 8px; font-size: 13px; }
+html.og #setlist .item.ltonly.cg-dark.live .t b { color: var(--og-live) !important; }
+html.og #setlist .item.ltonly.cg-dark.sel { box-shadow: 0 0 0 1.5px var(--og-sel) !important; border-radius: var(--og-r3) !important; }
+
+/* room for the title: the kind is said on the second line, LIVE / URMEAZĂ lead that line, the live timer takes the time's place */
+html.og #setlist .item .kd { display: none !important; }
+html.og #setlist .item.live .ogm::before, html.og #setlist .item.og-next .ogm::before { flex: none; font: 700 9.5px/1 var(--og-font); letter-spacing: .1em; }
+html.og #setlist .item.live .ogm::before { content: "● LIVE"; color: var(--og-live); }
+html.og #setlist .item.og-next .ogm::before { content: "URMEAZĂ"; color: var(--og-next); }
+html.og #setlist .item.live .ogk, html.og #setlist .item.og-next .ogk { display: none; }
+html.og #setlist .item.live .ogs::before, html.og #setlist .item.og-next .ogs::before { content: "·"; margin-right: 0; }
+html.og #setlist .item.live:has(.tmr) .ogr time { display: none; }
+html.og #setlist .item .tmr { order: 4; font-variant-numeric: tabular-nums; }
+html.og #setlist .item .t { padding-right: 2px; }
+html.og #setlist .item { gap: 8px !important; }
+html.og #setlist .item.live:has(.tmr) .ogr { display: none; }
+html.og #setlist .item.live .tmr { order: 6; margin-left: auto; }
