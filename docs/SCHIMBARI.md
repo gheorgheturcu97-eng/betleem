@@ -17,6 +17,12 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · ⚡ Concert: interfața nu mai estompează nimic (mai puțin lucru pentru placa video)
+- **Înainte:** 32 de bucăți din pagina operatorului (bara de sus, etichetele de pe previzualizări și de pe slide-uri, meniurile)
+  erau „sticlă” cu estompare: placa video o recalcula la fiecare schimbare de dedesubt.
+- **Acum:** fără nicio estompare; aceleași culori, plăci pline sub meniuri și etichete. Ecranele din sală și de pe scenă nu
+  se schimbă deloc (nu aveau estompare). Programul și datele concertului nu sunt atinse.
+
 ## 2026-12-18 · 🗂 Fundaluri pe categorii clare; Proiecția mai aerisită
 - **Înainte:** la fundaluri erau trei rânduri (foldere, subfoldere, teme ghicite: Crăciun, Cruce și Paște, Laudă…), care se
   amestecau între ele și ieșeau din panou, pe sub coloana Cântări / Biblia / Editor; printre fundaluri apăreau și piste audio
