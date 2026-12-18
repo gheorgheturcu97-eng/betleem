@@ -1,13 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
-## 2026-12-18 · ✅ B7: prezența duminica pe om și oamenii care nu slujesc în grupuri (oprit implicit, nepublicat)
-- **Înainte:** prezența se bifa doar la grupuri și doar pentru cei din echipe; la un program, doar pentru invitați.
-- **Acum:** în „Toți oamenii”, **✅ Prezența**: alegi programul (cele mai noi sus), cauți numele, bifezi cine a venit; se vede
-  „Au venit X din Y”. Sunt aceleași bife ca în Invitați → Ziua (o singură sursă). La un om se văd ultimele 6 programe (✅ sau ·),
-  fără scoruri. În **grupuri** poți pune și oameni care nu slujesc (scrie „nu slujește” lângă ei) și le bifezi prezența; în plan
-  stă doar un cod, numele rămâne în lista de pe calculatorul bisericii. „Șterge de tot” îl scoate și din grupuri și din fișe.
-  (`OUT_ID`, op `forgetPerson` în plan.js; `attendPpl`, `withPeople` în planning.html; test în access.test.js)
+## 2026-12-18 · 2026.12.18.1 · Comenzi live de la distanță (din chat), prin folderul adu
+- **Înainte:** din chat (Claude) nu se putea porni nimic live pe Reverb: doar programe și planuri prin `adu`.
+- **Acum:** un fișier `adu/*.comanda` (`{v:1, at, do:[…]}`) face pe loc câteva comenzi sigure: o scenă de lumini salvată,
+  mers la un moment/slide, următorul/anteriorul, fundal, mesaj, curăță tot, ecran gol, fără text, scenă/sală închise.
+  Rulează ca un operator la pupitru (aceleași verificări). Blackout-ul pupitrului nu se poate trimite (scenele nu-l țin).
+  O comandă mai veche de 3 minute e refuzată, ca un fișier uitat să nu pornească nimic duminică la deschidere.
+  (`runCommandFile`, `bringCommands` în server.js; test în hub.test.js; publicat dintr-o ramură, fără B1)
 
 ## 2026-12-18 · 👥 Telefon: „Oameni și roluri” la vedere (Reverb online)
 - **Înainte:** din 16 dec., pentru un lider, fila „Oameni” dispărea din bara de jos; rămânea doar un buton mic la capătul

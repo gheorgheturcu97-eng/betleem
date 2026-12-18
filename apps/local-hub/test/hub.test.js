@@ -246,6 +246,21 @@ test('➕ „Slide nou”: an empty slide comes after the one clicked, the other
   const body = (await fetch(`http://localhost:${PORT}/api/songs/${id}`).then(r => r.json())).body; assert.equal((body.match(/prima/g) || []).length <= 2, true);
 });
 
+test('🎮 adu/*.comanda: a saved light scene and a message run live; an old command, an unknown scene or another kind are refused', async () => {
+  const { runCommandFile } = await import('../src/server.js');
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveLightScene', scene: { id: 'cmd-test', name: 'Test comanda', msgs: [] } }); await a.next(m => m.type === 'state');
+  const fresh = new Date().toISOString();
+  assert.throws(() => runCommandFile({ v: 1, at: new Date(Date.now() - 10 * 60e3).toISOString(), do: [{ type: 'message', value: 'x' }] }), /veche/);
+  assert.throws(() => runCommandFile({ v: 1, at: fresh, do: [{ type: 'deleteSong', id: 'x' }] }), /nu e voie/);
+  assert.throws(() => runCommandFile({ v: 1, at: fresh, do: [{ type: 'lightScene', id: 'nu-exista' }] }), /Nu am scena/);
+  assert.deepEqual(runCommandFile({ v: 1, at: fresh, do: [{ type: 'lightScene', id: 'cmd-test' }] }), ['lumini: Test comanda']);
+  assert.deepEqual(runCommandFile({ v: 1, at: fresh, do: [{ type: 'message', value: 'Salut de la distanță' }] }), ['message']);
+  const st = (await a.next(m => m.type === 'state' && m.state.live.message === 'Salut de la distanță')).state; assert.equal(st.live.message, 'Salut de la distanță');
+  a.send({ type: 'deleteLightScene', id: 'cmd-test' }); await a.next(m => m.type === 'state' && !m.state.lights?.scenes?.some(z => z.id === 'cmd-test'));
+});
+
 test('🖼 a background dropped on a moment with no slides (a timer): the screens get it when the timer is on', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

@@ -5479,9 +5479,36 @@ function bringPrograms() {   // „.program” / „.reverb” = files that olde
     } catch (e) { logError('program adus: ' + f, e); try { fs.writeFileSync(src + '.eroare.txt', String(e.message || e)); to('respins'); } catch {} libSay('Programul adus „' + f + '” nu s-a putut pune: ' + (e.message || e)); }
   }
 }
+// 🎮 18 Dec 2026: adu/*.comanda = { v:1, at:'<ISO time>', do:[{type:'lightScene', id:'r-colinde'}, {type:'go', item:3}, …] }:
+// a live command put here from outside (e.g. the owner asks Claude from his phone). Only a few safe live commands, run as an
+// operator at the controls would (same checks); a light scene must be one of the saved ones (they never hold the desk's
+// Blackout). A command older than 3 minutes is refused, so an old file never fires when Reverb starts on Sunday.
+const COMANDA_OK = new Set(['lightScene', 'go', 'next', 'prev', 'background', 'message', 'clearAll', 'blank', 'noText', 'lightsLock']);
+const comandaWs = { readyState: 1, send(x) { try { const o = JSON.parse(x); if (o.type === 'error') comandaWs.err = o.error; } catch {} } };
+sessions.set(comandaWs, { role: 'operator', addr: 'comanda' });
+export function runCommandFile(m, now = Date.now()) {
+  const at = Date.parse(m?.at || ''); if (!(now - at < 3 * 60e3 && at - now < 60e3)) throw new Error('Comanda e prea veche (peste 3 minute) sau fără oră: n-am făcut-o.');
+  const steps = Array.isArray(m.do) ? m.do.slice(0, 12) : []; if (!steps.length) throw new Error('Comanda nu are nimic de făcut.');
+  const done = [];
+  for (const c of steps) {
+    if (!c || !COMANDA_OK.has(c.type)) throw new Error('Comanda „' + String(c?.type || '').slice(0, 30) + '” nu e voie de aici.');
+    if (c.type === 'lightScene') { const sc = (db.lights?.scenes || []).find(x => x.id === c.id); if (!sc) throw new Error('Nu am scena de lumini „' + String(c.id).slice(0, 40) + '”.'); done.push('lumini: ' + sc.name); }
+    else done.push(c.type);
+    comandaWs.err = ''; handleMessage(comandaWs, { ...c }); if (comandaWs.err) throw new Error(comandaWs.err);
+  }
+  broadcast(); return done;
+}
+function bringCommands() {
+  let files = []; try { files = fs.readdirSync(ADU_DIR).filter(f => /\.comanda$/.test(f) && !f.startsWith('.')).sort(); } catch { return; }
+  for (const f of files) {
+    const src = path.join(ADU_DIR, f), to = d => { fs.mkdirSync(path.join(ADU_DIR, d), { recursive: true }); fs.renameSync(src, path.join(ADU_DIR, d, new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + ' ' + f)); };
+    try { const done = runCommandFile(JSON.parse(fs.readFileSync(src, 'utf8'))); to('facut'); libSay('Comandă de la distanță: ' + done.join(', ')); console.log('  🎮 ' + done.join(', ')); }
+    catch (e) { try { fs.writeFileSync(src + '.eroare.txt', String(e.message || e)); to('respins'); } catch {} libSay('Comanda „' + f + '” nu s-a făcut: ' + (e.message || e)); }
+  }
+}
 if (!process.env.NODE_TEST_CONTEXT) {
-  try { fs.mkdirSync(ADU_DIR, { recursive: true }); setTimeout(() => { bringPrograms(); bringYearPlans(); }, 8000);
-    let t = 0; fs.watch(ADU_DIR, () => { clearTimeout(t); t = setTimeout(() => { bringPrograms(); bringYearPlans(); }, 3000); }); } catch (e) { logError('folderul adu', e); }
+  try { fs.mkdirSync(ADU_DIR, { recursive: true }); setTimeout(() => { bringPrograms(); bringYearPlans(); bringCommands(); }, 8000);
+    let t = 0; fs.watch(ADU_DIR, () => { clearTimeout(t); t = setTimeout(() => { bringPrograms(); bringYearPlans(); bringCommands(); }, 1000); }); } catch (e) { logError('folderul adu', e); }
 }
 // AirDrop (Mac) and Nearby Share (Windows) drop files into Downloads: new pictures, videos and presentations that arrive
 // while Betleem is open come to Primite (copied, the original stays). Nothing else from Downloads is read.
