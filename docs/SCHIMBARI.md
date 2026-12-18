@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 2026.12.18.4 · Lumini pe ritm și la cântările cu track-uri, fără track-uri pornite
+- **Înainte:** o secțiune care pulsează / alternează două culori pe ritm mergea la o cântare cu track-uri doar cu track-urile pornite.
+- **Acum:** când nu rulează track-uri nicăieri, ritmul se ia din BPM-ul cântării (ca la cântările fără track-uri), de la
+  începutul secțiunii. Cu track-uri pornite, rămâne ceasul lor. (`ltRun` în control.html)
+
 ## 2026-12-18 · 2026.12.18.1 · Comenzi live de la distanță (din chat), prin folderul adu
 - **Înainte:** din chat (Claude) nu se putea porni nimic live pe Reverb: doar programe și planuri prin `adu`.
 - **Acum:** un fișier `adu/*.comanda` (`{v:1, at, do:[…]}`) face pe loc câteva comenzi sigure: o scenă de lumini salvată,

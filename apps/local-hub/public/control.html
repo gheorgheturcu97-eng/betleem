@@ -5420,7 +5420,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       MDR = null;
       const L = S.live, it = S.setlist[L.item]; i = L.item; label = L.pre ? '' : L.slides?.[L.slide]?.label || '';
       const fx = it?.kind === 'song' && label ? it.lightFx?.[label] || '' : '';
-      if (!fx || L.blank || !gridOf(it) || it.stems?.length) { ltRun.key = ''; return ltRest(); }   // a song with tracks keeps time only with its tracks
+      // 18 Dec 2026: no tracks playing anywhere (they would have come above): the song's own tempo keeps the time, tracks or not
+      if (!fx || L.blank || !gridOf(it)) { ltRun.key = ''; return ltRest(); }
       const key = i + ':' + label + ':' + fx; if (ltRun.key !== key) { ltRun.key = key; ltRun.t0 = now; }
       g = { ...gridOf(it), off: 0 }; t = (now - ltRun.t0) / 1000;
     }
