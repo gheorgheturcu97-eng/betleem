@@ -6736,6 +6736,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function ablCmd(cmd) {                           // play / pause / stop → Ableton; Play de două ori nu repornește piesa
     if (cmd === 'play' && ABL.playing) return;
     if ((cmd === 'pause' || cmd === 'stop') && !(await ablSend('stop'))) return;
+    // ⏹ setul se poate opri singur la finalul momentului (clipuri cu nota de Stop); atunci un Stop al nostru e al doilea
+    // și Ableton sare la 1.1.1. Retrimitem locatorul momentului: ▶ pornește tot de aici, nu de la începutul concertului.
+    if (cmd === 'pause' || cmd === 'stop') { const it = S?.setlist?.[S?.live?.item], loc = it && ABL.map[it.id];
+      if (Number.isInteger(loc)) { await new Promise(r => setTimeout(r, 120)); await ablSend('loc', loc); } }
     if (cmd === 'play' && !(await ablSend('play'))) return;
     ABL.playing = cmd === 'play'; ablTell();
   }

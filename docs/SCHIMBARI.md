@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 🎹 Ableton: Stop după oprirea automată nu mai sare la începutul concertului
+- **Înainte:** dacă Ableton se oprea singur la finalul unui moment (setul de concert are acum clipuri cu nota de Stop),
+  ⏹ / ❚❚ din Reverb trimitea încă un Stop, iar Ableton, deja oprit, ducea capul de redare la 1.1.1 (începutul
+  concertului). Următorul ▶ pornea de acolo.
+- **Acum:** după fiecare Stop, Reverb retrimite locatorul momentului din program, deci ▶ pornește tot de la momentul
+  curent. Când Ableton cânta, Stop îl oprește ca înainte. (control.html, `ablCmd`)
+
 ## 2026-12-18 · 🎧 MD&TRACK: in-ear pe o ieșire mono = doar click și ghid
 - **Înainte:** ieșirea „🎧 In-ear” primea implicit click-ul, ghidul **și toată muzica** (grupurile Trupa și Voci: „Sală și
   in-ear”). Cu sala pe Mono 2 și in-ear pe Mono 1 (ca la Ableton: track-ul pe o ieșire, click + ghid pe cealaltă), pe

@@ -3,6 +3,11 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 🎹 Ableton: Stop + locatorul momentului (2026-12-18) — neverificat cu Ableton cântând
+- `ablCmd('stop'|'pause')` trimite Stop, apoi după 120 ms nota locatorului momentului curent (dacă e legat). Motiv: setul
+  de backup se oprește singur la finalul fiecărui moment (track „⏹ Auto-stop” + dispozitivul Max „Reverb Auto-stop”),
+  iar un al doilea Stop în Ableton duce la 1.1.1.
+
 ## 🎧 In-ear mono = linia de click (2026-12-18) — test + randare offline în browser (sala m2 / in-ear m1); neverificat pe placa de la biserică
 - `groupDef(p, g)` în `public/audio-routes.js`: cu in-ear pe `m#` (o ieșire mono, nepliată), Trupa și Voci au implicit `sala`;
   altfel `GROUPS[g].def`. Folosit de `routeOf` și de selectul grupurilor din Rutare (control.html). Alegerile salvate câștigă.
