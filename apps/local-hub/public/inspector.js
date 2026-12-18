@@ -53,7 +53,9 @@ export function createInspector(ctx) {
   // ---- shared pieces: the backgrounds as pictures, the Props as switches
   // 🖼 a film shows as its small picture (ctx.posters fills it in): ninety films opened at once here closed the window
   const thumb = n => /\.(mp4|webm|mov)$/i.test(n) ? `<img data-poster="${esc(n)}" alt="">` : `<img loading="lazy" src="/media/${encodeURIComponent(n)}" alt="">`;
-  const bgGrid = cur => `<div class="bgs">${['', ...(ctx.media() || []).filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m)).slice(0, 90)]
+  // 18 Dec 2026: every background (not only the first 90), with a search box; the pictures load as you scroll to them
+  let bgScope = 'slide', bgQ = '';                   // a slide's Fundal: only this slide (default) · its section · the whole song
+  const bgGrid = cur => `<input class="bgq" data-bgq placeholder="Caută fundal…" value="${esc(bgQ)}"><div class="bgs">${['', ...(ctx.media() || []).filter(m => m !== 'logo.png' && !/\.(mp3|wav|m4a|ogg|aac)$/i.test(m))]
     .map(n => `<button data-bg="${esc(n)}" class="${cur === n ? 'on' : ''}" title="${esc(n || 'Fără fundal')}">${n ? thumb(n) : '<span>Fără</span>'}</button>`).join('')}</div>`;
   const propsList = S => (S.props || []).length ? `<div class="props">${S.props.map(p => `<button data-prop="${esc(p.id)}" class="${p.on ? 'on' : ''}"><i data-ic="layers"></i>${esc(p.name)}<span class="sw"></span></button>`).join('')}</div><small class="hint">Stau peste orice slide până le oprești.</small>`
     : '<p class="hint">Niciun Prop încă (logo, bandă, anunț). Le faci din Fundaluri → Props.</p>';
@@ -94,7 +96,12 @@ export function createInspector(ctx) {
         ${row('Felul', `<select data-k="tr">${TR.map(([v, t]) => opt(v, t, st.tr || 'cut')).join('')}</select>`)}
         ${row('Durata', range('trDur', st.trDur ?? 500, 0, 3000, 50, ' ms'))}
         <div class="bar">${scope === 'song' ? '<button data-do="copyLook" title="Același text, Look și fundal pe toate cântările din program"><i data-ic="copy"></i> Pe toate cântările</button>' : ''}<span class="grow"></span><button data-do="resetLook" title="Înapoi la aspectul general"><i data-ic="refresh-cw"></i> Aspectul general</button></div>`)
-      + sec('Fundal', bgGrid(it.background || '') + `<small class="hint">Fundalul ${song ? 'întregii cântări' : 'acestui moment'}: apare singur când intră pe ecran.</small>`)
+      + sec('Fundal', (() => {   // 🖼 18 Dec 2026: on one slide (so the picture can build slide by slide), on its section, or on all of it
+          const k = bgScope === 'sec' && !sl.label ? 'slide' : bgScope, b = it.slideBgs || {};
+          const now = k === 'slide' ? b['s:' + cur.slide] ?? '' : k === 'sec' ? b['l:' + sl.label] ?? '' : it.background || '';
+          const btn = (v, t, tip) => `<button type="button" data-bgs="${v}" class="${k === v ? 'on' : ''}" title="${tip}">${t}</button>`;
+          return `<span class="sg bgsc">${btn('slide', 'Doar acest slide', 'Fundalul apare doar pe slide-ul ' + (cur.slide + 1))}${sl.label ? btn('sec', esc(sl.label), 'Pe toate slide-urile secțiunii ' + esc(sl.label)) : ''}${btn('song', song ? 'Toată cântarea' : 'Tot momentul', 'Fundalul întregului moment')}</span>`
+            + bgGrid(now) + `<small class="hint">${k === 'slide' ? `Doar slide-ul ${cur.slide + 1}: are prioritate față de secțiune și cântare. „Fără” îl scoate.` : k === 'sec' ? `Toate slide-urile „${esc(sl.label)}”.` : `Fundalul ${song ? 'întregii cântări' : 'acestui moment'}: apare singur când intră pe ecran.`}</small>`; })())
       + sec('Lumini', lights.length ? (song ? row(esc(sl.label || 'Secțiunea'), `<select data-do="light">${opt('', '— fără —', '')}${lights.map(x => opt(x.id, x.name, ctx.songLight?.(it, sl.label))).join('')}</select>`) : '')
           + row('Acest slide', `<select data-do="slideLight">${opt('', '— fără —', it.slideLights?.[cur.slide] || '')}${lights.map(l => opt(l.id, l.name, it.slideLights?.[cur.slide] || '')).join('')}</select>`)
           + row('Tot momentul', `<select data-do="itemLight">${opt('', '— fără —', it.light || '')}${lights.map(l => opt(l.id, l.name, it.light || '')).join('')}</select>`)
@@ -181,7 +188,11 @@ export function createInspector(ctx) {
       send({ type: 'slideSection', item: cur.i, slide: cur.slide, label }); return;
     }
     if (b.dataset.prop) { const on = !b.classList.contains('on'); send({ type: 'toggleProp', id: b.dataset.prop, on }); b.classList.toggle('on', on); return; }
-    if (b.dataset.bg != null) { send({ type: 'itemBackground', item: cur.i, value: b.dataset.bg }); return; }
+    if (b.dataset.bgs) { bgScope = b.dataset.bgs; draw(false); return; }
+    if (b.dataset.bg != null) {
+      if (cur.kind === 'slide') { const sl = ctx.slides()?.[cur.slide], k = bgScope === 'sec' && sl?.label ? 'l:' + sl.label : bgScope === 'song' ? '' : 's:' + cur.slide;
+        if (k) { send({ type: 'slideBg', item: cur.i, key: k, value: b.dataset.bg || null }); toast(b.dataset.bg ? (k.startsWith('s:') ? `Fundal pus doar pe slide-ul ${cur.slide + 1}` : `Fundal pus pe „${sl.label}”`) : 'Fundalul scos'); return; } }
+      send({ type: 'itemBackground', item: cur.i, value: b.dataset.bg }); return; }
     const d = b.dataset.do; if (!d) return;
     const slides = ctx.slides();
     switch (d) {
@@ -214,6 +225,7 @@ export function createInspector(ctx) {
   });
   el.addEventListener('input', e => {
     const t = e.target, k = t.dataset.k;
+    if (t.dataset.bgq != null) { bgQ = t.value; const q = bgQ.toLowerCase(); t.nextElementSibling?.querySelectorAll('button[data-bg]').forEach(x => { x.hidden = !!q && !!x.dataset.bg && !x.dataset.bg.toLowerCase().includes(q); }); return; }
     if (t.type === 'range') { const o = t.nextElementSibling; if (o) o.textContent = t.value + (k === 'dim' ? '%' : k === 'trDur' ? ' ms' : ''); }
     if (k && (t.type === 'range' || t.type === 'color')) { clearTimeout(t._t); t._t = setTimeout(() => setStyle({ [k]: t.type === 'range' ? +t.value : t.value }), 60); }
   });

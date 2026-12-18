@@ -397,6 +397,14 @@ function cleanLayers(list) {
   });
 }
 /** slide numbers after one slide is removed (d = -1) or copied (d = +1): per-slide looks and layers follow their slide */
+// the backgrounds put on one slide ('s:N') follow the slide when slides are removed, repeated, pasted or moved
+function bgSlides(it, fn) {
+  if (!it?.slideBgs) return; const one = {}, rest = {};
+  for (const [k, v] of Object.entries(it.slideBgs)) { const m = /^s:(\d+)$/.exec(k); if (m) one[m[1]] = v; else rest[k] = v; }
+  if (!Object.keys(one).length) return;
+  const out = fn(one) || {}; for (const [i, v] of Object.entries(out)) rest['s:' + i] = v;
+  it.slideBgs = rest; if (!Object.keys(rest).length) delete it.slideBgs;
+}
 function shiftSlides(obj, slide, d) {
   if (!obj) return obj; const out = {};
   for (const [i, v] of Object.entries(obj)) { if (d < 0 && +i === slide) continue; out[+i > slide ? +i + d : i] = v; }
@@ -942,7 +950,8 @@ function slideBackground() {
   if (seen === slideBgSeen) return; slideBgSeen = seen;
   const sl = it?.slideBgs && !live.pre ? slidesFor(live.item)[live.slide] : null;
   // 17 Dec 2026: a moment with no slides of its own (a timer, a sermon) keeps the background dropped on its one tile ('#0')
-  const want = it?.slideBgs && !live.pre ? ((sl?.label ? it.slideBgs['l:' + sl.label] : undefined) ?? it.slideBgs['#' + live.slide]) : undefined;
+  // 18 Dec 2026: a background on ONE slide ('s:N') comes first, then the section's ('l:Chorus'), then the old '#N'
+  const want = it?.slideBgs && !live.pre ? (it.slideBgs['s:' + live.slide] ?? (sl?.label ? it.slideBgs['l:' + sl.label] : undefined) ?? it.slideBgs['#' + live.slide]) : undefined;
   if (want != null) { if (!slideBgOn) slideBgBase = live.background || ''; live.background = want; slideBgOn = true; }
   else if (slideBgOn) { live.background = it?.background || slideBgBase; slideBgOn = false; }
 }
@@ -1711,6 +1720,7 @@ function handleMessage(ws, m) {
         if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, m.slide, -1);
         if (it.slideText) it.slideText = shiftSlides(it.slideText, m.slide, -1);
         if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, m.slide, -1);
+        bgSlides(it, o => shiftSlides(o, Number(m.slide), -1));
         if (live.item === m.item && live.slide >= slidesFor(m.item).length) live.slide = Math.max(0, slidesFor(m.item).length - 1);
         save(); break;
       }
@@ -1730,6 +1740,7 @@ function handleMessage(ws, m) {
           for (let i = 0; i < n; i++) arr.push(map[i]); const [x] = arr.splice(from, 1); arr.splice(to, 0, x);
           const out = { ...map }; for (let i = 0; i < n; i++) { if (arr[i] === undefined) delete out[i]; else out[i] = arr[i]; } return out; };
         it.slideStyles = move(it.slideStyles); it.slideLayers = move(it.slideLayers); if (it.slideText) it.slideText = move(it.slideText);
+        bgSlides(it, move);
         save(); break;
       }
       case 'slidesAsSections': {                     // 🎼 18 Dec 2026, like ProPresenter: every slide of the song is its own block
@@ -1783,6 +1794,7 @@ function handleMessage(ws, m) {
         if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, m.slide, 1);
         if (it.slideText) it.slideText = shiftSlides(it.slideText, m.slide, 1);
         if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, m.slide, 1);
+        bgSlides(it, o => shiftSlides(o, Number(m.slide), 1));
         // ➕ 17 Dec 2026 („Slide nou”): the copy comes in empty, for the operator to write on it (only in this program)
         if (m.empty) it.slideText = { ...(it.slideText || {}), [Math.floor(Number(m.slide)) + 1]: '' };
         save(); break;
@@ -1858,6 +1870,7 @@ function handleMessage(ws, m) {
         order.splice(at, 0, ...tokens);
         it.arrangement = order;
         const n0 = after ? m.after : slidesFor(m.item).length;
+        for (let j = 0; j < tokens.length; j++) bgSlides(it, o => { const x = shiftSlides(o, n0 + j, 1); if (o[n0 + j] !== undefined) delete x[n0 + j + 1]; return x; });   // a pasted slide brings no one-slide background
         for (let j = 0; j < tokens.length; j++) { if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, n0 + j, 1); if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, n0 + j, 1); if (it.slideText) it.slideText = shiftSlides(it.slideText, n0 + j, 1); }
         save(); reply({ type: 'pasted', count: tokens.length }); break;
       }

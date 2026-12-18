@@ -517,6 +517,27 @@ test('🎼 slidesAsSections with a repeated chorus (same words twice) and a new 
   a.ws.close();
 });
 
+test('🖼 a background on ONE slide comes before its section, and follows the slide when one before it is removed (18 Dec 2026)', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Fundal slide test', body: 'Refren:\nunu\n\nRefren:\ndoi\n\nRefren:\ntrei' } });
+  await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=fundal slide test`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
+  const item = st.state.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'slideBg', item, key: 'l:Refren', value: 'sectiune.jpg' }); await a.next(m => m.type === 'state');
+  a.send({ type: 'slideBg', item, key: 's:2', value: 'doar-trei.jpg' }); await a.next(m => m.type === 'state');
+  a.send({ type: 'go', item, slide: 1 });
+  assert.equal((await a.next(m => m.type === 'state' && m.state.live.item === item && m.state.live.slide === 1)).state.live.background, 'sectiune.jpg');
+  a.send({ type: 'go', item, slide: 2 });
+  assert.equal((await a.next(m => m.type === 'state' && m.state.live.slide === 2)).state.live.background, 'doar-trei.jpg', 'the one-slide background wins');
+  a.send({ type: 'removeSlide', item, slide: 0 });
+  const s2 = (await a.next(m => m.type === 'state' && !m.state.setlist[item].slideBgs?.['s:2'])).state;
+  assert.equal(s2.setlist[item].slideBgs['s:1'], 'doar-trei.jpg', 'it moved with its slide');
+  a.ws.close();
+});
+
 test('programs: several in Live, synced with Planning; undo removal; search without diacritics', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

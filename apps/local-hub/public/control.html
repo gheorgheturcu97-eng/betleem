@@ -4762,13 +4762,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     let slides = sel === S.live.item ? S.live.slides : null;
     if (!slides && it.bilingual) slides = await fetch('/api/slides/' + sel).then(r => r.ok ? r.json() : null).catch(() => null);
     if (!slides) slides = await previewSlides(it);
-    const bgKey = (sl, i) => sl?.label ? 'l:' + sl.label : '#' + i;      // 🖼 a background dropped on a slide belongs to its section
+    const bgKey = (sl, i) => sl?.label ? 'l:' + sl.label : '#' + i;      // 🖼 a section's background (⌥ when you drop it)
+    // 18 Dec 2026: a background dropped on a slide goes on THAT slide only ('s:N'), so the picture can build slide by slide;
+    // hold ⌥ (Alt) while dropping to give it to the whole section. Several slides chosen: all of them get it.
+    const dropBg = (e, i, sl, name) => { const keys = e.altKey ? [bgKey(sl, i)] : (pickedMany.size > 1 && pickedMany.has(i) ? [...pickedMany] : [i]).map(k => 's:' + k);
+      keys.forEach(key => send({ type: 'slideBg', item: sel, key, value: name || null }));
+      toast((e.altKey ? (sl?.label ? `Toată secțiunea „${sl.label}”` : `Slide-ul ${i + 1}`) : keys.length > 1 ? `${keys.length} slide-uri` : `Doar slide-ul ${i + 1}`) + (name ? ' are acum fundalul lui' : ': fundalul scos'), () => keys.forEach(() => send({ type: 'undo' }))); };
     if (!slides.length) {
       $('slides').innerHTML = `<div class="slide pp ${sel === S.live.item ? 'live' : ''}" data-s="0" style="--sc:#8c929a"><div class="thumb"${(n => n && !/\.(mp4|webm|mov|viu)$/i.test(n) ? ` style="background:#000 url('/media/${encodeURIComponent(n)}') center/cover"` : '')(it.slideBgs?.['#0'] || it.background || '')}><div class="txt">${esc(it.title || KIND[it.kind])}</div></div><div class="foot"><span class="n">1</span><span class="lb">${esc(KIND[it.kind])}</span></div></div>`;
     } else {
       // 🖼 like ProPresenter: a small 16:9 screen (the song's background, the projector's font), a coloured band below
       // 🖼 a section can have its own background (dragged from Fundaluri onto one of its slides)
-      const bgOwn = (sl, i) => it.slideBgs?.[bgKey(sl, i)];
+      const bgOwn = (sl, i) => it.slideBgs?.['s:' + i] ?? it.slideBgs?.[bgKey(sl, i)];
       const bgName0 = it.background || S.live.background || '';
       const bgImgOf = n => n && !/\.(mp4|webm|mov|viu)$/i.test(n) ? `url('/media/${encodeURIComponent(n)}')` : 'none';
       const bgVidOf = n => isVideoName(n) || isViu(n) ? ` data-poster="${esc(n)}"` : '';                    // 🖼 a video background shows as its small picture (see posterOf)
@@ -4836,8 +4841,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         el.classList.remove('bg-over');
         if (e.dataTransfer.types.includes('text/x-bg')) {          // 🖼 a background from Fundaluri: this section gets it (every slide of it)
           e.preventDefault(); const i = +el.dataset.s, sl = slides[i], name = e.dataTransfer.getData('text/x-bg');
-          send({ type: 'slideBg', item: sel, key: bgKey(sl, i), value: name || null });
-          return toast((sl?.label ? `„${sl.label}”` : `Slide-ul ${i + 1}`) + (name ? ' are acum fundalul lui' : ': fundalul lui a fost scos'), () => send({ type: 'undo' }));
+          return dropBg(e, i, sl, name);
         }
       };
     });
@@ -4856,8 +4860,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (gol) gol.onclick = () => { send({ type: 'go', item: sel, slide: 0, pre: true }); screensUp(); };
     document.querySelectorAll('#slides .slide:not(.gol):not(.nextup)').forEach(el => el.onclick = async e => {
       const t = e.target.closest('button')?.dataset.t, i = +el.dataset.s;
-      if (e.target.closest('.sbg') && slides[i]) { e.stopPropagation(); send({ type: 'slideBg', item: sel, key: bgKey(slides[i], i), value: null });
-        return toast('Fundalul secțiunii scos (rămâne fundalul cântării)', () => send({ type: 'undo' })); }
+      if (e.target.closest('.sbg') && slides[i]) { e.stopPropagation(); send({ type: 'slideBg', item: sel, key: it.slideBgs?.['s:' + i] != null ? 's:' + i : bgKey(slides[i], i), value: null });
+        return toast('Fundalul scos (rămâne cel al secțiunii sau al cântării)', () => send({ type: 'undo' })); }
       if (it.kind === 'song' && e.target.closest('.lb') && slides[i]) return secPick(e.target.closest('.lb'), i, slides[i].label || '');
       if (!t && (e.shiftKey || e.metaKey || e.ctrlKey)) {          // ⇧ / ⌘-clic: choose more slides, nothing goes on screen
         if (e.shiftKey && pickedSlide >= 0) { const [a, b] = [Math.min(pickedSlide, i), Math.max(pickedSlide, i)]; for (let j = a; j <= b; j++) pickedMany.add(j); }

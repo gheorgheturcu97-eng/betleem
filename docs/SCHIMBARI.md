@@ -10,6 +10,14 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · 🖼 Fundal pe un singur slide (ca să se construiască slide cu slide)
+- **Înainte:** un fundal tras pe un slide mergea pe toată secțiunea (toate slide-urile „Refren”); în panoul din dreapta
+  (dublu clic pe slide → Fundal) se schimba fundalul întregii cântări, și se vedeau doar primele 90 de fundaluri.
+- **Acum:** tras pe un slide = doar pe acel slide (cu ⌥ ținut = toată secțiunea; cu mai multe slide-uri alese = pe toate).
+  În panoul din dreapta alegi unde: „Doar acest slide” (implicit) · secțiunea · „Toată cântarea”; se văd toate fundalurile,
+  cu căutare. Fundalul unui slide are prioritate față de secțiune și cântare și își urmează slide-ul când ștergi, repeți
+  sau muți slide-uri. ✕ de pe slide îl scoate.
+
 ## 2026-12-18 · Fundal viu: imaginea nu mai poate ieși albă pe alte plăci video
 - **Înainte:** pe calculatorul bisericii, „9 · Nașterea” apărea toată albă în Studio fundal viu (pe alt calculator, normal).
   Desenul folosea tranziții scrise invers (smoothstep de la mare la mic), pe care WebGL le lasă „nedefinite”: unele plăci
