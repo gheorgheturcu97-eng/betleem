@@ -124,6 +124,21 @@
   #setlist .item .tmr:empty{display:none} #setlist .item .tmr.t1{background:#ffb340;color:#111} #setlist .item .tmr.t2{background:#ffb340;color:#111}
   #setlist .item .tmr.t3{background:#ff453a;color:#fff;animation:tmrBlink 1s steps(2,jump-none) infinite} @keyframes tmrBlink{50%{opacity:.55}}
   #setlist{display:flex;flex-direction:column;gap:6px;margin:12px 0 0;flex:1}
+  /* 🎨 18 Dec 2026: the program list: a label for the kind, the lights as their real colours */
+  #setlist .item{box-shadow:inset 3px 0 0 var(--kc,transparent)}
+  #setlist .item .kb{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:5px;color:var(--kc,#9aa3ad);background:color-mix(in srgb,var(--kc,#9aa3ad) 16%,transparent);vertical-align:1px;margin-right:2px}
+  #setlist .item .ltrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px;min-width:0;font-size:11.5px;color:var(--mute)}
+  #setlist .item .lname{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:2px 9px 2px 5px;border-radius:99px;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 10%,transparent);color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #setlist .item .lmore{display:inline-flex;align-items:center;gap:3px;flex:none}
+  #setlist .item .lfx{flex:none;font-size:10.5px;font-weight:600;color:#c9a7ff}
+  .ldot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--lc);box-shadow:0 0 0 1px rgba(255,255,255,.25),0 0 8px 1px color-mix(in srgb,var(--lc) 70%,transparent)}
+  .ldot.off{background:#111;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+  #setlist .item.ltonly{padding-top:4px;padding-bottom:4px;opacity:.82}
+  #setlist .item.ltonly .t b{font-size:12px;font-weight:500;color:var(--mute)}
+  #setlist .item.ltonly .ltrow{margin-top:2px}
+  #setlist .item.ltonly .kd{opacity:.5}
+  html.light #setlist .item .kb{color:color-mix(in srgb,var(--kc,#9aa3ad) 60%,#000)} html.light #setlist .item .lfx{color:#7a3fd1}
+
   .item{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 10px;border-radius:var(--r-sm);cursor:pointer;
         background:rgba(255,255,255,.045);border:1px solid transparent;transition:background .15s,border-color .15s}
   .item:hover{background:rgba(255,255,255,.09)}
@@ -709,7 +724,8 @@
   /* the moments of the service (sermon, prayer, announcements…) get their own tint of glass */
   #setlist .item[data-k]{box-shadow:inset 3px 0 0 var(--kc);background:linear-gradient(90deg,color-mix(in srgb,var(--kc) 20%,transparent),transparent 75%)}
   #setlist .item[data-k=sermon]{--kc:#ffb340} #setlist .item[data-k=prayer]{--kc:#5aa0ff} #setlist .item[data-k=announcement]{--kc:#32d074}
-  #setlist .item[data-k=reading],#setlist .item[data-k=bible]{--kc:#41c7c7} #setlist .item[data-k=media]{--kc:#a77bff} #setlist .item[data-k=other]{--kc:#ff453a}
+  #setlist .item[data-k=reading],#setlist .item[data-k=bible]{--kc:#41c7c7} #setlist .item[data-k=media]{--kc:#a77bff} #setlist .item[data-k=other]{--kc:#9aa3ad}
+  #setlist .item[data-k=song]{--kc:#6f8bff} #setlist .item[data-k=lt]{--kc:#5b5f66}
   .item .num{width:22px;height:22px;font-size:11px;border-radius:6px}
   .item .t b{font-size:13px} .item small{font-size:11px}
   .item .acts button{width:24px;height:24px;font-size:11px}
@@ -4563,6 +4579,23 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   };
 
   let dragFrom = -1;
+  // 🎨 18 Dec 2026: the program list shows each light as its real colour (a small lit bulb), and each moment's kind
+  // as a clear label: cântare · predică · citire · lumini (a moment that only changes the lights) · moment
+  const slScene = id => lightScenes().find(x => x.id === id);
+  const slLightOnly = it => it.kind === 'other' && (it.slideCount || 0) <= 1 && /lumin/i.test(it.title || '') && !!it.light;
+  const slKind = it => slLightOnly(it) ? 'lumini' : it.kind === 'other' ? 'moment' : KIND[it.kind] || it.kind;
+  function slDot(id) { const z = slScene(id), c = /^#[0-9a-f]{6}$/i.test(z?.color || '') ? z.color : '#8a8f98', off = c === '#000000' || /^stins/i.test(z?.name || '');
+    return `<i class="ldot${off ? ' off' : ''}" style="--lc:${c}" title="${esc(z?.name || '?')}"></i>`; }
+  function slLights(it) {
+    const one = v => typeof v === 'string' ? v : v?.id, slides = [...new Set(Object.values(it.slideLights || {}).map(one).filter(x => x && x !== it.light))];
+    if (!it.light && !slides.length && !it.lightOut) return '';
+    let h = '<span class="ltrow">';
+    if (it.light) h += `<span class="lname" title="Lumini: „${esc(lightName(it.light))}” pornește când începe momentul">${slDot(it.light)}${esc(lightName(it.light))}</span>`;
+    if (slides.length) h += `<span class="lmore" title="Pe slide-uri: ${esc(slides.map(lightName).join(', '))}">${slides.slice(0, 6).map(slDot).join('')}${slides.length > 6 ? '…' : ''}</span>`;
+    if (it.lightOut) h += `<span class="lmore" title="La ultimul slide: ${esc(lightName(it.lightOut))}">⟶ ${slDot(it.lightOut)}</span>`;
+    if (it.lightFx && Object.keys(it.lightFx).length) h += `<span class="lfx" title="Pe ritm: ${esc(Object.keys(it.lightFx).join(', '))}">♪ pe ritm</span>`;
+    return h + '</span>';
+  }
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
@@ -4588,9 +4621,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('bPreach').innerHTML = '<i data-ic="mic"></i> ' + (S.live.preacherOff ? 'Dă-i controlul' : 'Predicatorul · Preia'); { const h = S.live.blank ? '<i data-ic="power"></i><span class="lbl"> Ecran gol <small>· Esc ca să revină</small></span>' : '<i data-ic="power"></i><span class="lbl"> Ecran gol</span>'; if ($('bOff').innerHTML !== h) $('bOff').innerHTML = h; } $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
     if (document.activeElement !== $('msgTo')) $('msgTo').value = S.live.messageTo || 'both';
     renderMediaBar(); if (document.querySelector('#tab-edit.sel')) drawOrder();   // ✏️ a slide doubled or edited: the Editor shows it right away
-    const slHtml = S.setlist.map((it, i) => `<div class="item ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''}" data-i="${i}" draggable="true" ${it.kind !== 'song' ? `data-k="${esc(it.kind)}"` : ''}>
+    const slHtml = S.setlist.map((it, i) => `<div class="item ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''} ${slLightOnly(it) ? 'ltonly' : ''}" data-i="${i}" draggable="true" data-k="${slLightOnly(it) ? 'lt' : esc(it.kind)}">
       <span class="num">${i + 1}</span><i class="kd" data-ic="${KIND_IC[it.kind] || 'circle-dot'}"></i>
-      ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}${it.macro ? ` <i data-ic="zap" class="mac" title="Comanda ${esc((S.macros || []).find(m => m.id === it.macro)?.name || '')} pornește când începe momentul"></i>` : ''}</b><small>${it.light ? `<span class="ltchip" title="Lumini: scena „${esc(lightName(it.light))}” pornește când începe momentul${it.slideLights ? ' (și pe slide-urile cu 💡)' : ''}"><i data-ic="lightbulb"></i>${esc(lightName(it.light))}</span> ` : it.slideLights ? '<span class="ltchip" title="Are lumini pe unele slide-uri"><i data-ic="lightbulb"></i></span> ' : ''}${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc([it.kind === 'song' ? (it.key ? 'ton ' + it.key : 'cântare') : KIND[it.kind], it.slideCount ? it.slideCount + ' slide-uri' : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în Primite"><i data-ic="paperclip"></i> prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨"><i data-ic="palette"></i> Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small></span>
+      ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}${it.macro ? ` <i data-ic="zap" class="mac" title="Comanda ${esc((S.macros || []).find(m => m.id === it.macro)?.name || '')} pornește când începe momentul"></i>` : ''}</b><small><span class="kb">${slKind(it)}</span> ${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc(slLightOnly(it) ? '' : [it.kind === 'song' && it.key ? 'ton ' + it.key : '', it.slideCount ? it.slideCount + (it.slideCount === 1 ? ' slide' : ' slide-uri') : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în Primite"><i data-ic="paperclip"></i> prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨"><i data-ic="palette"></i> Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small>${slLights(it)}</span>
       ${it.minutes ? `<span class="dur" title="Minute planificate">${it.minutes}′</span>` : ''}<span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)"><i data-ic="paperclip"></i></button><button data-a="cva" title="Prezentarea acestui moment din Canva"><i data-ic="palette"></i></button>' : ''}<button data-a="del" title="Scoate din program"><i data-ic="x"></i></button></span></div>`).join('')
       || '<div class="empty">Programul e gol.<br>Alege cântări din Bibliotecă →</div>';
     if ($('setlist').dataset.html !== slHtml) { $('setlist').innerHTML = slHtml; $('setlist').dataset.html = slHtml; }

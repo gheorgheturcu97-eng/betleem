@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 2026.12.18.5 · Lista programului: felul momentului și luminile în culoarea lor
+- **Înainte:** sub fiecare moment scria „altceva · 1 slide-uri” și o etichetă portocalie cu numele scenei (toate la fel, orice culoare).
+- **Acum:** fiecare moment are o etichetă clară (CÂNTARE, PREDICĂ, CITIRE, MOMENT, LUMINI) și o dungă în culoarea felului lui.
+  Lumina apare ca un bec mic în culoarea scenei (negru pentru Stins), cu numele lângă; scenele de pe slide-uri sunt puncte
+  colorate, „⟶ •” e scena de la ultimul slide, „♪ pe ritm” arată secțiunile care pulsează. Momentele care doar sting
+  luminile („Stingem luminile”) sunt mai mici și mai discrete. (`slLights`, `slKind` în control.html)
+
 ## 2026-12-18 · 🔒 B7: lista oamenilor pleacă online criptată (pornești tu, din Toți oamenii)
 - **Înainte:** lista invitaților și a oamenilor mergea între calculatoarele coordonatorilor prin Reverb online necriptată
   (tabelul `church_lead`, citit doar de funcția `reverb-lead` cu cheia unui calculator, dar text simplu acolo).
