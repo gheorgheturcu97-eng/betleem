@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · ✍️ Editorul de slide ca în Canva (pasul 1): scrii pe slide, stil pe orice litere, rotire, linii ajutătoare
+- **Înainte:** textul unui strat se scria într-o casetă din dreapta și avea un singur font, o mărime și o culoare pe tot;
+  straturile nu se puteau roti; riglele doar arătau gradații (caseta versurilor se prindea doar de mijloc și margini);
+  previzualizarea nu micșora versurile lungi ca sala și nu ținea cont de marginile proiectorului.
+- **Acum:** în editorul de slide, **dublu-clic pe un text** = scrii direct pe slide (chenar roz). Alegi litere (chiar una) și
+  bara de deasupra slide-ului (font, mărime − / +, culoare, **B** *I* U, MAJ, spațiu între litere, rânduri, aliniere, rotire,
+  ▲ față / ▼ spate) se aplică **doar pe ele**; fără litere alese, pe toată caseta. **Cercul de deasupra** casetei o rotește
+  (se prinde la 0°, 45°, 90°…, ⇧ = liber). Cu **📏 Rigle** pornite, tragi **linii ajutătoare** din rigla de sus / din stânga
+  (rămân pe calculator, pe toate slide-urile; trase afară din slide sau dublu-clic = șterse); casetele se prind de ele, de
+  celelalte casete și de caseta versurilor, cu liniile roz. **Caseta versurilor** se prinde la fel. Previzualizarea e acum
+  exact ca sala: aceleași margini ale proiectorului (umbrite) și aceleași litere micșorate când nu încap (scrie sub slide).
+  Măsurat: poziția casetelor diferă de sală cu sub 0,4 % (acum 0, chenarul previzualizării nu mai ia loc).
+  (`rich`/`rot`/`ls` pe straturi; `styleRange`, `paintRuns`, `readRuns`, `typeIn`, `snapMove`, `dragGuide` în layers.js;
+  `cleanRuns` în server.js; `#pvTb`, `#pvRs`, `#pvMask`, `pvFit` în control.html; teste în layers.test.js și hub.test.js)
+
 ## 2026-12-17 · Lumini · „Lumina de bază” (sala aprinsă, scena ușor, puțin fundal)
 - **Înainte:** la deschiderea Reverb se trimitea lumina momentului din program (des „Stins”), iar un moment fără lumini
   (de ex. o piesă nouă) lăsa aprins ce era înainte, adesea stins.

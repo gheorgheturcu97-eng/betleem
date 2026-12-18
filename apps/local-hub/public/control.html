@@ -617,7 +617,16 @@
   #pvRul i{position:absolute;font:600 9px system-ui;color:#fff;background:rgba(0,0,0,.55);padding:0 3px;border-radius:3px;font-style:normal}
   #pvRul b{position:absolute;left:50%;top:6px;transform:translateX(-50%);font:700 11px system-ui;color:#111;background:rgba(255,214,102,.95);padding:1px 7px;border-radius:999px;white-space:nowrap}
   #sedRul.on{background:var(--acc);color:var(--acc-ink,#111)}
-  .pv{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--stroke);container-type:size}
+  /* 📏 18 Dec 2026: the two ruler strips (top / left): pull a guide line out of them, like Canva */
+  #pvRs{position:absolute;inset:0;z-index:7;pointer-events:none} #pvRs[hidden]{display:none}
+  #pvRs i{position:absolute;pointer-events:auto;background:rgba(20,22,28,.72);backdrop-filter:blur(2px)}
+  #pvRs .top{left:0;right:0;top:0;height:12px;cursor:row-resize;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1px,transparent 1px 5%)}
+  #pvRs .left{top:0;bottom:0;left:0;width:12px;cursor:col-resize;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.5) 0 1px,transparent 1px 5%)}
+  .ly-uguide{pointer-events:auto!important;cursor:move} .ly-uguide.v::before{content:"";position:absolute;inset:0 -4px} .ly-uguide.h::before{content:"";position:absolute;inset:-4px 0}
+  /* the projector margins of this screen (Ecrane → margini), dimmed in the preview: the words never go under them in the hall either */
+  #pvMask{position:absolute;inset:0;pointer-events:none;z-index:5}
+  #pvTb{margin-bottom:6px} #pvTb.ly-tb[hidden]{display:flex;visibility:hidden}   /* keeps its place: the slide does not jump when you pick a box */
+  .pv{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--stroke);container-type:size}   /* 🎯 a shadow, not a border: the inside is exactly 16:9, so sizes match the hall to the pixel */
   .pv #pvBg,.pv #pvBg>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .pv #pvShade{position:absolute;inset:0}
   #pvBox{position:absolute;display:flex;flex-direction:column;outline:1.5px dashed rgba(77,124,255,.85);cursor:move;touch-action:none}
   /* ✏️ the words panel of the slide editor (animated styles) */
@@ -2160,8 +2169,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     <div class="seg mini" id="sedScope"><button data-s="slide" class="sel">Doar acest slide</button><button data-s="song">Toată cântarea</button><button data-s="all">Toate cântările</button></div></div>
   <div class="sed-body">
     <div class="sed-left">
-      <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvKin"></div><div id="pvRul" hidden></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta">✥</i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
-      <div class="row" style="align-items:center"><span class="hint grow">Scrie direct pe slide. ✥ mută caseta, colțul o mărește. Se salvează singur când închizi.</span><button id="sedRul" class="ghost" title="Rigle pe slide: mijlocul, treimile, marginile de 5 % și gradații din 10 în 10. Cu riglele pornite, caseta se prinde singură de mijloc și de margini.">📏 Rigle</button><button id="sedKinPlay" class="ghost" hidden title="Arată din nou cum intră versurile în stilul ales">▶ Vezi stilul</button><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><i data-ic="scissors"></i> Rupe aici</button><button id="sedBoxReset" class="ghost"><i data-ic="undo-2"></i> Caseta pe tot ecranul</button></div>
+      <div id="pvTb" title="Bara textului: se aplică pe literele alese (dublu-clic în casetă) sau pe toată caseta"></div>
+      <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvKin"></div><div id="pvRul" hidden></div><div id="pvRs" hidden><i class="top" title="Trage în jos o linie ajutătoare orizontală"></i><i class="left" title="Trage spre dreapta o linie ajutătoare verticală"></i></div><div id="pvMask"></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta">✥</i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
+      <div class="row" style="align-items:center"><span class="hint grow">Scrie direct pe slide. ✥ mută caseta, colțul o mărește. Straturile: dublu-clic pe un text = scrii în el și alegi litere; cercul de sus = rotire. <span id="pvFitNote" hidden style="color:#f5c542"></span></span><button id="sedRul" class="ghost" title="Rigle pe slide: mijlocul, treimile, marginile de 5 % și gradații din 10 în 10. Cu riglele pornite, caseta se prinde singură de mijloc și de margini.">📏 Rigle</button><button id="sedKinPlay" class="ghost" hidden title="Arată din nou cum intră versurile în stilul ales">▶ Vezi stilul</button><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><i data-ic="scissors"></i> Rupe aici</button><button id="sedBoxReset" class="ghost"><i data-ic="undo-2"></i> Caseta pe tot ecranul</button></div>
       <textarea id="sedText" spellcheck="false" hidden></textarea>
       <!-- ✏️ 10 Dec 2026: the animated words, edited as they look in the hall (the space under the preview) -->
       <div id="kwPanel" class="kw-panel" hidden>
@@ -8529,7 +8539,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }                               // the slides shown now, for ◀ ▶ in the editor
   // 🧱 the layers of the slide, edited on the same preview (under / over the words)
   const LE = new LayerEditor({ under: $('pvUnder'), over: $('pvOver'), panel: $('sedLayers'), fonts: () => $('sFont').innerHTML,
-    media: () => fetch('/api/media').then(r => r.json()), extra: { get: () => ed?.st, set: v => { if (ed) { ed.st = v; fillSlideEditor(); } } } });
+    media: () => fetch('/api/media').then(r => r.json()), extra: { get: () => ed?.st, set: v => { if (ed) { ed.st = v; fillSlideEditor(); } } },
+    toolbar: $('pvTb'), others: skip => ed && skip !== 'lyrics' ? [ed.st.box || FULL_BOX] : [] });   // ✍️ the text bar; 📏 the layers also snap to the lyrics box
   function openSlideEditor(i, slides, scope) {
     const it = S.setlist[sel], sl = slides?.[i];
     if (!it || !sl) return toast('Alege întâi un slide (clic pe el), apoi Editează');   // (a slide that is no longer there: no error)
@@ -8586,7 +8597,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     renderSecs(); paintPreview();
   }
   function paintPreview() {
-    const d = ed.st, b = d.box || FULL_BOX, box = $('pvBox').style, t = $('pvText').style; rulPaint(b);
+    const d = ed.st, b0 = d.box || FULL_BOX, box = $('pvBox').style, t = $('pvText').style; rulPaint(b0);
+    // 🎯 18 Dec 2026: the box exactly as the hall draws it (main.html style()): inside the projector margins of the screen
+    const mk = d.mask || S.display?.main?.mask || {}, ml = +mk.l || 0, mt = +mk.t || 0, mr = +mk.r || 0, mb = +mk.b || 0;
+    const b = d.box ? { x: Math.max(b0.x, ml), y: Math.max(b0.y, mt), w: Math.max(5, Math.min(b0.x + b0.w, 100 - mr) - Math.max(b0.x, ml)), h: Math.max(5, Math.min(b0.y + b0.h, 100 - mb) - Math.max(b0.y, mt)) }
+      : { x: 6 + ml, y: 6 + mt, w: 88 - ml - mr, h: 88 - mt - mb };
+    $('pvMask').style.boxShadow = ml || mt || mr || mb ? `inset 0 ${mt}cqh 0 rgba(0,0,0,.72), inset -${mr}cqw 0 0 rgba(0,0,0,.72), inset 0 -${mb}cqh 0 rgba(0,0,0,.72), inset ${ml}cqw 0 0 rgba(0,0,0,.72)` : '';
     Object.assign(box, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%',
       justifyContent: { top: 'flex-start', middle: 'center', bottom: 'flex-end' }[d.valign] || 'center' });
     Object.assign(t, { fontFamily: `"${d.font}", "Segoe UI", Arial, sans-serif`, fontSize: d.size + 'cqh', color: d.color, fontWeight: d.weight,
@@ -8594,8 +8610,17 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       textShadow: d.shadow !== false ? '0 .3cqh 1.2cqh rgba(0,0,0,.85)' : 'none' });
     if (document.activeElement !== $('pvText')) $('pvText').textContent = $('sedText').value;
     t.setProperty('--pvc', d.color || '#ffffff');
+    pvFit(d);
     $('pvShade').style.background = `rgba(0,0,0,${(d.dim ?? 35) / 100})`;
     pvKin(d, b);
+  }
+  // 🎯 18 Dec 2026: a long verse gets smaller letters in the hall (main.html fit()); the preview does the same, so the size
+  // you see here is the size in the hall. The number under the slide says when the hall makes the letters smaller.
+  function pvFit(d) {
+    const t = $('pvText'), bx = $('pvBox'), one = !!d.oneLine; t.style.whiteSpace = one ? 'nowrap' : ''; let v = +d.size || 6.2;
+    t.style.fontSize = v + 'cqh';
+    if (!d.velvet) for (; v > 1.2 && (t.offsetHeight > bx.clientHeight + 2 || (one && t.scrollWidth > bx.clientWidth + 2)); v -= 0.2) t.style.fontSize = v.toFixed(1) + 'cqh';
+    const n = $('pvFitNote'); if (n) { const sm = !d.velvet && v < (+d.size || 6.2) - 0.05; n.hidden = !sm; n.textContent = sm ? `În sală literele scad la ${v.toFixed(1)} (nu încap la ${(+d.size).toFixed(1)}).` : ''; }
   }
   // ✨ a concert style (Tranziție = kin:…) is drawn here exactly like on the hall screen, so it can be seen without a projector
   let pvK = null, pvKKey = '';
@@ -8777,16 +8802,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 📏 the rulers: remembered on this computer; with them on, the box catches the middle and the 5 % margins (within 1,2 %)
   let rulOn = false; try { rulOn = localStorage.getItem('rv.sedRul') === '1'; } catch {}
   function rulPaint(b) {
-    $('pvRul').hidden = !rulOn; $('sedRul').classList.toggle('on', rulOn); if (!rulOn) return;
+    $('pvRul').hidden = !rulOn; $('pvRs').hidden = !rulOn; $('sedRul').classList.toggle('on', rulOn);
+    if (LE.showGuides !== rulOn) { LE.showGuides = rulOn; LE.renderGuides(); } if (!rulOn) return;
     b ||= ed?.st?.box || FULL_BOX;
     $('pvRul').innerHTML = [10, 20, 30, 40, 50, 60, 70, 80, 90].map(v => `<i style="left:${v}%;top:1px;transform:translateX(-50%)">${v}</i><i style="top:${v}%;left:1px;transform:translateY(-50%)">${v}</i>`).join('')
       + `<b>sus ${Math.round(b.y)} % · jos ${Math.round(100 - b.y - b.h)} % · stânga ${Math.round(b.x)} % · dreapta ${Math.round(100 - b.x - b.w)} %</b>`;
   }
   $('sedRul').onclick = () => { rulOn = !rulOn; try { localStorage.setItem('rv.sedRul', rulOn ? '1' : '0'); } catch {} rulPaint(); };
-  const rulSnap = b => { if (!rulOn) return b; const near = (v, t) => Math.abs(v - t) < 1.2, o = { ...b };
-    for (const t of [5, 0]) { if (near(o.x, t)) o.x = t; if (near(o.y, t)) o.y = t; if (near(o.x + o.w, 100 - t)) o.x = 100 - t - o.w; if (near(o.y + o.h, 100 - t)) o.y = 100 - t - o.h; }
-    if (near(o.x + o.w / 2, 50)) o.x = 50 - o.w / 2; if (near(o.y + o.h / 2, 50)) o.y = 50 - o.h / 2;
-    return o; };
+  $('pvRs').querySelector('.top').onpointerdown = e => LE.dragGuide(e, 'y');    // 📏 pull a guide line out of a ruler
+  $('pvRs').querySelector('.left').onpointerdown = e => LE.dragGuide(e, 'x');
   $('pvBox').onpointerdown = e => {
     if (e.target.closest('#pvText') || e.target.closest('#pvKin .ks')) return;   // on the words: write, do not move
     e.preventDefault();
@@ -8797,10 +8821,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('pvBox').onpointermove = m => {
       const dx = (m.clientX - x0) / pv.width * 100, dy = (m.clientY - y0) / pv.height * 100, c = (v, a, b) => Math.min(b, Math.max(a, v));
       const b = resize ? { ...start, w: c(start.w + dx, 8, 100 - start.x), h: c(start.h + dy, 8, 100 - start.y) }
-        : rulSnap({ ...start, x: c(start.x + dx, 0, 100 - start.w), y: c(start.y + dy, 0, 100 - start.h) });
+        : (() => { const sn = LE.snapMove(start.w, start.h, c(start.x + dx, 0, 100 - start.w), c(start.y + dy, 0, 100 - start.h), 'lyrics');   // 📏 18 Dec 2026: the same smart guides as the layers
+            LE.pinkLines(sn.gx, sn.gy); return { ...start, x: sn.x, y: sn.y }; })();
       ed.st.box = Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Math.round(v * 10) / 10])); paintPreview();
     };
-    $('pvBox').onpointerup = () => { $('pvBox').onpointermove = null; };
+    $('pvBox').onpointerup = () => { $('pvBox').onpointermove = null; LE.pinkLines(null, null); };
   };
   const STYLE_KEYS = ['font', 'size', 'weight', 'color', 'italic', 'upper', 'oneLine', 'align', 'valign', 'lineHeight', 'dim', 'shadow', 'box', 'tr', 'trDur', 'kinIn', 'emColor', 'emSize', 'emFont', 'smPlain', 'kFont', 'kWeight', 'kItalic', 'kCase', 'kSpacing', 'kColor', 'kShadow', 'emWeight', 'emItalic', 'smFont', 'smColor', 'smItalic', 'bigOff', 'bigFont', 'rulesOff'];
   const diff = (a, b) => Object.fromEntries(STYLE_KEYS.filter(k => JSON.stringify(a[k] ?? null) !== JSON.stringify(b[k] ?? null)).map(k => [k, a[k] ?? null]));

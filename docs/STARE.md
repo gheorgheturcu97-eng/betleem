@@ -8,6 +8,18 @@ La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?m
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).
 Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
+## ✍️ Editorul de slide ca în Canva, pasul 1 (2026-12-18) — testat pe hub de probă în browser; neverificat pe Mac mini
+- Straturi text cu `rich: [{t, f, s, c, w, i, u, ls}]` (s = × mărimea casetei, ls în em), `rot` (grade) și `ls` pe strat.
+  `text` ține mereu cuvintele simple. Fără `rich` = ca înainte. Serverul: `cleanRuns` (chei știute, intervale, max 2000 litere).
+- Dublu-clic (sau două apăsări) pe un strat text = `typeIn` (contenteditable plaintext-only); selecția → `selRange` →
+  `styleText` (pe litere) sau pe toată caseta. Bara `#pvTb` (`buildToolbar`, `toolbarSync`), își păstrează locul ascunsă.
+  `paintRuns` nu reface elementele dacă literele sunt aceleași (altfel clicul se pierdea).
+- Rigle: `#pvRs` (benzile de sus / stânga) → `LE.dragGuide`; linii în `localStorage.rvGuides`; `snapMove` (straturi + caseta
+  versurilor + linii) folosit și de `#pvBox`. Previzualizare = sală: `pvFit` (ca `fit()` din main.html), margini `mask` în `#pvMask`
+  și caseta strânsă între ele ca în `style()`.
+- Rămas (pasul 2): stil pe litere și în **versuri** (nu doar în straturi), selecție multiplă și grupare, aliniere între casete
+  (distribuie egal), umbră / contur / strălucire pe litere, imagini cu formă (mască), copiere stil (pensula).
+
 ## ▶🪟 Link pe ecrane: YouTube și ferestre (2026.12.12.1) — teste + Playwright pentru YouTube; captura de fereastră NEVERIFICATĂ pe Mac
 - Slide-uri `yt:<id>` și `win:<window:…>|<nume>` într-un moment media (`mediaSlides`, `WEB_SLIDE`, `webSlide` în server.js;
   plan.js le păstrează). `slidesFor` dă `{ image: /api/yt/thumb/<id>, yt }` sau `{ image: svg, win: { id, name } }`.

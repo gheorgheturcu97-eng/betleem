@@ -919,6 +919,14 @@ test('🧱 slide layers follow their slide, 🏷 Props switch on and off, both c
   assert.equal(L.length, 2, 'only text, image, video and shape');
   assert.equal(L[0].y, 100); assert.equal(L[0].size, 40); assert.equal(L[0].color, '#ffffff'); assert.equal(L[0].evil, undefined);
   assert.equal(L[1].src, 'passwd', 'media only by file name');
+  // ✍️ 18 Dec 2026: letters with their own look, rotation and letter spacing (like Canva); bad values are cleaned
+  a.send({ type: 'slideLayers', item: i, slide: 1, layers: [{ type: 'text', text: 'x', rot: 400, ls: 9, rich: [{ t: 'S', f: 'Bebas<b>', s: 9, c: 'red', w: 950, i: true, bad: 1 }, { t: 'und', c: '#ff6b4a' }, { t: '' }] },
+    { type: 'text', text: 'Simplu', rich: [{ t: 'Simplu' }] }] });
+  st = (await a.next(m => m.type === 'state' && m.state.setlist[i].slideLayers?.[1])).state;
+  const R = st.setlist[i].slideLayers[1];
+  assert.equal(R[0].rot, 180); assert.equal(R[0].ls, 2); assert.equal(R[0].text, 'Sund', 'the plain text follows the letters');
+  assert.deepEqual(R[0].rich, [{ t: 'S', f: 'Bebasb', s: 5, i: 1 }, { t: 'und', c: '#ff6b4a' }]);
+  assert.equal(R[1].rich, undefined, 'letters without any look = plain text');
   a.send({ type: 'removeSlide', item: i, slide: 0 });
   st = (await a.next(m => m.type === 'state' && m.state.setlist[i].slideLayers?.[1])).state;
   assert.equal(st.setlist[i].slideLayers[1][0].text, 'Trei', 'the layers move with their slide');

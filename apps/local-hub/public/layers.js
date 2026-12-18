@@ -13,7 +13,18 @@ const CSS = `
 .ly-edit .ly.off{opacity:.3!important;outline:1px dashed rgba(255,255,255,.6)}
 .ly-edit .ly:hover{outline:1px solid rgba(120,180,255,.8)}
 .ly-edit .ly.sel{outline:2px solid #4da3ff;outline-offset:1px}
-.ly .h{display:none}
+.ly .h,.ly .rot{display:none}
+.ly .lt[contenteditable]{cursor:text;outline:none;caret-color:#4da3ff;user-select:text;-webkit-user-select:text}
+.ly-edit .ly.typing{outline:2px solid #ff4fa3!important}
+.ly-edit .ly.sel .rot{display:block;position:absolute;left:50%;top:-26px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;border:2px solid #4da3ff;cursor:grab;z-index:2}
+.ly-edit .ly.sel .rot::after{content:"";position:absolute;left:5px;top:12px;width:1px;height:12px;background:#4da3ff}
+.ly-uguide{position:absolute;z-index:3;background:rgba(0,200,255,.75);pointer-events:none}
+.ly-uguide.v{top:0;bottom:0;width:1px} .ly-uguide.h{left:0;right:0;height:1px}
+.ly-tb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 8px;border-radius:12px;background:rgba(28,30,36,.96);border:1px solid rgba(255,255,255,.12)}
+.ly-tb[hidden]{display:none} .ly-tb select{height:28px;max-width:150px} .ly-tb input[type=number]{width:54px;height:28px}
+.ly-tb button{height:28px;min-width:28px;padding:0 7px;border-radius:8px;font-size:13px} .ly-tb button.on{background:#4da3ff;color:#fff}
+.ly-tb input[type=color]{width:32px;height:28px;padding:2px;border-radius:8px} .ly-tb .sep{width:1px;height:20px;background:rgba(255,255,255,.15);margin:0 3px}
+.ly-tb .lbl{font-size:11px;opacity:.65}
 .ly .lt.tick{white-space:nowrap;width:max-content;animation:lyTick var(--ts,12s) linear infinite;padding-left:100%!important}
 @keyframes lyTick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 .ly-guide{position:absolute;z-index:5;background:#ff4fa3;pointer-events:none}
@@ -66,7 +77,7 @@ function make(l) {
   if (l.type === 'image' && l.src) el.append(Object.assign(document.createElement('img'), { src: '/media/' + encodeURIComponent(l.src), alt: '', draggable: false }));
   if (l.type === 'video' && l.src) el.append(Object.assign(document.createElement('video'), { src: '/media/' + encodeURIComponent(l.src), autoplay: true, loop: true, muted: true, playsInline: true }));
   if (l.type === 'text') el.append(Object.assign(document.createElement('div'), { className: 'lt' }));
-  el.append(Object.assign(document.createElement('i'), { className: 'h' }));
+  el.append(Object.assign(document.createElement('i'), { className: 'h' }), Object.assign(document.createElement('i'), { className: 'rot', title: 'Trage ca să rotești (⇧ = liber)' }));
   return el;
 }
 
@@ -75,18 +86,100 @@ function paint(el, l, editing) {
   Object.assign(s, { left: l.x + '%', top: l.y + '%', width: l.w + '%', height: l.h + '%', opacity: l.opacity ?? 1,
     background: l.bg ? (l.grad ? `linear-gradient(${l.gradAngle ?? 180}deg, ${rgba(l.bg, l.bgAlpha ?? 1)}, ${rgba(l.grad, l.bgAlpha ?? 1)})` : rgba(l.bg, l.bgAlpha ?? 1)) : '',
     backdropFilter: l.blur ? `blur(${l.blur}cqh)` : '', borderRadius: l.shape === 'ellipse' ? '50%' : (l.radius || 0) + 'cqh',
-    border: l.border && l.borderW ? `${l.borderW}cqh solid ${l.border}` : '', justifyContent: V[l.valign] || 'center' });
+    border: l.border && l.borderW ? `${l.borderW}cqh solid ${l.border}` : '', justifyContent: V[l.valign] || 'center', rotate: l.rot ? l.rot + 'deg' : '' });
   el.classList.toggle('off', !!(editing && l.hidden)); el.classList.toggle('locked', !!(editing && l.locked));
   if (l.type === 'text') {
-    const t = el.querySelector('.lt'); t.textContent = l.text || '';
+    const t = el.querySelector('.lt');
+    if (!el._typing) { if (l.rich?.length) paintRuns(t, l.rich); else if (t._runs || t.textContent !== (l.text || '')) { t._runs = ''; t.textContent = l.text || ''; } }   // ✍️ while you type in it, the DOM is the truth
     Object.assign(t.style, { fontFamily: `"${l.font || 'Inter'}", "Segoe UI", Arial, sans-serif`, fontSize: (l.size || 6) + 'cqh', color: l.color || '#fff',
       fontWeight: l.weight || 700, textAlign: l.align || 'center', fontStyle: l.italic ? 'italic' : 'normal', textTransform: l.upper ? 'uppercase' : 'none',
       lineHeight: l.lineHeight || 1.25, textShadow: l.shadow ? '0 .3cqh 1.2cqh rgba(0,0,0,.85)' : 'none', padding: (l.pad ?? 1) + 'cqh',
-      webkitTextStroke: l.stroke && l.strokeW ? `${l.strokeW}cqh ${l.stroke}` : '', paintOrder: 'stroke fill' });
+      webkitTextStroke: l.stroke && l.strokeW ? `${l.strokeW}cqh ${l.stroke}` : '', paintOrder: 'stroke fill', letterSpacing: l.ls ? l.ls + 'em' : '' });
     t.classList.toggle('tick', !!l.ticker); if (l.ticker) t.style.setProperty('--ts', (l.tickSpeed || 12) + 's');
-    if ((l.text || '').includes('{')) t.dataset.raw = l.text; else delete t.dataset.raw;   // ⏱ {ceas} {timer:…} {titlu}: filled by the page, live
+    if (!l.rich?.length && (l.text || '').includes('{')) t.dataset.raw = l.text; else delete t.dataset.raw;   // ⏱ {ceas} {timer:…} {titlu}: filled by the page, live
   }
   const m = el.querySelector('img,video'); if (m) m.style.objectFit = l.fit || 'contain';
+}
+
+// ✍️ 18 Dec 2026: rich text in a text layer, like Canva: any selection (one letter, a word) gets its own font, size,
+// colour, weight, italic, underline, letter spacing. Kept as runs: [{t, f, s, c, w, i, u, ls}], s = × the layer's size,
+// ls = em. A layer without runs is plain `text` (older layers stay as they were). `text` always holds the plain words.
+export const RUN_KEYS = ['f', 's', 'c', 'w', 'i', 'u', 'ls'];
+const runStyle = r => Object.fromEntries(RUN_KEYS.filter(k => r[k] !== undefined && r[k] !== null && r[k] !== '' && r[k] !== false).map(k => [k, r[k]]));
+const sameStyle = (a, b) => JSON.stringify(runStyle(a)) === JSON.stringify(runStyle(b));
+/** merge neighbours with the same look, drop empty ones */
+export function tidyRuns(runs) {
+  const out = [];
+  for (const r of runs || []) { if (!r?.t) continue; const last = out[out.length - 1]; if (last && sameStyle(last, r)) last.t += r.t; else out.push({ t: String(r.t), ...runStyle(r) }); }
+  return out;
+}
+export const runsText = runs => (runs || []).map(r => r.t).join('');
+/** runs of a layer: its own, or one run with the plain text */
+export const runsOf = l => l.rich?.length ? l.rich : [{ t: l.text || '' }];
+/** the same runs, with `patch` on the letters from a to b (a value of null removes that setting) */
+export function styleRange(runs, a, b, patch) {
+  const out = []; let pos = 0;
+  for (const r of runs) {
+    const s = pos, e = pos + r.t.length; pos = e;
+    const cut = [[s, Math.max(s, Math.min(e, a))], [Math.max(s, a), Math.min(e, b)], [Math.max(s, Math.min(e, b)), e]];
+    cut.forEach(([x, y], k) => { if (y <= x) return; const n = { ...r, t: r.t.slice(x - s, y - s) };
+      if (k === 1) for (const [key, v] of Object.entries(patch)) { if (v === null || v === undefined) delete n[key]; else n[key] = v; }
+      out.push(n); });
+  }
+  return tidyRuns(out);
+}
+/** the look shared by every letter from a to b (a key is there only if all letters agree) */
+export function styleAt(runs, a, b) {
+  let pos = 0, got = null;
+  for (const r of runs) { const s = pos, e = pos + r.t.length; pos = e;
+    if (e <= a || s >= Math.max(b, a + 1)) continue;
+    const st = runStyle(r); if (!got) { got = { ...st }; continue; }
+    for (const k of RUN_KEYS) if (got[k] !== st[k]) delete got[k]; }
+  return got || {};
+}
+const FONT = f => `"${f}", "Segoe UI", Arial, sans-serif`;
+export function paintRuns(t, runs, force = false) {
+  const key = JSON.stringify(runs); if (!force && t._runs === key && t.childNodes.length) return; t._runs = key;   // same letters: keep the elements (a click on them must stay a click)
+  t.replaceChildren(...runs.map(r => {
+    const sp = document.createElement('span'); sp.textContent = r.t; const st = runStyle(r);
+    if (Object.keys(st).length) sp.dataset.s = JSON.stringify(st);
+    Object.assign(sp.style, { fontFamily: st.f ? FONT(st.f) : '', fontSize: st.s ? st.s + 'em' : '', color: st.c || '', fontWeight: st.w || '',
+      fontStyle: st.i ? 'italic' : '', textDecoration: st.u ? 'underline' : '', letterSpacing: st.ls !== undefined ? st.ls + 'em' : '' });
+    return sp;
+  }));
+}
+/** the text pieces of an edited box in order (a <br> or a new block counts as a new line) */
+function pieces(root) {
+  const out = [];
+  const rec = (n, st) => { for (const c of n.childNodes) {
+    if (c.nodeType === 3) out.push({ n: c, t: c.data, st });
+    else if (c.nodeName === 'BR') out.push({ n: c, t: '\n', st, br: true });
+    else if (c.nodeType === 1) { let s2 = st; try { if (c.dataset.s) s2 = { ...st, ...JSON.parse(c.dataset.s) }; } catch {}
+      if (/^(DIV|P)$/.test(c.nodeName) && out.length && !out[out.length - 1].t.endsWith('\n')) out.push({ n: null, t: '\n', st });
+      rec(c, s2); } } };
+  rec(root, {}); return out;
+}
+export function readRuns(root) { return tidyRuns(pieces(root).map(p => ({ t: p.t, ...p.st }))); }
+/** where a point of the selection falls, counted in letters from the start of the box */
+export function textOffset(root, node, off) {
+  const r = document.createRange(); r.setStart(node, off); r.collapse(true);
+  const ps = pieces(root); let pos = 0;
+  for (let i = 0; i < ps.length; i++) {
+    const p = ps[i];
+    if (p.n && p.n === node && node.nodeType === 3) return pos + off;
+    const ref = p.n || ps[i + 1]?.n; if (!ref) break;
+    const c = ref.nodeType === 3 ? r.comparePoint(ref, 0) : r.comparePoint(ref.parentNode, [...ref.parentNode.childNodes].indexOf(ref));
+    if (c >= 0) return pos;                              // this piece starts at or after the point
+    pos += p.t.length;
+  }
+  return pos;
+}
+export function setSelection(root, a, b = a) {
+  const ps = pieces(root), at = x => { let pos = 0; for (const p of ps) { const L = p.t.length;
+    if (p.n?.nodeType === 3 && x <= pos + L) return [p.n, x - pos]; if (p.br && x === pos) return [p.n.parentNode, [...p.n.parentNode.childNodes].indexOf(p.n)]; pos += L; }
+    const last = ps.filter(p => p.n?.nodeType === 3).pop(); return last ? [last.n, last.n.data.length] : [root, root.childNodes.length]; };
+  const r = document.createRange(), [n1, o1] = at(a), [n2, o2] = at(b); r.setStart(n1, o1); r.setEnd(n2, o2);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
 }
 
 const ANIM = { fade: [{ opacity: 0 }, {}], rise: [{ opacity: 0, transform: 'translateY(4cqh)' }, { transform: 'none' }],
@@ -143,9 +236,13 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
  * `extra` (optional) adds outside state (the lyrics look) to the undo history: { get(), set(v) }.
  */
 export class LayerEditor {
-  constructor({ under, over, panel, fonts = () => '', media = async () => [], onChange = () => {}, extra = null }) {
+  constructor({ under, over, panel, fonts = () => '', media = async () => [], onChange = () => {}, extra = null, toolbar = null, others = () => [] }) {
     ensureCss();
-    Object.assign(this, { under, over, panel, fonts, media, onChange, extra, layers: [], selId: null, past: [], future: [], mediaList: [] });
+    Object.assign(this, { under, over, panel, fonts, media, onChange, extra, toolbar, others, layers: [], selId: null, past: [], future: [], mediaList: [], typing: null, lastRg: null, showGuides: false });
+    try { this.uguides = JSON.parse(localStorage.rvGuides || '{"x":[],"y":[]}'); } catch { this.uguides = { x: [], y: [] }; }
+    if (toolbar) this.buildToolbar();
+    document.addEventListener('selectionchange', () => { const ty = this.typing; if (!ty) return; const sl = getSelection();
+      if (sl.rangeCount && ty.t.contains(sl.getRangeAt(0).startContainer)) { this.lastRg = this.selRange(true); this.toolbarSync(); } });
     try { this.safe = localStorage.rvSafe === '1'; } catch { this.safe = false; }
     LayerEditor.brand ||= fetch('/api/brand').then(r => r.json()).then(b => b.accent || '').catch(() => '');   // 🎨 the church's colour, for the palette
     under.classList.add('ly-edit'); over.classList.add('ly-edit');
@@ -164,7 +261,9 @@ export class LayerEditor {
     for (const box of [under, over]) {
       box.addEventListener('pointerdown', e => this.drag(e));
       box.addEventListener('contextmenu', e => { const id = e.target.closest('.ly')?.dataset.id; if (!id) return; e.preventDefault(); e.stopPropagation(); this.select(id); this.menu(e.clientX, e.clientY); });
-      box.addEventListener('dblclick', e => { const id = e.target.closest('.ly')?.dataset.id; if (!id) return; this.select(id); this.props.querySelector('textarea,select')?.focus(); });
+      box.addEventListener('dblclick', e => { const el = e.target.closest('.ly'), id = el?.dataset.id; if (!id) return;
+        if (this.find(id)?.type === 'text') { if (!el._typing) this.typeIn(id); return; }   // ✍️ write straight on the slide, like Canva
+        this.select(id); this.props.querySelector('textarea,select')?.focus(); });
     }
     this.list.addEventListener('click', e => {
       const row = e.target.closest('.lye-row'); if (!row) return; const id = row.dataset.id, b = e.target.closest('button')?.dataset.b;
@@ -177,6 +276,7 @@ export class LayerEditor {
   }
   /** Start editing these layers (a copy is kept; get() returns the result). */
   async set(layers) {
+    this.endType(false);
     this.layers = clone(layers || []); this.selId = null; this.past = []; this.future = [];
     this.render();
     try { this.mediaList = await this.media(); } catch { this.mediaList = []; }
@@ -205,12 +305,12 @@ export class LayerEditor {
     const j = Math.max(0, Math.min(this.layers.length - 1, d > 1 ? this.layers.length - 1 : d < -1 ? 0 : i + d)); if (j === i) return;
     this.record(); const [l] = this.layers.splice(i, 1); this.layers.splice(j, 0, l); this.render(); this.onChange();
   }
-  select(id) { this.selId = id; this.render(); }
+  select(id) { if (this.typing && this.typing.id !== id) this.endType(false); this.selId = id; this.render(); }
   render() {
     renderLayers(this.under, this.layers.filter(l => l.under), { editing: true });
     renderLayers(this.over, this.layers.filter(l => !l.under), { editing: true });
     for (const el of [...this.under.children, ...this.over.children]) el.classList.toggle('sel', el.dataset.id === this.selId);
-    this.safeLines();
+    this.safeLines(); this.renderGuides(); this.toolbarSync();
     this.list.innerHTML = this.layers.length ? this.layers.slice().reverse().map(l => `<div class="lye-row ${l.id === this.selId ? 'sel' : ''}" data-id="${l.id}">
         <button data-b="eye" class="${l.hidden ? 'off' : ''}" title="Arată / ascunde"><i data-ic="eye"></i></button><button data-b="lock" class="${l.locked ? '' : 'off'}" title="Blochează (nu se mai mută din greșeală)"><i data-ic="lock"></i></button>
         <span class="nm">${esc(l.name)}${l.under ? ' <small style="opacity:.6">· sub versuri</small>' : ''}</span>
@@ -243,7 +343,8 @@ export class LayerEditor {
     const row = (label, html) => `<div class="lf"><span>${label}</span>${html}</div>`;
     let h = row('Nume', `<input type="text" data-k="name" value="${esc(l.name)}">`);
     if (l.type === 'text') {
-      h += `<textarea data-k="text" spellcheck="false" placeholder="Textul">${esc(l.text)}</textarea>`;
+      h += l.rich?.length ? `<p class="lye-empty">✍️ Textul are litere cu stil propriu: scrie-l direct pe slide (dublu-clic pe el). <button type="button" data-plain>Fă-l text simplu</button></p>`
+        : `<textarea data-k="text" spellcheck="false" placeholder="Textul (sau dublu-clic pe slide și scrii acolo)">${esc(l.text)}</textarea>`;
       h += row('Font', `<select data-k="font">${this.fonts()}</select>`);
       h += row('Mărime', `<input type="range" data-k="size" data-n="1" min="1" max="30" step="0.2" value="${l.size}">`);
       h += row('Culoare', `<input type="color" data-k="color" value="${l.color}"><select data-k="weight" data-n="1">${[400, 500, 600, 700, 800].map(w => opt(w, { 400: 'Normal', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Foarte gros' }[w], l.weight)).join('')}</select>`);
@@ -287,6 +388,7 @@ export class LayerEditor {
         inp.addEventListener('change', () => { try { const r = [inp.value, ...JSON.parse(localStorage.rvRecentColors || '[]').filter(x => x !== inp.value)].slice(0, 6); localStorage.rvRecentColors = JSON.stringify(r); } catch {} });
       }
     });
+    this.props.querySelector('[data-plain]')?.addEventListener('click', () => { this.record(); delete l.rich; this.render(); this.onChange(); });
     this.props.querySelector('[data-nograd]')?.addEventListener('click', () => { this.record(); delete l.grad; this.renderProps(); renderLayers(l.under ? this.under : this.over, this.layers.filter(x => !!x.under === !!l.under), { editing: true }); this.onChange(); });
     const fs = this.props.querySelector('[data-k=font]'); if (fs) { fs.value = l.font; if (fs.value !== l.font) fs.insertAdjacentHTML('afterbegin', opt(esc(l.font), esc(l.font), l.font)); }
     let lastKey = '', lastAt = 0;
@@ -310,44 +412,201 @@ export class LayerEditor {
     };
     this.props.oninput = apply; this.props.onchange = e => { if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') apply(e); };
   }
+  /** 📏 where a box of size w×h dragged to (x, y) snaps: the screen middle and edges, the 5 % margins, the other boxes
+   *  (every layer and the lyrics box) and your own guide lines. Returns {x, y, gx, gy} (gx/gy = the line it caught). */
+  snapMove(w, h, x, y, skip) {
+    const xs = [[50 - w / 2, 50], [0, 0], [100 - w, 100], [5, 5], [95 - w, 95]], ys = [[50 - h / 2, 50], [0, 0], [100 - h, 100], [5, 5], [95 - h, 95]];
+    const others = [...this.layers.filter(o => o !== skip && !o.hidden), ...(this.others(skip) || []).filter(o => o && o !== skip)];
+    for (const o of others) {
+      xs.push([o.x, o.x], [o.x + o.w - w, o.x + o.w], [o.x + o.w / 2 - w / 2, o.x + o.w / 2], [o.x + o.w, o.x + o.w], [o.x - w, o.x]);
+      ys.push([o.y, o.y], [o.y + o.h - h, o.y + o.h], [o.y + o.h / 2 - h / 2, o.y + o.h / 2], [o.y + o.h, o.y + o.h], [o.y - h, o.y]);
+    }
+    if (this.showGuides) { for (const g of this.uguides.x) xs.push([g, g], [g - w, g], [g - w / 2, g]); for (const g of this.uguides.y) ys.push([g, g], [g - h, g], [g - h / 2, g]); }
+    let bx = 1.2, by = 1.2, gx = null, gy = null; const x0 = x, y0 = y;   // the nearest line wins
+    for (const [t, g] of xs) { const d = Math.abs(x0 - t); if (d < bx) { bx = d; x = t; gx = g; } }
+    for (const [t, g] of ys) { const d = Math.abs(y0 - t); if (d < by) { by = d; y = t; gy = g; } }
+    return { x: r1(x), y: r1(y), gx, gy };
+  }
+  /** the pink lines where something snapped (null = none) */
+  pinkLines(gx, gy) {
+    for (const b of [this.under, this.over]) b.querySelectorAll('.ly-guide').forEach(g => g.remove());
+    if (gx !== null && gx !== undefined) this.over.append(Object.assign(document.createElement('i'), { className: 'ly-guide v', style: `left:${gx}%` }));
+    if (gy !== null && gy !== undefined) this.over.append(Object.assign(document.createElement('i'), { className: 'ly-guide h', style: `top:${gy}%` }));
+  }
+  /** 📏 your own guide lines (pulled out of the rulers), the same on every slide of this computer */
+  renderGuides() {
+    this.over.querySelectorAll('.ly-uguide').forEach(g => g.remove());
+    if (!this.showGuides) return;
+    for (const ax of ['x', 'y']) this.uguides[ax].forEach((v, i) => { const g = Object.assign(document.createElement('i'),
+      { className: 'ly-uguide ' + (ax === 'x' ? 'v' : 'h'), style: (ax === 'x' ? 'left:' : 'top:') + v + '%', title: `${r1(v)} % · trage afară din slide ca s-o ștergi (dublu-clic la fel)` });
+      g.dataset.ax = ax; g.dataset.i = i; this.over.append(g); });
+  }
+  saveGuides() { try { localStorage.rvGuides = JSON.stringify(this.uguides); } catch {} this.renderGuides(); }
+  /** pull a new guide out of a ruler (ax 'x' = vertical line), or move an existing one; dropped outside the slide = gone */
+  dragGuide(e, ax, i = -1) {
+    e.preventDefault(); e.stopPropagation();
+    const box = this.over.getBoundingClientRect(); if (i < 0) { this.uguides[ax].push(50); i = this.uguides[ax].length - 1; }
+    const move = m => { const v = ax === 'x' ? (m.clientX - box.left) / box.width * 100 : (m.clientY - box.top) / box.height * 100;
+      let g = r1(v); for (const t of [50, 5, 95, 33.3, 66.7]) if (Math.abs(g - t) < 0.8) g = t;   // the middle, margins and thirds pull it
+      this.uguides[ax][i] = g; this.renderGuides(); };
+    const up = m => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      const v = this.uguides[ax][i]; if (!(v > 0.3 && v < 99.7)) this.uguides[ax].splice(i, 1); this.saveGuides(); };
+    move(e); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  }
   drag(e) {
+    const gd = e.target.closest('.ly-uguide');
+    if (gd && e.button === 0) { if (e.detail === 2) { this.uguides[gd.dataset.ax].splice(+gd.dataset.i, 1); this.saveGuides(); return; } return this.dragGuide(e, gd.dataset.ax, +gd.dataset.i); }
     const el = e.target.closest('.ly'); if (!el || e.button !== 0) return;
+    if (el._typing && e.target.closest('.lt')) return;   // ✍️ inside the words you are writing: select letters, do not move
     const l = this.find(el.dataset.id); if (!l || l.locked) return;
+    const now = Date.now(), dbl = this._press && this._press.id === l.id && now - this._press.at < 400; this._press = { id: l.id, at: now };
+    if (dbl && l.type === 'text' && !e.target.classList.contains('h') && !e.target.classList.contains('rot')) { e.preventDefault(); this._press = null; return this.typeIn(l.id); }   // ✍️ a double press = write in it
     e.preventDefault(); e.stopPropagation(); this.select(l.id);
-    const box = (l.under ? this.under : this.over).getBoundingClientRect(), resize = e.target.classList.contains('h');
+    const box = (l.under ? this.under : this.over).getBoundingClientRect(), resize = e.target.classList.contains('h'), rot = e.target.classList.contains('rot');
     const start = { x: l.x, y: l.y, w: l.w, h: l.h }, x0 = e.clientX, y0 = e.clientY; let moved = false;
     const before = this.snap();
+    const er = el.getBoundingClientRect(), cx = er.left + er.width / 2, cy = er.top + er.height / 2;
     const move = m => {
       const dx = (m.clientX - x0) / box.width * 100, dy = (m.clientY - y0) / box.height * 100, c = (v, a, b) => Math.min(b, Math.max(a, v));
       if (!moved && Math.abs(dx) + Math.abs(dy) < 0.3) return; moved = true;
-      if (resize) { l.w = r1(c(start.w + dx, 2, 100 - start.x)); l.h = r1(c(start.h + dy, 2, 100 - start.y)); }
-      else {                                              // snaps to the middle and the edges, like a design app
-        let x = c(start.x + dx, -start.w + 2, 98), y = c(start.y + dy, -start.h + 2, 98);
-        let gx = null, gy = null;
-        // 📏 11 Dec 2026: also the safe margins (5 %) and the other layers' edges and middles (smart guides)
-        const others = this.layers.filter(o => o !== l && !o.hidden && !!o.under === !!l.under);
-        const xs = [[50 - start.w / 2, 50], [0, 0], [100 - start.w, 100], [5, 5], [95 - start.w, 95]], ys = [[50 - start.h / 2, 50], [0, 0], [100 - start.h, 100], [5, 5], [95 - start.h, 95]];
-        for (const o of others) {
-          xs.push([o.x, o.x], [o.x + o.w - start.w, o.x + o.w], [o.x + o.w / 2 - start.w / 2, o.x + o.w / 2], [o.x + o.w, o.x + o.w], [o.x - start.w, o.x]);
-          ys.push([o.y, o.y], [o.y + o.h - start.h, o.y + o.h], [o.y + o.h / 2 - start.h / 2, o.y + o.h / 2], [o.y + o.h, o.y + o.h], [o.y - start.h, o.y]);
-        }
-        let bx = 1.2, by = 1.2; const x0r = x, y0r = y;   // the nearest line wins
-        for (const [t, g] of xs) { const d = Math.abs(x0r - t); if (d < bx) { bx = d; x = t; gx = g; } }
-        for (const [t, g] of ys) { const d = Math.abs(y0r - t); if (d < by) { by = d; y = t; gy = g; } }
-        l.x = r1(x); l.y = r1(y);
-        const host = l.under ? this.under : this.over;     // 📏 pink lines where it snaps, like in the stage editor
-        host.querySelectorAll('.ly-guide').forEach(g => g.remove());
-        if (gx !== null) host.append(Object.assign(document.createElement('i'), { className: 'ly-guide v', style: `left:${gx}%` }));
-        if (gy !== null) host.append(Object.assign(document.createElement('i'), { className: 'ly-guide h', style: `top:${gy}%` }));
-      }
+      if (rot) {                                          // ⟲ 18 Dec 2026: rotate like Canva; it catches 0°, 45°, 90°… (⇧ = free)
+        let a = Math.atan2(m.clientY - cy, m.clientX - cx) * 180 / Math.PI + 90; a = ((a + 540) % 360) - 180;
+        if (!m.shiftKey) { const n = Math.round(a / 45) * 45; if (Math.abs(a - n) < 4) a = n; }
+        l.rot = Math.round(a) || 0; if (!l.rot) delete l.rot;
+      } else if (resize) { l.w = r1(c(start.w + dx, 2, 100 - start.x)); l.h = r1(c(start.h + dy, 2, 100 - start.y)); }
+      else { const sn = this.snapMove(start.w, start.h, c(start.x + dx, -start.w + 2, 98), c(start.y + dy, -start.h + 2, 98), l);
+        l.x = sn.x; l.y = sn.y; this.pinkLines(sn.gx, sn.gy); }
       renderLayers(l.under ? this.under : this.over, this.layers.filter(x => !!x.under === !!l.under), { editing: true });
+      this.toolbarSync();
     };
     const up = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-      for (const b of [this.under, this.over]) b.querySelectorAll('.ly-guide').forEach(g => g.remove());
+      this.pinkLines(null, null);
       if (moved) { this.past.push(before); this.future = []; this.render(); this.onChange(); }
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  }
+  elOf(id) { return [...this.under.children, ...this.over.children].find(e => e.dataset.id === id); }
+  repaint() {
+    renderLayers(this.under, this.layers.filter(x => x.under), { editing: true });
+    renderLayers(this.over, this.layers.filter(x => !x.under), { editing: true });
+    for (const x of [...this.under.children, ...this.over.children]) x.classList.toggle('sel', x.dataset.id === this.selId);
+  }
+  /** ✍️ write straight in a text box on the slide (double-click); Esc or a click outside ends it */
+  typeIn(id, all = true) {
+    const l = this.find(id); if (!l || l.type !== 'text' || l.locked) return;
+    this.select(id);
+    const el = this.elOf(id); if (!el) return; const t = el.querySelector('.lt');
+    el._typing = true; el.classList.add('typing'); delete t.dataset.raw;
+    paintRuns(t, runsOf(l), true); t.contentEditable = 'plaintext-only'; t.spellcheck = false; t.focus();
+    if (all) setSelection(t, 0, runsText(runsOf(l)).length);
+    this.typing = { id, el, t }; let rec = false;
+    t.oninput = () => {
+      if (!rec) { this.record(); rec = true; }
+      const sl = getSelection(), at = sl.rangeCount ? textOffset(t, sl.focusNode, sl.focusOffset) : 0;
+      const runs = readRuns(t);
+      if (runs.some(r => Object.keys(r).length > 1)) l.rich = runs; else delete l.rich;
+      l.text = runsText(runs);
+      if (t.querySelector('br,div,p')) { paintRuns(t, runsOf(l), true); setSelection(t, at); }   // keep one clean shape (new lines as \n)
+      this.onChange();
+    };
+    t.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.endType(); } };
+    t.onblur = () => setTimeout(() => { if (this.typing?.t === t && !this.toolbar?.contains(document.activeElement) && document.activeElement !== t) this.endType(); }, 0);
+    this.lastRg = this.selRange(true); this.toolbarSync();
+  }
+  endType(redraw = true) {
+    const ty = this.typing; if (!ty) return; this.typing = null; this.lastRg = null;
+    ty.el._typing = false; ty.t._runs = '__'; ty.el.classList.remove('typing'); ty.t.removeAttribute('contenteditable'); ty.t.oninput = ty.t.onkeydown = ty.t.onblur = null;
+    if (redraw) this.render();
+  }
+  /** the letters chosen in the box you are writing in: [from, to], or null (raw = also an empty caret) */
+  selRange(raw = false) {
+    const ty = this.typing; if (!ty) return null; const sl = getSelection(); if (!sl.rangeCount) return null;
+    const r = sl.getRangeAt(0); if (!ty.t.contains(r.startContainer)) return raw ? this.lastRg : null;
+    let a = textOffset(ty.t, r.startContainer, r.startOffset), b = textOffset(ty.t, r.endContainer, r.endOffset); if (a > b) [a, b] = [b, a];
+    return [a, b];
+  }
+  /** 🎨 a change from the text bar: on the chosen letters while writing, otherwise on the whole box.
+   *  `run` = what the letters keep (f, s, c, w, i, u, ls); `whole(l)` = the same for the whole box. */
+  styleText(run, whole) {
+    const l = this.find(this.selId); if (!l || l.type !== 'text') return;
+    const rg = this.typing ? this.lastRg : null; this.record();
+    if (rg && rg[1] > rg[0]) {
+      l.rich = styleRange(runsOf(l), rg[0], rg[1], run); l.text = runsText(l.rich);
+      if (!l.rich.some(r => Object.keys(r).length > 1)) delete l.rich;
+      paintRuns(this.typing.t, runsOf(l), true); setSelection(this.typing.t, rg[0], rg[1]); this.typing.t.focus();
+    } else {
+      whole(l);
+      if (l.rich) { l.rich = tidyRuns(l.rich.map(r => { const n = { ...r }; for (const k of Object.keys(run)) delete n[k]; return n; }));
+        if (!l.rich.some(r => Object.keys(r).length > 1)) delete l.rich; }
+      if (this.typing) { paintRuns(this.typing.t, runsOf(l), true); if (rg) setSelection(this.typing.t, rg[0], rg[1]); this.typing.t.focus(); }
+      this.repaint(); this.renderProps();
+    }
+    this.onChange(); this.toolbarSync();
+  }
+  /** the Canva-like bar over the slide: font, size, colour, B I U, spacing, alignment, CAPS, rotation, front / back */
+  buildToolbar() {
+    const tb = this.toolbar; tb.classList.add('ly-tb'); tb.hidden = true;
+    tb.innerHTML = `<select data-t="f" title="Fontul (pe literele alese, sau pe toată caseta)"></select>
+      <button data-t="s-" title="Mai mic">−</button><input type="number" data-t="s" min="0.5" max="60" step="0.5" title="Mărimea (% din înălțimea ecranului)"><button data-t="s+" title="Mai mare">＋</button>
+      <input type="color" data-t="c" title="Culoarea"><span class="sep"></span>
+      <button data-t="w" title="Gros"><b>B</b></button><button data-t="i" title="Înclinat"><i>I</i></button><button data-t="u" title="Subliniat"><u>U</u></button><button data-t="up" title="MAJUSCULE (toată caseta)">Aa</button>
+      <span class="sep"></span><span class="lbl">spațiu</span><input type="number" data-t="ls" min="-0.2" max="1.5" step="0.02" title="Spațiu între litere (em)">
+      <span class="lbl">rânduri</span><input type="number" data-t="lh" min="0.6" max="3" step="0.05" title="Spațiu între rânduri (toată caseta)">
+      <span class="sep"></span><button data-t="al" data-v="left" title="La stânga">⇤</button><button data-t="al" data-v="center" title="Pe mijloc">↔</button><button data-t="al" data-v="right" title="La dreapta">⇥</button>
+      <span class="sep"></span><span class="lbl">⟲</span><input type="number" data-t="rot" min="-180" max="180" step="1" title="Rotire (grade)">
+      <button data-t="front" title="Adu în față">▲</button><button data-t="back" title="Trimite în spate">▼</button><span class="sep"></span><span class="lbl ly-tb-hint"></span>`;
+    // a click on a button keeps the letters chosen in the box
+    tb.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+    tb.addEventListener('click', e => {
+      const b = e.target.closest('button[data-t]'); if (!b) return; const k = b.dataset.t, l = this.find(this.selId); if (!l) return;
+      if (k === 'front') return this.order(l.id, 99); if (k === 'back') return this.order(l.id, -99);
+      if (l.type !== 'text') return;
+      const cur = this.curStyle(l);
+      if (k === 's-' || k === 's+') { const v = Math.max(0.5, r1(cur.size * (k === 's+' ? 1.1 : 1 / 1.1))); return this.setSize(l, v); }
+      if (k === 'w') { const on = (cur.w || 400) >= 700; return this.styleText({ w: on ? 400 : 700 }, x => { x.weight = on ? 400 : 700; }); }
+      if (k === 'i') return this.styleText({ i: cur.i ? null : 1 }, x => { x.italic = !cur.i; });
+      if (k === 'u') return this.styleText({ u: cur.u ? null : 1 }, x => { x.rich = styleRange(runsOf(x), 0, runsText(runsOf(x)).length, { u: cur.u ? null : 1 }); });
+      if (k === 'up') { this.record(); l.upper = !l.upper; this.repaint(); this.onChange(); return this.toolbarSync(); }
+      if (k === 'al') { this.record(); l.align = b.dataset.v; this.repaint(); this.onChange(); return this.toolbarSync(); }
+    });
+    const onVal = e => {
+      const k = e.target.dataset.t, l = this.find(this.selId); if (!k || !l) return; const v = e.target.value;
+      if (k === 'rot') { this.record(); l.rot = Math.max(-180, Math.min(180, Math.round(+v || 0))); if (!l.rot) delete l.rot; this.repaint(); return this.onChange(); }
+      if (l.type !== 'text') return;
+      if (k === 'f') return this.styleText({ f: v }, x => { x.font = v; });
+      if (k === 'c') return this.styleText({ c: v }, x => { x.color = v; });
+      if (k === 's') return this.setSize(l, Math.max(0.5, Math.min(60, +v || l.size)));
+      if (k === 'ls') { const n = Math.max(-0.2, Math.min(1.5, +v || 0)); return this.styleText({ ls: n }, x => { x.ls = n || undefined; if (!n) delete x.ls; }); }
+      if (k === 'lh') { this.record(); l.lineHeight = Math.max(0.6, Math.min(3, +v || 1.25)); this.repaint(); return this.onChange(); }
+    };
+    tb.addEventListener('change', onVal); tb.addEventListener('input', e => { if (e.target.type === 'color') onVal(e); });
+  }
+  /** size in % of the screen height: on the letters chosen (× the box size), or the whole box */
+  setSize(l, v) { v = r1(v); this.styleText({ s: Math.round(v / (l.size || 6) * 100) / 100 }, x => { x.size = v; }); }
+  /** the look of the chosen letters (or of the whole box), for the bar */
+  curStyle(l) {
+    const rg = this.typing ? this.lastRg : null, st = rg && rg[1] > rg[0] ? styleAt(runsOf(l), rg[0], rg[1]) : rg ? styleAt(runsOf(l), Math.max(0, rg[0] - 1), rg[0]) : {};
+    return { f: st.f || l.font, size: r1((st.s || 1) * (l.size || 6)), c: st.c || l.color, w: st.w || l.weight, i: st.i ?? (l.italic ? 1 : 0), u: st.u, ls: st.ls ?? l.ls ?? 0 };
+  }
+  toolbarSync() {
+    const tb = this.toolbar; if (!tb) return; const l = this.find(this.selId);
+    tb.hidden = !l; if (!l) return;
+    const txt = l.type === 'text';
+    tb.querySelectorAll('[data-t]').forEach(x => { if (!['rot', 'front', 'back'].includes(x.dataset.t)) x.style.display = txt ? '' : 'none'; });
+    tb.querySelectorAll('.sep,.lbl').forEach(x => { x.style.display = txt || x.classList.contains('ly-tb-hint') || x.textContent === '⟲' ? '' : 'none'; });
+    const q = k => tb.querySelector(`[data-t="${k}"]`), act = document.activeElement;
+    q('rot').value !== String(l.rot || 0) && act !== q('rot') && (q('rot').value = l.rot || 0);
+    const hint = tb.querySelector('.ly-tb-hint');
+    if (!txt) { hint.textContent = ''; return; }
+    const c = this.curStyle(l), rg = this.typing ? this.lastRg : null;
+    hint.textContent = this.typing ? (rg && rg[1] > rg[0] ? `pe ${rg[1] - rg[0]} ${rg[1] - rg[0] === 1 ? 'literă' : 'litere'} alese` : 'alege litere ca să schimbi doar acolo') : 'dublu-clic pe text = scrii și alegi litere';
+    const fs = q('f'); if (!fs.options.length || fs.dataset.src !== String(this.fonts().length)) { fs.innerHTML = this.fonts(); fs.dataset.src = String(this.fonts().length); }
+    if (act !== fs) { fs.value = c.f; if (fs.value !== c.f) { fs.insertAdjacentHTML('afterbegin', `<option value="${esc(c.f)}">${esc(c.f)}</option>`); fs.value = c.f; } }
+    if (act !== q('s')) q('s').value = c.size; if (act !== q('c') && /^#[0-9a-f]{6}$/i.test(c.c || '')) q('c').value = c.c;
+    if (act !== q('ls')) q('ls').value = c.ls || 0; if (act !== q('lh')) q('lh').value = l.lineHeight || 1.25;
+    q('w').classList.toggle('on', (c.w || 400) >= 700); q('i').classList.toggle('on', !!c.i); q('u').classList.toggle('on', !!c.u); q('up').classList.toggle('on', !!l.upper);
+    tb.querySelectorAll('[data-t=al]').forEach(b => b.classList.toggle('on', b.dataset.v === (l.align || 'center')));
   }
   menu(x, y) {
     document.querySelector('.lye-menu')?.remove();
@@ -375,7 +634,7 @@ export class LayerEditor {
   }
   /** Keys while the editor is open. Returns true when the key was used. */
   key(e) {
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return false;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return false;
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key.toLowerCase() === 'z') { e.shiftKey ? this.redo() : this.undo(); return true; }
     if (mod && e.key.toLowerCase() === 'y') { this.redo(); return true; }

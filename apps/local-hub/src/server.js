@@ -352,6 +352,25 @@ function cleanDisplay(screen, patch) {
   return d;
 }
 
+/** ✍️ 18 Dec 2026: the letters of a text layer with their own look (public/layers.js RUN_KEYS): only known keys, in range.
+ *  null = no runs (the layer keeps its plain text). */
+function cleanRuns(list) {
+  if (!Array.isArray(list) || !list.length) return null;
+  const hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : '', num = (v, a, b) => Math.min(b, Math.max(a, Math.round(+v * 100) / 100));
+  let left = 2000; const out = [];
+  for (const r of list.slice(0, 400)) {
+    const t = String(r?.t ?? '').slice(0, left); if (!t) continue; left -= t.length;
+    const o = { t };
+    if (r.f) { const f = String(r.f).slice(0, 60).replace(/[^\w\s-]/g, ''); if (f) o.f = f; }
+    if (Number.isFinite(+r.s) && +r.s > 0 && +r.s !== 1) o.s = num(r.s, 0.2, 5);
+    if (hex(r.c)) o.c = hex(r.c);
+    if ([100, 200, 300, 400, 500, 600, 700, 800, 900].includes(+r.w)) o.w = +r.w;
+    if (r.i) o.i = 1; if (r.u) o.u = 1;
+    if (Number.isFinite(+r.ls) && r.ls !== '' && r.ls !== null) o.ls = num(r.ls, -0.3, 2);
+    out.push(o);
+  }
+  return out.some(r => Object.keys(r).length > 1) ? out : null;
+}
 /** 🧱 Layers of a slide or a Prop (public/layers.js draws them): only known keys, numbers in range, media by file name. */
 function cleanLayers(list) {
   const hex = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : '', num = (v, a, b, d) => Number.isFinite(+v) ? Math.min(b, Math.max(a, Math.round(+v * 100) / 100)) : d;
@@ -360,12 +379,15 @@ function cleanLayers(list) {
       x: num(l.x, -100, 100, 0), y: num(l.y, -100, 100, 0), w: num(l.w, 1, 200, 30), h: num(l.h, 1, 200, 20), opacity: num(l.opacity, 0, 1, 1),
       hidden: !!l.hidden, locked: !!l.locked, under: !!l.under, anim: ['none', 'fade', 'rise', 'zoom', 'left', 'right', 'down', 'blur', 'type', 'wipe', 'grow', 'mask'].includes(l.anim) ? l.anim : 'none', ...(+l.delay > 0 ? { delay: num(l.delay, 0, 4000, 0) } : {}),
       bg: hex(l.bg), bgAlpha: num(l.bgAlpha, 0, 1, 1), radius: num(l.radius, 0, 50, 0), border: hex(l.border), borderW: num(l.borderW, 0, 5, 0),
-      ...(hex(l.grad) ? { grad: hex(l.grad), gradAngle: num(l.gradAngle, 0, 360, 180) } : {}), ...(l.blur ? { blur: num(l.blur, 0, 10, 0) } : {}) };
+      ...(hex(l.grad) ? { grad: hex(l.grad), gradAngle: num(l.gradAngle, 0, 360, 180) } : {}), ...(l.blur ? { blur: num(l.blur, 0, 10, 0) } : {}),
+      ...(+l.rot ? { rot: num(l.rot, -180, 180, 0) } : {}) };   // ⟲ 18 Dec 2026: rotated like in Canva
     if (l.type === 'text') Object.assign(o, { text: String(l.text || '').slice(0, 2000), font: String(l.font || 'Inter').slice(0, 60).replace(/[^\w\s-]/g, ''),
       size: num(l.size, 0.5, 40, 6), color: hex(l.color) || '#ffffff', weight: [400, 500, 600, 700, 800].includes(+l.weight) ? +l.weight : 700,
       align: ['left', 'center', 'right'].includes(l.align) ? l.align : 'center', valign: ['top', 'middle', 'bottom'].includes(l.valign) ? l.valign : 'middle',
       italic: !!l.italic, upper: !!l.upper, shadow: !!l.shadow, lineHeight: num(l.lineHeight, 0.7, 3, 1.25),
-      ...(hex(l.stroke) && +l.strokeW > 0 ? { stroke: hex(l.stroke), strokeW: num(l.strokeW, 0, 2, 0.2) } : {}), ...(l.ticker ? { ticker: true, tickSpeed: num(l.tickSpeed, 2, 60, 12) } : {}) });
+      ...(hex(l.stroke) && +l.strokeW > 0 ? { stroke: hex(l.stroke), strokeW: num(l.strokeW, 0, 2, 0.2) } : {}), ...(l.ticker ? { ticker: true, tickSpeed: num(l.tickSpeed, 2, 60, 12) } : {}),
+      ...(+l.ls ? { ls: num(l.ls, -0.3, 2, 0) } : {}), ...(cleanRuns(l.rich) ? { rich: cleanRuns(l.rich) } : {}) });
+    if (o.rich) o.text = o.rich.map(r => r.t).join('');
     if (l.type === 'image' || l.type === 'video') Object.assign(o, { src: path.basename(String(l.src || '')).slice(0, 200), fit: l.fit === 'cover' ? 'cover' : 'contain' });
     if (l.type === 'shape') o.shape = l.shape === 'ellipse' ? 'ellipse' : 'rect';
     return o;

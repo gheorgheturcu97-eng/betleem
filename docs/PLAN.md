@@ -771,6 +771,8 @@ Planul complet, din fișierele de date ale ProPresenter 7: **docs/PROPRESENTER.m
 - [x] 6.5 Scena: mai multe layout-uri cu elemente.
 - [x] 6.6 Mesaje cu câmpuri și timere cu nume.
 - [x] 6.7 Editorul de slide: ghiduri, grupare, efecte, text care curge, elemente legate, intrări animate, teme.
+- [x] 6.11 Editorul la nivel Canva, pasul 1 (18 dec.): scris pe slide, stil pe orice litere, rotire, linii ajutătoare din rigle, previzualizare = sală.
+- [ ] 6.12 Editorul la nivel Canva, pasul 2: stil pe litere în versuri, selecție multiplă + grupare, distribuie egal, umbră/contur pe litere, imagini cu mască, pensula de stil.
 - [x] 6.9 Îmbunătățiri proiecție (30 nov): ✅ Gata?, 🛟 căderi, 🔎 ⌘K caută orice, 📖 pasaje peste capitole, 🎨 un aspect pe tot programul.
 - [ ] 6.10 Tema de plecare din template-urile ProPresenter ale bisericii (aștept fișierele .pro).
 - [ ] 6.8 Import complet din ProPresenter (playlist-uri, props, Looks, mesaje, timere, macro-uri, scene, taste).
