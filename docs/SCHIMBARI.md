@@ -10,6 +10,12 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · Lumini: în coloana programului luminile nu se mai suprapun
+- **Înainte:** la slide-urile unei cântări, ＋ și eticheta luminii („Alb cald + scenă”) se împingeau în text și una în alta,
+  fiecare rând la altă înălțime.
+- **Acum:** fiecare rând are trei coloane fixe — textul · ＋ · lumina; luminile stau toate una sub alta, la aceeași lățime,
+  textul lung se taie cu „…”.
+
 ## 2026-12-18 · Program: lumina, timpul și iconițele se deschid la dublu clic
 - **Înainte:** un clic pe lumina unui moment te ducea imediat în Lumini (la fel timpul, track-urile, comanda); în grabă,
   voiai doar să alegi momentul și săreai în alt loc.
