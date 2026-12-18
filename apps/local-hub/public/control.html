@@ -8079,7 +8079,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const say2 = t => { $('voiceSay').hidden = !t; $('voiceSay').textContent = t || ''; };
   // lyrics follow the tracks: when the play head passes a cue, that slide goes on screen
   // ▶ 18 Dec 2026 (the owner, for the concert): the first slide of a song with tracks on the screens starts its tracks
-  // from the top, on this computer if it has MD&TRACK and „Primul slide pornește track-ul” ticked. The song before, if it
+  // from the top, on this computer if it has MD&TRACK and „Primul slide pornește track-ul” ticked (not with „Ableton · Pornit”). The song before, if it
   // still sounds, stops. The slides the tracks move themselves (followCues) never start anything. At the end of the
   // track everything stops and waits, as before (mt.onEnd).
   let spSeen = null, spOwnGo = 0, spBusy = false;
@@ -8089,6 +8089,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (was === null || was === k || spBusy) return;              // the first state after the page opens starts nothing
     if (L.item < 0 || L.pre || L.slide !== 0) return;
     if (!mdOn() || prefs.slidePlay === false || learning || grec || ptlRun) return;
+    if (ABL.on) return;                                           // 🎹 Ableton plays the songs here: its locator and „auto” do this, the tracks here stay quiet
     if (performance.now() - spOwnGo < 1500) return;               // the tracks put this slide on screen themselves
     const it = S.setlist[L.item]; if (it?.kind !== 'song' || !stemsOf(it).length) return;
     if (mt.playing && mtItem === L.item) return;                   // already playing this song

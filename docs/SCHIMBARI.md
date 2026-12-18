@@ -29,7 +29,8 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   calculator sau telefon), track-urile ei **pornesc de la început**, cu același ▶ ca butonul (numărătoare, click, pad).
   Dacă se aude încă altă cântare, ea se oprește întâi. Slide-urile mutate de track-uri și slide-ul gol nu pornesc
   nimic. La final se oprește și așteaptă, ca înainte. Se oprește din MD&TRACK → ⋯ (Secțiunile cântării) →
-  **„Primul slide pornește track-ul”** (bifat implicit, ținut pe fiecare calculator).
+  **„Primul slide pornește track-ul”** (bifat implicit, ținut pe fiecare calculator). Cu **Ableton · Pornit** nu face nimic
+  (2026.12.18.8): acolo cântă Ableton, pornit de locatorul momentului și de „auto” din panoul Ableton.
   (`slidePlayCheck`, `mtLoading` în control.html)
 
 ## 2026-12-18 · 💠 Optical Glass: aspectul nou (versiunea pentru concert)

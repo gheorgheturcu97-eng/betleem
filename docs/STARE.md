@@ -11,7 +11,7 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 ## ▶ Primul slide pornește track-ul (2026-12-18) — testat pe hub de probă în browser (2 cântări, slide de pe alt client); neverificat pe Mac mini
 - În MD&TRACK → ⋯ (Secțiunile cântării): bifa „Primul slide pornește track-ul” (`#slidePlay`, `prefs.slidePlay`, implicit da).
 - `slidePlayCheck()` în control.html, chemat din `render()`: la trecerea pe slide 0 (nu slide-ul gol) al unei cântări cu
-  stem-uri, doar pe calculatorul cu zona MD (`mdOn()`), nu în modul program (`ptlRun`), nu la „Le pun eu” / înregistrare ghid.
+  stem-uri, doar pe calculatorul cu zona MD (`mdOn()`), nu în modul program (`ptlRun`), nu cu Ableton pornit (`ABL.on`), nu la „Le pun eu” / înregistrare ghid.
   Oprește cântarea de dinainte (❚❚), încarcă cântarea (`ptlLoad` + așteaptă `mtLoading` din `syncTracks`), `seek(0)` și ▶.
   Slide-urile puse de track-uri (`followCues` → `spOwnGo`) nu pornesc nimic. Finalul: `mt.onEnd` oprește (neschimbat).
 
