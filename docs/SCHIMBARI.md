@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · ▶ MD&TRACK: primul slide pornește track-ul cântării
+- **Înainte:** track-urile porneau doar cu ▶ (sau MIDI / vocea). Când ajungea pe ecran primul slide al cântării, nu se
+  întâmpla nimic cu sunetul. Dacă se mai auzea cântarea de dinainte, trebuia oprită de mână. La finalul track-ului totul
+  se oprea și aștepta (asta rămâne la fel).
+- **Acum:** pe calculatorul cu MD&TRACK, când **primul slide** al unei cântări cu track-uri ajunge pe ecran (de pe orice
+  calculator sau telefon), track-urile ei **pornesc de la început**, cu același ▶ ca butonul (numărătoare, click, pad).
+  Dacă se aude încă altă cântare, ea se oprește întâi. Slide-urile mutate de track-uri și slide-ul gol nu pornesc
+  nimic. La final se oprește și așteaptă, ca înainte. Se oprește din MD&TRACK → ⋯ (Secțiunile cântării) →
+  **„Primul slide pornește track-ul”** (bifat implicit, ținut pe fiecare calculator).
+  (`slidePlayCheck`, `mtLoading` în control.html)
+
 ## 2026-12-18 · 💠 Optical Glass: aspectul nou (versiunea pentru concert)
 - **Înainte:** culori și chenare diferite de la un modul la altul; în Program, rândurile momentelor aveau înălțimi
   diferite (până la 80 px), titlurile se tăiau devreme, numerele stăteau în căsuțe, Blackout era un rând întreg.

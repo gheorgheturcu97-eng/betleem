@@ -1712,6 +1712,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <button id="aiBuild" class="pill" title="Ai pus o înregistrare a cântării (ex. de pe YouTube sau de la repetiție)? Aplicația îi află tempo-ul și unde începe fiecare secțiune (ascultă versurile) și face în jurul ei track-urile Click și Guide."><i data-ic="sliders-horizontal"></i> Click + Guide pe o înregistrare</button>
         <button id="tlLearn" class="pill" title="Pornește track-ul și apasă → (sau Spațiu) când începe fiecare slide; Reverb ține minte momentele"><i data-ic="circle-dot"></i> Le pun eu (apăs la fiecare slide)</button>
         <label class="check"><input type="checkbox" id="tlAuto" checked> Versurile merg singure după track</label>
+        <label class="check" title="Pe calculatorul cu MD&amp;TRACK: când primul slide al unei cântări cu track-uri ajunge pe ecran (de pe orice calculator), track-urile ei pornesc de la început. Dacă încă se aude cântarea de dinainte, ea se oprește. La finalul track-ului totul se oprește și așteaptă."><input type="checkbox" id="slidePlay"> Primul slide pornește track-ul</label>
         <label class="btn pill" title="Unul sau mai multe fișiere audio (click, guide, tobe, bas, clape…) sau direct arhiva .zip a pachetului de multitrack, fără s-o dezarhivezi">＋ Track-uri<input type="file" id="stemFiles" accept="audio/*,.zip,application/zip" multiple hidden></label>
         <label class="btn pill" title="Un proiect Ableton Live (.als) al cântării: ia markerele (Verse, Chorus…), tempo-ul și măsura și pune secțiunile pe track-uri"><i data-ic="upload"></i> Ableton<input type="file" id="alsFile" accept=".als" hidden></label>
         <button id="trkAll" class="pill" hidden></button>
@@ -4650,7 +4651,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
-    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); looksFill(); macroRender(); nowBar(); try { auPlayer(); if (!$('audioPanel').hidden) auRender(); } catch {} try { msgFill(); } catch {} try { screensFill(); } catch {} try { insp?.refresh(); } catch {}
+    churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); try { slidePlayCheck(); } catch {} looksFill(); macroRender(); nowBar(); try { auPlayer(); if (!$('audioPanel').hidden) auRender(); } catch {} try { msgFill(); } catch {} try { screensFill(); } catch {} try { insp?.refresh(); } catch {}
     { const pa = S.proApi || {}; $('proApiState').textContent = pa.on ? (pa.ok ? `Pornit: ${(pa.addrs || [])[0] || 'acest calculator'}, portul ${pa.port} (Companion → ProPresenter)` : (pa.error || 'Pornește…')) : 'Companion, Stream Deck: Reverb răspunde ca un ProPresenter (oprit)'; }
     $('noPinState').textContent = S.noPin ? 'Pornit: telefoanele de pe Wi-Fi-ul bisericii intră fără PIN. Apasă ca să ceri iar PIN.' : 'Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&TRACK)';
     if (document.activeElement !== $('svcTitle')) $('svcTitle').value = S.service.title || '';
@@ -5771,7 +5772,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const stemsOf = it => it?.stems?.length ? it.stems : it?.track ? [{ file: it.track, name: 'Track', vol: 1 }] : [];
 
   // which song is loaded in the multitrack; reload when the song or its stems change (not while playing)
-  let mtItem = -1, mtKey = '', mtSlides = [];
+  let mtItem = -1, mtKey = '', mtSlides = [], mtLoading = null;
   async function syncTracks() {
     const i = musicItemIndex(), it = S.setlist[i], stems = stemsOf(it);
     const key = (it?.songId || '') + '|' + stems.map(x => x.file).join(',');
@@ -5779,9 +5780,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (mt.playing || key === mtKey) return;
     mtKey = key; mtItem = i;
     loopSec = null; $('tlLoop').classList.remove('on');
+    let done; mtLoading = new Promise(r => done = r);     // ▶ „Primul slide pornește track-ul” waits for this
     try { await mt.load(stems); }
-    catch (e) { mtKey = ''; return toast(e.message + ' Debifează „Motor nou” în Rutare.'); }
-    await applyTempoKey(); mt.onTime(0); renderMixer();
+    catch (e) { mtKey = ''; done(); mtLoading = null; return toast(e.message + ' Debifează „Motor nou” în Rutare.'); }
+    await applyTempoKey(); mt.onTime(0); renderMixer(); done(); mtLoading = null;
     // ⏭ etapa 2: the next song with tracks is decoded now, so switching to it later is instant
     if (mt.preload) { const nx = S.setlist.slice(i + 1).find(x => x.kind === 'song' && stemsOf(x).length); mt.preload(nx ? stemsOf(nx) : []); }
   }
@@ -8060,6 +8062,34 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   const say2 = t => { $('voiceSay').hidden = !t; $('voiceSay').textContent = t || ''; };
   // lyrics follow the tracks: when the play head passes a cue, that slide goes on screen
+  // ▶ 18 Dec 2026 (the owner, for the concert): the first slide of a song with tracks on the screens starts its tracks
+  // from the top, on this computer if it has MD&TRACK and „Primul slide pornește track-ul” ticked. The song before, if it
+  // still sounds, stops. The slides the tracks move themselves (followCues) never start anything. At the end of the
+  // track everything stops and waits, as before (mt.onEnd).
+  let spSeen = null, spOwnGo = 0, spBusy = false;
+  async function slidePlayCheck() {
+    const L = S?.live; if (!L) return;
+    const k = L.item + ':' + L.slide + (L.pre ? 'p' : ''), was = spSeen; spSeen = k;
+    if (was === null || was === k || spBusy) return;              // the first state after the page opens starts nothing
+    if (L.item < 0 || L.pre || L.slide !== 0) return;
+    if (!mdOn() || prefs.slidePlay === false || learning || grec || ptlRun) return;
+    if (performance.now() - spOwnGo < 1500) return;               // the tracks put this slide on screen themselves
+    const it = S.setlist[L.item]; if (it?.kind !== 'song' || !stemsOf(it).length) return;
+    if (mt.playing && mtItem === L.item) return;                   // already playing this song
+    spBusy = true;
+    try {
+      if (mt.playing || pad.playing) $('tlPlay').click();          // ❚❚ the song before (tracks, pad and click together)
+      if (!(await ptlLoad(L.item))) return;
+      if (mtLoading) await mtLoading;                             // its tracks may still be loading (the screen got there first)
+      if (mtItem !== L.item || !mt.ch.length) return;
+      if (S.live.item !== L.item) return;                          // the operator moved on while the tracks loaded
+      mt.seek(0); lastCue = -2;
+      await $('tlPlay').onclick();                                 // the same ▶ as the button: count-in, click, pad
+      toast('▶ Track-urile „' + (it.title || '') + '” au pornit de la primul slide');
+    } finally { spBusy = false; }
+  }
+  $('slidePlay').checked = prefs.slidePlay !== false;
+  $('slidePlay').onchange = e => { prefs.slidePlay = e.target.checked; savePrefs(); };
   let lastCue = -2;
   function followCues(t, force) {
     const cues = cuesNow(); let k = -1;
@@ -8071,10 +8101,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const c = cues[k];
     if (c.song) {                                      // a part of another song on these tracks: its own place in the program
       const j = S.setlist.findIndex((x, n) => n > mtItem && x.songId === c.song); const at = j >= 0 ? j : S.setlist.findIndex(x => x.songId === c.song);
-      if (at >= 0) send({ type: 'go', item: at, slide: c.slide || 0 });
+      if (at >= 0) { spOwnGo = performance.now(); send({ type: 'go', item: at, slide: c.slide || 0 }); }
       return;
     }
-    send({ type: 'go', item: mtItem, slide: c.slide });
+    spOwnGo = performance.now(); send({ type: 'go', item: mtItem, slide: c.slide });
   }
   let uiAt = 0;
   mt.onTime = t => {

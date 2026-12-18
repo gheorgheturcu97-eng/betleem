@@ -8,6 +8,13 @@ La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?m
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).
 Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
+## ▶ Primul slide pornește track-ul (2026-12-18) — testat pe hub de probă în browser (2 cântări, slide de pe alt client); neverificat pe Mac mini
+- În MD&TRACK → ⋯ (Secțiunile cântării): bifa „Primul slide pornește track-ul” (`#slidePlay`, `prefs.slidePlay`, implicit da).
+- `slidePlayCheck()` în control.html, chemat din `render()`: la trecerea pe slide 0 (nu slide-ul gol) al unei cântări cu
+  stem-uri, doar pe calculatorul cu zona MD (`mdOn()`), nu în modul program (`ptlRun`), nu la „Le pun eu” / înregistrare ghid.
+  Oprește cântarea de dinainte (❚❚), încarcă cântarea (`ptlLoad` + așteaptă `mtLoading` din `syncTracks`), `seek(0)` și ▶.
+  Slide-urile puse de track-uri (`followCues` → `spOwnGo`) nu pornesc nimic. Finalul: `mt.onEnd` oprește (neschimbat).
+
 ## 👥 Telefon: Oameni și roluri la vedere (2026-12-18, publicat pe gh-pages doar acest pas) — verificat pe ecran de telefon cu date false
 - `drawAzi`: `pb.hidden = !G.coord` (fila rămâne în bara de jos și pentru lideri-coordonatori); `#aziPeople` primul în `#vAzi`.
   Pe gh-pages s-a pus doar această schimbare peste ce era (B1–B7 de pe master rămân nepublicate, cum au fost lăsate).
