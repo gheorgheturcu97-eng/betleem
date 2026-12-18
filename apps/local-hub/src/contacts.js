@@ -35,6 +35,7 @@ export function cleanContact(c = {}, old = {}) {
     optOut: !!(c.optOut ?? old.optOut),               // asked not to get invitations any more
     category: cleanCat(c.category ?? old.category, 'vizitator'),
     groups: cleanGroups(c.groups ?? old.groups),
+    family: str(c.family ?? old.family, 60),          // 👥 B7: the family this person belongs to (a name, to see them together)
     owner: str(c.owner ?? old.owner, 80),             // who from the church keeps in touch
     addedAt: old.addedAt || str(c.addedAt, 30) || now(),
   };
@@ -77,7 +78,7 @@ export function open(file) {
   function people(church, members = []) {
     const st = of(church), out = [];
     for (const v of members) { const p = st.prefs['v:' + v.id] || {};
-      out.push({ id: 'v:' + v.id, name: v.name, phone: cleanPhone(v.phone), member: true, consent: true, optOut: !!p.optOut, category: cleanCat(p.category, 'membru'), groups: p.groups || [], owner: p.owner || '', note: '', source: 'Echipe' }); }
+      out.push({ id: 'v:' + v.id, name: v.name, phone: cleanPhone(v.phone), member: true, consent: true, optOut: !!p.optOut, category: cleanCat(p.category, 'membru'), groups: p.groups || [], family: p.family || '', owner: p.owner || '', note: '', source: 'Echipe' }); }
     for (const { church: _c, ...c } of db.contacts.filter(c => same(c, church))) out.push({ category: 'vizitator', groups: [], ...c });
     return out;
   }
@@ -126,6 +127,7 @@ export function open(file) {
             if (op.addGroup) target.groups = cleanGroups([...(target.groups || []), op.addGroup]);
             if (op.optOut !== undefined) target.optOut = !!op.optOut;
             if (op.owner !== undefined) target.owner = str(op.owner, 80);
+            if (op.family !== undefined) target.family = str(op.family, 60);
             if (op.consent !== undefined && !pid.startsWith('v:')) target.consent = !!op.consent;
           }
           if (!n) return 'Omul nu mai e în listă';

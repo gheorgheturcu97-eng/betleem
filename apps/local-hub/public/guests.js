@@ -27,7 +27,7 @@ export function mountGuests({ root, esc, toast, dialog, wa, pin, plan, churchNam
   const dt = (t, time) => !t ? '' : new Date(t).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }) + (time ? ', ' + new Date(t).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '');
   const hm = t => t ? new Date(t).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) : '';
   const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
-  const catName = c => ({ membru: 'Membru', vizitator: 'Vizitator', 'tânăr': 'Tânăr', familie: 'Familie' })[c] || c;
+  const catName = c => ({ membru: 'Membru', regulat: 'Vine regulat', vizitator: 'Vizitator', 'tânăr': 'Tânăr', familie: 'Familie' })[c] || c;
   const templates = () => [...TEMPLATES, ...(G.templates || [])];
   const msgText = () => msgKind === 'invitatie' ? (G.meta[eid]?.text || TEMPLATES[0].text) : (templates().find(t => t.id === msgKind)?.text || TEMPLATES[0].text);
   const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'acum' : m < 60 ? `acum ${m} min` : m < 1440 ? `acum ${Math.round(m / 60)} h` : dt(t); };

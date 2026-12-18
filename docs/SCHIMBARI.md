@@ -12,6 +12,15 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   repornire în timpul slujbei nu strică scena operatorului), nici cu „Lumini program: oprite”. „Lumina de bază: nimic” = ca înainte.
 
 
+## 2026-12-18 · 👥 B7 (prima parte): toți oamenii bisericii, pe familii (oprit implicit, nepublicat)
+- **Înainte:** Reverb îi știa doar pe cei din echipe și pe invitații de la evenimente.
+- **Acum:** „Cum lucrăm noi” → Funcții noi → „Toți oamenii bisericii”; în meniul nou apare Oameni → „Toți oamenii”: cei din echipe
+  (vin singuri din plan) și cei care nu slujesc, așezați pe familii, cu ce este fiecare (membru, vine regulat, tânăr…), telefonul,
+  grupul și „fără acord” unde lipsește acordul. „＋ Om”, „Scoate din listă” (coș) și „Șterge de tot” (omul a cerut să fie uitat).
+- Datele stau în fișierul invitaților (`contacte.json`, doar pe calculatorul bisericii, niciodată în plan sau online); familia unui
+  om din echipe se ține tot acolo. Fără scoruri pe oameni. (`family` + categoria `regulat` în contacts.js / guests-core.js;
+  `renderPeople` în planning.html; test în contacts.test.js)
+
 ## 2026-12-18 · 🏘 B6: grupurile (de casă, de ucenicie) în Planificare → Oameni (oprit implicit, nepublicat)
 - **Înainte:** Reverb știa doar de departamente și echipe; grupurile din timpul săptămânii se țineau pe hârtie.
 - **Acum:** „Cum lucrăm noi” → Funcții noi → „Grupurile…” + cum se numește la voi un grup (aici: „Grup de ucenicie”). În meniul
