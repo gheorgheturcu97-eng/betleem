@@ -579,7 +579,7 @@
       <div id="vols" class="scroll" style="display:flex;flex-direction:column;gap:6px"></div>
     </section>
     <section class="panel glass" id="pplPanel" hidden>
-      <div class="row"><h2 class="grow">Oamenii bisericii</h2><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAddPpl" class="acc">＋ Om</button></div>
+      <div class="row"><h2 class="grow">Oamenii bisericii</h2><select id="pplK" style="width:auto"><option value="">Toți</option><option value="membru">Membri</option><option value="vizitator">Vizitatori</option></select><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAddPpl" class="acc">＋ Om</button></div>
       <p class="hint" id="pplHint" style="margin:0 0 8px"></p>
       <div id="people" class="scroll" style="display:flex;flex-direction:column;gap:10px"></div>
     </section>
@@ -2537,35 +2537,36 @@
   const pplApi = async o => { const r = await fetch('/api/contacts', { method: o ? 'POST' : 'GET', headers: { 'x-pin': hub.pin?.() || '', 'content-type': 'application/json' }, body: o ? JSON.stringify(o) : undefined });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.status === 403 ? 'Lista oamenilor o văd doar coordonatorii, pe calculatorul bisericii.' : j.error || 'Nu am putut citi lista'); return j; };
   const pplDo = async o => { try { PPL = await pplApi(o); drawPeople(); return true; } catch (e) { toast(e.message); return false; } };
-  const PCAT = { membru: 'Membru', regulat: 'Vine regulat', 'tânăr': 'Tânăr', familie: 'Familie', vizitator: 'Vizitator' };
+  const PCAT = { membru: 'Membru', vizitator: 'Vizitator' }, pKind = p => p.category === 'membru' ? 'membru' : 'vizitator';   // the church has two kinds of people: members and visitors (the owner, 18 Dec 2026)
   function renderPeople() {
     const on = churchProfile(P).on.includes('oameni'); $('pplPanel').hidden = !on; if (!on) return;
-    $('pplQ').oninput = drawPeople; $('bAddPpl').onclick = () => editPpl();
+    $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl();
     if (PPL) return drawPeople();
     pplApi().then(g => { PPL = g; pplErr = ''; drawPeople(); }).catch(e => { pplErr = e.message; drawPeople(); });
   }
   function drawPeople() {
     if (pplErr || !PPL) { $('pplHint').textContent = pplErr || 'Se încarcă…'; $('people').innerHTML = ''; $('bAddPpl').hidden = !!pplErr; return; }
-    const q = $('pplQ').value.trim().toLowerCase(), all = PPL.people.filter(p => p.member || p.category !== 'vizitator'), n = c => all.filter(p => p.category === c).length;
+    const q = $('pplQ').value.trim().toLowerCase(), all = PPL.people, kind = $('pplK').value, n = c => all.filter(p => pKind(p) === c).length;
     const grpOf = p => p.member ? (P.groups || []).find(g => [g.leader, g.helper, ...g.members].includes(p.id.slice(2)))?.name || '' : '';
-    $('pplHint').textContent = `${all.length} oameni · ${n('membru')} membri · ${n('regulat')} vin regulat · ${all.filter(p => p.member).length} în echipe. Lista stă doar pe acest calculator și o văd doar coordonatorii.`;
-    const L = all.filter(p => !q || (p.name + ' ' + (p.family || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name, 'ro')), F = new Map();
+    $('pplHint').textContent = `${all.length} oameni · ${n('membru')} membri · ${n('vizitator')} vizitatori · ${all.filter(p => p.member).length} în echipe. Lista stă doar pe acest calculator și o văd doar coordonatorii.`;
+    const L = all.filter(p => (!kind || pKind(p) === kind) && (!q || (p.name + ' ' + (p.family || '')).toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'ro')), F = new Map();
     for (const p of L) { const k = p.family || ''; if (!F.has(k)) F.set(k, []); F.get(k).push(p); }
     const keys = [...F.keys()].sort((a, b) => !a - !b || a.localeCompare(b, 'ro'));
-    $('people').innerHTML = keys.map(k => `<div class="fam"><h4>${esc(k || 'Fără familie trecută')}</h4>${F.get(k).map(p => `<div class="pp" data-pp="${esc(p.id)}"><b>${esc(p.name)}</b><small class="grow">${esc([PCAT[p.category], p.member && 'în echipe', grpOf(p), p.phone].filter(Boolean).join(' · '))}</small>${p.member || p.consent ? '' : '<small class="warn" title="Nu avem acordul lui să îl ținem în listă">fără acord</small>'}</div>`).join('')}</div>`).join('')
-      || `<div class="empty">${q ? 'Nimeni cu acest nume.' : 'Niciun om încă. Cei din echipe apar singuri; pe ceilalți îi adaugi cu „＋ Om”.'}</div>`;
+    $('people').innerHTML = keys.map(k => `<div class="fam"><h4>${esc(k || 'Fără familie trecută')}</h4>${F.get(k).map(p => `<div class="pp" data-pp="${esc(p.id)}"><b>${esc(p.name)}</b><small class="grow">${esc([PCAT[pKind(p)], p.member && 'în echipe', grpOf(p), p.phone].filter(Boolean).join(' · '))}</small>${p.member || p.consent ? '' : '<small class="warn" title="Nu avem acordul lui să îl ținem în listă">fără acord</small>'}</div>`).join('')}</div>`).join('')
+      || `<div class="empty">${q || kind ? 'Nimeni aici.' : 'Niciun om încă. Cei din echipe apar singuri; pe ceilalți îi adaugi cu „＋ Om”.'}</div>`;
     document.querySelectorAll('#people [data-pp]').forEach(d => d.onclick = () => editPpl(PPL.people.find(p => p.id === d.dataset.pp)));
   }
   function editPpl(p) {
-    const fams = [...new Set(PPL.people.map(x => x.family).filter(Boolean))].sort(), team = !!p?.member, cats = ['membru', 'regulat', 'tânăr', 'familie', 'vizitator'];
+    const fams = [...new Set(PPL.people.map(x => x.family).filter(Boolean))].sort(), team = !!p?.member, cats = ['membru', 'vizitator'];
     dialog(p ? p.name : 'Om nou', `${team ? '<p class="hint" style="margin:0">E în echipe: numele și telefonul se schimbă la Voluntari.</p>' : `<label>Nume<input id="ppN" value="${esc(p?.name || '')}" maxlength="80"></label><label>Telefon<input id="ppT" value="${esc(p?.phone || '')}" placeholder="07…"></label>`}
-      <div class="row"><label class="grow">Este<select id="ppC">${cats.map(c => `<option value="${c}" ${(p?.category || 'membru') === c ? 'selected' : ''}>${PCAT[c]}</option>`).join('')}</select></label>
+      <div class="row"><label class="grow">Este<select id="ppC">${cats.map(c => `<option value="${c}" ${(p ? pKind(p) : 'membru') === c ? 'selected' : ''}>${PCAT[c]}</option>`).join('')}</select></label>
         <label class="grow">Familia<input id="ppF" value="${esc(p?.family || '')}" list="ppFl" maxlength="60" placeholder="de ex. Familia …"><datalist id="ppFl">${fams.map(f => `<option value="${esc(f)}">`).join('')}</datalist></label></div>
       ${team ? '' : `<label style="display:flex!important;flex-direction:row!important;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ppOk" ${p?.consent ? 'checked' : ''} style="width:auto"> A fost de acord să îl ținem în lista bisericii</label>`}
       ${p && !team ? '<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="ppDel">Scoate din listă</button><button type="button" class="ghost" id="ppErase" title="Omul a cerut să fie uitat: îl șterge definitiv, cu tot ce ținem despre el">Șterge de tot</button></div>' : ''}`, async () => {
-      if (team) return pplDo({ op: 'pref', ids: [p.id], category: $('ppC').value, family: $('ppF').value });
+      const cat = p && pKind(p) === $('ppC').value ? p.category : $('ppC').value;   // untouched: the invitations' finer kind (tânăr, familie) stays
+      if (team) return pplDo({ op: 'pref', ids: [p.id], category: cat, family: $('ppF').value });
       if (!$('ppN').value.trim()) { toast('Scrie numele'); return false; }
-      return pplDo({ op: 'save', contact: { ...(p ? { id: p.id } : {}), name: $('ppN').value, phone: $('ppT').value, category: $('ppC').value, family: $('ppF').value, consent: $('ppOk').checked, source: p?.source || 'Biserică' } }); });
+      return pplDo({ op: 'save', contact: { ...(p ? { id: p.id } : {}), name: $('ppN').value, phone: $('ppT').value, category: cat, family: $('ppF').value, consent: $('ppOk').checked, source: p?.source || 'Biserică' } }); });
     if ($('ppDel')) { $('ppDel').onclick = async () => { if (await pplDo({ op: 'delete', ids: [p.id] })) { $('modal').classList.remove('show'); toast('L-am pus în coș (Evenimente → Invitați → coș îl aduce înapoi).'); } };
       $('ppErase').onclick = async () => { const b = $('ppErase'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Sigur? Nu se mai poate aduce înapoi'; return; } if (await pplDo({ op: 'erase', ids: [p.id] })) $('modal').classList.remove('show'); }; }
   }

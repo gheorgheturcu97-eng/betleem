@@ -129,7 +129,7 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   (domeniul Oameni): grup, lider, ajutor, supraveghetor peste mai multe grupuri, zi și loc, locuri
   libere, prezența bifată de lider. Refolosește departamentele și oamenii; nu un al doilea fel de „echipă”.
 - **B7 · Toți oamenii bisericii și prezența.** 🟡 18 dec.: prima parte gata (Oameni → Toți oamenii: cei din echipe + cei care nu
-  slujesc, pe familii, cu „vine regulat”, acord, coș și „Șterge de tot”), oprit (`FEATURES.oameni`), nepublicat. Lipsesc:
+  slujesc, pe familii, două feluri de oameni: membri și vizitatori, acord, coș și „Șterge de tot”), oprit (`FEATURES.oameni`), nepublicat. Lipsesc:
   oamenii care nu slujesc ca membri de grup, prezența duminica pe om, vederea liderului de grup doar pe grupul lui.
   Oamenii care nu slujesc (membri, familii, cei care vin), cu acord; prezența
   duminica și la grupuri. Date personale: doar coordonatorii, ștergere la cerere, nimic în loguri sau teste, fără scoruri pe
@@ -164,6 +164,7 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
 - B1: ✅ luni, 21 dec. 2026, cu rândul de explicație de la prima deschidere.
 - B5: criteriile din carte și cum se notează.
 - B7: ✅ 18 dec.: le vede doar administratorul; titlul de coordonator îl au cei din Comitet și din Echipa de viziune (liderii de
-  departamente sunt „lider”). Date: lista scurtă propusă (nume, telefon, ce este, familia, acordul), neconfirmată explicit.
+  departamente sunt „lider”). Cele trei zone sunt doar context: nu se construiește nimic pe ele. Oamenii sunt de două feluri:
+  membri și vizitatori. Date: nume, telefon, ce este, familia, acordul.
 - B6: ✅ 18 dec.: „grup de ucenicie”; un singur om le supraveghează pe toate, iar sub el e o echipă de lideri, câte unul pe grup.
   (Numele e o setare, `profile.groupWord`; supraveghetorul se alege pe grup, ca alte biserici să poată avea mai mulți.)

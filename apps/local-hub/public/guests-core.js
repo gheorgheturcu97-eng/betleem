@@ -2,8 +2,8 @@
 // People = the team members from the plan + the guests kept in contacte.json. An event = a service from the plan.
 // One record per person per event (ev[eventId][personId]); its history is kept for good.
 
-export const CATEGORIES = ['membru', 'regulat', 'vizitator', 'tânăr', 'familie'];   // 👥 B7 (18 Dec 2026): „regulat” = comes every week, not a member yet
-export const CAT_LABEL = { membru: 'Membri', regulat: 'Vin regulat', vizitator: 'Vizitatori', 'tânăr': 'Tineri', familie: 'Familii' };
+export const CATEGORIES = ['membru', 'vizitator', 'tânăr', 'familie'];
+export const CAT_LABEL = { membru: 'Membri', vizitator: 'Vizitatori', 'tânăr': 'Tineri', familie: 'Familii' };
 
 // The steps of one invitation. WhatsApp opened from Reverb cannot tell us „delivered” or „read”, so those are not statuses here:
 // we only keep what a leader saw with his own eyes or what the person answered.

@@ -88,14 +88,14 @@ test('🧭 one church\'s guests go out and come in whole; another church\'s gues
   assert.equal(fs.statSync(g).mode & 0o777, 0o600);
 });
 
-test('👥 B7: oamenii bisericii: „vine regulat”, familia (și la cei din echipe), nimic din ei în plan', async () => {
+test('👥 B7: oamenii bisericii: membri și vizitatori, familia (și la cei din echipe), nimic din ei în plan', async () => {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path');
   const { open } = await import('../src/contacts.js');
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'b7-')), 'c.json'), db = open(f), team = [{ id: 'a1', name: 'Om Echipă', phone: '0711111111' }];
-  assert.equal(db.apply('', { op: 'save', contact: { name: 'Om Unu', phone: '0722222222', category: 'regulat', family: 'Familia Unu', consent: true } }, team), '');
+  assert.equal(db.apply('', { op: 'save', contact: { name: 'Om Unu', phone: '0722222222', category: 'vizitator', family: 'Familia Unu', consent: true } }, team), '');
   assert.equal(db.apply('', { op: 'save', contact: { name: 'Om Doi', category: 'membru', family: 'Familia Unu' } }, team), '');
   let L = db.list('', team).people; const one = L.find(p => p.name === 'Om Unu');
-  assert.equal(one.category, 'regulat'); assert.equal(one.family, 'Familia Unu'); assert.equal(L.find(p => p.id === 'v:a1').family, '');
+  assert.equal(one.category, 'vizitator'); assert.equal(one.family, 'Familia Unu'); assert.equal(L.find(p => p.id === 'v:a1').family, '');
   assert.equal(db.apply('', { op: 'pref', ids: ['v:a1', one.id], family: 'Altă familie' }, team), '');           // a team member's family is kept here, not in the plan
   L = db.list('', team).people; assert.equal(L.find(p => p.id === 'v:a1').family, 'Altă familie'); assert.equal(L.find(p => p.id === one.id).family, 'Altă familie');
   assert.equal(db.apply('', { op: 'save', contact: { id: one.id, name: 'Om Unu', category: 'nimic' } }, team), ''); assert.equal(db.list('', team).people.find(p => p.id === one.id).category, 'vizitator');   // an unknown kind falls back

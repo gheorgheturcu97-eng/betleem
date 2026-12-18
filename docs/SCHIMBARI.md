@@ -15,10 +15,10 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
 ## 2026-12-18 · 👥 B7 (prima parte): toți oamenii bisericii, pe familii (oprit implicit, nepublicat)
 - **Înainte:** Reverb îi știa doar pe cei din echipe și pe invitații de la evenimente.
 - **Acum:** „Cum lucrăm noi” → Funcții noi → „Toți oamenii bisericii”; în meniul nou apare Oameni → „Toți oamenii”: cei din echipe
-  (vin singuri din plan) și cei care nu slujesc, așezați pe familii, cu ce este fiecare (membru, vine regulat, tânăr…), telefonul,
+  (vin singuri din plan) și cei care nu slujesc, așezați pe familii, cu ce este fiecare (membru sau vizitator, cum a spus proprietarul), telefonul,
   grupul și „fără acord” unde lipsește acordul. „＋ Om”, „Scoate din listă” (coș) și „Șterge de tot” (omul a cerut să fie uitat).
 - Datele stau în fișierul invitaților (`contacte.json`, doar pe calculatorul bisericii, niciodată în plan sau online); familia unui
-  om din echipe se ține tot acolo. Fără scoruri pe oameni. (`family` + categoria `regulat` în contacts.js / guests-core.js;
+  om din echipe se ține tot acolo. Fără scoruri pe oameni. (`family` în contacts.js; filtru Toți / Membri / Vizitatori;
   `renderPeople` în planning.html; test în contacts.test.js)
 
 ## 2026-12-18 · 🏘 B6: grupurile (de casă, de ucenicie) în Planificare → Oameni (oprit implicit, nepublicat)
