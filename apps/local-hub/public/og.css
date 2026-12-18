@@ -197,3 +197,12 @@ html.og #setlist .item .t { padding-right: 2px; }
 html.og #setlist .item { gap: 8px !important; }
 html.og #setlist .item.live:has(.tmr) .ogr { display: none; }
 html.og #setlist .item.live .tmr { order: 6; margin-left: auto; }
+
+/* the moment's number: a quiet numeral, no box; LIVE and URMEAZĂ only change its ink (18 Dec 2026, the owner: „mai elegant”) */
+html.og #setlist .item .num { width: 20px !important; height: auto !important; padding: 0 !important; margin: 0 2px 0 0 !important; background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+  display: block !important; text-align: right; font: 300 15px/1 var(--og-font-d) !important; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.02em; color: var(--og-fg-3) !important; opacity: .8; }
+html.og #setlist .item.live .num { background: none !important; color: var(--og-live) !important; font-weight: 500 !important; opacity: 1; }
+html.og #setlist .item.og-next .num { box-shadow: none !important; color: var(--og-next) !important; font-weight: 400 !important; opacity: 1; }
+html.og #setlist .item.sel:not(.live) .num { color: var(--og-fg) !important; opacity: 1; }
+html.og #setlist .item:not(.live):not(.og-next):not(.sel) .num { color: rgba(235,236,242,.52) !important; opacity: 1; }
+html.og.light #setlist .item:not(.live):not(.og-next):not(.sel) .num { color: rgba(22,23,27,.5) !important; }
