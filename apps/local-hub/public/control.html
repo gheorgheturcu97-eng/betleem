@@ -1684,6 +1684,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <label class="check"><input type="checkbox" id="ablOn"> Pornit pe acest calculator (cel cu Ableton)</label>
         <label class="row" style="gap:6px">Ieșire MIDI <select id="ablPort" style="flex:1"></select></label>
         <label class="check"><input type="checkbox" id="ablAuto"> La schimbarea cântării pornește și Play (altfel doar sare la locator)</label>
+        <label class="check" title="Primul slide al unui moment: Ableton sare la locatorul lui și pornește. Ultimul slide al momentului: Ableton se oprește. Slide-urile din mijloc nu trimit nimic."><input type="checkbox" id="ablSlides"> Primul slide: locator + ▶ Play · ultimul slide: ⏹ Stop</label>
         <div class="row" style="gap:6px"><button class="mini" id="ablAls">Citește setul Ableton (.als)</button><input type="file" id="ablFile" accept=".als" hidden>
           <button class="mini" id="ablPlay">Trimite ▶ Play</button><button class="mini" id="ablStop">Trimite ⏹ Stop</button></div>
         <small class="hint">O singură dată, în Ableton: Preferințe → Link, Tempo &amp; MIDI → la ieșirea aleasă bifează Remote la intrare. Apoi MIDI Map (Cmd+M): clic pe un locator (sau pe Play / Stop) și apasă „Trimite” lângă el aici. Notele merg pe canalul 16; luminile rămân pe canalul 1 și pe cablul pupitrului, deci nu se încurcă.</small>
@@ -6715,9 +6716,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 🎹 Reverb conduce Ableton (17 dec 2026, public/ableton-out.js): pe calculatorul cu Ableton, bifat „Pornit”, cântarea pusă
   // în program sare la locatorul ei, iar ▶ / ⏹ (de aici sau de pe telefon) pornesc / opresc Ableton; track-urile din MD&TRACK
   // tac atunci pe acest calculator (să nu sune de două ori). Ținut minte doar pe acest calculator. Oprit = ca înainte.
-  const ABL = Object.assign({ on: false, port: '', auto: false, locs: [], map: {}, set: '' }, (() => { try { return JSON.parse(localStorage.ablOut || '{}'); } catch { return {}; } })());
+  const ABL = Object.assign({ on: false, port: '', auto: false, slides: false, locs: [], map: {}, set: '' }, (() => { try { return JSON.parse(localStorage.ablOut || '{}'); } catch { return {}; } })());
   ABL.playing = false; ABL.item = undefined;
-  const ablSave = () => { const { on, port, auto, locs, map, set } = ABL; localStorage.ablOut = JSON.stringify({ on, port, auto, locs, map, set }); };
+  const ablSave = () => { const { on, port, auto, slides, locs, map, set } = ABL; localStorage.ablOut = JSON.stringify({ on, port, auto, slides, locs, map, set }); };
   let ablMod = null;
   async function ablSend(cmd, loc) {
     try {
@@ -6744,6 +6745,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     ABL.playing = cmd === 'play'; ablTell();
   }
   function ablState(s) {                                 // la fiecare stare: s-a schimbat momentul din program?
+    if (ABL.slides) return ablSlides(s);
     const i = s?.live?.item; if (!ABL.on) { ABL.item = i; return; }
     if (ABL.item === undefined) { ABL.item = i; return; }   // prima stare după pornire: nu sare nimic
     if (i === ABL.item) return; ABL.item = i;
@@ -6751,8 +6753,19 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!Number.isInteger(loc)) return;
     ablSend('loc', loc).then(ok => { if (!ok) return; if (ABL.auto) { ABL.playing = false; setTimeout(() => ablCmd('play'), 150); } else if (ABL.playing) { ABL.playing = true; ablTell(); } });
   }
+  // 🎹 18 dec 2026: primul slide al momentului = locatorul lui + ▶ Play; ultimul slide (din cel puțin două) = ⏹ Stop.
+  // Slide-urile din mijloc, slide-ul de dinainte (pre) și prima stare după pornire nu trimit nimic.
+  function ablSlides(s) {
+    const L = s?.live; if (!L) return;
+    const key = L.item + ':' + L.slide + (L.pre ? 'p' : ''), was = ABL.seen; ABL.seen = key; ABL.item = L.item;
+    if (!ABL.on || was === undefined || was === key || L.pre || L.item < 0) return;
+    const it = s.setlist?.[L.item], loc = it && ABL.map[it.id]; if (!Number.isInteger(loc)) return;
+    const n = L.slides?.length || 0;
+    if (L.slide === 0) ablSend('loc', loc).then(ok => { if (ok) { ABL.playing = false; setTimeout(() => ablCmd('play'), 150); } });
+    else if (n > 1 && L.slide === n - 1) ablCmd('stop');
+  }
   async function ablFill() {
-    $('ablOn').checked = !!ABL.on; $('ablAuto').checked = !!ABL.auto;
+    $('ablOn').checked = !!ABL.on; $('ablAuto').checked = !!ABL.auto; $('ablSlides').checked = !!ABL.slides;
     try { const L = await import('/lights.js'); const list = await L.midiOutputs();
       $('ablPort').innerHTML = '<option value="">— alege —</option>' + list.map(o => `<option${o.name === ABL.port ? ' selected' : ''}>${esc(o.name)}</option>`).join(''); }
     catch (e) { $('ablPort').innerHTML = `<option value="">${esc(e.message)}</option>`; }
@@ -6770,6 +6783,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('mAbl').onclick = () => { $('ablPop').classList.toggle('show'); if ($('ablPop').classList.contains('show')) ablFill(); };
   $('ablOn').onchange = () => { ABL.on = $('ablOn').checked; ABL.item = S?.live?.item; ablSave(); $('mAbl').classList.toggle('on', ABL.on); toast(ABL.on ? 'Ableton: pornit. Track-urile din MD&TRACK tac pe acest calculator.' : 'Ableton: oprit. MD&TRACK ca înainte.'); };
   $('ablAuto').onchange = () => { ABL.auto = $('ablAuto').checked; ablSave(); };
+  $('ablSlides').onchange = () => { ABL.slides = $('ablSlides').checked; ABL.seen = undefined; ablSave(); };
   $('ablPort').onchange = () => {                       // 💡 niciodată pe cablul pupitrului de lumini (alt cablu, alt canal)
     if ($('ablPort').value && $('ablPort').value === S?.lights?.port) { $('ablPort').value = ABL.port; return toast('Aceea e ieșirea luminilor (pupitrul). Alege IAC Driver sau Network pentru Ableton.'); }
     ABL.port = $('ablPort').value; ablSave(); };

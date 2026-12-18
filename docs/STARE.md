@@ -3,6 +3,10 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 🎹 Ableton: primul / ultimul slide (2026-12-18) — simulat în node; neverificat cu Ableton pe rețea
+- `ABL.slides` (bifa `#ablSlides`, ținută în `localStorage.ablOut`): `ablState` → `ablSlides`. Slide 0 (nu pre) → `loc` +
+  `play`; ultimul slide din ≥2 → `ablCmd('stop')`, care retrimite și locatorul. Prima stare după pornire nu trimite nimic.
+
 ## 🎹 Ableton: Stop + locatorul momentului (2026-12-18) — neverificat cu Ableton cântând
 - `ablCmd('stop'|'pause')` trimite Stop, apoi după 120 ms nota locatorului momentului curent (dacă e legat). Motiv: setul
   de backup se oprește singur la finalul fiecărui moment (track „⏹ Auto-stop” + dispozitivul Max „Reverb Auto-stop”),

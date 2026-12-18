@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 🎹 Ableton: primul slide pornește, ultimul slide oprește
+- **Înainte:** Reverb trimitea lui Ableton locatorul (și, cu „La schimbarea cântării pornește și Play”, ▶) doar când se
+  schimba momentul din program, indiferent de slide. Nimic nu oprea Ableton la finalul piesei.
+- **Acum:** opțiune nouă în panoul Ableton: „Primul slide: locator + ▶ Play · ultimul slide: ⏹ Stop”. Bifată, primul
+  slide al fiecărui moment sare la locatorul lui și pornește Ableton (pe MIDI, de ex. pe rețea spre MacBook-ul cu
+  Ableton), iar ultimul slide al momentului (când are cel puțin două) îl oprește. Slide-urile din mijloc nu trimit
+  nimic. Nebifată: ca înainte. (control.html, `ablSlides`)
+
 ## 2026-12-18 · 🎹 Ableton: Stop după oprirea automată nu mai sare la începutul concertului
 - **Înainte:** dacă Ableton se oprea singur la finalul unui moment (setul de concert are acum clipuri cu nota de Stop),
   ⏹ / ❚❚ din Reverb trimitea încă un Stop, iar Ableton, deja oprit, ducea capul de redare la 1.1.1 (începutul
