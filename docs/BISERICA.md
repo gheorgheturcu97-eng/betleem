@@ -129,7 +129,8 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   (domeniul Oameni): grup, lider, ajutor, supraveghetor peste mai multe grupuri, zi și loc, locuri
   libere, prezența bifată de lider. Refolosește departamentele și oamenii; nu un al doilea fel de „echipă”.
 - **B7 · Toți oamenii bisericii și prezența.** 🟡 18 dec.: prima parte gata (Oameni → Toți oamenii: cei din echipe + cei care nu
-  slujesc, pe familii, două feluri de oameni: membri și vizitatori, acord, coș și „Șterge de tot”), oprit (`FEATURES.oameni`), nepublicat. Lipsesc:
+  slujesc, pe familii, patru trepte: aparținători, membri, voluntari, lideri; 🔑 acces dat unui om pe o zonă; acord, coș și
+  „Șterge de tot”), oprit (`FEATURES.oameni`), nepublicat. Lipsesc: lista criptată online, accesul dat de pe telefon,
   oamenii care nu slujesc ca membri de grup, prezența duminica pe om, vederea liderului de grup doar pe grupul lui.
   Oamenii care nu slujesc (membri, familii, cei care vin), cu acord; prezența
   duminica și la grupuri. Date personale: doar coordonatorii, ștergere la cerere, nimic în loguri sau teste, fără scoruri pe
