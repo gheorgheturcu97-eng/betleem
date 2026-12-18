@@ -1,6 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · „Adaugă în program” se vede și în Proiecție
+- **Înainte:** în modul Proiecție (cel simplu, pentru duminică) alegerea felului de moment și butonul ＋ de sub program erau ascunse,
+  deci nu puteai adăuga o predică, o rugăciune sau un moment de mână.
+- **Acum:** sub program, lângă Canva / Link / Media, sunt alegerea (Predică, Rugăciune, Anunțuri, Altceva) și ＋. (control.html)
+
 ## 2026-12-18 · ▶ MD&TRACK: primul slide pornește track-ul cântării
 - **Înainte:** track-urile porneau doar cu ▶ (sau MIDI / vocea). Când ajungea pe ecran primul slide al cântării, nu se
   întâmpla nimic cu sunetul. Dacă se mai auzea cântarea de dinainte, trebuia oprită de mână. La finalul track-ului totul
