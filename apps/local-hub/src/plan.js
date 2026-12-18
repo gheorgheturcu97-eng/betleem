@@ -45,6 +45,17 @@ export const toolsOf = v => Object.fromEntries(Object.entries(TOOLS).map(([k, T]
   return [k, { on: x.on !== false, parts: T.parts.map(([pk, name, sub], i) => { const y = Array.isArray(x.parts) ? x.parts[i] || {} : {}; return [pk, str(y.name, 40) || name, str(y.sub, 120) || sub]; }) }]; }));
 // 🩺 the health of the church in one round: the average of the leaders' anonymous notes (1–5) per criterion; the weakest first
 /** 🏘 B6: the groups as the page shows them: people in it, free places, how many came lately (the last 4 sheets), the last day */
+/** 🔑 B7 (18 Dec 2026): what a coordinator or a department's leader may open to one person. Kept on the person (v.access), so it
+ *  travels with the team to Reverb online, where the server checks it (mayDo). dept '' = the whole church. „oameni” only a coordinator gives. */
+export const ACCESS = { program: 'Cântările și programul', echipa: 'Cine slujește (echipa)', acorduri: 'Corectează acordurile', oameni: 'Lista oamenilor bisericii' };
+const PROGRAM_EDIT = ['updateService', 'setItems', 'copyItems', 'teamSong', 'setLyricsPin'];
+export const accessOf = (plan, person) => ((plan?.volunteers || []).find(v => v.id === person)?.access || []);
+/** 🪜 B7: the step of a person of the team: „lider” (leads a department or a group, or helps lead one), „voluntar” (serves), '' (neither) */
+export function stepOf(plan, v) {
+  if (!v) return '';
+  if (v.leader || (plan?.groups || []).some(g => g.leader === v.id || g.helper === v.id || g.over === v.id)) return 'lider';
+  return (v.positions || []).length ? 'voluntar' : '';
+}
 export function groupsOf(plan) {
   const DAYS = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'], name = v => (plan.volunteers || []).find(x => x.id === v)?.name || '';
   return (plan.groups || []).map(g => { const size = g.members.length + (g.leader ? 1 : 0) + (g.helper && g.helper !== g.leader ? 1 : 0), last = (g.meets || []).slice(-4);
@@ -367,7 +378,8 @@ export function applyPlanOp(plan, op) {
         positions: (v.positions || []).map(p => str(p, 40)).slice(0, 40),
         away: [...new Set((v.away || []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort().slice(0, 120),
         maxPerMonth: Math.min(8, Math.max(0, Math.round(Number(v.maxPerMonth) || 0))),     // 0 = no limit
-        ...(old?.offer ? { offer: old.offer, offerFrom: old.offerFrom, offerTo: old.offerTo } : {}),   // 🗓 what he said he can do (Reverb online)
+        ...(old?.offer ? { offer: old.offer, offerFrom: old.offerFrom, offerTo: old.offerTo } : {}),
+        ...(old?.access?.length ? { access: old.access } : {}),                           // 🔑 given only by grantAccess (never through the person's card)   // 🗓 what he said he can do (Reverb online)
         leader: !!v.leader,                                                                   // sees the leaders' meetings and tasks on his page
         photographer: !!v.photographer,                                                       // 📷 may upload event photos from his page
         token: old?.token || newToken() };
@@ -772,6 +784,15 @@ export function applyPlanOp(plan, op) {
     }
     case 'deleteGoal': plan.goals = (plan.goals || []).filter(g => g.id !== op.id); break;
     case 'deleteMessage': plan.messages = (plan.messages || []).filter(m => m.id !== op.id); break;
+    case 'grantAccess': case 'dropAccess': {              // 🔑 B7: one zone opened (or closed) to one person
+      const v = plan.volunteers.find(x => x.id === op.person); if (!v) return 'Omul trebuie să fie întâi la Voluntari';
+      if (!Object.hasOwn(ACCESS, op.zone)) return 'Zonă necunoscută';
+      const dept = op.zone === 'oameni' ? '' : str(op.dept, 60); if (dept && !plan.departments.some(d => d.id === dept)) return 'Departamentul nu există';
+      const rest = (v.access || []).filter(a => !(a.zone === op.zone && a.dept === dept));
+      if (op.op === 'grantAccess') { if (rest.length >= 20) return 'Prea multe accese pentru un om'; rest.push({ zone: op.zone, dept, by: str(op.by, 60), at: new Date().toISOString().slice(0, 10) }); }
+      if (rest.length) v.access = rest; else delete v.access;
+      op.dept = dept; break;
+    }
     case 'deleteVolunteer': {
       plan.volunteers = plan.volunteers.filter(v => v.id !== op.id);
       for (const s of plan.services) for (const k of Object.keys(s.assignments)) if (s.assignments[k].volunteer === op.id) delete s.assignments[k];
@@ -1141,12 +1162,14 @@ function undoFor(plan, op) {
     case 'updateService': return s ? [{ op: 'updateService', id: s.id, title: s.title, date: s.date, status: s.status, end: s.end || '' }] : null;
     case 'archiveService': return s ? [{ op: 'archiveService', id: s.id, on: !s.archived }] : null;
     case 'deleteGroup': { const g = (plan.groups || []).find(x => x.id === op.id); return g ? [{ op: 'restoreGroup', group: structuredClone(g) }] : null; }
+    case 'grantAccess': case 'dropAccess': { const had = accessOf(plan, op.person).some(a => a.zone === op.zone && a.dept === (op.zone === 'oameni' ? '' : op.dept || ''));
+      return had === (op.op === 'grantAccess') ? null : [{ op: op.op === 'grantAccess' ? 'dropAccess' : 'grantAccess', person: op.person, zone: op.zone, dept: op.dept || '' }]; }
     case 'deleteService': return s && JSON.stringify(s).length < UNDO_MAX ? [{ op: 'restoreService', service: structuredClone(s) }] : null;
     case 'setItems': return s && JSON.stringify(s.items).length < UNDO_MAX ? [{ op: 'setItems', id: s.id, items: structuredClone(s.items) }] : null;
     default: return null;
   }
 }
-const OP_WORDS = { setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { grantAccess: 'a dat acces unui om', dropAccess: 'a luat înapoi un acces', setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup' };
@@ -1270,6 +1293,21 @@ export function mayDo(actor, op, plan) {
     const g = (plan?.groups || []).find(x => x.id === (op.group?.id || op.id));
     if (op.op === 'saveGroup' && g?.over && actor?.person === g.over && (op.group.over === undefined || op.group.over === g.over)) return '';
     return 'Grupurile le schimbă un lider al întregii biserici sau cel care le supraveghează.';
+  }
+  if (op?.op === 'grantAccess' || op?.op === 'dropAccess') {   // 🔑 the coordinators give anything; a leader only in his departments, never the people list
+    if (role !== 'leader') return 'Accesul îl dau coordonatorii și liderii de departamente.';
+    if (op.zone === 'oameni') return 'Lista oamenilor o dă doar un coordonator.';
+    const L = (actor.leads || []).map(foldN).filter(Boolean); if (!L.length) return '';
+    const d = (plan?.departments || []).find(x => x.id === op.dept);
+    return d && L.includes(foldN(d.name)) ? '' : 'Poți da acces doar în departamentul tău.';
+  }
+  if (actor?.person) {                                      // 🔑 what a person was given (by a coordinator or his leader) he may do, whatever his role
+    const acc = accessOf(plan, actor.person), k0 = op?.op;
+    if (PROGRAM_EDIT.includes(k0) && acc.some(a => a.zone === 'program')) return '';
+    if (['assign', 'setNeed', 'autoAssign'].includes(k0)) {
+      const ds = plan?.departments || [], d = k0 === 'autoAssign' ? ds.find(x => x.id === op.department || x.name === op.department) : ds.find(x => x.positions.some(p => p.id === op.position)) || ds.find(x => x.id === op.department);
+      if (d && acc.some(a => a.zone === 'echipa' && (!a.dept || a.dept === d.id))) return '';
+    }
   }
   if (role !== 'leader') {                                  // 🏠 etapa 4: a volunteer may tick his own task, take it, comment on it
     const t = op?.op === 'saveTask' && (plan?.tasks || []).find(x => x.id === op.task?.id);

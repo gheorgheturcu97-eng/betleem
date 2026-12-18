@@ -166,5 +166,8 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
 - B7: ✅ 18 dec.: le vede doar administratorul; titlul de coordonator îl au cei din Comitet și din Echipa de viziune (liderii de
   departamente sunt „lider”). Cele trei zone sunt doar context: nu se construiește nimic pe ele. Oamenii sunt de două feluri:
   membri și vizitatori. Date: nume, telefon, ce este, familia, acordul.
+  18 dec. (2): patru trepte: Aparținători → Membri → Voluntari → Lideri (primele două alese de mână, celelalte din Echipe și
+  Grupuri). Accesul: coordonatorii dau orice (și lista oamenilor), liderul de departament doar în departamentul lui. „Cântările
+  și programul” sunt un singur acces. Lista poate fi online dacă o pot deschide doar cei din biserică cu acces (de hotărât cum).
 - B6: ✅ 18 dec.: „grup de ucenicie”; un singur om le supraveghează pe toate, iar sub el e o echipă de lideri, câte unul pe grup.
   (Numele e o setare, `profile.groupWord`; supraveghetorul se alege pe grup, ca alte biserici să poată avea mai mulți.)

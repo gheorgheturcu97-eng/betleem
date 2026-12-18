@@ -35,6 +35,18 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   repornire în timpul slujbei nu strică scena operatorului), nici cu „Lumini program: oprite”. „Lumina de bază: nimic” = ca înainte.
 
 
+## 2026-12-18 · 🪜 B7: treptele oamenilor și 🔑 accesul dat unui om (oprit implicit, nepublicat)
+- **Înainte:** un om era doar membru sau vizitator, iar ce poate face depindea numai de rolul lui (coordonator, lider, voluntar).
+- **Acum:** „Toți oamenii” îi arată pe patru trepte: **Aparținători → Membri → Voluntari → Lideri**, cu filtru și numărul pe fiecare.
+  Aparținător sau membru alegi de mână; voluntar și lider le știe Reverb din Echipe și Grupuri.
+- La un om din echipe: **🔑 Acces** → alegi zona (Cântările și programul · Cine slujește · Corectează acordurile · Lista oamenilor)
+  și departamentul → „＋ Dă”; ✕ îl ia înapoi (și „Anulează” din istoric). Coordonatorii dau orice; liderul de departament doar
+  în departamentul lui și niciodată lista oamenilor. Cine are „Cântările și programul” alege cântările și așază programul (nu-l
+  șterge); cine are „Cine slujește” pune oameni doar pe posturile acelui departament. Verificat de server (mayDo), nu doar ascuns.
+- Accesul stă pe om (`v.access`), deci merge cu echipa în Reverb online. Încă nu: ecranul de dat acces pe telefon, „Corectează
+  acordurile” și „Lista oamenilor” se notează dar nu deschid încă nimic. (`ACCESS`, `stepOf`, ops `grantAccess`/`dropAccess`;
+  test/access.test.js)
+
 ## 2026-12-18 · 👥 B7 (prima parte): toți oamenii bisericii, pe familii (oprit implicit, nepublicat)
 - **Înainte:** Reverb îi știa doar pe cei din echipe și pe invitații de la evenimente.
 - **Acum:** „Cum lucrăm noi” → Funcții noi → „Toți oamenii bisericii”; în meniul nou apare Oameni → „Toți oamenii”: cei din echipe
