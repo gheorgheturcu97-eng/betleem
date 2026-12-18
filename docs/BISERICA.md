@@ -130,8 +130,10 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   libere, prezența bifată de lider. Refolosește departamentele și oamenii; nu un al doilea fel de „echipă”.
 - **B7 · Toți oamenii bisericii și prezența.** 🟡 18 dec.: prima parte gata (Oameni → Toți oamenii: cei din echipe + cei care nu
   slujesc, pe familii, patru trepte: aparținători, membri, voluntari, lideri; 🔑 acces dat unui om pe o zonă; acord, coș și
-  „Șterge de tot”), oprit (`FEATURES.oameni`), nepublicat. Lipsesc: lista criptată online, accesul dat de pe telefon,
-  oamenii care nu slujesc ca membri de grup, prezența duminica pe om, vederea liderului de grup doar pe grupul lui.
+  „Șterge de tot”), oprit (`FEATURES.oameni`), nepublicat. 18 dec. (3): ✅ prezența duminica pe om
+  („✅ Prezența”, aceleași bife ca Invitați → Ziua) și ✅ oamenii care nu slujesc în grupuri (`c:<id>`, numele rămâne în listă;
+  „Șterge de tot” îi scoate și din grupuri). Lipsesc: lista criptată online, accesul dat de pe telefon, vederea liderului
+  de grup doar pe grupul lui.
   Oamenii care nu slujesc (membri, familii, cei care vin), cu acord; prezența
   duminica și la grupuri. Date personale: doar coordonatorii, ștergere la cerere, nimic în loguri sau teste, fără scoruri pe
   oameni. **Întreabă proprietarul înainte**: ce date ține biserica despre membri și cine le vede.

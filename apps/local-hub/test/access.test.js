@@ -50,3 +50,15 @@ test('🪜 B7: treptele oamenilor din echipe: lider, voluntar, nimic', () => {
   assert.equal(stepOf(p, p.volunteers.find(v => v.id === 'c')), 'lider');      // marked leader
   p.groups = []; assert.equal(stepOf(p, p.volunteers.find(v => v.id === 'b')), '');
 });
+
+test('👥 B7: în grup pot fi și oamenii care nu slujesc (doar id-ul lor), iar „Șterge de tot” îi scoate de peste tot', () => {
+  const p = base();
+  assert.ok(!applyPlanOp(p, { op: 'saveGroup', group: { name: 'G', leader: 'c', members: ['a', 'c:abc-1', 'c:../x', 'nimeni'] } }));
+  const g = p.groups[0]; assert.deepEqual(g.members, ['a', 'c:abc-1']);                                      // a team member and one from the list; nothing made up
+  assert.ok(!applyPlanOp(p, { op: 'groupMeet', id: g.id, date: '2027-01-05', present: ['a', 'c:abc-1'] }));
+  assert.deepEqual(g.meets[0].present, ['a', 'c:abc-1']);
+  assert.match(mayDo(worship, { op: 'forgetPerson', id: 'c:abc-1' }, p), /coordonator/);
+  assert.ok(!applyPlanOp(p, { op: 'forgetPerson', id: 'c:abc-1' }));
+  assert.deepEqual(g.members, ['a']); assert.deepEqual(g.meets[0].present, ['a']);
+  assert.ok(!JSON.stringify(p).includes('abc-1'));
+});

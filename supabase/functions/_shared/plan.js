@@ -56,6 +56,8 @@ export function stepOf(plan, v) {
   if (v.leader || (plan?.groups || []).some(g => g.leader === v.id || g.helper === v.id || g.over === v.id)) return 'lider';
   return (v.positions || []).length ? 'voluntar' : '';
 }
+/** 👥 B7: in a group can be also people of the church list who do not serve: „c:<id>” (the name stays in the list on the church computer, never in the plan) */
+export const OUT_ID = /^c:[\w-]{1,64}$/;
 export function groupsOf(plan) {
   const DAYS = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'], name = v => (plan.volunteers || []).find(x => x.id === v)?.name || '';
   return (plan.groups || []).map(g => { const size = g.members.length + (g.leader ? 1 : 0) + (g.helper && g.helper !== g.leader ? 1 : 0), last = (g.meets || []).slice(-4);
@@ -767,11 +769,16 @@ export function applyPlanOp(plan, op) {
         day: [0, 1, 2, 3, 4, 5, 6].includes(Number((g.day ?? old?.day) === '' ? NaN : g.day ?? old?.day)) ? Number(g.day ?? old?.day) : '',
         time: /^\d{2}:\d{2}$/.test(g.time ?? old?.time ?? '') ? g.time ?? old.time : '', place: str(g.place ?? old?.place, 80),
         seats: Math.min(200, Math.max(0, Math.round(Number(g.seats ?? old?.seats) || 0))),
-        members: [...new Set((Array.isArray(g.members) ? g.members : old?.members || []).filter(has))].slice(0, 100), meets: old?.meets || [] };
+        members: [...new Set((Array.isArray(g.members) ? g.members : old?.members || []).filter(v => has(v) || OUT_ID.test(v)))].slice(0, 100), meets: old?.meets || [] };
       n.members = n.members.filter(v => v !== n.leader && v !== n.helper);
       if (old) Object.assign(old, n); else plan.groups.push(n); op.group = { ...g, id: n.id }; break;
     }
     case 'deleteGroup': plan.groups = (plan.groups || []).filter(g => g.id !== op.id); break;
+    case 'forgetPerson': {                                // 🗑 B7: a person of the church list (not of the teams) asked to be forgotten: out of every group and sheet
+      if (!OUT_ID.test(op.id || '')) return 'Om necunoscut';
+      for (const g of plan.groups || []) { g.members = g.members.filter(x => x !== op.id); for (const m of g.meets || []) m.present = m.present.filter(x => x !== op.id); }
+      break;
+    }
     case 'restoreGroup': { const g = op.group; if (!g?.id || !g.name || (plan.groups ||= []).some(x => x.id === g.id)) return 'Grupul nu poate fi adus înapoi'; plan.groups.push(structuredClone(g)); break; }
     case 'groupMeet': {                                   // ✅ who came, ticked by the group's leader (one sheet per day)
       const g = (plan.groups || []).find(x => x.id === op.id); if (!g) return 'Grupul nu există';

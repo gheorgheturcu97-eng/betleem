@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · ✅ B7: prezența duminica pe om și oamenii care nu slujesc în grupuri (oprit implicit, nepublicat)
+- **Înainte:** prezența se bifa doar la grupuri și doar pentru cei din echipe; la un program, doar pentru invitați.
+- **Acum:** în „Toți oamenii”, **✅ Prezența**: alegi programul (cele mai noi sus), cauți numele, bifezi cine a venit; se vede
+  „Au venit X din Y”. Sunt aceleași bife ca în Invitați → Ziua (o singură sursă). La un om se văd ultimele 6 programe (✅ sau ·),
+  fără scoruri. În **grupuri** poți pune și oameni care nu slujesc (scrie „nu slujește” lângă ei) și le bifezi prezența; în plan
+  stă doar un cod, numele rămâne în lista de pe calculatorul bisericii. „Șterge de tot” îl scoate și din grupuri și din fișe.
+  (`OUT_ID`, op `forgetPerson` în plan.js; `attendPpl`, `withPeople` în planning.html; test în access.test.js)
+
 ## 2026-12-18 · 👥 Telefon: „Oameni și roluri” la vedere (Reverb online)
 - **Înainte:** din 16 dec., pentru un lider, fila „Oameni” dispărea din bara de jos; rămânea doar un buton mic la capătul
   listei din „Azi” („Oameni · linkurile echipei”), pe care proprietarul nu l-a găsit.

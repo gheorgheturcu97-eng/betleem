@@ -3586,6 +3586,8 @@ async function handle(req, res) {
       if (req.method === 'POST') {
         let o; try { o = JSON.parse((await body(req, 400_000)) || '{}'); } catch { return json(res, 400, { error: 'Cerere greșită' }); }
         const err = contactsDb.apply(church, o, db.plan.volunteers); if (err) return json(res, 400, { error: err });
+        if (o.op === 'erase') for (const x of (Array.isArray(o.ids) ? o.ids : o.id ? [o.id] : [])) applyPlanOp(db.plan, { op: 'forgetPerson', id: 'c:' + String(x).slice(0, 64) });   // 🗑 out of the groups too
+        if (o.op === 'erase') save();
         reverb?.changed();                                   // the guests travel to the other coordinators' computers
       }
       return json(res, 200, contactsDb.list(church, db.plan.volunteers));   // team members come from the plan, never copied into the file

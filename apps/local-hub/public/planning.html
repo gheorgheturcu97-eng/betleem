@@ -579,7 +579,7 @@
       <div id="vols" class="scroll" style="display:flex;flex-direction:column;gap:6px"></div>
     </section>
     <section class="panel glass" id="pplPanel" hidden>
-      <div class="row"><h2 class="grow">Oamenii bisericii</h2><select id="pplK" style="width:auto"><option value="">Toți</option><option value="apartinator">Aparținători</option><option value="membru">Membri</option><option value="voluntar">Voluntari</option><option value="lider">Lideri</option></select><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAddPpl" class="acc">＋ Om</button></div>
+      <div class="row"><h2 class="grow">Oamenii bisericii</h2><select id="pplK" style="width:auto"><option value="">Toți</option><option value="apartinator">Aparținători</option><option value="membru">Membri</option><option value="voluntar">Voluntari</option><option value="lider">Lideri</option></select><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAttPpl" class="ghost">✅ Prezența</button><button id="bAddPpl" class="acc">＋ Om</button></div>
       <p class="hint" id="pplHint" style="margin:0 0 8px"></p>
       <div id="people" class="scroll" style="display:flex;flex-direction:column;gap:10px"></div>
     </section>
@@ -2545,14 +2545,14 @@
   const pStep = p => (p.member && stepOf(P, P.volunteers.find(v => 'v:' + v.id === p.id))) || (pKind(p) === 'membru' ? 'membru' : 'apartinator');
   function renderPeople() {
     const on = churchProfile(P).on.includes('oameni'); $('pplPanel').hidden = !on; if (!on) return;
-    $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl();
+    $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl(); $('bAttPpl').onclick = () => PPL && attendPpl();
     if (PPL) return drawPeople();
     pplApi().then(g => { PPL = g; pplErr = ''; drawPeople(); }).catch(e => { pplErr = e.message; drawPeople(); });
   }
   function drawPeople() {
     if (pplErr || !PPL) { $('pplHint').textContent = pplErr || 'Se încarcă…'; $('people').innerHTML = ''; $('bAddPpl').hidden = !!pplErr; return; }
     const q = $('pplQ').value.trim().toLowerCase(), all = PPL.people, kind = $('pplK').value, n = c => all.filter(p => pStep(p) === c).length;
-    const grpOf = p => p.member ? (P.groups || []).find(g => [g.leader, g.helper, ...g.members].includes(p.id.slice(2)))?.name || '' : '';
+    const grpOf = p => { const k = p.member ? p.id.slice(2) : 'c:' + p.id; return (P.groups || []).find(g => [g.leader, g.helper, ...g.members].includes(k))?.name || ''; };
     $('pplHint').textContent = `${all.length} oameni · ${n('apartinator')} aparținători · ${n('membru')} membri · ${n('voluntar')} voluntari · ${n('lider')} lideri. Lista o văd doar coordonatorii și cei cărora un coordonator le-a dat acces.`;
     const L = all.filter(p => (!kind || pStep(p) === kind) && (!q || (p.name + ' ' + (p.family || '')).toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'ro')), F = new Map();
     for (const p of L) { const k = p.family || ''; if (!F.has(k)) F.set(k, []); F.get(k).push(p); }
@@ -2561,11 +2561,31 @@
       || `<div class="empty">${q || kind ? 'Nimeni aici.' : 'Niciun om încă. Cei din echipe apar singuri; pe ceilalți îi adaugi cu „＋ Om”.'}</div>`;
     document.querySelectorAll('#people [data-pp]').forEach(d => d.onclick = () => editPpl(PPL.people.find(p => p.id === d.dataset.pp)));
   }
+  // ✅ B7: who came on a Sunday (or at any program of the plan). The same records as „Invitați → Ziua” (one source): a tick here is
+  // a tick there. Only the fact „a venit”, never a score on a person.
+  const svcDay = s => new Date(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' });
+  function attendPpl(sid) {
+    const now = Date.now() + 864e5, svcs = P.services.filter(s => !s.archived && +new Date(s.date) <= now).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 30);
+    if (!svcs.length) return toast('Nu e niciun program în plan până azi.');
+    sid ||= svcs[0].id;
+    const came = () => Object.entries(PPL.ev?.[sid] || {}).filter(([, r]) => r.att).map(([k]) => k), all = PPL.people.slice().sort((a, b) => a.name.localeCompare(b.name, 'ro'));
+    dialog('Prezența', `<div class="row" style="gap:8px"><select id="atS" class="grow">${svcs.map(s => `<option value="${s.id}" ${s.id === sid ? 'selected' : ''}>${esc(svcDay(s))} · ${esc(s.title || 'Program')}</option>`).join('')}</select><input id="atQ" placeholder="Caută…" style="width:140px"></div>
+      <p class="hint" id="atN" style="margin:8px 0"></p><div id="atL" class="gpick" style="max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:2px"></div>`, () => true, 'Gata');
+    const draw = () => { const c = new Set(came()), q = $('atQ').value.trim().toLowerCase(), L = all.filter(p => !q || p.name.toLowerCase().includes(q));
+      $('atN').textContent = `Au venit ${c.size} din ${all.length} oameni din listă.`;
+      $('atL').innerHTML = L.map(p => `<label style="display:flex;gap:8px;align-items:center;padding:4px 2px"><input type="checkbox" data-at="${esc(p.id)}" ${c.has(p.id) ? 'checked' : ''} style="width:auto"><span class="grow">${esc(p.name)}</span><small class="hint">${esc(STEP[pStep(p)])}</small></label>`).join('') || '<p class="hint">Nimeni cu acest nume.</p>';
+      document.querySelectorAll('#atL [data-at]').forEach(b => b.onchange = async () => { b.disabled = true;
+        try { PPL = await pplApi({ op: 'attend', event: sid, ids: [b.dataset.at], on: b.checked }); } catch (e) { toast(e.message); b.checked = !b.checked; }
+        b.disabled = false; $('atN').textContent = `Au venit ${came().length} din ${all.length} oameni din listă.`; }); };
+    $('atS').onchange = () => { sid = $('atS').value; draw(); }; $('atQ').oninput = draw; draw();
+  }
   function editPpl(p) {
     const fams = [...new Set(PPL.people.map(x => x.family).filter(Boolean))].sort(), team = !!p?.member, cats = ['membru', 'vizitator'];
     dialog(p ? p.name : 'Om nou', `${team ? '<p class="hint" style="margin:0">E în echipe: numele și telefonul se schimbă la Voluntari.</p>' : `<label>Nume<input id="ppN" value="${esc(p?.name || '')}" maxlength="80"></label><label>Telefon<input id="ppT" value="${esc(p?.phone || '')}" placeholder="07…"></label>`}
       <div class="row"><label class="grow">Este<select id="ppC">${cats.map(c => `<option value="${c}" ${(p ? pKind(p) : 'membru') === c ? 'selected' : ''}>${PCAT[c]}</option>`).join('')}</select></label>
         <label class="grow">Familia<input id="ppF" value="${esc(p?.family || '')}" list="ppFl" maxlength="60" placeholder="de ex. Familia …"><datalist id="ppFl">${fams.map(f => `<option value="${esc(f)}">`).join('')}</datalist></label></div>
+      ${p ? (() => { const last = P.services.filter(s => !s.archived && +new Date(s.date) <= Date.now() + 864e5).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6).reverse();
+        return last.length ? `<p class="hint" style="margin:8px 0 0">Ultimele programe: ${last.map(s => `<span title="${esc(svcDay(s))}">${PPL.ev?.[s.id]?.[p.id]?.att ? '✅' : '·'}</span>`).join(' ')}</p>` : ''; })() : ''}
       ${team ? `<p class="hint" style="margin:8px 0 0">Treapta: <b>${STEP[pStep(p)]}</b>${['voluntar', 'lider'].includes(pStep(p)) ? ' (din Echipe și Grupuri)' : ''}</p><h3 style="margin:14px 0 4px;font-size:14px">🔑 Acces</h3><div id="ppAcc"></div>
         <div class="row" style="gap:6px;margin-top:6px"><select id="ppAz" class="grow">${Object.entries(ACCESS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><select id="ppAd" class="grow"><option value="">Toată biserica</option>${P.departments.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><button type="button" class="ghost" id="ppAg">＋ Dă</button></div>` : ''}
       ${team ? '' : `<label style="display:flex!important;flex-direction:row!important;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ppOk" ${p?.consent ? 'checked' : ''} style="width:auto"> A fost de acord să îl ținem în lista bisericii</label>`}
@@ -2597,10 +2617,14 @@
       <small>${esc([g.when, g.place].filter(Boolean).join(' · ') || 'fără zi și loc')}</small>
       <small>${esc([g.leaderName && 'Lider: ' + g.leaderName, g.helperName && 'Ajutor: ' + g.helperName, g.overName && 'Supraveghează: ' + g.overName].filter(Boolean).join(' · ') || 'fără lider')}</small>
       <div class="gnum"><span><b>${g.size}</b>${g.size === 1 ? 'om' : 'oameni'}</span>${g.free == null ? '' : `<span class="${g.free ? 'free' : 'full'}"><b>${g.free}</b>${g.free === 1 ? 'loc liber' : 'locuri libere'}</span>`}${g.avg == null ? '' : `<span title="Media ultimelor întâlniri (cu tot cu oaspeți)"><b>${g.avg}</b>vin de obicei</span>`}${g.lastDate ? `<span><b>${esc(day(g.lastDate))}</b>ultima dată</span>` : ''}</div></div>`).join('') || '<div class="empty">Niciun grup încă.</div>';
-    $('bAddGrp').onclick = () => editGroup();
-    document.querySelectorAll('#groups [data-gedit]').forEach(b => b.onclick = () => editGroup(P.groups.find(g => g.id === b.dataset.gedit)));
-    document.querySelectorAll('#groups [data-gmeet]').forEach(b => b.onclick = () => meetGroup(P.groups.find(g => g.id === b.dataset.gmeet)));
+    $('bAddGrp').onclick = () => withPeople(editGroup)();
+    document.querySelectorAll('#groups [data-gedit]').forEach(b => b.onclick = () => withPeople(editGroup)(P.groups.find(g => g.id === b.dataset.gedit)));
+    document.querySelectorAll('#groups [data-gmeet]').forEach(b => b.onclick = () => withPeople(meetGroup)(P.groups.find(g => g.id === b.dataset.gmeet)));
   }
+  // 👥 B7: the people of the church list who do not serve can be in a group too (id „c:…”; the name comes from the list here)
+  const outsiders = () => churchProfile(P).on.includes('oameni') && PPL ? PPL.people.filter(p => !p.member).map(p => ({ id: 'c:' + p.id, name: p.name })) : [];
+  const pname = id => String(id).startsWith('c:') ? PPL?.people.find(x => x.id === id.slice(2))?.name || 'Om din lista bisericii' : P.volunteers.find(v => v.id === id)?.name || '?';
+  const withPeople = fn => (...a) => { if (churchProfile(P).on.includes('oameni') && !PPL) return pplApi().then(g => { PPL = g; fn(...a); }).catch(() => fn(...a)); fn(...a); };
   function editGroup(g = { name: '', members: [], seats: 12 }) {
     const V = [...P.volunteers].sort((a, b) => a.name.localeCompare(b.name, 'ro')), sel = (id, cur) => `<select id="${id}"><option value="">—</option>${V.map(v => `<option value="${v.id}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>`;
     const DAYS = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'], W = churchProfile(P).groupWord;
@@ -2608,14 +2632,14 @@
       <div class="row"><label class="grow">Lider${sel('ggL', g.leader)}</label><label class="grow">Ajutor${sel('ggH', g.helper)}</label><label class="grow">Cine supraveghează${sel('ggO', g.over)}</label></div>
       <div class="row"><label class="grow">Ziua<select id="ggD"><option value="">—</option>${DAYS.map((d, i) => `<option value="${i}" ${g.day === i ? 'selected' : ''}>${d}</option>`).join('')}</select></label><label class="grow">Ora<input id="ggT" type="time" value="${esc(g.time || '')}"></label><label class="grow">Locuri<input id="ggS" type="number" min="0" max="200" value="${g.seats ?? ''}"></label></div>
       <label>Locul<input id="ggP" value="${esc(g.place || '')}" maxlength="80" placeholder="unde se întâlnește"></label>
-      <label>Oamenii din grup</label><div class="gpick">${V.map(v => `<label><input type="checkbox" data-gm="${v.id}" ${g.members.includes(v.id) ? 'checked' : ''}> ${esc(v.name)}</label>`).join('') || '<span class="hint">Adaugă întâi oamenii la Voluntari.</span>'}</div>
+      <label>Oamenii din grup</label><div class="gpick">${[...V, ...outsiders()].sort((a, b) => a.name.localeCompare(b.name, 'ro')).map(v => `<label><input type="checkbox" data-gm="${v.id}" ${g.members.includes(v.id) ? 'checked' : ''}> ${esc(v.name)}${String(v.id).startsWith('c:') ? ' <small class="hint">(nu slujește)</small>' : ''}</label>`).join('') || '<span class="hint">Adaugă întâi oamenii la Voluntari.</span>'}</div>
       ${g.id ? '<button class="ghost" id="ggDel" style="margin-top:8px">Șterge grupul</button>' : ''}`, async () => {
       if (!$('ggN').value.trim()) { toast('Scrie numele grupului'); return false; }
       await op({ op: 'saveGroup', group: { ...(g.id ? { id: g.id } : {}), name: $('ggN').value, leader: $('ggL').value, helper: $('ggH').value, over: $('ggO').value, day: $('ggD').value === '' ? '' : +$('ggD').value, time: $('ggT').value, seats: +$('ggS').value || 0, place: $('ggP').value, members: [...$('mBox').querySelectorAll('[data-gm]:checked')].map(c => c.dataset.gm) } }); });
     if ($('ggDel')) $('ggDel').onclick = () => { if (confirm(`Ștergi grupul „${g.name}” cu prezențele lui? Îl poți aduce înapoi din Istoric.`)) { $('modal').classList.remove('show'); op({ op: 'deleteGroup', id: g.id }); } };
   }
   function meetGroup(g) {
-    const name = id => P.volunteers.find(v => v.id === id)?.name || '?', all = [...new Set([g.leader, g.helper, ...g.members].filter(Boolean))], today = isoDay(new Date());
+    const name = pname, all = [...new Set([g.leader, g.helper, ...g.members].filter(Boolean))], today = isoDay(new Date());
     const fill = d => { const m = (g.meets || []).find(x => x.date === d); $('mBox').querySelectorAll('[data-gp]').forEach(c => c.checked = m ? m.present.includes(c.dataset.gp) : false); $('gmG').value = m?.guests || ''; $('gmNote').value = m?.note || ''; $('gmHas').textContent = m ? 'Fișa acestei zile există: o schimbi.' : ''; };
     dialog('Prezența · ' + g.name, `<div class="row"><label class="grow">Ziua întâlnirii<input id="gmD" type="date" value="${today}" max="${today}"></label><label class="grow">Oaspeți (câți)<input id="gmG" type="number" min="0" max="99"></label></div>
       <p class="hint" id="gmHas" style="margin:0"></p>
