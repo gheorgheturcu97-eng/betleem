@@ -23,7 +23,9 @@ export function followCue(mem, cue) {
   const key = cue.id + ':' + (cue.label || '');
   const skey = cue.slideLight ? cue.id + ':s' + cue.slide : '';
   if (skey && skey !== mem.skey) { mem.skey = skey; mem.key = key; mem.item = cue.id; return cue.slideLight; }
-  mem.skey = skey;
+  const had = mem.skey; mem.skey = skey;
+  // 18 Dec 2026 (the owner): a slide's own light is for that slide only — the next slide of the same section goes back to the section's
+  if (had && !skey && cue.id === mem.item) { mem.key = key; const sec = sectionScene(cue.lights, cue.label); if (sec) return sec; }
   if (key === mem.key) return '';
   const newItem = cue.id !== mem.item;
   mem.key = key; mem.item = cue.id;

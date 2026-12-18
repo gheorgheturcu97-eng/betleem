@@ -14,19 +14,16 @@ export function forSection(map, label) {
 }
 
 /** 💡 The scene a slide wants (18 Dec 2026, the owner: „pun lumina pe secțiune și nu mai pornește cea de la slide-uri pe rând”).
- *  The LAST thing set wins, as you go down the song: a scene on this very slide; else the nearest slide before it that has
- *  one, unless the section on screen began after that slide (then the section's scene); else the section's; else the moment's.
- *  Before, the section's scene always beat a scene set on an earlier slide, so a build-up (slide 5 → Alb, slide 6 keeps it)
- *  fell back to the section's colour on the very next slide.
+ *  A scene on this very slide; else the section's (the general one); else the nearest slide before it that has one
+ *  (a build-up stays); else the moment's.
  *  slides = [{ label }], slideLights = { index: sceneId }, lights = the song's { section: sceneId }, light = the moment's. */
 export function slideScene({ slides = [], slide = 0, slideLights = {}, lights = null, light = '' } = {}) {
   const own = slideLights?.[slide]; if (own) return own;
   const label = slides[slide]?.label || '';
   let b = -1, prev = ''; for (const [k, v] of Object.entries(slideLights || {})) if (v && +k < slide && +k > b) { b = +k; prev = v; }
   const sec = label ? forSection(lights, label) : '';
-  let start = slide; while (start > 0 && (slides[start - 1]?.label || '') === label) start--;   // where this section began
-  if (sec && (!prev || b < start)) return sec;
-  return prev || sec || light || '';
+  if (sec) return sec;                     // the owner (18 Dec 2026, later): the section's light is the general one; a slide's own beats it on that slide only
+  return prev || light || '';              // a section with no light of its own: the slide before it that had one stays (a build-up)
 }
 
 /** The pulse at second t: { n, on }. g = { bar, beats, off } (seconds per bar, beats per bar, where bar 1 starts).

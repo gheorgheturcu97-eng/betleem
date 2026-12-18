@@ -79,7 +79,7 @@ test('💡 a scene on a slide: it comes when that slide comes, before the sectio
   assert.equal(followCue(mem, cue(2, 'Chorus')), 'ch');
   assert.equal(followCue(mem, cue(3, 'Chorus')), 'sl3', 'the slide wins inside the chorus');
   assert.equal(followCue(mem, cue(3, 'Chorus')), '', 'same slide again: nothing');
-  assert.equal(followCue(mem, cue(4, 'Chorus')), '', 'next slide of the same chorus: the look stays');
+  assert.equal(followCue(mem, cue(4, 'Chorus')), 'ch', 'next slide of the same chorus: back to the chorus light (18 Dec 2026, the owner)');
   assert.equal(followCue(mem, cue(3, 'Chorus')), 'sl3', 'back on the slide: its scene again');
 });
 

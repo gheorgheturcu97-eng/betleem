@@ -5415,11 +5415,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // slide, each with its own scene. The slides come from the same place the screens take them (/api/slides/<i>).
     const open = lvOpen >= 0 && lvOpen < S.setlist.length ? lvOpen : lvOpen === -2 ? -1 : L.item;
     $('lvList').innerHTML = S.setlist.map((it, i) => { const live = i === L.item, isOpen = i === open, sl = isOpen ? lvSlidesOf(i, it) : null;
-      const labels = isOpen && it.kind === 'song' ? [...new Set((sl || (live ? L.slides : []) || []).map(x => x.label).filter(Boolean))] : [];
+      // 💡 18 Dec 2026 (the owner): the song opens in the order of its slides, section by section — „Chorus” with its light (the
+      // general one), under it the Chorus slides, each with its own light or, faded, the one it takes from the section
+      const labels = isOpen && it.kind === 'song' && !sl?.length ? [...new Set(((live ? L.slides : []) || []).map(x => x.label).filter(Boolean))] : [];
+      const secOf = l => l && LLx ? LLx.forSection(it.lights, l) : '';
+      const slideChip = (x, k) => { const own = it.slideLights?.[k], from = !own && secOf(x.label), z = from && sc.find(y => y.id === from);
+        return own || !z ? chip(own, `data-li="${i}" data-k="${k}"`) : `<button class="lv-chip set inh" data-li="${i}" data-k="${k}" style="--lc:${z.color || '#888'}" title="Din secțiunea „${esc(x.label)}”. Clic: o lumină doar pe acest slide">${esc(z.name)}</button>`; };
+      const rows = x => { let out = '', prev = null; (x || []).forEach((y, k) => { const l = y.label || '';
+        if (it.kind === 'song' && l !== prev) out += `<div class="r lv-sec"><span>${esc(l || 'Fără secțiune')}</span>${l ? chip(secOf(l), `data-si="${i}" data-l="${esc(l)}"`, it.lightFx?.[l]) : ''}</div>`;
+        prev = l;
+        out += `<div class="r sl ${live && k === L.slide ? 'now' : ''}"><span><i>${k + 1}</i>${esc(words(y)).slice(0, 60)}</span>${it.kind === 'song' ? `<button class="lv-add" data-ai="${i}" data-k="${k}" title="Un slide gol după acesta (doar în acest program): îi poți pune o lumină a lui">＋</button>` : ''}${slideChip(y, k)}</div>`; }); return out; };
       const words = x => (x.lines || []).map(l => stripChords(String(l)).replace(/^>\s*/, '')).find(t => t.trim()) || (x.label || 'slide gol');
       return `<div class="lv-it ${live ? 'live' : ''} ${isOpen ? 'open' : ''}"><div class="r"><b data-oi="${i}" title="Deschide slide-urile momentului">${isOpen ? '▾' : '▸'} ${esc(lvTitle(it))}</b>${chip(it.light, `data-mi="${i}"`)}</div>
         ${labels.map(l => `<div class="r"><span>${esc(l)}</span>${chip(LLx?.forSection(it.lights, l), `data-si="${i}" data-l="${esc(l)}"`, it.lightFx?.[l])}</div>`).join('')}
-        ${isOpen ? (sl ? (sl.length ? `<div class="lv-sub">Slide-urile, pe rând</div>` + sl.map((x, k) => `<div class="r sl ${live && k === L.slide ? 'now' : ''}"><span><i>${k + 1}</i>${esc(words(x)).slice(0, 60)}</span>${it.kind === 'song' ? `<button class="lv-add" data-ai="${i}" data-k="${k}" title="Un slide gol după acesta (doar în acest program): îi poți pune o lumină a lui">＋</button>` : ''}${chip(it.slideLights?.[k], `data-li="${i}" data-k="${k}"`)}</div>`).join('')
+        ${isOpen ? (sl ? (sl.length ? rows(sl)
           + `<div class="r sl"><span>La ultimul slide al momentului</span>${chip(it.lightOut, `data-lo="${i}"`)}</div>` : '<p class="hint" style="margin:2px 10px">Momentul acesta nu are slide-uri.</p>') : '<p class="hint" style="margin:2px 10px">Se încarcă slide-urile…</p>') : ''}</div>`; }).join('')
       || '<p class="hint">Programul e gol.</p>';
   }
