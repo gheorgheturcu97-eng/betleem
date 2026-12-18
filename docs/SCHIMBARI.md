@@ -1,6 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · Fără Liquid Glass: aspect simplu, plat
+- **Înainte:** momentele și scenele de lumini aveau margini de sticlă colorată, reflexii și luciu.
+- **Acum:** totul e plat și simplu. În program, lumina e un punct plin în culoarea scenei și numele ei. În Lumini, fiecare
+  scenă e o placă simplă cu o bandă în culoarea ei în stânga; scena activă are contur și „ACTIVĂ”. Etichetele scenelor
+  din coloana programului au un punct colorat. Chenarul de sticlă al momentelor e oprit implicit
+  (se mai poate porni din Setări → Aspect și funcții → „Chenarul momentelor”).
+
 ## 2026-12-18 · Program: listă simplă, iar clicul pe fiecare informație duce unde se setează
 - **Înainte (2026.12.18.6):** fiecare moment era o placă de sticlă cu chenar colorat; prea mult pentru program.
 - **Acum:** o listă simplă, o linie fină între momente; LIVE = dungă roșie în stânga, selectat = fundal ușor.

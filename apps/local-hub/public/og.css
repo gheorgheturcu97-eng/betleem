@@ -176,13 +176,13 @@ html.og #setlist .item .acts { order: 5; }
 html.og #setlist .item:not(:hover):not(.sel) .acts { display: none !important; }
 html.og #setlist .item .tmr { order: 4; }
 /* a moment that only turns the lights off: a compact separator, still a moment (click, drag, LIVE all work) */
-html.og #setlist .item.ltonly.cg-dark { min-height: 30px !important; padding: 2px 10px !important; background: linear-gradient(var(--og-line-2), var(--og-line-2)) center / 100% 1px no-repeat !important; border-color: transparent !important; box-shadow: none !important; justify-content: center; }
-html.og #setlist .item.ltonly.cg-dark::before, html.og #setlist .item.ltonly.cg-dark::after, html.og #setlist .item.ltonly.cg-dark .num, html.og #setlist .item.ltonly.cg-dark .ogr, html.og #setlist .item.ltonly.cg-dark .ogm { display: none !important; }
-html.og #setlist .item.ltonly.cg-dark .t { flex: 0 1 auto; padding: 0 12px; background: var(--og-s1); }
-html.og #setlist .item.ltonly.cg-dark .t b { font: 500 12px/1 var(--og-font) !important; color: var(--og-fg-3) !important; letter-spacing: .02em; }
-html.og #setlist .item.ltonly.cg-dark .t b::before { content: "☾"; margin-right: 8px; font-size: 13px; }
-html.og #setlist .item.ltonly.cg-dark.live .t b { color: var(--og-live) !important; }
-html.og #setlist .item.ltonly.cg-dark.sel { box-shadow: 0 0 0 1.5px var(--og-sel) !important; border-radius: var(--og-r3) !important; }
+html.og #setlist .item.ltonly.og-dark { min-height: 30px !important; padding: 2px 10px !important; background: linear-gradient(var(--og-line-2), var(--og-line-2)) center / 100% 1px no-repeat !important; border-color: transparent !important; box-shadow: none !important; justify-content: center; }
+html.og #setlist .item.ltonly.og-dark::before, html.og #setlist .item.ltonly.og-dark::after, html.og #setlist .item.ltonly.og-dark .num, html.og #setlist .item.ltonly.og-dark .ogr, html.og #setlist .item.ltonly.og-dark .ogm { display: none !important; }
+html.og #setlist .item.ltonly.og-dark .t { flex: 0 1 auto; padding: 0 12px; background: var(--og-s1); }
+html.og #setlist .item.ltonly.og-dark .t b { font: 500 12px/1 var(--og-font) !important; color: var(--og-fg-3) !important; letter-spacing: .02em; }
+html.og #setlist .item.ltonly.og-dark .t b::before { content: "☾"; margin-right: 8px; font-size: 13px; }
+html.og #setlist .item.ltonly.og-dark.live .t b { color: var(--og-live) !important; }
+html.og #setlist .item.ltonly.og-dark.sel { box-shadow: 0 0 0 1.5px var(--og-sel) !important; border-radius: var(--og-r3) !important; }
 
 /* room for the title: the kind is said on the second line, LIVE / URMEAZĂ lead that line, the live timer takes the time's place */
 html.og #setlist .item .kd { display: none !important; }
@@ -226,8 +226,8 @@ html.og #setlist .item:hover { background: var(--og-fill) !important; }
 html.og:root #setlist .item.sel[data-i], html.og #setlist .item.sel { background: var(--og-fill-2) !important; box-shadow: none !important; }
 html.og:root #setlist .item.live[data-i], html.og #setlist .item.live { background: var(--og-live-soft) !important; box-shadow: inset 3px 0 0 var(--og-live) !important; }
 html.og #setlist .item.og-next { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--og-next) 60%, transparent) !important; }
-html.og #setlist .item.ltonly.cg-dark { border-bottom: 1px solid var(--og-hair) !important; background: transparent !important; min-height: 32px !important; }
-html.og #setlist .item.ltonly.cg-dark .t { background: transparent; }
+html.og #setlist .item.ltonly.og-dark { border-bottom: 1px solid var(--og-hair) !important; background: transparent !important; min-height: 32px !important; }
+html.og #setlist .item.ltonly.og-dark .t { background: transparent; }
 /* the light: its colour, bigger and clear, and its name in full; it is a link to Lumini */
 html.og #setlist .item .ogs { cursor: pointer; padding: 1px 6px 1px 3px; margin-left: -3px; border-radius: 6px; color: var(--og-fg-2) !important; }
 html.og #setlist .item .ogs:hover { background: var(--og-fill-2); color: var(--og-fg) !important; }
@@ -236,3 +236,18 @@ html.og #setlist .item [data-go] { cursor: pointer; }
 html.og #setlist .item .ogr time { padding: 3px 5px; margin: -3px -5px; border-radius: 6px; }
 html.og #setlist .item .ogr time:hover { background-color: var(--og-fill-3); color: var(--og-fg); }
 html.og #setlist .item .ogi i:hover { opacity: 1; color: var(--og-fg); }
+
+
+/* ═══ simple, no glass (the owner, 18 Dec 2026): flat surfaces, the light's colour shown plainly ═══ */
+html.og .og-ln > div { box-shadow: none !important; background: var(--og-s2) !important; }
+html.og #setlist .item .ogdot { box-shadow: 0 0 0 1px rgba(255,255,255,.22); }
+/* Lumini · a scene: a flat tile, its colour as a clear band on the left, the name; the active one: ring + ACTIVĂ */
+html.og #ltScenes button, html.og #ltScenes button.cue-glass, html.og #ltScenes button:not(.cue-glass) {
+  background: var(--og-s2) !important; border: 1px solid var(--og-line) !important; box-shadow: inset 4px 0 0 var(--lc, #888) !important;
+  padding: 12px 14px 12px 18px !important; }
+html.og #ltScenes button::before, html.og #ltScenes button::after { display: none !important; }
+html.og #ltScenes button:hover { background: var(--og-s3) !important; }
+html.og #ltScenes button.on { background: color-mix(in srgb, var(--lc, #888) 14%, var(--og-s2)) !important; border-color: var(--og-sel) !important; box-shadow: inset 4px 0 0 var(--lc, #888), 0 0 0 1px var(--og-sel) !important; }
+/* Lumini · the program column: the scene as a plain label with its colour dot */
+html.og .lv-chip.set { background: var(--og-fill) !important; border: 1px solid var(--og-line) !important; color: var(--og-fg) !important; }
+html.og .lv-chip.set::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; background: var(--lc); box-shadow: 0 0 0 1px rgba(255,255,255,.22); }

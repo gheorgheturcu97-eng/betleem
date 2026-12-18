@@ -2,7 +2,8 @@
 // (per computer). Used with /cue-glass.css by any page that lists moments. It only reads the scenes: the lights engine is not touched.
 
 const KEY = 'rv.cueGlass';
-const DEF = { on: true, edge: 100, inner: 100, spec: true };
+const DEF = { on: false,   // off by default since 18 Dec 2026 (the owner: no glass); Setări can still turn it on
+  edge: 100, inner: 100, spec: true };
 const hex = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c.toLowerCase() : '');
 const clamp = v => Math.max(0, Math.min(100, Math.round(Number(v)) || 0));
 
