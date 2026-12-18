@@ -1,6 +1,20 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 💠 Program: Chromatic Liquid Glass (chenarul momentelor ia culorile scenei de lumini)
+- **Înainte:** momentele din Program aveau o dungă și o nuanță în culoarea felului lor (cântare, predică…); luminile se vedeau
+  doar ca un bec mic sub titlu.
+- **Acum:** fiecare moment e o placă de sticlă întunecată, iar marginea ei (~1px) ia culorile reale ale scenei de lumini:
+  scena momentului sus-stânga, cealaltă culoare (a reflectoarelor din scenă, a scenei de pe un slide sau de la final)
+  jos-dreapta. Auriu = margine caldă, albastru + violet = reflexii în două colțuri, Blackout = margine neutră, aproape
+  invizibilă. O linie fină de lumină pe marginea de sus și o lumină foarte discretă înăuntru; fără neon, fără animații.
+  Se schimbă singur când schimbi culoarea scenei. SELECTAT = inel alb, LIVE = inelul și semnul lui de până acum.
+- **Setări** (Setări → Aspect și funcții, doar pe acest calculator): pornit/oprit, intensitatea chenarului, intensitatea
+  reflexiei interioare, reflexiile speculare. Oprit = ca înainte.
+- Componentă refolosibilă: `public/cue-glass.css` (clasa `.cue-glass`, variabilele `--light-primary` / `--light-secondary`) și
+  `public/cue-glass.js` (`scenePalette`, `cgAttrs`, setările). Motorul luminilor nu e atins: doar citim scenele.
+  (control.html: `slGlass`; test/cue-glass.test.js)
+
 ## 2026-12-18 · 2026.12.18.5 · Lista programului: felul momentului și luminile în culoarea lor
 - **Înainte:** sub fiecare moment scria „altceva · 1 slide-uri” și o etichetă portocalie cu numele scenei (toate la fel, orice culoare).
 - **Acum:** fiecare moment are o etichetă clară (CÂNTARE, PREDICĂ, CITIRE, MOMENT, LUMINI) și o dungă în culoarea felului lui.

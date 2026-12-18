@@ -11,6 +11,7 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/fonts/inter.css">
+<link rel="stylesheet" href="/cue-glass.css">
 <link rel="stylesheet" href="/fonts/display/display.css">
 <title>Reverb</title>
 <link rel="stylesheet" href="/reverb-mark.css">
@@ -726,6 +727,16 @@
   #setlist .item[data-k=sermon]{--kc:#ffb340} #setlist .item[data-k=prayer]{--kc:#5aa0ff} #setlist .item[data-k=announcement]{--kc:#32d074}
   #setlist .item[data-k=reading],#setlist .item[data-k=bible]{--kc:#41c7c7} #setlist .item[data-k=media]{--kc:#a77bff} #setlist .item[data-k=other]{--kc:#9aa3ad}
   #setlist .item[data-k=song]{--kc:#6f8bff} #setlist .item[data-k=lt]{--kc:#5b5f66}
+  /* 💠 Chromatic Liquid Glass on the program (cue-glass.css): the scene's colours live on the rim only; LIVE and SELECTED keep
+     their own marks (a white ring for the one chosen, the blue ring and the lit number for the one on the screens) */
+  /* calm.css and live2.css clear the moments with !important: the glass wins only where it is on (html:root = stronger) */
+  html:root #setlist .item.cue-glass[data-i]{background:var(--cg-bg)!important;border:1px solid transparent!important;box-shadow:var(--cg-shadow)!important;border-radius:12px!important;margin:1px 0}
+  html:root #setlist .item.cue-glass[data-i]:hover{--cg-surface:#23262c}
+  html:root #setlist .item.cue-glass[data-i].sel{--cg-surface:#272b33;box-shadow:var(--cg-shadow),0 0 0 1.5px rgba(255,255,255,.55)!important}
+  html:root #setlist .item.cue-glass[data-i].live{box-shadow:var(--cg-shadow),0 0 0 2px var(--live,rgba(77,124,255,.95))!important}
+  html.ui2 #setlist .item.cue-glass[data-i].live::before{height:auto;opacity:1}
+  html:root #setlist .item.cue-glass[data-i] .t b{font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;letter-spacing:-.005em}
+  html.light:root #setlist .item.cue-glass[data-i]:hover{--cg-surface:#f0f1f4} html.light:root #setlist .item.cue-glass[data-i].sel{--cg-surface:#e9ebf0;box-shadow:var(--cg-shadow),0 0 0 1.5px rgba(0,0,0,.35)!important}
   .item .num{width:22px;height:22px;font-size:11px;border-radius:6px}
   .item .t b{font-size:13px} .item small{font-size:11px}
   .item .acts button{width:24px;height:24px;font-size:11px}
@@ -4596,6 +4607,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (it.lightFx && Object.keys(it.lightFx).length) h += `<span class="lfx" title="Pe ritm: ${esc(Object.keys(it.lightFx).join(', '))}">♪ pe ritm</span>`;
     return h + '</span>';
   }
+  // 💠 18 Dec 2026: Chromatic Liquid Glass: the moment's edge takes the colours of its real light scene (/cue-glass.js, .css);
+  // the scene of the moment first, then the ones on its slides and at its end. The lights engine is only read, never touched.
+  let GLASS = null; import('/cue-glass.js').then(m => { GLASS = m; m.cgApply(); render(); }).catch(() => {});
+  const fullScene = id => (S?.lights?.scenes || []).find(x => x.id === id) || (S?.dmx?.scenes || []).find(x => x.id === id);
+  function slGlass(it) {
+    if (!GLASS) return { cls: '', style: '' };
+    const one = v => typeof v === 'string' ? v : v?.id, ids = [it.light, ...Object.values(it.slideLights || {}).map(one), it.lightOut].filter(Boolean);
+    return GLASS.cgAttrs([...new Set(ids)].map(id => GLASS.scenePalette(fullScene(id))));
+  }
   async function render() {
     try { qLookFill(); } catch {}
     if (!S) return;
@@ -4621,10 +4641,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('bPreach').innerHTML = '<i data-ic="mic"></i> ' + (S.live.preacherOff ? 'Dă-i controlul' : 'Predicatorul · Preia'); { const h = S.live.blank ? '<i data-ic="power"></i><span class="lbl"> Ecran gol <small>· Esc ca să revină</small></span>' : '<i data-ic="power"></i><span class="lbl"> Ecran gol</span>'; if ($('bOff').innerHTML !== h) $('bOff').innerHTML = h; } $('bLogo').classList.toggle('on', S.live.logo); $('bNoText').classList.toggle('on', !!S.live.noText);
     if (document.activeElement !== $('msgTo')) $('msgTo').value = S.live.messageTo || 'both';
     renderMediaBar(); if (document.querySelector('#tab-edit.sel')) drawOrder();   // ✏️ a slide doubled or edited: the Editor shows it right away
-    const slHtml = S.setlist.map((it, i) => `<div class="item ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''} ${slLightOnly(it) ? 'ltonly' : ''}" data-i="${i}" draggable="true" data-k="${slLightOnly(it) ? 'lt' : esc(it.kind)}">
+    const slHtml = S.setlist.map((it, i) => { const g = slGlass(it); return `<div class="item ${g.cls} ${i === sel ? 'sel' : ''} ${i === S.live.item ? 'live' : ''} ${slLightOnly(it) ? 'ltonly' : ''}" data-i="${i}" draggable="true" data-k="${slLightOnly(it) ? 'lt' : esc(it.kind)}"${g.style ? ` style="${g.style}"` : ''}>
       <span class="num">${i + 1}</span><i class="kd" data-ic="${KIND_IC[it.kind] || 'circle-dot'}"></i>
       ${i === S.live.item && it.minutes ? '<span class="tmr" title="Timpul acestui moment: galben la 75 %, portocaliu la 90 %, roșu când trece peste"></span>' : ''}<span class="t"><b>${esc(it.title || KIND[it.kind])}${it.macro ? ` <i data-ic="zap" class="mac" title="Comanda ${esc((S.macros || []).find(m => m.id === it.macro)?.name || '')} pornește când începe momentul"></i>` : ''}</b><small><span class="kb">${slKind(it)}</span> ${it.kind === 'song' && S.setlist.filter(x => x.songId === it.songId).length > 1 ? '<span class="rep" title="Cântarea apare de mai multe ori în program">repetată</span> ' : ''}${esc(slLightOnly(it) ? '' : [it.kind === 'song' && it.key ? 'ton ' + it.key : '', it.slideCount ? it.slideCount + (it.slideCount === 1 ? ' slide' : ' slide-uri') : ''].filter(Boolean).join(' · '))}${it.incoming && !it.slideCount && it.incoming.file ? ` <span class="rep" title="Predicatorul a trimis-o: o găsești în Primite"><i data-ic="paperclip"></i> prezentare de la ${esc(it.incoming.from)}</span>` : ''}${it.incoming?.canva ? ` <a class="rep" href="${esc(it.incoming.canva)}" target="_blank" rel="noopener" title="Linkul Canva trimis de predicator: deschide-l și descarcă PDF, sau folosește 🎨"><i data-ic="palette"></i> Canva de la ${esc(it.incoming.from || 'predicator')}</a>` : ''}</small>${slLights(it)}</span>
-      ${it.minutes ? `<span class="dur" title="Minute planificate">${it.minutes}′</span>` : ''}<span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)"><i data-ic="paperclip"></i></button><button data-a="cva" title="Prezentarea acestui moment din Canva"><i data-ic="palette"></i></button>' : ''}<button data-a="del" title="Scoate din program"><i data-ic="x"></i></button></span></div>`).join('')
+      ${it.minutes ? `<span class="dur" title="Minute planificate">${it.minutes}′</span>` : ''}<span class="acts">${it.kind === 'song' ? '<button data-a="key" title="Schimbă tonul">♯</button>' : ''}${it.kind !== 'song' && it.kind !== 'bible' ? '<button data-a="att" title="Adaugă / schimbă prezentarea acestui moment (PowerPoint, Keynote, PDF, poze)"><i data-ic="paperclip"></i></button><button data-a="cva" title="Prezentarea acestui moment din Canva"><i data-ic="palette"></i></button>' : ''}<button data-a="del" title="Scoate din program"><i data-ic="x"></i></button></span></div>`; }).join('')
       || '<div class="empty">Programul e gol.<br>Alege cântări din Bibliotecă →</div>';
     if ($('setlist').dataset.html !== slHtml) { $('setlist').innerHTML = slHtml; $('setlist').dataset.html = slHtml; }
     // 📍 17 Dec 2026: the program list goes with the screens. When another moment comes on the screens, the list rolls to it
@@ -5585,9 +5605,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="row"><label class="grow">Culoarea bisericii<input id="brAcc" type="color" value="${b.accent || '#ffbf2f'}" style="width:60px;height:38px;padding:2px"></label><button id="brReset" class="ghost">Culoarea Reverb</button></div>
       <p class="hint" style="margin:10px 0 4px">Ce folosiți (debifat = se ascunde peste tot):</p>
       ${mods.map(([k, l]) => `<label class="sec-row" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" data-bm="${k}" ${(b.off || []).includes(k) ? '' : 'checked'} style="width:18px;height:18px"> ${l}</label>`).join('')}
+      ${GLASS ? (() => { const g = GLASS.cgSettings(), ck = (id, on, t) => `<label class="sec-row" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} style="width:18px;height:18px"> ${t}</label>`;
+        return `<p class="hint" style="margin:14px 0 4px">💠 Chenarul momentelor din Program (doar pe acest calculator; se vede pe loc):</p>
+        ${ck('cgOn', g.on, 'Chromatic Liquid Glass: chenarul ia culorile scenei de lumini')}
+        <label style="display:flex;gap:10px;align-items:center;margin:6px 0">Intensitatea chenarului cromatic<input type="range" id="cgEdge" min="0" max="100" step="5" value="${g.edge}" style="flex:1"><b id="cgEdgeV" style="width:42px;text-align:right">${g.edge}%</b></label>
+        <label style="display:flex;gap:10px;align-items:center;margin:6px 0">Intensitatea reflexiei interioare<input type="range" id="cgInner" min="0" max="100" step="5" value="${g.inner}" style="flex:1"><b id="cgInnerV" style="width:42px;text-align:right">${g.inner}%</b></label>
+        ${ck('cgSpec', g.spec, 'Reflexii speculare (linia fină de lumină de pe marginea de sus)')}`; })() : ''}
       <div class="row" style="justify-content:flex-end"><button id="brSave" class="acc">Salvează</button></div>`;
     $('brandModal').classList.add('show');
     let acc = b.accent || '';
+    if (GLASS) { const put = () => { const g = { on: $('cgOn').checked, spec: $('cgSpec').checked, edge: +$('cgEdge').value, inner: +$('cgInner').value };
+        $('cgEdgeV').textContent = g.edge + '%'; $('cgInnerV').textContent = g.inner + '%'; GLASS.cgSave(g); render(); };
+      for (const id of ['cgOn', 'cgSpec', 'cgEdge', 'cgInner']) $(id).oninput = put; }
     $('brAcc').oninput = () => { acc = $('brAcc').value; document.documentElement.style.setProperty('--acc', acc); };
     $('brReset').onclick = () => { acc = ''; document.documentElement.style.removeProperty('--acc'); toast('Culoarea Reverb'); };
     $('brSave').onclick = async () => {
