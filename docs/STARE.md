@@ -8,6 +8,10 @@ La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?m
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).
 Asistentul ✦ e mereu în bara de sus, în toate zonele.
 
+## 👥 Telefon: Oameni și roluri la vedere (2026-12-18, publicat pe gh-pages doar acest pas) — verificat pe ecran de telefon cu date false
+- `drawAzi`: `pb.hidden = !G.coord` (fila rămâne în bara de jos și pentru lideri-coordonatori); `#aziPeople` primul în `#vAzi`.
+  Pe gh-pages s-a pus doar această schimbare peste ce era (B1–B7 de pe master rămân nepublicate, cum au fost lăsate).
+
 ## ✍️ Editorul de slide ca în Canva, pasul 1 (2026-12-18) — testat pe hub de probă în browser; neverificat pe Mac mini
 - Straturi text cu `rich: [{t, f, s, c, w, i, u, ls}]` (s = × mărimea casetei, ls în em), `rot` (grade) și `ls` pe strat.
   `text` ține mereu cuvintele simple. Fără `rich` = ca înainte. Serverul: `cleanRuns` (chei știute, intervale, max 2000 litere).

@@ -219,7 +219,8 @@
   .pill{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px} .pill.ok{color:var(--ok);background:rgba(50,208,116,.13)} .pill.warn{color:var(--warn);background:rgba(255,179,64,.14)} .pill.mid{color:var(--text-2);background:var(--fill-2,rgba(255,255,255,.08))}
   .dh-n{display:block;color:var(--warn);font-size:13px;margin-top:8px} .dh-go{width:100%;margin-top:12px}
   .azi button{flex:none} .azi.u3{box-shadow:inset 3px 0 0 #ff453a} .azi.u2{box-shadow:inset 3px 0 0 #ffb340} .azi.u1{box-shadow:inset 3px 0 0 #8e8e93}
-  .aziPeople{width:100%;margin-top:8px}
+  .aziPeople{width:100%;margin:0 0 10px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;font-weight:600}
+  .aziPeople small{font-weight:400;opacity:.7;font-size:12.5px}
   .savest{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:30;padding:7px 14px;border-radius:999px;font-size:13px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:rgba(36,36,40,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;gap:10px;align-items:center}
   .savest[hidden]{display:none} .savest>span{display:flex;align-items:center;gap:7px;line-height:1.3;flex:1 1 auto;min-width:0} .savest.ok{color:var(--ok)} .savest.queued,.savest.nonet,.savest.fail{color:var(--warn)} .savest.lost{color:#ff9a8f} .savest button{font-size:12px;padding:4px 11px;white-space:nowrap;flex:none}
   .savest .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;animation:svpulse 1.6s ease-in-out infinite} @keyframes svpulse{50%{opacity:.35}} @media (prefers-reduced-motion:reduce){.savest .dot{animation:none}}
@@ -641,12 +642,12 @@
 <div id="saveSt" class="savest" hidden role="status" aria-live="polite"></div>
     <div id="vAzi" hidden>
       <div class="sect"><h2>Azi</h2><small id="aziWhen">Ce ai de rezolvat săptămâna asta</small></div>
+      <button id="aziPeople" class="aziPeople" hidden>👥 Oameni și roluri <small>cine ce face, departamente, lideri, linkuri</small></button>
       <div id="aziDep"></div>
       <div id="aziList"></div>
-      <button id="aziPeople" class="aziPeople" hidden>Oameni · linkurile echipei</button>
     </div>
     <div id="vPeople" hidden>
-      <div class="sect"><h2>Oameni</h2><small>linkurile echipei</small></div>
+      <div class="sect"><h2>Oameni și roluri</h2><small>cine ce face în biserică</small></div>
       <p class="mute" style="margin:0 0 12px;font-size:14px">Fiecare om primește un link personal. „Link nou” oprește linkul vechi și îl scoate de pe toate dispozitivele (telefon pierdut). „Scoate” îl scoate din biserică.</p>
       <div class="card">
       <div class="row" style="margin-bottom:10px"><select id="pChurch"></select></div>
@@ -2017,7 +2018,7 @@ Refren:
   // and the same buttons as on the church computer: findings + fixesFor); „Oameni” moved in here
   function drawAzi() {
     const lead = canPlan(), bt = $('tabs').querySelector('[data-tab="vAzi"]'), pb = $('tabs').querySelector('[data-tab="vPeople"]');
-    bt.hidden = !lead; if (lead) pb.hidden = true; else pb.hidden = !G.coord;
+    bt.hidden = !lead; pb.hidden = !G.coord;   // 👥 18 Dec 2026: Oameni stays in the bottom bar for coordinators (it was hidden in Azi, at the end, and nobody found it)
     if (!lead) { if (document.body.dataset.tab === 'vAzi') tabTo('vProg'); return; }
     $('aziPeople').hidden = !G.coord;
     const week = Date.now() + 7 * 864e5, svc = id => G.doc.services.find(s => s.id === id);

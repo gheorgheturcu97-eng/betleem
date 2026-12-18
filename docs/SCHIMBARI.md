@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 👥 Telefon: „Oameni și roluri” la vedere (Reverb online)
+- **Înainte:** din 16 dec., pentru un lider, fila „Oameni” dispărea din bara de jos; rămânea doar un buton mic la capătul
+  listei din „Azi” („Oameni · linkurile echipei”), pe care proprietarul nu l-a găsit.
+- **Acum:** coordonatorii au „Oameni” mereu în bara de jos, iar în „Azi” e primul card: **👥 Oameni și roluri** (cine ce face,
+  departamente, lideri, linkuri). Ecranul se numește „Oameni și roluri”. Ce se poate face acolo nu s-a schimbat: rolul
+  (membru / lider / coordonator), departamentele, ★ cine conduce un departament, linkul personal, „Doar vede”.
+  (`drawAzi` în apps/web/index.html; test în web-people.test.js)
+
 ## 2026-12-18 · ✍️ Editorul de slide ca în Canva (pasul 1): scrii pe slide, stil pe orice litere, rotire, linii ajutătoare
 - **Înainte:** textul unui strat se scria într-o casetă din dreapta și avea un singur font, o mărime și o culoare pe tot;
   straturile nu se puteau roti; riglele doar arătau gradații (caseta versurilor se prindea doar de mijloc și margini);
