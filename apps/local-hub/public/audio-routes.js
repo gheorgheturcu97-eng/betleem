@@ -62,10 +62,15 @@ export function cleanPreset(p, outCount = 2) {
 /** true when the in-ear bus has no output of its own (none chosen, or the same as the hall) */
 export const folded = p => !p.inear || p.inear === p.sala;
 
+/** 🎧 18 Dec 2026 (the owner): an in-ear on ONE mono output is the click & guide line to the desk (as with Ableton: the
+ *  track on one output, click + guide on the other), so the band and the voices go only to the hall by default there.
+ *  In-ear on a stereo pair (3-4 = the band's in-ears) keeps the band in it, as before. A group or track set by hand wins. */
+export const groupDef = (p, g) => (g !== 'cue' && /^m\d+$/.test(p?.inear || '') && !folded(p) ? 'sala' : GROUPS[g].def);
+
 /** what a source does: { direct: 'm5' } or { sala: bool, inear: bool }, after folding; `how` says why (for the screen) */
 export function routeOf(p, key) {
   const k = String(key || '').toLowerCase(), g = groupOf(k);
-  const own = p.tracks?.[k], v = own || p.groups?.[g] || GROUPS[g].def;
+  const own = p.tracks?.[k], v = own || p.groups?.[g] || groupDef(p, g);
   if (DIRECT.test(v) && v !== p.sala) return { direct: v, how: own ? 'track' : 'grup', group: g, value: v };
   const wantSala = v === 'sala+inear' || v === 'sala' || v === p.sala, wantInear = v === 'sala+inear' || v === 'inear';
   if (folded(p)) return { sala: wantSala || wantInear, inear: false, how: own ? 'track' : 'grup', group: g, value: v, foldedIn: wantInear && !wantSala };

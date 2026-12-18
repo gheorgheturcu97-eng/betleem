@@ -1,6 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 🎧 MD&TRACK: in-ear pe o ieșire mono = doar click și ghid
+- **Înainte:** ieșirea „🎧 In-ear” primea implicit click-ul, ghidul **și toată muzica** (grupurile Trupa și Voci: „Sală și
+  in-ear”). Cu sala pe Mono 2 și in-ear pe Mono 1 (ca la Ableton: track-ul pe o ieșire, click + ghid pe cealaltă), pe
+  ieșirea de click se auzea și melodia. Măsurat offline: ieșirea 1 = click + trupă.
+- **Acum:** când in-ear-ul e **o singură ieșire mono**, Trupa și Voci merg implicit **doar în sală**; pe in-ear rămân click-ul
+  și ghidul. Măsurat: ieșirea 1 = doar click, ieșirea 2 = doar trupă. In-ear pe o pereche stereo (3-4, căștile trupei):
+  ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
+  (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
+
 ## 2026-12-18 · Fără Liquid Glass: aspect simplu, plat
 - **Înainte:** momentele și scenele de lumini aveau margini de sticlă colorată, reflexii și luciu.
 - **Acum:** totul e plat și simplu. În program, lumina e un punct plin în culoarea scenei și numele ei. În Lumini, fiecare

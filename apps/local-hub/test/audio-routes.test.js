@@ -98,3 +98,14 @@ test('🎛 motorul: pan-ul track-ului merge în bus-urile alese, bus-urile pe ie
   mt.setInearVol(0.4); assert.equal(mt.inearBus.gain.value, 0.4);
   delete globalThis.AudioContext;
 });
+
+test('🎧 in-ear pe o ieșire mono (linia de click spre mixer): trupa și vocile doar în sală, click-ul și ghidul doar în in-ear', () => {
+  const p = { ...AR.defaultPreset(2), sala: 'm2', inear: 'm1' };            // căștile: sala pe dreapta, in-ear pe stânga
+  for (const k of ['__click', '__guide', 'Click', '02 Cues', 'Guide']) { const r = AR.routeOf(p, k); assert.equal(r.sala, false, k); assert.equal(r.inear, true, k); }
+  for (const k of ['__pad', 'Drums', 'BBSO - Glorie Lui', 'Vocals']) { const r = AR.routeOf(p, k); assert.equal(r.sala, true, k); assert.equal(r.inear, false, k); }
+  // ales de mână: grupul și track-ul câștigă
+  assert.equal(AR.routeOf({ ...p, groups: { trupa: 'sala+inear' } }, 'Drums').inear, true);
+  assert.equal(AR.routeOf({ ...p, tracks: { bass: 'sala+inear' } }, 'Bass').inear, true);
+  // in-ear pe o pereche stereo (căștile trupei): trupa rămâne și în in-ear, ca înainte
+  assert.equal(AR.routeOf({ ...AR.defaultPreset(18) }, 'Drums').inear, true);
+});

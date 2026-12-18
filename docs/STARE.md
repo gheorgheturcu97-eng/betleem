@@ -3,6 +3,10 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 🎧 In-ear mono = linia de click (2026-12-18) — test + randare offline în browser (sala m2 / in-ear m1); neverificat pe placa de la biserică
+- `groupDef(p, g)` în `public/audio-routes.js`: cu in-ear pe `m#` (o ieșire mono, nepliată), Trupa și Voci au implicit `sala`;
+  altfel `GROUPS[g].def`. Folosit de `routeOf` și de selectul grupurilor din Rutare (control.html). Alegerile salvate câștigă.
+
 ## Structura: trei uși
 La pornire alegi: **Planificare** (planning.html), **Proiectez** (control.html?mode=proiectez) sau
 **MD&TRACK** (control.html?mode=cant). Mai există „Toate funcțiile” (mode=complet).

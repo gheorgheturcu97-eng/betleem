@@ -8225,7 +8225,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <input type="range" id="rtInearVol" min="0" max="1.5" step="0.01" value="${p.inearVol}" title="Volumul in-ear" ${AR.folded(p) ? 'disabled' : ''}></div>
       ${n < 4 ? '<p class="hint rt-wide">Placa aleasă are doar 2 ieșiri: in-ear-ul se aude pe sală. Pentru click doar în căști, alege o placă cu 4 ieșiri sau mai multe.</p>' : ''}
       <h4 class="rt-wide">Grupuri <span class="hint">(un track nou își ia grupul după nume)</span></h4>
-      ${Object.entries(AR.GROUPS).map(([g, G]) => `<label><i style="background:#666"></i><b>${esc(G.name)} <small class="hint">${esc(G.hint)}</small></b><select data-g="${g}">${sendOptions(n, p.groups[g] || G.def)}</select></label>`).join('')}
+      ${Object.entries(AR.GROUPS).map(([g, G]) => `<label><i style="background:#666"></i><b>${esc(G.name)} <small class="hint">${esc(G.hint)}</small></b><select data-g="${g}">${sendOptions(n, p.groups[g] || AR.groupDef(p, g))}</select></label>`).join('')}
       <h4 class="rt-wide">Surse</h4>
       ${sources.map(([key, label, color]) => { const r = AR.routeOf(p, key);
         return `<label style="--tc:${color}"><i></i><b>${esc(label)} <small class="hint">${esc(AR.routeLabel(r, outName))}</small></b><select data-r="${esc(key)}">${sendOptions(n, p.tracks[key] || '', r.group)}</select></label>`; }).join('')}
