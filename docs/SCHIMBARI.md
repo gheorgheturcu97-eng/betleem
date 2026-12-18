@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-18 · 💠 Optical Glass: aspectul nou (versiunea pentru concert)
+- **Înainte:** culori și chenare diferite de la un modul la altul; în Program, rândurile momentelor aveau înălțimi
+  diferite (până la 80 px), titlurile se tăiau devreme, numerele stăteau în căsuțe, Blackout era un rând întreg.
+- **Acum:** un singur sistem de design (`public/og.css`, sub `html.og`): suprafețe grafit neutre, scrisul sistemului
+  (SF Pro), stări LIVE / URMEAZĂ / selectat independente de culoarea scenei.
+  - **Proiecție:** deasupra programului, LIVE (titlu, slide x din y, scena, bară) și URMEAZĂ, doar de privit (nu trimit nimic).
+    Fiecare moment are 56 px: număr subțire fără căsuță (roșu = LIVE, albastru = urmează), titlul, dedesubt
+    felul / scena (punct în culoarea ei) / ton / slide-uri, în dreapta timpul (mm:ss) și ce are momentul (ecran,
+    track-uri, automatizări). Butoanele momentului apar la mouse sau când e selectat. „Stingem luminile” (Blackout)
+    e o linie subțire, dar rămâne moment (clic, mutare, LIVE). O cântare fără slide-uri are „!”.
+  - **Lumini:** scenele sunt plăci de sticlă cu marginea în culorile reale; scena activă scrie „ACTIVĂ”.
+  - **Planificare:** aceleași culori și același scris.
+- **Oprit:** Vizualizare → „Optical Glass (aspectul nou)”: revine aspectul de dinainte, neschimbat.
+- Nu s-a schimbat nimic la proiecție, lumini, audio, MIDI, DMX, Art-Net sau automatizări.
+
 ## 2026-12-18 · 💠 Program: Chromatic Liquid Glass (chenarul momentelor ia culorile scenei de lumini)
 - **Înainte:** momentele din Program aveau o dungă și o nuanță în culoarea felului lor (cântare, predică…); luminile se vedeau
   doar ca un bec mic sub titlu.
