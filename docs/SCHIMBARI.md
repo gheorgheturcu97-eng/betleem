@@ -10,6 +10,15 @@ Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de 
   ca înainte, cu trupa. Ce ai ales de mână în Rutare (un grup sau un track) câștigă, ca înainte.
   (`groupDef` în audio-routes.js; selectul grupului în control.html; test în audio-routes.test.js)
 
+## 2026-12-18 · 🎼 Structură ca în ProPresenter: o etichetă pentru fiecare slide
+- **Înainte:** un refren care umplea 3 slide-uri apărea sus ca o singură etichetă „Refren”; uneori aducea tot refrenul,
+  alteori un singur slide (după cum fusese rupt înainte), și nu puteai trage un slide anume în structură.
+- **Acum:** fiecare slide are eticheta lui: „Refren 1”, „Refren 2”, „Refren 3”, ținute împreună într-un grup colorat.
+  Sus, la Secțiuni: „Refren ×3” aduce tot refrenul, „Refren 2” aduce doar slide-ul acela (clic = la sfârșit, trage = unde vrei).
+  Jos, în ordinea programului, la fel: fiecare slide se trage sau se scoate (✕) singur; o linie arată unde cade.
+- Prima schimbare face din fiecare slide un bloc al cântării (aceleași cuvinte, aceeași ordine, și în aranjamentele
+  salvate și în celelalte programe). Ordinea se aplică pe hub, după rupere, deci cade corect și la refrenul repetat.
+
 ## 2026-12-18 · Slide-uri și momente: lipire, dublare și tragere exact unde vrei
 - **Înainte:** ⌘V lipea după toată secțiunea când slide-ul ales era doar o parte din ea (de ex. prima jumătate a
   refrenului), deci nu unde dăduseși clic. Tragerea unui moment în program arăta linia deasupra, dar în jos îl punea

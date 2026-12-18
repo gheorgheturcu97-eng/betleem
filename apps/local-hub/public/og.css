@@ -262,3 +262,15 @@ html:root body #setlist .item.item.drop-before[data-i]::after { top: -2px; botto
 html:root body #slides .slide.slide.drop-before::before, html:root body #slides .slide.slide.drop-after::before { content: ""; position: absolute; top: 4px; bottom: 4px; width: 4px; border-radius: 4px; background: var(--og-acc, #5b8cff); box-shadow: 0 0 0 2px rgba(91,140,255,.25); z-index: 5; pointer-events: none; }
 html:root body #slides .slide.slide.drop-before::before { left: -7px; right: auto; } html:root body #slides .slide.slide.drop-after::before { right: -7px; left: auto; }
 #slides .slide.dragging { opacity: .35; }
+
+
+/* 🎼 Structură, like ProPresenter: one tag per slide; the slides of one section are held together as a group */
+.arr .gset { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--sc) 22%, transparent); flex: none; }
+.arr .gset .chip { margin: 0 !important; }
+.arr .gset .chip.gall { padding-right: 9px !important; }
+.arr .chip b { margin-left: 4px; font-weight: 700 !important; opacity: .85 !important; font-variant-numeric: tabular-nums; }
+#arrChips .chip.jr { border-top-right-radius: 4px !important; border-bottom-right-radius: 4px !important; margin-right: -2px !important; }
+#arrChips .chip.jl { border-top-left-radius: 4px !important; border-bottom-left-radius: 4px !important; }
+#arrChips .chip { position: relative; }
+#arrChips .chip.over-l::before, #arrChips .chip.over-r::before { content: ""; position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 3px; background: var(--og-acc, #5b8cff); z-index: 3; }
+#arrChips .chip.over-l::before { left: -4px; } #arrChips .chip.over-r::before { right: -4px; }

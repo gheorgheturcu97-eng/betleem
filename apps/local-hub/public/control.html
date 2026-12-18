@@ -8566,44 +8566,74 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // ---- order of sections for this program: colored tags you drag around
   let arr = null;                                    // { tokens, parsed }
   const setOrder = tokens => send({ type: 'arrangement', item: sel, value: tokens, maxLines: +$('maxLines').value });
+  // a change in Structură: when a section still fills several slides, every slide becomes its own block first (the
+  // tokens shown are already counted that way), then the new order goes — the hub does the two in this order
+  const arrCommit = (list, saveAs) => arr?.split
+    ? send({ type: 'slidesAsSections', item: sel, max: arr.max, order: list.map(e => e.pair), ...(saveAs ? { saveAs } : {}) })
+    : setOrder(list.map(e => e.tok));
   async function renderArrangement(it) {
     const core = await import('/core/song.js');
     const song = await getSong(it), parsed = core.parseSong(song.body);
     const tokens = core.arrangementIndexes(parsed, it.arrangement || song.arrangement);
-    arr = { tokens, parsed };
+    // 🎼 18 Dec 2026, like ProPresenter: one tag per SLIDE. A chorus that fills 3 slides shows 3 „Refren” tags (1, 2, 3),
+    // held together as one group: drag the group for all of it, or one tag for just that slide. The first time you change
+    // something, every slide becomes its own block in the song (slidesAsSections; the words and what plays stay the same),
+    // so the order below is always slide by slide.
+    const max = Math.max(1, +$('maxLines').value || it.maxLines || S.linesDefault || 4);
+    const parts = parsed.map(sec => sec.label ? Math.max(1, Math.ceil(sec.lines.length / max)) : 1);
+    const base = []; parsed.forEach((_, k) => base.push(k ? base[k - 1] + parts[k - 1] : 0));
+    const slidesOf = k => Array.from({ length: parts[k] }, (_, i) => '#' + (base[k] + i));
+    const split = parts.some(n => n > 1);
+    // numbered inside its group: blocks with the same name one after another (a chorus cut with ✂) count as one group
+    const lab = k => (parsed[k].label || '').toLowerCase(), start = k => { let j = k; while (j > 0 && lab(k) && lab(j - 1) === lab(k)) j--; return j; };
+    const groupOf = k => { const a = start(k); let b = a; while (b + 1 < parsed.length && lab(a) && lab(b + 1) === lab(a)) b++; let before = 0, total = 0;
+      for (let j = a; j <= b; j++) { if (j < k) before += parts[j]; total += parts[j]; } return { before, total }; };
+    const Q = tokens.flatMap((t, p) => { const k = +t.slice(1), g = groupOf(k); return slidesOf(k).map((tok, li) => ({ p, k, li, i: g.before + li, n: g.total, tok })); });
+    // each tag = { tok: the block it will be once every slide is a block, pair: [block, slide] as it is now }
+    const dec = str => str.split(',').map(x => { const [k, li] = x.split(':').map(Number); return { tok: '#' + (base[k] + li), pair: [k, li] }; });
+    arr = { list: Q.map(q => ({ tok: q.tok, pair: [q.k, q.li] })), tokens: Q.map(q => q.tok), parsed, split, max, dec };
     const name = sec => sec.label || '„' + stripChords(sec.lines[0] || '').split(/\s+/).slice(0, 3).join(' ') + '…”';
-    const html = tokens.map((t, p) => { const sec = parsed[+t.slice(1)];
-      return `<span class="chip" draggable="true" data-p="${p}" style="--sc:${sectionColor(sec.label || '')}">${esc(name(sec))}<button data-x="${p}" title="Scoate din acest program">✕</button></span>`; }).join('')
+    const html = Q.map((q, x) => { const sec = parsed[q.k];
+      const pr = Q[x - 1], nx = Q[x + 1], same = o => o && o.n > 1 && start(o.k) === start(q.k);
+      const jl = same(pr) && pr.i === q.i - 1, jr = same(nx) && nx.i === q.i + 1;   // the slides of one group, side by side: held together
+      return `<span class="chip ${q.n > 1 ? 'part' : ''} ${jl ? 'jl' : ''} ${jr ? 'jr' : ''}" draggable="true" data-p="${x}" style="--sc:${sectionColor(sec.label || '')}" title="${esc(name(sec))}${q.n > 1 ? ` · slide-ul ${q.i + 1} din ${q.n}` : ''}">${esc(name(sec))}${q.n > 1 ? `<b>${q.i + 1}</b>` : ''}<button data-x="${x}" title="Scoate din acest program">✕</button></span>`; }).join('')
       || '<span class="hint">Nicio secțiune. Adaugă din ＋ secțiune.</span>';
     if ($('arrChips').dataset.html !== html) {
       $('arrChips').innerHTML = html; $('arrChips').dataset.html = html;
       let from = -1;
+      const clearMarks = () => document.querySelectorAll('#arrChips .over-l,#arrChips .over-r').forEach(x => x.classList.remove('over-l', 'over-r'));
       document.querySelectorAll('#arrChips .chip').forEach(ch => {
         const p = +ch.dataset.p;
-        ch.ondragstart = e => { from = p; ch.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; };
-        ch.ondragend = () => ch.classList.remove('drag');
-        ch.ondragover = e => { e.preventDefault(); ch.classList.add('over'); };
-        ch.ondragleave = () => ch.classList.remove('over');
-        ch.ondrop = e => { e.preventDefault(); ch.classList.remove('over'); if (from < 0 || from === p) return;
-          const t = [...arr.tokens]; const [m] = t.splice(from, 1); t.splice(p, 0, m); setOrder(t); };
+        ch.ondragstart = e => { from = p; ch.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/x-arr', String(p)); };
+        ch.ondragend = () => { ch.classList.remove('drag'); clearMarks(); from = -1; };
+        ch.ondragover = e => { if (from < 0 && !e.dataTransfer.types.includes('text/x-group')) return; e.preventDefault();
+          const r = ch.getBoundingClientRect(), right = e.clientX > r.left + r.width / 2;
+          if (!ch.classList.contains(right ? 'over-r' : 'over-l')) { clearMarks(); ch.classList.add(right ? 'over-r' : 'over-l'); } };
+        ch.ondragleave = e => { if (!ch.contains(e.relatedTarget)) ch.classList.remove('over-l', 'over-r'); };
+        ch.ondrop = e => { if (from < 0) return; e.preventDefault(); e.stopPropagation(); const right = ch.classList.contains('over-r'); clearMarks();
+          let to = p + (right ? 1 : 0); if (to > from) to--; if (to === from) return;
+          const t = [...arr.list]; const [m] = t.splice(from, 1); t.splice(to, 0, m); arrCommit(t); };
       });
       document.querySelectorAll('#arrChips [data-x]').forEach(b => b.onclick = e => {
-        e.stopPropagation(); const t = [...arr.tokens], [gone] = t.splice(+b.dataset.x, 1); setOrder(t);
-        toast('Am scos „' + name(parsed[+gone.slice(1)]) + '” din acest program', () => setOrder(arr.tokens.slice(0, +b.dataset.x).concat(gone, arr.tokens.slice(+b.dataset.x))));
+        e.stopPropagation(); const x = +b.dataset.x, t = [...arr.list]; t.splice(x, 1); arrCommit(t);
+        toast('Am scos „' + (b.parentElement.title || '') + '” din acest program', () => send({ type: 'undo' }));
       });
     }
-    $('arrAdd').innerHTML = '<option value="">＋</option>' + parsed.map((sec, i) => `<option value="#${i}">${esc(name(sec))}</option>`).join('');
-    // 🎼 Groups like ProPresenter: each section once (the same name only once); clic = at the end, drag = where you drop it
+    $('arrAdd').innerHTML = '<option value="">＋</option>' + parsed.map((sec, k) => slidesOf(k).map((tok, i) => `<option value="${k}:${i}">${esc(name(sec))}${parts[k] > 1 ? ' ' + (i + 1) : ''}</option>`).join('')).join('');
+    // the groups: each section once (the same name once); a section broken in parts (✂) is several blocks with the same
+    // name one after another: the group holds all of them, and every slide of it has its own tag
     const groups = parsed.map((sec, i) => ({ sec, i })).filter(({ sec, i }) => !sec.label || parsed.findIndex(x => x.label.toLowerCase() === sec.label.toLowerCase()) === i);
-    // a section broken in parts (✂) is several sections with the same name one after another: the group brings all of them
-    const run = i => { const t = ['#' + i], k = (parsed[i].label || '').toLowerCase(); if (!k) return t; for (let j = i + 1; j < parsed.length && (parsed[j].label || '').toLowerCase() === k; j++) t.push('#' + j); return t; };
-    const gh = groups.map(({ sec, i }) => `<span class="chip" draggable="true" data-g="${run(i).join(',')}" style="--sc:${sectionColor(sec.label || '')}" title="Clic: pune la sfârșit · trage: pune unde vrei">${esc(name(sec))}</span>`).join('');
+    const run = i => { const t = [i], k = (parsed[i].label || '').toLowerCase(); if (!k) return t; for (let j = i + 1; j < parsed.length && (parsed[j].label || '').toLowerCase() === k; j++) t.push(j); return t; };
+    const gh = groups.map(({ sec, i }) => { const all = run(i).flatMap(k => slidesOf(k).map((_, li) => k + ':' + li)), c = sectionColor(sec.label || '');
+      if (all.length < 2) return `<span class="chip" draggable="true" data-g="${all.join(',')}" style="--sc:${c}" title="Clic: pune la sfârșit · trage: pune unde vrei">${esc(name(sec))}</span>`;
+      return `<span class="gset" style="--sc:${c}"><span class="chip gall" draggable="true" data-g="${all.join(',')}" title="Tot „${esc(name(sec))}” (${all.length} slide-uri): clic = la sfârșit, trage = unde vrei">${esc(name(sec))}<b>×${all.length}</b></span>`
+        + all.map((tok, n) => `<span class="chip part" draggable="true" data-g="${tok}" style="--sc:${c}" title="Doar slide-ul ${n + 1} din „${esc(name(sec))}”">${esc(name(sec))}<b>${n + 1}</b></span>`).join('') + '</span>'; }).join('');
     if ($('arrGroups').dataset.html !== gh) {
       $('arrGroups').innerHTML = gh; $('arrGroups').dataset.html = gh;
       document.querySelectorAll('#arrGroups .chip').forEach(ch => {
-        ch.onclick = () => setOrder([...arr.tokens, ...ch.dataset.g.split(',')]);
+        ch.onclick = () => arrCommit([...arr.list, ...arr.dec(ch.dataset.g)]);
         ch.ondragstart = e => { e.dataTransfer.setData('text/x-group', ch.dataset.g); e.dataTransfer.effectAllowed = 'copy'; $('arrChips').classList.add('dropzone'); };
-        ch.ondragend = () => $('arrChips').classList.remove('dropzone');
+        ch.ondragend = () => { $('arrChips').classList.remove('dropzone'); document.querySelectorAll('#arrChips .over-l,#arrChips .over-r').forEach(x => x.classList.remove('over-l', 'over-r')); };
       });
     }
     // the saved arrangements of this song
@@ -8624,8 +8654,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   $('arrChips').addEventListener('drop', e => {
     const g = e.dataTransfer.getData('text/x-group'); if (!g || !arr) return;
     e.preventDefault(); e.stopPropagation(); $('arrChips').classList.remove('dropzone');
-    const on = e.target.closest('#arrChips .chip'), t = [...arr.tokens];
-    t.splice(on ? +on.dataset.p : t.length, 0, ...g.split(',')); setOrder(t);
+    const on = e.target.closest('#arrChips .chip'), t = [...arr.list];
+    const at = on ? +on.dataset.p + (on.classList.contains('over-r') ? 1 : 0) : t.length;
+    document.querySelectorAll('#arrChips .over-l,#arrChips .over-r').forEach(x => x.classList.remove('over-l', 'over-r'));
+    t.splice(at, 0, ...arr.dec(g)); arrCommit(t);
   }, true);
   $('arrPick').onchange = async e => {
     const v = e.target.value, it = S.setlist[sel]; if (!it || !arr) return;
@@ -8635,8 +8667,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (v === '+') {
       const r = await ask('Numele aranjamentului (de ex. „Duminică”, „Scurt”, „Concert”)', [{ label: 'Nume', value: '' }], 'Salvează');
       const n = r?.[0]?.trim(); if (!n) { renderArrangement(it); return; }
-      send({ type: 'saveArrangement', songId: it.songId, name: n, value: arr.tokens });
-      send({ type: 'arrangement', item: sel, value: arr.tokens, name: n, maxLines: ml });
+      if (arr.split) arrCommit(arr.list, n);   // every slide its own block first; the hub saves the order it lands on
+      else { send({ type: 'saveArrangement', songId: it.songId, name: n, value: arr.tokens });
+        send({ type: 'arrangement', item: sel, value: arr.tokens, name: n, maxLines: ml }); }
       songCache.delete(it.songId); toast('Aranjament salvat pe cântare: „' + n + '”. Îl alegi oricând din listă.');
     }
     else if (v === '-' && it.arrangementName) {
@@ -8644,7 +8677,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       toast('Aranjament șters', () => send({ type: 'undo' }));
     }
   };
-  $('arrAdd').onchange = e => { if (e.target.value && arr) setOrder([...arr.tokens, e.target.value]); e.target.value = ''; };
+  $('arrAdd').onchange = e => { if (e.target.value && arr) arrCommit([...arr.list, ...arr.dec(e.target.value)]); e.target.value = ''; };
   $('arrPdf').onclick = () => { const it = S.setlist[sel]; if (!it?.songId) return;
     window.open('/print.html?song=' + encodeURIComponent(it.songId) + (it.key ? '&key=' + encodeURIComponent(it.key) : '') + (it.arrangement?.length ? '&arr=' + encodeURIComponent(JSON.stringify(it.arrangement)) : ''), '_blank'); };
   $('arrReset').onclick = () => { send({ type: 'arrangement', item: sel, value: null, maxLines: +$('maxLines').value }); toast('Ordinea din cântare'); };

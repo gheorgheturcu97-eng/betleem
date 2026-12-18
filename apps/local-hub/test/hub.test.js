@@ -475,6 +475,48 @@ test('⌘V and Dublează: the slides go right after the slide you chose, even in
   a.ws.close();
 });
 
+test('🎼 slidesAsSections: a chorus of 3 slides becomes 3 Refren blocks; the slides and every order stay the same (18 Dec 2026)', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Grupuri test', body: 'Strofa 1:\nsus unu\nsus doi\n\nRefren:\nref unu\nref doi\nref trei\nref patru\nref cinci\nref sase' } });
+  await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=grupuri test`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
+  const item = st.state.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'arrangement', item, value: ['Strofa 1', 'Refren', 'Strofa 1', 'Refren'], maxLines: 2 }); await a.next(m => m.type === 'state');
+  const words = async () => (await fetch(`http://localhost:${PORT}/api/slides/` + item).then(r => r.json())).map(x => (x.lines || []).join(' '));
+  const before = await words();
+  const V = 'Sus unu Sus doi', R = ['Ref unu Ref doi', 'Ref trei Ref patru', 'Ref cinci Ref sase'];
+  assert.deepEqual(before, [V, ...R, V, ...R]);
+  a.send({ type: 'slidesAsSections', item, max: 2 }); await a.next(m => m.type === 'state');
+  const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
+  assert.equal((song.body.match(/^Refren:/gm) || []).length, 3, 'three Refren blocks');
+  assert.deepEqual(await words(), before, 'what plays does not change');
+  a.ws.close();
+});
+
+test('🎼 slidesAsSections with a repeated chorus (same words twice) and a new order: every slide lands where it was dragged', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Refren dublu test', body: 'Strofa 1:\nsus unu\nsus doi\n\nRefren:\nref unu\nref doi\nref trei\n\nStrofa 2:\njos unu\njos doi\n\nRefren:\nref unu\nref doi\nref trei' } });
+  await a.next(m => m.type === 'state');
+  const id = (await fetch(`http://localhost:${PORT}/api/songs?q=refren dublu test`).then(r => r.json()))[0].id;
+  a.send({ type: 'addItem', kind: 'song', songId: id });
+  const st = await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === id));
+  const item = st.state.setlist.findIndex(i => i.songId === id);
+  a.send({ type: 'arrangement', item, value: null, maxLines: 1 }); await a.next(m => m.type === 'state');
+  const words = async () => (await fetch(`http://localhost:${PORT}/api/slides/` + item).then(r => r.json())).map(x => (x.lines || []).join(' '));
+  assert.equal((await words()).length, 10);
+  // the last slide of the second chorus first, then everything else as it was
+  const order = [[3, 2], [0, 0], [0, 1], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [3, 0], [3, 1]];
+  a.send({ type: 'slidesAsSections', item, max: 1, order }); await a.next(m => m.type === 'state');
+  assert.deepEqual(await words(), ['Ref trei', 'Sus unu', 'Sus doi', 'Ref unu', 'Ref doi', 'Ref trei', 'Jos unu', 'Jos doi', 'Ref unu', 'Ref doi']);
+  const song = await fetch(`http://localhost:${PORT}/api/songs/` + id).then(r => r.json());
+  assert.equal(song.body.split(/\n\n+/).length, 10, 'ten blocks, one per slide');
+  a.ws.close();
+});
+
 test('programs: several in Live, synced with Planning; undo removal; search without diacritics', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');

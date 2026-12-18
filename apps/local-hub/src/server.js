@@ -536,6 +536,7 @@ function splitAtSlide(song, hit, label) {
   if (n > 1) {
     const fix = x => { if (x && x.arrangement?.length) x.arrangement = core.expandArrangement(core.arrangementIndexes(hit.parsed, x.arrangement), hit.k, n); };
     fix(song);
+    for (const [name, value] of Object.entries(song.arrangements || {})) { const x = { arrangement: value }; fix(x); song.arrangements[name] = x.arrangement; }   // the saved orders too (18 Dec 2026)
     for (const it of db.setlist) if (it.songId === song.id) fix(it);
     for (const svc of db.plan?.services || []) for (const it of svc.items) if (it.songId === song.id) fix(it);
   }
@@ -1217,7 +1218,7 @@ function handleMessage(ws, m) {
       }
       case 'arrangement': {                          // operators may change slide layout only
         const it = db.setlist[m.item]; if (!it) break;
-        it.arrangement = Array.isArray(m.value) ? m.value.map(v => String(v).slice(0, 40)).slice(0, 60) : undefined;
+        it.arrangement = Array.isArray(m.value) ? m.value.map(v => String(v).slice(0, 40)).slice(0, 200) : undefined;   // one tag per slide: a long song has many
         if ('name' in m || !it.arrangement) it.arrangementName = it.arrangement && m.name ? String(m.name).slice(0, 40) : undefined;   // 🎼 which saved arrangement is used
         if (m.maxLines) it.maxLines = clamp(Number(m.maxLines), 1, 8);
         if ('background' in m) { it.background = String(m.background || ''); if (m.item === live.item && !slideBgOn) live.background = it.background; slideBgSeen = ''; }   // on screen now: at once
@@ -1584,7 +1585,7 @@ function handleMessage(ws, m) {
         const name = String(m.name || '').trim().slice(0, 40); if (!name) break;
         song.arrangements ||= {};
         if (m.type === 'deleteArrangement') delete song.arrangements[name];
-        else song.arrangements[name] = (Array.isArray(m.value) ? m.value : []).map(v => String(v).slice(0, 40)).slice(0, 60);
+        else song.arrangements[name] = (Array.isArray(m.value) ? m.value : []).map(v => String(v).slice(0, 40)).slice(0, 200);
         if (!Object.keys(song.arrangements).length) delete song.arrangements;
         song.updatedAt = new Date().toISOString(); save(); break;
       }
@@ -1729,6 +1730,39 @@ function handleMessage(ws, m) {
           for (let i = 0; i < n; i++) arr.push(map[i]); const [x] = arr.splice(from, 1); arr.splice(to, 0, x);
           const out = { ...map }; for (let i = 0; i < n; i++) { if (arr[i] === undefined) delete out[i]; else out[i] = arr[i]; } return out; };
         it.slideStyles = move(it.slideStyles); it.slideLayers = move(it.slideLayers); if (it.slideText) it.slideText = move(it.slideText);
+        save(); break;
+      }
+      case 'slidesAsSections': {                     // 🎼 18 Dec 2026, like ProPresenter: every slide of the song is its own block
+        // (a 6-line chorus at 2 lines a slide = 3 „Refren” blocks), so in Structură each slide has its own tag and can
+        // be dragged alone. The words and what plays do not change; every order (this one, the saved ones, other programs) follows.
+        // m.order (optional): the new order of this program, as [block, slide] pairs counted BEFORE the split; it is mapped
+        // here, after the split, so it lands right even when a block could not be split.
+        const it = db.setlist[m.item]; if (!it || it.kind !== 'song') break;
+        const song = db.songs.find(x => x.id === it.songId); if (!song) break;
+        const max = Math.max(1, Math.min(12, Math.round(Number(m.max) || it.maxLines || db.linesDefault || 4)));
+        let parsed = core.parseSong(song.body);
+        const map = [], total = parsed.length;       // map[old block][slide] = the new block that holds that slide
+        for (let k = 0, cur = 0; k < total; k++) {   // top to bottom: what is above is already in small blocks, so a
+          const sec = parsed[cur], n = sec.lines.length;     // repeated chorus further down is never cut in the wrong place
+          const parts = sec.label ? Math.max(1, Math.ceil(n / max)) : 1, size = Math.ceil(n / parts);
+          const got = [cur];
+          for (let i = 1; i < parts; i++) {
+            const now = core.parseSong(song.body), s2 = now[cur];
+            if (splitAtSlide(song, { sec: s2, from: 0, to: size, parsed: now, k: cur }, s2.label) === null) break;
+            cur++; got.push(cur);
+          }
+          map.push(Array.from({ length: parts }, (_, i) => got[Math.min(i, got.length - 1)]));
+          cur++; parsed = core.parseSong(song.body);
+        }
+        if (Array.isArray(m.order)) {
+          const toks = []; let prev = null;
+          for (const x of m.order.slice(0, 200)) { const v = map[x?.[0]]?.[x?.[1]]; if (!Number.isInteger(v)) continue;
+            if (prev && prev.v === v && prev.k === x[0] && prev.p !== x[1]) continue;   // two slides of a block that stayed whole: it plays once
+            toks.push('#' + v); prev = { v, k: x[0], p: x[1] }; }
+          it.arrangement = toks.slice(0, 200); it.arrangementName = undefined;
+          const nm = String(m.saveAs || '').trim().slice(0, 40);   // ＋ Salvează ordinea ca…: saved on the song with that name
+          if (nm) { song.arrangements ||= {}; song.arrangements[nm] = [...it.arrangement]; it.arrangementName = nm; }
+        }
         save(); break;
       }
       case 'duplicateSlide': {                       // play this slide once more, right after itself (only in this program)
