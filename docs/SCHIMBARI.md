@@ -1,6 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-19 · ✂ Rupe slide-ul: editorul rămâne deschis, pe a doua parte
+- **Înainte:** după ✂ (rupe slide-ul la cursor) editorul se închidea; ca să mai rupi o dată trebuia să-l deschizi din nou.
+- **Acum:** după ✂ editorul se redeschide singur pe partea a doua, ca să poți rupe mai departe. (`reopenEd` în control.html)
+
 ## 2026-12-19 · Slide gol cu fundal la începutul și la sfârșitul cântărilor (pentru track-uri); luminile rămân pe slide-urile lor
 - **Înainte:** o cântare începea direct cu primul vers; un slide repetat sau „Slide gol” muta luminile puse pe slide-uri cu un loc.
 - **Acum:** comanda `padSlides` (din chat, prin `adu/*.comanda`) pune la o cântare a programului un slide gol (doar fundalul)

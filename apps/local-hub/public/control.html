@@ -4895,7 +4895,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       $('slides').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
     else if (toLive) liveEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     lastSlides = slides;
+    // ✂ 19 Dec 2026: after a break the editor opens again on the second part, to keep cutting (it does not throw you out)
+    if (reopenEd && reopenEd.item === sel && slides.length === reopenEd.n && Date.now() < reopenEd.until) { const r = reopenEd; reopenEd = null; setTimeout(() => openSlideEditor(r.slide, slides, r.scope), 60); }
   }
+  let reopenEd = null;
   let slidesFor = null;                              // the moment the slide list was last drawn for
   const songCache = new Map();
   async function getSong(it) {
@@ -9009,9 +9012,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!ed) return;
     const line = $('pvText').contains(getSelection().anchorNode) || $('pvKin').contains(getSelection().anchorNode) ? caretLine() : lastCaret, n = $('sedText').value.split('\n').filter(l => l.trim()).length;
     if (line <= 0 || line >= n) return toast('Pune cursorul la capătul unui rând din mijloc (nu după ultimul) și apasă din nou ✂');
-    const { i } = ed; saveSlideEdit(); send({ type: 'breakSlide', item: sel, slide: i, line });
+    const { i, scope } = ed; saveSlideEdit(); send({ type: 'breakSlide', item: sel, slide: i, line });
+    reopenEd = { item: sel, slide: i + 1, n: lastSlides.length + 1, scope, until: Date.now() + 5000 };
     $('sedModal').classList.remove('show'); keepPlace(); ed = null; songCache.delete(S.setlist[sel]?.songId);
-    toast('Slide-ul s-a rupt în două', () => send({ type: 'undo' }));
+    toast('Slide-ul s-a rupt în două: lucrezi mai departe pe a doua parte', () => send({ type: 'undo' }));
   };
   $('sFont').onchange = e => setSt({ font: e.target.value });
   $('sSize').oninput = e => setSt({ size: +e.target.value });
