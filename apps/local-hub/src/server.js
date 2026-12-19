@@ -1794,10 +1794,19 @@ function handleMessage(ws, m) {
         if (it.slideStyles) it.slideStyles = shiftSlides(it.slideStyles, m.slide, 1);
         if (it.slideText) it.slideText = shiftSlides(it.slideText, m.slide, 1);
         if (it.slideLayers) it.slideLayers = shiftSlides(it.slideLayers, m.slide, 1);
+        if (it.slideLights) it.slideLights = shiftSlides(it.slideLights, Number(m.slide), 1);   // 19 Dec 2026: lights keep their slides too
         bgSlides(it, o => shiftSlides(o, Number(m.slide), 1));
         // ➕ 17 Dec 2026 („Slide nou”): the copy comes in empty, for the operator to write on it (only in this program)
         if (m.empty) it.slideText = { ...(it.slideText || {}), [Math.floor(Number(m.slide)) + 1]: '' };
         save(); break;
+      }
+      case 'padSlides': {                            // 🎬 19 Dec 2026: an empty slide (only the background) before and after the words,
+        const it = db.setlist[m.item]; if (!it || it.kind !== 'song' || it.padded) break;   // so a track starts and ends on the background (once)
+        const n = slidesFor(m.item).length; if (!n) break;
+        handleMessage(ws, { type: 'duplicateSlide', item: m.item, slide: n - 1, empty: true });
+        handleMessage(ws, { type: 'duplicateSlide', item: m.item, slide: 0 });
+        if (slidesFor(m.item).length !== n + 2) break;
+        it.slideText = { ...(it.slideText || {}), 0: '' }; it.padded = true; save(); break;
       }
       case 'slideCopyText': {                        // ➕ 12 Dec 2026: this slide shows the words of another slide (only in this program)
         const it = db.setlist[m.item]; if (!it || it.kind !== 'song') break;
@@ -5552,12 +5561,12 @@ function bringPrograms() {   // „.program” / „.reverb” = files that olde
 // a live command put here from outside (e.g. the owner asks Claude from his phone). Only a few safe live commands, run as an
 // operator at the controls would (same checks); a light scene must be one of the saved ones (they never hold the desk's
 // Blackout). A command older than 3 minutes is refused, so an old file never fires when Reverb starts on Sunday.
-const COMANDA_OK = new Set(['lightScene', 'go', 'next', 'prev', 'background', 'message', 'clearAll', 'blank', 'noText', 'lightsLock']);
+const COMANDA_OK = new Set(['padSlides', 'lightScene', 'go', 'next', 'prev', 'background', 'message', 'clearAll', 'blank', 'noText', 'lightsLock']);
 const comandaWs = { readyState: 1, send(x) { try { const o = JSON.parse(x); if (o.type === 'error') comandaWs.err = o.error; } catch {} } };
-sessions.set(comandaWs, { role: 'operator', addr: 'comanda' });
+sessions.set(comandaWs, { role: 'leader', addr: 'comanda' });   // only the commands in COMANDA_OK can come this way
 export function runCommandFile(m, now = Date.now()) {
   const at = Date.parse(m?.at || ''); if (!(now - at < 3 * 60e3 && at - now < 60e3)) throw new Error('Comanda e prea veche (peste 3 minute) sau fără oră: n-am făcut-o.');
-  const steps = Array.isArray(m.do) ? m.do.slice(0, 12) : []; if (!steps.length) throw new Error('Comanda nu are nimic de făcut.');
+  const steps = Array.isArray(m.do) ? m.do.slice(0, 60) : []; if (!steps.length) throw new Error('Comanda nu are nimic de făcut.');
   const done = [];
   for (const c of steps) {
     if (!c || !COMANDA_OK.has(c.type)) throw new Error('Comanda „' + String(c?.type || '').slice(0, 30) + '” nu e voie de aici.');

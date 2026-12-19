@@ -1,6 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-19 · Slide gol cu fundal la începutul și la sfârșitul cântărilor (pentru track-uri); luminile rămân pe slide-urile lor
+- **Înainte:** o cântare începea direct cu primul vers; un slide repetat sau „Slide gol” muta luminile puse pe slide-uri cu un loc.
+- **Acum:** comanda `padSlides` (din chat, prin `adu/*.comanda`) pune la o cântare a programului un slide gol (doar fundalul)
+  la început și unul la sfârșit, o singură dată; track-ul pornește și se termină pe fundal. Luminile de pe slide-uri se mută
+  odată cu slide-urile lor. (server.js; test în hub.test.js)
+
 ## 2026-12-19 · 🎹 Ableton: Reverb trimite nota legată de locator, nu locul lui din set
 - **Înainte:** Reverb trimitea locul locatorului în set drept notă MIDI (al 8-lea locator = nota 7). În setul concertului,
   locatorul „06b” a fost adăugat mai târziu și are nota 22; de la el încolo fiecare piesă sărea la locatorul următor. Mergea

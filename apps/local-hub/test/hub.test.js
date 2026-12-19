@@ -261,6 +261,24 @@ test('🎮 adu/*.comanda: a saved light scene and a message run live; an old com
   a.send({ type: 'deleteLightScene', id: 'cmd-test' }); await a.next(m => m.type === 'state' && !m.state.lights?.scenes?.some(z => z.id === 'cmd-test'));
 });
 
+test('🎬 padSlides: an empty slide before and after the words, lights stay on their slides, only once', async () => {
+  const a = client(); await a.open; await a.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  a.send({ type: 'saveSong', song: { title: 'Pad test', body: 'Verse 1:\nunu\n\nChorus:\ndoi\n\nVerse 2:\ntrei' } });
+  await a.next(m => m.type === 'state');
+  const songs = await fetch(`http://localhost:${PORT}/api/songs`).then(r => r.json()); const sid = songs.find(x => x.title === 'Pad test').id;
+  a.send({ type: 'addItem', kind: 'song', songId: sid });
+  const st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.songId === sid))).state, item = st.setlist.findIndex(i => i.songId === sid);
+  a.send({ type: 'linkLight', item, slide: 1, id: 'x-lumina' }); await a.next(m => m.type === 'state');
+  const before = (await fetch(`http://localhost:${PORT}/api/slides/${item}`).then(r => r.json()).then(r => r.slides || r)).map(x => (x.lines || []).join(' ').trim());
+  a.send({ type: 'padSlides', item }); const after = (await a.next(m => m.type === 'state' && m.state.setlist[item]?.slideLights?.[2])).state;
+  assert.equal(after.setlist[item].slideLights[2], 'x-lumina');
+  a.send({ type: 'padSlides', item }); await a.next(m => m.type === 'state');
+  const sl = await fetch(`http://localhost:${PORT}/api/slides/${item}`).then(r => r.json());
+  const txt = (sl.slides || sl).map(x => (x.lines || []).join(' ').trim());
+  assert.deepEqual(txt, ['', ...before, '']);
+});
+
 test('🖼 a background dropped on a moment with no slides (a timer): the screens get it when the timer is on', async () => {
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
