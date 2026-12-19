@@ -6716,9 +6716,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // 🎹 Reverb conduce Ableton (17 dec 2026, public/ableton-out.js): pe calculatorul cu Ableton, bifat „Pornit”, cântarea pusă
   // în program sare la locatorul ei, iar ▶ / ⏹ (de aici sau de pe telefon) pornesc / opresc Ableton; track-urile din MD&TRACK
   // tac atunci pe acest calculator (să nu sune de două ori). Ținut minte doar pe acest calculator. Oprit = ca înainte.
-  const ABL = Object.assign({ on: false, port: '', auto: false, slides: false, locs: [], map: {}, set: '' }, (() => { try { return JSON.parse(localStorage.ablOut || '{}'); } catch { return {}; } })());
+  const ABL = Object.assign({ on: false, port: '', auto: false, slides: false, locs: [], notes: [], map: {}, set: '' }, (() => { try { return JSON.parse(localStorage.ablOut || '{}'); } catch { return {}; } })());
   ABL.playing = false; ABL.item = undefined;
-  const ablSave = () => { const { on, port, auto, slides, locs, map, set } = ABL; localStorage.ablOut = JSON.stringify({ on, port, auto, slides, locs, map, set }); };
+  const ablSave = () => { const { on, port, auto, slides, locs, notes, map, set } = ABL; localStorage.ablOut = JSON.stringify({ on, port, auto, slides, locs, notes, map, set }); };
+  // 🎹 19 Dec 2026: the note Ableton has mapped to locator j (read from the .als); before, the place in the set was sent as the
+  // note, so after a locator added later (06b = note 22) every song went one locator too far
+  const ablNote = j => Number.isInteger(ABL.notes?.[j]) ? ABL.notes[j] : j;
   let ablMod = null;
   async function ablSend(cmd, loc) {
     try {
@@ -6727,7 +6730,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const outs = [...(await navigator.requestMIDIAccess({ sysex: false })).outputs.values()];
       const o = ABL.port && ABL.port !== S?.lights?.port ? outs.find(x => x.name === ABL.port) || null : null;   // nu pe ieșirea luminilor
       if (!o) { toast('Ableton: nu găsesc ieșirea MIDI „' + (ABL.port || '—') + '”. Alege-o în panoul Ableton.'); return false; }
-      return ablMod.pulse(o, ablMod.notesFor(cmd, loc));
+      return ablMod.pulse(o, cmd === 'loc' ? (Number.isInteger(loc) ? [ablNote(loc)] : []) : ablMod.notesFor(cmd, loc));
     } catch (e) { toast('Ableton: ' + e.message); return false; }
   }
   function ablTell() {                                   // telefonul vede ▶ / ❚❚ și titlul; fără secțiuni (le are Ableton)
@@ -6776,7 +6779,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('ablList').innerHTML = `<small class="hint">Setul: ${esc(ABL.set || '')} · ${ABL.locs.length} locatori</small>` + items.map(it => { const j = ABL.map[it.id];
       return `<div class="row" style="gap:6px;align-items:center;margin-top:4px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(it.title)}">${esc(it.title)}</span>
         <select data-abl="${esc(it.id)}" style="max-width:220px">${opts(Number.isInteger(j) ? j : -1)}</select>
-        <button class="mini" data-ablsend="${Number.isInteger(j) ? j : ''}" ${Number.isInteger(j) ? '' : 'disabled'} title="Trimite nota locatorului (pentru MIDI Map)">Trimite ${Number.isInteger(j) ? ablMod.noteName(j) : ''}</button></div>`; }).join('');
+        <button class="mini" data-ablsend="${Number.isInteger(j) ? j : ''}" ${Number.isInteger(j) ? '' : 'disabled'} title="Trimite nota locatorului (pentru MIDI Map)">Trimite ${Number.isInteger(j) ? ablMod.noteName(ablNote(j)) : ''}</button></div>`; }).join('');
     $('ablList').querySelectorAll('[data-abl]').forEach(x => x.onchange = () => { const v = x.value === '' ? undefined : +x.value; if (v === undefined) delete ABL.map[x.dataset.abl]; else ABL.map[x.dataset.abl] = v; ablSave(); ablFill(); });
     $('ablList').querySelectorAll('[data-ablsend]').forEach(x => x.onclick = () => ablSend('loc', +x.dataset.ablsend));
   }
@@ -6793,9 +6796,15 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     let r; try { r = await api('/api/import/ableton', { method: 'POST', body: f }); if (r.error) throw new Error(r.error); } catch (err) { return toast(err.message); }
     ablMod ||= await import('/ableton-out.js');
-    ABL.locs = (r.markers || []).slice().sort((a, b) => a.beat - b.beat).map(m => m.name || '').slice(0, ablMod.MAX_LOCS);
-    ABL.set = f.name; ABL.map = ablMod.matchLocators(S?.setlist || [], ABL.locs); ablSave(); ablFill();
-    toast(`Ableton: ${ABL.locs.length} locatori, ${Object.keys(ABL.map).length} legați de program. Verifică lista.`);
+    const oldLocs = ABL.locs || [];
+    const mk = (r.markers || []).slice().sort((a, b) => a.beat - b.beat).slice(0, ablMod.MAX_LOCS);
+    ABL.locs = mk.map(m => m.name || ''); ABL.notes = mk.map(m => Number.isInteger(m.note) ? m.note : null);
+    // the links you made by hand stay: each moment keeps its locator, found again by its name; only the moments with no link get one
+    const kept = {}; for (const [id, j] of Object.entries(ABL.map || {})) { const k = ABL.locs.indexOf(oldLocs[j]); if (oldLocs[j] && k >= 0) kept[id] = k; }
+    const auto = ablMod.matchLocators((S?.setlist || []).filter(it => !(it.id in kept)), ABL.locs.map((l, j) => Object.values(kept).includes(j) ? '' : l));
+    ABL.set = f.name; ABL.map = { ...auto, ...kept }; ablSave(); ablFill();
+    const noNote = ABL.notes.filter(n => n == null).length;
+    toast(`Ableton: ${ABL.locs.length} locatori, ${Object.keys(ABL.map).length} legați de program` + (Object.keys(kept).length ? ` (${Object.keys(kept).length} păstrați cum i-ai pus)` : '') + (noNote ? `. ${noNote} locatori nu au notă MIDI în Ableton.` : '. Notele sunt cele din Ableton.'));
   };
   // ▶ / ⏹ din MD&TRACK pe acest calculator, cu Ableton pornit: merg la Ableton, nu la track-urile de aici
   for (const [id, cmd] of [['tlPlay', 'toggle'], ['tlStop', 'stop']]) $(id).addEventListener('click', ev => {

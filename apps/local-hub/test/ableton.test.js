@@ -41,3 +41,12 @@ test('a "Versuri" track: its clips (name = the first line of a slide) in beats a
   assert.deepEqual(r.lyrics.map(c => [c.beat, c.name, c.sec]), [[8, 'Mare e Domnul & Rege', 6.667], [24, 'Aleluia, aleluia', 20]]);
   assert.deepEqual(parseAls(set('')).lyrics, [], 'no Versuri track');
 });
+
+test('🎹 the MIDI note a locator is mapped to comes from the set, not from its place (19 Dec 2026)', async () => {
+  const { parseAls } = await import('../src/ableton.js');
+  const zlib = await import('node:zlib');
+  const loc = (t, name, note) => `<Locator Id="${t}"><Time Value="${t}" /><Name Value="${name}" />${note == null ? '' : `<Mapping><IsNote Value="true" /><Channel Value="15" /><NoteOrController Value="${note}" /></Mapping>`}</Locator>`;
+  const xml = `<Ableton><LiveSet><Locators><Locators>${loc(0, 'Unu', 0)}${loc(64, 'Trei', 1)}${loc(32, 'Doi adaugat dupa', 22)}${loc(96, 'Fara nota')}</Locators></Locators></LiveSet></Ableton>`;
+  const r = parseAls(zlib.gzipSync(Buffer.from(xml)));
+  assert.deepEqual(r.markers.map(m => [m.name, m.note]), [['Unu', 0], ['Doi adaugat dupa', 22], ['Trei', 1], ['Fara nota', undefined]]);
+});

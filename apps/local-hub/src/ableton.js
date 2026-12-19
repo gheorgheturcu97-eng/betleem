@@ -47,7 +47,11 @@ export function parseAls(buf) {
   const num = +val(ts, 'Numerator') || 4, den = +val(ts, 'Denominator') || 4;
   const sec = beatToSec(events);
   const outer = chunk(s, 'Locators'), inner = outer ? chunk(outer, 'Locators', 1) : '';
-  const markers = [...(inner || '').matchAll(/<Locator\b[\s\S]*?<\/Locator>/g)].map(m => ({ beat: +val(m[0], 'Time') || 0, name: xmlText(val(m[0], 'Name') || '').trim() }))
+  // 🎹 19 Dec 2026: the MIDI note a locator is mapped to in Ableton (MIDI Map, channel 16 = Channel 15 here). A locator added
+  // later gets its own note (06b → 22), so its place in the set is NOT its note: Reverb sends this one.
+  const noteOf = l => { const mp = chunk(l, 'Mapping'); if (!mp || val(mp, 'IsNote') !== 'true' || val(mp, 'Channel') !== '15') return undefined;
+    const n = +val(mp, 'NoteOrController'); return Number.isInteger(n) && n >= 0 && n < 128 ? n : undefined; };
+  const markers = [...(inner || '').matchAll(/<Locator\b[\s\S]*?<\/Locator>/g)].map(m => ({ beat: +val(m[0], 'Time') || 0, name: xmlText(val(m[0], 'Name') || '').trim(), note: noteOf(m[0]) }))
     .filter(m => m.name).sort((a, b) => a.beat - b.beat).map(m => ({ ...m, sec: Math.round(sec(m.beat) * 1000) / 1000 }));
   const tracks = [...s.matchAll(/<(Audio|Midi)Track\b[\s\S]*?<EffectiveName\s+Value="([^"]*)"/g)].map(m => xmlText(m[2]));
   const lyrics = lyricClips(s).map(c => ({ ...c, sec: Math.round(sec(c.beat) * 1000) / 1000 }));

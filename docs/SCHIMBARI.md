@@ -1,6 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-19 · 🎹 Ableton: Reverb trimite nota legată de locator, nu locul lui din set
+- **Înainte:** Reverb trimitea locul locatorului în set drept notă MIDI (al 8-lea locator = nota 7). În setul concertului,
+  locatorul „06b” a fost adăugat mai târziu și are nota 22; de la el încolo fiecare piesă sărea la locatorul următor. Mergea
+  doar ce era înaintea lui („Lumina să o urmezi · strofa 1”).
+- **Acum:** la „Citește setul Ableton (.als)” Reverb ia din set nota legată de fiecare locator (MIDI Map, canalul 16) și o
+  trimite pe aceea. Recitirea setului păstrează legăturile moment → locator făcute de mână. Pe calculatorul cu Ableton
+  trebuie apăsat o dată „Citește setul Ableton (.als)” după actualizare.
+
 ## 2026-12-18 · 🎹 Ableton: primul slide pornește, ultimul slide oprește
 - **Înainte:** Reverb trimitea lui Ableton locatorul (și, cu „La schimbarea cântării pornește și Play”, ▶) doar când se
   schimba momentul din program, indiferent de slide. Nimic nu oprea Ableton la finalul piesei.
