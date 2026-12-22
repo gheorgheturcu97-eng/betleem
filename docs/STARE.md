@@ -225,7 +225,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   cu track-uri care chiar cântă. Atenție: un hub fără R4b care sincronizează aspectul șterge `audioRoutes` din documentul
   online; paginile cu R4b îl urcă din nou la deschidere.
 
-## 🖥 Zonele calculatoarelor (`src/zones.js`, `public/zones.js`, `test/zones.test.js`; Pasul 2++ în PLAN)
+## 🖥 Zonele calculatoarelor (`src/zones.js`, `public/zones.js`, `test/zones.test.js`; ghidul: docs/ZONE.md; Pasul 2++ în PLAN)
+- Z1–Z5 gata (2026-12-22); Z4 publicat în 2026.12.2.23. **Neîncercat pe Mac mini + MacBook împreună** (lista de probă în docs/ZONE.md).
 - Z1 (2026-12-02): în 🖥 (Mai multe calculatoare) fiecare calculator își bifează zonele: Planificare, Proiecție,
   MD&TRACK, Lumini, plus „poate duce ca rezervă”. Se țin minte în `Documents/Betleem/zone.json` (nu în settings.json, pe
   care îl rescrie Electron). Implicit: toate zonele (ca înainte). `/api/zones` (citire de oriunde, scriere doar de pe acel
@@ -240,6 +241,10 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   Asistentul) merg doar la calculatorul cu zona; fără el, la cel care „poate duce”, altfel aici, unde motorul pornește singur,
   cu avertisment „⚠ Niciun calculator cu MD&TRACK nu e conectat…”. `src/zones.js` (pickTargets, cleanIam, mergeConnected),
   `zoneSend()` în server.js. Verificat pe hub de test cu pagina în browser + un „MacBook” și un telefon simulați.
+- Z4 (2026-12-02, publicat în 2026.12.2.23): în 🖥 „Ce poate duce acest calculator” (monitoare, RAM, ieșiri audio, AI
+  local) cu „Bifează propunerea”; „AI-ul local al Asistentului rulează pe …” + „Verifică” (`/api/zones/ollama`).
+  Monitoarele se văd doar în aplicația Reverb (în browser apare „?”). Verificat pe hub de test: Ollama de pe MacBook
+  răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).
 - Tema vizuală a concertului „Lumina a coborât în lume” (5 dec.; **direcția aprobată de proprietar; în aplicație încă
   nimic pe ecrane**): 11 tablouri pentru trei ecrane, acum și ca **bucle video** de 10 s fără cusătură („Lumina NN
   <Nume> - centru / stanga / dreapta.mp4”, 33 de fișiere, puse în `Documents/Betleem/media` pe Mac mini, 1080p urcat din
@@ -363,9 +368,6 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   `/media` doar ce lipsește sau are altă mărime, `libraryBackup()`, apoi cântările și momentele), ruta `/api/tracks/pull`
   (cu PIN; calculator văzut în rețea sau adresă locală care răspunde la `/api/hello`); în `control.html` butoanele
   `[data-pull]` din `#pcList`, `#pcPull` și `pullTracksFrom()`.
-- Z4 (2026-12-02): în 🖥 „Ce poate duce acest calculator” (monitoare, RAM, ieșiri audio, AI local), cu „Bifează
-  propunerea”; „AI-ul local al Asistentului rulează pe …” + „Verifică”. Monitoarele se văd doar în aplicația Reverb
-  (în browser apare „?”). Verificat pe hub de test: Ollama de pe acest Mac răspunde; cel de pe Mac mini nu (nu e deschis pentru rețea).
 
 ## Planificare (`public/planning.html`, `src/plan.js`, `src/pco.js`)
 - 🔑 **Accesul unui om** (2026-12-18, B7): `v.access = [{zone, dept, by, at}]`, zone în `ACCESS` (plan.js); doar `grantAccess`/`dropAccess` îl schimbă (`saveVolunteer` îl păstrează). mayDo lasă pe oricine cu `actor.person` să facă ce i s-a dat. De făcut: ecranul pe telefon; `acorduri` și `oameni` încă fără efect. 🔒 Invitații/oamenii merg online în `church_lead`: necriptat cât timp nu există cheia oamenilor, criptat (`contactsSealed`) după ce un coordonator o face (src/peoplekey.js). De făcut, după 21 dec.: funcția reverb-lead să refuze `contacts` necriptat când există `contactsSealed` (o versiune veche l-ar putea pune la loc).

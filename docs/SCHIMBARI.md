@@ -1,5 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 🖥 Zonele calculatoarelor, faza Z5: ghidul (docs/ZONE.md)
+- **Înainte:** zonele erau descrise doar în plan și în notele tehnice. **Acum:** `docs/ZONE.md` spune pe scurt, pentru
+  voluntari, ce zonă are fiecare calculator duminica, cum le alegi în 🖥, ce înseamnă fiecare mesaj ⚠ și cum faci proba pe
+  Mac mini + MacBook. Nimic nu se schimbă în aplicație.
+
 ## 2026-12-22 · 💬 Feedback: „Nu e cazul”, formularul scurt din sală, varianta de pe internet (pregătită, nepusă)
 
 Liderii au zis că formularul e bun. Proprietarul: „dă-mi un link să-l pot împărtăși oamenilor, să aibă o opțiune în caz că n-au
@@ -3230,7 +3235,7 @@ Măsurat pe o bibliotecă de 1200 de cântări și un program de 32 de momente (
   moment, scena lui. Totul se vede doar la operator, nu pe proiector. Legăturile rămân și după editarea în Planificare.
   Merge pentru scenele MIDI (pupitrul Eurolite) și pentru cele DMX.
 
-## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z4: ce poate duce fiecare calculator, și unde rulează AI-ul local
+## 2026-12-02 · 🖥 Zonele calculatoarelor, faza Z4: ce poate duce fiecare calculator, și unde rulează AI-ul local (2026.12.2.23)
 - **Înainte:** alegeai zonele fără niciun ajutor. **Acum:** în 🖥, sub bife, Reverb arată ce poate duce acest calculator:
   🗓 Planificare (oricare), 🖥 Proiecție (doar cu un monitor în plus), 🎚 MD&TRACK (cu cel puțin 8 GB RAM; spune și câte
   ieșiri audio are), 💡 Lumini (oricare), ✦ AI local (cu cel puțin 16 GB). Butonul „Bifează propunerea” le bifează; tu decizi.

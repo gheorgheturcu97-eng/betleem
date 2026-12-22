@@ -410,7 +410,8 @@ Concluzii:
   public/zones.js: monitoare din aplicație, RAM, ieșiri audio din pagină, încărcare) cu ✓ / ✕ / ? și motivul, plus
   „Bifează propunerea” (tu decizi). „AI-ul local al Asistentului rulează pe …”: o listă cu calculatoarele (și RAM-ul lor)
   care scrie `ollamaUrl`, și „Verifică” (`/api/zones/ollama`), care spune ce modele are sau ce trebuie făcut acolo.
-- [ ] **Z5 Documentație.** STARE, ghid scurt pentru voluntari („ce zonă are fiecare calculator duminica”).
+- [x] **Z5 Documentație.** (2026-12-22) `docs/ZONE.md`: ghidul pentru voluntari (ce zonă are fiecare calculator duminica,
+  cum alegi, ce înseamnă mesajele), proba pe calculatoarele reale și partea tehnică. **Rămâne:** proba la o repetiție.
 
 #### Fișiere și coordonare
 - Noi: `src/zones.js`, `public/zones.js`, `test/zones.test.js`.
