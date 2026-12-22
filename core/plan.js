@@ -32,6 +32,44 @@ export const needFor = (s, p) => s?.need && s.need[p.id] !== undefined ? s.need[
 export const TKINDS = { plan: 'Plan de lucrare', agenda: 'Agendă de întâlnire', evaluare: 'Fișă de evaluare', integrare: 'Parcurs de integrare' };
 export const STYLES = { pastor: 'Pastor cu comitet: pastorul și comitetul aprobă', echipa: 'Echipă de lideri: liderii hotărăsc împreună', autonome: 'Departamente autonome: fiecare lider hotărăște în departamentul lui' };
 export const MODULES = { intalniri: 'Întâlniri și decizii', sarcini: 'Sarcini', obiective: 'Obiective', materiale: 'Materialele departamentelor', integrare: 'Integrarea oamenilor noi', statistici: 'Statistici' };
+/** 🧭 new features the church switches ON („Cum lucrăm noi”), off until then; read on the computer and in Reverb online */
+export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)', grupuri: 'Grupurile (de casă, de ucenicie): lider, zi și loc, locuri libere, prezența', oameni: 'Toți oamenii bisericii (și cei care nu slujesc): doar pe acest calculator, doar pentru coordonatori' };
+const onList = v => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(FEATURES, k));
+/** 🧰 B4: the analysis tools, as templates: the church switches each on or off and rewrites its parts („Cum lucrăm noi”).
+ *  B5 adds „Sănătatea bisericii”. A row of a tool can become a goal, which remembers where it came from (goal.from). */
+// 🩺 B5 „Sănătatea bisericii”: free = the church writes its own criteria (none to start with: the owner gives them); off until switched on
+export const TOOLS = { swot: { name: 'SWOT', parts: [['s', 'Puncte tari', 'Ce merge bine, din interior'], ['w', 'Puncte slabe', 'Ce ne ține în loc, din interior'], ['o', 'Oportunități', 'Ce putem folosi, din afară'], ['t', 'Amenințări', 'Ce ne poate încurca, din afară']] },
+  sanatate: { name: 'Sănătatea bisericii', free: true, off: true, max: 12, parts: [] } };
+export const toolsOf = v => Object.fromEntries(Object.entries(TOOLS).map(([k, T]) => { const x = v && typeof v === 'object' && v[k] || {};
+  if (T.free) return [k, { on: typeof x.on === 'boolean' ? x.on : !T.off, parts: (Array.isArray(x.parts) ? x.parts : []).map((y, i) => [str(y?.id, 12) || 'c' + i, str(y?.name, 60), str(y?.sub, 160)]).filter(q => q[1]).slice(0, T.max) }];
+  return [k, { on: x.on !== false, parts: T.parts.map(([pk, name, sub], i) => { const y = Array.isArray(x.parts) ? x.parts[i] || {} : {}; return [pk, str(y.name, 40) || name, str(y.sub, 120) || sub]; }) }]; }));
+// 🩺 the health of the church in one round: the average of the leaders' anonymous notes (1–5) per criterion; the weakest first
+/** 🏘 B6: the groups as the page shows them: people in it, free places, how many came lately (the last 4 sheets), the last day */
+/** 🔑 B7 (18 Dec 2026): what a coordinator or a department's leader may open to one person. Kept on the person (v.access), so it
+ *  travels with the team to Reverb online, where the server checks it (mayDo). dept '' = the whole church. „oameni” only a coordinator gives. */
+export const ACCESS = { program: 'Cântările și programul', echipa: 'Cine slujește (echipa)', acorduri: 'Corectează acordurile', oameni: 'Lista oamenilor bisericii' };
+const PROGRAM_EDIT = ['updateService', 'setItems', 'copyItems', 'teamSong', 'setLyricsPin'];
+export const accessOf = (plan, person) => ((plan?.volunteers || []).find(v => v.id === person)?.access || []);
+/** 🪜 B7: the step of a person of the team: „lider” (leads a department or a group, or helps lead one), „voluntar” (serves), '' (neither) */
+export function stepOf(plan, v) {
+  if (!v) return '';
+  if (v.leader || (plan?.groups || []).some(g => g.leader === v.id || g.helper === v.id || g.over === v.id)) return 'lider';
+  return (v.positions || []).length ? 'voluntar' : '';
+}
+/** 👥 B7: in a group can be also people of the church list who do not serve: „c:<id>” (the name stays in the list on the church computer, never in the plan) */
+export const OUT_ID = /^c:[\w-]{1,64}$/;
+export function groupsOf(plan) {
+  const DAYS = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'], name = v => (plan.volunteers || []).find(x => x.id === v)?.name || '';
+  return (plan.groups || []).map(g => { const size = g.members.length + (g.leader ? 1 : 0) + (g.helper && g.helper !== g.leader ? 1 : 0), last = (g.meets || []).slice(-4);
+    return { ...g, leaderName: name(g.leader), helperName: name(g.helper), overName: name(g.over), size, free: g.seats ? Math.max(0, g.seats - size) : null,
+      when: [g.day === '' || g.day == null ? '' : DAYS[g.day], g.time].filter(Boolean).join(', '), lastDate: last.at(-1)?.date || '',
+      avg: last.length ? Math.round(last.reduce((a, m) => a + m.present.length + (m.guests || 0), 0) / last.length * 10) / 10 : null }; });
+}
+export function healthOf(round, crit) {
+  const rows = (crit || []).map(([cid, name]) => { const V = round?.votes?.[cid] || []; return { id: cid, name, n: V.length, avg: V.length ? Math.round(V.reduce((a, b) => a + b, 0) / V.length * 10) / 10 : null }; });
+  const scored = rows.filter(r => r.n), weakest = scored.length ? scored.reduce((a, b) => (b.avg < a.avg ? b : a)) : null;
+  return { rows, weakest, votes: Math.max(0, ...rows.map(r => r.n)) };
+}
 // the starting templates, after the church's own ProLider notes and „Formarea echipei de închinare” (the rubrics only; the
 // documents stay with the church). The church copies and changes them in „Cum lucrăm noi”.
 export const STARTER_TEMPLATES = [
@@ -48,7 +86,7 @@ export function churchProfile(plan) {
   const p = plan.profile || {}, y = plan.year || {};
   return { vision: p.vision ?? y.vision ?? '', mission: p.mission ?? y.mission ?? '', values: p.values ?? y.values ?? [],
     style: STYLES[p.style] ? p.style : 'echipa', roles: { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar', ...(p.roles || {}) },
-    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])) };
+    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on), tools: toolsOf(p.tools), groupWord: p.groupWord || 'Grup de casă' };
 }
 /** 🎯 the rubrics a goal's work plan answers: the church's first „plan” template, without what the year plan already says
  *  (vision, mission, values come from „Cum lucrăm noi”) */
@@ -342,7 +380,8 @@ export function applyPlanOp(plan, op) {
         positions: (v.positions || []).map(p => str(p, 40)).slice(0, 40),
         away: [...new Set((v.away || []).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))].sort().slice(0, 120),
         maxPerMonth: Math.min(8, Math.max(0, Math.round(Number(v.maxPerMonth) || 0))),     // 0 = no limit
-        ...(old?.offer ? { offer: old.offer, offerFrom: old.offerFrom, offerTo: old.offerTo } : {}),   // 🗓 what he said he can do (Reverb online)
+        ...(old?.offer ? { offer: old.offer, offerFrom: old.offerFrom, offerTo: old.offerTo } : {}),
+        ...(old?.access?.length ? { access: old.access } : {}),                           // 🔑 given only by grantAccess (never through the person's card)   // 🗓 what he said he can do (Reverb online)
         leader: !!v.leader,                                                                   // sees the leaders' meetings and tasks on his page
         photographer: !!v.photographer,                                                       // 📷 may upload event photos from his page
         token: old?.token || newToken() };
@@ -479,6 +518,8 @@ export function applyPlanOp(plan, op) {
       keep('repeat', v => ['week', 'month'].includes(v) ? v : '');
       keep('taken', v => str(v, 60));
       keep('session', v => str(v, 40));   // 📒 born in a work session (pasul 4)
+      keep('notes', v => str(v, 2000));   // 📄 B3: the row's notes (the panel on the right of „Planul”)
+      { const o = t.order !== undefined ? Number(t.order) : old?.order; if (Number.isFinite(o) && o !== null && t.order !== '') clean.order = o; }   // 📄 B3: its place in the document (dragged)
       keep('comments', v => (Array.isArray(v) ? v : []).filter(c => str(c?.text, 600)).slice(-50).map(c => ({ by: str(c.by, 60), text: str(c.text, 600), at: str(c.at, 30) || new Date().toISOString() })));
       if (old?.files?.length) clean.files = old.files;   // 📎 only taskFile changes them
       const i = plan.tasks.findIndex(x => x.id === clean.id);
@@ -515,10 +556,19 @@ export function applyPlanOp(plan, op) {
       op.resource = clean; break;
     }
     case 'saveProfile': {                                 // 🏛 „Cum lucrăm noi” (coordinator only: mayDo's default)
-      const p = op.profile || {}, list = (v, n, len) => (Array.isArray(v) ? v : String(v || '').split(/\n|,/)).map(x => str(x, len)).filter(Boolean).slice(0, n);
+      const old = plan.profile || {}, p = op.profile || {}, list = (v, n, len) => (Array.isArray(v) ? v : String(v || '').split(/\n|,/)).map(x => str(x, len)).filter(Boolean).slice(0, n);
       plan.profile = { vision: str(p.vision, 600), mission: str(p.mission, 600), values: list(p.values, 20, 60), style: STYLES[p.style] ? p.style : 'echipa',
         roles: Object.fromEntries(['coordinator', 'leader', 'member'].map(k => [k, str(p.roles?.[k], 30) || { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar' }[k]])),
-        stages: list(p.stages, 12, 40), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])) };
+        stages: list(p.stages, 12, 40), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on) };
+      const gw = str(p.groupWord ?? old.groupWord, 30); if (gw) plan.profile.groupWord = gw;   // 🏘 B6: what this church calls its groups
+      const tl = toolsOf(p.tools ?? old.tools);             // a page that does not send the tools keeps them; only what differs from the start is stored
+      for (const [k, T] of Object.entries(TOOLS)) if (T.free) {   // 🩺 a new criterion gets its own id (its notes stay with it when the list is reordered)
+        const raw = Array.isArray(p.tools?.[k]?.parts) ? p.tools[k].parts : null, used = new Set();
+        if (raw) tl[k].parts = raw.map(y => [str(y?.id, 12), str(y?.name, 60), str(y?.sub, 160)]).filter(q => q[1]).slice(0, T.max).map(([cid, name, sub]) => { cid = cid && !used.has(cid) ? cid : 'c' + id().slice(0, 8); used.add(cid); return [cid, name, sub]; });
+      }
+      const diff = Object.fromEntries(Object.entries(tl).map(([k, x]) => [k, TOOLS[k].free ? { ...(x.on !== !TOOLS[k].off ? { on: x.on } : {}), ...(x.parts.length ? { parts: x.parts.map(([cid, name, sub]) => ({ id: cid, name, sub })) } : {}) }
+        : { ...(x.on ? {} : { on: false }), ...(x.parts.some((q, i) => q[1] !== TOOLS[k].parts[i][1] || q[2] !== TOOLS[k].parts[i][2]) ? { parts: x.parts.map(([, name, sub]) => ({ name, sub })) } : {}) }]).filter(([, x]) => Object.keys(x).length));
+      if (Object.keys(diff).length) plan.profile.tools = diff;
       break;
     }
     case 'saveTemplate': {
@@ -578,6 +628,17 @@ export function applyPlanOp(plan, op) {
     case 'autoAssign': { const s = svc(); if (!s) return 'Serviciul nu există'; op.filled = autoAssign(plan, s, op.department || ''); break; }
     // 📣 a word from the pastor / leader to the team: everyone, the people of one service, or one department.
     // It shows on each person's own page; the WhatsApp sending stays a click of the leader (free).
+    // ⚡ etapa 12: an automation switched on or off (all off from the factory) and a proposal answered (its key is kept, so
+    // the same proposal never comes back and nothing is sent twice)
+    case 'setAutomation': {
+      if (!AUTOMATIONS.some(a => a.id === op.id)) return 'Nu știu automatizarea asta';
+      plan.automations ||= {}; plan.automations[op.id] = { on: !!op.on, at: new Date().toISOString() }; break;
+    }
+    case 'autoDone': {
+      const key = str(op.key, 120); if (!key) return 'Lipsește propunerea';
+      plan.autoDone ||= []; if (plan.autoDone.some(x => x.key === key)) return 'Propunerea a fost deja hotărâtă.';
+      plan.autoDone.push({ key, how: op.how === 'nu' ? 'nu' : 'aprobat', at: new Date().toISOString() }); plan.autoDone = plan.autoDone.slice(-400); break;
+    }
     case 'saveMessage': {
       plan.messages ||= [];
       const m = op.message || {}; if (!str(m.text, 2000)) return 'Scrie mesajul';
@@ -604,6 +665,8 @@ export function applyPlanOp(plan, op) {
       const work = g.work !== undefined ? g.work : was.work;
       if (work && typeof work === 'object') { const w = Object.fromEntries(Object.entries(work).slice(0, 20).map(([k, v]) => [str(k, 80), str(v, 1500)]).filter(([k, v]) => k && v)); if (Object.keys(w).length) clean.work = w; }
       if (was.session) clean.session = was.session;   // 📒 born in a work session
+      const from = g.from !== undefined ? g.from : was.from;   // 🧰 B4: born from a row of an analysis tool (SWOT: which list, which row)
+      if (from && typeof from === 'object' && Object.hasOwn(TOOLS, from.tool) && str(from.text, 240)) clean.from = { tool: from.tool, k: str(from.k, 12), text: str(from.text, 240) };
       const i = plan.goals.findIndex(x => x.id === clean.id); if (i >= 0) plan.goals[i] = clean; else plan.goals.push(clean);
       break;
     }
@@ -682,12 +745,66 @@ export function applyPlanOp(plan, op) {
       plan.swot = { s: L(w.s), w: L(w.w), o: L(w.o), t: L(w.t), updatedAt: new Date().toISOString() };
       break;
     }
+    // 🩺 B5: a round of „Sănătatea bisericii” (e.g. „Decembrie 2026”); the leaders give each criterion a note 1–5, without a name
+    case 'healthRound': {
+      plan.health ||= [];
+      if (op.remove) { plan.health = plan.health.filter(r => r.id !== op.remove); break; }
+      const name = str(op.name, 60); if (!name) return 'Scrie numele rundei';
+      if (plan.health.length >= 40) return 'Prea multe runde';
+      const r = { id: id(), name, date: /^\d{4}-\d{2}-\d{2}$/.test(op.date || '') ? op.date : new Date().toISOString().slice(0, 10), votes: {} };
+      plan.health.push(r); op.round = r; break;
+    }
+    case 'healthVote': {
+      const r = (plan.health || []).find(z => z.id === op.id); if (!r) return 'Runda nu există';
+      const crit = toolsOf(plan.profile?.tools).sanatate.parts, v = Number(op.value);
+      if (!crit.some(([cid]) => cid === op.crit) || !(v >= 1 && v <= 5)) return 'Notă greșită';
+      const V = r.votes[op.crit] ||= []; if (V.length >= 100) return 'Prea multe note'; V.push(Math.round(v)); break;
+    }
+    case 'saveGroup': {                                   // 🏘 B6: a group (house group, discipleship group): people from the same list as the teams
+      plan.groups ||= []; const g = op.group || {}, old = plan.groups.find(x => x.id === g.id), has = v => plan.volunteers.some(x => x.id === v);
+      const name = str(g.name ?? old?.name, 60); if (!name) return 'Scrie numele grupului';
+      if (!old && plan.groups.length >= 200) return 'Prea multe grupuri';
+      const who = k => { const v = g[k] === undefined ? old?.[k] : g[k]; return v && has(v) ? v : ''; };
+      const n = { id: old?.id || id(), name, leader: who('leader'), helper: who('helper'), over: who('over'),
+        day: [0, 1, 2, 3, 4, 5, 6].includes(Number((g.day ?? old?.day) === '' ? NaN : g.day ?? old?.day)) ? Number(g.day ?? old?.day) : '',
+        time: /^\d{2}:\d{2}$/.test(g.time ?? old?.time ?? '') ? g.time ?? old.time : '', place: str(g.place ?? old?.place, 80),
+        seats: Math.min(200, Math.max(0, Math.round(Number(g.seats ?? old?.seats) || 0))),
+        members: [...new Set((Array.isArray(g.members) ? g.members : old?.members || []).filter(v => has(v) || OUT_ID.test(v)))].slice(0, 100), meets: old?.meets || [] };
+      n.members = n.members.filter(v => v !== n.leader && v !== n.helper);
+      if (old) Object.assign(old, n); else plan.groups.push(n); op.group = { ...g, id: n.id }; break;
+    }
+    case 'deleteGroup': plan.groups = (plan.groups || []).filter(g => g.id !== op.id); break;
+    case 'forgetPerson': {                                // 🗑 B7: a person of the church list (not of the teams) asked to be forgotten: out of every group and sheet
+      if (!OUT_ID.test(op.id || '')) return 'Om necunoscut';
+      for (const g of plan.groups || []) { g.members = g.members.filter(x => x !== op.id); for (const m of g.meets || []) m.present = m.present.filter(x => x !== op.id); }
+      break;
+    }
+    case 'restoreGroup': { const g = op.group; if (!g?.id || !g.name || (plan.groups ||= []).some(x => x.id === g.id)) return 'Grupul nu poate fi adus înapoi'; plan.groups.push(structuredClone(g)); break; }
+    case 'groupMeet': {                                   // ✅ who came, ticked by the group's leader (one sheet per day)
+      const g = (plan.groups || []).find(x => x.id === op.id); if (!g) return 'Grupul nu există';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(op.date || '')) return 'Dată greșită';
+      g.meets = (g.meets || []).filter(m => m.date !== op.date);
+      if (!op.remove) { const ok = new Set([g.leader, g.helper, ...g.members].filter(Boolean));
+        g.meets.push({ date: op.date, present: [...new Set((Array.isArray(op.present) ? op.present : []).filter(v => ok.has(v)))], ...(Number(op.guests) > 0 ? { guests: Math.min(99, Math.round(Number(op.guests))) } : {}), ...(str(op.note, 200) ? { note: str(op.note, 200) } : {}) });
+        g.meets.sort((a, b) => a.date < b.date ? -1 : 1); g.meets = g.meets.slice(-150); }
+      break;
+    }
     case 'deleteGoal': plan.goals = (plan.goals || []).filter(g => g.id !== op.id); break;
     case 'deleteMessage': plan.messages = (plan.messages || []).filter(m => m.id !== op.id); break;
+    case 'grantAccess': case 'dropAccess': {              // 🔑 B7: one zone opened (or closed) to one person
+      const v = plan.volunteers.find(x => x.id === op.person); if (!v) return 'Omul trebuie să fie întâi la Voluntari';
+      if (!Object.hasOwn(ACCESS, op.zone)) return 'Zonă necunoscută';
+      const dept = op.zone === 'oameni' ? '' : str(op.dept, 60); if (dept && !plan.departments.some(d => d.id === dept)) return 'Departamentul nu există';
+      const rest = (v.access || []).filter(a => !(a.zone === op.zone && a.dept === dept));
+      if (op.op === 'grantAccess') { if (rest.length >= 20) return 'Prea multe accese pentru un om'; rest.push({ zone: op.zone, dept, by: str(op.by, 60), at: new Date().toISOString().slice(0, 10) }); }
+      if (rest.length) v.access = rest; else delete v.access;
+      op.dept = dept; break;
+    }
     case 'deleteVolunteer': {
       plan.volunteers = plan.volunteers.filter(v => v.id !== op.id);
       for (const s of plan.services) for (const k of Object.keys(s.assignments)) if (s.assignments[k].volunteer === op.id) delete s.assignments[k];
       for (const s of plan.services) if (s.no) { s.no = s.no.filter(x => x !== op.id); if (!s.no.length) delete s.no; }
+      for (const g of plan.groups || []) { for (const k of ['leader', 'helper', 'over']) if (g[k] === op.id) g[k] = ''; g.members = g.members.filter(x => x !== op.id); for (const m of g.meets || []) m.present = m.present.filter(x => x !== op.id); }
       if (plan.paths) plan.paths = plan.paths.filter(q => q.person !== op.id).map(q => q.mentor === op.id ? (({ mentor, ...r }) => r)(q) : q);   // 🌱 his path goes with him
       break;
     }
@@ -877,7 +994,39 @@ export function findings(plan, now = new Date(), days = 14) {
   // 🔋 no Sunday off this month or the next
   for (const k of [0, 1]) { const d = new Date(t0.getFullYear(), t0.getMonth() + k, 1), m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     for (const x of noBreak(plan, m)) out.push({ volunteerId: x.id, level: 1, kind: 'tired', text: `${x.name || vname(x.id)} slujește în toate cele ${x.sundays} duminici din ${d.toLocaleDateString('ro-RO', { month: 'long' })}`, why: 'dă-i o duminică liberă' }); }
+  // 🧭 B2: each row says which domain it comes from (the map in docs/BISERICA.md): the service rows are Închinare's, the rest Oameni's
+  for (const f of out) f.domain = f.serviceId ? 'Închinare' : 'Oameni';
   return out.sort((a, b) => b.level - a.level);
+}
+
+/** ☀️ B2 (docs/BISERICA.md): „Azi”, the home page of Planificare. The next service (who has not answered yet, the places still
+ *  free), what is to do this week (tasks late or due in the next 7 days), the decisions still open, where we are in the plan
+ *  (today's period of the year plan and its goals). „Ce cere atenție” is NOT here: it is findings(), the same rows as „Azi” on
+ *  the phone (one source). Ids, counts and names of posts only; the page puts the people's names. */
+export function todayOf(plan, now = new Date()) {
+  const pad = x => String(x).padStart(2, '0'), isoD = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = isoD(new Date(now)), week = isoD(new Date(new Date(now).getTime() + 7 * 864e5));
+  const posName = pid => (plan.departments || []).flatMap(d => d.positions).find(p => p.id === pid)?.name || 'loc';
+  const s = (plan.services || []).filter(x => !x.archived && x.date.slice(0, 10) >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
+  let next = null;
+  if (s) {
+    const A = s.assignments || {}, P = placesOf(plan, s);
+    next = { id: s.id, title: s.title, date: s.date, places: P.length,
+      confirmed: P.filter(x => A[x.k]?.volunteer && A[x.k].status === 'confirmed').length,
+      waiting: P.filter(x => A[x.k]?.volunteer && ['pending', 'leave'].includes(A[x.k].status || 'pending')).map(x => ({ key: x.k, volunteerId: A[x.k].volunteer, post: posName(x.k.split('#')[0]), leave: A[x.k].status === 'leave' })),
+      free: P.filter(x => !A[x.k]?.volunteer || A[x.k].status === 'declined').map(x => x.p.name) };
+  }
+  const tasks = (plan.tasks || []).filter(t => !t.done && t.due && t.due <= week).sort((a, b) => a.due.localeCompare(b.due))
+    .map(t => ({ id: t.id, text: t.text, who: t.who || '', due: t.due, late: t.due < today, dept: t.dept || '', goal: t.goal || '' }));
+  const decisions = (plan.meetings || []).flatMap(m => (m.decisions || []).filter(x => !x.closed).map(x => ({ meeting: m.id, title: m.title, date: m.date, text: x.text })))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const per = (plan.year?.periods || []).find(p => p.start <= today && today <= p.end) || null;
+  const G = (plan.goals || []).filter(g => per ? g.period === per.id : String(g.year) === today.slice(0, 4));
+  const reached = g => g.status === 'realizat' || (g.target ? g.done >= g.target : false);
+  const span = per ? Math.max(1, Math.round((Date.parse(per.end) - Date.parse(per.start)) / 864e5) + 1) : 0;
+  return { today, next, tasks, decisions,
+    plan: { period: per ? { id: per.id, name: per.name, start: per.start, end: per.end, day: Math.round((Date.parse(today) - Date.parse(per.start)) / 864e5) + 1, days: span } : null,
+      theme: plan.year?.theme || '', goals: G.map(g => ({ id: g.id, text: g.text, done: g.done, target: g.target, unit: g.unit || '', reached: reached(g) })), reached: G.filter(reached).length, total: G.length } };
 }
 
 /** 📊 Etapa 10a: the numbers of each department for a period, ONLY from the data (no score per person, no ranking).
@@ -1019,15 +1168,18 @@ function undoFor(plan, op) {
       return { after: x => Object.keys(x.assignments).filter(k => !had.has(k)).map(k => ({ op: 'assign', id: s.id, position: k.split('#')[0], slot: +k.split('#')[1], volunteer: '' })) }; }
     case 'updateService': return s ? [{ op: 'updateService', id: s.id, title: s.title, date: s.date, status: s.status, end: s.end || '' }] : null;
     case 'archiveService': return s ? [{ op: 'archiveService', id: s.id, on: !s.archived }] : null;
+    case 'deleteGroup': { const g = (plan.groups || []).find(x => x.id === op.id); return g ? [{ op: 'restoreGroup', group: structuredClone(g) }] : null; }
+    case 'grantAccess': case 'dropAccess': { const had = accessOf(plan, op.person).some(a => a.zone === op.zone && a.dept === (op.zone === 'oameni' ? '' : op.dept || ''));
+      return had === (op.op === 'grantAccess') ? null : [{ op: op.op === 'grantAccess' ? 'dropAccess' : 'grantAccess', person: op.person, zone: op.zone, dept: op.dept || '' }]; }
     case 'deleteService': return s && JSON.stringify(s).length < UNDO_MAX ? [{ op: 'restoreService', service: structuredClone(s) }] : null;
     case 'setItems': return s && JSON.stringify(s.items).length < UNDO_MAX ? [{ op: 'setItems', id: s.id, items: structuredClone(s.items) }] : null;
     default: return null;
   }
 }
-const OP_WORDS = { saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { grantAccess: 'a dat acces unui om', dropAccess: 'a luat înapoi un acces', setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
-  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv' };
+  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup' };
 /** What happened, in words, for the log (read AFTER the op, so names are known). */
 function describe(plan, op, extra) {
   const s = plan.services.find(x => x.id === op.id), svcName = s ? ` · ${s.title}, ${s.date.slice(0, 10)}` : '';
@@ -1038,6 +1190,35 @@ function describe(plan, op, extra) {
   if (op.op === 'autoAssign') return `a completat echipa: ${extra || 0} ${extra === 1 ? 'loc' : 'locuri'}${svcName}`;
   if (op.op === 'updateService' && op.end !== undefined && Object.keys(op).length <= 3) return `ora de final ${op.end || 'scoasă'}${svcName}`;
   return (OP_WORDS[op.op] || op.op) + svcName;
+}
+/** ⚡ etapa 12: the automations a leader can switch on. Each one only makes proposals; a leader approves them one by one. */
+export const AUTOMATIONS = [
+  { id: 'reminder', name: 'Reminder pentru cine n-a confirmat', when: 'Cu 3 zile înainte de un program, propune un mesaj pe WhatsApp pentru oamenii care încă n-au confirmat locul.' },
+  { id: 'thanks', name: 'Mulțumire după program', when: 'În cele două zile de după un program, propune un mesaj de mulțumire pentru cei care au slujit (apare pe pagina lor).' },
+  { id: 'decisions', name: 'Deciziile întâlnirii devin sarcini', when: 'După o întâlnire, fiecare decizie deschisă care nu are încă o sarcină devine o propunere de sarcină.' },
+  { id: 'visitor', name: 'Vizitator nou → sarcină la lideri', when: 'După un program la care au venit vizitatori noi (din Evenimente și invitați), propune o sarcină: să fie sunați în 3 zile. Fără nume în sarcină.' },
+];
+/** ⚡ the proposals of the automations switched on, not yet answered (plan.autoDone). Pure: the same plan and time, the same list.
+ *  Each: { key (unique), auto, title, text, people?, op? (what approving does), service? }. */
+export function automationProposals(plan = {}, now = Date.now(), extra = {}) {   // extra.visitors = { serviceId: n } (counted on the leaders' computer)
+  const on = id => !!plan.automations?.[id]?.on, done = new Set((plan.autoDone || []).map(x => x.key)), out = [], H = 36e5;
+  const svcs = plan.services || [], fmt = d => new Date(d).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (on('reminder')) for (const s of svcs) { const t = +new Date(s.date); if (!(t > now && t - now <= 72 * H)) continue;
+    const people = [...new Set(Object.values(s.assignments || {}).filter(a => a?.volunteer && (a.status || 'pending') === 'pending').map(a => a.volunteer))];
+    if (people.length) out.push({ key: 'reminder:' + s.id, auto: 'reminder', service: s.id, people, title: `${people.length} ${people.length === 1 ? 'om n-a confirmat' : 'oameni n-au confirmat'} la ${s.title}`, text: `Bună! Te rog confirmă locul tău la ${s.title}, ${fmt(s.date)}. Mulțumesc!` }); }
+  if (on('thanks')) for (const s of svcs) { const t = +new Date(s.date); if (!(t < now - 3 * H && now - t <= 48 * H)) continue;
+    const people = [...new Set(Object.values(s.assignments || {}).filter(a => a?.volunteer && a.status !== 'declined').map(a => a.volunteer))];
+    if (people.length) out.push({ key: 'thanks:' + s.id, auto: 'thanks', service: s.id, people, title: `Mulțumire pentru cei ${people.length} care au slujit la ${s.title}`, text: `Vă mulțumim pentru slujirea de la ${s.title}! „Lucrați din toată inima, ca pentru Domnul.” Coloseni 3:23`,
+      op: { op: 'saveMessage', message: { text: '', from: 'Liderii', to: 'service', ref: s.id } } }); }
+  if (on('decisions')) for (const m of plan.meetings || []) for (const d of m.decisions || []) { if (d.closed || !d.text) continue;
+    if ((plan.tasks || []).some(t => t.meeting === m.id && foldN(t.text) === foldN(d.text))) continue;
+    out.push({ key: `decision:${m.id}:${d.id}`, auto: 'decisions', title: `Sarcină din decizia „${d.text.slice(0, 80)}”`, text: d.text,
+      op: { op: 'saveTask', task: { text: d.text, meeting: m.id, dept: m.dept || '', who: d.who && (plan.volunteers || []).some(v => v.id === d.who) ? d.who : '' } } }); }
+  if (on('visitor')) for (const [sid, n] of Object.entries(extra.visitors || {})) { const s = svcs.find(x => x.id === sid); if (!s || !(n > 0) || +new Date(s.date) > now || now - +new Date(s.date) > 14 * 24 * H) continue;
+    const due = new Date(+new Date(s.date) + 3 * 24 * H).toISOString().slice(0, 10);
+    out.push({ key: 'visitor:' + sid, auto: 'visitor', title: `${n} ${n === 1 ? 'vizitator nou' : 'vizitatori noi'} la ${s.title}`, text: `Sunați ${n === 1 ? 'vizitatorul nou' : `cei ${n} vizitatori noi`} de la ${s.title} (numele sunt în Evenimente și invitați)`,
+      op: { op: 'saveTask', task: { text: `Sunați ${n === 1 ? 'vizitatorul nou' : `cei ${n} vizitatori noi`} de la ${s.title} (numele sunt în Evenimente și invitați)`, due, focus: 'oameni' } } }); }
+  return out.filter(p => !done.has(p.key));
 }
 /** Apply an op and write it in the log. who = { kind: 'om' | 'asistent' | 'echipa' | 'auto', name }. Returns the error, or null. */
 export function applyLogged(plan, op, who = { kind: 'om', name: 'Lider' }, now = new Date()) {
@@ -1105,10 +1286,36 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath'];
+const LEADING_OPS = ['setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
+  if (op?.op === 'groupMeet') {                             // 🏘 the sheet of a group: its leader, his helper, the one over the group (even if only a volunteer)
+    const g = (plan?.groups || []).find(x => x.id === op.id), me = actor?.person;
+    if (g && me && [g.leader, g.helper, g.over].includes(me)) return '';
+    return role === 'leader' && !(actor.leads || []).filter(Boolean).length ? '' : 'Prezența o bifează liderul grupului.';
+  }
+  if (['saveGroup', 'deleteGroup', 'restoreGroup'].includes(op?.op)) {  // a group is made and changed by a leader of the whole church, or changed by the one over it
+    if (role === 'leader' && !(actor.leads || []).filter(Boolean).length) return '';
+    const g = (plan?.groups || []).find(x => x.id === (op.group?.id || op.id));
+    if (op.op === 'saveGroup' && g?.over && actor?.person === g.over && (op.group.over === undefined || op.group.over === g.over)) return '';
+    return 'Grupurile le schimbă un lider al întregii biserici sau cel care le supraveghează.';
+  }
+  if (op?.op === 'grantAccess' || op?.op === 'dropAccess') {   // 🔑 the coordinators give anything; a leader only in his departments, never the people list
+    if (role !== 'leader') return 'Accesul îl dau coordonatorii și liderii de departamente.';
+    if (op.zone === 'oameni') return 'Lista oamenilor o dă doar un coordonator.';
+    const L = (actor.leads || []).map(foldN).filter(Boolean); if (!L.length) return '';
+    const d = (plan?.departments || []).find(x => x.id === op.dept);
+    return d && L.includes(foldN(d.name)) ? '' : 'Poți da acces doar în departamentul tău.';
+  }
+  if (actor?.person) {                                      // 🔑 what a person was given (by a coordinator or his leader) he may do, whatever his role
+    const acc = accessOf(plan, actor.person), k0 = op?.op;
+    if (PROGRAM_EDIT.includes(k0) && acc.some(a => a.zone === 'program')) return '';
+    if (['assign', 'setNeed', 'autoAssign'].includes(k0)) {
+      const ds = plan?.departments || [], d = k0 === 'autoAssign' ? ds.find(x => x.id === op.department || x.name === op.department) : ds.find(x => x.positions.some(p => p.id === op.position)) || ds.find(x => x.id === op.department);
+      if (d && acc.some(a => a.zone === 'echipa' && (!a.dept || a.dept === d.id))) return '';
+    }
+  }
   if (role !== 'leader') {                                  // 🏠 etapa 4: a volunteer may tick his own task, take it, comment on it
     const t = op?.op === 'saveTask' && (plan?.tasks || []).find(x => x.id === op.task?.id);
     if (t && actor?.person && t.who === actor.person) {
@@ -1123,6 +1330,8 @@ export function mayDo(actor, op, plan) {
   const deps = plan?.departments || [], depOfPos = pid => deps.find(d => d.positions.some(p => p.id === pid));
   const notMine = d => `Poți schimba doar echipa departamentului tău${d?.name ? ` („${d.name}” are alt lider)` : ''}.`;
   const k = op?.op;
+  if (k === 'healthRound' && !all) return 'Rundele „Sănătatea bisericii” le pornește un lider al întregii biserici.';
+  if (k === 'setAutomation' && !all) return 'Automatizările le pornește un lider al întregii biserici.';
   if (k === 'taskFile' && !all) {   // 📎 a file at a department's task: its leader
     const d = deps.find(x => x.id === (plan?.tasks || []).find(t => t.id === op.id)?.dept); if (d && !mine(d)) return `Sarcinile departamentului „${d.name}” le schimbă liderul lui.`;
   }

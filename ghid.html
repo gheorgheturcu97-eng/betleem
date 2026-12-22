@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ghidul Reverb</title>
+<meta name="description" content="Ghidul complet Reverb: fiecare zonă a aplicației, pe secțiuni, și pașii pentru o biserică nouă.">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0e0f12">
+<style>
+  html,body{margin:0;height:100%;background:#0e0f12}
+  #book{height:100dvh}
+  noscript{display:block;color:#eef0f4;font:16px/1.5 system-ui,sans-serif;padding:24px}
+</style>
+</head>
+<body>
+<!-- 📖 Ghidul complet, de citit fără cont (22 Dec 2026): aceeași carte ca în aplicație (guide-book.js + core/guide-book-data.js
+     + harta core/manual.js). O biserică nouă îl poate citi înainte să instaleze: ghid.html#nou se deschide la pașii ei. -->
+<div id="book"></div>
+<noscript>Ghidul are nevoie de JavaScript. Deschide pagina într-un browser obișnuit.</noscript>
+<script src="guide-book.js"></script>
+<script type="module">
+import { MANUAL } from './core/manual.js';
+import { bookWith } from './core/guide-book-data.js';
+const here = () => decodeURIComponent(location.hash.slice(1)) || 'incepe';
+const book = RvBook.mount(document.getElementById('book'), { book: bookWith(MANUAL, 'web'), at: here() });
+addEventListener('hashchange', () => { const [c, s] = here().split('/'); book.chapter(c, s); });
+</script>
+</body>
+</html>
