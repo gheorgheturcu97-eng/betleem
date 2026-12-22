@@ -271,6 +271,40 @@ html.at.ui2.og .panel > .row > h2 { white-space: nowrap; flex: 1 0 auto; }
   html.at.ui2.og .slot { grid-template-columns: 96px minmax(0, 1fr) 42px 30px 26px; }
 }
 
+/* ───────────────────────────── 8b · ecranul de program, așezat ca o pagină de lucru: documentul la mijloc, restul într-o coloană în dreapta */
+@media (min-width: 1100px) {
+  html.at.ui2.og #v-services { grid-template-columns: minmax(0, 1fr) clamp(300px, 25vw, 372px); grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+  html.at.ui2.og #v-services > #editor { grid-column: 1; grid-row: 1 / 3; padding: 36px clamp(27px, 3.8vw, 76px) 22px !important; max-width: 1080px; width: 100%; justify-self: center; }
+  html.at.ui2.og #v-services > .panel:last-child { grid-column: 2; grid-row: 1; border-left: 1px solid var(--og-line) !important; padding: 30px 22px 18px !important; }
+  html.at.ui2.og #v-services > aside.panel:first-child { grid-column: 2; grid-row: 2; border-right: 0 !important; border-left: 1px solid var(--og-line) !important; border-top: 1px solid var(--og-line) !important; padding: 20px 22px 18px !important; background: var(--og-s2) !important; }
+  html.at.light #v-services > aside.panel:first-child { background: #fcfcfe !important; }
+  html.at.ui2.og #v-services > .panel > .row > h2 { font-size: 15px !important; font-weight: 650 !important; letter-spacing: -.2px; text-transform: none; color: var(--og-fg) !important; }
+  html.at.ui2.og #v-services .dept { border: 0 !important; border-bottom: 1px solid var(--og-line) !important; border-radius: 0 !important; background: transparent !important; padding: 10px 0 12px !important; }
+  html.at.ui2.og #v-services #svcList .svc.sel { background: var(--og-acc-soft) !important; }
+}
+@media (min-width: 1100px) {
+  /* pagina curge toată, ca un document; bara de adăugat rămâne jos */
+  html.at.ui2.og #v-services > #editor { overflow-y: auto; scrollbar-width: thin; }
+  html.at.ui2.og #editor > #items { overflow: visible !important; flex: none !important; }
+  html.at.ui2.og #editor > .add { position: sticky; bottom: -22px; background: var(--og-bg); padding: 10px 0 14px; margin-top: auto; border-top: 1px solid var(--og-line); z-index: 2; }
+  html.at.ui2.og #editor > .ed-head { flex: none; }
+  html.at.ui2.og #bDelSvc { margin-left: auto; }
+}
+/* bara de sub antet și rândurile momentelor, ca rândurile unei pagini */
+html.at.ui2.og #editor > .row { padding: 12px 0 12px; border-bottom: 1px solid var(--og-line); margin: 0; }
+html.at.ui2.og #editor > .ready { margin-top: 4px; }
+html.at.ui2.og #items .acth { margin: 26px 0 0; padding: 0 0 8px; font-family: var(--og-font); font-size: 22px !important; font-weight: 700; letter-spacing: -.6px !important; text-transform: none !important; color: var(--og-fg) !important; border-bottom: 0 !important; }
+html.at.ui2.og #items .acth b { font-weight: 700; }
+html.at.ui2.og #items .acth span { font-size: 13px; font-weight: 400; letter-spacing: 0; }
+html.at.ui2.og .it { padding: 9px 2px !important; }
+html.at.ui2.og .it:hover { background: transparent !important; }
+html.at.ui2.og .it .t .ti { font-size: calc(15px * var(--itz, 1)) !important; font-weight: 500; }
+html.at.ui2.og .it [data-del] { opacity: 0; transition: opacity .13s; }
+html.at.ui2.og .it:hover [data-del], html.at.ui2.og .it:focus-within [data-del] { opacity: 1; }
+html.at.ui2.og .add { padding-top: 10px; }
+html.at.ui2.og .add #songQ { border-color: transparent !important; background: transparent !important; color: var(--og-fg) !important; padding-left: 4px; }
+html.at.ui2.og .add #songQ:hover, html.at.ui2.og .add #songQ:focus { background: var(--og-s2) !important; }
+
 /* ───────────────────────────── 9 · ziua: culorile vechi, traduse (22 dec. 2026)
    Regulile vechi ale paginii au culori scrise pentru fond închis (text pal, cutii negre străvezii). Aici fiecare e trecută,
    mecanic, pe variabilele de mai sus: text pal → --og-fg / ok / warn / err / next; cutie neagră sau albă străvezie → --og-fill;

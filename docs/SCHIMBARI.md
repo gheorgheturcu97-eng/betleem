@@ -12,6 +12,10 @@ cu ce am eu în planificare pe program”, apoi „tot nu ai luat modelul din ch
   bisericii (deschide „Viziune și logo”), căutare (⌘K: locuri, programe, voluntari, pagini de lucru), locurile pe domenii cu iconițe,
   lista paginilor de lucru (doar lider + funcția `pagini`), „Lider / Operator · Pe acest calculator”; sus firul „Planificare › locul”;
   fiecare loc are titlu mare în Georgia; programul are antetul cu ilustrație, ca o pagină de lucru; coloanele sunt despărțite de linii.
+- **Ecranul de program, așezat ca o pagină de lucru** (după „nu e vorba de culoare doar, e vorba de interfață”): de la 1100 px în sus
+  documentul stă la mijloc și curge tot (antet, bara de sub el, „Duminica e gata?”, părțile ca subtitluri, momentele ca rânduri, bara
+  de adăugat lipită jos), iar „Echipa pentru acest serviciu” și lista „Servicii” stau una sub alta în coloana din dreapta. Doar CSS
+  (secțiunea 8b): aceleași elemente și aceleași comenzi. Neîncercat: trasul momentelor cu mouse-ul în așezarea nouă.
 - **Alegerea:** lista „Zi / Noapte / Ca înainte” din bara de sus, ținută pe calculator (`localStorage rv.plan.look`, implicit „zi”).
   „Noapte” = aceleași forme, culori închise. „Ca înainte” scoate clasa `at`: pagina e cea veche, neatinsă.
 - **Ce NU se schimbă:** nicio comandă, niciun id, nicio scurtătură; Proiecția, Luminile și MD&TRACK nu încarcă fișierul; pe o fereastră
