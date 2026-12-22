@@ -18,13 +18,13 @@ async function answerPage() {
   const r = Q.get('r'), k = Q.get('k');
   let d = ''; if (!PROBA) try { d = localStorage.getItem('rv-fb-d') || ''; if (!d) { d = crypto.randomUUID().replace(/-/g, ''); localStorage.setItem('rv-fb-d', d); } } catch { d = crypto.randomUUID().replace(/-/g, ''); }
   const get = () => fetch('/api/program-feedback/form?' + new URLSearchParams({ r, k, d })).then(async x => { const j = await x.json(); if (!x.ok) throw new Error(j.error); return j; });
-  let F; if (PROBA) F = { title: 'Formular de probă', date: '', until: '', open: true, min: MIN, themes: THEMES, leaderThemes: LEADER_THEMES, questions: OPEN, suggest: SUGGEST, scales: SCALES, mine: null };
+  let F; if (PROBA) F = { title: 'Formular de probă', date: '', until: '', open: true, min: MIN, themes: [...THEMES, ...LEADER_THEMES], questions: OPEN, suggest: SUGGEST, scales: SCALES, mine: null };
   else try { F = await get(); } catch (e) { $('#body').innerHTML = '<div class="form"><h1>Feedback</h1><p>' + esc(e.message || 'Nu pot deschide formularul.') + '</p></div>'; return; }
   const A = { role: 'echipa', ...(F.mine || {}) }; A.notes ||= {}; A.picks ||= {}; A.why ||= {};
   const noted = new Set();                                        // questions where the reader asked for a note line
   let sent = '';                                                  // on trial: the message the reader sends themselves
   let step = F.mine ? -2 : -1;                                    // -2 = „ai răspuns deja”, -1 = start, 0…n-1 = themes, n = the three questions, n+1 = thanks
-  const themes = () => [...F.themes, ...(A.role === 'lider' ? F.leaderThemes : [])];
+  const themes = () => F.themes;                                  // one form for everybody, the leaders' part included
   const val = q => q.kind === 'pick' ? A.picks[q.id] : A.notes[q.id], touched = t => t.qs.some(q => val(q) || A.why[q.id]);
   const keepText = () => { for (const t of document.querySelectorAll('[data-why]')) { const v = t.value.trim(); if (v) A.why[t.dataset.why] = v; else delete A.why[t.dataset.why]; }
     for (const t of document.querySelectorAll('[data-open]')) { const v = t.value.trim(); if (v) A[t.dataset.open] = v; else delete A[t.dataset.open]; } };
@@ -45,11 +45,11 @@ async function answerPage() {
     if (!F.open && step !== n + 1) h = top() + '<h1>Feedbackul s-a închis</h1><p>Mulțumim. Dacă mai ai ceva de spus, spune-i liderului tău.</p>';
     else if (step === -2) h = top() + '<h1>Ai răspuns deja</h1><p>Mulțumim. Poți schimba răspunsul până la ' + esc(fmt(F.until)) + '.</p><div class="foot"><button class="primary" data-go="0">Schimbă răspunsul</button></div>';
     else if (step === -1 && PROBA) h = top() + '<h1>Formularul de feedback, de probă</h1><p>Aceasta e o probă: răspunsurile tale nu se trimit și nu se păstrează nicăieri. Parcurge întrebările și spune ce lipsește, ce e în plus și ce ai spune altfel.</p><p class="muted">La fiecare întrebare poți lăsa o notiță, iar la final e rubrica „Sugestii de întrebări”. De acolo trimiți tu părerea ta, printr-un mesaj.</p>' +
-      '<div class="choice"><button data-role="echipa" class="' + (A.role === 'echipa' ? 'on' : '') + '">Văd formularul echipei</button><button data-role="lider" class="' + (A.role === 'lider' ? 'on' : '') + '">Văd și „Buget și decizii” (doar pentru lideri)</button></div><div class="foot"><button class="primary" data-go="0">Începe</button></div>';
-    else if (step === -1) h = top() + '<h1>Cum a fost?</h1><p>Sunt multe întrebări scurte, cam cinci minute: așa aflăm exact ce a mers și ce nu. Răspunsul tău nu are nume: liderii văd doar rezultatul adunat, de la ' + F.min + ' răspunsuri în sus.</p><p class="muted">Poți sări peste orice întrebare și poți lăsa o notiță la oricare. Unde ceva n-a mers, te întrebăm „Ce anume?”, ca să știm exact ce reparăm.</p>' +
-      '<div class="choice"><button data-role="echipa" class="' + (A.role === 'echipa' ? 'on' : '') + '">Am slujit în echipă</button><button data-role="lider" class="' + (A.role === 'lider' ? 'on' : '') + '">Sunt lider (primesc în plus „Buget și decizii”)</button></div><div class="foot"><button class="primary" data-go="0">Începe</button></div>';
+      '<div class="foot"><button class="primary" data-go="0">Începe</button></div>';
+    else if (step === -1) h = top() + '<h1>Cum a fost?</h1><p>Sunt multe întrebări scurte, cam șase minute: așa aflăm exact ce a mers și ce nu. Răspunsul tău nu are nume: liderii văd doar rezultatul adunat, de la ' + F.min + ' răspunsuri în sus.</p><p class="muted">Poți sări peste orice întrebare și poți lăsa o notiță la oricare. Unde ceva n-a mers, te întrebăm „Ce anume?”, ca să știm exact ce reparăm.</p>' +
+      '<div class="foot"><button class="primary" data-go="0">Începe</button></div>';
     else if (step < n) { const t = T[step];
-      h = top(bar(step, n)) + '<h2>' + esc(t.name) + '</h2>' + t.qs.map(q => ask(q, t.qs.length > 1)).join('') +
+      h = top(bar(step, n)) + '<h2>' + esc(t.name) + '</h2>' + (t.hint ? '<p class="muted">' + esc(t.hint) + '</p>' : '') + t.qs.map(q => ask(q, t.qs.length > 1)).join('') +
         '<div class="foot"><button class="quiet" data-go="' + (step - 1) + '">Înapoi</button><button class="primary" data-go="' + (step + 1) + '">' + (touched(t) ? 'Înainte' : 'Sari peste') + '</button></div>'; }
     else if (step === n) h = top(bar(n, n)) + '<h2>La final</h2><p class="muted">Un rând la fiecare e de ajuns.</p>' +
       F.questions.map(([key, q]) => '<label for="o-' + key + '">' + esc(q) + '</label><textarea id="o-' + key + '" rows="3" maxlength="1500" data-open="' + key + '">' + esc(A[key] || '') + '</textarea>').join('') +
@@ -61,7 +61,6 @@ async function answerPage() {
   }
   document.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.role) { A.role = b.dataset.role; return draw(); }
     if (b.dataset.note) { keepText(); const [id, x] = b.dataset.note.split(':'); if (A.notes[id] === Number(x)) delete A.notes[id]; else A.notes[id] = Number(x); return draw(true); }
     if (b.dataset.pick) { keepText(); const [id, x] = b.dataset.pick.split(':'); if (A.picks[id] === x) delete A.picks[id]; else A.picks[id] = x; return draw(true); }
     if (b.dataset.addnote) { keepText(); noted.add(b.dataset.addnote); draw(true); return document.getElementById('w-' + b.dataset.addnote)?.focus(); }

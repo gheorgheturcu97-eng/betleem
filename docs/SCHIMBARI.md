@@ -19,7 +19,10 @@ adaugă o rubrică de sugestii de întrebări”.
   **Formular de probă:** `/feedback.html?proba` și folderul `apps/web/proba-feedback/` (aceeași pagină, copii identice):
   doar întrebările, nimic nu pleacă la server și nimic nu se păstrează; la final cititorul își trimite singur notițele și
   sugestiile, printr-un mesaj (foaia de partajare a telefonului sau copiere).
-- **De știut:** folderul de probă e pe master, dar nu e încă pe app.reverbw.com (se pune doar cu acordul proprietarului).
+- **Un singur formular** (proprietarul: „include totul într-un singur formular, și partea de lideri”): nu mai alegi la început
+  „echipă” sau „lider”; „Buget și decizii” e ultimul ecran, pentru toți, cu rândul „Mai ales pentru lideri. Dacă nu știi, sari
+  peste.” 55 de întrebări, opt ecrane.
+- **De știut:** pagina de probă e pe app.reverbw.com/proba-feedback/ din 22 dec. (doar acest folder, cu acordul proprietarului).
   „Acest program” în loc de „acest concert”, fiindcă formularul e pentru orice program. Am păstrat și „Repetițiile au fost
   destule?” și „…au început și s-au terminat la ora anunțată?”, pe lângă cea cerută.
 - **Verificat:** `test/feedback.test.js` (8 teste) și pe ecran: pagina de probă servită ca fișiere simple (nicio cerere în

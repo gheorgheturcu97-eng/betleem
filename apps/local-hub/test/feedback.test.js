@@ -41,8 +41,8 @@ test('feedback: șase perspective cu întrebări precise, fiecare cu un id al ei
 test('feedback: răspunsul e curățat și nu poartă niciun nume', () => {
   const c = cleanAnswer({ role: 'echipa', name: 'Om de Probă', phone: '0700', notes: { rol: 4, sunet_sala: 9, cost: 5, altceva: 3, schimbari: '2', durata_mesaj: 4 }, picks: { durata_mesaj: 'lung', incarcare: 'habar', rol: 'lung' },
     why: { schimbari: '  Am aflat   târziu.  ', cost: 'x' }, keep: ' Rugăciunea. ', change: '', extra: 'x' });
-  assert.deepEqual(c, { role: 'echipa', notes: { rol: 4, schimbari: 2 }, picks: { durata_mesaj: 'lung' }, why: { schimbari: 'Am aflat târziu.' }, keep: 'Rugăciunea.' }, 'doar întrebările echipei, note 1–5, alegeri din listă, fără nume și fără câmpuri străine');
-  assert.deepEqual(cleanAnswer({ role: 'lider', notes: { cost: 5 } }).notes, { cost: 5 }, 'liderul are „Buget și decizii” în plus');
+  assert.deepEqual(c, { role: 'echipa', notes: { rol: 4, schimbari: 2, cost: 5 }, picks: { durata_mesaj: 'lung' }, why: { schimbari: 'Am aflat târziu.', cost: 'x' }, keep: 'Rugăciunea.' }, 'un singur formular: și întrebările despre buget și decizii; note 1–5, alegeri din listă, fără nume și fără câmpuri străine');
+  assert.deepEqual(cleanAnswer({ role: 'lider', notes: { cost: 5 } }).notes, { cost: 5 }, 'răspunsurile vechi, date ca lider, rămân bune');
   assert.match(cleanAnswer({ notes: { sunet_sala: 0 } }), /gol/); assert.match(cleanAnswer({}), /gol/); assert.equal(typeof cleanAnswer({ picks: { invitat: 'nu' } }), 'object');
   assert.equal(cleanAnswer({ why: { sunet_sala: 'x'.repeat(5000) } }).why.sunet_sala.length, 400);
   assert.deepEqual(cleanAnswer({ why: { ordine: 'O notiță fără notă.' } }).why, { ordine: 'O notiță fără notă.' }, 'o notiță se poate lăsa la orice întrebare, și fără notă');
@@ -77,7 +77,7 @@ test('feedback: liderii văd rezultatul abia de la trei răspunsuri, fără nimi
   assert.deepEqual(s.change, ['anunțăm din timp.'], 'același rând scris de doi apare o dată'); assert.deepEqual(s.stop, ['Probe în timpul repetiției.']);
   const out = JSON.stringify(s); assert.ok(!out.includes('semn-de-dispozitiv') && !out.includes(KEY) && !out.includes('"role"'), 'nici semnul dispozitivului, nici cheia, nici cine e lider');
   const f = JSON.stringify(formOf(r, NOW)); assert.ok(!f.includes('Alfa') && !f.includes(KEY) && !f.includes('answers'), 'cine răspunde primește doar întrebările');
-  assert.equal(formOf(r, NOW).themes.length, 6); assert.deepEqual(formOf(r, NOW).suggest, SUGGEST); assert.equal(SUGGEST[0], 'suggest'); assert.equal(LEADER_THEMES.length, 1); assert.deepEqual(OPEN.map(o => o[0]), ['keep', 'change', 'stop']);
+  assert.equal(formOf(r, NOW).themes.length, 7, 'șase perspective + „Buget și decizii”, pentru toți'); assert.ok(formOf(r, NOW).themes[6].hint && !('leaderThemes' in formOf(r, NOW))); assert.deepEqual(formOf(r, NOW).suggest, SUGGEST); assert.equal(SUGGEST[0], 'suggest'); assert.equal(LEADER_THEMES.length, 1); assert.deepEqual(OPEN.map(o => o[0]), ['keep', 'change', 'stop']);
   const r2 = round(); for (let i = 1; i <= 3; i++) putAnswer(r2, dev(i), { notes: { rol: 5 } }, NOW); assert.ok(!summaryOf(r2, NOW).themes.some(t => t.leader));
 });
 

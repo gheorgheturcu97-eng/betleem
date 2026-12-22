@@ -71,7 +71,8 @@ export const THEMES = [
     A('regasim', 'Îi regăsim', 'Știm cum îi regăsim pe oamenii noi (nume, telefon, cine i-a adus)?')] },
 ];
 export const LEADER_THEMES = [
-  { id: 'conducere', name: 'Buget și decizii', qs: [A('devreme', 'Pornit devreme', 'Am început pregătirea destul de devreme?'), A('destui', 'Oameni destui', 'Am avut destui oameni pentru ce ne-am propus?'), A('cost', 'Costul știut din timp', 'Am știut din timp cât costă?'),
+  // one form for everybody (the owner, 22 Dec: „include totul într-un singur formular, și partea de lideri”): this part is the last screen, with a hint
+  { id: 'conducere', name: 'Buget și decizii', hint: 'Mai ales pentru lideri. Dacă nu știi, sari peste.', qs: [A('devreme', 'Pornit devreme', 'Am început pregătirea destul de devreme?'), A('destui', 'Oameni destui', 'Am avut destui oameni pentru ce ne-am propus?'), A('cost', 'Costul știut din timp', 'Am știut din timp cât costă?'),
     A('incadrare', 'Încadrarea în buget', 'Ne-am încadrat în buget?'), A('la_timp', 'Decizii la timp', 'Deciziile importante au fost luate la timp?'), A('cine', 'Cine hotărăște', 'A fost clar cine hotărăște?')] },
 ];
 export const OPEN = [['keep', 'Ce păstrăm?'], ['change', 'Ce schimbăm?'], ['stop', 'Ce nu mai facem?']];
@@ -101,7 +102,7 @@ export function openRound(list, service, { days = 7, id = '', key = '' } = {}, n
 
 /** One answer, cleaned: notes 1–5 on the themes it may answer, a free line per theme, the three open questions. No name, ever. */
 export function cleanAnswer(a = {}) {
-  const leader = a.role === 'lider', themes = leader ? ALL : THEMES, notes = {}, picks = {}, why = {};
+  const leader = a.role === 'lider', themes = ALL, notes = {}, picks = {}, why = {};   // everybody gets every question; `role` stays only for answers given before the form became one
   for (const t of themes) for (const q of t.qs) {
     if (q.kind === 'pick') { const v = String(a.picks?.[q.id] ?? ''); if (q.opts.some(o => o[0] === v)) picks[q.id] = v; }
     else { const n = Math.round(Number(a.notes?.[q.id])); if (n >= 1 && n <= 5) notes[q.id] = n; }
@@ -130,7 +131,7 @@ export const mineOf = (round, d) => { const a = round?.answers.find(x => x.d ===
 
 /** What the one who answers needs: the questions, never the answers. */
 export function formOf(round, now = new Date()) {
-  return { id: round.id, title: round.title, date: round.date, until: round.until, open: isOpen(round, now), min: MIN, themes: THEMES, leaderThemes: LEADER_THEMES, questions: OPEN, suggest: SUGGEST, scales: SCALES };
+  return { id: round.id, title: round.title, date: round.date, until: round.until, open: isOpen(round, now), min: MIN, themes: ALL, questions: OPEN, suggest: SUGGEST, scales: SCALES };
 }
 
 /** What the leaders see. Under MIN answers: only how many answered. From MIN on, per question: the average of the notes, or how
