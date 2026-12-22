@@ -1,5 +1,28 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 💬 Feedback: „Nu e cazul”, formularul scurt din sală, varianta de pe internet (pregătită, nepusă)
+
+Liderii au zis că formularul e bun. Proprietarul: „dă-mi un link să-l pot împărtăși oamenilor, să aibă o opțiune în caz că n-au
+avut sarcini în acel departament să nu răspundă la acea întrebare; îl dau și la oameni care n-au slujit”.
+
+- **Înainte:** la o întrebare puteai doar să răspunzi sau să sari peste; toată lumea primea toate cele 55 de întrebări; linkul
+  mergea doar de pe rețeaua bisericii.
+- **Acum:** la fiecare întrebare e „Nu e cazul” (liderii văd câți au apăsat). La început alegi „Am slujit la acest program” sau
+  „Am fost în sală, n-am slujit”: cei din sală primesc doar 27 de întrebări (Tehnicul, Structura, Relevanța, Impactul
+  evanghelistic, fără scenă, culise, organizare și buget). Alegerea e și butonul de pornire. Liderii văd câți au slujit și câți
+  au fost în sală.
+- **Pe internet (pregătit, NEPUS):** pagina `apps/web/feedback/` (aceleași fișiere, `<html data-online>`), funcția
+  `supabase/functions/reverb-feedback` (regulile în `_shared/feedback-server.js`, încercate cu teste) și tabelele din
+  `supabase/ciorne/feedback.sql`. Cine are linkul rundei răspunde fără cont; liderii deschid runda și văd rezultatul după ce
+  intră în Reverb online. În tabel nu ajunge nume, utilizator sau oră, doar un semn amestecat al telefonului. La tabele ajunge
+  doar funcția (RLS pornit, fără reguli). Online se poate cere feedback și pentru un program scris de mână („Concertul…”).
+- **De știut:** `q.hall` marchează întrebările din sală (lista `HALL` în feedback-core.js); `themesFor(themes, role)`; răspunsul
+  poartă `na: [id…]`; coloana `form` din tabel ('complet' | 'scurt') e pentru feedbackul scurt din aplicația de pe telefon, cerut
+  tot pe 22 dec., încă nefăcut. Funcția se pune cu verify_jwt = false. Pagina liderilor online nu a putut fi încercată fără
+  Supabase: doar regulile ei, prin teste.
+- **Verificat:** `test/feedback.test.js` (11 teste); formularul de pe internet, cap-coadă, pe un server local care ține loc de
+  funcție (date inventate, 390 px).
+
 ## 2026-12-22 · 🪜 Fișa fiecărui pas din drumul uceniciei — nepublicat
 
 Din documentul de viziune al bisericii (citit întreg pe 22 dec.): fiecare pas are grup țintă, mediu, materiale, durată și

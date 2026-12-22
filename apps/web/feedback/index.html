@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ro" data-online>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6f7fb">
+<title>Feedback după program</title>
+<link rel="stylesheet" href="feedback.css">
+</head>
+<body>
+<!-- Feedback după program, pe internet: cine are linkul rundei răspunde fără cont; liderii văd rezultatul după ce intră în
+     Reverb online. feedback.js, feedback.css și feedback-core.js sunt copii identice ale celor din apps/local-hub/public
+     (test/feedback.test.js verifică). Răspunsurile merg la funcția „reverb-feedback”. -->
+<main id="body" aria-live="polite"></main>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="feedback.js"></script>
+</body>
+</html>

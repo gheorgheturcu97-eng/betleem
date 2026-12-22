@@ -84,6 +84,14 @@ export const SCALES = { a: ['', 'Deloc', 'Puțin', 'Pe jumătate', 'În mare par
 export const isOk = (q, v) => q.ok == null || (Array.isArray(q.ok) ? q.ok.includes(v) : v === q.ok);
 export const weak = (q, v) => v != null && v !== '' && (q.kind === 'pick' ? !isOk(q, v) : Number(v) <= 3);
 
+// The form also goes to people who did not serve (the owner, 22 Dec: „o dau și la oameni care n-au slujit”): they get only what
+// one can tell from a seat in the hall. Anyone may also answer „Nu e cazul” to a question (no tasks in that area).
+const HALL = new Set(['sunet_sala', 'sunet_vorbit', 'lumini', 'lumini_momente', 'versuri', 'video', 'ecran', 'inceput', 'ordine', 'rost', 'treceri', 'durata_cantari', 'durata_mesaj', 'durata_program', 'final',
+  'tema', 'momente', 'inteles', 'viata', 'varste', 'atmosfera', 'invitat', 'evanghelie', 'chemare', 'pas', 'intampinare', 'oameni_noi']);
+for (const t of [...THEMES, ...LEADER_THEMES]) for (const q of t.qs) q.hall = HALL.has(q.id);
+export const ROLES = [['echipa', 'Am slujit la acest program'], ['sala', 'Am fost în sală, n-am slujit']];
+/** the screens one role gets: the team everything, the hall only its questions */
+export const themesFor = (themes, role) => role === 'sala' ? themes.map(t => ({ ...t, qs: t.qs.filter(q => q.hall) })).filter(t => t.qs.length) : themes;
 const ALL = [...THEMES, ...LEADER_THEMES], str = (v, n) => String(v ?? '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, n);
 const day = iso => String(iso || '').slice(0, 10);
 
@@ -102,13 +110,15 @@ export function openRound(list, service, { days = 7, id = '', key = '' } = {}, n
 
 /** One answer, cleaned: notes 1–5 on the themes it may answer, a free line per theme, the three open questions. No name, ever. */
 export function cleanAnswer(a = {}) {
-  const leader = a.role === 'lider', themes = ALL, notes = {}, picks = {}, why = {};   // everybody gets every question; `role` stays only for answers given before the form became one
+  const role = ['sala', 'lider'].includes(a.role) ? a.role : 'echipa', themes = themesFor(ALL, role), notes = {}, picks = {}, why = {}, na = [];   // 'lider' = answers given before the form became one
+  const off = new Set(Array.isArray(a.na) ? a.na.map(String) : []);
   for (const t of themes) for (const q of t.qs) {
     if (q.kind === 'pick') { const v = String(a.picks?.[q.id] ?? ''); if (q.opts.some(o => o[0] === v)) picks[q.id] = v; }
     else { const n = Math.round(Number(a.notes?.[q.id])); if (n >= 1 && n <= 5) notes[q.id] = n; }
     const w = str(a.why?.[q.id], 400); if (w) why[q.id] = w;
+    if (off.has(q.id) && notes[q.id] == null && picks[q.id] == null) na.push(q.id);   // „Nu e cazul”; an answer given anyway wins
   }
-  const c = { role: leader ? 'lider' : 'echipa', notes, picks, why };
+  const c = { role, notes, picks, why, ...(na.length ? { na } : {}) };
   for (const [k] of [...OPEN, SUGGEST]) { const t = str(a[k], 1500); if (t) c[k] = t; }
   if (!Object.keys(notes).length && !Object.keys(picks).length && !Object.keys(why).length && !OPEN.some(([k]) => c[k]) && !c.suggest) return 'Răspunsul e gol: răspunde măcar la o întrebare sau scrie un rând.';
   return c;
@@ -131,7 +141,7 @@ export const mineOf = (round, d) => { const a = round?.answers.find(x => x.d ===
 
 /** What the one who answers needs: the questions, never the answers. */
 export function formOf(round, now = new Date()) {
-  return { id: round.id, title: round.title, date: round.date, until: round.until, open: isOpen(round, now), min: MIN, themes: ALL, questions: OPEN, suggest: SUGGEST, scales: SCALES };
+  return { id: round.id, title: round.title, date: round.date, until: round.until, open: isOpen(round, now), min: MIN, themes: ALL, roles: ROLES, questions: OPEN, suggest: SUGGEST, scales: SCALES };
 }
 
 /** What the leaders see. Under MIN answers: only how many answered. From MIN on, per question: the average of the notes, or how
@@ -141,11 +151,13 @@ export function summaryOf(round, now = new Date()) {
   const R = round.answers || [], enough = R.length >= MIN, sort = l => [...new Map(l.map(t => [t.toLowerCase(), t])).values()].sort((x, y) => x.localeCompare(y, 'ro'));   // the same line written twice shows once
   const base = { id: round.id, service: round.service, title: round.title, date: round.date, opened: round.opened, until: round.until, closed: round.closed || '', open: isOpen(round, now), count: R.length, enough, min: MIN, tasks: [...(round.tasks || [])], suggest: sort(R.map(a => a.suggest).filter(Boolean)) };   // tasks = the „ce schimbăm” lines already made tasks
   if (!enough) return { ...base, themes: [], lowest: [], keep: [], change: [], stop: [] };
+  base.roles = { echipa: R.filter(a => a.role !== 'sala').length, sala: R.filter(a => a.role === 'sala').length };   // how many served, how many sat in the hall
+  const nas = q => R.filter(a => (a.na || []).includes(q.id)).length;
   const one = q => { const why = sort(R.map(a => a.why?.[q.id]).filter(Boolean));
     if (q.kind === 'pick') { const V = R.map(a => a.picks?.[q.id]).filter(Boolean), ok = V.length >= MIN;
-      return { id: q.id, name: q.name, q: q.q, kind: 'pick', n: V.length, picks: ok ? q.opts.map(([id, label]) => ({ id, label, n: V.filter(v => v === id).length, ok: q.ok != null && isOk(q, id) })) : [], off: ok && q.ok != null && V.filter(v => isOk(q, v)).length * 2 < V.length, why }; }
+      return { id: q.id, name: q.name, q: q.q, kind: 'pick', n: V.length, na: nas(q), picks: ok ? q.opts.map(([id, label]) => ({ id, label, n: V.filter(v => v === id).length, ok: q.ok != null && isOk(q, id) })) : [], off: ok && q.ok != null && V.filter(v => isOk(q, v)).length * 2 < V.length, why }; }
     const N = R.map(a => a.notes?.[q.id]).filter(Boolean), ok = N.length >= MIN;
-    return { id: q.id, name: q.name, q: q.q, kind: 'note', n: N.length, avg: ok ? Math.round(N.reduce((s, x) => s + x, 0) / N.length * 10) / 10 : null, spread: ok ? [1, 2, 3, 4, 5].map(v => N.filter(x => x === v).length) : [], why }; };
+    return { id: q.id, name: q.name, q: q.q, kind: 'note', n: N.length, na: nas(q), avg: ok ? Math.round(N.reduce((s, x) => s + x, 0) / N.length * 10) / 10 : null, spread: ok ? [1, 2, 3, 4, 5].map(v => N.filter(x => x === v).length) : [], why }; };
   const mean = l => l.length ? Math.round(l.reduce((s, x) => s + x, 0) / l.length * 10) / 10 : null;
   const themes = ALL.map(t => { const qs = t.qs.map(one); return { id: t.id, name: t.name, leader: LEADER_THEMES.includes(t), avg: mean(qs.filter(q => q.avg != null).map(q => q.avg)), qs }; }).filter(t => !t.leader || t.qs.some(q => q.n || q.why.length));
   const lowest = themes.flatMap(t => t.qs).filter(q => q.kind === 'note' && q.avg != null && q.avg < 4).sort((a, b) => a.avg - b.avg).slice(0, 5).map(q => q.id);
