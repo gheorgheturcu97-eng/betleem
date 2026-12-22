@@ -189,6 +189,9 @@ export function nextSundays(from = new Date(), n = 8, time = '10:00') {
 }
 
 const str = (v, max = 120) => String(v ?? '').trim().slice(0, max);
+/** 🪜 what the card of a stage of discipleship holds: [key, label, hint] */
+export const STAGE_CARD = [['group', 'Grup țintă', 'Pentru cine e acest pas'], ['setting', 'Mediul', 'Unde și cum se face: de la om la om, grupe, cursuri, evenimente'], ['materials', 'Materiale', 'Cursuri, manuale, filme'],
+  ['length', 'Durata', 'Cât ține de obicei'], ['lead', 'Cine coordonează', 'Cine vede tot pasul: cine e în el și cine așteaptă']];
 
 // 📄 the rows of a leaders' page, cleaned. A row that points to a task, goal or meeting stays only while that one exists and no
 // other page holds it; a text row keeps its text (line breaks too), who said it and its notes.
@@ -805,6 +808,16 @@ export function applyPlanOp(plan, op) {
       plan.swot = { s: L(w.s), w: L(w.w), o: L(w.o), t: L(w.t), updatedAt: new Date().toISOString() };
       break;
     }
+    // 🪜 the card of a stage of discipleship (the owner's vision document, 22 Dec 2026): for whom the stage is, where it happens,
+    // with what, how long it takes, who coordinates. Kept by the stage's id; an empty card is taken out. Stays on this computer
+    // (not in LEAD_KEYS yet, like the work pages).
+    case 'saveStageCard': {
+      const sid = String(op.id ?? ''); if (!/^[\w-]{1,8}$/.test(sid)) return 'Alege pasul';
+      const c = Object.fromEntries(STAGE_CARD.map(([k]) => [k, str(op.card?.[k], 400)]).filter(([, v]) => v));
+      const all = { ...(plan.stageCards || {}) }; if (Object.keys(c).length) all[sid] = c; else delete all[sid];
+      if (Object.keys(all).length > 12) return 'Sunt prea multe fișe: scoate una veche';
+      plan.stageCards = all; break;
+    }
     // 🩺 B5: a round of „Sănătatea bisericii” (e.g. „Decembrie 2026”); the leaders give each criterion a note 1–5, without a name
     case 'healthRound': {
       plan.health ||= [];
@@ -1351,7 +1364,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath', 'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'];
+const LEADING_OPS = ['saveStageCard', 'setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath', 'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
@@ -1396,6 +1409,7 @@ export function mayDo(actor, op, plan) {
   const notMine = d => `Poți schimba doar echipa departamentului tău${d?.name ? ` („${d.name}” are alt lider)` : ''}.`;
   const k = op?.op;
   if (k === 'healthRound' && !all) return 'Rundele „Sănătatea bisericii” le pornește un lider al întregii biserici.';
+  if (k === 'saveStageCard' && !all) return 'Fișele pașilor le scrie un lider al întregii biserici.';
   if (k === 'setAutomation' && !all) return 'Automatizările le pornește un lider al întregii biserici.';
   if (k === 'taskFile' && !all) {   // 📎 a file at a department's task: its leader
     const d = deps.find(x => x.id === (plan?.tasks || []).find(t => t.id === op.id)?.dept); if (d && !mine(d)) return `Sarcinile departamentului „${d.name}” le schimbă liderul lui.`;

@@ -5,6 +5,7 @@
 // the work sessions. The pure part is in /pagini-core.js.
 import { connect } from '/client.js';
 import { TYPES as types, VIEWS as views, REF, TEMPLATES, modelOf, rowsOf, itemsFor, saveOp, deleteOp, rawOp, canon, whoId, statsOf, datedOf, upcomingOf, boardOf, bornOf, originOf, roadOf, isoDay as iso } from '/pagini-core.js';
+import { STAGE_CARD } from '/core/plan.js';   // what the card of a stage holds: the same list the computer keeps by
 import { stagesOf, smartCheck } from '/analyze-core.js';   // the church's road of discipleship and the SMART check, the same ones Planificare uses
 import { paths, icon, landscape } from '/atelier.js';   // the same icons and hero picture as Planificare
 
@@ -128,7 +129,21 @@ function road() {
   const cols = [...R.stages, ...(R.none.length ? [{ id: '-', name: 'Fără pas ales', goals: R.none }] : [])];
   if (stageF && !cols.some(c => c.id === stageF)) stageF = '';
   return '<h2>Drumul viziunii</h2><div class="road">' + cols.map(c => '<button type="button" data-act="stage:' + c.id + '" class="' + (stageF === c.id ? 'on' : '') + (c.goals.length ? '' : ' none') + '"><b>' + esc(c.name) + '</b><small>' + (c.goals.length ? some(c.goals.length, 'un obiectiv', 'obiective') : 'niciun obiectiv') + '</small>' + c.goals.slice(0, 3).map(g => '<span>' + esc(g.text) + '</span>').join('') + (c.goals.length > 3 ? '<span>și încă ' + (c.goals.length - 3) + '</span>' : '') + '</button>').join('') + '</div>' +
+    (ST().find(s => s.id === stageF) ? stageCard(ST().find(s => s.id === stageF)) : '<p class="quiet roadnote">Apasă pe un pas ca să-i vezi fișa și obiectivele.</p>') +
     (R.ideas.length ? '<p class="quiet roadnote">' + some(R.ideas.length, 'O idee', 'idei') + ' din care nu a crescut încă nimic. ' + btn('v:idea', 'Vezi ideile', 'right') + '</p>' : '');
+}
+// 🪜 the card of a stage (the church's vision document): for whom, where, with what, how long, who coordinates
+function stageCard(s) {
+  const c = s.card || {}, n = STAGE_CARD.filter(([k]) => c[k]).length;
+  return '<section class="fisa"><div class="flex"><h3>Fișa pasului „' + esc(s.name) + '”</h3>' + gap + btn('card:' + s.id, n ? 'Schimbă fișa' : 'Completează fișa', '', 'outline') + '</div>' + (s.desc ? '<p class="quiet">' + esc(s.desc) + '</p>' : '') +
+    '<dl>' + STAGE_CARD.map(([k, label]) => '<div><dt>' + label + '</dt><dd class="' + (c[k] ? '' : 'empty') + '">' + (c[k] ? esc(c[k]) : 'necompletat') + '</dd></div>').join('') + '</dl></section>';
+}
+function stageWin(id) {
+  const s = ST().find(x => x.id === id); if (!s) return; const c = s.card || {};
+  dialog('Fișa pasului „' + s.name + '”', '<p class="quiet" style="margin:0">Scrie pe scurt. Ce lași gol rămâne „necompletat”.</p>' +
+    STAGE_CARD.map(([k, label, hint]) => k === 'lead' ? field(label, k, c[k], 'text', 'list="names" maxlength="120" placeholder="' + esc(hint) + '"') + '<datalist id="names">' + options(people().map(n => [n, n])) + '</datalist>'
+      : '<label>' + label + '<textarea name="' + k + '" rows="2" maxlength="400" placeholder="' + esc(hint) + '">' + esc(c[k] || '') + '</textarea></label>').join(''),
+    v => { send({ op: 'saveStageCard', id, card: Object.fromEntries(STAGE_CARD.map(([k]) => [k, v[k] || ''])) }).then(draw); });
 }
 function draw() {
   active = '';
@@ -319,6 +334,7 @@ document.addEventListener('click', e => {
   if (a === 'stg') { const h = modal.querySelector('[name=stages]'); if (!b.classList.contains('on') && modal.querySelectorAll('.stg .on').length >= 4) return notify('Cel mult patru pași.');
     b.classList.toggle('on'); h.value = [...modal.querySelectorAll('.stg .on')].map(e => e.dataset.act.slice(4)).join(','); return; }
   if (a === 'stage') { stageF = stageF === k ? '' : k; draw(); return; }
+  if (a === 'card') return stageWin(k);
   if (a === 'goto') { modal.close(); const p = pageOf(k); if (!p) return; go('doc', p); return focus(k); }
   if (a === 'add') return details(null, k, id);
   if (a === 'filter') { status = k; draw(); return; }

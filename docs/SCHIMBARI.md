@@ -1,5 +1,20 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 🪜 Fișa fiecărui pas din drumul uceniciei — nepublicat
+
+Din documentul de viziune al bisericii (citit întreg pe 22 dec.): fiecare pas are grup țintă, mediu, materiale, durată și
+cineva care coordonează. Proprietarul a ales să încep cu asta („Fișa fiecărui pas”).
+
+- **Înainte:** un pas avea doar nume, culoare și o descriere scurtă, venite din planul anului.
+- **Acum:** în Pagini de lucru → Obiective, sub „Drumul viziunii”: apeși pe un pas și îi vezi fișa (Grup țintă, Mediul,
+  Materiale, Durata, Cine coordonează) deasupra obiectivelor lui; „Completează fișa” / „Schimbă fișa” deschide fereastra cu
+  cele cinci rânduri. Ce e gol apare „necompletat”. În Planificare → Viziune, cartonașul pasului arată pe scurt cine
+  coordonează, durata și pentru cine e. Fișele le scrie un lider al întregii biserici.
+- **De știut:** `plan.stageCards`, după id-ul pasului (operația `saveStageCard`, lista `STAGE_CARD` în plan.js). Rămân pe acest
+  calculator (nu sunt în LEAD_KEYS, ca paginile de lucru). Reimportul planului anului nu le șterge. Fișa se vede odată cu
+  paginile de lucru (funcția „pagini”, oprită implicit). Conținutul documentului bisericii nu e în cod sau în teste.
+- **Verificat:** `test/pagini.test.js` (10 teste) și pe ecran, pe serverul de probă, cu date inventate (calculator și 390 px).
+
 ## 2026-12-22 · 💬 Feedback: întrebări corectate, notiță la fiecare, „Sugestii de întrebări”, formular de probă — nepublicat
 
 Proprietarul, după ce a citit cele 49 de întrebări: „e clar că nu au primit programul, reformulează prima întrebare… am știut

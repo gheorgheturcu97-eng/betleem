@@ -234,9 +234,10 @@ export function reviewsDue(plan = {}, now = Date.now()) {
  *  (ids u1, u2… by their order), else the starting four. A goal points at them with goal.stages. */
 const STAGE_COLORS = ['#5aa0ff', '#32d074', '#f5b301', '#c77dff', '#ff7a59', '#2ec4b6'];
 export function stagesOf(plan = {}) {
-  if (plan.year?.stages?.length) return plan.year.stages.map(s => ({ id: s.id, name: s.name, color: s.color || '#888', desc: s.desc || '' }));
+  const card = id => plan.stageCards?.[id] || null;          // 🪜 the stage's card (for whom, where, with what, how long, who coordinates), when written
+  if (plan.year?.stages?.length) return plan.year.stages.map(s => ({ id: s.id, name: s.name, color: s.color || '#888', desc: s.desc || '', card: card(s.id) }));
   const names = plan.profile?.stages?.length ? plan.profile.stages : ['Convertit', 'Integrat', 'Stabilizat', 'Specializat'];
-  return names.map((name, i) => ({ id: 'u' + (i + 1), name, color: STAGE_COLORS[i % STAGE_COLORS.length], desc: '' }));
+  return names.map((name, i) => ({ id: 'u' + (i + 1), name, color: STAGE_COLORS[i % STAGE_COLORS.length], desc: '', card: card('u' + (i + 1)) }));
 }
 /** 🛤 the road of discipleship, planned: for each stage, the goals still open that serve it and their open tasks. A stage with
  *  nothing is where the church plans nothing for people at that step. dept: only one department's goals ('' = all). */

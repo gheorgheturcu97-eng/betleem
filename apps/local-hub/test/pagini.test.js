@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { applyPlanOp, applyLogged, undoLogged, mayDo, FEATURES } from '../src/plan.js';
+import { applyPlanOp, applyLogged, undoLogged, mayDo, FEATURES, STAGE_CARD } from '../src/plan.js';
+import { stagesOf } from '../public/analyze-core.js';
 import { modelOf, rowsOf, itemsFor, saveOp, rawOp, deleteOp, whoId, statsOf, upcomingOf, boardOf, canon, isoDay, goalRow, bornOf, originOf, roadOf } from '../public/pagini-core.js';
 
 // 📄 The leaders' work pages (22 Dec 2026). Made-up data only.
@@ -144,4 +145,23 @@ test('pagini: drumul de la idee la obiectiv, la sarcini și la pașii viziunii',
   assert.equal(R.stages[0].goals[0].tasks, 1, 'doar sarcinile nefăcute'); assert.deepEqual(ids(R.none), ['goal-2']); assert.deepEqual(ids(R.ideas), ['row-id2']);
   const js = fs.readFileSync(new URL('../public/pagini.js', import.meta.url), 'utf8');
   for (const k of ["'aim:'", "'stg:'", 'data-act="stage:', 'Fă un obiectiv', 'Drumul viziunii', 'smartCheck(']) assert.ok(js.includes(k), k);
+});
+
+test('fișa pasului: pentru cine, unde, cu ce, cât ține, cine coordonează', () => {
+  assert.deepEqual(STAGE_CARD.map(x => x[0]), ['group', 'setting', 'materials', 'length', 'lead']);
+  const p = { ...plan(), year: { stages: [{ id: 'C', name: 'Pasul unu', color: '#5aa0ff' }, { id: 'K', name: 'Pasul doi', color: '#32d074', desc: 'O descriere' }] } };
+  assert.equal(applyPlanOp(p, { op: 'saveStageCard', id: 'un pas!', card: { group: 'x' } }), 'Alege pasul'); assert.equal(applyPlanOp(p, { op: 'saveStageCard', card: { group: 'x' } }), 'Alege pasul'); assert.equal(p.stageCards, undefined);
+  ok(p, { op: 'saveStageCard', id: 'K', card: { group: '  Oameni noi  ', setting: 'De la om la om', materials: 'Un manual\nUn curs', length: '', lead: 'Lider de probă', junk: 'x', name: 'y' } });
+  assert.deepEqual(p.stageCards, { K: { group: 'Oameni noi', setting: 'De la om la om', materials: 'Un manual\nUn curs', lead: 'Lider de probă' } }, 'doar cele cinci rânduri, curățate; ce e gol nu se păstrează');
+  ok(p, { op: 'saveStageCard', id: 'C', card: { length: 'x'.repeat(900) } }); assert.equal(p.stageCards.C.length.length, 400);
+  const S = stagesOf(p); assert.deepEqual(S.map(s => [s.id, !!s.card]), [['C', true], ['K', true]]); assert.equal(S[1].card.lead, 'Lider de probă'); assert.equal(S[1].desc, 'O descriere', 'descrierea pasului rămâne a planului');
+  ok(p, { op: 'saveStageCard', id: 'C', card: { group: ' ', lead: '' } }); assert.deepEqual(Object.keys(p.stageCards), ['K'], 'o fișă golită dispare'); assert.equal(stagesOf(p)[0].card, null);
+  const q = { ...plan(), profile: { stages: ['Întâi', 'Apoi'] } }; ok(q, { op: 'saveStageCard', id: 'u2', card: { lead: 'Cineva de probă' } });
+  assert.equal(stagesOf(q)[1].card.lead, 'Cineva de probă', 'merge și cu pașii scriși în „Cum lucrăm noi”'); assert.equal(stagesOf({})[0].card, null);
+  const full = { ...plan(), stageCards: Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['s' + i, { lead: 'x' }])) }; assert.match(applyPlanOp(full, { op: 'saveStageCard', id: 'nou', card: { lead: 'x' } }), /prea multe/);
+  assert.equal(mayDo({ role: 'coordinator' }, { op: 'saveStageCard' }, p), ''); assert.equal(mayDo({ role: 'leader', leads: [] }, { op: 'saveStageCard' }, p), '', 'un lider al întregii biserici');
+  assert.match(mayDo({ role: 'leader', leads: ['Tineret'] }, { op: 'saveStageCard' }, p), /întregii biserici/); assert.notEqual(mayDo({ role: 'member' }, { op: 'saveStageCard' }, p), '');
+  const js = fs.readFileSync(new URL('../public/pagini.js', import.meta.url), 'utf8'), srv = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+  assert.match(js, /data-act="stage:/); assert.ok(js.includes("btn('card:' + s.id") && js.includes("op: 'saveStageCard'"), 'fișa se vede și se scrie sub „Drumul viziunii”');
+  assert.ok(!/LEAD_KEYS = \[[^\]]*stageCards/.test(srv), 'fișele rămân deocamdată pe acest calculator');
 });
