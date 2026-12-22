@@ -3,7 +3,7 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
-## 🛤 B8 · Drumul omului nou și 📊 B9 · cifrele care se numără singure (2026-12-22) — verificat în browser pe hub de probă (drumul, fișa omului, rândul 📊); NEPUBLICAT
+## 🛤 B8 · Drumul omului nou și 📊 B9 · cifrele care se numără singure (2026-12-22) — verificat în browser pe hub de probă (drumul, fișa omului, rândul 📊); publicat în hub 2026.12.22.2 (funcția „Toți oamenii” rămâne oprită până o pornește biserica)
 - `public/people-core.js` (pur: `MARKS`, `cleanMarks`, `moveStage`, `roadBoard`, `churchNumbers`, `indicatorNow`, `numbersLine`).
 - `src/contacts.js`: câmpurile `stage`, `road`, `marks` pe om (și în `prefs` pentru cei din echipe); se schimbă doar prin
   operația `pref` (`stage`, `marks`), ca urma drumului să rămână. Etapele vin din `stagesOf(plan)` (`analyze-core.js`).
@@ -12,7 +12,7 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 - Neverificat: „Acum” sub un indicator pe ecran (hubul de probă nu are un plan anual cu indicatori; regula e în test);
   câmpurile noi între două calculatoare ale coordonatorilor (merg prin aceeași îmbinare ca restul listei).
 
-## 📥 B7a · Oamenii intră ușor (2026-12-22) — verificat în browser pe hub de probă (listă lipită cu coloane, dubluri, salvare); NEPUBLICAT
+## 📥 B7a · Oamenii intră ușor (2026-12-22) — verificat în browser pe hub de probă (listă lipită cu coloane, dubluri, salvare); publicat în hub 2026.12.22.2
 - `public/people-import.js` (pur: `readText`, `readRows`, `readDocx`, `xlsxRows`, `parseCsv`, `guessColumns`, `tableToPeople`,
   `markSame`, `pcoPeople`, `peopleCsv`; `parseList` și `cleanPhone` s-au mutat aici din `src/contacts.js`, care le dă mai departe).
 - `src/contacts.js`: operația `addPeople` (lista verificată; aceeași regulă `markSame` ca pe ecran). `src/pco.js`:
@@ -22,7 +22,7 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
   de coloană sunt cele cunoscute; omul le poate schimba pe ecran), un .xlsx făcut de Excel (testat cu XML scris de mână),
   asistentul cu voce și poză.
 
-## ⛪ Biserică nouă din Reverb online (2026-12-22) — verificat în browser cu date false (`fakeweb`, fără server); NEPUBLICAT
+## ⛪ Biserică nouă din Reverb online (2026-12-22) — verificat în browser cu date false (`fakeweb`, fără server); publicat pe gh-pages 6d16600 (22 dec.), neîncercat cu contul real al administratorului
 - `apps/web/index.html`: `#admBox` (doar dacă omul e în `reverb_admins`), `adminBox()`, `admLink()`. Folosește ce exista:
   politica `churches_admin` (insert) și `reverb-link` → `create` (canManage acceptă administratorul). Nicio migrare, nicio funcție nouă.
 - Neverificat cu contul real al proprietarului (nu am sesiunea lui). `Reverb.dmg` (2026.12.16.2, fără cântări, verificat:
