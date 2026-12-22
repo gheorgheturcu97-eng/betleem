@@ -29,6 +29,7 @@ Există o singură interfață (`html.ui2`, mereu pornită): nu se mai scrie nim
 
 Reguli scurte:
 - **Orice funcție nouă primește o linie în `public/manual.js`** (nume, unde e, ce apeși, alte cuvinte, locul/butonul): din ea o găsesc ⌕ și asistentul.
+- **Linia din `manual.js` are și `z: 'capitol.secțiune'`** (lista în `public/guide-book-data.js`): așa apare funcția în 📖 Ghidul complet, la secțiunea ei. O zonă nouă a ecranului primește o secțiune nouă în `guide-book-data.js` (ce e, la ce ajută, cum faci). După orice schimbare: `cp apps/local-hub/public/{guide-book.js,manual.js,guide-book-data.js}` în `apps/web/` (primul) și `apps/web/core/` (celelalte două); testul `guide-book.test.js` verifică.
 - Comandă de duminică → în zona ei, mare, cu nume. Reglaj făcut o dată → în Setări. Unealtă rară → în meniul zonei, cu nume întreg, nu o iconiță în plus.
 - O iconiță fără text are voie doar dacă e în setul din `icons.css` (`<i data-ic="…">`) și are `title` în română. Fără emoji în interfață.
 - Culorile, colțurile și distanțele vin din `ds.css` (`--acc`, `--fill`, `--r3`, 12 px între panouri). Regulile care trebuie să bată `live2.css` se scriu la sfârșitul lui `live2.css`.

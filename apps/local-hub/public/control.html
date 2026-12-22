@@ -2286,6 +2286,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import * as BR from '/bibleref.js';
   import * as DS from '/deepsearch.js';   // 🔎 the deep search (also the assistant's)
   import { MANUAL, manualItems } from '/manual.js';     // 🧭 the map of every menu
+  import { bookWith } from '/guide-book-data.js';       // 📖 the full guide: every zone and section (guide-book.js shows it)
   import { connect, esc, paintBackground, timerText, fillMessage, videoPos } from '/client.js';
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
   import * as AR from '/audio-routes.js';
@@ -2669,7 +2670,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { l: 'Ecran complet', run: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() },
     ]],
     ['Ajutor', [
-      { l: '🧭 Ghidul aplicației (pas cu pas)', run: () => rvGuide(true) },
+      { l: '📖 Ghidul complet (fiecare zonă, pe secțiuni)', run: () => rvBook() },
+      { l: '🧭 Tururi pe ecran (pas cu pas)', run: () => rvGuide(true) },
       { l: 'Caută o comandă…', k: 'Mod+K', run: () => openPalette() },
       { l: 'Scurtături de tastatură', run: () => $('bKeys').click() },
       { l: 'Propuneri și păreri pentru aplicație', run: () => $('setModal').querySelector('[data-s="ideas"]').click() },
@@ -2906,8 +2908,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     }, m.p ? 650 : 50);
   }
   window.rvShow = rvShow;
+  // 📖 22 Dec 2026: the full guide, as a book over the app. „Arată-mi în aplicație” closes it, opens the place and lights it up;
+  // „Arată-mi pe ecran, pas cu pas” starts the spotlight tour of that zone (rvTours, at the end of the page).
+  window.rvBook = at => window.RvBook?.open({ book: bookWith(MANUAL, 'computer'), at, onShow: m => setTimeout(() => rvShow(m), 150), onTour: name => setTimeout(() => window.rvGuide?.(false, name), 200) });
   function rvOpen(place) {
-    const door = m => document.querySelector(`#doors:not([hidden]) .door[data-m="${m}"]`)?.click();
+    // 📖 22 Dec 2026: with the doors closed (you are already in a zone) the zone's own button is pressed, so „Arată-mi” works from anywhere
+    const door = m => { const d = document.querySelector(`#doors:not([hidden]) .door[data-m="${m}"]`); if (d) return d.click(); $({ cant: 'toMusic', proiectez: 'toLive', lumini: 'toLights', pregatesc: 'toPlan' }[m] || '')?.click(); };
     const later = (f, ms = 500) => setTimeout(f, ms);
     const settings = sec => { $('bSettings').click(); later(() => { const b = document.querySelector(`#setModal [data-s="${sec}"]`); b?.click(); rvGlow(b); }); };
     switch (place) {
@@ -2929,6 +2935,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       case 'telefoane': $('bPhones')?.click(); break;
       case 'verificare': $('bCheck')?.click(); break;
       case 'ghid': window.rvGuide?.(true); break;
+      // 📖 the guide: one entry of Setări is only shown (lit up), never pressed: some entries switch something on at a click (Fără PIN, Mod rapid)
+      default: if (String(place || '').startsWith('set:')) { $('bSettings').click(); later(() => rvGlow(document.querySelector(`#setModal [data-s="${place.slice(4)}"]`))); }
     }
   }
   $('bAiBg').onclick = async () => {
@@ -10237,9 +10245,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 })();
 </script>
 <script src="/tour.js"></script>
+<script src="/guide-book.js"></script>
 <script>
 // 🧭 Ghidul: the idea of Reverb and a walk through the places of Proiecție. It opens by itself only on a new install
-// (nothing in the program yet, never seen here); always from Ajutor → Ghidul aplicației.
+// (nothing in the program yet, never seen here); always from Ajutor → Ghidul complet.
 window.rvGuide = (fromMenu, only) => {
   if (only) return rvTours[only]?.();
   if (fromMenu) return rvGuideMenu();
@@ -10253,7 +10262,7 @@ window.rvGuide = (fromMenu, only) => {
       <div><b>▶ Proiecție</b><small>versuri, Biblia, anunțuri, prezentarea predicii, fundaluri</small></div>
       <div><b>🎛 MD&TRACK</b><small>track-uri, click, ton, tempo; versurile merg singure după track</small></div>
       <div><b>💡 Lumini</b><small>scene pe secțiuni, legate de pupitrul DMX</small></div></div>
-      <p class="sub" style="margin:0">Ghidul durează un minut. Îl găsești oricând în <b>Ajutor → Ghidul aplicației</b>.</p>`,
+      <p class="sub" style="margin:0">Turul durează un minut. Explicațiile pe larg sunt în <b>Ajutor → Ghidul complet</b>.</p>`,
       before: () => { if (door) { door.click(); return new Promise(r => setTimeout(r, 700)); } } },
     steps: [
       { sel: '#modeChip', title: 'Ce faci azi', text: 'Aici schimbi zona: Planificare, Proiecție, MD&TRACK sau Lumini. Fiecare zonă arată doar butoanele ei.' },
@@ -10267,12 +10276,12 @@ window.rvGuide = (fromMenu, only) => {
       { sel: '#bMore', title: 'Mai mult', text: 'Logo, numărătoare inversă, telefoanele (QR), asistentul și alte unelte mai rare.' },
       { sel: '#bSettings', title: 'Setări', text: 'Reverb online (programul de pe telefon, laptopul de acasă), Planning Center, Canva, biserica și calculatorul.' },
       { sel: '#churchBtn', title: 'Biserica și actualizările', text: 'Numele bisericii, schimbi biserica, cauți actualizări. Ctrl/⌘+K caută orice comandă după nume.' },
-      { title: 'Gata!', text: 'Asta e tot ce trebuie pentru duminică. Ghidul îl găsești oricând în Ajutor → Ghidul aplicației.' },
+      { title: 'Gata!', text: 'Asta e tot ce trebuie pentru duminică. Fiecare zonă e explicată pe larg, pe secțiuni, în Ajutor → Ghidul complet.' },
     ] });
 };
 // 🧭 The guide inside the app, by zone (8 Dec 2026, „vreau să împărtășesc cu câteva persoane aplicația”):
-// Ajutor → Ghidul aplicației opens a chooser; every zone has its own short tour, done in Reverb itself.
-const rvDoor = m => () => { const d = document.querySelector(`#doors:not([hidden]) .door[data-m="${m}"]`); if (d) d.click(); else if (m === 'cant') document.getElementById('toMusic')?.click(); else if (m === 'proiectez') document.getElementById('toLive')?.click(); };
+// Ajutor → Ghidul complet opens a chooser; every zone has its own short tour, done in Reverb itself.
+const rvDoor = m => () => { const d = document.querySelector(`#doors:not([hidden]) .door[data-m="${m}"]`); if (d) d.click(); else if (m === 'cant') document.getElementById('toMusic')?.click(); else if (m === 'proiectez') document.getElementById('toLive')?.click(); else if (m === 'lumini') document.getElementById('toLights')?.click(); };
 const rvTours = {
   general: () => window.rvGuide(false),
   md: () => RvTour.start({ key: 'rv.tour.md', steps: [
@@ -10293,17 +10302,48 @@ const rvTours = {
   biblioteca: () => RvTour.start({ key: 'rv.tour.lib', steps: [
     { before: rvDoor('proiectez'), sel: '#pRight', title: 'Cântările', text: 'Cauți după titlu sau vers. Cântare nouă: o scrii sau o lipești; Reverb îi caută singur acordurile pe internet.' },
     { sel: '#bLibTools', title: '🪄 Biblioteca se îngrijește singură', text: 'Diacritice, acorduri, tonul corect, dublurile, prezentările vechi: le pregătește singur în orele libere. Tu vezi lista și apeși „Aplică”.' },
-    { sel: '#chkBtn', title: '✓ Duminica e gata?', text: 'Verifică tot programul: versuri, fundaluri, track-uri. Vine și singur cu o zi și cu 2 ore înainte de slujbă.' } ] }),
+    { sel: '#bCheck', title: '✓ Duminica e gata?', text: 'Verifică tot programul: versuri, fundaluri, track-uri. Vine și singur cu o zi și cu 2 ore înainte de slujbă.' } ] }),
   share: () => rvShareGuide(),
+  // 📖 22 Dec 2026: every part of Proiecție, in the order of the screen (the chapter „Proiecție” of the full guide starts it)
+  proiectie: () => RvTour.start({ key: 'rv.tour.proiectie', steps: [
+    { before: rvDoor('proiectez'), sel: '#modeChip', title: 'Zona în care lucrezi', text: 'Aici scrie zona: Proiecție. Apeși ca să treci în Planificare, MD & Track sau Lumini.' },
+    { sel: '#progCur', title: 'Ce program e deschis', text: 'Programul de azi vine din Planificare. De aici alegi alt serviciu sau faci un program nou.' },
+    { sel: '#setlist', title: 'Programul (stânga)', text: 'Momentele în ordine. Un clic alege momentul și îi arată slide-urile; nu pune nimic pe ecran. Le tragi ca să schimbi ordinea. Dublu-clic pe lumina sau pe timpul unui rând deschide locul lui.' },
+    { sel: '.add-row', title: 'Adaugi un moment', text: 'Alegi felul (cântare, rugăciune, predică, anunțuri) și apeși ＋. Tot aici: un design Canva, un link YouTube sau o poză, un film, o prezentare (Media).' },
+    { sel: '#screens', title: 'Ce vede sala și scena (sus)', text: 'Exact ce e acum pe proiector (SALĂ) și pe monitorul muzicienilor (SCENĂ). De aici deschizi fereastra pe proiector și corectezi culoarea.' },
+    { sel: '#nowBar', title: 'Ce e acum pe ecrane', text: 'În cuvinte: momentul, slide-ul și fundalul de pe ecran.' },
+    { sel: '#arrRow', title: 'Tonul și ordinea secțiunilor', text: 'La o cântare: schimbi tonul și alegi ordinea în care se cântă strofele și refrenul, doar în acest program.' },
+    { sel: '#slides', title: 'Slide-urile (mijloc)', text: 'Un clic pe un slide = e pe ecran. Săgețile sau telecomanda trec la următorul. Dublu-clic deschide editorul slide-ului. Tragi un fundal peste un slide și îl primește doar el.' },
+    { sel: '#qLook', title: 'Reglajele cântării', text: 'Câte rânduri pe slide, mărimea, majuscule, slide-urile goale, tranziția și acordurile, pentru cântarea aleasă.' },
+    { sel: '#bgPanel', title: 'Fundaluri · Audio · Props (jos)', text: 'Filele de sus schimbă panoul. Fundaluri: clic = pe ecran; categoriile se fac singure din numele fișierelor. Props: sigla sau banda cu numele vorbitorului, peste orice slide. Audio: muzica dinainte de serviciu.' },
+    { sel: '#pRight', title: 'Cântări · Biblia · Editor (dreapta)', text: 'Cauți o cântare după titlu sau vers și o pui în program cu ＋. La Biblia scrii „Ioan 3:16” și Enter. Editorul schimbă textul și acordurile cântării.' },
+    { sel: '#bOff', title: 'Ecran gol', text: 'Orice problemă: Esc sau acest buton golește ecranele. Încă o dată și revine ce era.' },
+    { sel: '#bCount', title: 'Numărătoarea', text: '„Începem în 5:00”, cu titlu. Se oprește singură când pui alt moment pe ecran.' },
+    { sel: '.msgbox', title: 'Mesaj pe ecran', text: 'Scrii un mesaj scurt și Enter: apare peste versuri. Alături sunt mesajele salvate.' },
+    { sel: '#bPhones', title: 'Telefoane', text: 'Codurile QR: telecomanda, programul cu acorduri și desfășurătorul scenei, pentru telefoanele din sală.' },
+    { sel: '#bCheck', title: '✓ Duminica e gata?', text: 'Verifică tot programul înainte de slujbă: versuri, fundaluri, track-uri.' },
+    { sel: '#bMore', title: 'Mai mult', text: 'Logo pe ecran, Ascunde textul și restul uneltelor mai rare.' },
+    { sel: '#bSettings', title: 'Setări', text: 'Biserica, ecranele, Reverb online, Planning Center, Canva, telefoanele.' },
+    { title: 'Gata', text: 'Fiecare parte e explicată pe larg în Ajutor → Ghidul complet, capitolul Proiecție.' } ] }),
+  lumini: () => RvTour.start({ key: 'rv.tour.lumini', steps: [
+    { before: rvDoor('lumini'), sel: '#lvList', title: 'Programul, cu lumina lui', text: 'Fiecare moment are scena lui. O cântare se deschide pe secțiuni, cu slide-urile sub fiecare. Lumina unui slide câștigă în fața luminii secțiunii, doar pe acel slide.' },
+    { sel: '#ltScenes', title: 'Scenele', text: 'Fiecare scenă e un buton. Un clic o aprinde pe loc.' },
+    { sel: '#ltAdd', title: 'Scenă nouă', text: 'Adaugi o scenă: numele, culoarea și nota pupitrului (MIDI) sau valorile DMX.' },
+    { sel: '#ltPort', title: 'Pe unde pleacă', text: 'Ieșirea MIDI spre pupitrul de lumini. Se alege o dată, pe calculatorul legat la pupitru.' },
+    { sel: '#lxBar', title: 'Comutatoarele de sus', text: 'Roșu = închis. „Lumini program” oprește aprinderea automată (la repetiție); „Scena” și „Sala” sting acele lumini. Dacă o lumină nu merge, uită-te întâi aici.' } ] }),
 };
 function rvGuideMenu() {
-  RvTour.start({ key: 'rv.tour.menu', welcome: { title: 'Ghidul Reverb', skip: 'Închide', go: 'Turul general',
-    html: '<p class="sub">Alege ce vrei să vezi. Fiecare tur durează un minut și îți arată locul exact din aplicație.</p>',
+  RvTour.start({ key: 'rv.tour.menu', welcome: { title: 'Ghidul Reverb', skip: 'Închide', go: 'Ghidul complet', before: () => { window.rvBook(); },
+    html: '<p class="sub">Ghidul complet explică fiecare zonă pe secțiuni și se poate căuta. Tururile îți arată locurile chiar pe ecran, în câte un minut.</p>',
     choices: [
+      { label: '📖 Ghidul complet', sub: 'fiecare zonă, pe secțiuni: la ce ajută și cum faci', run: () => window.rvBook() },
       { label: '🧭 Turul general', sub: 'ideea aplicației și locurile principale', run: () => rvTours.general() },
+      { label: '▶ Proiecție, parte cu parte', sub: 'program, slide-uri, ecrane, fundaluri, bara de sus', run: () => rvTours.proiectie() },
       { label: '🖥 Ecrane și fundaluri', sub: 'monitoare, tranziții, text animat', run: () => rvTours.ecrane() },
       { label: '🎛 MD & Track', sub: 'track-uri, click, Auto, mixer', run: () => rvTours.md() },
+      { label: '💡 Lumini', sub: 'scenele și lumina fiecărui moment', run: () => rvTours.lumini() },
       { label: '🎵 Biblioteca', sub: 'cântări, acorduri, îngrijirea singură', run: () => rvTours.biblioteca() },
+      { label: '⛪ Biserică nouă', sub: 'descărcare, conturi, telefoane, acces de acasă', run: () => window.rvBook('nou') },
       { label: '🤝 Dă Reverb cuiva', sub: 'unui om din biserică sau altei biserici', run: () => rvTours.share() },
     ] }, steps: [] });
 }

@@ -3129,27 +3129,102 @@ Refren:
   load();
 </script>
 <script src="tour.js"></script>
+<script src="guide-book.js"></script>
+<script type="module">
+// 📖 Ghidul complet (22 Dec 2026): the same book as on the computer; here the phone chapter comes second and
+// „Arată-mi în aplicație” opens the tab and lights up the place on the phone.
+import { MANUAL } from './core/manual.js';
+import { bookWith } from './core/guide-book-data.js';
+window.rvBook = at => RvBook.open({ book: bookWith(MANUAL, 'phone'), at,
+  onShow: (ph, it) => setTimeout(() => RvTour.start({ key: 'rv.tour.show', steps: [{ before: rvAt(ph.tab, ph.sel), sel: ph.sel, title: it.t, text: it.what }] }), 150),
+  onTour: name => setTimeout(() => rvTours[name]?.(), 200) });
+</script>
 <script>
 // 🧭 Ghidul pe telefon: ce e Reverb online și unde găsești totul. Se deschide singur la prima intrare; oricând din „Ghid”.
-window.rvGuide = fromMenu => RvTour.start({ key: 'rv.tour.phone',
-  welcome: { title: 'Bun venit în Reverb', go: 'Arată-mi unde e totul', skip: fromMenu ? 'Închide' : 'Sar peste',
-    before: () => { document.querySelector('#tabs [data-tab="vProg"]')?.click(); scrollTo(0, 0); return new Promise(r => setTimeout(r, 500)); },
+// 22 Dec 2026: „Ghid” opens a chooser: the full guide (guide-book.js) and one tour for every tab. A step first opens its
+// tab and brings its place on screen; a place this person does not have (a leader's card, an empty list) is skipped.
+const rvTab = t => { const b = document.querySelector(`#tabs [data-tab="${t}"]`); if (b && !b.classList.contains('on')) b.click(); };
+const rvAt = (t, sel, seg) => () => { rvTab(t); if (seg) document.querySelector(`.vseg[data-seg="${t}"] [data-s="${seg}"]`)?.click();
+  return new Promise(r => setTimeout(() => { const e = sel && document.querySelector(sel); if (e) e.scrollIntoView({ block: 'center' }); else scrollTo(0, 0); r(); }, 250)); };
+const rvStep = (t, sel, title, text, seg) => ({ before: rvAt(t, sel, seg), sel, title, text, tab: t, seg });
+// the tab opens first and only the places this person has are walked: no dark screen waiting for a card they do not have
+const rvVis = sel => { const e = document.querySelector(sel); return !!e && e.getClientRects().length > 0; };
+const rvRun = (key, steps) => { rvTab(steps[0].tab); setTimeout(() => RvTour.start({ key, steps: steps.filter(s => s.seg || rvVis(s.sel)) }), 300); };
+const rvGeneral = () => [
+    rvStep('vProg', '#myChurches:not(:empty)', 'Biserica ta', 'Dacă slujești în mai multe biserici, aici o alegi pe cea la care lucrezi.'),
+    rvStep('vProg', '#gMineCard', 'Unde slujești', 'Serviciile în care ești pus. Apeși „Pot” sau „Nu pot”, ca liderul să știe din timp.'),
+    rvStep('vProg', '#gAwayBox', 'Zile în care nu poți', 'Pune o zi aici și liderii nu te mai pun în ea.'),
+    rvStep('vProg', '#gList', 'Programul serviciilor', 'Toate serviciile, în ordine. Apeși unul ca să vezi momentele, cântările și echipa.'),
+    rvStep('vProg', '#tabs [data-tab="vProj"]', 'Proiecție', 'În biserică, de aici muți slide-urile de pe telefon și vezi acordurile cântării de pe ecran.'),
+    rvStep('vProg', '#tabs [data-tab="vMd"]', 'Muzică', 'Biblioteca de cântări cu acorduri, tonul fiecăreia și repetițiile cu track-uri.'),
+    rvStep('vProg', '#tabs [data-tab="vAzi"]:not([hidden])', 'Azi', 'Pentru lideri: ce e de rezolvat săptămâna asta, fiecare lucru cu un singur buton.'),
+    rvStep('vProg', '#tabs [data-tab="vPeople"]:not([hidden])', 'Oameni', 'Pentru coordonatori: echipa bisericii, linkurile personale și rolurile.'),
+    rvStep('vProg', '#help', 'Ghidul, oricând', 'Apeși „Ghid”: ghidul complet, pe secțiuni, și câte un tur pentru fiecare filă.'),
+];
+const rvTours = {
+  general: () => rvRun('rv.tour.phone', rvGeneral()),
+  planificare: () => rvRun('rv.tour.phone.plan', [
+    rvStep('vProg', '#gMineCard', 'Ești programat', 'Serviciile în care ești pus. „Pot” sau „Nu pot”; după ce ai confirmat, „Cer să ies” îi cere liderului să te scoată. Eticheta arată cât mai ai până la termen.'),
+    rvStep('vProg', '#gPropose', 'Propune o cântare', 'După ce ai spus „Pot”, poți propune o cântare pentru acel serviciu. Liderul alege.'),
+    rvStep('vProg', '#gOffer', 'Când pot sluji', 'La început de lună spui în ce duminici poți și la ce departament, apoi „Trimite liderilor”.'),
+    rvStep('vProg', '#gLead', 'Ce cere atenție', 'Pentru lideri: cine cere să fie scos, cine n-are nicio duminică liberă, ce locuri sunt libere în curând.'),
+    rvStep('vProg', '#bell', 'Notificări', 'Primești o notificare când ești programat. Pe iPhone, întâi pui Reverb pe ecranul principal.'),
+    rvStep('vProg', '#inst', 'Reverb ca aplicație', 'Pune Reverb pe ecranul telefonului, ca o aplicație.'),
+    rvStep('vProg', '#gAwayBox', 'Zile în care nu pot', 'Pui o zi și liderii nu te mai pun în ea. ✕ scoate ziua.'),
+    rvStep('vProg', '#gNew', 'Serviciu nou', 'Pentru lideri: adaugi un serviciu, faci 8 duminici dintr-o apăsare, „Programează echipa” sau îi spui asistentului ce să facă.'),
+    rvStep('vProg', '#gView', 'Servicii sau Oameni pe duminici', 'Pentru lideri: lista serviciilor sau tabelul cu cine slujește în fiecare duminică.'),
+    rvStep('vProg', '#gFilt', 'Filtrele', '„Toate”, „Doar unde slujesc” sau „Cu locuri libere”.'),
+    rvStep('vProg', '#gList', 'Serviciile', 'Apeși un serviciu și se deschide. „Program” arată momentele și cântările (o cântare se deschide cu acorduri); „Echipa” arată cine slujește. Liderii au jos „Completează echipa” și „Editează”.'),
+  ]),
+  proiectie: () => rvRun('rv.tour.phone.proj', [
+    rvStep('vProj', '#goLive', 'Mută slide-urile', 'Treci la slide-ul următor sau alegi alt moment, de pe telefon. Merge doar pe Wi-Fi-ul bisericii.'),
+    rvStep('vProj', '#goSee', 'Vezi slide-urile', 'Vezi ce e acum pe ecran, fără să poți schimba ceva.'),
+    rvStep('vProj', '#goChords', 'Acorduri live', 'Versurile cu acorduri ale cântării de pe ecran, care se schimbă odată cu slide-urile.'),
+    rvStep('vProj', '.hubhint', 'De ce sunt gri?', 'Butoanele merg după ce calculatorul bisericii a fost legat de Reverb online și doar când ești pe Wi-Fi-ul bisericii.'),
+  ]),
+  muzica: () => rvRun('rv.tour.phone.md', [
+    rvStep('vMd', '.vseg[data-seg="vMd"]', 'Trei părți', 'Repetiții: ce ai de învățat. Bibliotecă: toate cântările. Studio: pregătirea trupei.', 'rep'),
+    rvStep('vMd', '#myRep', 'Repetițiile mele', 'Cântările serviciilor în care slujești, pe următoarele 45 de zile. 🎧 = are track-uri de ascultat. Apeși una: acorduri, ton, mixer cu un fader pe grupă, tempo și buclă.', 'rep'),
+    rvStep('vMd', '#sFind', 'Biblioteca', 'Cauți după titlu sau vers. Apeși o cântare ca să o vezi cu acorduri și să-i schimbi tonul.', 'lib'),
+    rvStep('vMd', '#sNew', 'Cântare nouă', 'Adaugi o cântare în biblioteca bisericii. Ajunge și pe calculatorul din sală.', 'lib'),
+    rvStep('vMd', '#mdPick', 'Pregătește trupa', 'Alegi serviciul și, la fiecare cântare, tonul și structura: ce secțiuni, în ce ordine.', 'studio'),
+    rvStep('vMd', '#goMd', 'MD & Track', 'Deschide track-urile de pe calculatorul bisericii, pe Wi-Fi-ul ei.', 'studio'),
+  ]),
+  azi: () => rvRun('rv.tour.phone.azi', [
+    rvStep('vAzi', '#aziDep', 'Departamentul tău', 'Serviciile care urmează în departamentul pe care îl conduci, cu „Completează echipa”.'),
+    rvStep('vAzi', '#aziList', 'De rezolvat săptămâna asta', 'Cel mult 7 lucruri, cel mai urgent primul. Fiecare are un singur buton care îl rezolvă.'),
+    rvStep('vAzi', '#aziPeople', 'Oameni și roluri', 'Pentru coordonatori: de aici ajungi la linkurile echipei.'),
+  ]),
+  oameni: () => rvRun('rv.tour.phone.ppl', [
+    rvStep('vPeople', '#nGo', 'Link nou', 'Scrii numele, alegi rolul (Membru, Lider, Coordonator) și departamentele, apoi „Link nou”. Îl trimiți pe WhatsApp.'),
+    rvStep('vPeople', '#filter', 'Departamentele', 'Arată doar oamenii unui departament.'),
+    rvStep('vPeople', '#people', 'Echipa', 'La fiecare om: rolul, departamentele, „Doar vede”, „Link nou” (dacă a pierdut telefonul) și „Scoate”.'),
+    rvStep('vPeople', '.pinrow', 'Codul pentru versuri', 'Un cod cerut membrilor înainte să corecteze o cântare.'),
+  ]),
+};
+const rvCan = t => { const b = document.querySelector(`#tabs [data-tab="${t}"]`); return !!b && !b.hidden; };
+window.rvGuide = fromMenu => {
+  const tour = { title: 'Bun venit în Reverb', go: 'Arată-mi unde e totul', skip: 'Sar peste', before: rvAt('vProg'),
     html: `<p class="sub">Aplicația echipei de slujire a bisericii: programul, cântările, repetițiile și echipa, pe telefon.</p>
     <p>Tot ce faci aici ajunge singur pe calculatorul bisericii: un serviciu pregătit acasă e gata duminică.</p>
     <div class="z"><div><b>🗓 Planificare</b><small>serviciile, unde slujești, zilele în care nu poți</small></div>
-    <div><b>▶ Proiecție</b><small>pregătești momentele; în biserică muți slide-urile</small></div>
+    <div><b>▶ Proiecție</b><small>în biserică muți slide-urile și vezi acordurile</small></div>
     <div><b>🎛 Muzică</b><small>cântările, tonul, repetițiile cu track-uri</small></div>
-    <div><b>👥 Oameni</b><small>echipa și linkurile (liderii)</small></div></div>` },
-  steps: [
-    { sel: '#myChurches:not(:empty)', title: 'Biserica ta', text: 'Dacă slujești în mai multe biserici, aici o alegi pe cea la care lucrezi.' },
-    { sel: '#gMineCard', title: 'Unde slujești', text: 'Serviciile în care ești pus. Apeși „Pot” sau „Nu pot”, ca liderul să știe din timp.' },
-    { sel: '#gAwayBox', title: 'Zile în care nu poți', text: 'Pune o zi aici și liderii nu te mai pun în ea.' },
-    { sel: '#gFilt', title: 'Programul serviciilor', text: 'Toate serviciile, în ordine. Apeși unul ca să vezi momentele, cântările și echipa.' },
-    { sel: '#tabs [data-tab="vProj"]', title: 'Proiecție', text: 'Pregătești versurile, versetele și anunțurile. În biserică, de aici muți slide-urile de pe telefon.' },
-    { sel: '#tabs [data-tab="vMd"]', title: 'Muzică', text: 'Biblioteca de cântări cu acorduri, tonul fiecăruia și repetițiile cu track-uri.' },
-    { sel: '#tabs [data-tab="vPeople"]:not([hidden])', title: 'Oameni', text: 'Echipa bisericii: cine ce face, linkurile personale, rolurile.' },
-    { sel: '#help', title: 'Ghidul, oricând', text: 'Apeși „Ghid” când vrei să revezi unde e fiecare lucru.' },
-  ] });
+    <div><b>👥 Oameni</b><small>echipa și linkurile (coordonatorii)</small></div></div>
+    <p class="sub" style="margin:0">Explicațiile pe larg, pe secțiuni, sunt în <b>Ghid → Ghidul complet</b>.</p>` };
+  if (!fromMenu) return RvTour.start({ key: 'rv.tour.phone', welcome: tour, steps: rvGeneral().filter(x => rvVis(x.sel)) });
+  RvTour.start({ key: 'rv.tour.phone.menu', welcome: { title: 'Ghidul Reverb', skip: 'Închide', go: 'Ghidul complet', before: () => { window.rvBook?.(); },
+    html: '<p class="sub">Ghidul complet explică fiecare filă pe secțiuni și se poate căuta. Tururile îți arată locurile chiar pe ecran.</p>',
+    choices: [
+      { label: '📖 Ghidul complet', sub: 'fiecare zonă: la ce ajută și cum faci', run: () => window.rvBook?.() },
+      { label: '🧭 Turul general', sub: 'unde e fiecare lucru', run: () => rvTours.general() },
+      { label: '🗓 Planificare', sub: 'programarea ta, zilele libere, serviciile', run: () => rvTours.planificare() },
+      ...(rvCan('vProj') ? [{ label: '▶ Proiecție', sub: 'telefonul ca telecomandă, în biserică', run: () => rvTours.proiectie() }] : []),
+      ...(rvCan('vMd') ? [{ label: '🎛 Muzică', sub: 'repetiții, bibliotecă, studio', run: () => rvTours.muzica() }] : []),
+      ...(rvCan('vAzi') ? [{ label: '☀ Azi', sub: 'ce are liderul de rezolvat', run: () => rvTours.azi() }] : []),
+      ...(rvCan('vPeople') ? [{ label: '👥 Oameni', sub: 'linkurile și rolurile echipei', run: () => rvTours.oameni() }] : []),
+    ] }, steps: [] });
+};
 document.getElementById('help').onclick = () => rvGuide(true);
 </script>
 </body>

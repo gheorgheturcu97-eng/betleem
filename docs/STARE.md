@@ -3,6 +3,16 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 📖 Ghidul complet (2026-12-22) — verificat în browser pe hub de probă (calculator) și pe ecran de telefon; NEPUBLICAT
+- Cartea: `public/guide-book-data.js` (9 capitole, 44 de secțiuni) + liniile din `manual.js` (câmpul `z`), desenată de
+  `public/guide-book.js` (`RvBook.open` / `RvBook.mount`). Aceleași trei fișiere, copiate, în `apps/web/` și `apps/web/core/`.
+- Calculator: Ajutor → Ghidul complet (`rvBook()`), tururi `proiectie` și `lumini` noi. Planificare: butonul „Ghid”.
+  Telefon: „Ghid” = ghidul complet + tur pe fiecare filă. Public: `apps/web/ghid.html` (legat din `descarca.html`).
+- Verificat: toate capitolele, căutarea, „Arată-mi în aplicație” (Biblia, Click, o setare), tururile Proiecție și Lumini,
+  lățime de telefon fără ieșire din ecran. Tururile de pe telefon: verificate pe pagina fără cont (pașii fără date sunt
+  săriți); neverificate cu un cont real de membru / lider.
+- De știut: pagina de descărcare trimite încă la un `Reverb.dmg` care nu e urcat pe GitHub (nu există release).
+
 ## 🎹 Ableton: primul / ultimul slide (2026-12-18) — simulat în node; neverificat cu Ableton pe rețea
 - `ABL.slides` (bifa `#ablSlides`, ținută în `localStorage.ablOut`): `ablState` → `ablSlides`. Slide 0 (nu pre) → `loc` +
   `play`; ultimul slide din ≥2 → `ablCmd('stop')`, care retrimite și locatorul. Prima stare după pornire nu trimite nimic.

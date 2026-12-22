@@ -1,6 +1,23 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-22 · 📖 Ghidul complet: fiecare zonă, pe secțiuni (calculator, Planificare, telefon, pagină publică)
+- **Înainte:** ghidul era un tur scurt pe ecran: 12 pași pe calculator și 8 pe telefon, cu câteva zone mari. Nu spunea la
+  ce ajută fiecare secțiune și nu avea pașii pentru o biserică nouă. Pagina Planificare nu avea ghid deloc.
+- **Acum:** „Ghidul complet” e o carte cu 9 capitole și 44 de secțiuni: Începe aici, Biserică nouă: de la zero (aplicația,
+  cântările, ecranele, telefoanele, ce merge de acasă, ce conturi trebuie), Proiecție (cu schița ecranului: apeși o parte și
+  o explică), Ecrane și aspect, MD & Track, Lumini, Planificare, Telefonul, Setări și legături. Fiecare lucru spune ce
+  face, cum faci și unde e; cele 129 de funcții din `manual.js` apar la secțiunea lor (câmpul nou `z`). Are căutare și
+  „Arată-mi în aplicație”, care deschide locul și îl luminează (o setare e doar arătată, niciodată apăsată).
+  - Calculator: Ajutor → „📖 Ghidul complet” și „🧭 Tururi pe ecran”; tururi noi „Proiecție, parte cu parte” (16 pași) și
+    „Lumini”. Planificare: buton nou „Ghid”.
+  - Telefon: „Ghid” deschide ghidul complet și câte un tur pentru fiecare filă (Planificare, Proiecție, Muzică, Azi,
+    Oameni); pașii pe care omul nu îi are sunt săriți.
+  - Pagină nouă `ghid.html`, de citit fără cont, legată din pagina de descărcare (`ghid.html#nou` = biserică nouă).
+  - Corectat în `manual.js`: Ecran negru, Fără text, Logo și Curăță tot arătau spre butoane care nu mai sunt în bara de
+    sus; „Fundaluri pe teme” se numește acum „Fundaluri pe categorii”. Turul Biblioteca arăta un buton inexistent.
+  (`public/guide-book.js`, `public/guide-book-data.js`, copii în `apps/web/`; test `guide-book.test.js`)
+
 ## 2026-12-19 · ✂ Rupe slide-ul: editorul rămâne deschis, pe a doua parte
 - **Înainte:** după ✂ (rupe slide-ul la cursor) editorul se închidea; ca să mai rupi o dată trebuia să-l deschizi din nou.
 - **Acum:** după ✂ editorul se redeschide singur pe partea a doua, ca să poți rupe mai departe. (`reopenEd` în control.html)
