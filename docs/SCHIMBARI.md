@@ -1,5 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 💡 Lumina pe un singur slide, pe voce; „aprinde / stinge scena” = luminile scenei
+
+- **Înainte:** asistentul putea lega o scenă de lumini doar de tot momentul sau de o secțiune a cântării, și doar o scenă DMX.
+  **Acum:** „la slide-ul 3 de la Lumina lumii pune turcoaz” sau „pune auriu pe slide-ul cu «Tu ești lumina»”. Slide-ul se
+  numără de la 1, cum îl vezi în Proiectez. Funcționează și cu scenele de pe pupitru. Dacă slide-ul nu există, asistentul îți spune câte slide-uri are cântarea.
+  Scena goală scoate lumina de pe slide.
+- **Înainte:** „stinge scena” oprea ecranul de scenă (backstage), iar „aprinde scena” și „lumina pe scenă” mergeau doar prin AI.
+  **Acum:** „aprinde scena”, „stinge scena”, „lumina pe scenă” și „luminile din sală” comandă luminile, fără AI, cu PIN-ul
+  obișnuit (nu trebuie lider și nu cer confirmare). Ecranul de scenă se oprește cu „oprește scena”, „închide scena” sau „oprește backstage-ul”.
+
 ## 2026-12-22 · 💡 Luminile pe voce, pe zone, și instalația Betleem pentru nodul DMX
 
 Proprietarul: „trebuie integrat cu asistentul audio prin care să vorbim... aprinde toate luminile, stinge luminile... la nivelul

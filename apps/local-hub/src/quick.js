@@ -142,7 +142,8 @@ export function quickRoute(text, ctx = {}) {
   if (/^(?:deschide|porneste|prinde|aprinde|pune) (?:proiectorul|ecranul (?:din |de pe |de la )?salii?)(?: (?:din|de pe|in) sala)?$|^deschide sala$/.test(t))   /* „aprinde sala” stays a light scene */ return one('screens', { action: 'open_main' }, 'Deschid sala.');
   if (/^(?:deschide|porneste|prinde|aprinde|pune) (?:backstage-?ul|monitorul de scena|ecranul de scena|monitorul muzicienilor)$|^deschide scena$/.test(t)) return one('screens', { action: 'open_stage' }, 'Deschid scena.');
   if (/^(?:schimba|inverseaza|interschimba|comuta)(?: intre ele)? (?:(?:imaginea de pe )?proiectorul(?: (?:din |de pe )?sala)?|sala|ecranele|monitoarele)(?: (?:cu|pe|si) (?:backstage-?ul|scena|monitorul de scena))?(?: intre ele)?$|^(?:pune )?(?:backstage-?ul|scena) pe proiector$|^schimba (?:imaginea|ce e|ce arata)(?: de)? (?:pe )?(?:proiectorul|sala)(?: (?:din |de pe )?sala)? (?:pe|cu) (?:backstage|scena)$|^(?:pune )?sala pe (?:backstage|scena)$/.test(t)) return one('screens', { action: 'swap' }, 'Am schimbat sala cu scena.');
-  if (/^(?:opreste|inchide|stinge) (?:backstage-?ul|scena|monitorul de scena|ecranul de scena)$/.test(t)) return one('screens', { action: 'stage_off' }, 'Am oprit scena.');
+  if (/^(?:opreste|inchide|stinge) (?:backstage-?ul|monitorul de scena|ecranul de scena)$/.test(t) || /^(?:opreste|inchide) scena$/.test(t))   // „stinge scena” = the stage lights (22 Dec 2026)
+    return one('screens', { action: 'stage_off' }, 'Am oprit scena.');
   // 🖼 „schimbă fundalul în stele / catedrală”, „pune un fundal cu munți”: the background whose name has that word (also in English)
   m = t.match(/^(?:schimba |pune |fa )?(?:un |alt )?fundal(?:ul)? (?:in|pe|cu|la|de|ca) (?:un |o |niste )?(.+)$/);
   if (m) {
@@ -195,12 +196,14 @@ export function quickRoute(text, ctx = {}) {
   // 💡 the hall's light, said simply: „stinge lumina în sală”, „aprinde lumina pe sală”
   // 🗣 22 Dec 2026: every zone of the hall by voice (lights_control action zone: the desk opens / closes the hall and the
   // stage, the DMX node sets the zone's group in %): „aprinde scena”, „fundalul la 40”, „barele mai încet”, „luminile după program”
-  const ZW = [['sala', /^(?:(?:lumina|luminile) (?:din |in |pe |de pe )?sala|sala)$/], ['scena', /^(?:(?:lumina|luminile) (?:de pe |pe |de |din )scena|proiectoarele|lumina de scena)$/],
+  const ZW = [['sala', /^(?:(?:lumina|luminile) (?:din |in |pe |de pe )?sala|sala)$/], ['scena', /^(?:(?:lumina|luminile) (?:de pe |pe |de |din )scena|proiectoarele|lumina de scena|scena)$/],
     ['fundal', /^(?:(?:lumina|luminile) (?:din |de |pe )(?:fundal|spate))$/], ['fata', /^(?:(?:lumina|luminile) (?:din |de )fata(?: scenei)?|fata scenei)$/],
     ['bare', /^(?:barele(?: led)?|ledurile|led-urile)$/], ['toate', /^(?:toate luminile|tot|lumina peste tot)$/]];
   const zoneOf = w => ZW.find(([, re]) => re.test(w))?.[0] || '';
   const ZSAY = { sala: 'Sala', scena: 'Scena', fundal: 'Fundalul', fata: 'Fața scenei', bare: 'Barele LED', toate: 'Toate luminile' };
   if (/^(?:luminile (?:dupa|ca in|pe) program|elibereaza luminile|lasa luminile (?:pe|dupa) program)$/.test(t)) return one('lights_control', { action: 'release' }, 'Luminile urmează programul.');
+  // a zone said alone, without a verb („lumina pe scenă”, „luminile din sală”) = light it
+  if (/^(?:lumina|luminile) /.test(t) && zoneOf(t) && zoneOf(t) !== 'toate') return one('lights_control', { action: 'zone', zone: zoneOf(t), on: true }, `${ZSAY[zoneOf(t)]}: aprins.`);
   m = t.match(/^(aprinde|deschide|porneste|stinge|inchide|opreste) (.+)$/);
   if (m && zoneOf(m[2]) && !(zoneOf(m[2]) === 'toate' && /^(?:stinge|inchide|opreste)/.test(m[1]))) {   // „stinge toate luminile” = Blackout, below
     const z = zoneOf(m[2]), on = /^(?:aprinde|deschide|porneste)/.test(m[1]);

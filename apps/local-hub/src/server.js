@@ -2375,6 +2375,8 @@ const aiHub = {
     save(); broadcast(); const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
     return null;
   },
+  /** 💡 the words of each slide of a moment of the program (0-based), for a light on one slide („slide-ul cu «Tu ești lumina»”) */
+  slidesOf: i => slidesFor(i).map(x => [x.label || '', ...(x.lines || [])].join(' ').trim()),
   state: () => ({
     church: activeChurch().name, service: db.service,
     program: db.setlist.map((it, i) => ({ position: i + 1, kind: it.kind,

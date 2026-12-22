@@ -474,7 +474,7 @@ export function runTool(hub, name, a = {}, { confirmed = false } = {}) {
       return done(hub.run({ type: 'setStems', item: pos(a.position), stems }), `${t.name}: ${Math.round(t.vol * 100)}%${t.muted ? ', mut' : ''}`);
     }
     default:
-      if (name.startsWith('lights_')) return runLightTool(hub.lights, name, a, { run: m => hub.run(m), program: () => hub.state().program || [], catalog: () => hub.catalog?.() || {} });
+      if (name.startsWith('lights_')) return runLightTool(hub.lights, name, a, { run: m => hub.run(m), program: () => hub.state().program || [], catalog: () => hub.catalog?.() || {}, slidesOf: i => hub.slidesOf?.(i) || null });
       return { error: 'unealtă necunoscută' };
   }
 }

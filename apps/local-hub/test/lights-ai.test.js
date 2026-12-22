@@ -137,7 +137,7 @@ test('🎹 the MIDI desk by name: „aprinde galben”, „aprinde sala”, „p
   assert.deepEqual(q('pune albastru'), { tool: 'run_command', args: { name: 'Albastru', kind: 'light' } }, 'exact name before „Albastru deschis”');
   assert.deepEqual(q('aprinde alb'), { tool: 'run_command', args: { name: 'Alb', kind: 'light' } });
   assert.deepEqual(q('aprinde sala'), { tool: 'lights_control', args: { action: 'zone', zone: 'sala', on: true } }, '22 Dec: a zone (the desk: the hall opens and its scene starts)');
-  assert.deepEqual(q('aprinde scena'), { tool: 'run_command', args: { name: 'Scenă (proiectoare)', kind: 'light' } });
+  assert.deepEqual(q('aprinde scena'), { tool: 'lights_control', args: { action: 'zone', zone: 'scena', on: true } }, '22 Dec: a zone (the desk: the stage opens and its scene starts)');
   assert.deepEqual(q('culoarea alb cald'), { tool: 'run_command', args: { name: 'Alb cald', kind: 'light' } });
   assert.equal(q('aprinde mov'), undefined, 'no scene with that name: not a light command');
   // 🗣 „ambianța …” in any form of the colour word
@@ -169,7 +169,11 @@ test('🗣 zones by voice: „fundalul la 40”, „barele mai încet” from th
   assert.deepEqual(q('aprinde toate luminile'), { tool: 'lights_control', args: { action: 'zone', zone: 'toate', on: true } });
   assert.deepEqual(q('stinge toate luminile'), { tool: 'lights_control', args: { action: 'blackout' } }, '„stinge toate” stays the Blackout');
   assert.deepEqual(q('luminile după program'), { tool: 'lights_control', args: { action: 'release' } });
-  assert.deepEqual(q('stinge scena'), { tool: 'screens', args: { action: 'stage_off' } }, '„scena” alone is still the stage screen');
+  assert.deepEqual(q('stinge scena'), { tool: 'lights_control', args: { action: 'zone', zone: 'scena', on: false } }, '22 Dec: the stage lights (the owner)');
+  assert.deepEqual(q('aprinde scena'), { tool: 'lights_control', args: { action: 'zone', zone: 'scena', on: true } });
+  assert.deepEqual(q('lumina pe scenă'), { tool: 'lights_control', args: { action: 'zone', zone: 'scena', on: true } }, 'a zone without a verb = light it');
+  assert.deepEqual(q('luminile din sală'), { tool: 'lights_control', args: { action: 'zone', zone: 'sala', on: true } });
+  assert.deepEqual(q('oprește scena'), { tool: 'screens', args: { action: 'stage_off' } }, 'the stage screen: „oprește / închide scena”, backstage');
   assert.equal(q('fundalul mai luminos').tool, 'set_display', 'the background picture, not the lights');
   // the church's lights: 8 lights, 6 groups, the 33 desk scenes with their notes
   const B = betleemDmx();
@@ -197,4 +201,18 @@ test('🗣 zones by voice: „fundalul la 40”, „barele mai încet” from th
   assert.deepEqual(sent, [{ type: 'lightsLock', hall: true }, { type: 'lightsLock', stage: false, hall: false }, { type: 'lightScene', id: 'r-ambele' }]);
   assert.match(runTool(desk, 'lights_control', { action: 'zone', zone: 'fundal', level: 40 }).error, /nodul DMX/);
   L2.close();
+});
+
+test('💡 lights_link on ONE slide: by number (1 = the first) or by its words; "" takes it off; a slide that does not exist is refused', () => {
+  const { lights } = setup(), sent = [];
+  const program = [{ position: 1, title: 'Lumina lumii', kind: 'song' }];
+  const hub = { lights, state: () => ({ program }), run: m => { sent.push(m); return ''; }, slidesOf: () => ['Verse 1 Ai venit în lume', 'Chorus Tu ești lumina lumii', 'Bridge Strălucește'],
+    catalog: () => ({ macros: [], scenes: [{ id: 'r-turcoaz-scena', name: 'Turcoaz + scenă' }, { id: 'r-auriu', name: 'Auriu (doar culoare)' }] }) };
+  assert.match(runTool(hub, 'lights_link', { position: 1, slides: { 3: 'Turcoaz' } }).ok, /slide-ul 3 → Turcoaz \+ scenă/);
+  runTool(hub, 'lights_link', { position: 1, slides: { 'tu esti lumina': 'auriu' } });
+  runTool(hub, 'lights_link', { position: 1, slides: { 3: '' } });
+  assert.deepEqual(sent, [{ type: 'linkLight', item: 0, slide: 2, id: 'r-turcoaz-scena' }, { type: 'linkLight', item: 0, slide: 1, id: 'r-auriu' }, { type: 'linkLight', item: 0, slide: 2, id: '' }]);
+  assert.match(runTool(hub, 'lights_link', { position: 1, slides: { 9: 'Turcoaz' } }).error, /are 3 slide-uri; nu există slide-ul 9/);
+  assert.match(runTool(hub, 'lights_link', { position: 1, slides: { 'nu e cantat': 'Turcoaz' } }).error, /Nu găsesc „nu e cantat”/);
+  lights.close();
 });

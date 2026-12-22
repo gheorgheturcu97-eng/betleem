@@ -23,8 +23,8 @@ export const LIGHT_TOOLS = [
         effect_seconds: { type: 'number' }, direction: { type: 'string' }, together: { type: 'boolean' }, position: { type: 'string' } }, required: ['target'] } } }, required: ['name'] },
   { name: 'lights_duplicate_scene', description: 'Lumini DMX: copiază o scenă cu alt nume (ca s-o schimbi apoi).', params: { scene: { type: 'string' }, new_name: { type: 'string' } }, required: ['scene', 'new_name'] },
   { name: 'lights_delete_scene', description: 'Lumini DMX: șterge o scenă (cere confirmare).', params: { scene: { type: 'string' } }, required: ['scene'] },
-  { name: 'lights_link', description: 'Lumini DMX: scenele pornesc singure cu programul. position = momentul din program (1 = primul); scene = scena momentului; sections = scenele pe secțiunile cântării, ex. {"Verse": "Cald", "Chorus": "Plin", "Bridge": "Albastru"} (o secțiune repetată folosește aceeași scenă). Scenă goală "" = scoate legătura.',
-    params: { position: { type: 'number' }, scene: { type: 'string' }, sections: { type: 'object' } }, required: ['position'] },
+  { name: 'lights_link', description: 'Lumini DMX: scenele pornesc singure cu programul. position = momentul din program (1 = primul); scene = scena momentului; sections = scenele pe secțiunile cântării, ex. {"Verse": "Cald", "Chorus": "Plin", "Bridge": "Albastru"} (o secțiune repetată folosește aceeași scenă); slides = scena pe un slide anume (1 = primul), ex. {"3": "Turcoaz"}, sau după un vers: {"Tu ești lumina": "Turcoaz"}. Scenă goală "" = scoate legătura.',
+    params: { position: { type: 'number' }, scene: { type: 'string' }, sections: { type: 'object' }, slides: { type: 'object' } }, required: ['position'] },
   { name: 'lights_preview', description: 'Lumini DMX: cum arată o scenă pe fiecare aparat (intensitate, culoare, efect, poziție), fără să trimită nimic spre lumini.', params: { scene: { type: 'string' } }, required: ['scene'] },
   { name: 'lights_validate', description: 'Lumini DMX: verifică instalația și scenele (adrese suprapuse, rânduri cu grupuri sau aparate care nu mai există, ieșiri căzute, lumini oprite).', params: {} },
   { name: 'lights_save_position', description: 'Lumini DMX: păstrează o poziție pentru moving head (pan și tilt 0-100), cu un nume (ex. "Pupitru", "Cor").', params: { name: { type: 'string' }, pan: { type: 'number' }, tilt: { type: 'number' } }, required: ['name', 'pan', 'tilt'] },
@@ -92,7 +92,7 @@ function zoneControl(lights, d, a, { op, run, catalog }) {
   return { ok: `${z[1]} la ${Math.round(to * 100)}%${!d.on ? ' (Atenție: Lumini DMX sunt oprite în ⚙ Instalația DMX.)' : ''}. Rămâne așa până spui „luminile după program”.` };
 }
 /** run one lights_ tool. `lights` = the hub's createLights(); `run` = the hub's command runner (for linkLight). */
-export function runLightTool(lights, name, a = {}, { run, program = () => [], catalog = () => ({}) } = {}) {
+export function runLightTool(lights, name, a = {}, { run, program = () => [], catalog = () => ({}), slidesOf = () => null } = {}) {
   if (!lights) return { error: 'Luminile DMX nu sunt pe acest calculator' };
   const d = lights.snapshot(), act = m => lights.handle(m, 'leader');
   const findScene = n => pickName(n, d.scenes);
@@ -190,12 +190,25 @@ export function runLightTool(lights, name, a = {}, { run, program = () => [], ca
       if (!it) return { error: 'Nu există poziția ' + a.position + ' în program' };
       if (!run) return { error: 'Legăturile cu programul se fac din Proiectez' };
       const done = [], errors = [];
-      const scene = v => v === '' ? { id: '' } : findScene(v);
+      const scene = v => v === '' ? { id: '' } : findScene(v) || pickName(v, catalog().scenes || []);   // DMX first, then the desk's scenes (MIDI)
       if (a.scene != null) { const sc = scene(a.scene); if (!sc) errors.push(`Nu există scena „${a.scene}”.`); else { const e = run({ type: 'linkLight', item: i, id: sc.id }); e ? errors.push(e) : done.push(`„${it.title || it.kind}” → ${sc.name || 'fără scenă'}`); } }
       for (const [sec, v] of Object.entries(a.sections && typeof a.sections === 'object' ? a.sections : {})) {
         if (it.kind !== 'song') { errors.push('Secțiunile sunt doar la cântări'); break; }
         const sc = scene(v); if (!sc) { errors.push(`Nu există scena „${v}”.`); continue; }
         const e = run({ type: 'linkLight', item: i, section: String(sec).slice(0, 40), id: sc.id }); e ? errors.push(e) : done.push(`${sec} → ${sc.name || 'fără scenă'}`);
+      }
+      // 💡 22 Dec 2026: a scene on ONE slide („la slide-ul 3 de la Lumina lumii pune turcoaz”): the key is the slide as the
+      // operator counts it (1 = the first) or words of its lyrics; the hub keeps it in it.slideLights (0-based)
+      const words = Object.entries(a.slides && typeof a.slides === 'object' ? a.slides : {});
+      if (words.length) {
+        const texts = slidesOf(i), n = texts?.length ?? it.slides ?? 0, fz = x => fold(x).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+        for (const [k, v] of words) {
+          let at = /^\d+$/.test(String(k).trim()) ? +k - 1 : -1;
+          if (at < 0 && texts) { const w = fz(k); at = w ? texts.findIndex(t => fz(t).includes(w)) : -1; if (at < 0) { errors.push(`Nu găsesc „${k}” pe niciun slide din „${it.title || it.kind}”.`); continue; } }
+          if (at < 0 || (n && at >= n)) { errors.push(`„${it.title || it.kind}” are ${n} slide-uri; nu există slide-ul ${k}.`); continue; }
+          const sc = scene(v); if (!sc) { errors.push(`Nu există scena „${v}”.`); continue; }
+          const e = run({ type: 'linkLight', item: i, slide: at, id: sc.id }); e ? errors.push(e) : done.push(`slide-ul ${at + 1} → ${sc.name || 'fără scenă'}`);
+        }
       }
       if (errors.length && !done.length) return { error: errors.join(' ') + ` Scene: ${names(d.scenes)}.` };
       return { ok: 'Legat: ' + done.join(', ') + '. Pornesc singure când ajung pe ecran (dacă Automatul e pornit).', ...(errors.length ? { problems: errors } : {}) };
