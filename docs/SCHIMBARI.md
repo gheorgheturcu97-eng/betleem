@@ -1,5 +1,32 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 📄 Programul se scrie ca o pagină de lucru (doar în aspectul nou) — nepublicat
+
+Proprietarul, după ce a văzut ecranul de program așezat ca pagina din prototip: „nu e vorba de culoare doar, e vorba de interfață”,
+apoi, la întrebarea dacă programul să se și SCRIE ca o pagină (rând, Enter, „/”, detalii la „···”): „Da, ca pagină”.
+
+- **Înainte:** fiecare moment era un rând de câmpuri (ora, titlul, felul, butoane, cine, ton, minute, ✕), iar un moment nou se adăuga
+  din bara de jos („Adaugă cântare” + listă de feluri + „＋”, cu o fereastră pentru titlu, minute, cine).
+- **Acum (când `html.at`):** un moment e un rând de text. **Enter** deschide un rând nou dedesubt; scrii un titlu și e un moment, sau
+  alegi o cântare din sugestiile de sub rând (↓ + Enter ori clic; „Caută … pe internet” rămâne ultima sugestie). **„/”** pe un rând gol
+  alege felul. **Backspace** pe un rând golit îl scoate (doar dacă nu are nimic altceva pe el; o cântare nu se scoate așa).
+  **Mânerul** din stânga mută rândul sau îi schimbă felul. **„···”** ține restul: indicații pentru echipe, parte nouă, prezentare,
+  anunțuri, mutat, copiat, dublat, scos. „Cine”, tonul și minutele se scriu direct în rând, în dreapta. Părțile („Deschidere”, „Actul I”)
+  sunt subtitluri care se scriu direct; golit = împărțirea dispare. Sub antet e linia cu felurile (Cântare, Predică … Parte nouă), care
+  pune momentul după rândul atins ultima dată. Durata și numărul de momente stau sub titlu, în antet.
+- **Un rând gol nu se salvează niciodată:** rândul care se scrie (`pg`) nu e în `s.items` până nu are text sau fel, deci pe telefoane
+  nu ajunge niciun moment gol. Aceleași `items`, același `op: 'setItems'`; serverul nu s-a schimbat.
+- **Cursorul rămâne pe rând** când vine înapoi o salvare sau o schimbare de pe alt calculator (`pgKeep`), găsit după **id-ul momentului**,
+  nu după locul din listă. (Prima variantă îl căuta după loc și, la un rând scos, scria titlul vechi peste rândul vecin: prins la probă,
+  reparat, test.)
+- **„Ca înainte” și telefonul** (sub 900 px) păstrează rândul vechi și bara de jos, neschimbate.
+- **Așezarea** „document la mijloc + coloană în dreapta” e acum de la 901 px (între 900 și 1100 px pagina veche în trei coloane se strângea
+  de nu se mai putea citi).
+- **Teste:** `test/atelier.test.js` are 4 teste noi (8 cu totul). **Verificat în browser pe hub de probă:** Enter, scris, sugestii, ↓ + Enter,
+  „/”, felul din mâner, „···”, parte nouă + redenumit + golit, Backspace, mutat cu mouse-ul, linia de feluri, rândul de la sfârșit,
+  noapte, „Ca înainte”, 1000 px, 375 px. **Neîncercat:** căutarea pe internet din rândul nou (hub-ul de probă nu caută), lipitul unei
+  prezentări pe un rând, datele reale, două calculatoare care scriu deodată.
+
 ## 2026-12-22 · 🎨 Toată Planificarea în aspectul ales de proprietar („Atelier”: zi, noapte, ca înainte) — nepublicat
 
 După paginile de lucru, proprietarul a pus alături prototipul lui (ChatGPT) și ecranul de program din aplicație: „interfața nu seamănă

@@ -45,3 +45,43 @@ test('atelier: the rail shows the work pages only to a leader of a church that s
   assert.match(art, /export const paths = /); assert.match(art, /export const icon = /); assert.match(art, /export function landscape\(\)/);
   assert.ok(!/Betleem|Medgidia/.test(css + art), 'no church name in the public look');
 });
+
+// 📄 the program written like a work page (only in the atelier look): the same items, the same op
+test('program as a page: only in the new look; the look of before and the phone keep the row they had', () => {
+  assert.match(plan, /const page = AT\(\), keep = page \? pgKeep\(\) : null;/);
+  assert.match(plan, /if \(page\) \{ \$\('items'\)\.innerHTML = pgRows\(s, /);
+  for (const old of ['data-f="kind"', 'data-del="1"', 'data-cue="1"', 'data-att="1"', 'data-news="1"', 'id="songQ"', 'id="addKind"', 'id="bAddItem"']) assert.ok(plan.includes(old), old + ' stays for the look of before');
+  assert.match(css, /html\.at\.ui2\.og #editor > \.add \{ display: none !important; \}/);
+  assert.match(plan, /\$\('pgTools'\)\.hidden = !AT\(\); if \(!AT\(\)\) return;/);
+});
+
+test('program as a page: a row with nothing written is never saved, and plain text or a song from the library makes the moment', () => {
+  const draft = plan.slice(plan.indexOf('function pgDraft(s)'), plan.indexOf('function pgKinds('));
+  assert.ok(draft.length > 500);
+  assert.match(draft, /else if \(txt\) put\(\{ kind: 'other', title: txt, minutes: 5 \}, true\);/);             // Enter
+  assert.match(draft, /if \(txt && !box\.querySelector\('\.on'\)\) put\(\{ kind: 'other', title: txt, minutes: 5 \}, false\); else if \(!txt\) shut\(\);/);   // leaving the row
+  assert.match(draft, /put\(\{ kind: 'song', songId: x\.id, key: x\.key \|\| '', minutes: 5 \}, true\)/);
+  assert.ok(!/title: ''/.test(plan.slice(plan.indexOf('let pg = null'), plan.indexOf('function pgTools()'))), 'no moment is made with an empty title');
+  // Enter on a row only opens the row being written: nothing goes to the program until something is written
+  assert.match(plan, /if \(e\.key === 'Enter'\) \{ e\.preventDefault\(\); pg = \{ s: s\.id, at: i \+ 1, q: '' \}; pgFocus = '#pgQ'; renderItems\(s\); \}/);
+  assert.match(plan, /if \(pg && pg\.s !== s\.id\) pg = null;/);
+});
+
+test('program as a page: the cursor is found again by the id of the moment, never by its place', () => {
+  const keep = plan.slice(plan.indexOf('function pgKeep()'), plan.indexOf('const pgHas'));
+  assert.match(keep, /\.it\[data-id="\$\{id\}"\] \[data-f="\$\{a\.dataset\.f\}"\]/);
+  assert.ok(!/data-i="\$\{/.test(keep), 'a place in the list moves when a row is added or taken out');
+  assert.match(plan, /const same = !pgFocus && !!keep/);   // a row opened on purpose starts empty
+  // Backspace takes out only an empty row that holds nothing else; a song is never taken out this way
+  assert.match(plan, /e\.key === 'Backspace' && !ti\.value && it\.kind !== 'song' && it\.kind !== 'bible' && !pgHas\(it\)/);
+  assert.match(plan, /const pgHas = it => it\.leader \|\| it\.cues\?\.length \|\| it\.slides\?\.length \|\| it\.news \|\| it\.act \|\| it\.incoming \|\| it\.light;/);
+});
+
+test('program as a page: everything the old row could do is still within reach', () => {
+  const more = plan.slice(plan.indexOf('function pgMore('), plan.indexOf('function pgTools()'));
+  for (const f of ['cueDialog(s, i)', 'attachShow(s, i)', 'newsDialog(s, i)', 'pgKinds(s, i', 'IT.move(i, -1)', 'IT.move(i, 1)', 'IT.copy(i)', 'IT.cut(i)', 'IT.paste(i)', 'IT.dup(i)', 'IT.del(i)', 'pgPart(s, i)']) assert.ok(more.includes(f), f);
+  const rows = plan.slice(plan.indexOf('function pgRows('), plan.indexOf('function pgKeep()'));
+  for (const f of ['data-f="title"', 'data-f="leader"', 'data-f="key"', 'data-f="minutes"', 'data-cue="1"', 'data-att="1"', 'data-news="1"', 'it.incoming', 'draggable="true"', 'data-acti=']) assert.ok(rows.includes(f), f);
+  assert.match(plan, /const PG_KINDS = \[\['sermon', 'Predică', 35\], \['prayer', 'Rugăciune', 5\], \['reading', 'Citire', 5\], \['announcement', 'Anunțuri', 5\], \['media', 'Prezentare', 5\], \['other', 'Altceva', 5\]\];/);
+  assert.match(plan, /Caută „\$\{esc\(txt\)\}” pe internet/);   // a song that is not in the library is still one step away
+});

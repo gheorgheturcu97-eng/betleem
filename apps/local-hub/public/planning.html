@@ -529,6 +529,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       <div class="ed-head">
         <div class="at-land" id="atLand" aria-hidden="true"></div><small class="at-tag" id="atTag"></small>   <!-- 🎨 atelier look: the hero of the program -->
         <input id="sTitle" placeholder="Titlul serviciului">
+        <small class="at-sub" id="atSub" hidden></small>   <!-- 📄 how long the program is, under its title -->
         <input id="sDate" type="datetime-local">
         <select id="sStatus" style="width:auto"><option value="draft">Ciornă</option><option value="published">Publicat</option></select>
         <button id="bPdf" title="Programul ca PDF: îl trimiți pe WhatsApp sau îl tipărești (opțional cu echipa și acordurile)"><i data-ic="file-text"></i> PDF</button>
@@ -536,6 +537,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
         <button id="bQrOffice" title="Un cod QR de pus la birou: arată mereu programul următor"><i data-ic="qr-code"></i> QR</button>
         <button id="bLive" class="acc" title="Programul acesta apare pe ecrane, în Live">▶ Pune pe Live</button>
       </div>
+      <div class="pg-tools" id="pgTools" hidden></div>   <!-- 📄 atelier look: the kinds of moments, as the tools of a work page -->
       <div class="row">
         <span class="hint">Copiază programul de la:</span><select id="copyFrom" style="width:auto"></select>
         <span class="grow"></span><label class="zoomit" title="Mărimea scrisului din program">A<input type="range" id="itZoom" min="80" max="170" step="5" value="100"><b style="font-size:16px">A</b></label><span class="hint" id="total"></span><label class="hint endat" title="Ora la care programul trebuie să se termine: „Ce cere atenție” spune când programul trece de ea">până la <input type="time" id="sEnd" style="width:auto"></label>
@@ -889,7 +891,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     if (to && !quiet) setTimeout(() => to.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
     dnavDraw();
   }
-  matchMedia('(max-width: 900px)').addEventListener?.('change', () => { if (P) document.documentElement.classList.toggle('on-meniu', menuOn()); dnavDraw(); });
+  matchMedia('(max-width: 900px)').addEventListener?.('change', () => { if (P) document.documentElement.classList.toggle('on-meniu', menuOn()); dnavDraw(); pg = null; pgTools(); if (P) render(); });
   // 🎨 search of the atelier look: it only takes you to a place that already exists (a menu entry, a program, the volunteers, a work page)
   const atFold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   function atFind() {
@@ -1330,7 +1332,10 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   function renderItems(s) {
     renderReady(s);
     let t = new Date(s.date), total = 0;
-    $('items').innerHTML = s.items.map((it, i) => {
+    const page = AT(), keep = page ? pgKeep() : null;
+    if (pg && pg.s !== s.id) pg = null;
+    if (page) { $('items').innerHTML = pgRows(s, it => { const at = hhmm(t); t = new Date(t.getTime() + (it.minutes || 0) * 60000); total += it.minutes || 0; return at; }); }
+    else $('items').innerHTML = s.items.map((it, i) => {
       const at = hhmm(t); t = new Date(t.getTime() + (it.minutes || 0) * 60000); total += it.minutes || 0;
       const kinds = it.kind === 'song' ? ['song'] : it.kind === 'bible' ? ['bible'] : ['sermon', 'prayer', 'reading', 'announcement', 'media', 'other'];
       const n = it.slides?.length || 0, canAttach = it.kind !== 'song' && it.kind !== 'bible';
@@ -1347,8 +1352,9 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     $('total').textContent = s.items.length ? `durată ${Math.floor(total / 60) ? Math.floor(total / 60) + ' h ' : ''}${total % 60} min · se termină la ${hhmm(t)}` : '';
     { const st = new Date(s.date), [eh, em] = (s.end || '').split(':').map(Number), planned = s.end ? (eh * 60 + em) - (st.getHours() * 60 + st.getMinutes()) : 0;
       const tl = planned > 0 ? (total > planned ? 3 : total >= planned * 0.9 ? 2 : 0) : 0;   // the same thresholds as src/plan.js timeLevel
-      $('total').className = 'hint' + (tl === 3 ? ' over' : tl === 2 ? ' near' : ''); }
-    document.querySelectorAll('#items .it').forEach(el => {
+      $('total').className = 'hint' + (tl === 3 ? ' over' : tl === 2 ? ' near' : '');
+      $('atSub').hidden = !page; $('atSub').textContent = s.items.length ? `${s.items.length} ${s.items.length === 1 ? 'moment' : 'momente'} · ${$('total').textContent}` : 'Niciun moment încă'; $('atSub').className = 'at-sub' + (tl === 3 ? ' over' : tl === 2 ? ' near' : ''); }
+    document.querySelectorAll('#items .it[data-i]').forEach(el => {
       const i = +el.dataset.i;
       el.querySelectorAll('input[data-f]').forEach(inp => inp.oninput = () => {
         if (inp.dataset.f === 'title' && s.items[i].kind === 'song') {          // a song's name is the library's name
@@ -1366,10 +1372,9 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       const cu = el.querySelector('[data-cue]');
       if (cu) cu.onclick = () => cueDialog(s, i);
       const nw = el.querySelector('[data-news]');   // 📣 the announcements: one per line, details under them with „-”
-      if (nw) nw.onclick = () => dialog('Anunțurile', `<p class="hint">Câte unul pe rând (poți lipi lista din WhatsApp). Detaliile dedesubt, cu „-”. Zilele și orele ies singure în evidență pe telefon și în PDF.</p>
-        <textarea id="newsT" rows="14" style="width:100%;min-width:min(560px,80vw)" maxlength="4000" placeholder="• Lanțul de rugăciune (miercuri, joi, vineri)&#10;• Evenimentele din decembrie&#10;  - Crăciunul tinerilor, 11 dec. ora 17:30">${esc(s.items[i].news || '')}</textarea>`,
-        () => { const v = $('newsT').value.trim(); if (v) s.items[i].news = v; else delete s.items[i].news; op({ op: 'setItems', id: s.id, items: s.items }); });
-      el.querySelector('[data-del]').onclick = () => { s.items.splice(i, 1); op({ op: 'setItems', id: s.id, items: s.items }); };
+      if (nw) nw.onclick = () => newsDialog(s, i);
+      const del = el.querySelector('[data-del]');
+      if (del) del.onclick = () => { s.items.splice(i, 1); op({ op: 'setItems', id: s.id, items: s.items }); };
       el.ondragstart = () => { dragFrom = i; el.classList.add('drag'); };
       el.ondragend = () => el.classList.remove('drag');
       el.ondragover = e => { e.preventDefault(); el.classList.add('over'); };
@@ -1377,7 +1382,189 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       el.ondrop = e => { e.preventDefault(); el.classList.remove('over'); if (dragFrom < 0 || dragFrom === i) return;
         const [m] = s.items.splice(dragFrom, 1); s.items.splice(i, 0, m); dragFrom = -1; op({ op: 'setItems', id: s.id, items: s.items }); };
     });
+    if (page) pgBind(s, keep);
   }
+  function newsDialog(s, i) {
+    dialog('Anunțurile', `<p class="hint">Câte unul pe rând (poți lipi lista din WhatsApp). Detaliile dedesubt, cu „-”. Zilele și orele ies singure în evidență pe telefon și în PDF.</p>
+        <textarea id="newsT" rows="14" style="width:100%;min-width:min(560px,80vw)" maxlength="4000" placeholder="• Lanțul de rugăciune (miercuri, joi, vineri)&#10;• Evenimentele din decembrie&#10;  - Crăciunul tinerilor, 11 dec. ora 17:30">${esc(s.items[i].news || '')}</textarea>`,
+        () => { const v = $('newsT').value.trim(); if (v) s.items[i].news = v; else delete s.items[i].news; op({ op: 'setItems', id: s.id, items: s.items }); });
+  }
+
+  // ---------- 📄 atelier look: the program is written like a work page. A moment is a row of text: Enter opens a new row under it,
+  // „/” on an empty row picks its kind, the handle moves it or changes its kind, „···” holds the rest. The same items and the same
+  // op (setItems) as before; a row with nothing written is never saved, so no empty moment reaches the phones.
+  let pg = null, pgFocus = null;   // pg: the row being written { at, q } (not in the program yet) · pgFocus: what takes the cursor after the next draw
+  const PG_IC = { song: 'music', sermon: 'feedback', prayer: 'heart', reading: 'note', announcement: 'mail', media: 'doc', bible: 'note' };
+  const PG_KINDS = [['sermon', 'Predică', 35], ['prayer', 'Rugăciune', 5], ['reading', 'Citire', 5], ['announcement', 'Anunțuri', 5], ['media', 'Prezentare', 5], ['other', 'Altceva', 5]];
+  const pgSave = s => { clearTimeout(saveT); return op({ op: 'setItems', id: s.id, items: s.items }); };
+  function pgRows(s, clock) {
+    const rows = s.items.map((it, i) => {
+      const at = clock(it), n = it.slides?.length || 0, song = it.kind === 'song', canAttach = !song && it.kind !== 'bible';
+      const head = it.act ? `<div class="acth" data-act="${i}"><input class="acti" data-acti="${i}" data-aid="${esc(it.id || '')}" value="${esc(it.act)}" maxlength="60" aria-label="Numele părții" title="Numele părții. Golește-l ca să scoți împărțirea."><span>${actMin(s.items, i)} min</span></div>` : '';
+      return head + `<div class="it pg" draggable="true" data-i="${i}" data-id="${esc(it.id || '')}" ${song ? '' : `data-k="${it.kind}"`}>
+        <span class="pg-h" data-h="1" role="button" tabindex="-1" title="Trage ca să muți · apasă ca să schimbi felul">${atIcon('drag')}</span>
+        <time>${at}</time><span class="pg-ic" title="${esc(KIND[it.kind])}">${PG_IC[it.kind] ? atIcon(PG_IC[it.kind]) : '<i class="pg-dot"></i>'}</span>
+        <span class="t"><input class="ti" data-f="title" value="${esc(it.title || '')}" placeholder="${esc(KIND[it.kind])}" title="${song ? 'Schimbă numele cântării (și în Bibliotecă)' : 'Scrie numele momentului'}"></span>
+        <span class="pg-meta">${it.incoming ? `<span class="att" title="Trimisă de ${esc(it.incoming.from)} pe linkul lui; e în Primite, în Proiectez"><i data-ic="paperclip"></i> de la ${esc(it.incoming.from)}</span>` : ''}
+          ${it.cues?.length ? `<button class="att has" data-cue="1" title="Indicații pentru echipe (le văd coordonatorii pe telefon, la Regie)"><i data-ic="film"></i> ${it.cues.length}</button>` : ''}
+          ${it.kind === 'announcement' ? `<button class="att ${it.news ? 'has' : ''}" data-news="1" title="Scrie anunțurile (pe telefon și în PDF apar frumos, pe carduri)">${it.news ? (it.news.match(/^\s*[•●▪*]|^\S/gm) || []).length + ' anunțuri' : 'scrie anunțurile'}</button>` : ''}
+          ${canAttach && n ? `<button class="att has" data-att="1" title="Schimbă prezentarea">${n} slide-uri</button>` : ''}
+          <input data-f="leader" value="${esc(it.leader || '')}" placeholder="cine" aria-label="Cine">
+          ${song ? `<input data-f="key" value="${esc(it.key || '')}" placeholder="ton" aria-label="Ton">` : ''}
+          <label class="pg-min"><input data-f="minutes" type="number" min="0" value="${it.minutes || 0}" aria-label="Minute">min</label></span>
+        <button class="pg-more" data-more="1" title="Indicații, prezentare, mutat, șters">${atIcon('more')}</button></div>`;
+    });
+    if (pg) rows.splice(Math.min(pg.at, rows.length), 0, `<div class="it pg pg-new"><time></time><span class="pg-ic">${atIcon('plus')}</span>
+        <span class="t"><input class="ti" id="pgQ" value="${esc(pg.q || '')}" placeholder="Scrie un moment sau titlul unei cântări · / pentru feluri" autocomplete="off" aria-label="Rând nou"></span>
+        <div class="pg-sug" id="pgSug"></div></div>`);
+    return (rows.join('') || '<div class="empty">Programul e gol.<br>Scrie primul rând, sau copiază de la alt serviciu.</div>')
+      + (pg ? '' : `<button class="pg-end" id="pgEnd">${atIcon('plus')}<span>Scrie un rând sau tastează /</span></button>`);
+  }
+  /** What has the cursor in the list, so a redraw (a save coming back, a change from another computer) does not take it away.
+   *  A row is found again by the id of its moment, never by its place: places move when a row is added or taken out. */
+  function pgKeep() {
+    const a = document.activeElement; if (!a || !$('items').contains(a)) return null;
+    let at = null; try { at = a.selectionStart; } catch {}
+    if (a.id === 'pgQ') return { sel: '#pgQ', v: a.value, at };
+    if (a.dataset.aid) return { sel: `[data-aid="${a.dataset.aid}"]`, v: a.value, at };
+    const id = a.closest('.it[data-i]')?.dataset.id;
+    return id && a.dataset.f ? { sel: `.it[data-id="${id}"] [data-f="${a.dataset.f}"]`, v: a.value, at } : null;
+  }
+  const pgHas = it => it.leader || it.cues?.length || it.slides?.length || it.news || it.act || it.incoming || it.light;
+  function pgBind(s, keep) {
+    const rowOf = i => document.querySelector(`#items .it[data-i="${i}"]`);
+    document.querySelectorAll('#items .it[data-i]').forEach(el => {
+      const i = +el.dataset.i, it = s.items[i], ti = el.querySelector('.ti');
+      ti.onkeydown = e => {
+        if (e.isComposing) return;
+        if (e.key === 'Enter') { e.preventDefault(); pg = { s: s.id, at: i + 1, q: '' }; pgFocus = '#pgQ'; renderItems(s); }   // a pending save of the title goes on by itself
+        else if (e.key === '/' && !ti.value && it.kind !== 'song' && it.kind !== 'bible') { e.preventDefault(); pgKinds(s, i, el); }
+        else if (e.key === 'Backspace' && !ti.value && it.kind !== 'song' && it.kind !== 'bible' && !pgHas(it)) { e.preventDefault(); s.items.splice(i, 1); pgFocus = i ? `.it[data-i="${i - 1}"] .ti` : null; pgSave(s); }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { const all = [...$('items').querySelectorAll('.ti')], to = all[all.indexOf(ti) + (e.key === 'ArrowUp' ? -1 : 1)] || (e.key === 'ArrowDown' ? $('pgEnd') : null); if (to) { e.preventDefault(); to.focus(); } }
+      };
+      el.querySelector('[data-h]').onclick = () => (it.kind === 'song' || it.kind === 'bible' ? pgMore(s, i, el.querySelector('[data-h]')) : pgKinds(s, i, el));
+      el.querySelector('[data-more]').onclick = e => pgMore(s, i, e.currentTarget);
+    });
+    document.querySelectorAll('#items [data-acti]').forEach(inp => {
+      const i = +inp.dataset.acti;
+      inp.onmousedown = e => e.stopPropagation();
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pgFocus = `.it[data-i="${i}"] .ti`; inp.blur(); } };
+      inp.onchange = () => { const v = inp.value.trim(); if (v) s.items[i].act = v; else delete s.items[i].act; pgSave(s); };
+    });
+    if ($('pgEnd')) $('pgEnd').onclick = () => { pg = { s: s.id, at: s.items.length, q: '' }; pgFocus = '#pgQ'; renderItems(s); };
+    if (pg) pgDraft(s);
+    const same = !pgFocus && !!keep, want = pgFocus || keep?.sel, el = want && $('items').querySelector(want); pgFocus = null;
+    if (!el) return;
+    el.focus({ preventScroll: same });
+    if (same) {   // what was typed while the save was on its way is not lost
+      if (el.value !== keep.v) { el.value = keep.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+      try { if (keep.at != null) el.setSelectionRange(keep.at, keep.at); } catch {}
+    } else { el.select?.(); el.scrollIntoView({ block: el.id === 'pgQ' ? 'center' : 'nearest' }); }
+  }
+  /** The row being written: plain text makes a moment; a title from the library makes a song. */
+  function pgDraft(s) {
+    const q = $('pgQ'), box = $('pgSug'); let list = [], web = null, hi = -1, tm, asked = 0;
+    const put = (item, again) => { const at = Math.min(pg.at, s.items.length); s.items.splice(at, 0, item); pg = again ? { s: s.id, at: at + 1, q: '' } : null; pgFocus = again ? '#pgQ' : `.it[data-i="${at}"] .ti`; return pgSave(s); };
+    const shut = to => { pg = null; pgFocus = to || null; renderItems(s); };
+    const song = x => put({ kind: 'song', songId: x.id, key: x.key || '', minutes: 5 }, true);
+    const draw = () => {
+      const txt = q.value.trim(), rows = web || list;
+      box.innerHTML = (web ? '<small>De pe internet · o salvez în bibliotecă și o pun în program</small>' : rows.length ? '<small>Cântări din bibliotecă</small>' : '')
+        + rows.map((x, k) => `<button data-k="${k}" class="${k === hi ? 'on' : ''}">${atIcon(web ? 'search' : 'music')}<span>${esc(x.title)}</span>${web ? `<em>${esc(x.site || '')}</em>` : x.key ? `<em>${esc(x.key)}</em>` : ''}</button>`).join('')
+        + (!web && txt.length >= 3 ? `<button data-web="1" class="${hi === rows.length ? 'on' : ''}">${atIcon('search')}<span>Caută „${esc(txt)}” pe internet</span></button>` : '');
+      box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => pick(+b.dataset.k));
+      const w = box.querySelector('[data-web]'); if (w) w.onclick = goWeb;
+    };
+    const pick = async k => {
+      if (!web) return song(list[k]);
+      const r = web[k]; box.style.opacity = .5;
+      try {
+        const res = await fetch('/api/songs', { method: 'POST', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: JSON.stringify({ title: r.title, body: r.body, source: r.url }) });
+        const x = await res.json().catch(() => { throw new Error('Închide și redeschide Reverb pe laptop (are o versiune veche pornită).'); });
+        if (!res.ok) throw new Error(x.error);
+        toast('„' + x.title + '” e acum în bibliotecă și în program'); song(x);
+      } catch (e) { box.style.opacity = 1; toast(e.message); }
+    };
+    async function goWeb() {
+      const txt = q.value.trim(); box.innerHTML = '<small>Caut pe internet…</small>';
+      try {
+        let r = webCache.get(txt);
+        if (!r) { const res = await fetch('/api/search-lyrics?chords=0&q=' + encodeURIComponent(txt), { headers: { 'x-pin': hub.pin() } }); r = await res.json().catch(() => { throw new Error('răspuns greșit de la laptop'); }); if (!res.ok) throw new Error(r.error); webCache.set(txt, r); }
+        if (q.value.trim() !== txt || !box.isConnected) return;
+        if (!r.length) { box.innerHTML = '<small>N-am găsit nici pe internet. Încearcă primul vers.</small>'; return; }
+        web = r; hi = -1; draw();
+      } catch (e) { if (box.isConnected) box.innerHTML = `<small>Nu pot căuta pe internet acum: ${esc(e.message)}</small>`; }
+    }
+    box.onmousedown = e => e.preventDefault();   // a click on a suggestion does not take the cursor out of the row
+    q.oninput = () => { pg.q = q.value; web = null; hi = -1; clearTimeout(tm); const txt = q.value.trim(), n = ++asked;
+      if (txt.length < 2) { list = []; return draw(); }
+      tm = setTimeout(async () => { const r = await fetch('/api/songs?q=' + encodeURIComponent(txt)).then(x => x.json()).catch(() => []); if (n !== asked || !box.isConnected) return; list = r.slice(0, 6); draw(); }, 220); };
+    q.onkeydown = e => {
+      if (e.isComposing) return;
+      const txt = q.value.trim(), rows = web || list, max = rows.length + (!web && txt.length >= 3 ? 1 : 0);
+      if (e.key === 'ArrowDown' && max) { e.preventDefault(); hi = Math.min(max - 1, hi + 1); draw(); }
+      else if (e.key === 'ArrowUp' && hi >= 0) { e.preventDefault(); hi--; draw(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (hi >= 0 && hi < rows.length) pick(hi); else if (hi === rows.length && max > rows.length) goWeb(); else if (txt) put({ kind: 'other', title: txt, minutes: 5 }, true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(pg.at ? `.it[data-i="${pg.at - 1}"] .ti` : null); }
+      else if (e.key === 'Backspace' && !q.value) { e.preventDefault(); shut(pg.at ? `.it[data-i="${pg.at - 1}"] .ti` : null); }
+      else if (e.key === '/' && !q.value) { e.preventDefault(); pgKinds(s, -1, q.closest('.it')); }
+    };
+    q.onblur = () => setTimeout(() => {   // left the row: what was written stays as a moment; an empty row goes away
+      if (!pg || !q.isConnected || document.activeElement === q || cm.style.display === 'flex') return;
+      const txt = q.value.trim(); if (txt && !box.querySelector('.on')) put({ kind: 'other', title: txt, minutes: 5 }, false); else if (!txt) shut();
+    }, 180);
+    if (pg.q) q.oninput();
+  }
+  /** „/” or the handle: the kind of the row. i = -1 is the row being written. */
+  function pgKinds(s, i, el) {
+    const r = el.getBoundingClientRect(), it = s.items[i], txt = i < 0 ? $('pgQ').value.trim() : '';
+    const at = i < 0 ? Math.min(pg.at, s.items.length) : i;
+    menu(r.left + 60, r.bottom - 4, [
+      i < 0 ? { l: 'Cântare din bibliotecă', k: 'scrie titlul', run: () => $('pgQ')?.focus() } : null, i < 0 ? '-' : null,
+      ...PG_KINDS.map(([k, name, min]) => ({ l: name, k: it?.kind === k ? '✓' : '', run: () => {
+        if (i < 0) { s.items.splice(at, 0, { kind: k, title: txt || name, minutes: min }); pg = null; } else { it.kind = k; }
+        pgFocus = `.it[data-i="${at}"] .ti`; pgSave(s); } })),
+      '-', { l: 'Parte nouă (subtitlu)', run: () => pgPart(s, i < 0 ? at : i, i < 0) },
+      i < 0 ? { l: 'Lipește', k: MK + 'V', dis: !clipIt, run: () => { pg = null; IT.paste(at - 1); } } : null,
+    ]);
+  }
+  /** A part of the program begins with this moment: its name is written on the page, as a subtitle. */
+  function pgPart(s, i, fromDraft) {
+    if (fromDraft) pg = null;
+    const it = s.items[i]; if (!it) return toast('O parte începe cu un moment: scrie întâi momentul.');
+    if (!it.act) it.act = 'Parte nouă';
+    pgFocus = `[data-acti="${i}"]`; pgSave(s);
+  }
+  function pgMore(s, i, btn) {
+    const r = btn.getBoundingClientRect(), it = s.items[i], canAttach = it.kind !== 'song' && it.kind !== 'bible'; pickI = i;
+    menu(r.right - 236, r.bottom + 4, [
+      { l: 'Indicații pentru echipe…', run: () => cueDialog(s, i) },
+      it.act ? null : { l: 'Începe o parte nouă aici', run: () => pgPart(s, i) },
+      canAttach ? { l: it.slides?.length ? 'Schimbă prezentarea…' : 'Atașează prezentare…', run: () => attachShow(s, i) } : null,
+      it.kind === 'announcement' ? { l: 'Scrie anunțurile…', run: () => newsDialog(s, i) } : null,
+      canAttach ? { l: 'Schimbă felul…', run: () => pgKinds(s, i, btn.closest('.it')) } : null, '-',
+      { l: 'Mută mai sus', k: '⌥↑', run: () => IT.move(i, -1), dis: i === 0 }, { l: 'Mută mai jos', k: '⌥↓', run: () => IT.move(i, 1), dis: i === s.items.length - 1 },
+      { l: 'Rând nou dedesubt', k: 'Enter', run: () => { pg = { s: s.id, at: i + 1, q: '' }; pgFocus = '#pgQ'; renderItems(s); } }, '-',
+      { l: 'Copiază', k: MK + 'C', run: () => IT.copy(i) }, { l: 'Taie', k: MK + 'X', run: () => IT.cut(i) },
+      { l: 'Lipește după', k: MK + 'V', run: () => IT.paste(i), dis: !clipIt }, { l: 'Dublează', k: MK + 'D', run: () => IT.dup(i) }, '-',
+      { l: 'Scoate din program', k: ON_MAC ? '⌫' : 'Del', run: () => IT.del(i) },
+    ]);
+  }
+  /** The line under the hero: the kinds of moments, put after the row last touched (or at the end). */
+  function pgTools() {
+    $('pgTools').hidden = !AT(); if (!AT()) return;
+    $('pgTools').innerHTML = `<button data-n="song">${atIcon('music')}Cântare</button>` + PG_KINDS.map(([k, name]) => `<button data-n="${k}">${atIcon(PG_IC[k] || 'plus')}${name}</button>`).join('')
+      + `<span class="pg-div"></span><button data-n="part">${atIcon('head')}Parte nouă</button>`;
+    $('pgTools').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const s = curSvc(); if (!s) return;
+      const at = pickI >= 0 && pickI < s.items.length ? pickI + 1 : s.items.length, k = b.dataset.n;
+      if (k === 'part') return pickI >= 0 && s.items[pickI] ? pgPart(s, pickI) : toast('Apasă întâi pe momentul cu care începe partea.');
+      if (k === 'song') { pg = { s: s.id, at, q: '' }; pgFocus = '#pgQ'; return renderItems(s); }
+      const [, name, min] = PG_KINDS.find(x => x[0] === k);
+      s.items.splice(at, 0, { kind: k, title: name, minutes: min }); pg = null; pickI = at; pgFocus = `.it[data-i="${at}"] .ti`; pgSave(s);
+    });
+  }
+  pgTools();
   // the size of the writing in the program, remembered on this computer
   const itZ = (() => { try { return +localStorage.getItem('betleem.itzoom') || 100; } catch { return 100; } })();
   $('itZoom').value = itZ; $('items').style.setProperty('--itz', itZ / 100);
