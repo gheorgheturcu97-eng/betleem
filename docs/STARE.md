@@ -3,6 +3,20 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 📄 Paginile de lucru ale liderilor (2026-12-22) — verificat în browser pe hub de probă (scris, Enter, „/”, mutat, transformat, șters + Anulează, listele, calendarul, căutarea; operatorul nu le vede); NEPUBLICAT, funcția `pagini` oprită
+
+- Aspectul și interacțiunea sunt cele din prototipul proprietarului („Reverb · Planificare”, făcut cu ChatGPT); el a ales aspectul
+  deschis pentru zona de viziune (22 dec.). Nu se realiniază la tema închisă.
+- Pagina: `apps/local-hub/public/pagini.html` + `pagini.css` + `pagini.js` + `pagini-core.js`; date: `plan.pages` (operațiile
+  `savePage`, `pageItems`, `pageLine`, `deletePage`, `restorePage`). Rândurile „Sarcină / Obiectiv / Eveniment” sunt chiar
+  `plan.tasks` / `plan.goals` / `plan.meetings`.
+- Doar lideri (GET fără `pages` pentru operator; 403 la scriere). Paginile NU merg în Reverb online (nu sunt în `LEAD_KEYS`):
+  de pus doar împreună cu o pază pentru calculatoarele cu versiune veche, altfel se pot șterge la sincronizare.
+- Neîncercat: tragerea cu mouse-ul a mânerului (mutarea e verificată prin „Mai sus / Mai jos”), tipărirea pe hârtie, două
+  calculatoare care scriu deodată în aceeași pagină, date reale ale bisericii.
+- Urmează (la cererea proprietarului, în ordinea lui): documentul cu viziunea bisericii → paginile de viziune; SWOT / SMART ca
+  blocuri; fișiere și linkuri; idee → obiectiv → viziune; feedbackul de după program, strâns de pe telefon.
+
 ## 📱 Programul pe telefon (Reverb Mobil v3, 2026-12-22) — verificat în browser cu date false la 320, 390 și 430 px, ca lider și ca membru; publicat pe gh-pages 1ab4798 (22 dec.); neîncercat pe un iPhone real și cu un cont real
 - Sursa: pachetul proprietarului `Reverb-Mobil-v3-Publicare.zip` (`baza/01-interfata.patch` aplicat întreg; din
   `baza/02-logica.patch` doar partea din `plan.js`; `mobil/module/dictate.js` rescris ca `apps/web/dictate.js`).

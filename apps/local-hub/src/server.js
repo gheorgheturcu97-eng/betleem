@@ -3705,6 +3705,8 @@ async function handle(req, res) {
           if (err) return json(res, 400, { error: err });
           planToLive(); save(); broadcast();
         } else {
+          // 📄 the leaders' work pages: written and read by leaders only
+          if (['savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'].includes(op.op) && !checkLeader(req)) return json(res, 403, { error: 'Paginile de lucru sunt doar pentru lideri' });
           const au = op.auto && AUTOMATIONS.find(a => a.id === op.auto);   // ⚡ etapa 12: what a leader approved from an automation says so in the log
           const err = applyLogged(db.plan, op, op.op === 'autoAssign' ? { kind: 'echipa', name: 'Completează echipa' } : au ? { kind: 'auto', name: au.name + ' (aprobat de ' + (checkLeader(req) ? 'Lider' : 'Operator') + ')' } : { kind: 'om', name: checkLeader(req) ? 'Lider' : 'Operator' });
           if (err) return json(res, 400, { error: err });
@@ -3719,6 +3721,7 @@ async function handle(req, res) {
       if (plan.volunteers.some(v => !v.token)) { for (const v of plan.volunteers) v.token ||= newToken(); save(); }
       const { journal, log, ...shared } = plan;               // the personal journals are never shown to others, not even leaders
       if (lead) shared.log = (log || []).slice(-300);         // 📜 the action log: leaders only, the newest 300 (the file keeps 2.000)
+      if (!lead) delete shared.pages;                         // 📄 the leaders' work pages: leaders only
       return json(res, 200, { ...shared, focus: focusByMonth(plan), currentPlanId: db.service.planId || null,
         findings: lead ? findings(plan) : [],               // 🧭 etapa 8: everything a leader should look at, one list (src/plan.js)
         volunteers: lead ? plan.volunteers : plan.volunteers.map(({ token, calKey, ...v }) => v),       // personal links: leaders only

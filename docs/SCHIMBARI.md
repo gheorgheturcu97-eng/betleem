@@ -1,5 +1,34 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 📄 Paginile de lucru ale liderilor, în aspectul ales de proprietar (nepublicat, funcție oprită)
+
+Proprietarul a desenat cu ChatGPT un prototip („Reverb · Planificare”) și a spus că îi place mai mult decât zona Lideri de acum,
+„strict la vizual”, apoi: „interfața, interacțiunea”. Pagina nouă ia aspectul și felul de lucru din prototip; datele sunt cele din Reverb.
+
+- **Pagina:** `/pagini.html` (+ `pagini.css`, `pagini.js`, partea curată în `pagini-core.js`). Deschisă, ca un document: titlu mare,
+  bară cu B / I / H₂ / Sarcină / Calendar / Obiectiv / Idee / Feedback, rânduri care se scriu direct. Enter face rând nou (taie rândul
+  la cursor), Backspace pe un rând gol îl scoate, „/” pe un rând gol deschide felurile, mânerul din stânga mută rândul sau îl transformă.
+  În dreapta: „Progresul paginii”, luna, „Urmează în biserică”. În stânga: Privire de ansamblu, Calendar, Sarcini, Obiective, Idei,
+  Feedback, lista paginilor, căutare (⌘K). Tipărire / PDF din bară.
+- **Un singur sistem de sarcini:** un rând „Sarcină / Obiectiv / Eveniment” e doar o trimitere (id) la `plan.tasks` / `plan.goals` /
+  `plan.meetings`. Ce scrii în pagină apare în Planificare și invers. O schimbare din pagină trimite înapoi tot ce pagina nu arată
+  (fișiere, comentarii, cod, perioadă, agendă, decizii). Responsabilul unei sarcini sau al unui obiectiv e un om din lista bisericii
+  (ținut ca id, ca în Planificare); un nume care nu e în listă e refuzat cu un mesaj.
+- **Calendarul bisericii:** programele (`services`) și sesiunile de lucru apar singure în calendar și în „Urmează în biserică”;
+  de aici nu se schimbă (un clic duce în Planificare).
+- **Date (`plan.js`, cele 3 copii):** `plan.pages` și operațiile `savePage`, `pageItems` (cu pază: lista veche nu calcă peste una mai
+  nouă), `pageLine` (un rând scris), `deletePage`, `restorePage`. Întâlnirea a primit `place` și `who` (păstrate când o salvează o
+  pagină mai veche). Ștergerea unei pagini și schimbarea rândurilor se pot anula și din istoric. Scrisul într-o pagină lasă o singură
+  linie în istoric la zece minute, nu una la fiecare pauză.
+- **Cine vede:** doar liderii. `/api/plan` nu mai trimite `pages` cui nu e lider, iar operațiile pe pagini cer PIN-ul de lider
+  (verificat pe o copie: operatorul nu le primește și primește 403 la scriere).
+- **Unde stau:** pe calculatorul pe care au fost scrise. NU sunt în `LEAD_KEYS` (nu merg în Reverb online): un calculator cu o
+  versiune mai veche ar șterge cheia necunoscută la următoarea sincronizare. Întâi trebuie o pază pentru versiuni vechi.
+- **Funcție nouă, oprită:** `pagini` în „Cum lucrăm noi → Funcții noi”. Pornită, apare „Pagini de lucru” în Lideri.
+- **Ce nu e încă:** blocurile SWOT / SMART, fișiere și linkuri într-o pagină, legătura idee → obiectiv → viziune, asistentul,
+  feedbackul strâns de pe telefon, paginile pe telefon, barele care se numără singure din „Oameni”.
+- Teste: `test/pagini.test.js` (6).
+
 ## 2026-12-22 · 📱 Programul pe telefon (Reverb Mobil v3, partea care merge pe date reale)
 - **Înainte:** pe telefon, programul unui serviciu se citea ca foaie, iar pentru orice schimbare apăsai „Editează”. O cântare
   se deschidea direct pe tot ecranul. Tonul se schimba doar din fișa momentului. Orice schimbare a programului (de pe telefon
