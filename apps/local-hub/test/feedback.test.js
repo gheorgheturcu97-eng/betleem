@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 import { FEATURES } from '../src/plan.js';
-import { MIN, THEMES, LEADER_THEMES, OPEN, SCALES, weak, isOk, isOpen, openRound, cleanAnswer, putAnswer, mineOf, formOf, summaryOf, numbersOf, pastOf } from '../public/feedback-core.js';
+import { MIN, THEMES, LEADER_THEMES, OPEN, SUGGEST, SCALES, weak, isOk, isOpen, openRound, cleanAnswer, putAnswer, mineOf, formOf, summaryOf, numbersOf, pastOf } from '../public/feedback-core.js';
 
 // 💬 Feedback după program (22 Dec 2026). Made-up data only.
 const NOW = new Date('2026-12-22T18:00:00Z'), ID = 'runda-de-proba-1', KEY = 'cheie-de-proba-0123456789';
@@ -23,10 +26,12 @@ test('feedback: o rundă se deschide pentru un program, o singură dată, și se
 test('feedback: șase perspective cu întrebări precise, fiecare cu un id al ei', () => {
   assert.deepEqual(THEMES.map(t => t.name), ['Organizare', 'Cei care au slujit', 'Tehnicul', 'Structura', 'Relevanța', 'Impactul evanghelistic']);
   const all = [...THEMES, ...LEADER_THEMES].flatMap(t => t.qs), ids = all.map(q => q.id);
-  assert.equal(new Set(ids).size, ids.length, 'niciun id de două ori'); assert.ok(THEMES.every(t => t.qs.length >= 7), 'multe întrebări la fiecare perspectivă');
+  assert.equal(new Set(ids).size, ids.length, 'niciun id de două ori'); assert.ok(THEMES.every(t => t.qs.length >= 6), 'multe întrebări la fiecare perspectivă');
   for (const q of all) { assert.ok(q.q.endsWith('?') && q.name, q.id); if (q.kind === 'pick') assert.equal(q.opts.length, 3, q.id); else assert.ok(SCALES[q.scale]?.length === 6, q.id); }
   const tech = THEMES.find(t => t.id === 'tehnic').qs.map(q => q.id).join(' '); for (const k of ['sunet', 'lumini', 'versuri', 'video']) assert.ok(tech.includes(k), 'tehnic: ' + k);
-  for (const k of ['tema', 'evanghelie', 'durata_mesaj', 'atmosfera']) assert.ok(ids.includes(k), k);   // cerute anume de proprietar
+  for (const k of ['tema', 'evanghelie', 'durata_mesaj', 'atmosfera', 'rol', 'organizate', 'acasa']) assert.ok(ids.includes(k), k);   // cerute anume de proprietar
+  assert.ok(!ids.includes('program') && !ids.includes('cantat'), 'scoase la cererea lui'); assert.equal(THEMES[0].qs[0].id, 'rol', 'prima întrebare e despre rol'); assert.equal(THEMES[0].qs[2].id, 'organizate');
+  assert.match(all.find(x => x.id === 'grija').q, /la repetiții și la program/);
   const q = id => all.find(x => x.id === id);
   assert.ok(weak(q('sunet_sala'), 3) && !weak(q('sunet_sala'), 4) && !weak(q('sunet_sala'), undefined), 'sub o notă slabă întrebăm „Ce anume?”');
   assert.ok(weak(q('durata_mesaj'), 'lung') && !weak(q('durata_mesaj'), 'potrivit'));
@@ -34,12 +39,14 @@ test('feedback: șase perspective cu întrebări precise, fiecare cu un id al ei
 });
 
 test('feedback: răspunsul e curățat și nu poartă niciun nume', () => {
-  const c = cleanAnswer({ role: 'echipa', name: 'Om de Probă', phone: '0700', notes: { program: 4, sunet_sala: 9, cost: 5, altceva: 3, schimbari: '2', durata_mesaj: 4 }, picks: { durata_mesaj: 'lung', incarcare: 'habar', program: 'lung' },
+  const c = cleanAnswer({ role: 'echipa', name: 'Om de Probă', phone: '0700', notes: { rol: 4, sunet_sala: 9, cost: 5, altceva: 3, schimbari: '2', durata_mesaj: 4 }, picks: { durata_mesaj: 'lung', incarcare: 'habar', rol: 'lung' },
     why: { schimbari: '  Am aflat   târziu.  ', cost: 'x' }, keep: ' Rugăciunea. ', change: '', extra: 'x' });
-  assert.deepEqual(c, { role: 'echipa', notes: { program: 4, schimbari: 2 }, picks: { durata_mesaj: 'lung' }, why: { schimbari: 'Am aflat târziu.' }, keep: 'Rugăciunea.' }, 'doar întrebările echipei, note 1–5, alegeri din listă, fără nume și fără câmpuri străine');
+  assert.deepEqual(c, { role: 'echipa', notes: { rol: 4, schimbari: 2 }, picks: { durata_mesaj: 'lung' }, why: { schimbari: 'Am aflat târziu.' }, keep: 'Rugăciunea.' }, 'doar întrebările echipei, note 1–5, alegeri din listă, fără nume și fără câmpuri străine');
   assert.deepEqual(cleanAnswer({ role: 'lider', notes: { cost: 5 } }).notes, { cost: 5 }, 'liderul are „Buget și decizii” în plus');
   assert.match(cleanAnswer({ notes: { sunet_sala: 0 } }), /gol/); assert.match(cleanAnswer({}), /gol/); assert.equal(typeof cleanAnswer({ picks: { invitat: 'nu' } }), 'object');
   assert.equal(cleanAnswer({ why: { sunet_sala: 'x'.repeat(5000) } }).why.sunet_sala.length, 400);
+  assert.deepEqual(cleanAnswer({ why: { ordine: 'O notiță fără notă.' } }).why, { ordine: 'O notiță fără notă.' }, 'o notiță se poate lăsa la orice întrebare, și fără notă');
+  assert.equal(cleanAnswer({ suggest: '  O întrebare despre parcare. ' }).suggest, 'O întrebare despre parcare.', 'o sugestie de întrebare e un răspuns de sine stătător');
 });
 
 test('feedback: un om are un singur răspuns, pe care îl poate schimba până la închidere', () => {
@@ -53,13 +60,14 @@ test('feedback: un om are un singur răspuns, pe care îl poate schimba până l
 
 test('feedback: liderii văd rezultatul abia de la trei răspunsuri, fără nimic care să arate cine a scris', () => {
   const r = round();
-  putAnswer(r, dev(1), { notes: { program: 5, schimbari: 2, sunet_sala: 4 }, picks: { durata_mesaj: 'lung', invitat: 'nu' }, why: { schimbari: 'Zeta: prea târziu.' }, change: 'Anunțăm din timp.' }, NOW);
-  putAnswer(r, dev(2), { notes: { program: 4, schimbari: 1, sunet_sala: 5 }, picks: { durata_mesaj: 'lung', invitat: 'nu' }, why: { schimbari: 'Alfa: n-am știut.' }, change: 'anunțăm din timp.', keep: 'Repetiția.' }, NOW);
-  let s = summaryOf(r, NOW); assert.equal(s.count, 2); assert.equal(s.enough, false); assert.deepEqual([s.themes, s.keep, s.change, s.stop, s.lowest], [[], [], [], [], []], 'sub trei: doar câți au răspuns');
-  putAnswer(r, dev(3), { role: 'lider', notes: { program: 3, schimbari: 2, cost: 4 }, picks: { durata_mesaj: 'potrivit', invitat: 'venit' }, stop: 'Probe în timpul repetiției.' }, NOW);
+  putAnswer(r, dev(1), { notes: { rol: 5, schimbari: 2, sunet_sala: 4 }, picks: { durata_mesaj: 'lung', invitat: 'nu' }, why: { schimbari: 'Zeta: prea târziu.' }, change: 'Anunțăm din timp.' }, NOW);
+  putAnswer(r, dev(2), { notes: { rol: 4, schimbari: 1, sunet_sala: 5 }, picks: { durata_mesaj: 'lung', invitat: 'nu' }, why: { schimbari: 'Alfa: n-am știut.' }, change: 'anunțăm din timp.', keep: 'Repetiția.' }, NOW);
+  putAnswer(r, dev(2), { ...mineOf(r, dev(2)), suggest: 'O întrebare despre parcare.' }, NOW);
+  let s = summaryOf(r, NOW); assert.deepEqual(s.suggest, ['O întrebare despre parcare.'], 'sugestiile de întrebări sunt despre formular: se văd imediat'); assert.equal(s.count, 2); assert.equal(s.enough, false); assert.deepEqual([s.themes, s.keep, s.change, s.stop, s.lowest], [[], [], [], [], []], 'sub trei: doar câți au răspuns');
+  putAnswer(r, dev(3), { role: 'lider', notes: { rol: 3, schimbari: 2, cost: 4 }, picks: { durata_mesaj: 'potrivit', invitat: 'venit' }, stop: 'Probe în timpul repetiției.' }, NOW);
   s = summaryOf(r, NOW); assert.equal(s.count, 3); assert.equal(s.enough, true); assert.equal(MIN, 3);
   const q = id => s.themes.flatMap(t => t.qs).find(x => x.id === id), th = id => s.themes.find(t => t.id === id);
-  assert.equal(q('program').avg, 4); assert.equal(q('schimbari').avg, 1.7); assert.deepEqual(q('schimbari').spread, [1, 2, 0, 0, 0]);
+  assert.equal(q('rol').avg, 4); assert.equal(q('schimbari').avg, 1.7); assert.deepEqual(q('schimbari').spread, [1, 2, 0, 0, 0]);
   assert.equal(q('sunet_sala').avg, null, 'o întrebare cu două note nu arată media'); assert.equal(q('sunet_sala').n, 2);
   assert.equal(th('organizare').avg, 2.9, 'media perspectivei, din întrebările care au medie'); assert.equal(th('tehnic').avg, null);
   assert.deepEqual(q('durata_mesaj').picks.map(p => [p.id, p.n, p.ok]), [['scurt', 0, false], ['potrivit', 1, true], ['lung', 2, false]]); assert.equal(q('durata_mesaj').off, true, 'cei mai mulți n-au ales răspunsul bun');
@@ -69,8 +77,8 @@ test('feedback: liderii văd rezultatul abia de la trei răspunsuri, fără nimi
   assert.deepEqual(s.change, ['anunțăm din timp.'], 'același rând scris de doi apare o dată'); assert.deepEqual(s.stop, ['Probe în timpul repetiției.']);
   const out = JSON.stringify(s); assert.ok(!out.includes('semn-de-dispozitiv') && !out.includes(KEY) && !out.includes('"role"'), 'nici semnul dispozitivului, nici cheia, nici cine e lider');
   const f = JSON.stringify(formOf(r, NOW)); assert.ok(!f.includes('Alfa') && !f.includes(KEY) && !f.includes('answers'), 'cine răspunde primește doar întrebările');
-  assert.equal(formOf(r, NOW).themes.length, 6); assert.equal(LEADER_THEMES.length, 1); assert.deepEqual(OPEN.map(o => o[0]), ['keep', 'change', 'stop']);
-  const r2 = round(); for (let i = 1; i <= 3; i++) putAnswer(r2, dev(i), { notes: { program: 5 } }, NOW); assert.ok(!summaryOf(r2, NOW).themes.some(t => t.leader));
+  assert.equal(formOf(r, NOW).themes.length, 6); assert.deepEqual(formOf(r, NOW).suggest, SUGGEST); assert.equal(SUGGEST[0], 'suggest'); assert.equal(LEADER_THEMES.length, 1); assert.deepEqual(OPEN.map(o => o[0]), ['keep', 'change', 'stop']);
+  const r2 = round(); for (let i = 1; i <= 3; i++) putAnswer(r2, dev(i), { notes: { rol: 5 } }, NOW); assert.ok(!summaryOf(r2, NOW).themes.some(t => t.leader));
 });
 
 test('feedback: cifrele vin din program, iar feedback se cere doar pentru ce a trecut', () => {
@@ -92,4 +100,14 @@ test('feedback: funcția e oprită până o pornește biserica, răspunsurile nu
   assert.match(html, /k !== 'fb' \|\| churchProfile\(P\)\.on\.includes\('feedback'\)/);
   const js = fs.readFileSync(new URL('../public/feedback.js', import.meta.url), 'utf8');
   assert.doesNotMatch(js, /name=|"name"|telefon:/i, 'formularul nu cere nume'); assert.match(js, /\/api\/program-feedback\/answer/);
+});
+
+test('feedback: formularul de probă pentru cei din afara rețelei e aceeași pagină și nu trimite nimic', () => {
+  const hub = path.join(HERE, '..', 'public'), web = path.join(HERE, '..', '..', 'web', 'proba-feedback');
+  for (const n of ['feedback.js', 'feedback.css', 'feedback-core.js']) assert.equal(fs.readFileSync(path.join(web, n), 'utf8'), fs.readFileSync(path.join(hub, n), 'utf8'), n + ' e copie identică');
+  const page = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
+  assert.match(page, /<html lang="ro" data-proba>/); assert.match(page, /noindex/); assert.ok(!/(href|src)="\//.test(page), 'doar căi relative: pagina stă într-un folder');
+  const js = fs.readFileSync(path.join(hub, 'feedback.js'), 'utf8'), trial = js.slice(js.indexOf('b.dataset.share !== undefined'), js.indexOf('b.dataset.go !== undefined'));
+  assert.match(js, /from '\.\/feedback-core\.js'/); assert.ok(trial.length > 200 && !trial.includes('fetch('), 'în probă nu pleacă nimic la server');
+  assert.match(js, /if \(PROBA\) F = \{/); assert.match(js, /if \(!PROBA\) try \{ d = localStorage/, 'nici semn pe dispozitiv');
 });

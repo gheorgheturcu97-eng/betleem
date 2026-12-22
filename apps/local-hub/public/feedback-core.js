@@ -15,22 +15,23 @@ const LEN = [['scurt', 'Prea scurt'], ['potrivit', 'Potrivită'], ['lung', 'Prea
 const MUCH = [['putin', 'Prea puțin'], ['potrivit', 'Cât trebuie'], ['mult', 'Prea mult']];
 export const THEMES = [
   { id: 'organizare', name: 'Organizare', qs: [
-    A('program', 'Programul final', 'Ai primit programul final cu câteva zile înainte?'),
-    A('rol', 'Ce am de făcut', 'Ai știut exact ce ai de făcut și când?'),
+    A('rol', 'Rolul meu', 'Ai știut care e rolul tău: ce ai de făcut și ce ai de repetat?'),
     A('ora', 'Ora de venire', 'Ai știut din timp la ce oră trebuie să fii acolo?'),
+    A('organizate', 'Repetiții bine organizate', 'Repetițiile au fost bine organizate?'),
     A('repetitii', 'Repetiții destule', 'Repetițiile au fost destule?'),
     A('punctual', 'Repetiții la timp', 'Repetițiile au început și s-au terminat la ora anunțată?'),
+    Q('acasa', 'Pregătirea de acasă', 'Ce notă ți-ai da pentru timpul petrecut acasă ca să te pregătești pentru acest program?'),
     A('schimbari', 'Schimbările', 'Schimbările de program au ajuns la tine la timp?'),
     A('raspunde', 'Cine răspunde', 'A fost clar cine răspunde de fiecare parte?'),
     A('materiale', 'Materialele', 'Ai avut la timp ce-ți trebuia (versuri, partituri, fișiere, recuzită)?'),
     A('sala', 'Sala', 'Sala a fost pregătită la timp (locuri, intrare, copii)?')] },
   { id: 'slujitori', name: 'Cei care au slujit', qs: [
-    P('incarcare', 'Cât am avut de dus', 'Cât ai avut de dus tu la acest program?', MUCH, 'potrivit'),
+    P('incarcare', 'Volumul de muncă', 'Cât de mult ai avut de lucru la acest program?', MUCH, 'potrivit'),
     A('pregatit', 'Pregătit', 'Te-ai simțit pregătit când a început programul?'),
     A('ajutor', 'Ajutorul', 'Ai avut ajutor când ai avut nevoie?'),
     A('echipa', 'Echipa', 'Te-ai simțit parte din echipă?'),
     A('rugaciune', 'Rugăciunea împreună', 'Am avut timp de rugăciune împreună înainte de program?'),
-    A('grija', 'Grija pentru echipă', 'Ai avut ce-ți trebuia în ziua programului (pauză, apă, mâncare)?'),
+    A('grija', 'Grija pentru echipă', 'Ai avut ce-ți trebuia la repetiții și la program (pauză, apă, mâncare)?'),
     A('multumire', 'Mulțumirea', 'Ți-a mulțumit cineva pentru ce ai făcut?'),
     P('din_nou', 'Data viitoare', 'Ai mai sluji la fel la următorul program?', [['da', 'Da'], ['schimbari', 'Da, cu schimbări'], ['nu', 'Nu']], 'da')] },
   { id: 'tehnic', name: 'Tehnicul', qs: [
@@ -57,7 +58,6 @@ export const THEMES = [
     A('momente', 'Cântările și momentele', 'Cântările și momentele au susținut tema?'),
     A('inteles', 'Pe înțeles', 'A fost pe înțelesul unui om care nu vine de obicei la biserică?'),
     A('viata', 'Viața de zi cu zi', 'A atins mesajul viața de zi cu zi a oamenilor?'),
-    A('cantat', 'Sala a cântat', 'Cântările au putut fi cântate de sală (cunoscute, ton potrivit)?'),
     A('varste', 'Toate vârstele', 'A fost potrivit pentru toate vârstele din sală?'),
     Q('atmosfera', 'Atmosfera', 'Cum a fost atmosfera în sală?')] },
   { id: 'impact', name: 'Impactul evanghelistic', qs: [
@@ -75,6 +75,8 @@ export const LEADER_THEMES = [
     A('incadrare', 'Încadrarea în buget', 'Ne-am încadrat în buget?'), A('la_timp', 'Decizii la timp', 'Deciziile importante au fost luate la timp?'), A('cine', 'Cine hotărăște', 'A fost clar cine hotărăște?')] },
 ];
 export const OPEN = [['keep', 'Ce păstrăm?'], ['change', 'Ce schimbăm?'], ['stop', 'Ce nu mai facem?']];
+/** „Sugestii de întrebări”: what to ask, drop or word differently. It is about the form, not about the program, so the leaders see it at once. */
+export const SUGGEST = ['suggest', 'Sugestii de întrebări', 'Ce întrebare lipsește? Ce ai scoate sau ai spune altfel?'];
 export const SCALES = { a: ['', 'Deloc', 'Puțin', 'Pe jumătate', 'În mare parte', 'Pe deplin'], q: ['', 'Slab', 'Sub așteptări', 'În regulă', 'Bine', 'Foarte bine'] };
 /** does this answer ask for a „ce anume?” (a weak note, or a pick other than the good one) */
 /** a pick's good answer(s): one, several, or none at all (ok: null = a question that only counts, e.g. „Ai invitat pe cineva?”) */
@@ -106,8 +108,8 @@ export function cleanAnswer(a = {}) {
     const w = str(a.why?.[q.id], 400); if (w) why[q.id] = w;
   }
   const c = { role: leader ? 'lider' : 'echipa', notes, picks, why };
-  for (const [k] of OPEN) { const t = str(a[k], 1500); if (t) c[k] = t; }
-  if (!Object.keys(notes).length && !Object.keys(picks).length && !Object.keys(why).length && !OPEN.some(([k]) => c[k])) return 'Răspunsul e gol: răspunde măcar la o întrebare sau scrie un rând.';
+  for (const [k] of [...OPEN, SUGGEST]) { const t = str(a[k], 1500); if (t) c[k] = t; }
+  if (!Object.keys(notes).length && !Object.keys(picks).length && !Object.keys(why).length && !OPEN.some(([k]) => c[k]) && !c.suggest) return 'Răspunsul e gol: răspunde măcar la o întrebare sau scrie un rând.';
   return c;
 }
 
@@ -128,7 +130,7 @@ export const mineOf = (round, d) => { const a = round?.answers.find(x => x.d ===
 
 /** What the one who answers needs: the questions, never the answers. */
 export function formOf(round, now = new Date()) {
-  return { id: round.id, title: round.title, date: round.date, until: round.until, open: isOpen(round, now), min: MIN, themes: THEMES, leaderThemes: LEADER_THEMES, questions: OPEN, scales: SCALES };
+  return { id: round.id, title: round.title, date: round.date, until: round.until, open: isOpen(round, now), min: MIN, themes: THEMES, leaderThemes: LEADER_THEMES, questions: OPEN, suggest: SUGGEST, scales: SCALES };
 }
 
 /** What the leaders see. Under MIN answers: only how many answered. From MIN on, per question: the average of the notes, or how
@@ -136,7 +138,7 @@ export function formOf(round, now = new Date()) {
  *  the order says nothing about who wrote), and the five weakest questions under 4 („de lucrat”). */
 export function summaryOf(round, now = new Date()) {
   const R = round.answers || [], enough = R.length >= MIN, sort = l => [...new Map(l.map(t => [t.toLowerCase(), t])).values()].sort((x, y) => x.localeCompare(y, 'ro'));   // the same line written twice shows once
-  const base = { id: round.id, service: round.service, title: round.title, date: round.date, opened: round.opened, until: round.until, closed: round.closed || '', open: isOpen(round, now), count: R.length, enough, min: MIN, tasks: [...(round.tasks || [])] };   // tasks = the „ce schimbăm” lines already made tasks
+  const base = { id: round.id, service: round.service, title: round.title, date: round.date, opened: round.opened, until: round.until, closed: round.closed || '', open: isOpen(round, now), count: R.length, enough, min: MIN, tasks: [...(round.tasks || [])], suggest: sort(R.map(a => a.suggest).filter(Boolean)) };   // tasks = the „ce schimbăm” lines already made tasks
   if (!enough) return { ...base, themes: [], lowest: [], keep: [], change: [], stop: [] };
   const one = q => { const why = sort(R.map(a => a.why?.[q.id]).filter(Boolean));
     if (q.kind === 'pick') { const V = R.map(a => a.picks?.[q.id]).filter(Boolean), ok = V.length >= MIN;

@@ -1,5 +1,30 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 💬 Feedback: întrebări corectate, notiță la fiecare, „Sugestii de întrebări”, formular de probă — nepublicat
+
+Proprietarul, după ce a citit cele 49 de întrebări: „e clar că nu au primit programul, reformulează prima întrebare… am știut
+rolul meu, ce am de făcut/repetat?”; „întrebarea 3: repetițiile au fost bine organizate”; „ce notă ți-ai da pentru timpul
+petrecut acasă de a te pregăti”; „Cât ai avut de dus tu… nu sună bine în română”; „la fiecare, loc de adăugat notițe
+personale”; „scoate… Cântările au putut fi cântate de sală”; „trimite-mi un link (de probă), să întreb liderii dacă e ok…
+adaugă o rubrică de sugestii de întrebări”.
+
+- **Înainte:** prima întrebare era despre programul final primit din timp; „Ce anume?” apărea doar sub un răspuns slab; nicio
+  rubrică despre formularul însuși; formularul se putea vedea doar printr-o rundă deschisă, în rețeaua bisericii.
+- **Acum:** Organizare începe cu „Ai știut care e rolul tău: ce ai de făcut și ce ai de repetat?” (a înlocuit și vechea „ce am
+  de făcut”), a treia e „Repetițiile au fost bine organizate?”, plus „Ce notă ți-ai da pentru timpul petrecut acasă ca să te
+  pregătești pentru acest program?”. „Cât ai avut de dus” a devenit „Cât de mult ai avut de lucru la acest program?”; grija
+  pentru echipă întreabă „la repetiții și la program”; întrebarea despre cântările cântate de sală a fost scoasă. Tot 49.
+  Sub fiecare întrebare e „+ Adaugă o notiță”. La final, rubrica „Sugestii de întrebări” (ce lipsește, ce ai scoate): liderii
+  o văd imediat, fără nume, nu abia de la trei răspunsuri, fiindcă e despre formular, nu despre oameni.
+  **Formular de probă:** `/feedback.html?proba` și folderul `apps/web/proba-feedback/` (aceeași pagină, copii identice):
+  doar întrebările, nimic nu pleacă la server și nimic nu se păstrează; la final cititorul își trimite singur notițele și
+  sugestiile, printr-un mesaj (foaia de partajare a telefonului sau copiere).
+- **De știut:** folderul de probă e pe master, dar nu e încă pe app.reverbw.com (se pune doar cu acordul proprietarului).
+  „Acest program” în loc de „acest concert”, fiindcă formularul e pentru orice program. Am păstrat și „Repetițiile au fost
+  destule?” și „…au început și s-au terminat la ora anunțată?”, pe lângă cea cerută.
+- **Verificat:** `test/feedback.test.js` (8 teste) și pe ecran: pagina de probă servită ca fișiere simple (nicio cerere în
+  afara celor trei fișiere), notița păstrată, mesajul de la final, rubrica de sugestii pe foaia liderului.
+
 ## 2026-12-22 · 💬 Feedback după program: șase perspective, întrebări precise — nepublicat
 
 Proprietarul, după ce a completat formularul de probă: „e mult prea general sondajul”; „la sunet, lumini, proiecție vreau câte o

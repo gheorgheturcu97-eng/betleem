@@ -13,6 +13,7 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 - Programul se scrie ca o pagină (`pgRows`, `pgDraft`, `pgKinds`, `pgMore`, `pgTools`, `pgKeep` în `planning.html`): Enter = rând nou,
   „/” = felul, mâner, „···”; rândul gol nu se salvează. Verificat pe hub de probă, inclusiv mutatul cu mouse-ul, noaptea și 1000 px.
 - 💬 Feedback după program (22 dec., nepublicat, „feedback” oprit): `public/feedback-core.js` (reguli), `feedback.html/js/css`, rutele
+  - 22 dec. seara: șase perspective, 49 de întrebări, notiță la fiecare, „Sugestii de întrebări” (se văd imediat), formular de probă `/feedback.html?proba` + `apps/web/proba-feedback/` (pe master; nu e pe gh-pages până nu spune proprietarul).
   `/api/program-feedback` (lideri) și `/api/program-feedback/form|answer` (cu cheia rundei, fără PIN), fișierul `feedback.json` din
   DATA_DIR. Doar în rețeaua bisericii; partea online (Supabase) și invitații nu sunt făcute. Verificat pe hub de probă.
   Ciorne pentru partea online, NEAPLICATE (așteaptă acordul proprietarului): `supabase/ciorne/feedback.sql` (două tabele fără
