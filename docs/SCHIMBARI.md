@@ -18,6 +18,7 @@ ales „Feedback după program” din lista rămasă. Aspectul final îl dă el,
   al dispozitivului (amestecat cu cheia rundei), ca omul să-și poată schimba răspunsul; din el nu se poate afla cine e.
 - **Limită, spusă deschis:** linkul merge doar de pe telefoanele legate la rețeaua bisericii. Ca echipa să răspundă de acasă, din
   Reverb online, e nevoie de un tabel nou pe Supabase, care se arată întâi proprietarului. Invitații (3 întrebări, cod QR) nu sunt făcuți.
+  Ciorna e scrisă și arătată (22 dec., seara): `supabase/ciorne/feedback.sql`, `feedback-functie.ts`, `test-feedback.sql`. Nimic aplicat.
 - **Verificat:** `test/feedback.test.js` (6 teste) și pe ecran, pe serverul de probă cu date inventate: cerut, răspuns la 390 px,
   răspuns schimbat după reîncărcare, rezultat ascuns la 2 răspunsuri și arătat la 3, sarcină făcută o singură dată, închis, redeschis,
   șters în coș, link greșit refuzat. **Neverificat:** un telefon real în rețeaua bisericii, tipărirea, calculatorul bisericii.
