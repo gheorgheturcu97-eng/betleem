@@ -3,7 +3,7 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
-## 📱 Programul pe telefon (Reverb Mobil v3, 2026-12-22) — verificat în browser cu date false la 320, 390 și 430 px, ca lider și ca membru; neîncercat pe un iPhone real
+## 📱 Programul pe telefon (Reverb Mobil v3, 2026-12-22) — verificat în browser cu date false la 320, 390 și 430 px, ca lider și ca membru; publicat pe gh-pages 1ab4798 (22 dec.); neîncercat pe un iPhone real și cu un cont real
 - Sursa: pachetul proprietarului `Reverb-Mobil-v3-Publicare.zip` (`baza/01-interfata.patch` aplicat întreg; din
   `baza/02-logica.patch` doar partea din `plan.js`; `mobil/module/dictate.js` rescris ca `apps/web/dictate.js`).
 - `apps/web/index.html`: `frontProgram` (lista), `expandLyrics`, `chooseKey`, `addDirect`, `momentForm`, `momentMenu`,
