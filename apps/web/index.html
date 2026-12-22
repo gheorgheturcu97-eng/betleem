@@ -267,6 +267,16 @@
   details.svc.to-r::before{content:attr(data-r);justify-content:flex-start;background:rgba(255,69,58,.22);color:#ff453a}
   details.svc.to-l::before{content:attr(data-l);justify-content:flex-end;background:rgba(120,120,140,.25);color:#cfd3e0}
   details.svc.armed.to-r::before{background:#ff453a;color:#fff} details.svc.armed.to-l::before{background:#5b5f72;color:#fff}
+  /* 📋 the run sheet in the app's own colours; a title opens the song (or, for who writes the program, the moment) */
+  .svc .rs{--rs-ink:var(--text);--rs-mute:var(--text-2);--rs-zebra:var(--fill);--rs-part-bg:var(--fill-2);--rs-part-ink:var(--text);--rs-line:var(--line);--rs-size:15px;border:0;margin:4px 0 8px}
+  .svc .rs-part{border-radius:8px;margin-top:10px} .svc .rs-part:first-child{margin-top:0} .svc .rs-row{padding:.5em .5em;border-radius:8px;border-top:0} .svc .rs-l{width:4.6em}
+  .svc .rs-x b[data-song],.svc .rs-x b[data-news]{cursor:pointer} .svc .rs-k{color:var(--accent-text)}
+  @media (max-width:520px){.svc .rs-l{display:none} .svc .rs-row.song .rs-x b[data-n]::before{content:attr(data-n) ". ";color:var(--text-3);font-weight:500}}
+  .pdfask{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+  .pdfask .box{width:min(460px,100%);background:var(--surface-solid);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px}
+  .pdfask h4{margin:0 0 4px;font-size:16px} .pdfask button{text-align:left;padding:12px 14px;border-radius:12px;background:var(--fill-2);color:var(--text);font-weight:600;font-size:15px}
+  .pdfask button small{display:block;font-weight:400;color:var(--text-2);font-size:13px;margin-top:2px} .pdfask button.x{background:none;text-align:center;color:var(--text-2)}
+  @media (min-width:700px){.pdfask{align-items:center} .pdfask .box{border-radius:18px}}
   .svc h3 .pdfbtn{margin-left:10px;padding:4px 10px;font-size:12.5px;border-radius:8px;background:var(--fill-2);color:var(--text);font-weight:600;letter-spacing:0;text-transform:none}
   #snack{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:#2a2a30;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:92vw;font-size:14.5px}
   #snack button{padding:7px 12px;border-radius:8px;background:rgba(77,124,255,.25);color:#9db8ff;font-weight:600}
@@ -738,6 +748,8 @@ Refren:
       .map((f, i, a) => { const same = i > 0 && !!secs[i].label && secs[i - 1].label === secs[i].label;
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
+  import { runSheet, runSheetHtml, RUNSHEET_CSS } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
   import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile } from './core/plan.js?v=14';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
@@ -1718,7 +1730,7 @@ Refren:
   const KIND = { song: '🎵', sermon: '🎤', prayer: '🙏', announcement: '📣', reading: '📖', bible: '📖', media: '🎬', other: '•' };
   const KNAME = { song: 'Cântare', sermon: 'Predică', prayer: 'Rugăciune', announcement: 'Anunțuri', reading: 'Citire', bible: 'Biblie', other: 'Alt moment' };
   // the department presets (POS, COLORS) and the base of the plan now live in core/plan.js, shared with the server
-  let G = { doc: null, version: 0, people: [], me: null, deps: [], open: new Set(), edit: new Set(), seg: {}, mineBy: {}, filt: (() => { try { return localStorage.getItem('rv.gfilt') || 'all'; } catch { return 'all'; } })() };
+  let G = { doc: null, version: 0, people: [], me: null, deps: [], open: new Set(), edit: new Set(), pedit: new Set(), seg: {}, mineBy: {}, filt: (() => { try { return localStorage.getItem('rv.gfilt') || 'all'; } catch { return 'all'; } })() };
   const cur = () => churches.find(c => c.church_id === $('gChurch').value) || churches[0];
   const canPlan = () => ['leader', 'coordinator'].includes(cur()?.role);
   // ✍ who writes the program (songs, order, keys, structure) in Planific: coordinators and the worship leaders
@@ -2132,6 +2144,11 @@ Refren:
         <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}${it.kind === 'announcement' && pe && !it.news ? ' · <a href="#" data-news="' + i + '" data-s="' + s.id + '"><i data-ic="pencil"></i> scrie anunțurile</a>' : ''}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
       ${pe ? `<span class="ed" data-s="${s.id}"><span class="m">${it.minutes ? it.minutes + ' min' : ''}</span><button data-rm="${i}" data-s="${s.id}" title="Scoate">✕</button></span>` : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
       || '<p class="mute" style="margin:6px 0;font-size:14px">Programul nu e scris încă.</p>';
+    // 📋 22 Dec 2026: everybody reads the clean run sheet (parts, who leads, the cue under its moment); who writes the program
+    // presses „Editează” and gets every moment, as before (an empty program opens ready to be written)
+    const pedit = pe && (G.pedit.has(s.id) || !items.length);
+    const sheet = pedit ? '' : runSheetHtml(runSheet(s, { news: parseNews, songTitle: it => songOf(it)?.title }), { band: true,
+      attr: r => r.kind === 'song' ? `data-song="${esc(r.songId)}" data-title="${esc(r.title)}" data-i="${r.i}" data-s="${s.id}"${r.title ? ` data-n="${r.n}"` : ''}` : pe ? `data-news="${r.i}" data-s="${s.id}"` : '' }, esc);
     const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge un moment ca să-l pregătești (versete, anunțuri, cine conduce)</p>
       <button class="acc bigadd" data-songs="${s.id}">＋ Cântări în program</button><div class="addit"><select id="k_${s.id}" aria-label="Ce fel">${Object.entries(KNAME).filter(([k]) => k !== 'song').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
       <input id="t_${s.id}" placeholder="Alt moment: Predica, Anunțuri, Ioan 3:16…"><button data-additem="${s.id}">Adaugă</button></div>` : '';
@@ -2165,7 +2182,7 @@ Refren:
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
       <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta || 'fără program încă')}</small>${tu}</span>
       <span class="fill">${slotsAll.length ? `<span class="free${free ? '' : ' ok'}">${free ? `${free} ${free === 1 ? 'liber' : 'libere'}` : 'complet'}</span><span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
-      <div class="in show-${seg}"><div class="pseg" data-seg="${s.id}"><button data-sg="p" class="${seg === 'p' ? 'on' : ''}">Program${songs ? ` · ${songs} ${songs === 1 ? 'cântare' : 'cântări'}` : ''}</button><button data-sg="t" class="${seg === 't' ? 'on' : ''}">Echipa${free ? `<em>${free}</em>` : ''}</button></div><div class="cprog"><h3>Programul${mins ? `<small>${mins} min</small>` : ''}<button class="pdfbtn" data-pdf="${s.id}" title="Programul ca PDF, de trimis pe WhatsApp"><i data-ic="file-text"></i> PDF</button></h3>${prog}${add}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
+      <div class="in show-${seg}"><div class="pseg" data-seg="${s.id}"><button data-sg="p" class="${seg === 'p' ? 'on' : ''}">Program${songs ? ` · ${songs} ${songs === 1 ? 'cântare' : 'cântări'}` : ''}</button><button data-sg="t" class="${seg === 't' ? 'on' : ''}">Echipa${free ? `<em>${free}</em>` : ''}</button></div><div class="cprog"><h3>Programul${mins ? `<small>${mins} min</small>` : ''}${pe && items.length ? `<button class="pdfbtn" data-pedit="${s.id}" title="${pedit ? 'Înapoi la programul curat, de citit' : 'Toate momentele, de scris și de mutat'}"><i data-ic="${pedit ? 'check' : 'pencil'}"></i> ${pedit ? 'Gata' : 'Editează'}</button>` : ''}<button class="pdfbtn" data-pdf="${s.id}" title="Programul ca PDF, de trimis pe WhatsApp"><i data-ic="file-text"></i> PDF</button></h3>${pedit ? prog + add : sheet}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
       ${warn.length ? `<p class="warn">${warn.map(esc).join('<br>')}</p>` : ''}
       ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span class="sp"></span>'}
         ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere"><i data-ic="sparkles"></i> Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;
@@ -2241,10 +2258,11 @@ Refren:
 
   // 📄 the program as a PDF (A4), drawn on the phone and handed to the share sheet (WhatsApp…), else downloaded.
   // The pages are pictures inside a small PDF written here: no library, diacritics exactly as on screen.
-  async function programPdf(s) {
+  async function programPdf(s, v = 'simplu') {
+    const o = { times: v === 'complet', band: v !== 'simplu', cues: v === 'complet', team: v === 'complet' };
     const doc = G.doc, items = s.items || [], W = 1240, H = 1754, M = 90;
     const ids = items.filter(x => x.kind === 'song' && x.songId).map(x => x.songId);
-    const { data: bodies } = ids.length ? await sb.from('songs').select('local_id, body, arrangement').eq('church_id', cur().church_id).in('local_id', ids) : { data: [] };
+    const { data: bodies } = ids.length && o.band ? await sb.from('songs').select('local_id, body, arrangement').eq('church_id', cur().church_id).in('local_id', ids) : { data: [] };
     const structure = it => { const b = (bodies || []).find(x => x.local_id === it.songId); if (!b?.body) return '';
       try { return arrange(parseSong(b.body), it.arrangement?.length ? it.arrangement : b.arrangement).map(x => ABBR(x.label)).filter(Boolean).join(' · '); } catch { return ''; } };
     // 2026.11.29: one clean page when it fits — a timeline for the run sheet, the team as cards in two columns
@@ -2265,70 +2283,49 @@ Refren:
       const squeeze = arr => { const out = []; for (const a of arr) { const l = out[out.length - 1]; if (l && l[0] === a) l[1]++; else out.push([a, 1]); } return out.map(([a, n]) => n > 1 ? `${a}×${n}` : a).join('  ·  '); };
       const COL = { song: '#4d5bd6', sermon: '#c2410c', prayer: '#15803d', announcement: '#a16207', reading: '#0e7490', bible: '#0e7490', other: '#8e8e93' };
       page();
-      const d = new Date(s.date), church = cname(cur() || {}) || 'Biserica', total = items.reduce((t, it) => t + (it.minutes || 0), 0);
-      // header: a soft band with the church, the title and three chips
-      box(M - 30, y - 30, W - 2 * M + 60, 236, 28, '#f2f3fb');
-      font(24, 700, '#4d5bd6'); g.letterSpacing = '3px'; g.fillText(church.toUpperCase(), M, y + 22); g.letterSpacing = '0px'; y += 44;
-      font(60, 800); g.fillText(fit(s.title, W - 2 * M), M, y + 58); y += 88;
-      let cx = M; const dateTxt = d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
-      for (const t of [dateTxt[0].toUpperCase() + dateTxt.slice(1), fmtTime(s.date), total ? `${total} min` : '', `${items.length} momente`].filter(Boolean)) cx += pill(t, cx, y, '#3a3a3c', '#ffffff', 24) + 12;
-      y += 100;
-      // run sheet as a timeline
-      label('DESFĂȘURĂTOR');
-      let at = d.getHours() * 60 + d.getMinutes();
-      const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-      const TX = M + 150, LX = M + 118, TW = W - M - TX - 110;
-      for (const [i, it] of items.entries()) {
-        const st = it.kind === 'song' ? (() => { const b = structure(it); return b ? squeeze(b.split(' · ')) : ''; })() : '';
-        font(23, 500); const stl = st ? wrap(st, TW, 2) : [];
-        const title = (it.title || KNAME[it.kind] || '').replace(/\s+/g, ' ');
-        font(33, 650); const tl = wrap(title, TW - (it.key ? 80 : 0), 2);
-        // second line: the structure for a song, the kind for the rest (none when the title already says it, or for „Alt moment”)
-        const kind = it.kind === 'song' || it.kind === 'other' || title === KNAME[it.kind] ? '' : (KNAME[it.kind] || '').toUpperCase();
-        const sub = stl.length ? stl.length : kind ? 1 : 0;
-        const h = 18 + tl.length * 38 + sub * 28 + 20;
-        if (need(h)) label('DESFĂȘURĂTOR (continuare)');
-        const c = COL[it.kind] || COL.other, last = i === items.length - 1;
-        g.fillStyle = '#e5e5ea'; if (!last) g.fillRect(LX - 1.5, y + 24, 3, h);   // the line to the next moment
-        g.beginPath(); g.arc(LX, y + 24, 9, 0, 7); g.fillStyle = c; g.fill();
-        font(28, 700, '#1c1c1e'); g.fillText(total ? clock(at) : String(i + 1), M, y + 34);
-        let ty = y + 34;
-        tl.forEach((l, k) => { font(33, 650); g.fillText(l, TX, ty); if (k === tl.length - 1 && it.key) pill(it.key, TX + g.measureText(l).width + 14, ty - 30, '#9a3412', '#ffedd5', 22); ty += 38; });
-        if (it.minutes) { font(24, 600, '#8e8e93'); const r = `${it.minutes} min`; g.fillText(r, W - M - g.measureText(r).width, y + 32); }
-        if (stl.length) { font(23, 500, '#48484a'); for (const l of stl) { g.fillText(l, TX, ty - 4); ty += 28; } }
-        else if (kind) { font(21, 700, c); g.letterSpacing = '1px'; g.fillText(kind, TX, ty - 6); g.letterSpacing = '0px'; }
-        y += h; at += it.minutes || 0;
-        // 📣 the announcements under their moment, as on the phone: icon, title, detail, the dates / hours as chips
-        if (it.kind === 'announcement' && it.news) {
-          const NX = TX, NW = W - M - NX;
-          const chipsW = w => { font(21, 700); return w.reduce((t, x) => t + g.measureText(x).width + 36, 0); };
-          const piece = (x, ix, iw, big) => { font(big ? 27 : 25, big ? 650 : 550); const tl2 = wrap(x.title, iw - 50, 2); font(22, 400); const dl = x.detail ? wrap(x.detail, iw - 50, 2) : [];
-            return { tl2, dl, h: tl2.length * (big ? 34 : 31) + dl.length * 28 + (x.when.length ? 40 : 0) + 12 }; };
-          const drawPiece = (x, p2, ix, yy, big) => {
-            font(big ? 28 : 24, 400); g.fillText(x.icon || (big ? '📣' : '•'), ix, yy + (big ? 28 : 25));
-            let ty2 = yy + (big ? 28 : 25);
-            p2.tl2.forEach(l => { font(big ? 27 : 25, big ? 650 : 550); g.fillText(l, ix + 46, ty2); ty2 += big ? 34 : 31; });
-            if (x.slide && big) { font(27, 650); pill('slide', ix + 46 + g.measureText(p2.tl2[p2.tl2.length - 1]).width + 12, ty2 - 34 - 24, '#0a64c2', '#e0efff', 19); }
-            p2.dl.forEach(l => { font(22, 400, '#636366'); g.fillText(l, ix + 46, ty2 - 4); ty2 += 28; });
-            if (x.when.length) { let cx2 = ix + 46; for (const w of x.when) cx2 += pill(w, cx2, ty2 - 22, '#b45309', '#fff1dc', 20) + 8; }
-          };
-          for (const x of parseNews(it.news)) {
-            const p1 = piece(x, NX, NW, true), subs = (x.sub || []).map(y2 => ({ y2, p: piece(y2, NX + 60, NW - 60, false) }));
-            const hh = p1.h + subs.reduce((t, q) => t + q.p.h, 0) + 22;
-            need(hh);
-            g.fillStyle = '#e5e5ea'; if (!last) g.fillRect(LX - 1.5, y - 10, 3, hh + 10);
-            box(NX - 16, y - 4, NW + 16, hh - 10, 18, '#f7f7f9');
-            drawPiece(x, p1, NX, y + 4, true); let sy = y + 4 + p1.h;
-            for (const q of subs) { g.fillStyle = '#d1d1d6'; g.fillRect(NX + 48, sy - 4, 3, q.p.h - 6); drawPiece(q.y2, q.p, NX + 64, sy, false); sy += q.p.h; }
-            y += hh;
-          }
-          y += 6;
-        }
+      const d = new Date(s.date), church = cname(cur() || {}) || 'Biserica';
+      const sheet = runSheet(s, { news: parseNews, songTitle: it => songOf(it)?.title, structure: o.band ? it => { const b = structure(it); return b ? squeeze(b.split(' · ')) : ''; } : null });
+      const INK = '#16171a', MUTE = '#5d6269', X0 = M, XW = W - 2 * M, R = X0 + XW - 14;
+      const right = (t, yy) => g.fillText(t, R + 14 - g.measureText(t).width, yy);
+      // header: the church and the date small, the title and the hours big, one strong line under them (22 Dec 2026: no band, no chips)
+      const dateTxt = d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      font(21, 700, MUTE); g.letterSpacing = '2px'; g.fillText(church.toUpperCase(), X0, y + 20); g.letterSpacing = '0px';
+      font(23, 500, INK); right(dateTxt, y + 20); y += 38;
+      const hours = sheet.total ? `${sheet.start} – ${sheet.end}` : fmtTime(s.date);
+      font(38, 750, INK); const hw = g.measureText(hours).width; right(hours, y + 46);
+      font(50, 800, INK); g.fillText(fit(s.title, XW - hw - 40), X0, y + 48); y += 70;
+      g.fillStyle = INK; g.fillRect(X0, y, XW, 4); y += 4;
+      // the run sheet: a dark band for each part, one row for each moment, the notes small under it
+      const TW0 = o.times && sheet.total ? 92 : 0, LW = 124, TX = X0 + 14 + TW0 + LW, RW = (o.band ? 76 : 0) + (TW0 ? 104 : 0), TW = R - RW - TX;
+      let k = 0, top = true;
+      for (const r of sheet.rows) {
+        if (r.type === 'part') { need(46 + 70); g.fillStyle = '#5f6368'; g.fillRect(X0, y, XW, 36); font(18, 700, '#fff'); g.letterSpacing = '1.5px'; g.fillText(fit(r.title.toUpperCase(), XW - 28), X0 + 14, y + 25); g.letterSpacing = '0px'; y += 36; k = 0; top = true; continue; }
+        const name = r.title || r.label;
+        font(21, 400); const who = r.who ? fit(r.who, TW * 0.42) : '', ww = who ? g.measureText(who).width + 18 : 0;
+        font(23, 700); const tl = wrap(name, TW - ww, 2);
+        font(18, 400); const subs = [...r.notes.flatMap(n => wrap(n.trim(), TW - (n.startsWith('   ') ? 28 : 0), 2).map(l => [n.startsWith('   ') ? 28 : 0, l])),
+          ...(r.structure ? wrap(r.structure, TW, 2).map(l => [0, l]) : []), ...(o.cues ? r.cues.flatMap(c => wrap(`${c.team.toUpperCase()}: ${c.text}`, TW, 2).map(l => [0, l])) : [])];
+        const h = 7 + tl.length * 27 + subs.length * 21 + 7;
+        if (need(h)) top = true;
+        if (k++ % 2) { g.fillStyle = '#ececee'; g.fillRect(X0, y, XW, h); }
+        if (!top) { g.fillStyle = '#9a9da3'; g.fillRect(X0, y, XW, 1.5); } top = false;
+        if (TW0) { font(20, 500, MUTE); g.fillText(r.at, X0 + 14, y + 28); }
+        if (r.title && r.label) { font(15, 700, MUTE); g.letterSpacing = '1px'; g.fillText(r.label.toUpperCase(), X0 + 14 + TW0, y + 27); g.letterSpacing = '0px'; }
+        let ty = y + 7 + 21;
+        tl.forEach((l, n) => { font(23, 700, INK); g.fillText(l, TX, ty); if (n === tl.length - 1 && who) { const x = TX + g.measureText(l).width + 18; font(21, 400, MUTE); g.fillText(who, x, ty); } ty += 27; });
+        for (const [dx, l] of subs) { font(18, 400, MUTE); g.fillText(l, TX + dx, ty - 5); ty += 21; }
+        if (o.band && r.key) { font(21, 700, INK); g.fillText(r.key, R - RW + 10, y + 28); }
+        if (TW0 && r.minutes) { font(19, 500, MUTE); right(`${r.minutes} min`, y + 28); }
+        y += h;
       }
-      if (!items.length) { font(28, 400, '#999'); g.fillText('Programul nu are încă momente.', M, y + 30); y += 60; }
+      if (!sheet.moments) { font(26, 400, '#8e8e93'); g.fillText('Programul nu are încă momente.', X0 + 14, y + 40); y += 60; }
+      g.fillStyle = INK; g.fillRect(X0, y, XW, 4); y += 4;
+      font(19, 500, MUTE); g.fillText(`${sheet.moments} momente · ${sheet.songs} ${sheet.songs === 1 ? 'cântare' : 'cântări'}`, X0, y + 30);
+      if (sheet.total) right(`Total ${Math.floor(sheet.total / 60) ? Math.floor(sheet.total / 60) + ' h ' : ''}${sheet.total % 60} min`, y + 30);
+      y += 44;
       // the team: one card per department, laid out in two balanced columns
       const rows = doc.departments.map(dep => [dep, dep.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, k) => [p, s.assignments?.[`${p.id}#${k}`]])).filter(([, a]) => a && a.status !== 'declined')]).filter(([, r]) => r.length);
-      if (rows.length) {
+      if (o.team && rows.length) {
         const cards = rows.map(([dep, r]) => ({ dep, r, h: 78 + r.length * 40 + 12 }));
         const gap = 28, cw = (W - 2 * M - gap) / 2;
         if (need(44 + Math.min(...cards.map(c => c.h)))) {} else y += 26;
@@ -2395,9 +2392,18 @@ Refren:
     put(`xref\n0 ${count}\n0000000000 65535 f \n` + offs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
     return new Blob(parts, { type: 'application/pdf' });
   }
-  async function sharePdf(s) {
+  // which PDF: the clean one for everybody, the band's (key and structure), or everything (hours, cues per team, the team)
+  const pdfAsk = () => new Promise(ok => { const m = Object.assign(document.createElement('div'), { className: 'pdfask' });
+    m.innerHTML = `<div class="box"><h4>Ce pui în PDF?</h4>
+      <button data-v="simplu">Simplu<small>momentele, cine conduce și indicația de sub ele; de obicei o pagină</small></button>
+      <button data-v="trupa">Pentru trupă<small>în plus: tonul și ordinea secțiunilor la fiecare cântare</small></button>
+      <button data-v="complet">Complet<small>în plus: orele, indicațiile pe echipe și echipa</small></button>
+      <button class="x" data-v="">Renunță</button></div>`;
+    m.onclick = e => { const b = e.target.closest('button'); if (!b && e.target !== m) return; m.remove(); ok(b ? b.dataset.v : ''); };
+    document.body.appendChild(m); });
+  async function sharePdf(s, v) {
     const d = new Date(s.date);
-    return shareBlob(await programPdf(s), `${s.title} ${d.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit' }).replace(/\./g, '-')}.pdf`, s.title);
+    return shareBlob(await programPdf(s, v), `${s.title} ${d.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit' }).replace(/\./g, '-')}.pdf`, s.title);
   }
   async function shareBlob(blob, name, title) {
     name = name.replace(/[\\/:*?"<>|]+/g, ' ');
@@ -2529,8 +2535,10 @@ Refren:
     const s = G.doc.services.find(x => [b.dataset.s, b.dataset.additem, b.dataset.rename, b.dataset.del].includes(x.id));
     if (b.dataset.news !== undefined && s) { e.preventDefault(); return openItem(s, +b.dataset.news); }
     if (b.dataset.songs) return songSheet({ svc: b.dataset.songs });
-    if (b.dataset.pdf) { const s = G.doc.services.find(x => x.id === b.dataset.pdf); if (!s) return; b.disabled = true; b.textContent = '…';
-      try { await sharePdf(s); } catch (err) { alert('Nu am putut face PDF-ul: ' + (err.message || err)); } b.disabled = false; b.textContent = 'PDF'; return; }
+    if (b.dataset.pedit) { G.pedit.has(b.dataset.pedit) ? G.pedit.delete(b.dataset.pedit) : G.pedit.add(b.dataset.pedit); G.open.add(b.dataset.pedit); return drawProgram(); }
+    if (b.dataset.pdf) { const s = G.doc.services.find(x => x.id === b.dataset.pdf); if (!s) return;
+      const v = await pdfAsk(); if (!v) return; b.disabled = true; const was = b.innerHTML; b.textContent = '…';
+      try { await sharePdf(s, v); } catch (err) { alert('Nu am putut face PDF-ul: ' + (err.message || err)); } b.disabled = false; b.innerHTML = was; return; }
     if (b.dataset.song !== undefined) return openSong(b.dataset.song, b.dataset.title, null, b.dataset.s ? { svc: b.dataset.s, i: +b.dataset.i } : null);
     if (b.dataset.edit) { G.edit.has(b.dataset.edit) ? G.edit.delete(b.dataset.edit) : G.edit.add(b.dataset.edit); G.open.add(b.dataset.edit); return drawProgram(); }
     if (b.dataset.mv && s) { const it = s.items.slice(), i = +b.dataset.i, j = i + +b.dataset.mv; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; return change({ op: 'setItems', id: s.id, items: it }); }

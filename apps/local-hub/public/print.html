@@ -13,18 +13,16 @@
   .bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:#16171a;color:#eee}
   .bar button{border:0;border-radius:999px;padding:9px 16px;font:600 14px system-ui;background:#2a2c31;color:#eee;cursor:pointer}
   .bar .go{background:#f5b301;color:#000} .bar label{display:flex;gap:6px;align-items:center;font-size:13px} .bar .grow{flex:1}
-  .page{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:16mm 16mm 14mm;box-shadow:0 4px 24px rgba(0,0,0,.12)}
-  header.h{display:flex;gap:14px;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px}
+  .page{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:13mm 14mm 10mm;box-shadow:0 4px 24px rgba(0,0,0,.12)}
+  header.h{display:flex;gap:14px;align-items:center;padding-bottom:10px;margin-bottom:0}
   header.h img{height:46px;width:auto} header.h .c{flex:1} header.h .c small{color:var(--mute);display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
   header.h h1{margin:0;font-size:24px;line-height:1.15} header.h .d{text-align:right;font-size:13px} header.h .d b{display:block;font-size:20px}
   .draft{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-size:11px;vertical-align:middle}
-  table{width:100%;border-collapse:collapse} th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-  td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top} td.t{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute);width:56px}
-  td.k{width:92px;color:var(--mute);font-size:12px} td.n b{font-size:15px} td.n small{display:block;color:var(--mute)} td.key{width:46px;font-weight:700} td.m{width:52px;text-align:right;color:var(--mute);white-space:nowrap}
-  tr.song td.n b::before{content:"♪ ";color:var(--acc)} tr.sermon td{background:#fbf7ec}
-  .sum{display:flex;justify-content:space-between;margin-top:10px;color:var(--mute);font-size:12.5px}
-  h2{font-size:15px;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.06em}
-  .team{columns:2;column-gap:24px;font-size:13px} .team div{break-inside:avoid;margin-bottom:8px} .team b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+  /* 📋 the run sheet people read: runsheet.js draws it (22 Dec 2026) */
+  .rs{--rs-size:12.5px}
+  .sum{display:flex;justify-content:space-between;margin-top:8px;color:var(--mute);font-size:12px}
+  h2{font-size:12px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+  .team{columns:3;column-gap:20px;font-size:12px;line-height:1.4} .team div{break-inside:avoid;margin-bottom:8px} .team b{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
   .chart{break-before:page;padding-top:4mm} .chart h3{margin:0 0 2px;font-size:20px} .chart .meta{color:var(--mute);margin-bottom:10px}
   .chart .lab{color:var(--acc);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 2px}
   .chart .line{display:flex;flex-wrap:wrap;font-size:14px} .chart .seg{display:inline-flex;flex-direction:column;white-space:pre} .chart .seg b{color:#b37400;font-size:12px;min-height:1em} .chart .seg i{font-style:normal}
@@ -37,7 +35,7 @@
   .sheet section .ab{color:var(--c);font-size:12px;padding-top:15px} .sheet section>div{border-left:2px solid color-mix(in srgb,var(--c) 40%,#fff);padding-left:10px}
   .sheet .line{display:flex;flex-wrap:wrap;font-size:15px;line-height:1.25} .sheet .seg{display:inline-flex;flex-direction:column;white-space:pre} .sheet .seg b{color:#c2410c;font-size:12.5px;min-height:1.1em} .sheet .seg i{font-style:normal}
   .sheet .rep{color:var(--mute);font-style:italic}
-  .foot{margin-top:18px;color:var(--mute);font-size:11px;text-align:center}
+  .foot{margin-top:10px;color:var(--mute);font-size:10px;text-align:center}
   /* the QR poster for the office */
   .poster{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
   .poster img.logo{height:70px} .poster h1{font-size:34px;margin:0} .poster p{font-size:18px;color:var(--mute);margin:0;max-width:150mm}
@@ -49,12 +47,17 @@
 <div class="bar">
   <button id="back">↩ Înapoi</button>
   <span class="grow"></span>
-  <span id="opts"><label><input type="checkbox" id="oTeam" checked> Cu echipa</label> <label><input type="checkbox" id="oChords"> Cu acordurile cântărilor</label></span>
+  <span id="opts" style="display:flex;flex-wrap:wrap;gap:6px 14px"><label title="Ora la care începe fiecare moment și cât ține"><input type="checkbox" id="oTimes"> Ore</label>
+    <label title="Pentru trupă: tonul și ordinea secțiunilor fiecărei cântări"><input type="checkbox" id="oBand"> Ton și structură</label>
+    <label title="Ce are de făcut fiecare echipă la fiecare moment (lumini, sunet, scenă)"><input type="checkbox" id="oCues"> Indicații pe echipe</label>
+    <label><input type="checkbox" id="oTeam"> Echipa</label> <label><input type="checkbox" id="oChords"> Acordurile cântărilor</label></span>
   <button class="go" id="print">Salvează PDF / Tipărește</button>
 </div>
 <div class="page" id="page"><p>Se pregătește…</p></div>
 <script type="module">
   import { esc } from '/client.js';
+  import { runSheet, runSheetHtml, RUNSHEET_CSS } from '/runsheet.js';
+  document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { chordLineToHtml, toSlides, arrange, parseSong, transpose, originalKey, keyDistance, prefersFlats, sectionColor, stripChords } from '/core/song.js';
   const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
   const pin = (() => { try { return localStorage.getItem('bnc-pin') || ''; } catch { return ''; } })();
@@ -64,6 +67,8 @@
   $('print').onclick = () => print();
   const info = await fetch('/api/next').then(r => r.json()).catch(() => ({}));
   const logo = info.logo ? `<img src="${esc(info.logo)}" alt="">` : '';
+  const ab = l => { const m = String(l || '').match(/^(strofa|verse|refren|chorus|pre-?refren|pre-?chorus|bridge|punte|intro|outro|final|tag)\s*(\d*)/i); if (!m) return String(l || '').slice(0, 3);
+    const k = m[1].toLowerCase(); return (/strofa|verse/.test(k) ? 'V' : /pre/.test(k) ? 'PC' : /refren|chorus/.test(k) ? 'C' : /bridge|punte/.test(k) ? 'B' : /intro/.test(k) ? 'In' : /outro|final/.test(k) ? 'Out' : 'Tag') + m[2]; };
 
   if (q.get('song')) {                             // 🎼 one song as a chart: in the program's key and order (from Proiectez → 📄 PDF)
     $('opts').hidden = true; $('back').onclick = () => close();
@@ -73,8 +78,6 @@
       let arr = null; try { arr = JSON.parse(q.get('arr') || 'null'); } catch {}
       const key = q.get('key') || '', orig = originalKey(song.key, song.body), steps = key && orig ? keyDistance(orig, key) : 0;
       const secs = arrange(parseSong(transpose(song.body, steps, prefersFlats(key || orig || 'C'))), arr?.length ? arr : song.arrangement);
-      const ab = l => { const m = String(l || '').match(/^(strofa|verse|refren|chorus|pre-?refren|pre-?chorus|bridge|punte|intro|outro|final|tag)\s*(\d*)/i); if (!m) return String(l || '').slice(0, 3);
-        const k = m[1].toLowerCase(); return (/strofa|verse/.test(k) ? 'V' : /pre/.test(k) ? 'PC' : /refren|chorus/.test(k) ? 'C' : /bridge|punte/.test(k) ? 'B' : /intro/.test(k) ? 'In' : /outro|final/.test(k) ? 'Out' : 'Tag') + m[2]; };
       const seen = new Set();
       document.title = `${song.title}${key || orig ? ' · ' + (key || orig) : ''}`;
       $('page').innerHTML = `<div class="sheet"><header class="sh"><div><small>${esc(info.church || '')}</small><h1>${esc(song.title)}</h1>${song.author ? `<p>${esc(song.author)}</p>` : ''}</div>
@@ -103,12 +106,21 @@
     if (!s) $('page').innerHTML = '<p>Nu găsesc serviciul (sau lipsește PIN-ul). Întoarce-te în Planificare și încearcă din nou.</p>';
     else {
       const songs = new Map();
+      const parseNews = await import('/core/plan.js').then(m => m.parseNews).catch(() => null);
+      const pref = (() => { try { return JSON.parse(localStorage.getItem('rv.print.opts') || '{}'); } catch { return {}; } })();
+      for (const k of ['oTimes', 'oBand', 'oCues', 'oTeam', 'oChords']) if (k in pref) $(k).checked = !!pref[k];
+      const songOf = async id => { if (!songs.has(id)) songs.set(id, await fetch('/api/songs/' + id).then(r => r.ok ? r.json() : null).catch(() => null)); return songs.get(id); };
+      const squeeze = arr => { const out = []; for (const a of arr) { const l = out[out.length - 1]; if (l && l[0] === a) l[1]++; else out.push([a, 1]); } return out.map(([a, n]) => n > 1 ? `${a}×${n}` : a).join(' · '); };
       const draw = async () => {
-        const d = new Date(s.date); let t = d.getTime(), total = 0;
-        const rows = s.items.map(it => { const at = new Date(t); t += (it.minutes || 0) * 60000; total += it.minutes || 0;
-          return `<tr class="${it.kind}"><td class="t">${hhmm(at)}</td><td class="k">${esc(KIND[it.kind] ?? '')}</td>
-            <td class="n"><b>${esc(it.title || KIND[it.kind] || '')}</b>${it.leader ? `<small>${esc(it.leader)}</small>` : ''}</td>
-            <td class="key">${esc(it.kind === 'song' ? it.key || '' : '')}</td><td class="m">${it.minutes ? it.minutes + ' min' : ''}</td></tr>`; }).join('');
+        const o = { times: $('oTimes').checked, band: $('oBand').checked, cues: $('oCues').checked };
+        try { localStorage.setItem('rv.print.opts', JSON.stringify({ oTimes: o.times, oBand: o.band, oCues: o.cues, oTeam: $('oTeam').checked, oChords: $('oChords').checked })); } catch {}
+        const d = new Date(s.date);
+        // a song without a title takes the library's; the structure is read only when it is asked for
+        for (const it of s.items.filter(x => x.kind === 'song' && x.songId && (!x.title || o.band))) await songOf(it.songId);
+        const sheet = runSheet(s, { news: parseNews, songTitle: it => songs.get(it.songId)?.title,
+          structure: it => { const song = songs.get(it.songId); if (!o.band || !song?.body) return '';
+            try { return squeeze(arrange(parseSong(song.body), it.arrangement?.length ? it.arrangement : song.arrangement).map(x => ab(x.label)).filter(Boolean)); } catch { return ''; } } });
+        const total = sheet.total;
         let team = '';
         if ($('oTeam').checked) {                      // names only: no phone numbers on a page that gets shared
           const name = id => P.volunteers.find(v => v.id === id)?.name || '';
@@ -118,8 +130,7 @@
         }
         let charts = '';
         if ($('oChords').checked) for (const it of s.items.filter(x => x.kind === 'song' && x.songId)) {
-          if (!songs.has(it.songId)) songs.set(it.songId, await fetch('/api/songs/' + it.songId).then(r => r.ok ? r.json() : null).catch(() => null));
-          const song = songs.get(it.songId); if (!song?.body) continue;
+          const song = await songOf(it.songId); if (!song?.body) continue;
           const orig = originalKey(song.key, song.body), steps = it.key && orig ? keyDistance(orig, it.key) : 0;
           const slides = toSlides(arrange(parseSong(transpose(song.body, steps, prefersFlats(it.key || orig || 'C'))), it.arrangement || song.arrangement), 99);
           let last = null;
@@ -130,11 +141,14 @@
         document.title = `Program ${s.title} ${d.toLocaleDateString('ro-RO')}`;
         $('page').innerHTML = `<header class="h">${logo}<div class="c"><small>${esc(info.church || '')}</small><h1>${esc(s.title)}${s.status !== 'published' ? '<span class="draft">ciornă</span>' : ''}</h1></div>
           <div class="d">${esc(d.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}<b>${hhmm(d)}${total ? ' – ' + hhmm(end) : ''}</b></div></header>
-          <table><thead><tr><th>Ora</th><th>Moment</th><th>Ce</th><th>Ton</th><th style="text-align:right">Durata</th></tr></thead><tbody>${rows || '<tr><td colspan="5">Programul e gol.</td></tr>'}</tbody></table>
-          <div class="sum"><span>${s.items.length} momente · ${s.items.filter(x => x.kind === 'song').length} cântări</span><span>Total ${Math.floor(total / 60) ? Math.floor(total / 60) + ' h ' : ''}${total % 60} min</span></div>
+          ${runSheetHtml(sheet, o, esc)}
+          <div class="sum"><span>${sheet.moments} momente · ${sheet.songs} ${sheet.songs === 1 ? 'cântare' : 'cântări'}</span><span>${total ? `Total ${Math.floor(total / 60) ? Math.floor(total / 60) + ' h ' : ''}${total % 60} min` : ''}</span></div>
           ${team}${charts}<div class="foot">Făcut cu Reverb · ${esc(new Date().toLocaleDateString('ro-RO'))}</div>`;
+        // one sheet of paper when it nearly fits: the letters get a little smaller (never under 10 px), never cut
+        const pg = $('page'), rs = pg.querySelector('.rs'), a4 = 297 * 96 / 25.4;
+        if (rs && !charts) for (let px = 12.5; px >= 10 && (rs.style.setProperty('--rs-size', px + 'px'), pg.scrollHeight > a4 + 1); px -= 0.5);
       };
-      $('oTeam').onchange = draw; $('oChords').onchange = draw;
+      for (const k of ['oTimes', 'oBand', 'oCues', 'oTeam', 'oChords']) $(k).onchange = draw;
       await draw();
     }
   }

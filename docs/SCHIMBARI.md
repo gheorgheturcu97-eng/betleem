@@ -1,6 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-22 · 📋 Desfășurătorul curat: o singură listă, ca pe o foaie (PDF pe telefon, tipărit de pe calculator, programul de pe telefon)
+- **Înainte:** PDF-ul de pe telefon desena fiecare moment din proiecție ca rând mare pe o linie a timpului: fiecare „Stingem
+  luminile” era rând separat, părțile („Actul I”) și cine conduce nu apăreau, iar echipa lua încă o pagină. Programul
+  concertului (46 de momente) ieșea pe 4 pagini. Programul de pe telefon arăta aceeași listă lungă. Pagina de tipărit de
+  pe calculator era un tabel cu oră, fel, ton și durată la fiecare rând.
+- **Acum:** o singură regulă (`public/runsheet.js`, copiată în `apps/web/core/`) face desfășurătorul pe care îl citesc
+  oamenii: părțile sunt titluri, fiecare moment are un rând cu cine conduce, cântările sunt numărate („Piesa 1”), iar un
+  moment doar de indicație (fără minute, fără om, fără nimic de arătat: „Stingem luminile”) apare mic sub momentul dinaintea
+  lui, o singură dată. Programul concertului are 25 de rânduri și încape pe o pagină. Programul în sine nu se schimbă:
+  proiecția și luminile văd în continuare toate momentele.
+  - Calculator (Planificare → PDF): foaia curată; sus bifezi doar ce vrei în plus (Ore, Ton și structură, Indicații pe
+    echipe, Echipa, Acordurile cântărilor). Alegerile se țin minte. Literele se micșorează puțin ca să încapă pe o foaie.
+    „Echipa” nu mai e bifată din start.
+  - Telefon, PDF: întreabă ce pui în el: Simplu, Pentru trupă (ton și structură) sau Complet (ore, indicații, echipa).
+  - Telefon, programul unui serviciu: toți văd desfășurătorul curat; o cântare se deschide tot cu o atingere. Cine scrie
+    programul apasă „Editează” ca să vadă, să mute și să scoată toate momentele, ca înainte (un program gol se deschide
+    direct pe scris).
+
 ## 2026-12-22 · 📖 Ghidul complet: fiecare zonă, pe secțiuni (calculator, Planificare, telefon, pagină publică)
 - **Înainte:** ghidul era un tur scurt pe ecran: 12 pași pe calculator și 8 pe telefon, cu câteva zone mari. Nu spunea la
   ce ajută fiecare secțiune și nu avea pașii pentru o biserică nouă. Pagina Planificare nu avea ghid deloc.

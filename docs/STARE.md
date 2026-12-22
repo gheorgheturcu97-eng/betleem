@@ -3,6 +3,12 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 📋 Desfășurătorul curat (2026-12-22) — verificat în browser: pagina de tipărit pe hub de probă, PDF-ul telefonului desenat cu un program de 46 de momente; NEPUBLICAT
+- `public/runsheet.js` (`runSheet`, `runSheetHtml`, `RUNSHEET_CSS`), copie în `apps/web/core/runsheet.js`; test `runsheet.test.js`.
+- Folosit de `print.html` (calculator), de `programPdf` și de `serviceCard` din `apps/web/index.html` (telefon).
+- Neverificat: pe telefon cu un cont real (butonul „Editează”, alegerea PDF-ului și trimiterea pe WhatsApp); desenul PDF-ului
+  și lista au fost verificate în afara aplicației logate. Neatinse: `regie.html` (desfășurătorul live al scenei) și `live.html`.
+
 ## 📖 Ghidul complet (2026-12-22) — verificat în browser pe hub de probă (calculator) și pe ecran de telefon; NEPUBLICAT
 - Cartea: `public/guide-book-data.js` (9 capitole, 44 de secțiuni) + liniile din `manual.js` (câmpul `z`), desenată de
   `public/guide-book.js` (`RvBook.open` / `RvBook.mount`). Aceleași trei fișiere, copiate, în `apps/web/` și `apps/web/core/`.
