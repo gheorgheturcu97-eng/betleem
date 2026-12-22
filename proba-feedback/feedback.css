@@ -32,3 +32,5 @@ h1{font:600 30px/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.5px;margi
 @media print{body{background:#fff}.acts,.ask,.link,.back,.mk,#toast{display:none!important}.card{border:0;padding:0}}
 .addnote{margin-top:10px;padding:0;height:auto;min-height:32px;border:0;background:none;color:var(--muted);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}.addnote:hover{color:var(--accent);background:none}
 .sugg{margin-top:22px;padding-top:16px;border-top:2px solid var(--line)}.sugg h3{margin-bottom:4px}.form .sent{font-size:14px;color:#3a4358;background:#f6f7fa}
+.under{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.under>label,.under>textarea{flex:1 1 100%}.under .na{margin-left:auto}.addnote.on{color:var(--accent);font-weight:600;text-decoration:none}.ask.off .scale,.ask.off .picks,.ask.off .scalehint{opacity:.35}
+.pickrole{margin:22px 0 10px;font-weight:600}
