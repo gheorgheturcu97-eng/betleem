@@ -3,6 +3,17 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 🎨 Planificarea în aspectul „Atelier” (2026-12-22) — verificat în browser pe hub de probă la 1440 px (toate locurile din meniu, zi și noapte, „Ca înainte”, căutarea, fereastră îngustă); NEPUBLICAT; neîncercat pe datele reale
+
+- Ce e: `public/atelier.css` + `public/atelier.js`, clasa `html.at` pusă de `rvLook()` din capul `planning.html`; alegerea „Zi / Noapte /
+  Ca înainte” e în bara de sus (`#lookSel`), ținută în `localStorage rv.plan.look`.
+- Carcasa (bara din stânga, firul de sus, titlul, antetul programului, căutarea ⌘K) e desenată în `dnavDraw()` (ramura `AT()`) și `atFind()`.
+- Verificat: contrastul textelor pe toate cele 14 locuri din meniu (script în pagină, niciun text sub 3,2:1); butoanele din antetul
+  programului răspund la clic; „Ca înainte” dă înapoi pagina veche; sub 900 px rămâne aspectul vechi; paginile de lucru se deschid din bară.
+- Neverificat: datele reale; toate ferestrele (am văzut „Voluntar nou” și „Viziune și logo”); tipărirea; 900–1200 px; ecranul din sală.
+- Ce urmează, dacă proprietarul vrea: aceeași bară (cu locurile Planificării) și în `/pagini.html`; documentul lui de viziune („Plan de
+  implementare a uceniciei”, 25 de pagini) pus ca pagină de lucru și legat de „Drumul uceniciei”.
+
 ## 📄 Paginile de lucru ale liderilor (2026-12-22) — verificat în browser pe hub de probă (scris, Enter, „/”, mutat, transformat, șters + Anulează, listele, calendarul, căutarea; operatorul nu le vede); publicat în hub 2026.12.22.3 (22 dec.), funcția `pagini` rămâne oprită până o pornește biserica; neîncercat pe datele reale
 
 - Aspectul și interacțiunea sunt cele din prototipul proprietarului („Reverb · Planificare”, făcut cu ChatGPT); el a ales aspectul

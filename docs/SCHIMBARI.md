@@ -1,5 +1,29 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 🎨 Toată Planificarea în aspectul ales de proprietar („Atelier”: zi, noapte, ca înainte) — nepublicat
+
+După paginile de lucru, proprietarul a pus alături prototipul lui (ChatGPT) și ecranul de program din aplicație: „interfața nu seamănă
+cu ce am eu în planificare pe program”, apoi „tot nu ai luat modelul din chat”. Cerința: aceeași carcasă peste tot, nu doar aceleași culori.
+
+- **Înainte:** Planificarea era închisă, cu panouri de sticlă și file sus (sau meniul pe domenii, dacă biserica îl pornise); doar
+  `/pagini.html` avea aspectul din prototip, deci cele două arătau ca două programe diferite.
+- **Acum:** `public/atelier.css` (încărcat ULTIMUL, doar în `planning.html`, totul sub `html.at`) + `public/atelier.js` (iconițele cu linie
+  și ilustrația din antet, folosite și de `pagini.js`). Planificarea are carcasa din prototip: bară în stânga cu logo „reverb”, cartonașul
+  bisericii (deschide „Viziune și logo”), căutare (⌘K: locuri, programe, voluntari, pagini de lucru), locurile pe domenii cu iconițe,
+  lista paginilor de lucru (doar lider + funcția `pagini`), „Lider / Operator · Pe acest calculator”; sus firul „Planificare › locul”;
+  fiecare loc are titlu mare în Georgia; programul are antetul cu ilustrație, ca o pagină de lucru; coloanele sunt despărțite de linii.
+- **Alegerea:** lista „Zi / Noapte / Ca înainte” din bara de sus, ținută pe calculator (`localStorage rv.plan.look`, implicit „zi”).
+  „Noapte” = aceleași forme, culori închise. „Ca înainte” scoate clasa `at`: pagina e cea veche, neatinsă.
+- **Ce NU se schimbă:** nicio comandă, niciun id, nicio scurtătură; Proiecția, Luminile și MD&TRACK nu încarcă fișierul; pe o fereastră
+  sub 900 px (telefon) pagina rămâne în aspectul vechi (`narrow.matches ? 'vechi' : v`).
+- **Meniul din stânga** apare acum și fără funcția `meniu` când aspectul e „zi” sau „noapte” (`menuOn()`): face parte din carcasă.
+  Intrările „Toți oamenii” și „Grupuri” rămân legate de funcțiile lor.
+- **Secțiunea 9 din atelier.css** e generată mecanic din culorile vechi (text pal → variabile, cutii negre străvezii → `--og-fill`);
+  o regulă nouă se scrie direct cu variabile `--og-…`.
+- **Teste:** `test/atelier.test.js` (4): nimic în afara `html.at`, aceleași variabile zi/noapte, doar Planificarea îl încarcă, paginile
+  în bară doar pentru lider. `npm test`: 656 trec.
+- **Neîncercat:** datele reale ale bisericii; ferestrele (dialogurile) le-am văzut doar pe câteva; tipărirea; lățimi între 900 și 1200 px.
+
 ## 2026-12-22 · 📄 Paginile de lucru ale liderilor, în aspectul ales de proprietar (nepublicat, funcție oprită)
 
 Proprietarul a desenat cu ChatGPT un prototip („Reverb · Planificare”) și a spus că îi place mai mult decât zona Lideri de acum,

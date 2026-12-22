@@ -15,6 +15,24 @@
 <link rel="stylesheet" href="/reverb-mark.css">
 <script>try { if (localStorage.getItem('rv.og') !== '0') document.documentElement.classList.add('og'); } catch { document.documentElement.classList.add('og'); }</script>
 <script>document.documentElement.classList.add('ui2');</script>
+<script>
+// 🎨 22 Dec 2026: the look of Planificare, kept on this computer. „zi” (the default) and „noapte” are the owner's chosen look
+// (atelier.css, the same as the leaders' work pages); „vechi” gives back the interface of before, untouched. Only classes on <html>.
+(function () {
+  var H = document.documentElement, get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  window.rvLook = function (v) {
+    if (v) { try { localStorage.setItem('rv.plan.look', v); } catch (e) {} } else v = get('rv.plan.look');
+    v = v === 'noapte' || v === 'vechi' ? v : 'zi';
+    var w = narrow.matches ? 'vechi' : v;   // on a narrow window (a phone) the page keeps the look of before: the new one is drawn for a computer
+    H.classList.toggle('at', w !== 'vechi');
+    H.classList.toggle('og', w !== 'vechi' || get('rv.og') !== '0');
+    H.classList.toggle('light', w === 'zi' || (w === 'vechi' && get('betleem.theme') === 'light'));
+    return v;
+  };
+  var narrow = window.matchMedia('(max-width: 900px)');
+  window.rvLook(); if (narrow.addEventListener) narrow.addEventListener('change', function () { window.rvLook(); });
+})();
+</script>
 <style>
   :root{
     --bg:#07080c; --fg:#f4f5f7; --mute:rgba(235,238,245,.6); --faint:rgba(235,238,245,.38);
@@ -460,13 +478,16 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
 </script>
 <link rel="stylesheet" href="/plan2.css">
 <link rel="stylesheet" href="/og.css">
+<link rel="stylesheet" href="/atelier.css">
 </head>
 <body>
 <div class="rv-mark" aria-hidden="true"></div>
+<div class="at-find" id="atFind" hidden><div class="at-find-box" role="dialog" aria-label="Caută"><input id="atFindQ" type="search" placeholder="Caută un loc, un serviciu, un om, o pagină…" autocomplete="off"><div id="atFindR"></div></div></div>
 <div class="aurora"><i></i><i></i><i></i></div>
 <div class="app">
   <nav id="dnav" class="dnav glass" aria-label="Domenii"></nav>   <!-- 🧭 B1: the menu by domains (only with html.on-meniu) -->
   <header class="top glass">
+    <div class="at-crumb" id="atCrumb"></div>   <!-- 🎨 atelier look: „Planificare › locul” (hidden in the look of before) -->
     <div class="brand"><span class="star"><i data-ic="sparkles"></i></span><span id="church">Reverb<small></small></span></div>
  <button class="ai-open" id="aiOpen" data-mod="asistent" title="Asistentul: spune-i sau scrie-i ce program vrei"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></svg>Asistent</button>
     <button class="mode-chip" id="modeChip" title="Schimbă ce faci: Planificare / Proiectez / MD&amp;TRACK">Planificare</button>
@@ -476,6 +497,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     </div>
     <button id="bGuide" title="Ghidul complet: fiecare zonă a Planificării, pe secțiuni">Ghid</button>
     <button id="bPco" title="Ia cântările și programele din Planning Center"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3.5-3.5M17 17H4l3.5 3.5"/></svg>Planning Center</button>
+    <select id="lookSel" title="Cum arată Planificarea pe acest calculator" aria-label="Aspectul Planificării"><option value="zi">Zi</option><option value="noapte">Noapte</option><option value="vechi">Ca înainte</option></select>
     <span id="role" class="hint"></span>
   </header>
 
@@ -488,6 +510,8 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     </div>
     <button id="tEdit" class="ghost" title="Scrie viziunea echipei și pune logo-ul"><i data-ic="pencil"></i> Viziune și logo</button>
   </section>
+
+  <h1 class="at-title" id="atTitle"></h1>   <!-- 🎨 atelier look: the title of the open place -->
 
   <!-- ☀️ B2: AZI, the home page (only through the menu by domains) -->
   <section class="view" id="v-azi"></section>
@@ -503,6 +527,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
 
     <section class="panel glass" id="editor">
       <div class="ed-head">
+        <div class="at-land" id="atLand" aria-hidden="true"></div><small class="at-tag" id="atTag"></small>   <!-- 🎨 atelier look: the hero of the program -->
         <input id="sTitle" placeholder="Titlul serviciului">
         <input id="sDate" type="datetime-local">
         <select id="sStatus" style="width:auto"><option value="draft">Ciornă</option><option value="published">Publicat</option></select>
@@ -638,10 +663,14 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
 
 <script type="module">
   import { backdrop } from '/glass.js';
+  import { icon as atIcon, landscape as atLandscape } from '/atelier.js';
   import { connect, esc } from '/client.js';
   import { AUTOMATIONS, automationProposals } from '/core/plan.js';
   import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, TOOLS, healthOf, groupsOf, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage, ACCESS, stepOf } from '/core/plan.js';
   const $ = id => document.getElementById(id);
+  $('lookSel').value = rvLook(); $('lookSel').onchange = e => { rvLook(e.target.value); location.reload(); };
+  const AT = () => document.documentElement.classList.contains('at');   // 🎨 the atelier look (zi / noapte): the menu at the left is part of it
+  $('atLand').innerHTML = atLandscape();   // glass.js may have put „light” back: the page's own choice wins
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
   const DAYS = ['dum', 'lun', 'mar', 'mie', 'joi', 'vin', 'sâm'];
   const MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
@@ -708,8 +737,9 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
   const op = async o => { try { P = await api(o); render(); } catch (e) { toast(e.message); } };
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
-  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; document.documentElement.classList.toggle('on-meniu', churchProfile(P).on.includes('meniu')); render();   /* the menu first: the views drawn next read it */ if (!churchProfile(P).on.includes('meniu') && document.querySelector('#views .sel')?.dataset.v === 'azi') document.querySelector('#views [data-v="services"]').click(); /* Azi lives only in the new menu */ if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
+  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; document.documentElement.classList.toggle('on-meniu', menuOn()); render();   /* the menu first: the views drawn next read it */ if (!menuOn() && document.querySelector('#views .sel')?.dataset.v === 'azi') document.querySelector('#views [data-v="services"]').click(); /* Azi lives only in the new menu */ if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
   let dnFirst = false;   // 🧭 B1: the menu opens the place chosen last time, once
+  const menuOn = () => churchProfile(P).on.includes('meniu') || AT();
   const upcoming = () => P.services.find(s => new Date(s.date) >= new Date(Date.now() - 6 * 3600e3));
   const volName = id => P.volunteers.find(v => v.id === id)?.name || '';
   const localDT = iso => { const d = new Date(iso); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -814,6 +844,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'doc' }],
       ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'tools' }]] },
   ];
+  const AT_IC = { azi: 'sun', svc: 'event', cal: 'month', song: 'music', dep: 'teams', vol: 'heart', ppl: 'person', grp: 'home', evs: 'star', inv: 'mail', viz: 'goal', planul: 'note', meet: 'feedback', tools: 'bars' };
   const grpPl = w => /^grup\b/i.test(w) ? w.replace(/^grup/i, m => m[0] === 'G' ? 'Grupuri' : 'grupuri') : /^celul[ăa]\b/i.test(w) ? w.replace(/^celul[ăa]/i, 'Celule') : w;   // „Grup de ucenicie” → „Grupuri de ucenicie”
   let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
   function dnavDraw() {
@@ -827,6 +858,23 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       const open = DNAV.find(d => d.k === g);
       nav.innerHTML = `<div class="dn-subs">${open?.subs ? subsOf(open).map(([k, n]) => btn(g + ':' + k, n)).join('') : ''}</div>
         <div class="dn-bar">${DNAV.map(d => `<span${d.mod ? ` data-mod="${d.mod}"` : ''} style="display:contents">${btn(d.subs ? d.k : d.k, d.n, d.ic, 'dn-top')}</span>`).join('')}</div>`;
+    } else if (AT()) {
+      // 🎨 the rail of the owner's chosen look: brand, the church, search, the places with line icons, the leaders' work pages, who is here
+      const name = (hub.state?.church?.name || $('tChurch').textContent || 'Biserica').trim(), logo = $('tLogo').querySelector('img')?.getAttribute('src');
+      const ib = (key, label, ic) => `<button data-go="${key}" class="${dnSel === key ? 'sel' : ''}">${atIcon(ic)}<span>${esc(label)}</span></button>`;
+      const pages = Array.isArray(P?.pages) && feats.includes('pagini') ? P.pages : null;
+      nav.innerHTML = `<div class="at-brand">${atIcon('brand')}reverb</div>
+        <button class="at-church" id="atChurch" title="Viziunea echipei și logo-ul">${logo ? `<img src="${esc(logo)}" alt="">` : `<span class="at-av">${esc(name[0].toUpperCase())}</span>`}<span><b>${esc(name)}</b><small>Planificare</small></span></button>
+        <button class="at-search" id="atSearch">${atIcon('search')}<span>Caută</span><small>⌘ K</small></button>`
+        + DNAV.map(d => `<div${d.mod ? ` data-mod="${d.mod}"` : ''}>${d.subs ? `<div class="dn-g">${esc(d.n)}</div><div class="dn-subs">${subsOf(d).map(([k, n]) => ib(d.k + ':' + k, n, AT_IC[k] || 'note')).join('')}</div>` : ib(d.k, d.n, AT_IC[d.k] || 'all')}</div>`).join('')
+        + (pages ? `<div class="dn-g at-pg">Pagini<button id="atNewPage" title="Pagină nouă" aria-label="Pagină nouă">${atIcon('plus')}</button></div>${pages.slice(0, 12).map(p => `<button data-page="${esc(p.id)}" title="${esc(p.title)}">${atIcon('note')}<span>${esc(p.title)}</span></button>`).join('')}<button data-page="">${atIcon('all')}<span>Toate paginile de lucru</span></button>` : '')
+        + `<span class="at-space"></span><div class="at-profile"><span class="at-av round">${Array.isArray(P?.log) ? 'L' : 'O'}</span><div>${Array.isArray(P?.log) ? 'Lider' : 'Operator'}<small>Pe acest calculator</small></div></div>`;
+      $('atChurch').onclick = () => $('tEdit').click(); $('atSearch').onclick = () => atFind();
+      nav.querySelectorAll('[data-page]').forEach(b => b.onclick = () => { try { if (b.dataset.page) localStorage.setItem('rv-pagini-cur', b.dataset.page); } catch { /* fine */ } location.href = '/pagini.html'; });
+      if ($('atNewPage')) $('atNewPage').onclick = () => { location.href = '/pagini.html#nou'; };
+      const d = DNAV.find(x => x.k === g), sub = d?.subs?.find(x => x[0] === dnSel.split(':')[1]), here = sub ? (sub[0] === 'grp' ? gw : sub[1]) : d?.n || '';
+      $('atCrumb').innerHTML = `<span>Planificare</span>${atIcon('right')}<strong>${esc(here)}</strong>`;
+      $('atTitle').textContent = dnSel === 'inch:svc' ? '' : here;
     } else nav.innerHTML = note + DNAV.map(d => `<div${d.mod ? ` data-mod="${d.mod}"` : ''}>${d.subs ? `<div class="dn-g">${esc(d.n)}</div><div class="dn-subs">${subsOf(d).map(([k, n]) => btn(d.k + ':' + k, n)).join('')}</div>` : btn(d.k, d.n, d.ic, 'dn-top')}</div>`).join('');
     nav.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dnavGo(b.dataset.go));
     if ($('dnSeen')) $('dnSeen').onclick = () => { localStorage.setItem('rv.dnavSeen', '1'); dnavDraw(); };
@@ -841,7 +889,28 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     if (to && !quiet) setTimeout(() => to.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
     dnavDraw();
   }
-  matchMedia('(max-width: 900px)').addEventListener?.('change', () => dnavDraw());
+  matchMedia('(max-width: 900px)').addEventListener?.('change', () => { if (P) document.documentElement.classList.toggle('on-meniu', menuOn()); dnavDraw(); });
+  // 🎨 search of the atelier look: it only takes you to a place that already exists (a menu entry, a program, the volunteers, a work page)
+  const atFold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function atFind() {
+    if (!P) return; const box = $('atFind'), q = $('atFindQ'), feats = churchProfile(P).on, mods = churchProfile(P).modules;
+    const all = [
+      ...DNAV.flatMap(d => d.mod && mods[d.mod] === false ? [] : d.subs ? d.subs.filter(x => (!x[3] || mods[x[3]] !== false) && (!x[4] || feats.includes(x[4]))).map(x => ({ t: x[1], s: d.n, ic: AT_IC[x[0]] || 'note', run: () => dnavGo(d.k + ':' + x[0]) })) : [{ t: d.n, s: 'Planificare', ic: AT_IC[d.k] || 'all', run: () => dnavGo(d.k) }]),
+      ...P.services.map(s => ({ t: s.title, s: 'Program · ' + new Date(s.date).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }), ic: 'event', run: () => openSvc(s.id) })),
+      ...(P.volunteers || []).map(v => ({ t: v.name, s: 'Voluntar', ic: 'person', run: () => dnavGo('oam:vol') })),
+      ...(Array.isArray(P.pages) && feats.includes('pagini') ? P.pages.map(p => ({ t: p.title, s: 'Pagină de lucru', ic: 'note', run: () => { try { localStorage.setItem('rv-pagini-cur', p.id); } catch { /* fine */ } location.href = '/pagini.html'; } })) : []),
+    ];
+    let hits = [], at = 0;
+    const close = () => { box.hidden = true; q.value = ''; };
+    const draw = () => { const f = atFold(q.value.trim()); hits = (f ? all.filter(x => atFold(x.t + ' ' + x.s).includes(f)) : all.slice(0, DNAV.length + 12)).slice(0, 9); at = Math.min(at, Math.max(0, hits.length - 1));
+      $('atFindR').innerHTML = hits.length ? hits.map((x, i) => `<button data-i="${i}" class="${i === at ? 'sel' : ''}">${atIcon(x.ic)}<span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button>`).join('') : '<p class="hint">Nimic găsit.</p>';
+      $('atFindR').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const x = hits[+b.dataset.i]; close(); x.run(); }); };
+    q.oninput = () => { at = 0; draw(); };
+    q.onkeydown = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowDown') { e.preventDefault(); at = Math.min(at + 1, hits.length - 1); draw(); } else if (e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(at - 1, 0); draw(); } else if (e.key === 'Enter' && hits[at]) { const x = hits[at]; close(); x.run(); } };
+    box.onclick = e => { if (e.target === box) close(); };
+    box.hidden = false; draw(); q.focus();
+  }
+  addEventListener('keydown', e => { if (AT() && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.shiftKey && !e.altKey) { e.preventDefault(); $('atFind').hidden ? atFind() : ($('atFind').hidden = true); } });
   new MutationObserver(() => { const on = document.documentElement.classList.contains('on-meniu'); if (on !== !!$('dnav').childElementCount) { dnavDraw(); if (on && P) dnavGo(dnSel, true); } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
@@ -1019,6 +1088,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     $('editor').style.visibility = s ? 'visible' : 'hidden';
     if (!s) { $('team').innerHTML = ''; $('warnings').textContent = ''; return; }
     if (document.activeElement !== $('sTitle')) $('sTitle').value = s.title;
+    $('atTag').textContent = 'Program · ' + new Date(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
     if (document.activeElement !== $('sDate')) $('sDate').value = localDT(s.date);
     $('sStatus').value = s.status === 'published' ? 'published' : 'draft';
     if (document.activeElement !== $('sEnd')) $('sEnd').value = s.end || '';

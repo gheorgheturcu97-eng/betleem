@@ -1,0 +1,22 @@
+// 🎨 Atelier (22 dec. 2026): ce au în comun Planificarea și paginile de lucru ale liderilor, în aspectul ales de proprietar:
+// iconițele desenate cu linie și ilustrația din antet. Doar desen: nimic de aici nu ține date și nu schimbă vreo comandă.
+export const paths = { brand: 'M3 10v4M7 6v12M11 3v18M15 7v10M19 5v14M23 10v4', search: 'M21 21l-5-5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0', note: 'M5 3h10l4 4v14H5z M14 3v6h5 M9 13h6 M9 17h4', task: 'M20 11v9H4V4h11 M9 10l3 3 9-10', event: 'M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18 M8 14h2 M14 14h2 M8 17h2', goal: 'M21 12a9 9 0 1 1-9-9 M17 12a5 5 0 1 1-5-5 M12 12L22 2 M17 2v5h5', idea: 'M9 18h6 M10 21h4 M9 15c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7z', feedback: 'M3 4h18v13H9l-5 4v-4H3z M8 9h8 M8 12h5', plus: 'M4 12h16M12 4v16', check: 'M4 12l5 5L20 6', head: 'M5 4v16M19 4v16M5 12h14', right: 'M9 5l7 7-7 7', left: 'M15 5l-7 7 7 7', more: 'M5 12h.2M12 12h.2M19 12h.2', drag: 'M9 5h.2M15 5h.2M9 12h.2M15 12h.2M9 19h.2M15 19h.2', close: 'M5 5l14 14 M5 19L19 5', print: 'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z', menu: 'M3 6h18M3 12h18M3 18h18', doc: 'M3 4h7l2 3h9v13H3z', all: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z' };
+
+// places of Planificare (the menu by domains), drawn in the same line style
+Object.assign(paths, {
+  sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4',
+  month: 'M3 5h18v16H3z M3 10h18 M9 10v11 M15 10v11 M7 3v4 M17 3v4',
+  music: 'M9 18V5l12-2v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  teams: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8',
+  heart: 'M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z',
+  person: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  home: 'M3 11l9-8 9 8 M5 10v10h14V10 M10 20v-6h4v6',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  mail: 'M3 5h18v14H3z M3 6l9 7 9-7',
+  bars: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
+});
+export const icon = k => '<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (['more', 'drag'].includes(k) ? 3 : 1.75) + '" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>';
+
+export function landscape() {
+  return `<svg class="land" viewBox="0 0 800 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#cedaf7"/><stop offset="1" stop-color="#ffe4d5"/></linearGradient><linearGradient id="fog"><stop stop-color="#eef2ff"/><stop offset=".48" stop-color="#eef2ff" stop-opacity=".96"/><stop offset=".88" stop-color="#eef2ff" stop-opacity="0"/></linearGradient></defs><path fill="url(#sky)" d="M0 0H800V180H0Z"/><circle cx="665" cy="58" r="26" fill="#fff5df"/><path fill="#abbce6" d="M250 145L540 75 577 83 630 62 691 91 742 66 800 74V180H250Z"/><path fill="#889bd0" d="M330 170L542 100 610 117 690 87 732 97 800 65V180H330Z"/><path fill="#5c74ac" d="M400 175L570 130 646 149 742 109 800 92V180H400Z"/><path fill="#384e89" d="M530 180L662 162 762 131 800 128V180Z"/>${Array.from({ length: 42 }, (_, i) => { const x = 601 + i * 5, h = 6 + (i * 17) % 19 + i * .29, y = 181 - i * 1.3; return '<path fill="#384e89" d="M' + x + ' ' + y + 'l5 -' + h + ' 5 ' + h + 'Z"/>'; }).join('')}<path fill="url(#fog)" d="M0 0H800V180H0Z"/></svg>`;
+}

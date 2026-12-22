@@ -1,0 +1,486 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════
+   REVERB · ATELIER (22 dec. 2026): aspectul ales de proprietar pentru toată Planificarea.
+   E aspectul paginilor de lucru (pagini.css, după prototipul lui „Reverb · Planificare”): alb, ca un document, bară
+   în stânga, linii subțiri în loc de cutii, un singur accent indigo, titluri în Georgia. Are și varianta de noapte.
+   Se încarcă ULTIMA în planning.html și totul stă sub html.at, deci fără clasă pagina e exact cea de dinainte.
+   Regulile încep cu html.at.ui2.og ca să treacă peste temele mai vechi (ds.css are html.ui2.light .glass cu !important).
+   Doar desenează: niciun element, id, comandă sau scurtătură nu depinde de fișierul acesta.
+     html.at.light        ziua (implicit)
+     html.at:not(.light)  noaptea (aceleași forme, culori închise)
+   Proiecția, luminile și MD&TRACK nu încarcă fișierul: sala rămâne cum e.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ───────────────────────────── 1 · culorile */
+html.at.light {
+  --og-bg: #ffffff;  --og-s1: #ffffff;  --og-s2: #f6f7fb;  --og-s3: #ffffff;  --og-s4: #ffffff;
+  --og-line: #e6e9f1;  --og-line-2: #d5dae7;  --og-hair: #e6e9f1;
+  --og-fill: #f3f4f9;  --og-fill-2: #eceef6;  --og-fill-3: #e1e4ef;
+  --og-fg: #20283c;  --og-fg-2: #667188;  --og-fg-3: #778197;
+  --og-acc: #4855ba;  --og-acc-soft: #eff1ff;
+  --og-ok: #127962;  --og-warn: #9a5800;  --og-err: #bf3328;  --og-err-soft: #fdecea;
+  --og-live: #cf3228;  --og-live-soft: #fdecea;  --og-next: #1b6fb3;  --og-next-soft: #e8f2fb;
+  --og-sel: rgba(32,40,60,.5);
+  --og-mat: #ffffff;  --og-mat-blur: none;  --og-spec: none;
+  --og-shadow: 0 14px 40px rgba(32,40,80,.16), 0 1px 3px rgba(32,40,80,.08);
+  --og-focus: 0 0 0 2px #fff, 0 0 0 4px #969eeb;
+  --at-rail: #f6f7fb;  --at-hover: #edf0f7;  --at-on: #e5e8fb;  --at-on-ink: #404ead;
+  --at-field: #ffffff;  --at-field-line: #dfe3ed;  --at-btn: #4855ba;
+  --at-ok-soft: #e7f5f0;  --at-warn-soft: #fff3df;  --at-veil: rgba(32,40,60,.28);
+  color-scheme: light;
+}
+html.at:not(.light) {
+  --og-bg: #11131a;  --og-s1: #11131a;  --og-s2: #171a23;  --og-s3: #1c202b;  --og-s4: #232836;
+  --og-line: rgba(255,255,255,.085);  --og-line-2: rgba(255,255,255,.15);  --og-hair: rgba(255,255,255,.085);
+  --og-fill: rgba(255,255,255,.05);  --og-fill-2: rgba(255,255,255,.08);  --og-fill-3: rgba(255,255,255,.12);
+  --og-fg: #e9ecf5;  --og-fg-2: #a0a8bd;  --og-fg-3: #79829a;
+  --og-acc: #8f9af0;  --og-acc-soft: rgba(143,154,240,.15);
+  --og-ok: #49caa5;  --og-warn: #e7ab4e;  --og-err: #ff7b6e;  --og-err-soft: rgba(255,123,110,.14);
+  --og-live: #ff6257;  --og-live-soft: rgba(255,98,87,.15);  --og-next: #6cbcf5;  --og-next-soft: rgba(108,188,245,.14);
+  --og-sel: rgba(255,255,255,.6);
+  --og-mat: #1c202b;  --og-mat-blur: none;  --og-spec: none;
+  --og-shadow: 0 16px 44px rgba(0,0,0,.5), 0 1px 3px rgba(0,0,0,.3);
+  --og-focus: 0 0 0 2px #11131a, 0 0 0 4px #7f8be6;
+  --at-rail: #171a23;  --at-hover: rgba(255,255,255,.06);  --at-on: rgba(143,154,240,.18);  --at-on-ink: #c5cbff;
+  --at-field: #171a23;  --at-field-line: rgba(255,255,255,.13);  --at-btn: #5b68d2;
+  --at-ok-soft: rgba(73,202,165,.14);  --at-warn-soft: rgba(231,171,78,.14);  --at-veil: rgba(0,0,0,.5);
+  color-scheme: dark;
+}
+/* sistemele mai vechi (calm.css, glass.css, pagina însăși) iau aceleași valori */
+html.at, html.at.ui2, html.at.light, html.at.ui2.light {
+  --bg: var(--og-bg);  --fg: var(--og-fg);  --mute: var(--og-fg-2);  --faint: var(--og-fg-3);
+  --glass: var(--og-fill);  --glass-2: var(--og-fill-2);  --glass-3: var(--og-fill-3);
+  --stroke: var(--og-line);  --stroke-hi: var(--og-line-2);  --line: var(--og-line);
+  --surface: var(--og-s1);  --surface-2: var(--og-fill);
+  --acc-2: var(--og-acc);  --acc-ink: #fff;  --red: var(--og-err);  --green: var(--og-ok);
+  --blur: none;  --shadow: none;  --mat: var(--og-mat);  --mat-blur: none;  --mat-edge: none;
+  --sh-1: none;  --sh-2: var(--og-shadow);  --sh-3: var(--og-shadow);
+  --r: 12px;  --r-sm: 10px;  --r-xs: 9px;
+  --og-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --at-serif: Georgia, "Times New Roman", serif;
+  font-family: var(--og-font);  letter-spacing: 0;
+}
+
+/* ───────────────────────────── 2 · pagina: fără sticlă, fără fundaluri, fără umbre */
+html.at.ui2.og body { background: var(--og-bg) !important; color: var(--og-fg); font: 14px/1.5 var(--og-font); letter-spacing: 0; }
+html.at.ui2.og body::before, html.at.ui2.og body::after, html.at.ui2.og .aurora, html.at.ui2.og .backdrop, html.at.ui2.og .rv-mark { display: none !important; }
+html.at.ui2.og .glass, html.at.ui2.og .glass::before, html.at.ui2.og .glass::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.at.ui2.og .glass { background: var(--og-s1) !important; border: 1px solid var(--og-line) !important; box-shadow: none !important; }
+html.at.ui2.og .glass::before, html.at.ui2.og .glass::after { display: none !important; }
+html.at.ui2.og ::selection { background: color-mix(in srgb, var(--og-acc) 24%, transparent); }
+html.at.ui2.og .hint { color: var(--og-fg-2); }
+html.at.ui2.og a { color: var(--og-acc); }
+html.at.ui2.og hr { border: 0; border-top: 1px solid var(--og-line); }
+
+/* ───────────────────────────── 3 · așezarea: bară în stânga, bară sus, apoi pagina */
+html.at.ui2.og .app { padding: 0 !important; gap: 0 !important; }
+html.at.ui2.og.on-meniu .app { grid-template-columns: 235px minmax(0, 1fr); }
+html.at.ui2.og header.top { border: 0 !important; border-bottom: 1px solid var(--og-line) !important; border-radius: 0 !important; background: var(--og-bg) !important; min-height: 58px; padding: 9px 22px !important; gap: 10px; }
+html.at.ui2.og .teambar { border: 0 !important; border-bottom: 1px solid var(--og-line) !important; border-radius: 0 !important; background: var(--og-bg) !important; padding: 10px 22px !important; }
+html.at.ui2.og .teambar .tlogo { background: var(--og-acc-soft) !important; color: var(--og-acc); border: 0 !important; }
+html.at.ui2.og .tvision { font-family: var(--at-serif); font-size: 15px !important; color: var(--og-fg) !important; }
+html.at.ui2.og .view.sel { padding: 20px 22px 22px; gap: 22px; }
+html.at.ui2.og .panel { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html.at.ui2.og .panel h2, html.at.ui2.og .panel-head h2, html.at.ui2.og h2 { font-family: var(--og-font); font-size: 10.5px !important; font-weight: 700 !important; letter-spacing: 1.2px; text-transform: uppercase; color: var(--og-fg-3) !important; }
+html.at.ui2.og h3 { color: var(--og-fg); }
+/* coloanele ecranului de program: despărțite de o linie, ca în paginile de lucru */
+html.at.ui2.og #v-services { gap: 0; padding: 0; }
+html.at.ui2.og #v-services > .panel { padding: 20px 22px 22px !important; }
+html.at.ui2.og #v-services > aside.panel:first-child { border-right: 1px solid var(--og-line) !important; background: var(--og-bg) !important; }
+html.at.ui2.og #v-services > .panel:last-child { border-left: 1px solid var(--og-line) !important; }
+
+/* bara din stânga (meniul pe domenii) */
+html.at.ui2.og .dnav { background: var(--at-rail) !important; border: 0 !important; border-right: 1px solid var(--og-line) !important; border-radius: 0 !important; padding: 16px 15px 19px !important; gap: 3px !important; }
+html.at.ui2.og .dnav button { justify-content: flex-start; gap: 11px; width: 100%; min-height: 36px; padding: 7px 10px; text-align: left; line-height: 1.3; color: var(--og-fg-2) !important; background: transparent !important; border: 0 !important; border-radius: 8px !important; font-size: 14px !important; font-weight: 400 !important; box-shadow: none !important; }
+html.at.ui2.og .dnav button:hover { background: var(--at-hover) !important; color: var(--og-fg) !important; }
+html.at.ui2.og .dnav button.sel, html.at.ui2.og .dnav button.on { background: var(--at-on) !important; color: var(--at-on-ink) !important; font-weight: 600 !important; }
+html.at.ui2.og .dnav .dn-g { margin: 20px 8px 8px; padding: 0; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; color: var(--og-fg-3); }
+html.at.ui2.og .dnav .dn-note { background: var(--og-bg); border: 1px solid var(--og-line); border-radius: 11px; color: var(--og-fg-2); }
+html.at.ui2.og .dnav .dn-note button { width: auto; min-height: 0; }
+
+/* bara de sus */
+html.at.ui2.og .brand { font-weight: 650; letter-spacing: -.3px; color: var(--og-fg); }
+html.at.ui2.og .brand small, html.at.ui2.og .brand .pw { color: var(--og-fg-3) !important; }
+html.at.ui2.og #rail { background: var(--og-fill) !important; border: 0 !important; box-shadow: none !important; border-radius: 10px !important; }
+html.at.ui2.og #rail button { background: transparent !important; border: 0 !important; color: var(--og-fg-2) !important; box-shadow: none !important; }
+html.at.ui2.og #rail button:hover { background: var(--at-hover) !important; color: var(--og-fg) !important; }
+html.at.ui2.og #rail button.on { background: var(--og-s1) !important; color: var(--at-on-ink) !important; box-shadow: 0 1px 2px rgba(32,40,80,.14) !important; }
+html.at.ui2.og:not(.light) #rail button.on { background: var(--at-on) !important; box-shadow: none !important; }
+
+/* ───────────────────────────── 4 · butoane, câmpuri, etichete */
+html.at.ui2.og button, html.at.ui2.og .btn { background: var(--at-field); border: 1px solid var(--at-field-line); border-radius: 9px; box-shadow: none; color: var(--og-fg); font-weight: 500; text-shadow: none; transition: background-color .13s, border-color .13s; }
+html.at.ui2.og button:hover, html.at.ui2.og .btn:hover { background: var(--at-hover); }
+html.at.ui2.og button.ghost, html.at.ui2.og button.icon, html.at.ui2.og .btn.ghost { background: transparent; border-color: transparent; color: var(--og-fg-2); }
+html.at.ui2.og button.ghost:hover, html.at.ui2.og button.icon:hover { background: var(--at-hover); color: var(--og-fg); }
+html.at.ui2.og button.acc, html.at.ui2.og .btn.acc, html.at.ui2.og #bLive.acc { background: var(--at-btn) !important; color: #fff !important; border-color: transparent !important; box-shadow: 0 5px 14px rgba(72,85,186,.2) !important; font-weight: 600; }
+html.at.ui2.og button.acc:hover, html.at.ui2.og .btn.acc:hover { filter: brightness(1.07); }
+html.at.ui2.og button.danger, html.at.ui2.og button.red { color: var(--og-err) !important; }
+html.at.ui2.og button[disabled] { opacity: .4; }
+html.at.ui2.og input, html.at.ui2.og select, html.at.ui2.og textarea { background: var(--at-field) !important; border: 1px solid var(--at-field-line) !important; border-radius: 9px; color: var(--og-fg) !important; box-shadow: none !important; }
+html.at.ui2.og input::placeholder, html.at.ui2.og textarea::placeholder { color: var(--og-fg-3) !important; opacity: 1; }
+html.at.ui2.og input:focus, html.at.ui2.og select:focus, html.at.ui2.og textarea:focus { outline: 2px solid #969eeb !important; outline-offset: 1px; box-shadow: none !important; }
+html.at.ui2.og :focus-visible { outline: 2px solid #969eeb !important; outline-offset: 1px; box-shadow: none !important; }
+html.at.ui2.og input[type=checkbox], html.at.ui2.og input[type=radio] { accent-color: var(--at-btn); }
+html.at.ui2.og input[type=range] { background: transparent !important; border: 0 !important; accent-color: var(--at-btn); }
+html.at.ui2.og input[type=color], html.at.ui2.og input[type=file] { border: 0 !important; background: transparent !important; }
+html.at.ui2.og .seg { background: var(--og-fill) !important; border: 0 !important; border-radius: 10px !important; padding: 3px !important; box-shadow: none !important; }
+html.at.ui2.og .seg button { background: transparent !important; border: 0 !important; border-radius: 8px !important; color: var(--og-fg-2) !important; box-shadow: none !important; font-weight: 500; }
+html.at.ui2.og .seg button:hover { color: var(--og-fg) !important; }
+html.at.ui2.og .seg button.sel { background: var(--og-s1) !important; color: var(--at-on-ink) !important; font-weight: 600; box-shadow: 0 1px 2px rgba(32,40,80,.14) !important; }
+html.at.ui2.og:not(.light) .seg button.sel { background: var(--at-on) !important; box-shadow: none !important; }
+html.at.ui2.og .pill { border-radius: 6px; font-weight: 600; letter-spacing: 0; }
+html.at.ui2.og .pill.draft { background: var(--og-fill-2) !important; color: var(--og-fg-2) !important; }
+html.at.ui2.og .pill.pub { background: var(--og-next-soft) !important; color: var(--og-next) !important; }
+html.at.ui2.og .pill.live { background: var(--at-ok-soft) !important; color: var(--og-ok) !important; }
+
+/* ───────────────────────────── 5 · ecranul de program */
+/* lista de servicii: rânduri curate, data ca în „Urmează în biserică” */
+html.at.ui2.og #svcList { gap: 2px !important; }
+html.at.ui2.og #svcList .svc { background: transparent !important; border: 0 !important; border-radius: 9px !important; padding: 9px 10px !important; box-shadow: none !important; }
+html.at.ui2.og #svcList .svc:hover { background: var(--at-hover) !important; }
+html.at.ui2.og #svcList .svc.sel { background: var(--at-on) !important; }
+html.at.ui2.og #svcList .svc::before { display: none !important; }
+html.at.ui2.og #svcList .svc .day { background: var(--og-acc-soft) !important; color: var(--og-acc) !important; border-radius: 8px !important; border: 0 !important; box-shadow: none !important; }
+html.at.ui2.og #svcList .svc.sel .day { background: var(--og-s1) !important; }
+html.at.ui2.og #svcList .svc .day b { color: var(--og-acc) !important; font-weight: 720; }
+html.at.ui2.og #svcList .svc .day small { color: var(--og-acc) !important; opacity: .8; }
+html.at.ui2.og #svcList .svc .t { color: var(--og-fg); }
+html.at.ui2.og #svcList .svc .t small, html.at.ui2.og #svcList .svc .t span { color: var(--og-fg-2); }
+/* capul programului: titlul ca într-un document */
+html.at.ui2.og .ed-head { gap: 8px; }
+html.at.ui2.og #sTitle { font: 500 30px/1.15 var(--at-serif) !important; letter-spacing: -.6px; padding: 4px 6px !important; margin-left: -6px; border-color: transparent !important; background: transparent !important; flex: 1 1 320px; min-width: 0; }
+html.at.ui2.og #sTitle:hover { border-color: var(--at-field-line) !important; }
+html.at.ui2.og .ready { background: var(--og-s2) !important; border: 1px solid var(--og-line) !important; border-radius: 11px !important; }
+html.at.ui2.og .ready span { background: var(--og-fill-2) !important; color: var(--og-fg-2) !important; border-radius: 6px !important; }
+html.at.ui2.og .ready span.y { background: var(--at-ok-soft) !important; color: var(--og-ok) !important; }
+html.at.ui2.og .ready span.n { background: var(--at-warn-soft) !important; color: var(--og-warn) !important; }
+/* momentele: rânduri despărțite de o linie, câmpurile apar când pui mouse-ul */
+html.at.ui2.og #items .acth { border-bottom: 1px solid var(--og-line) !important; color: var(--og-fg-3); font-weight: 700; font-size: 10.5px; letter-spacing: 1.2px; margin-top: 18px; }
+html.at.ui2.og #items .acth span { color: var(--og-fg-2); font-weight: 500; font-size: 12px; }
+html.at.ui2.og .it { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--og-line) !important; border-radius: 0 !important; box-shadow: none !important; }
+html.at.ui2.og .it:hover { background: var(--og-s2) !important; }
+html.at.ui2.og .it.sel, html.at.ui2.og .it.on { background: var(--og-acc-soft) !important; }
+html.at.ui2.og .it time { color: var(--og-fg-2) !important; }
+html.at.ui2.og .it input, html.at.ui2.og .it select { background: transparent !important; border-color: transparent !important; }
+html.at.ui2.og .it input:hover, html.at.ui2.og .it select:hover, html.at.ui2.og .it input:focus, html.at.ui2.og .it select:focus { background: var(--at-field) !important; border-color: var(--at-field-line) !important; }
+html.at.ui2.og .it .t .ti { font-weight: 600; color: var(--og-fg) !important; }
+html.at.ui2.og .it .t .kd { color: var(--og-fg-2) !important; }
+html.at.ui2.og .it .t .att { background: var(--og-fill-2) !important; color: var(--og-fg-2) !important; border: 0 !important; }
+html.at.ui2.og .it .t .att.has { background: var(--at-on) !important; color: var(--at-on-ink) !important; }
+/* echipa serviciului */
+html.at.ui2.og .dept { background: var(--og-s1) !important; border: 1px solid var(--og-line) !important; border-radius: 12px !important; box-shadow: none !important; }
+html.at.ui2.og .dept h3 { color: var(--og-fg) !important; font-size: 14px; }
+html.at.ui2.og .slot span { color: var(--og-fg-2); }
+html.at.ui2.og .found { background: var(--og-s1) !important; border-color: var(--og-line) !important; }
+
+/* ───────────────────────────── 6 · ce plutește: ferestre, meniuri */
+html.at.ui2.og .modal { background: var(--at-veil) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.at.ui2.og .modal > .glass, html.at.ui2.og dialog { background: var(--og-s1) !important; border: 0 !important; border-radius: 16px !important; box-shadow: var(--og-shadow) !important; color: var(--og-fg); }
+html.at.ui2.og .modal > .glass > h2:first-child, html.at.ui2.og .modal > .glass > h3:first-child, html.at.ui2.og dialog h2 { font: 700 20px/1.25 var(--og-font) !important; letter-spacing: -.3px !important; text-transform: none !important; color: var(--og-fg) !important; }
+html.at.ui2.og .pop, html.at.ui2.og .pop.glass, html.at.ui2.og .ctx, html.at.ui2.og #ctxMenu, html.at.ui2.og .menu-drop { background: var(--og-s1) !important; border: 1px solid var(--og-line) !important; border-radius: 12px !important; box-shadow: var(--og-shadow) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.at.ui2.og .pop::after, html.at.ui2.og .ctx::after, html.at.ui2.og #ctxMenu::after, html.at.ui2.og .menu-drop::after, html.at.ui2.og .modal > .glass::after { display: none !important; }
+html.at.ui2.og .toast, html.at.ui2.og #toast { background: #20283c !important; color: #fff !important; border: 0 !important; border-radius: 10px !important; box-shadow: var(--og-shadow) !important; }
+html.at.ui2.og ::-webkit-scrollbar { width: 10px; height: 10px; }
+html.at.ui2.og ::-webkit-scrollbar-thumb { background: var(--og-fill-3); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+html.at.ui2.og ::-webkit-scrollbar-track { background: transparent; }
+
+/* alegerea aspectului, în bara de sus */
+html.at.ui2.og #lookSel, #lookSel { width: auto; flex: none; padding: 6px 8px; font-size: 12.5px; }
+
+/* ───────────────────────────── 7 · retușuri după ce am văzut pagina */
+html.at.ui2.og #lookSel { width: auto !important; flex: none; padding: 6px 26px 6px 10px !important; font-size: 12.5px; color: var(--og-fg) !important; }
+html.at.ui2.og #svcList .svc.sel .day b, html.at.ui2.og #svcList .svc.sel .day small { color: var(--og-acc) !important; }
+html.at.ui2.og #v-services { grid-template-columns: clamp(232px, 17vw, 290px) minmax(0, 1fr) clamp(350px, 25vw, 420px); }
+html.at.ui2.og #v-services > .panel:last-child { padding: 26px 16px 24px !important; }
+html.at.ui2.og #v-services > aside.panel:first-child { padding: 26px 14px 24px !important; }
+html.at.ui2.og #editor > .row { flex-wrap: wrap; row-gap: 6px; }
+html.at.ui2.og #total, html.at.ui2.og #drift { white-space: nowrap; }
+
+/* ───────────────────────────── 8 · carcasa din prototip: bara cu logo, biserica, căutarea, paginile; firul de sus; titlul */
+.at-crumb, .at-title, .at-land, .at-tag, .at-find[hidden] { display: none; }
+html.at.ui2.og .teambar { display: none !important; }                 /* viziunea și logo-ul se deschid din cartonașul bisericii, în bară */
+html.at.ui2.og header.top .brand { display: none !important; }
+html.at.ui2.og .app { grid-template-rows: auto auto minmax(0, 1fr) !important; }
+html.at.ui2.og .at-crumb { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: var(--og-fg-2); margin-right: auto; min-width: 0; white-space: nowrap; }
+html.at.ui2.og .at-crumb svg { width: 16px; height: 16px; flex: none; }
+html.at.ui2.og .at-crumb strong { color: var(--og-fg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+html.at.ui2.og header.top { min-height: 66px; }
+html.at.ui2.og .at-title { display: block; margin: 0; padding: 30px 34px 4px; font: 500 40px/1.12 var(--at-serif); letter-spacing: -1.2px; color: var(--og-fg); }
+html.at.ui2.og .at-title:empty { padding: 0; }
+html.at.light .at-title { color: #182345; }
+html.at.ui2.og .view.sel { padding: 22px 34px 28px; }
+html.at.ui2.og #v-services { padding: 0; }
+html.at.ui2.og #v-services > .panel { padding: 26px 20px 24px !important; }
+html.at.ui2.og #v-services > #editor { padding: 30px clamp(20px, 1.6vw, 44px) 24px !important; }
+html.at.ui2.og #v-services > .panel:last-child { background: var(--og-s2) !important; }
+html.at.light #v-services > .panel:last-child { background: #fcfcfe !important; }
+
+@media (min-width: 901px) {
+  html.at.ui2.og .dnav { padding: 0 15px 19px !important; gap: 0 !important; }
+  html.at.ui2.og .dnav > div:not(.at-brand):not(.at-profile) { display: flex; flex-direction: column; flex: none; }
+  html.at.ui2.og .dnav { scrollbar-width: thin; }
+  html.at.ui2.og .dnav .dn-subs { gap: 3px; }
+  html.at.ui2.og .dnav svg { width: 18px; height: 18px; flex: none; }
+  html.at.ui2.og .dnav button { display: flex !important; flex-direction: row !important; align-items: center; min-height: 38px; margin-bottom: 3px; flex: none; }
+  html.at.ui2.og .dnav button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  html.at.ui2.og .at-brand { display: flex; align-items: center; gap: 9px; height: 70px; padding-left: 9px; flex: none; font-size: 23px; font-weight: 720; letter-spacing: -1.1px; color: var(--og-fg); }
+  html.at.ui2.og .dnav .at-brand svg { width: 31px; height: 31px; color: var(--og-acc); }
+  html.at.ui2.og .dnav .at-church { margin: 4px 0 14px; gap: 11px; padding: 10px !important; border: 1px solid var(--og-line) !important; border-radius: 11px !important; background: var(--og-s1) !important; color: var(--og-fg) !important; line-height: 1.35; min-height: 0; }
+  html.at.ui2.og .dnav .at-church b { display: block; font-weight: 600; }
+  html.at.ui2.og .dnav .at-church small { display: block; color: var(--og-fg-2); font-weight: 400; font-size: 12px; }
+  html.at.ui2.og .dnav .at-church img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; flex: none; }
+  html.at.ui2.og .at-av { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 8px; background: #273453; color: #fff; font-size: 12px; font-weight: 650; }
+  html.at.ui2.og .at-av.round { width: 29px; height: 29px; border-radius: 50%; background: #d5f1e7; color: #2c6a57; }
+  html.at.ui2.og .dnav .at-search { border: 1px solid var(--og-line) !important; background: var(--og-s1) !important; margin-bottom: 14px; color: var(--og-fg-2) !important; }
+  html.at.ui2.og .dnav .at-search small { margin-left: auto; font-size: 12px; color: var(--og-fg-3); }
+  html.at.ui2.og .dnav .dn-g { display: flex; align-items: center; margin: 18px 8px 8px; }
+  html.at.ui2.og .dnav .dn-g button { margin: 0 0 0 auto; width: auto; min-height: 0; padding: 4px !important; }
+  html.at.ui2.og .dnav .at-space { flex: 1; min-height: 16px; }
+  html.at.ui2.og .dnav .at-profile { border-top: 1px solid var(--og-line); padding: 15px 6px 0; display: flex; gap: 10px; align-items: center; font-size: 13px; font-weight: 600; color: var(--og-fg); flex: none; }
+  html.at.ui2.og .dnav .at-profile small { display: block; font-weight: 400; color: var(--og-fg-2); }
+}
+
+/* antetul programului: ca antetul unei pagini de lucru */
+html.at.ui2.og .ed-head { position: relative; isolation: isolate; overflow: hidden; background: #edf1fb; border-radius: 17px; padding: 26px 30px 22px; gap: 8px 8px; align-items: center; }
+html.at.ui2.og:not(.light) .ed-head { background: #1a1f33; }
+html.at.ui2.og .at-land { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+html.at.ui2.og .at-land svg { width: 100%; height: 100%; display: block; }
+html.at.ui2.og:not(.light) .at-land { opacity: .16; }
+html.at.ui2.og .at-tag { display: block; flex: 0 0 100%; color: #455398; font-weight: 700; text-transform: uppercase; letter-spacing: 1.7px; font-size: 10.5px; }
+html.at.ui2.og:not(.light) .at-tag { color: var(--at-on-ink); }
+html.at.ui2.og #sTitle { flex: 0 0 82% !important; max-width: 82%; font: 500 clamp(30px, 2.7vw, 44px)/1.12 var(--at-serif) !important; letter-spacing: -1.2px; margin: 2px 0 8px -6px; }
+html.at.light #sTitle { color: #182345 !important; }
+html.at.ui2.og #sTitle:hover, html.at.ui2.og #sTitle:focus { background: transparent !important; }
+html.at.light .ed-head input:not(#sTitle), html.at.light .ed-head select, html.at.light .ed-head button:not(.acc) { background: rgba(255,255,255,.82) !important; border-color: transparent !important; }
+html.at.ui2.og .ed-head #sDate { width: auto; flex: none; }
+
+/* căutarea (⌘K) */
+html.at.ui2.og .at-find { position: fixed; inset: 0; z-index: 60; display: grid; place-items: start center; padding-top: 14vh; background: var(--at-veil); }
+html.at.ui2.og .at-find[hidden] { display: none; }
+html.at.ui2.og .at-find-box { width: min(92vw, 560px); background: var(--og-s1); border-radius: 16px; box-shadow: var(--og-shadow); padding: 14px; }
+html.at.ui2.og #atFindQ { width: 100%; font-size: 16px; padding: 11px 12px; }
+html.at.ui2.og #atFindR { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; max-height: 52vh; overflow: auto; }
+html.at.ui2.og #atFindR button { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; border: 0; background: transparent; padding: 8px 10px; }
+html.at.ui2.og #atFindR button.sel, html.at.ui2.og #atFindR button:hover { background: var(--at-on); }
+html.at.ui2.og #atFindR svg { width: 18px; height: 18px; flex: none; color: var(--og-fg-2); }
+html.at.ui2.og #atFindR b { display: block; font-weight: 600; }
+html.at.ui2.og #atFindR small { display: block; color: var(--og-fg-2); font-size: 12px; }
+html.at.ui2.og .panel > .row { flex-wrap: wrap; row-gap: 8px; }
+html.at.ui2.og .panel > .row > h2 { white-space: nowrap; flex: 1 0 auto; }
+@media (min-width: 901px) {
+  html.at.ui2.og .it { grid-template-columns: 50px minmax(0, 1fr) 86px 44px 84px 28px; }      /* titlul momentului ia locul rămas */
+  html.at.ui2.og .slot { grid-template-columns: 96px minmax(0, 1fr) 42px 30px 26px; }
+}
+
+/* ───────────────────────────── 9 · ziua: culorile vechi, traduse (22 dec. 2026)
+   Regulile vechi ale paginii au culori scrise pentru fond închis (text pal, cutii negre străvezii). Aici fiecare e trecută,
+   mecanic, pe variabilele de mai sus: text pal → --og-fg / ok / warn / err / next; cutie neagră sau albă străvezie → --og-fill;
+   linie albă → --og-line. Au prefixul mai slab (html.at.light), deci regulile scrise de mână din secțiunile 2–8 trec peste ele.
+   O regulă nouă în planning.html se scrie direct cu variabile (--og-…), nu se adaugă aici. */
+/* din stilurile paginii (planning.html) */
+html.at.light button.ghost:hover { background: var(--og-fill) !important; }
+html.at.light input, html.at.light select, html.at.light textarea { background: var(--og-fill) !important; }
+html.at.light select option, html.at.light select optgroup { background: var(--og-s1) !important; }
+html.at.light h2 { color: var(--og-fg-2) !important; }
+html.at.light .seg { background: var(--og-fill) !important; }
+html.at.light .svc { background: var(--og-fill) !important; }
+html.at.light .svc:hover { background: var(--og-fill) !important; }
+html.at.light .svc.sel { background: var(--og-fill-2) !important; }
+html.at.light .svc .day { background: var(--og-fill) !important; }
+html.at.light .pill.pub { color: var(--og-next) !important; }
+html.at.light .pill.draft { background: var(--og-fill) !important; }
+html.at.light .warn { color: var(--og-warn) !important; }
+html.at.light .finds { background: var(--og-fill) !important; }
+html.at.light .finds .f[data-svc]:hover { background: var(--og-fill) !important; }
+html.at.light #total.over { color: var(--og-err) !important; }
+html.at.light #total.near { color: var(--og-warn) !important; }
+html.at.light .loge { background: var(--og-fill) !important; }
+html.at.light .tdc>div { background: var(--og-fill) !important; }
+html.at.light .sd { background: var(--og-fill) !important; }
+html.at.light .sd small.warn { color: var(--og-warn) !important; }
+html.at.light .rvn { background: var(--og-fill) !important; }
+html.at.light .res { background: var(--og-fill) !important; }
+html.at.light .rg label.chip { background: var(--og-fill) !important; }
+html.at.light .dp-hero { background: var(--og-fill) !important; }
+html.at.light .dp-row { border-bottom: 1px solid var(--og-line) !important; }
+html.at.light .dp-row.warn small { color: var(--og-warn) !important; }
+html.at.light .pbar { background: var(--og-fill) !important; }
+html.at.light .hmods label.chip { background: var(--og-fill) !important; }
+html.at.light .tpl { background: var(--og-fill) !important; }
+html.at.light .pd-toc a:hover { background: var(--og-fill) !important; }
+html.at.light .pd-goal.sel>.pd-h2 { background: var(--og-fill) !important; }
+html.at.light #pdoc input.pd-tx:focus, html.at.light #pdoc input.pd-gt:focus, html.at.light #pdoc input.pd-newgoal:focus { background: var(--og-fill) !important; }
+html.at.light .pd-row.sel { background: var(--og-fill) !important; }
+html.at.light .pd-gs { color: var(--og-warn) !important; }
+html.at.light .pd-gs b { color: var(--og-err) !important; }
+html.at.light .pd-gs.ok { color: var(--og-ok) !important; }
+html.at.light .pd-smb { background: var(--og-fill) !important; }
+html.at.light .pd-tags i { background: var(--og-fill) !important; }
+html.at.light .pd-tags .pd-who { color: var(--og-next) !important; }
+html.at.light .pd-tags .late { color: var(--og-err) !important; }
+html.at.light .pd-side { background: var(--og-fill) !important; }
+html.at.light .pd-pop { background: var(--glass-3,var(--og-s1)) !important; }
+html.at.light .pd-pop button.sel, html.at.light .pd-pop button:hover { background: var(--og-fill) !important; }
+html.at.light .azbar { background: var(--og-fill) !important; }
+html.at.light .azr { background: var(--og-fill) !important; }
+html.at.light .azr[data-task]:hover, html.at.light .azr[data-meet]:hover { background: var(--og-fill) !important; }
+html.at.light .azr.late small { color: var(--og-err) !important; }
+html.at.light .finds .fdom { background: var(--og-fill) !important; }
+html.at.light .ed-head #sTitle:hover, html.at.light .ed-head #sTitle:focus { background: var(--og-fill) !important; }
+html.at.light .it { background: var(--og-fill) !important; }
+html.at.light .it .t .ti:hover, html.at.light .it .t .ti:focus { background: var(--og-fill) !important; }
+html.at.light .it .t .att { background: var(--og-fill) !important; }
+html.at.light .it .t .att:hover { background: var(--og-fill-2) !important; }
+html.at.light .found div:hover { background: var(--og-fill) !important; }
+html.at.light .imp { background: var(--og-fill) !important; }
+html.at.light .fam { background: var(--og-fill) !important; }
+html.at.light .fam .pp:hover { background: var(--og-fill) !important; }
+html.at.light .fam .pp .warn { color: var(--og-warn) !important; }
+html.at.light .grp { background: var(--og-fill) !important; }
+html.at.light .grp .free { color: var(--og-ok) !important; }
+html.at.light .grp .full { color: var(--og-warn) !important; }
+html.at.light .gpick { background: var(--og-fill) !important; }
+html.at.light .dept { background: var(--og-fill) !important; }
+html.at.light #drift.t0 { color: var(--og-ok) !important; }
+html.at.light th, html.at.light td { border-bottom: 1px solid var(--og-line) !important; }
+html.at.light th { background: var(--og-s1) !important; }
+html.at.light .mt { background: var(--og-fill) !important; }
+html.at.light .ag { background: var(--og-fill) !important; }
+html.at.light .tk { background: var(--og-fill) !important; }
+html.at.light .seg { background: var(--og-fill) !important; }
+html.at.light .ycard { border: 1px solid var(--og-line) !important; }
+html.at.light .st-badge { background: var(--og-fill) !important; }
+html.at.light .st-realizat { color: var(--og-ok) !important; }
+html.at.light .st-in_curs { color: var(--og-next) !important; }
+html.at.light .st-planificat { background: var(--og-fill-2) !important; }
+html.at.light .st-propunere { color: var(--og-warn) !important; }
+html.at.light .st-de_confirmat { color: var(--og-err) !important; }
+html.at.light .vz-hero { border: 1px solid var(--og-line) !important; }
+html.at.light .vz-hero>small { color: var(--og-warn) !important; }
+html.at.light .vz-vals span { background: var(--og-fill) !important; }
+html.at.light .vz-years>div { background: var(--og-fill) !important; border: 1px solid var(--og-line) !important; }
+html.at.light .vz-years em { color: var(--og-warn) !important; }
+html.at.light .vz-per>div { background: var(--og-fill) !important; }
+html.at.light .vz .bar { background: var(--og-fill) !important; }
+html.at.light .vz-goals>div { background: var(--og-fill) !important; border: 1px solid var(--og-line) !important; }
+html.at.light .vz-goals>div:hover { background: var(--og-fill) !important; }
+html.at.light .ss-list>div { background: var(--og-fill) !important; }
+html.at.light .ss-list>div:hover { background: var(--og-fill) !important; }
+html.at.light .ss-steps span { background: var(--og-fill) !important; }
+html.at.light .dk-line.prio span { color: var(--og-warn) !important; }
+html.at.light .ss-is { background: var(--og-fill) !important; }
+html.at.light .ss-chip { background: var(--og-fill) !important; }
+html.at.light .st-hotarat .ss-chip, html.at.light .st-sarcina .ss-chip { color: var(--og-ok) !important; }
+html.at.light .ss-urg b { color: var(--og-err) !important; }
+html.at.light .ss-pr { background: var(--og-fill) !important; }
+html.at.light .ss-smart i { color: var(--og-err) !important; }
+html.at.light .ss-smart i.ok { color: var(--og-ok) !important; }
+html.at.light .ss-ok { color: var(--og-ok) !important; }
+html.at.light .ss-cmp>div { background: var(--og-fill) !important; }
+html.at.light .ss-cmp .added { color: var(--og-ok) !important; }
+html.at.light .ss-cmp .gone { color: var(--og-err) !important; }
+html.at.light .ss-sc { background: var(--og-fill) !important; }
+html.at.light .ss-rev { background: var(--og-fill) !important; }
+html.at.light .ss-tools button { background: var(--og-fill) !important; }
+html.at.light .ss-ed { background: var(--og-fill) !important; border: 1px solid var(--og-line) !important; }
+html.at.light .ss-nums>div { background: var(--og-fill) !important; }
+html.at.light .ss-nums .bad b { color: var(--og-err) !important; }
+html.at.light .ss-nums .warn b { color: var(--og-warn) !important; }
+html.at.light .ss-q>div { background: var(--og-fill) !important; }
+html.at.light .ss-q .q-merge h5 { color: var(--og-ok) !important; }
+html.at.light .ss-q .q-nu h5 { color: var(--og-err) !important; }
+html.at.light .ss-q .q-lipseste h5 { color: var(--og-warn) !important; }
+html.at.light .ss-q .q-confuz h5 { color: var(--og-next) !important; }
+html.at.light .ss-th .min span:first-child { color: var(--og-warn) !important; }
+html.at.light .ss-v button { background: var(--og-fill) !important; }
+html.at.light .dk-show { color: var(--og-warn) !important; }
+html.at.light .pz-top { color: var(--og-fg-2) !important; }
+html.at.light .pz-top button { background: var(--og-fill) !important; color: var(--og-fg) !important; }
+html.at.light .pz-k { color: var(--og-warn) !important; }
+html.at.light .pz-mid { color: var(--og-fg) !important; }
+html.at.light .pz-mid b { color: var(--og-fg-2) !important; }
+html.at.light .pz-chips span { background: var(--og-fill-2) !important; }
+html.at.light .pz-grid>div { background: var(--og-fill) !important; }
+html.at.light .pz-grid small, html.at.light .pz-grid span { color: var(--og-fg-2) !important; }
+html.at.light .pz-list>div { background: var(--og-fill) !important; }
+html.at.light .pz-list span { color: var(--og-fg-2) !important; }
+html.at.light .pz-bar { background: var(--og-fill-2) !important; }
+html.at.light .pz-swot>div { background: var(--og-fill) !important; }
+html.at.light .pz-none { color: var(--og-fg-3) !important; }
+html.at.light .pz-flow>div { background: var(--og-fill) !important; }
+html.at.light .pz-flow em { color: var(--og-fg-2) !important; }
+html.at.light .pz-flow span { background: var(--og-fill) !important; }
+html.at.light .pz-flow small { color: var(--og-fg-2) !important; }
+html.at.light .pz-tiles>div { background: var(--og-fill) !important; }
+html.at.light .pz-tiles span { color: var(--og-fg-2) !important; }
+html.at.light .pz-stack { background: var(--og-fill) !important; }
+html.at.light .dk-tabs button { background: var(--og-fill) !important; }
+html.at.light .dk-route span { background: var(--og-fill) !important; }
+html.at.light .dk-route span.none em { color: var(--og-warn) !important; }
+html.at.light .dk-stg button { border: 1px solid var(--og-line) !important; }
+html.at.light .ltrow { background: var(--og-fill) !important; }
+html.at.light .au-item { background: var(--og-fill) !important; border: 1px solid var(--og-line) !important; }
+html.at.light .au-sw i { background: var(--og-fill-2) !important; }
+html.at.light .au-prop { background: var(--og-fill) !important; border: 1px solid var(--og-line) !important; }
+html.at.light .au-prop>small { color: var(--og-warn) !important; }
+html.at.light .dk-goal { background: var(--og-fill) !important; border: 1px solid var(--og-line) !important; }
+html.at.light .dk-okline { color: var(--og-ok) !important; }
+html.at.light .dk-smart i { color: var(--og-err) !important; }
+html.at.light .dk-smart i.ok { color: var(--og-ok) !important; }
+html.at.light .dk-miss b { color: var(--og-err) !important; }
+html.at.light .dk-pace.behind, html.at.light .dk-pace.late { color: var(--og-warn) !important; }
+html.at.light .dk-pace.on, html.at.light .dk-pace.done { color: var(--og-ok) !important; }
+html.at.light .dk-swot>div { background: var(--og-fill) !important; }
+html.at.light .hl-row { background: var(--og-fill) !important; }
+html.at.light .hl-bar { background: var(--og-fill) !important; }
+html.at.light .dk-col.over { background: var(--og-fill) !important; }
+html.at.light .dk-card { background: var(--og-fill) !important; }
+html.at.light .dk-tb .op { background: var(--og-fill-2) !important; }
+html.at.light .dk-tile { background: var(--og-fill) !important; }
+html.at.light .dk-tile.good b { color: var(--og-ok) !important; }
+html.at.light .dk-tile.warn b { color: var(--og-warn) !important; }
+html.at.light .dk-tile.bad b { color: var(--og-err) !important; }
+html.at.light .dk-prow { border-bottom: 1px solid var(--og-line) !important; }
+html.at.light .dk-stack { background: var(--og-fill) !important; }
+html.at.light .dk-todo { border-bottom: 1px solid var(--og-line) !important; }
+html.at.light .dk-todo.late small { color: var(--og-err) !important; }
+html.at.light .yhead { background: var(--og-fill) !important; border-left: 3px solid var(--og-line-2) !important; }
+html.at.light .ytab td { border-bottom: 1px solid var(--og-line) !important; }
+html.at.light .goal { background: var(--og-fill) !important; }
+html.at.light .goal .bar { background: var(--og-fill) !important; }
+html.at.light .tk.late .due { color: var(--og-err) !important; }
+html.at.light .vlink { background: var(--og-fill) !important; }
+html.at.light .ctx { background: var(--og-s1) !important; }
+html.at.light .pai-mode { background: var(--og-fill) !important; }
+html.at.light .pai { background: var(--og-s1) !important; }
+html.at.light .pai-log .bot { background: var(--og-fill) !important; }
+html.at.light .pai-log .did { color: var(--og-ok) !important; }
+html.at.light .pai-files span { background: var(--og-fill) !important; }
+html.at.light .ready { background: var(--og-fill) !important; }
+html.at.light .ready span { background: var(--og-fill) !important; }
+html.at.light .ready span.y { color: var(--og-ok) !important; }
+html.at.light .ready span.n { color: var(--og-warn) !important; }
+html.at.light .mode-chip { background: var(--og-fill) !important; }
+html.at.light .cat:hover { background: var(--og-fill) !important; }
+html.at.light .cat.sel { background: var(--og-fill) !important; }
+html.at.light .sg:hover { background: var(--og-fill) !important; }
+html.at.light .uses .bar { background: var(--og-fill) !important; }
+html.at.light .sg .when.soon { color: var(--og-next) !important; }
+html.at.light .vol { background: var(--og-fill) !important; }
+html.at.light .signin { background: var(--og-fill-2) !important; }
+html.at.light .signin>.glass { background: var(--og-s1) !important; }
+html.at.light .dnav button[data-go] { color: var(--og-fg) !important; }
+html.at.light .dnav button[data-go]:hover { background: var(--og-fill) !important; }
+html.at.light #toast { background: var(--og-s1) !important; }
+html.at.light .tlogo span { color: var(--og-fg) !important; }
+html.at.light .modal { background: var(--og-fill-2) !important; }
+html.at.light .modal>.glass { background: var(--og-s1) !important; }
+html.at.light .pco-types .chip { border: 1px solid var(--line,var(--og-line)) !important; }
+html.at.light #mBox { background: var(--og-s1) !important; }
+html.at.light .road>div { background: var(--og-fill) !important; }
+html.at.light .road button:hover { background: var(--og-fill) !important; }
+html.at.light .ynow { color: var(--og-ok) !important; }
+html.at.light .pco-list .pl { background: var(--og-fill) !important; }
+html.at.light .pco-list .pl:hover { background: var(--og-fill) !important; }
+/* din guests.css */
+html.at.light .ev-tabs { background: var(--og-fill) !important; }
+html.at.light .ev-table th { background: color-mix(in srgb,var(--bg,var(--og-s1)) 88%,transparent) !important; }
