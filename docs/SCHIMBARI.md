@@ -1,5 +1,27 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 💬 Feedback după program, pe calculator — nepublicat (funcția „feedback” vine oprită)
+
+Proprietarul a cerut (22 dec.) „o funcție de feedback, complet, după program”; a primit propunerea cu opt teme și trei întrebări și a
+ales „Feedback după program” din lista rămasă. Aspectul final îl dă el, cu Chat; aici e partea care merge.
+
+- **Înainte:** nu exista. („Feedback” era doar un fel de rând în paginile de lucru, iar `/api/feedback` e altceva: părerile despre aplicație.)
+- **Acum:** pagina `/feedback.html` (din Planificare → Lideri → „Feedback după program”, când funcția e pornită din „Cum lucrăm noi”).
+  - Liderul alege un program care a trecut și apasă „Cere feedback” (3, 7 sau 14 zile); primește un link pe care îl trimite echipei.
+  - Cine are linkul răspunde fără PIN și fără nume: o temă pe ecran (Pregătire, Comunicare, Structură, Tehnic, Ospitalitate,
+    Atmosferă, Evanghelie, Oamenii; liderii au în plus Buget și Decizii), o notă 1–5 și un rând liber, apoi „Ce păstrăm / Ce schimbăm /
+    Ce nu mai facem”. Poate sări peste orice temă și își poate schimba răspunsul de pe același telefon până la închidere.
+  - Liderii văd rezultatul abia de la 3 răspunsuri: media pe temă (o temă cu mai puțin de 3 note nu arată media), cele mai slabe
+    două teme sub 4 marcate „de lucrat”, rândurile libere în ordine alfabetică, cifrele din program și „Fă o sarcină” pe fiecare rând
+    de la „Ce schimbăm” (sarcina apare în Planificare, o singură dată). „Închide acum”, „Redeschide 7 zile”, „Tipărește”, „Șterge” (în coș).
+- **Unde stau răspunsurile:** în `feedback.json`, pe calculatorul bisericii; nu în plan, nu online, nu în jurnal. Fișierul ține un semn
+  al dispozitivului (amestecat cu cheia rundei), ca omul să-și poată schimba răspunsul; din el nu se poate afla cine e.
+- **Limită, spusă deschis:** linkul merge doar de pe telefoanele legate la rețeaua bisericii. Ca echipa să răspundă de acasă, din
+  Reverb online, e nevoie de un tabel nou pe Supabase, care se arată întâi proprietarului. Invitații (3 întrebări, cod QR) nu sunt făcuți.
+- **Verificat:** `test/feedback.test.js` (6 teste) și pe ecran, pe serverul de probă cu date inventate: cerut, răspuns la 390 px,
+  răspuns schimbat după reîncărcare, rezultat ascuns la 2 răspunsuri și arătat la 3, sarcină făcută o singură dată, închis, redeschis,
+  șters în coș, link greșit refuzat. **Neverificat:** un telefon real în rețeaua bisericii, tipărirea, calculatorul bisericii.
+
 ## 2026-12-22 · 🛤 Paginile de lucru: idee → obiectiv → viziune — nepublicat (funcția „pagini” rămâne oprită)
 
 Proprietarul: „o să îți pun eu mai târziu, direct de la Chat, cum să facă aspectul... tu ocupă-te de ce mai avem de implementat”.

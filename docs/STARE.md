@@ -12,6 +12,9 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
   programului răspund la clic; „Ca înainte” dă înapoi pagina veche; sub 900 px rămâne aspectul vechi; paginile de lucru se deschid din bară.
 - Programul se scrie ca o pagină (`pgRows`, `pgDraft`, `pgKinds`, `pgMore`, `pgTools`, `pgKeep` în `planning.html`): Enter = rând nou,
   „/” = felul, mâner, „···”; rândul gol nu se salvează. Verificat pe hub de probă, inclusiv mutatul cu mouse-ul, noaptea și 1000 px.
+- 💬 Feedback după program (22 dec., nepublicat, „feedback” oprit): `public/feedback-core.js` (reguli), `feedback.html/js/css`, rutele
+  `/api/program-feedback` (lideri) și `/api/program-feedback/form|answer` (cu cheia rundei, fără PIN), fișierul `feedback.json` din
+  DATA_DIR. Doar în rețeaua bisericii; partea online (Supabase) și invitații nu sunt făcute. Verificat pe hub de probă.
 - 🛤 Paginile de lucru, idee → obiectiv → viziune (22 dec., nepublicat, „pagini” oprit): „Fă un obiectiv” pe o idee / un feedback,
   `source` păstrat pe rândul din pagină (`cleanRows`), pașii drumului și SMART în fereastra obiectivului, „Drumul viziunii” în lista
   „Obiective” (`bornOf`, `originOf`, `roadOf` în `pagini-core.js`). Verificat pe hub de probă; neverificat pe datele reale.

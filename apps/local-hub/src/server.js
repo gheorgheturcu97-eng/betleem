@@ -43,6 +43,7 @@ import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
 import { defaultPlan, applyPlanOp, AUTOMATIONS, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings, applyLogged, undoLogged, calendarFeed } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
+import * as FB from '../public/feedback-core.js';   // 💬 feedback după program: the rules, shared with the page and the tests
 import { tracksDoc, takeTracksDoc, missingFiles, mergeTracks, stampTracks } from './tracksync.js';
 import { cleanTl, cleanVol } from '../public/program-timeline.js';
 import { keepClips } from '../public/clips.js';
@@ -3658,6 +3659,56 @@ async function handle(req, res) {
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderii văd lista de oameni' });
       try { return json(res, 200, { people: await pco.fetchPeople(pcoS()) }); } catch (e) { return json(res, 400, { error: e.message }); }
     }
+    // 💬 Feedback după program (22 dec. 2026). The answers have no name and never enter the plan: they stay in their own file on
+    // this computer. Leaders open a round and read the result; whoever has the round's link answers, without a PIN.
+    if (p === '/api/program-feedback') {                // (not /api/feedback: that one is the ideas about the app itself)
+      if (!checkLeader(req) || req.viaDoor) return json(res, 403, { error: 'Feedbackul îl deschid și îl citesc doar liderii, de pe calculatorul bisericii.' });
+      const on = (db.plan.profile?.on || []).includes('feedback'), all = fbLoad();
+      if (req.method === 'POST') {
+        const o = JSON.parse(await body(req, 5000)), r = all.find(x => x.id === o.id);
+        if (o.op === 'open') {
+          if (!on) return json(res, 400, { error: 'Funcția e oprită. O pornești din „Cum lucrăm noi” → Funcții noi.' });
+          const made = FB.openRound(all, db.plan.services.find(x => x.id === o.service), { days: o.days, id: crypto.randomUUID(), key: crypto.randomBytes(18).toString('base64url') });
+          if (typeof made === 'string') return json(res, 400, { error: made });
+          all.unshift(made);
+        } else if (!r) return json(res, 404, { error: 'Runda nu există' });
+        else if (o.op === 'close') r.closed = new Date().toISOString();
+        else if (o.op === 'task') {                          // a „ce schimbăm” line becomes a task of the church, once
+          const text = String(o.text || '').trim().slice(0, 300); if (!text) return json(res, 400, { error: 'Rând gol' });
+          if (!(r.tasks ||= []).includes(text)) {
+            const err = applyLogged(db.plan, { op: 'saveTask', task: { text } }, { kind: 'om', name: 'Lider' }); if (err) return json(res, 400, { error: err });
+            r.tasks.push(text); save(); broadcast();
+            const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1 && sessions.get(ws)?.role === 'leader') ws.send(msg);
+          }
+        }
+        else if (o.op === 'reopen') { delete r.closed; const t = new Date(Date.now() + 7 * 86400000).toISOString(); if (r.until < t) r.until = t; }
+        else if (o.op === 'remove') {                        // deletes go to the bin, never straight out
+          const bin = path.join(DATA_DIR, 'cos'); fs.mkdirSync(bin, { recursive: true });
+          fs.writeFileSync(path.join(bin, `feedback-${r.id}.json`), JSON.stringify(r, null, 2)); all.splice(all.indexOf(r), 1);
+        } else return json(res, 400, { error: 'Nu știu ce să fac' });
+        fbSave();
+      }
+      const ip = lanIPs()[0]?.address, now = new Date();
+      return json(res, 200, { on, base: ip ? `http://${ip}:${PORT}` : '', min: FB.MIN,
+        rounds: all.map(r => ({ ...FB.summaryOf(r, now), key: r.key, numbers: FB.numbersOf(db.plan.services.find(x => x.id === r.service)) })),
+        services: FB.pastOf(db.plan.services, now).filter(s => !all.some(r => r.service === s.id && FB.isOpen(r, now))) });
+    }
+    if (p === '/api/program-feedback/form' || p === '/api/program-feedback/answer') {
+      const o = req.method === 'POST' ? JSON.parse(await body(req, 30_000)) : Object.fromEntries(url.searchParams);
+      const r = fbLoad().find(x => x.id === o.r);
+      if (!r || !safeEq(o.k, r.key)) return json(res, 404, { error: 'Linkul de feedback nu mai e bun. Cere-l din nou liderului.' });
+      // the device's own mark, hashed with the round's key: enough to let it change its answer, useless for telling who it is
+      const d = /^[\w-]{16,80}$/.test(o.d || '') ? crypto.createHash('sha256').update(r.key + ':' + o.d).digest('base64url').slice(0, 32) : '';
+      if (p.endsWith('/answer')) {
+        if (req.method !== 'POST') return json(res, 405, { error: 'Doar trimitere' });
+        const err = FB.putAnswer(r, d, o.answer); if (err) return json(res, 400, { error: err });
+        fbSave();
+        const msg = JSON.stringify({ type: 'feedbackChanged' });
+        for (const ws of wss.clients) if (ws.readyState === 1 && sessions.get(ws)?.role === 'leader') ws.send(msg);
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 200, { ...FB.formOf(r), mine: d ? FB.mineOf(r, d) : null });
+    }
     if (p === '/api/contacts') {                         // 💌 Invitați: personal data. Leaders only, never through the public door, never in the plan or online.
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderii văd lista de invitați' });
       contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
@@ -4692,6 +4743,11 @@ function pinCheck(req, ok) {
   if (given) wrongPin(addr);
   return false;
 }
+// 💬 the rounds of „Feedback după program”: their own file, never in the plan and never sent anywhere
+const FB_FILE = path.join(DATA_DIR, 'feedback.json');
+let fbDb = null;
+function fbLoad() { if (!fbDb) { try { fbDb = JSON.parse(fs.readFileSync(FB_FILE, 'utf8')); } catch { fbDb = []; } if (!Array.isArray(fbDb)) fbDb = []; } return fbDb; }
+function fbSave() { const tmp = FB_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(fbDb, null, 2)); fs.renameSync(tmp, FB_FILE); }
 function checkLeader(req) { return !LEADER_PIN || (TRUST_LOCALHOST && localReq(req)) || openLan(req) || (!req.viaDoor && pinCheck(req, x => safeEq(x, LEADER_PIN))); }
 function checkPin(req) { return !PIN || (TRUST_LOCALHOST && localReq(req)) || openLan(req) || (!req.viaDoor && pinCheck(req, x => safeEq(x, PIN) || safeEq(x, LEADER_PIN))); }
 function safeEq(a, b) {
