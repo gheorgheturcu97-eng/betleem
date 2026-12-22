@@ -4,7 +4,8 @@
 // IS the church's task, goal or leaders' meeting (the same one Planificare shows), and the calendar also shows the programs and
 // the work sessions. The pure part is in /pagini-core.js.
 import { connect } from '/client.js';
-import { TYPES as types, VIEWS as views, REF, TEMPLATES, modelOf, rowsOf, itemsFor, saveOp, deleteOp, rawOp, canon, whoId, statsOf, datedOf, upcomingOf, boardOf, isoDay as iso } from '/pagini-core.js';
+import { TYPES as types, VIEWS as views, REF, TEMPLATES, modelOf, rowsOf, itemsFor, saveOp, deleteOp, rawOp, canon, whoId, statsOf, datedOf, upcomingOf, boardOf, bornOf, originOf, roadOf, isoDay as iso } from '/pagini-core.js';
+import { stagesOf, smartCheck } from '/analyze-core.js';   // the church's road of discipleship and the SMART check, the same ones Planificare uses
 import { paths, icon, landscape } from '/atelier.js';   // the same icons and hero picture as Planificare
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,7 +17,7 @@ const FIXED = { service: 'Program', session: 'Sesiune de lucru' };
 
 // ---- the data: the church's plan (P), and what the leaders see of it (M) ------------------------------------------------------
 let P = null, M = { pages: [], loose: [], extra: [] }, church = '', leader = true;
-let currentId = '', view = 'doc', month = new Date(now), active = '', who = '', pageF = '', status = '', undo = [], timer, believed = {};
+let currentId = '', view = 'doc', month = new Date(now), active = '', who = '', pageF = '', status = '', stageF = '', undo = [], timer, believed = {};
 try { currentId = localStorage.getItem('rv-pagini-cur') || ''; } catch { /* a private window */ }
 const cur = () => M.pages.find(p => p.id === currentId) || M.pages[0] || null;
 const rows = () => rowsOf(M), pageOf = id => M.pages.find(p => p.items.some(i => i.id === id)), find = id => rows().find(i => i.id === id) || M.extra.find(i => i.id === id);
@@ -70,11 +71,19 @@ function notify(t, revert = false) { clearTimeout(timer); $('#toast').hidden = f
 function sidebar() {
   $('#rail').innerHTML = '<div class="brand">' + icon('brand') + 'reverb</div><div class="church"><span class="avatar">' + esc((church || 'R')[0].toUpperCase()) + '</span><div>' + esc(church || 'Biserica') + '<small>Pagini de lucru</small></div></div>' + btn('search', 'Caută' + gap + '<small>⌘ K</small>', 'search', 'search') + Object.entries(views).map(([v, n]) => btn('v:' + v, n + (v === 'task' ? '<small>' + rows().filter(t => t.type === 'task' && !t.done).length + '</small>' : ''), v, view === v ? 'on' : '')).join('') + '<div class="label">Pagini' + btn('new', '', 'plus', '', 'Pagină nouă') + '</div>' + M.pages.map(p => btn('doc:' + p.id, '<span>' + esc(p.title) + '</span>', 'note', view === 'doc' && p === cur() ? 'on' : '', p.title)).join('') + gap + btn('back', 'Înapoi la Planificare', 'left') + '<div class="profile">' + avatar('Lider') + '<div>Lider<small>Pe acest calculator</small></div>' + btn('help', '', 'more', '', 'Cum se lucrează aici') + '</div>';
 }
+// 🛤 idee → obiectiv → viziune: the steps of the church's road a goal serves, and what grew out of an idea or a feedback
+const ST = () => stagesOf(P || {}), stgNames = x => (x.stages || []).map(id => ST().find(s => s.id === id)?.name).filter(Boolean);
+const some = (n, one, many) => n === 1 ? one : n + ' ' + many;
+function grown(x) {
+  if (!['idea', 'feedback'].includes(x.type)) return '';
+  const b = bornOf(M, x.id), g = b.filter(r => r.type === 'goal').length, t = b.filter(r => r.type === 'task').length;
+  return [g && some(g, 'obiectiv', 'obiective'), t && some(t, 'sarcină', 'sarcini')].filter(Boolean).join(', ');
+}
 const goalTag = x => x.target ? x.value + ' din ' + x.target + ' ' + (x.unit || '') : x.value + ' ' + (x.unit || '');
 function line(x) {
   const meta = (x.who ? avatar(x.who) + '<span class="who">' + esc(x.who.split(' ')[0]) + '</span>' : '') + '<span class="due ' + (!x.done && x.due && x.due < today ? 'flag' : '') + '">' + (fmt(x.due) || '') + '</span>';
   const text = '<div contenteditable="plaintext-only" role="textbox" aria-label="' + types[x.type] + '" data-placeholder="Scrie sau apasă / pentru opțiuni" class="edit ' + (x.bold ? 'bold ' : '') + (x.italic ? 'italic' : '') + '">' + esc(x.text) + '</div>';
-  const tag = x.type === 'event' ? [fmt(x.due, true), x.time, x.place].filter(Boolean).join(' · ') : x.type === 'goal' ? goalTag(x) : types[x.type];
+  const tag = x.type === 'event' ? [fmt(x.due, true), x.time, x.place].filter(Boolean).join(' · ') : x.type === 'goal' ? [goalTag(x), ...stgNames(x)].join(' · ') : types[x.type] + (grown(x) ? ' → ' + grown(x) : '');
   return '<div class="line ' + x.type + '" data-id="' + x.id + '">' + btn('move:' + x.id, icon('drag'), '', 'handle', 'Mută sau schimbă tipul') + (x.type === 'task' ? btn('tick:' + x.id, '', x.done ? 'check' : '', 'tick ' + (x.done ? 'done' : ''), x.done ? 'Redeschide' : 'Marchează gata') + text + btn('edit:' + x.id, meta, '', 'meta', 'Responsabil și termen') : ['head', 'note'].includes(x.type) ? text : btn('edit:' + x.id, '', x.type, 'typeicon', types[x.type]) + '<div class="info"><small>' + esc(tag) + '</small>' + text + '</div>' + (x.who ? btn('edit:' + x.id, avatar(x.who), '', 'meta', x.who) : '')) + btn('edit:' + x.id, '', 'more', 'more', 'Detalii') + '</div>';
 }
 function paper() {
@@ -95,7 +104,7 @@ function inspect() {
 }
 function entry(x) {
   const d = x.due && toD(x.due);
-  return '<button class="entry" data-act="' + (x.fixed ? 'open:' : 'edit:') + x.id + '">' + (d ? '<span class="datebox"><strong>' + d.getDate() + '</strong><i>' + esc(d.toLocaleDateString('ro-RO', { month: 'short' })) + '</i></span>' : icon(x.type)) + '<span><b>' + esc(x.text || types[x.type]) + '</b><small>' + esc([x.time, x.who, x.fixed ? FIXED[x.type] : pageOf(x.id)?.title].filter(Boolean).join(' · ')) + '</small></span></button>';
+  return '<button class="entry" data-act="' + (x.fixed ? 'open:' : 'edit:') + x.id + '">' + (d ? '<span class="datebox"><strong>' + d.getDate() + '</strong><i>' + esc(d.toLocaleDateString('ro-RO', { month: 'short' })) + '</i></span>' : icon(x.type)) + '<span><b>' + esc(x.text || types[x.type]) + '</b><small>' + esc([x.time, x.who, x.fixed ? FIXED[x.type] : pageOf(x.id)?.title, x.type === 'goal' ? stgNames(x).join(', ') : grown(x) && '→ ' + grown(x)].filter(Boolean).join(' · ')) + '</small></span></button>';
 }
 function calendar(mini) {
   const y = month.getFullYear(), m = month.getMonth(), offset = (new Date(y, m, 1).getDay() + 6) % 7, total = new Date(y, m + 1, 0).getDate(), all = dated();
@@ -108,8 +117,18 @@ function calendar(mini) {
 }
 const options = (list, id) => list.map(([k, n]) => '<option value="' + esc(k) + '" ' + (k === id ? 'selected' : '') + '>' + esc(n) + '</option>').join('');
 function board() {
-  const list = boardOf(M, view, { who, page: pageF, status, today }), held = rows().filter(x => x.page);
-  $('#body').innerHTML = '<div class="wide"><h1>' + views[view] + '</h1>' + (view === 'event' ? calendar(false) : (view === 'all' ? '<div class="overview">' + stats(rows(), held.some(x => x.type === 'goal') ? held : rows().filter(x => x.type === 'goal').slice(0, 6)) + '</div><h2>Sarcini deschise</h2>' : '') + '<div class="flex filters"><select id="who" aria-label="Responsabil">' + options([['', 'Toată echipa'], ...people().map(n => [n, n])], who) + '</select><select id="pageF" aria-label="Pagina">' + options([['', 'Toate paginile'], ...M.pages.map(p => [p.id, p.title]), ['-', 'În afara paginilor']], pageF) + '</select>' + (view === 'task' ? Object.entries({ '': 'Toate', open: 'De făcut', late: 'Întârziate', done: 'Gata' }).map(([v, n]) => btn('filter:' + v, n, '', v === status ? 'active' : '')).join('') : '') + gap + btn('add:' + (view === 'all' ? 'task' : view), 'Adaugă', 'plus', 'outline') + '</div>' + (list.map(x => '<div class="flex">' + (x.type === 'task' ? btn('tick:' + x.id, '', x.done ? 'check' : '', 'tick ' + (x.done ? 'done' : ''), 'Schimbă starea') : '') + entry(x) + (x.type === 'goal' ? '<div class="score">' + progress(x) + '</div>' : '') + '</div>').join('') || '<p class="empty">Niciun rezultat aici.</p>')) + '</div>';
+  const known = new Set(ST().map(e => e.id)), inStage = x => stageF === '-' ? !(x.stages || []).some(e => known.has(e)) : (x.stages || []).includes(stageF);
+  const list = boardOf(M, view, { who, page: pageF, status, today }).filter(x => view !== 'goal' || !stageF || inStage(x)), held = rows().filter(x => x.page);
+  $('#body').innerHTML = '<div class="wide"><h1>' + views[view] + '</h1>' + (view === 'event' ? calendar(false) : (view === 'all' ? '<div class="overview">' + stats(rows(), held.some(x => x.type === 'goal') ? held : rows().filter(x => x.type === 'goal').slice(0, 6)) + '</div><h2>Sarcini deschise</h2>' : view === 'goal' ? road() : '') + '<div class="flex filters"><select id="who" aria-label="Responsabil">' + options([['', 'Toată echipa'], ...people().map(n => [n, n])], who) + '</select><select id="pageF" aria-label="Pagina">' + options([['', 'Toate paginile'], ...M.pages.map(p => [p.id, p.title]), ['-', 'În afara paginilor']], pageF) + '</select>' + (view === 'task' ? Object.entries({ '': 'Toate', open: 'De făcut', late: 'Întârziate', done: 'Gata' }).map(([v, n]) => btn('filter:' + v, n, '', v === status ? 'active' : '')).join('') : '') + gap + btn('add:' + (view === 'all' ? 'task' : view), 'Adaugă', 'plus', 'outline') + '</div>' + (list.map(x => '<div class="flex">' + (x.type === 'task' ? btn('tick:' + x.id, '', x.done ? 'check' : '', 'tick ' + (x.done ? 'done' : ''), 'Schimbă starea') : '') + entry(x) + (x.type === 'goal' ? '<div class="score">' + progress(x) + '</div>' : '') + '</div>').join('') || '<p class="empty">Niciun rezultat aici.</p>')) + '</div>';
+}
+/** 🛤 „Drumul viziunii”, above the goals: each step of the church's road with the goals that serve it. A step with no goal is
+ *  where nothing is planned for people at that point. A press on a step shows only its goals. */
+function road() {
+  const R = roadOf(M, ST()); if (!R.stages.length) return '';
+  const cols = [...R.stages, ...(R.none.length ? [{ id: '-', name: 'Fără pas ales', goals: R.none }] : [])];
+  if (stageF && !cols.some(c => c.id === stageF)) stageF = '';
+  return '<h2>Drumul viziunii</h2><div class="road">' + cols.map(c => '<button type="button" data-act="stage:' + c.id + '" class="' + (stageF === c.id ? 'on' : '') + (c.goals.length ? '' : ' none') + '"><b>' + esc(c.name) + '</b><small>' + (c.goals.length ? some(c.goals.length, 'un obiectiv', 'obiective') : 'niciun obiectiv') + '</small>' + c.goals.slice(0, 3).map(g => '<span>' + esc(g.text) + '</span>').join('') + (c.goals.length > 3 ? '<span>și încă ' + (c.goals.length - 3) + '</span>' : '') + '</button>').join('') + '</div>' +
+    (R.ideas.length ? '<p class="quiet roadnote">' + some(R.ideas.length, 'O idee', 'idei') + ' din care nu a crescut încă nimic. ' + btn('v:idea', 'Vezi ideile', 'right') + '</p>' : '');
 }
 function draw() {
   active = '';
@@ -173,9 +192,11 @@ function details(x, type = x?.type || 'task', due = '', from = '') {
     (type === 'task' ? select('Obiectiv asociat', 'goal', [['', 'Fără obiectiv'], ...rows().filter(i => i.type === 'goal' && i !== x).map(i => [i.id, i.text])], t.goal || '') : '') +
     (['note', 'head'].includes(type) ? '' : '<label>' + (type === 'event' ? 'Agendă și detalii' : type === 'goal' ? 'Cum măsurăm' : 'Notițe') + '<textarea rows="3" name="notes" maxlength="' + (type === 'goal' ? 200 : 2000) + '">' + esc(t.notes) + '</textarea></label>') +
     (x && !convert ? '<div class="flex">' + (pageOf(x.id) ? btn('goto:' + t.id, 'În pagină', 'note') : '') + btn('move:' + t.id, 'Transformă') + '</div>' : '') +
-    (x && ['feedback', 'idea', 'goal'].includes(x.type) && !convert ? btn('follow:' + x.id, 'Creează o sarcină', 'task', 'outline') : '') +
-    (type === 'goal' && x ? rows().filter(r => r.goal === x.id).map(entry).join('') : '') +
-    (t.source && find(t.source) ? btn('goto:' + t.source, 'Vezi sursa', 'right') : '');
+    (type === 'goal' && ST().length ? '<div class="cap">Ce pas din drumul uceniciei slujește</div><div class="stg">' + ST().map(e => btn('stg:' + e.id, esc(e.name), '', (t.stages || []).includes(e.id) ? 'on' : '')).join('') + '</div><input type="hidden" name="stages" value="' + esc((t.stages || []).join(',')) + '">' : '') +
+    (type === 'goal' && x && !convert ? smartLine(x) : '') +
+    (x && ['feedback', 'idea', 'goal'].includes(x.type) && !convert ? '<div class="flex">' + (x.type === 'goal' ? '' : btn('aim:' + x.id, 'Fă un obiectiv', 'goal', 'outline')) + btn('follow:' + x.id, 'Creează o sarcină', 'task', 'outline') + '</div>' : '') +
+    (x && !convert && originOf(M, x.id).length ? '<div class="cap">Vine din</div>' + originOf(M, x.id).map(entry).join('') : '') +
+    (x && !convert && bornOf(M, x.id).length ? '<div class="cap">' + (x.type === 'goal' ? 'Sarcinile lui' : 'Ce a crescut de aici') + '</div>' + bornOf(M, x.id).map(entry).join('') : '');
   dialog((convert ? 'Transformă în ' : x ? '' : 'Adaugă · ') + types[type], html, v => {
     if (!v.text.trim()) return false;
     if (['task', 'goal'].includes(type) && whoId(P, v.who) === null) { notify('Alege responsabilul din lista oamenilor bisericii.'); modal.querySelector('[name=who]').focus(); return false; }
@@ -185,8 +206,14 @@ function details(x, type = x?.type || 'task', due = '', from = '') {
   if (from) {
     const src = find(from), form = modal.querySelector('form');
     if (pageOf(from)) form.elements.page.value = pageOf(from).id; form.elements.text.value = src.type === 'goal' ? '' : src.text;
-    if (src.type === 'goal') form.elements.goal.value = src.id;
+    if (src.type === 'goal' && form.elements.goal) form.elements.goal.value = src.id;
   }
+}
+/** 🎯 the SMART check of a goal, where the leader is looking at it: the five letters, and what the first missing one asks for */
+function smartLine(x) {
+  const g = ent('goal', x.id); if (!g) return '';
+  const c = smartCheck(g, { tasks: P.tasks || [], year: P.year || null }), miss = c.letters.find(l => !l.ok);
+  return '<div class="cap">SMART</div><div class="smart">' + c.letters.map(l => '<b class="' + (l.ok ? 'ok' : '') + '" title="' + esc(l.why) + '">' + l.k + '</b>').join('') + '<small>' + esc(miss ? miss.fix : 'Are tot ce îi trebuie.') + '</small></div>';
 }
 /** what the details window saved: a new row, a changed one, one turned into another kind, or one moved to another page */
 function apply(x, type, v, from) {
@@ -196,7 +223,7 @@ function apply(x, type, v, from) {
   const oldEnt = x && REF[x.type] ? structuredClone(ent(x.type, x.id)) : null;
   const row = fresh ? { id: REF[type] || (x && REF[x.type]) || !x ? uid() : x.id, type, page: '' } : x;
   for (const k of ['who', 'due', 'time', 'place', 'unit', 'goal', 'notes']) if (v[k] !== undefined) row[k] = String(v[k]).trim();
-  row.text = v.text.trim(); if (type === 'goal') { row.value = Number(v.value) || 0; row.target = Number(v.target) || 0; } if (type === 'task') row.done = fresh ? false : !!x.done;
+  row.text = v.text.trim(); if (type === 'goal') { row.value = Number(v.value) || 0; row.target = Number(v.target) || 0; if (v.stages !== undefined) row.stages = v.stages.split(',').filter(Boolean).slice(0, 4); } if (type === 'task') row.done = fresh ? false : !!x.done;
   if (fresh && x) for (const k of ['bold', 'italic']) if (x[k] && !REF[type]) row[k] = true;
   if (from) { row.source = from; if (find(from)?.type === 'goal' && type === 'task' && !row.goal) row.goal = from; }
   // its place: the same spot when it only changed kind, the end of the page it was sent to otherwise
@@ -288,6 +315,10 @@ document.addEventListener('click', e => {
   if (a === 'write') return insert();
   if (a === 'edit' && x) return details(x);
   if (a === 'follow') return details(null, 'task', '', k);
+  if (a === 'aim') return details(null, 'goal', '', k);             // 🛤 an idea or a feedback becomes a goal that remembers it
+  if (a === 'stg') { const h = modal.querySelector('[name=stages]'); if (!b.classList.contains('on') && modal.querySelectorAll('.stg .on').length >= 4) return notify('Cel mult patru pași.');
+    b.classList.toggle('on'); h.value = [...modal.querySelectorAll('.stg .on')].map(e => e.dataset.act.slice(4)).join(','); return; }
+  if (a === 'stage') { stageF = stageF === k ? '' : k; draw(); return; }
   if (a === 'goto') { modal.close(); const p = pageOf(k); if (!p) return; go('doc', p); return focus(k); }
   if (a === 'add') return details(null, k, id);
   if (a === 'filter') { status = k; draw(); return; }

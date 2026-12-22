@@ -12,6 +12,9 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
   programului răspund la clic; „Ca înainte” dă înapoi pagina veche; sub 900 px rămâne aspectul vechi; paginile de lucru se deschid din bară.
 - Programul se scrie ca o pagină (`pgRows`, `pgDraft`, `pgKinds`, `pgMore`, `pgTools`, `pgKeep` în `planning.html`): Enter = rând nou,
   „/” = felul, mâner, „···”; rândul gol nu se salvează. Verificat pe hub de probă, inclusiv mutatul cu mouse-ul, noaptea și 1000 px.
+- 🛤 Paginile de lucru, idee → obiectiv → viziune (22 dec., nepublicat, „pagini” oprit): „Fă un obiectiv” pe o idee / un feedback,
+  `source` păstrat pe rândul din pagină (`cleanRows`), pașii drumului și SMART în fereastra obiectivului, „Drumul viziunii” în lista
+  „Obiective” (`bornOf`, `originOf`, `roadOf` în `pagini-core.js`). Verificat pe hub de probă; neverificat pe datele reale.
 - Neverificat: datele reale; toate ferestrele (am văzut „Voluntar nou” și „Viziune și logo”); tipărirea; ecranul din sală; căutarea unei
   cântări pe internet din rândul nou; două calculatoare care scriu deodată în același program. La 1000 px lățime bara de sus e înghesuită.
 - Ce urmează, dacă proprietarul vrea: aceeași bară (cu locurile Planificării) și în `/pagini.html`; documentul lui de viziune („Plan de

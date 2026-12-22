@@ -1,5 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 🛤 Paginile de lucru: idee → obiectiv → viziune — nepublicat (funcția „pagini” rămâne oprită)
+
+Proprietarul: „o să îți pun eu mai târziu, direct de la Chat, cum să facă aspectul... tu ocupă-te de ce mai avem de implementat”.
+Din lista rămasă: legătura dintre idei, obiective și viziune (drumul uceniciei), cu SMART la îndemână.
+
+- **Înainte:** dintr-o idee sau un feedback se putea face doar o sarcină, iar „Vezi sursa” se pierdea la reîncărcare (pagina ținea
+  pentru sarcini și obiective doar trimiterea). În pagini, obiectivul nu spunea ce pas din drumul uceniciei slujește, iar SMART se
+  vedea doar în Planificare → Planul.
+- **Acum:** pe o idee sau un feedback, „Fă un obiectiv” (lângă „Creează o sarcină”); rândul ideii arată „Idee → obiectiv”. Obiectivul
+  și sarcina țin minte de unde vin și după reîncărcare (`source` pe rândul din pagină, curățat de server). În fereastra obiectivului:
+  pașii drumului uceniciei (aceiași `stages` ca în Planul, cel mult patru), cele cinci litere SMART cu ce lipsește, „Vine din” și
+  „Sarcinile lui”. În lista „Obiective”: „Drumul viziunii”, câte un cartonaș pe pas cu obiectivele lui (un pas fără obiective se
+  vede gol), „Fără pas ales” și câte idei n-au dat încă nimic; un clic pe un pas arată doar obiectivele lui.
+- **Nimic scos:** „Creează o sarcină”, „Transformă”, „În pagină” rămân. Aspectul e cel de acum al paginilor; îl schimbă proprietarul cu Chat.
+- **Verificat:** `test/pagini.test.js` (9 teste) și pe ecran, pe serverul de probă cu date inventate: idee → obiectiv cu doi pași →
+  sarcină, reîncărcare, filtrul pe pas. **Neverificat:** pe datele reale ale bisericii, pe telefon, doi lideri deodată.
+
 ## 2026-12-22 · 📄 Programul se scrie ca o pagină de lucru (doar în aspectul nou) — nepublicat
 
 Proprietarul, după ce a văzut ecranul de program așezat ca pagina din prototip: „nu e vorba de culoare doar, e vorba de interfață”,

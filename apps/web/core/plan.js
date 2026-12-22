@@ -198,7 +198,8 @@ function cleanRows(plan, items, pageId, others = true) {
   return (Array.isArray(items) ? items : []).slice(0, 400).map(r => {
     if (!r || typeof r !== 'object') return null;
     const rid = /^[\w-]{4,40}$/.test(r.id || '') ? r.id : id(); if (seen.has(rid)) return null; seen.add(rid);
-    if (PAGE_REF[r.type]) return (plan[PAGE_REF[r.type]] || []).some(x => x.id === rid) && !taken.has(rid) ? { id: rid, type: r.type } : null;
+    // 🛤 a task or goal born from an idea, a feedback or a goal remembers the row it came from (idee → obiectiv → sarcină)
+    if (PAGE_REF[r.type]) return (plan[PAGE_REF[r.type]] || []).some(x => x.id === rid) && !taken.has(rid) ? { id: rid, type: r.type, ...(/^[\w-]{4,40}$/.test(r.source || '') && r.source !== rid ? { source: r.source } : {}) } : null;
     if (!PAGE_TEXT.includes(r.type)) return null;
     const c = { id: rid, type: r.type, text: txt(r.text, 4000) };
     if (r.bold) c.bold = true; if (r.italic) c.italic = true;

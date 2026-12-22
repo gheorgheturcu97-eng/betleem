@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyPlanOp, applyLogged, undoLogged, mayDo, FEATURES } from '../src/plan.js';
-import { modelOf, rowsOf, itemsFor, saveOp, rawOp, deleteOp, whoId, statsOf, upcomingOf, boardOf, canon, isoDay } from '../public/pagini-core.js';
+import { modelOf, rowsOf, itemsFor, saveOp, rawOp, deleteOp, whoId, statsOf, upcomingOf, boardOf, canon, isoDay, goalRow, bornOf, originOf, roadOf } from '../public/pagini-core.js';
 
 // 📄 The leaders' work pages (22 Dec 2026). Made-up data only.
 const plan = () => ({ departments: [], services: [{ id: 's1', title: 'Program de probă', date: '2027-01-10T08:00:00.000Z', items: [], assignments: {} }], sessions: [{ id: 'z1', title: 'Bilanț de probă', date: '2027-03-01T00:00:00.000Z' }],
@@ -105,4 +105,43 @@ test('pagini: funcția e oprită până o pornește biserica, liderii le scriu, 
   const js = fs.readFileSync(new URL('../public/pagini.js', import.meta.url), 'utf8');
   assert.doesNotMatch(js, /Exemplu local|localStorage\.setItem\(key|seed\(\)/);
   assert.match(fs.readFileSync(new URL('../public/planning.html', import.meta.url), 'utf8'), /k !== 'pag' \|\| churchProfile\(P\)\.on\.includes\('pagini'\)/);
+});
+
+// 🛤 idee → obiectiv → viziune (22 Dec 2026)
+test('pagini: un obiectiv sau o sarcină născute dintr-o idee țin minte de unde vin, și după reîncărcare', () => {
+  const p = plan();
+  ok(p, { op: 'savePage', page: { id: 'page-0001', title: 'Retreat de probă', items: [{ id: 'row-idea', type: 'idea', text: 'O idee de probă' },
+    { id: 'goal-1', type: 'goal', source: 'row-idea' }, { id: 'task-1', type: 'task', source: 'task-1' }] } });
+  assert.deepEqual(page(p).items.slice(1), [{ id: 'goal-1', type: 'goal', source: 'row-idea' }, { id: 'task-1', type: 'task' }], 'sursa rămâne; un rând nu e propria lui sursă');
+  ok(p, { op: 'pageItems', id: 'page-0001', items: [...page(p).items.slice(0, 2), { id: 'task-1', type: 'task', source: 'ceva cu spații <b>' }] });
+  assert.equal(page(p).items[2].source, undefined, 'o sursă care nu e un id nu se păstrează');
+  const m = modelOf(p), g = rowsOf(m).find(r => r.id === 'goal-1');
+  assert.equal(g.source, 'row-idea'); assert.equal(g.text, 'Obiectiv vechi', 'restul vine tot din obiectivul bisericii');
+  assert.deepEqual(itemsFor(m.pages[0].items)[1], { id: 'goal-1', type: 'goal', source: 'row-idea' }, 'pagina o trimite înapoi la salvare');
+});
+
+test('pagini: obiectivul spune ce pas din drumul uceniciei slujește, fără să piardă altceva', () => {
+  const p = plan(); p.goals[0].stages = ['e1']; p.goals[0].indicator = 'semn'; p.goals[0].period = 'p2';
+  const row = goalRow(p.goals[0]); assert.deepEqual(row.stages, ['e1']);
+  ok(p, saveOp('goal', p.goals[0], { ...row, stages: ['e2', 'e3'] }));
+  assert.deepEqual(p.goals[0].stages, ['e2', 'e3']); assert.equal(p.goals[0].period, 'p2'); assert.equal(p.goals[0].indicator, 'semn'); assert.equal(p.goals[0].done, 4);
+  ok(p, saveOp('goal', p.goals[0], { id: 'goal-1', text: 'Obiectiv rescris' }));
+  assert.deepEqual(p.goals[0].stages, ['e2', 'e3'], 'un rând rescris în pagină nu șterge pașii');
+});
+
+test('pagini: drumul de la idee la obiectiv, la sarcini și la pașii viziunii', () => {
+  const p = plan(); p.goals[0].stages = ['e1']; p.goals.push({ id: 'goal-2', text: 'Obiectiv fără pas', done: 0, target: null, year: 2026 }); p.tasks[0].goal = 'goal-1';
+  p.tasks.push({ id: 'task-2', text: 'Gata deja', goal: 'goal-1', done: true });
+  ok(p, { op: 'savePage', page: { id: 'page-0001', title: 'Retreat de probă', items: [{ id: 'row-idea', type: 'idea', text: 'Ideea de la care a pornit' }, { id: 'row-id2', type: 'idea', text: 'Idee nefolosită' },
+    { id: 'goal-1', type: 'goal', source: 'row-idea' }, { id: 'task-1', type: 'task', source: 'goal-1' }] } });
+  const m = modelOf(p), ids = l => l.map(r => r.id);
+  assert.deepEqual(ids(bornOf(m, 'row-idea')), ['goal-1']);
+  assert.deepEqual(ids(bornOf(m, 'goal-1')).sort(), ['task-1', 'task-2'], 'și sarcina din afara paginii, legată de obiectiv');
+  assert.deepEqual(ids(originOf(m, 'task-1')), ['goal-1', 'row-idea'], 'înapoi, din aproape în aproape');
+  assert.deepEqual(ids(originOf(m, 'row-idea')), []);
+  const R = roadOf(m, [{ id: 'e1', name: 'Primul pas' }, { id: 'e2', name: 'Al doilea pas' }]);
+  assert.deepEqual(R.stages.map(s => [s.name, ids(s.goals)]), [['Primul pas', ['goal-1']], ['Al doilea pas', []]], 'un pas fără obiective se vede gol');
+  assert.equal(R.stages[0].goals[0].tasks, 1, 'doar sarcinile nefăcute'); assert.deepEqual(ids(R.none), ['goal-2']); assert.deepEqual(ids(R.ideas), ['row-id2']);
+  const js = fs.readFileSync(new URL('../public/pagini.js', import.meta.url), 'utf8');
+  for (const k of ["'aim:'", "'stg:'", 'data-act="stage:', 'Fă un obiectiv', 'Drumul viziunii', 'smartCheck(']) assert.ok(js.includes(k), k);
 });
