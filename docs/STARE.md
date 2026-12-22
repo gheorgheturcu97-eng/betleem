@@ -179,6 +179,12 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
 - Telefon: `rvGuide` în apps/web/index.html, butonul „Ghid” sus; singur la prima intrare (`rv.tour.phone`).
   Pornește de pe Planificare. Test: `tools/reverb-online-fals/run.cjs` (capturi `9-ghid-*`).
 
+## ↺ Încă o dată (`public/md-again.js`, 2026-12-22) — teste + hub de probă; neverificat pe placă
+- MD&TRACK → **↺ +1** (bara de sus, fila Secțiuni, clic dreapta pe secțiune, telefon, MIDI, vocea „încă o dată”): la
+  finalul secțiunii track-urile se întorc la începutul ei, de câte ori ai apăsat, apoi merg mai departe. Clic dreapta =
+  una mai puțin. Se anulează la orice mutare în afara secțiunii, la altă cântare sau la 🔁 Buclă. Nu schimbă piesa.
+- Motorul nou: `jumpAt(sfârșit, început)` în worklet. Motorul vechi: din `mt.onTime`, cu `seekSmooth`.
+
 ## 🎹 Reverb conduce Ableton (`public/ableton-out.js`, 2026-12-17) — teste + hub de probă; neverificat cu Ableton
 - Calculatorul cu Ableton (zona MD&TRACK): MD&TRACK → „Ableton” → Pornit, ieșirea MIDI (IAC / Network), „Citește setul Ableton
   (.als)”. Momentul din program → nota locatorului (0–99), ▶ = 120, ⏹ = 121, canalul 16. În Ableton: MIDI Map o singură dată.

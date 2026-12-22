@@ -1,5 +1,25 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · ↺ MD&TRACK: „Încă o dată”, o secțiune repetată live
+
+- **Înainte:** ca trupa să mai cânte o dată un refren pe track-uri, aveai două variante. Puneai 🔁 Buclă, care repetă
+  secțiunea până o oprești de mână. Sau tăiai track-ul în „✂ Bucăți”. Nu exista „încă o dată, apoi mergi mai departe”.
+- **Acum:** butonul **↺ +1** apare în bara MD&TRACK, pe fiecare secțiune din fila Secțiuni și în clic dreapta pe
+  secțiune. Ce face:
+  - La finalul secțiunii, track-urile se întorc la începutul ei o dată, pe ceasul audio, cu același salt fără pocnet ca
+    Shift+clic. Versurile se întorc odată cu track-urile.
+  - Apăsat de mai multe ori, repetă de mai multe ori (×2, ×3). Clic dreapta scade o repetare.
+  - Pe o secțiune care urmează, repetarea așteaptă până se ajunge acolo.
+  - Dacă muți cursorul sau sari în altă secțiune, repetarea se anulează. La fel la schimbarea cântării sau când pornești
+    o buclă.
+  - Piesa și programul nu se schimbă.
+  - Merge și din telefon (MD&TRACK: ↺ +1), de pe un buton MIDI (🎹 Învață: „↺ Încă o dată”) și cu vocea: „încă o dată”,
+    „repetă”, „fără repetare”.
+  - „Repetă refrenul” spus în timp ce cântă track-urile repetă refrenul live, dacă e cel de acum sau unul care urmează.
+    Altfel adaugă refrenul la ordinea versurilor, ca înainte.
+  - Fișiere: `public/md-again.js`, `test/md-again.test.js`. Verificat pe hubul de test (4617), cu track-uri generate.
+    **Neverificat pe placă și la biserică.**
+
 ## 2026-12-22 · 💬 Feedbackul e pe internet: app.reverbw.com/feedback/ (cu acordul proprietarului: „Da, pune-l”)
 
 - **Înainte:** linkul de feedback mergea doar de pe rețeaua bisericii; varianta de pe internet era doar pregătită.
