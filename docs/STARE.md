@@ -3,7 +3,7 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
-## 📄 Paginile de lucru ale liderilor (2026-12-22) — verificat în browser pe hub de probă (scris, Enter, „/”, mutat, transformat, șters + Anulează, listele, calendarul, căutarea; operatorul nu le vede); NEPUBLICAT, funcția `pagini` oprită
+## 📄 Paginile de lucru ale liderilor (2026-12-22) — verificat în browser pe hub de probă (scris, Enter, „/”, mutat, transformat, șters + Anulează, listele, calendarul, căutarea; operatorul nu le vede); publicat în hub 2026.12.22.3 (22 dec.), funcția `pagini` rămâne oprită până o pornește biserica; neîncercat pe datele reale
 
 - Aspectul și interacțiunea sunt cele din prototipul proprietarului („Reverb · Planificare”, făcut cu ChatGPT); el a ales aspectul
   deschis pentru zona de viziune (22 dec.). Nu se realiniază la tema închisă.
