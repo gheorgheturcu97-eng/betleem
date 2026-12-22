@@ -173,10 +173,10 @@ test('pe internet: pagina, funcția și tabelele sunt pregătite, cu aceleași r
   for (const f of ['feedback.js', 'feedback.css', 'feedback-core.js']) assert.equal(rd('../../web/feedback/' + f), rd('../public/' + f), 'cp apps/local-hub/public/' + f + ' apps/web/feedback/');
   assert.equal(rd('../../../supabase/functions/_shared/feedback-core.js'), rd('../public/feedback-core.js'), 'cp apps/local-hub/public/feedback-core.js supabase/functions/_shared/');
   assert.match(rd('../../web/feedback/index.html'), /<html lang="ro" data-online>/); assert.match(rd('../../web/feedback/index.html'), /noindex/);
-  const fn = rd('../../../supabase/functions/reverb-feedback/index.ts'), srv = rd('../../../supabase/functions/_shared/feedback-server.js'), sql = rd('../../../supabase/ciorne/feedback.sql');
+  const fn = rd('../../../supabase/functions/reverb-feedback/index.ts'), srv = rd('../../../supabase/functions/_shared/feedback-server.js'), sql = rd('../../../supabase/migrations/20261222210000_reverb_feedback.sql');
   assert.ok(!/console\./.test(fn + srv), 'nimic în jurnal'); assert.ok(fn.includes('upsert({ round_id: id, mark, answer })'), 'în tabelul de răspunsuri intră doar runda, semnul și răspunsul');
   assert.ok(/m\?\.action !== 'form' && m\?\.action !== 'answer'/.test(fn), 'la răspuns nu se uită cine cheamă');
   assert.equal((sql.match(/enable row level security/g) || []).length, 2); assert.match(sql, /revoke all on public\.reverb_feedback, public\.reverb_feedback_answers from public, anon, authenticated/);
   assert.ok(!/create policy|to anon|to authenticated/.test(sql), 'la tabele ajunge doar funcția'); assert.ok(!/user|created|_at/.test(sql.split('create table public.reverb_feedback_answers')[1].split(');')[0]), 'răspunsul: fără utilizator, fără oră');
-  assert.ok(!fs.existsSync(path.join(HERE, '../../../supabase/migrations')) || !fs.readdirSync(path.join(HERE, '../../../supabase/migrations')).some(f => /feedback/.test(f)), 'migrarea rămâne ciornă până la acordul proprietarului');
+  assert.ok(!fs.existsSync(path.join(HERE, '../../../supabase/ciorne/feedback.sql')), 'migrarea e aplicată (22 dec. 2026): nu mai e ciornă');
 });

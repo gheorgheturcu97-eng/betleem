@@ -1,5 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 💬 Feedbackul e pe internet: app.reverbw.com/feedback/ (cu acordul proprietarului: „Da, pune-l”)
+
+- **Înainte:** linkul de feedback mergea doar de pe rețeaua bisericii; varianta de pe internet era doar pregătită.
+- **Acum:** migrarea `reverb_feedback` e aplicată (două tabele, RLS pornit, fără reguli, fără drepturi pentru anon și
+  authenticated), funcția `reverb-feedback` e pusă (v1, verify_jwt = false), pagina e pe gh-pages (6673883, doar folderele
+  `feedback/` și `proba-feedback/`). Cine are linkul rundei răspunde fără cont; liderii și coordonatorii bisericii din Reverb
+  online văd rezultatul la app.reverbw.com/feedback/ după ce intră în aplicație.
+- **Runda pentru concert:** „Concertul de colinde”, deschisă 14 zile (până pe 5 ian. 2027), pusă direct în tabel (nu am cont
+  de lider), cu titlu scris de mână: în planul online sunt mai multe programe de concert pe 20 dec. și nu am ghicit care e cel
+  adevărat, deci rândul „Din Reverb” (momente, echipă) nu apare la ea. Linkul îl are proprietarul; nu se scrie în repo.
+- **De știut:** antetul din `reverb-feedback/index.ts` mai zice „NEPUSĂ”: așa a fost pusă v1; codul e același. Pagina nu e
+  legată de nicăieri din aplicația de pe telefon. Funcția nu șterge niciodată rânduri („Șterge” = `deleted_at`).
+- **Verificat:** funcția pusă dă același formular ca regulile din repo (comparat câmp cu câmp) și curăță răspunsurile la fel
+  (o rundă de probă cu trei răspunsuri inventate, ștearsă apoi); link greșit → 404; partea liderilor fără cont → 401; linkul
+  adevărat deschis la 390 px, toate cele opt ecrane, fără să trimit nimic. NEÎNCERCAT: pagina liderilor cu un cont adevărat,
+  un telefon adevărat.
 ## 2026-12-22 · 🖥 Zonele calculatoarelor, faza Z5: ghidul (docs/ZONE.md)
 - **Înainte:** zonele erau descrise doar în plan și în notele tehnice. **Acum:** `docs/ZONE.md` spune pe scurt, pentru
   voluntari, ce zonă are fiecare calculator duminica, cum le alegi în 🖥, ce înseamnă fiecare mesaj ⚠ și cum faci proba pe

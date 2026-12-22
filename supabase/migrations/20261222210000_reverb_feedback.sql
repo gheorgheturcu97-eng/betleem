@@ -1,4 +1,4 @@
--- CIORNĂ (22 dec. 2026, refăcută pentru linkul fără cont). NU e aplicată. Devine o migrare doar după acordul proprietarului.
+-- APLICATĂ pe 22 dec. 2026 (migrarea „reverb_feedback”), cu acordul proprietarului („Da, pune-l”). De aici înainte nu se mai schimbă: o schimbare = o migrare nouă.
 -- 💬 Feedback după program, pe internet. Două tabele, la care ajunge DOAR funcția „reverb-feedback” (cheia de serviciu):
 --   reverb_feedback          o rundă: pentru ce program, până când stă deschisă, cheia din link
 --   reverb_feedback_answers  răspunsurile, FĂRĂ nume, FĂRĂ utilizator, FĂRĂ oră: doar un semn al telefonului (ca omul să-și
