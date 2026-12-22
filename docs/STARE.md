@@ -26,7 +26,7 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 - `apps/web/index.html`: `#admBox` (doar dacă omul e în `reverb_admins`), `adminBox()`, `admLink()`. Folosește ce exista:
   politica `churches_admin` (insert) și `reverb-link` → `create` (canManage acceptă administratorul). Nicio migrare, nicio funcție nouă.
 - Neverificat cu contul real al proprietarului (nu am sesiunea lui). `Reverb.dmg` (2026.12.16.2, fără cântări, verificat:
-  fără bibliotecă, fără chei, semnătură ad hoc validă) așteaptă acordul proprietarului ca să fie urcat ca release pe GitHub.
+  fără bibliotecă, fără chei, semnătură ad hoc validă) e urcat ca release `mac-2026.12.16.2` (22 dec., cu acordul proprietarului).
 
 ## 📋 Desfășurătorul curat (2026-12-22) — verificat în browser: pagina de tipărit pe hub de probă, PDF-ul telefonului desenat cu un program de 46 de momente; publicat 22 dec. (hub 2026.12.22.1 + gh-pages)
 - `public/runsheet.js` (`runSheet`, `runSheetHtml`, `RUNSHEET_CSS`), copie în `apps/web/core/runsheet.js`; test `runsheet.test.js`.
@@ -42,7 +42,8 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 - Verificat: toate capitolele, căutarea, „Arată-mi în aplicație” (Biblia, Click, o setare), tururile Proiecție și Lumini,
   lățime de telefon fără ieșire din ecran. Tururile de pe telefon: verificate pe pagina fără cont (pașii fără date sunt
   săriți); neverificate cu un cont real de membru / lider.
-- De știut (22 dec.): `Reverb.dmg` încă nu e urcat ca release pe GitHub; pagina de descărcare arată „se pregătește”.
+- De știut (22 dec.): `Reverb.dmg` e urcat ca release pe GitHub (`mac-2026.12.16.2`); app.reverbw.com/descarca.html arată butonul
+  „Descarcă pentru Mac” (verificat). Neverificat: instalarea pe un Mac curat. Când se schimbă mult aplicația, se urcă un dmg nou.
 
 ## 🎹 Ableton: primul / ultimul slide (2026-12-18) — simulat în node; neverificat cu Ableton pe rețea
 - `ABL.slides` (bifa `#ablSlides`, ținută în `localStorage.ablOut`): `ablState` → `ablSlides`. Slide 0 (nu pre) → `loc` +
