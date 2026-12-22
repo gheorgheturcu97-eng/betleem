@@ -49,7 +49,13 @@ export function runSheet(service, { songTitle, structure, news } = {}) {
  *  attr(row) → extra attributes on a row's title (the phone opens the song from it). */
 export function runSheetHtml(sheet, { times = false, band = false, cues = false, attr } = {}, esc = x => String(x)) {
   let k = 0;
-  const body = sheet.rows.map(r => {
+  const body = sheet.rows.map((r,index) => {
+    if (r.type === 'part' && attr) {
+      k=0;
+      let total=0;
+      for(let j=index+1;j<sheet.rows.length && sheet.rows[j].type!=='part';j++)total+=sheet.rows[j].minutes;
+      return `<button class="rs-part" aria-expanded="true">${esc(r.title)}<span>${total} min</span></button>`;
+    }
     if (r.type === 'part') { k = 0; return `<div class="rs-part">${esc(r.title)}</div>`; }
     const sub = [...r.notes.map(n => `<small>${esc(n)}</small>`),
       ...(band && r.structure ? [`<small class="rs-st">${esc(r.structure)}</small>`] : []),
@@ -76,3 +82,64 @@ export const RUNSHEET_CSS = `
 .rs-k{flex:none;font-weight:700;font-size:.92em} .rs-m{flex:none;color:var(--m);font-size:.88em;white-space:nowrap;min-width:3.6em;text-align:right}
 .rs-none{margin:.8em .6em;color:var(--m)}
 `;
+
+// General is a separate, printable reading view. Never include operator notes.
+export function generalPreview(s, church, songTitle, news) {
+  const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  // A legacy poster may have no duration or slide reference. Keep explicitly named posters in this profile only.
+  const items = (s.items || []).map(it => isCue(it) && /\bafis(?:ul)?\b/.test(norm(it.title))
+    ? {...it, kind:'media'} : it);
+  const sheet = runSheet({...s, items}, {songTitle, news});
+  const groups = [], notices = [];
+  for (const r of sheet.rows) {
+    if (r.type === 'part') { groups.push({name:r.title, rows:[]}); continue; }
+    if (!groups.length) groups.push({name:'',rows:[]});
+    groups.at(-1).rows.push(r);
+    const raw = items[r.i];
+    if (r.kind === 'announcement' && raw.news) {
+      const publicLines=String(raw.news).split(/\r?\n/).map(line=>line.trim()).filter(Boolean)
+        .map(line=>/^[•●▪◦*–—-]/.test(line)?line:'• '+line);
+      notices.push('<section><strong>Anunțuri · '+esc(r.at)+' '+esc(r.who)+'</strong><div>'+publicLines.map(esc).join('<br>')+'</div></section>');
+    }
+  }
+  const lines = groups.map(group => {
+    const mins = group.rows.reduce((a,r)=>a+r.minutes,0);
+    return (group.name ? '<aside><b>'+esc(group.name)+'</b><b>'+mins+' min</b></aside>' : '')+
+      group.rows.map(r => '<article><time>'+esc(r.at)+'</time><span style="font-weight:'+(r.kind==='song'?700:500)+'">'+esc(r.title || r.label)+'</span><span>'+esc(r.who)+'</span><b>'+esc(r.key)+'</b><time>'+esc(r.minutes || '')+'</time></article>').join('');
+  }).join('');
+  const date = new Date(s.date).toLocaleDateString('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const view = document.createElement('div');
+  view.style.cssText='position:fixed;inset:0;z-index:2147483646;background:#273245;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
+  view.setAttribute('role','dialog'); view.setAttribute('aria-label','Program general');
+  view.innerHTML = '<div style="display:flex;justify-content:space-between;padding:10px"><button>Închide</button><button>Mărește</button><button>Tipărește / PDF</button></div><div style="overflow:auto;flex:1"><iframe title="Program general A4" style="border:0;display:block;margin:auto;width:794px;height:1123px;background:white"></iframe></div>';
+  for (const b of view.querySelectorAll('button')) b.style.cssText='background:#e8efff;color:#17233a;padding:10px 8px;border-radius:12px;border:0;min-height:44px;font:600 15px system-ui';
+  const frame = view.querySelector('iframe'), [close,zoom,print] = view.querySelectorAll('button');
+  const prev = document.activeElement, overflow = document.body.style.overflow;
+  let enlarged=false;
+  const fit = () => { frame.style.zoom = enlarged ? 1 : Math.min(1,frame.parentElement.clientWidth/794); };
+  zoom.onclick=()=>{enlarged=!enlarged;zoom.textContent=enlarged?'Micșorează':'Mărește';fit();};
+  close.onclick = () => { window.removeEventListener('resize',fit); view.remove(); document.body.style.overflow=overflow; prev?.focus(); };
+  view.onkeydown = e => { if (e.key==='Escape') close.click(); };
+  print.disabled = true;
+  frame.onload = () => {
+    const doc = frame.contentDocument;
+    if (!doc?.querySelector('header')) return;
+    frame.style.height = Math.max(1123,doc.documentElement.scrollHeight+4)+'px';
+    fit(); print.disabled=false;
+  };
+  print.onclick = () => { frame.contentWindow.focus(); frame.contentWindow.print(); };
+  frame.srcdoc = `<!doctype html><html lang="ro"><meta charset="utf-8"><title>${esc(s.title)}</title>
+  <style>@page{size:A4;margin:11mm}*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body{margin:0;padding:11mm;color:#16223b;font:11pt/1.26 system-ui,sans-serif;overflow-wrap:anywhere}
+  @media print{body{padding:0}}header,aside,footer{display:flex;align-items:center;justify-content:space-between;gap:14px}
+  header{font-size:10pt;font-weight:600}header:first-of-type b{text-transform:uppercase}h1{font:30pt Georgia,serif;margin:12pt 0}
+  header span{font-size:16pt;white-space:nowrap}article{display:grid;grid-template-columns:11% 50% 22% 10% 7%;border-bottom:.5pt solid #dae1f0;padding:2.4pt 4pt;break-inside:avoid}
+  article>*{padding-right:4pt}article :last-child{text-align:right}time,footer,.labels{font-size:10pt;color:#53617a;font-variant-numeric:tabular-nums}
+  b,strong{color:#334fb2}aside,section{background:#eaf0ff;padding:4pt 6pt;border-radius:4pt;break-after:avoid}
+  section{margin-top:11pt;background:#f2f5fc;padding:9pt;display:grid;grid-template-columns:28% auto;break-inside:avoid}
+  footer{margin-top:10pt}.labels{font-weight:600;break-after:avoid;font-size:9pt}</style>
+  <header><b>${esc(church)}</b>${esc(date)}</header><header><h1>${esc(s.title)}</h1><span>${sheet.start} – ${sheet.end}</span></header>
+  <article class="labels"><div>ORA</div><div>MOMENT</div><div>CINE</div><div>GAMĂ</div><div>MIN</div></article>
+  ${lines}${notices.join('')}<footer><b>reverb</b>Program general · ${sheet.total} min</footer></html>`;
+  document.body.append(view); document.body.style.overflow='hidden'; fit(); close.focus();
+}

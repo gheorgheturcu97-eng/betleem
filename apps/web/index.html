@@ -536,6 +536,81 @@
   body.on-meniu #dnote:not([hidden]){display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;margin:0 0 var(--sp-3);border-radius:12px;background:var(--accent-soft);font-size:14px;line-height:1.4}
   #dnote span{flex:1} #dnote button{flex:none;background:none;padding:4px 8px;color:var(--text-2)}
   @media (min-width:980px){#dtabs button:not(.dgate)+.dgate{margin-top:var(--sp-3)}}
+.svc .cprog .rs{border:none;--rs-size:16px}
+.svc .cprog .rs-part,.rvAct{background:#668cff21;color:var(--accent-text);padding:9px 10px;font-size:14px;letter-spacing:0;text-transform:none;font-weight:650;border-radius:8px}
+.svc .cprog .rs-row{padding:10px 3px;gap:9px;border-radius:0;border-bottom:1px solid #8794ab33;background:none;min-height:44px}
+.svc .cprog .rs-l{display:none}
+.svc .cprog .rs-t{width:3em;font-size:13px}
+.svc .cprog .rs-x b{font-weight:550;overflow-wrap:anywhere}
+#gList .svc .cprog .rs-x b[data-n]::before{content:none}
+.svc .cprog .rs-x b[data-song]{display:block;font-weight:700}
+.svc .cprog .rs-x b[data-song]::after{content:'⌄';color:var(--accent-text);margin-left:7px}
+.svc .cprog .rs-x b[aria-expanded=true]::after{content:'⌃'}
+.svc .cprog .rs-x i{display:block;font-size:14px;margin:3px 0 0}
+.svc .cprog .rs-m{font-size:12px;min-width:0}
+.rvWords{background:#648afa13;padding:10px 12px 18px;border-radius:0 0 12px 12px;font-size:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.rvWords strong{display:block;font-size:13px;color:var(--accent-text);margin-top:12px}
+.rvTools:not([hidden]){display:flex;flex-wrap:wrap;gap:4px}
+.svc .rvTools button,.svc .ed button[data-options]{font:600 13px system-ui;min-height:44px;min-width:44px;padding:4px 8px;color:var(--accent-text);background:#668cff19;border:0;border-radius:9px}
+.rvEditor{margin:auto auto max(10px,env(safe-area-inset-bottom));background:#18202e;color:#f5f7ff;max-height:85dvh;border:1px solid #7487a444;border-radius:22px;width:min(94vw,440px);padding:16px}
+.rvEditor::backdrop{background:#0008}
+.rvEditor h2{font-size:20px;overflow-wrap:anywhere}
+.rvEditor button,.rvEditor select,.rvEditor input{width:100%;text-align:left;background:#ffffff0b;margin:2px 0;border-radius:9px;min-height:46px;color:inherit;padding:10px;border:none;font:500 16px system-ui;color-scheme:dark}
+.rvEditor div>button:first-child{color:#a7c7ff;text-align:right;background:none}
+.rvEditor [data-action=remove]{color:#ffaaa3}
+.rvAct{margin-top:10px}
+.svc .cprog button.rs-part{display:flex;width:100%;min-height:44px;align-items:center;text-align:left;gap:6px;border:0}
+.svc .cprog button.rs-part span{margin-left:auto;white-space:nowrap;font-size:12px}
+.svc .cprog button.rs-part::after{content:"⌄"}
+.svc .cprog button.rs-part[aria-expanded=false]::after{content:"›"}
+.svc .cprog .rs [hidden]{display:none}
+.svc .cprog .rs-row.song{cursor:pointer}
+.svc .cprog .rs-row:has([aria-expanded=true]){background:#668cff14;border-radius:10px 10px 0 0}
+.svc .cprog h3{flex-wrap:wrap}
+.svc .cprog h3 button.pdfbtn{min-height:44px}
+.rvEditor select[hidden]{display:none}
+.svc .qBar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0}
+.svc .qBar button,.qFront button,.rvQuick button,.qNote{font:inherit;min-height:44px;background:transparent;color:inherit;padding:0;border:0;border-radius:0}
+.svc .qBar button{padding:0 10px;background:var(--fill);font-size:13px;font-weight:600;border-radius:12px}
+.svc .qBar [data-follow]{margin-right:auto;color:var(--accent-text);background:none;padding:0 4px}
+.svc .qBar [data-add-direct]{background:var(--accent-text);color:var(--bg);font:500 26px system-ui;width:44px;flex:none}
+.svc .qBar [aria-pressed=true]{color:#39bc89}
+.qRow{display:flex;align-items:center;min-height:60px;border-bottom:1px solid var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+.qRow time{width:50px;flex:none;color:var(--text-2);font:500 13px system-ui;font-variant-numeric:tabular-nums}
+.svc .qFront button.qMain{display:block;flex:1;min-width:0;text-align:left;padding:9px 2px;overflow-wrap:anywhere;line-height:1.28}
+.qMain strong{font-size:16px;font-weight:600}
+.qMain small{display:block;color:var(--text-2);margin-top:3px;font-size:13px}
+.qFront .qKey{color:var(--accent-text);width:44px;font-size:17px;font-weight:650;opacity:1}
+.qFront .qGrip{width:34px;touch-action:none;cursor:grab;color:var(--text-3);font-size:21px}
+.qFront .qMoving,.qFront .qLive,.qRow:has([aria-expanded=true]){background:#6389ff1a}
+.qFront .qLive time:after{content:"LIVE";color:#29b986;display:block;font:800 10px system-ui;letter-spacing:1px}
+.qFront .qTarget{box-shadow:inset 0 2px var(--accent-text)}
+.qFront .qReveal{width:100%;background:#6699ff22;color:var(--accent-text);border-radius:8px}
+.qFront .danger{color:#f65b5b;background:#ff55551c}
+.qNote{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fill)}
+.qFront .rvWords{white-space:normal;padding:0 14px 12px}
+.qFront .rvWords strong{margin:0;padding:12px 0 4px}
+.rvWords .seg{display:inline-flex;flex-direction:column;vertical-align:bottom;max-width:100%;white-space:pre-wrap}
+.rvWords .seg b{color:#eda541;font-size:14px;min-height:20px}
+.rvWords .seg i{font-style:normal}
+.rvWords button{width:100%;text-align:left;color:var(--accent-text);font-size:13px;font-weight:600}
+.rvQuick{width:min(96vw,460px);max-height:90dvh;overflow:auto;margin:auto auto max(8px,env(safe-area-inset-bottom));border:1px solid var(--line);background:var(--bg);color:var(--text);padding:18px;border-radius:24px}
+.rvQuick::backdrop{background:#0009}
+.rvQuick .draftLine{padding:9px 0;border-bottom:1px solid var(--line);margin:0}.rvQuick .draftLine small{display:block;white-space:pre-line;margin:2px 0 0}.rvQuick .dWarn{color:var(--warn,#eeac6e)}.rvQuick h4{margin:14px 0 2px;color:var(--accent-text);font:600 14px system-ui}
+.rvQuick .qTiles [data-type=voice]{grid-column:1/-1;flex-direction:row;align-items:center;color:var(--accent-text)}.rvQuick #say.rec{background:#983146;color:#fff}.rvQuick .dTip{color:var(--text-2);font:400 13px/1.45 system-ui;margin:10px 0}
+.rvQuick header{display:flex;justify-content:space-between;align-items:center;font-size:21px}
+.rvQuick header button{width:44px;font-size:24px;color:var(--text-2)}
+.rvQuick main{display:block;padding:0;margin:0}
+.rvQuick label,.rvQuick small{display:block;color:var(--text-2);font-size:13px;margin:12px 0 6px}
+.rvQuick select,.rvQuick input,.rvQuick textarea,.rvQuick main button,.rvQuick .qFile{font:500 16px system-ui;min-height:46px;color:var(--text);background:var(--fill-2);border:0;border-radius:12px;padding:10px;width:100%;min-width:0;margin-top:5px}
+.rvQuick .qTiles,.rvQuick .qModes,.rvQuick .qKeys,.qPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.rvQuick .qTiles button{display:flex;flex-direction:column;align-items:start;gap:6px;padding:14px}
+.rvQuick .qTiles span{color:var(--accent-text);font-size:21px}
+.rvQuick .qKeys{grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0}
+.rvQuick main [aria-pressed=true],.rvQuick main .qSave{background:#3869dc;color:white}
+.rvQuick .qFile{display:block;color:var(--accent-text);overflow-wrap:anywhere}
+.qPair{grid-template-columns:minmax(0,1fr) 92px}
+.svc .qBar{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -759,7 +834,8 @@ Refren:
       .map((f, i, a) => { const same = i > 0 && !!secs[i].label && secs[i - 1].label === secs[i].label;
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
-  import { runSheet, runSheetHtml, RUNSHEET_CSS } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
+  import { dictate } from './dictate.js';   // ≋ a program said or typed in one go, checked against the library before anything is saved (22 Dec 2026)
+  import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
   import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile } from './core/plan.js?v=14';
@@ -1217,7 +1293,7 @@ Refren:
   }
   const moveTo = (items, from, to) => { const it = items.slice(); const [x] = it.splice(from, 1); it.splice(to, 0, x); return it; };
   sortable($('pjList'), (from, to) => { const s = prepSvc(); if (s) change({ op: 'setItems', id: s.id, items: moveTo(s.items, from, to) }); });
-  sortable($('gList'), (from, to, d) => { const s = G.doc.services.find(x => x.id === d.key); if (s) change({ op: 'setItems', id: s.id, items: moveTo(s.items, from, to) }); });
+  sortable($('gList'), (from, to, d) => { const s = G.doc.services.find(x => x.id === d.key); if (s) change({ op: 'setItems', id: s.id, items: moveMoment(s.items, from, to) }); });
   async function prepClick(e) {
     const s = prepSvc(); if (!s) return;
     const b = e.target.closest('button');
@@ -1418,7 +1494,7 @@ Refren:
     };
     const keyWant = new Map();
     $('spL').onchange = e => { const k = e.target.closest('[data-key]'); if (k) keyWant.set(k.dataset.key, k.value); };
-    $('spQ').oninput = draw; draw(); setTimeout(() => $('spQ').focus(), 50);
+    $('spQ').oninput = draw; draw(); setTimeout(() => $('spQ')?.focus(), 50);
     // 🎤 "Mii de laude în G, apoi Psalmul 8 în re…": every song found goes in, in that order, in the key said (or its own)
     const say = async () => {
       let text = $('spV').value.trim(); const sv = target(); if (!text || !sv) return;
@@ -1508,7 +1584,7 @@ Refren:
       I.custom = !!it.arrangement?.length;
     }
     const f = [];
-    if (lead && it.kind !== 'song' && it.kind !== 'bible') f.push(`<label class="fl"><span>Titlul</span><input id="iTitle" maxlength="200" value="${esc(it.title || '')}"></label>`);
+    if (lead && it.kind !== 'bible') f.push(`<label class="fl"><span>Titlul</span><input id="iTitle" maxlength="120" value="${esc(it.title || '')}"></label>`);
     if (it.kind === 'bible') { const r = it.ref || { book: 42, chapter: 3, from: 16, to: 16 };
       f.push(`<div class="fl3 fl"><label><span>Cartea</span><select id="iBook">${BOOKS.map((b, k) => `<option value="${k}"${k === r.book ? ' selected' : ''}>${esc(b[0])}</option>`).join('')}</select></label>
         <label><span>Capitolul</span><input id="iCh" type="number" min="1" max="150" value="${r.chapter}"></label><label><span>De la v.</span><input id="iFrom" type="number" min="0" max="176" value="${r.from || ''}"></label>
@@ -1961,6 +2037,7 @@ Refren:
     // 🗄 the archive: the programs that are over, out of the way; one tap shows them (newest first)
     if (past.length) $('gList').insertAdjacentHTML('beforeend', `<button class="ghost archbtn" id="gArch">🗄 Arhivă · ${past.length} ${past.length === 1 ? 'program trecut' : 'programe trecute'} ${G.arch ? '▴' : '▾'}</button>`
       + (G.arch ? `<div class="arch">${past.slice(0, 30).map(s => serviceCard(s, false)).join('')}</div>` : ''));
+    paintFollow(false);
     drawPropose();
     // my days
     const v = doc.volunteers.find(x => x.id === G.me), away = (v?.away || []).filter(d => d >= today.slice(0, 10));
@@ -2183,28 +2260,416 @@ Refren:
     if (only && !$('vProj').hidden || only && !$('vMd').hidden) tabTo('vProg');
     document.body.classList.toggle('viewonly', only);
   }
+  // Planificare: one tap reads, two taps edit. No calls to the live controls.
+  const formats = '.pptx,.ppt,.pps,.ppsx,.key,.odp,.pdf,.png,.jpg,.jpeg,.webp,.heic,.mp4,.mov,.m4v,.webm,.mp3,.wav,.m4a,.aac';
+  // 🚦 Two things of the phone program wait for the church computer and the server (22 Dec 2026), so they are NOT shown yet:
+  //   LIVE_CURSOR: „Urmărește live” needs the table reverb_live_cursor and the computer sending its place (supabase/ciorne/live-cursor.sql);
+  //   MOMENT_FILES: a file on any moment needs the computer to fetch it for that moment. A presentation for the sermon goes as before („Pune prezentarea”).
+  const LIVE_CURSOR=false, MOMENT_FILES=false;
+  const directService=id=>G.doc?.services?.find(x=>x.id===id);
+  const writable=s=>s && canProgram() && !isOver(s);
+  function directPanel(title){
+    const d=document.createElement('dialog');
+    d.className='rvQuick';
+    d.innerHTML='<header><strong>'+esc(title)+'</strong><button aria-label="Închide">×</button></header><main></main>';
+    d.querySelector('button').onclick=()=>d.close();
+    d.onclose=()=>d.remove();
+    document.body.append(d);d.showModal();return d;
+  }
+  async function saveDirect(s,items,label){
+    const current=directService(s.id);
+    if(!writable(current)||JSON.stringify(current.items)!==JSON.stringify(s.items)){
+      alert('Programul s-a schimbat. Verifică noua ordine și reîncearcă.');return false;
+    }
+    if(items.length>80){alert('Programul acceptă cel mult 80 de momente.');return false;}
+    const before=structuredClone(s.items);
+    const ok=await change({op:'setItems',id:s.id,items});
+    if(ok && label){
+      const after=JSON.stringify(directService(s.id)?.items);
+      snack(label,'Anulează',()=>{
+        const live=directService(s.id);
+        if(!writable(live)||JSON.stringify(live.items)!==after)return snack('Programul a fost modificat între timp.');
+        return change({op:'setItems',id:s.id,items:before});
+      });
+    }
+    return !!ok;
+  }
+  function chooseKey(s,i){
+    const row=s.items[i], d=directPanel('Tonalitate'), area=d.querySelector('main');
+    let minor=(row.key||'').endsWith('m');
+    const render=()=>{
+      area.innerHTML='<p>'+esc(row.title)+'</p><div class="qModes">'+['Major','Minor'].map((t,j)=>'<button aria-pressed="'+(minor===!!j)+'">'+t+'</button>').join('')+'</div><div class="qKeys">'+KEYS.filter(x=>x.endsWith('m')===minor).map(x=>'<button data-tone="'+x+'" aria-pressed="'+(x===row.key)+'">'+x+'</button>').join('')+'</div><small>Doar în acest program. Biblioteca rămâne neschimbată.</small>';
+      area.querySelectorAll('.qModes button').forEach((b,j)=>b.onclick=()=>{minor=!!j;render();});
+      area.querySelectorAll('[data-tone]').forEach(b=>b.onclick=()=>{
+        d.close();if(b.dataset.tone===row.key)return;
+        const list=s.items.slice();list[i]={...row,key:b.dataset.tone};
+        saveDirect(s,list,'Tonalitate schimbată în '+b.dataset.tone);
+      });
+    };render();
+  }
+  function pickDirect(s,i,replace=false,act=''){
+    const old=s.items[i];
+    songSheet({title:replace?'Schimbă cântarea':'Adaugă o cântare',one:true,pick:async(song,key)=>{
+      if(replace&&!confirm('Înlocuiești „'+old.title+'” cu „'+song.title+'”? Se păstrează responsabilul, durata și actul. Verifică indicațiile tehnice pentru piesa nouă.'))return false;
+      const list=s.items.slice(), row={kind:'song',title:song.title,songId:song.local_id,key:key||song.key||'',minutes:5};
+      if(replace){
+        Object.assign(row,{id:old.id,minutes:old.minutes,leader:old.leader,act:old.act,notes:old.notes,cues:old.cues});
+        list[i]=row;
+      }else{if(act)row.act=act;list.splice(i,0,row);}
+      return saveDirect(s,list,replace?'Cântare schimbată':'Cântare adăugată');
+    }});
+  }
+  function addDirect(s,i=s.items.length,act=''){
+    const d=directPanel(act?'Primul moment · '+act:'Adaugă'), area=d.querySelector('main');
+    const types=[['voice','Dictează programul','≋'],['song','Cântare','♪'],['other','Moment','＋'],['act','Titlu de act','T'],['announcement','Anunțuri','≡'],['sermon','Predică','¶'],...(MOMENT_FILES?[['media','Fișier media','▷']]:[])];
+    area.innerHTML='<label>Poziție<select>'+[...s.items,null].map((x,j)=>'<option value="'+j+'" '+(i===j?'selected':'')+'>'+(j?'După '+esc(s.items[j-1].title||KNAME[s.items[j-1].kind]):'La început')+'</option>').join('')+'</select></label><div class="qTiles">'+types.filter(([k])=>!act||!['act','voice'].includes(k)).map(([k,t,icon])=>'<button data-type="'+k+'"><span>'+icon+'</span>'+t+'</button>').join('')+'</div>';
+    area.onclick=e=>{
+      const b=e.target.closest('[data-type]');if(!b)return;
+      const pos=+area.querySelector('select').value,k=b.dataset.type;
+      d.close();
+      if(k==='voice')return dictate({service:s,pos,lib,voice,saveDirect,directPanel,esc});
+      if(k==='song')return pickDirect(s,pos,false,act);
+      if(k==='act'){
+        const name=prompt('Titlul actului')?.trim().slice(0,60);if(!name)return;
+        if(!s.items[pos]||s.items[pos].act)return addDirect(s,pos,name);
+        const list=s.items.slice();list[pos]={...list[pos],act:name};return saveDirect(s,list,'Act adăugat');
+      }
+      momentForm(s,pos,k,act);
+    };
+  }
+  function momentForm(s,i,kind,act='',editing=false){
+    const old=editing?s.items[i]:{}, d=directPanel(editing?'Moment':kind==='media'?'Fișier media':KNAME[kind]||'Moment');
+    const area=d.querySelector('main'), church=cur().church_id;
+    area.innerHTML='<form>'+(!editing&&kind==='other'?'<label>Tip<select name="kind"><option value="other">Moment liber</option><option value="prayer">Rugăciune</option><option value="reading">Citire</option><option value="bible">Pasaj biblic</option></select></label>':'')+
+      '<label>Titlu<input name="title" maxlength="120" required placeholder="Ex. Mesaj" value="'+esc(old.title||({announcement:'Anunțuri',sermon:'Mesaj'}[kind]||''))+'"></label>'+
+      '<div class="qPair"><label>Cine conduce<input name="leader" maxlength="60" placeholder="Nume" value="'+esc(old.leader)+'"></label><label>Minute<input name="minutes" type="number" step="any" min="0" max="240" required value="'+(old.minutes??(kind==='sermon'?30:3))+'"></label></div>'+
+      (kind==='announcement'?'<label>Anunțuri · câte unul pe rând<textarea name="news" maxlength="4000" rows="4">'+esc(old.news)+'</textarea></label>':'')+
+      '<label class="qFile"'+(MOMENT_FILES?'':' hidden style="display:none"')+'><span>＋ Atașează fișier</span><input type="file" name="file" accept="'+formats+'" hidden></label><small class="qFileInfo"'+(MOMENT_FILES?'':' hidden style="display:none"')+'></small>'+
+      '<p role="status"></p><button class="qSave">'+(editing?'Salvează':'Adaugă în program')+'</button></form>';
+    const f=area.querySelector('form'),fields=f.elements, file=fields.namedItem('file'),status=f.querySelector('[role=status]');
+    const describe=()=>{
+      const sel=file.files[0];
+      area.querySelector('.qFile span').textContent=sel?.name||old.incoming?.name||old.incoming?.file||'＋ Atașează fișier';
+      area.querySelector('.qFileInfo').textContent=sel?'Fișier accesibil prin link public. Încarcă doar materiale pentru distribuire.':'PowerPoint, PDF, Keynote, imagini, audio, video · 200 MB';
+      if(sel && !fields.namedItem('title').value)fields.namedItem('title').value=sel.name.replace(/\.[^.]+$/,'').slice(0,120);
+    };file.onchange=describe;describe();
+    let busy=false;
+    f.onsubmit=async e=>{
+      e.preventDefault();if(busy)return;
+      const selected=file.files[0], title=fields.namedItem('title').value.trim();
+      if(!title)return fields.namedItem('title').focus();
+      const row={...old,kind:fields.namedItem('kind')?.value||kind,title,leader:fields.namedItem('leader').value.trim(),minutes:+fields.namedItem('minutes').value};
+      if(act)row.act=act;
+      if(row.kind==='bible'){row.ref=parseRef(title);if(!row.ref){status.textContent='Scrie referința ca titlu, de exemplu Ioan 1:1-9.';return;}row.versions=['vdc'];}
+      if(kind==='announcement')row.news=fields.namedItem('news').value.trim();
+      if(!editing && kind==='media'&&!selected){status.textContent='Alege fișierul de atașat.';return;}
+      if(!editing && s.items.length>=80){status.textContent='Programul are deja 80 de momente.';return;}
+      busy=true;d.oncancel=ev=>ev.preventDefault();d.querySelector('header button').disabled=true;
+      for(const field of fields)field.disabled=true;
+      try{
+        if(selected){
+          const ext=selected.name.match(/\.[^.]+$/)?.[0].toLowerCase();
+          if(!formats.split(',').includes(ext)||!selected.size||selected.size>200*1024*1024)throw Error('Fișier neacceptat, gol sau peste 200 MB.');
+          if(!navigator.onLine || cur().church_id!==church || !writable(directService(s.id)))throw Error('Verifică rețeaua și accesul la program.');
+          if(old.incoming && !confirm('Înlocuiești atașamentul existent?'))return;
+          const safe=selected.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w.\-]+/g,'_').slice(-80);
+          const path=church+'/'+s.id+'/'+crypto.randomUUID()+'-'+safe;
+          status.textContent='Se încarcă fișierul…';
+          const store=sb.storage.from('prezentari');
+          const {error}=await store.upload(path,selected,{contentType:selected.type||'application/octet-stream'});
+          if(error)throw Error('Încărcarea a eșuat. Verifică accesul la prezentări.');
+          const url=store.getPublicUrl(path).data.publicUrl;
+          if(!url)throw Error('Link indisponibil.');
+          row.incoming={name:selected.name.slice(-160),url,...(old.incoming?.canva?{canva:old.incoming.canva}:{})};
+        }
+        if(cur().church_id!==church)throw Error('Biserica activă s-a schimbat.');
+        const list=s.items.slice();list.splice(i,editing?1:0,row);
+        if(await saveDirect(s,list,editing?'Moment actualizat':'Moment adăugat'))d.close();
+        else status.textContent='Moment nesalvat. Verifică programul.';
+      } catch(err){status.textContent=err.message;}
+      finally{busy=false;d.oncancel=null;d.querySelector('header button').disabled=false;for(const field of fields)field.disabled=false;}
+    };
+  }
+  function frontProgram(s,pe,clock){
+    let t=day(s.date).getHours()*60+day(s.date).getMinutes(), html='';
+    const items=s.items||[];
+    for(const [i,it] of items.entries()){
+      if(it.act){
+        let sum=0;
+        for(let j=i;j<items.length&&(j===i||!items[j].act);j++)sum+=Number(items[j].minutes||0);
+        html+='<button class="rs-part" aria-expanded="true">'+esc(it.act)+'<span>'+sum+' min</span></button>';
+      }
+      const song=it.kind==='song',title=it.title||(song?songOf(it)?.title:'')||KNAME[it.kind]||'Moment';
+      const text=[it.leader,it.minutes?it.minutes+' min':'',it.incoming?.name||it.incoming?.file||''].filter(Boolean).map(esc).join(' · ');
+      html+=`<div class="qRow" data-pos="${i}" data-mid="${esc(it.id)}">
+        <time>${clock(Math.round(t))}</time>
+        <button class="qMain" aria-expanded="false"><strong>${esc(title)}</strong>${text?'<small>'+text+'</small>':''}</button>
+        ${song?`<button class="qKey" aria-label="Gamă ${esc(it.key)}" ${pe?'':'disabled'}>${esc(it.key||'♩')}</button>`:''}
+        ${pe?`<button class="qGrip" aria-label="Mută sau editează ${esc(title)}">⠿</button>`:''}</div>`;
+      t+=Number(it.minutes||0);
+    }
+    return '<div class="qFront">'+(html||'<p class="mute">Începe cu o cântare sau un moment.</p>')+'</div>';
+  }
+  function contextOf(el){
+    const row=el.closest('.qRow'), box=el.closest('details[data-svc]'), s=box&&directService(box.dataset.svc);
+    return {row,s,i:Number(row?.dataset.pos)};
+  }
+  function quickEdit(s,i){
+    if(!writable(s))return;
+    if(['song','bible'].includes(s.items[i].kind))return openItem(s,i);
+    momentForm(s,i,s.items[i].kind,'',true);
+  }
+  function revealAction(row,s,i,left){
+    document.querySelectorAll('.qReveal').forEach(el=>el.remove());
+    const b=document.createElement('button');
+    b.className='qReveal'+(left?' danger':'');
+    const song=s.items[i].kind==='song';
+    b.textContent=left?'Scoate din program':song?'Schimbă cântarea':'Editează momentul';
+    b.onclick=()=>{
+      b.remove();if(!writable(s))return;
+      if(left)return saveDirect(s,moveMoment(s.items,i,null),'Moment scos din program');
+      if(song)return pickDirect(s,i,true);
+      quickEdit(s,i);
+    };
+    row.after(b);
+  }
+  let pendingTap, lastTap, skipTap=0;
+  const front=$('gList');
+  front.addEventListener('pointerdown',e=>{
+    if(!e.target.closest('.qReveal'))front.querySelectorAll('.qReveal').forEach(b=>b.remove());
+    const {row,s,i}=contextOf(e.target);
+    if(!row||!writable(s)||!e.isPrimary||e.button!==0||e.target.closest('.qKey'))return;
+    const grip=!!e.target.closest('.qGrip'), x=e.clientX,y=e.clientY;
+    const ctrl=new AbortController(), options={signal:ctrl.signal};
+    let active=false, target=row, lastY=y, raf=0;
+    const clean=()=>{
+      ctrl.abort();cancelAnimationFrame(raf);
+      row.style.transform='';row.classList.remove('qMoving');target.classList.remove('qTarget');
+    };
+    const update=()=>{
+      if(!row.isConnected)return clean();
+      if(lastY<85)scrollBy(0,-9);else if(lastY>innerHeight-100)scrollBy(0,9);
+      let dist=Infinity;
+      for(const r of row.parentElement.querySelectorAll('.qRow')){
+        if(!r.offsetHeight)continue;
+        const rect=r.getBoundingClientRect(), delta=Math.abs(lastY-rect.top-rect.height/2);
+        if(delta<dist){dist=delta;target.classList.remove('qTarget');target=r;target.classList.add('qTarget');}
+      }
+      raf=requestAnimationFrame(update);
+    };
+    window.addEventListener('pointermove',ev=>{
+      if(ev.pointerId!==e.pointerId)return;
+      const dx=ev.clientX-x,dy=ev.clientY-y;
+      if(!active){
+        if(Math.hypot(dx,dy)<10)return;
+        if(!grip && Math.abs(dx)<Math.abs(dy)*1.5)return clean();
+        active=true;clearTimeout(pendingTap);lastTap=null;
+        if(grip){row.classList.add('qMoving');update();}
+      }
+      lastY=ev.clientY;
+      if(!grip)row.style.transform='translateX('+Math.max(-76,Math.min(76,dx))+'px)';
+    },options);
+    window.addEventListener('pointercancel',clean,options);
+    window.addEventListener('blur',clean,options);
+    window.addEventListener('pointerup',ev=>{
+      if(ev.pointerId!==e.pointerId)return;
+      clean();if(!active||!row.isConnected)return;
+      skipTap=Date.now()+250;
+      if(grip){
+        const j=Number(target.dataset.pos);
+        if(i!==j)saveDirect(s,moveMoment(s.items,i,j),'Moment mutat');
+      }else if(Math.abs(ev.clientX-x)>60)revealAction(row,s,i,ev.clientX<x);
+    },options);
+  });
+  front.addEventListener('click',e=>{
+    const {s,row,i}=contextOf(e.target);
+    if(!s)return;
+    const b=e.target.closest('button');
+    if(b?.hasAttribute('data-follow'))return toggleFollow(s);
+    if(writable(s)&&b?.hasAttribute('data-add-direct'))return addDirect(s);
+    if(!row||!b||Date.now()<skipTap)return;
+    if(b.matches('.qKey')&&writable(s))return chooseKey(s,i);
+    if(b.matches('.qGrip')&&writable(s))return momentMenu(s,i);
+    if(!b.matches('.qMain'))return;
+    clearTimeout(pendingTap);
+    if(writable(s)&&G.pedit.has(s.id))return openItem(s,i);
+    if(writable(s)&&lastTap===b){lastTap=null;return quickEdit(s,i);}
+    lastTap=b;
+    pendingTap=setTimeout(()=>{
+      lastTap=null;if(!row.isConnected)return;
+      const it=s.items[i];
+      if(it.kind==='song')return expandLyrics(b,s,i);
+      if(row.nextElementSibling?.classList.contains('qNote')){row.nextElementSibling.remove();b.setAttribute('aria-expanded','false');return;}
+      if(!it.news && !it.notes && !it.incoming?.name && !it.slides?.length && writable(s))return quickEdit(s,i);
+      const note=document.createElement('div');note.className='qNote';
+      note.textContent=[it.news,writable(s)?it.notes:null,it.incoming?.name,it.slides?.length?it.slides.length+' slide-uri':''].filter(Boolean).join('\n')||'Fără alte detalii.';
+      row.after(note);b.setAttribute('aria-expanded','true');
+    },writable(s)?260:0);
+  });
+
+  // One read-only subscription, scoped to the current church. Never advance on a timer.
+  let following=null;
+  function stopFollow(){
+    const prev=following;following=null;
+    if(prev){clearTimeout(prev.timer);if(prev.channel)sb.removeChannel(prev.channel);}
+    front.querySelectorAll('.qLive').forEach(r=>r.classList.remove('qLive'));
+    front.querySelectorAll('[data-follow]').forEach(b=>{b.textContent='Urmărește live';b.removeAttribute('aria-pressed');});
+  }
+  function paintFollow(scroll){
+    const state=following;if(!state)return;
+    const box=[...front.querySelectorAll('details[data-svc]')].find(el=>el.dataset.svc===state.id);
+    if(!box||state.church!==cur()?.church_id)return stopFollow();
+    const button=box.querySelector('[data-follow]');if(!button)return;
+    button.setAttribute('aria-pressed','true');
+    const row=[...box.querySelectorAll('.qRow')].find(el=>el.dataset.mid===state.item);
+    box.querySelectorAll('.qLive').forEach(r=>r.classList.remove('qLive'));
+    button.textContent=row?'Live · Oprește':'În așteptare · Oprește';
+    if(!row)return;
+    row.classList.add('qLive');
+    if(!scroll||!box.open||!box.getClientRects().length||document.querySelector('dialog[open],#songPick,#vItem:not([hidden]),#vSong:not([hidden]),.qMoving')||G.pedit.has(state.id))return;
+    if(row.hidden){
+      let part=row.previousElementSibling;
+      while(part&&!part.classList.contains('rs-part'))part=part.previousElementSibling;
+      if(part?.getAttribute('aria-expanded')==='false')part.click();
+    }
+    row.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+  function toggleFollow(s){
+    const same=following?.id===s.id;stopFollow();if(same)return;
+    const state=following={id:s.id,church:cur().church_id,item:null,time:0};
+    paintFollow(false);
+    const receive=data=>{
+      if(following!==state||!data||data.church_id!==state.church)return;
+      const time=Date.parse(data.changed_at);
+      if(!Number.isFinite(time)||time<state.time)return;
+      state.time=time;clearTimeout(state.timer);
+      const age=Math.max(0,Date.now()-time);
+      const item=data.service_id===s.id&&age<90000?data.item_id:null;
+      const moved=item!==state.item;state.item=item;paintFollow(moved);
+      if(item)state.timer=setTimeout(()=>{if(following===state){state.item=null;paintFollow(false);}},90000-age);
+    };
+    state.channel=sb.channel('program-'+state.church).on('postgres_changes',
+      {event:'*',schema:'public',table:'reverb_live_cursor',filter:'church_id=eq.'+state.church},
+      event=>receive(event.new)).subscribe(async status=>{
+        if(following!==state)return;
+        if(status!=='SUBSCRIBED'){state.item=null;paintFollow(false);return;}
+        const {data,error}=await sb.from('reverb_live_cursor').select('church_id,service_id,item_id,changed_at').eq('church_id',state.church).maybeSingle();
+        if(following!==state)return;
+        if(error){stopFollow();snack('Urmărirea live nu este activă pe server.');}else receive(data);
+      });
+  }
+
+  // Reading is local to this row. No transport, projection, or plan write.
+  async function expandLyrics(b,s,i) {
+    const row=b.closest('.qRow'), item=s.items[i];
+    if (!row || !item) return;
+    if (row.nextElementSibling?.classList.contains('rvWords')) {
+      row.nextElementSibling.remove(); b.setAttribute('aria-expanded','false'); return;
+    }
+    const panel=document.createElement('div'), before=row.getBoundingClientRect().top;
+    panel.className='rvWords'; row.after(panel); b.setAttribute('aria-expanded','true');
+    panel.innerHTML='<div aria-live="polite">Se încarcă…</div><button>Ecran complet ↗</button>';
+    const body=panel.firstElementChild,full=panel.lastElementChild;
+    full.onclick=()=>openSong(item.songId,item.title,null,{svc:s.id,i});
+    const hit=songOf(item);
+    if (!hit) { body.textContent='Cântarea nu este asociată bibliotecii online.'; full.hidden=true; return; }
+
+    try {
+      const {data:song,error}=await sb.from('songs').select('id,key,body,arrangement,map').eq('id',hit.id).single();
+      if (!panel.isConnected) return;
+      if (error || !song) throw Error();
+      const orig=originalKey(song.key,song.body||''), key=item.key || orig;
+      const parsed=parseSong(transpose(song.body||'',key && orig ? keyDistance(orig,key):0,prefersFlats(key||'C')));
+      const secs=arrange(parsed,trackMap(song,parsed)?.order || (item.arrangement?.length?item.arrangement:song.arrangement));
+      body.replaceChildren();
+      for(const section of secs){
+        const label=document.createElement('strong');label.textContent=section.label;body.append(label);
+        for(const line of section.lines){
+          const l=document.createElement('div');l.innerHTML=chordLineToHtml(noMarks(line),esc);body.append(l);
+        }
+      }
+      if(!secs.length)body.textContent='Nu sunt versuri disponibile.';
+      if (before>=0) scrollBy(0,row.getBoundingClientRect().top-before);
+    } catch {body.textContent='Versurile nu au putut fi încărcate. Verifică legătura și reîncearcă.';}
+  }
+
+  // An act is a boundary on its first item. Preserve the boundary on a single-row move.
+  function moveMoment(items,from,to) {
+    const list=items.map(x=>({...x}));
+    const [row]=list.splice(from,1);
+    if(row.act && list[from] && !list[from].act) {list[from].act=row.act; delete row.act;}
+    if(to!==null) {
+      if(!row.act && from>to && list[to]?.act) {row.act=list[to].act;delete list[to].act;}
+      list.splice(to,0,row);
+    }
+    return list;
+  }
+  function momentMenu(s,i) {
+    const items=s.items, item=items[i], signature=JSON.stringify(items);
+    const dialog=document.createElement('dialog'); dialog.className='rvEditor';
+    const starts=items.flatMap((it,j)=>it.act?[j]:[]);
+    const a=starts.filter(k=>k<=i).at(-1), end=starts.find(k=>k>i)??items.length;
+    const buttons=[['edit','Editează detaliile'],...(item.kind==='song'?[['swap','Schimbă cântarea']]:[['file',MOMENT_FILES?'Titlu și atașament':'Titlu, cine conduce, minute']]),['before','Inserează înainte'],['new','Inserează după'],['copy','Duplică momentul'],
+      ...(i?[['up','Mută mai sus']]:[]),...(i+1<items.length?[['down','Mută mai jos']]:[]),
+      ['act',item.act?'Redenumește actul':'Începe un act aici'],
+      ...(a!==undefined && starts.indexOf(a)>0?[['prev','Mută actul mai sus']]:[]),
+      ...(a!==undefined && end<items.length?[['next','Mută actul mai jos']]:[]),
+      ...(a!==undefined?[['copyAct','Duplică actul']]:[]),
+      ...(item.act?[['ungroup','Desființează actul, păstrează momentele']]:[]),['remove','Scoate momentul']];
+    dialog.innerHTML='<div><button data-action="close">Închide</button><h2>'+esc(item.title||KNAME[item.kind])+'</h2>'+
+      (a!==undefined?'<p>'+esc(items[a].act)+' · '+(end-a)+' momente</p>':'')+
+      buttons.map(([id,text],idx)=>(idx===2?'<details><summary style="padding:14px">Mai multe opțiuni</summary>':'')+'<button data-action="'+id+'">'+text+'</button>').join('')+'</details></div>';
+    dialog.onclose=()=>dialog.remove(); document.body.append(dialog);dialog.showModal();
+    dialog.onclick=async e=>{
+      const op=e.target.dataset.action;
+      if (!op) return;
+      if(op==='close') return dialog.close();
+      const current=G.doc.services.find(x=>x.id===s.id);
+      if(!current || JSON.stringify(current.items)!==signature || !canProgram() || isOver(current)){
+        dialog.close();return snack('Programul s-a schimbat. Redeschide momentul.');
+      }
+      if(op==='edit'){dialog.close();return openItem(current,i);}
+      if(op==='swap'){dialog.close();return pickDirect(s,i,true);}
+      if(op==='file'){dialog.close();return momentForm(s,i,item.kind,'',true);}
+      if(op==='new'||op==='before'){dialog.close();return addDirect(s,i+(op==='before'?0:1));}
+      let list=structuredClone(items);
+      if(op==='copy'){
+        const row={...list[i]};delete row.id;delete row.act;list.splice(i+1,0,row);
+      } else if(op==='act'){
+        const name=prompt('Denumirea actului',item.act||'')?.trim();if(!name)return;list[i].act=name.slice(0,60);
+      } else if(op==='ungroup')delete list[i].act;
+      else if(op==='remove'){
+        if(!confirm('Scoți din program „'+item.title+'”?'))return;
+        list=moveMoment(items,i,null);
+      } else if(op==='up'||op==='down')list=moveMoment(items,i,i+(op==='up'?-1:1));
+      else if(op==='copyAct'){
+        if(items.length+end-a>80)return alert('Copia ar depăși limita de 80 de momente.');
+        const block=structuredClone(list.slice(a,end));
+        for(const entry of block) delete entry.id;
+        block[0].act=(block[0].act.slice(0,51)+' · copie');
+        list.splice(end,0,...block);
+      } else if(op==='prev'||op==='next'){
+        const dest=op==='prev'?starts[starts.indexOf(a)-1]:(starts.find(k=>k>end)??items.length)-(end-a);
+        const block=list.splice(a,end-a);list.splice(dest,0,...block);
+      } else return;
+      dialog.close(); await saveDirect(s,list,'Program actualizat');
+    };
+  }
+
   function serviceCard(s, lead) {
     const doc = G.doc, d = day(s.date), open = G.open.has(s.id), edit = lead && G.edit.has(s.id);
     const items = s.items || [], mins = items.reduce((t, it) => t + (it.minutes || 0), 0), songs = items.filter(it => it.kind === 'song').length;
     const slotsAll = placesOf(doc, s).map(x => x.k);
     const asg = s.assignments || {}, filled = slotsAll.filter(k => asg[k]).length, ok = slotsAll.filter(k => asg[k]?.status === 'confirmed').length;
     const meta = [fmtTime(s.date), mins ? mins + ' min' : '', songs ? songs + (songs === 1 ? ' cântare' : ' cântări') : ''].filter(Boolean).join(' · ');
-    let at = d.getHours() * 60 + d.getMinutes();     // ⏱ the run sheet with the clock: when each moment starts
     const clock = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const pe = canProgram() && !isOver(s);                 // the program is written here, without "Editează"
-    const prog = items.map((it, i) => { const t0 = clock(at); at += it.minutes || 0; return `<div class="it${it.kind === 'song' ? ' song' : ''}${mins ? ' timed' : ''}"><span class="n">${mins ? `<span class="t0">${t0}</span>` : i + 1}</span>
-      <div class="x"><b${it.kind === 'song' ? ` data-song="${esc(it.songId || '')}" data-title="${esc(it.title)}" data-i="${i}" data-s="${s.id}"` : pe ? ` data-news="${i}" data-s="${s.id}" class="tapb"` : ''}>${esc(it.title || KNAME[it.kind] || '')}</b>${it.key ? `<span class="key">${esc(it.key)}</span>` : ''}
-        <small><span class="kind">${esc(KNAME[it.kind] || '')}</span>${it.leader ? ' · ' + esc(it.leader) : ''}${it.kind === 'announcement' && pe && !it.news ? ' · <a href="#" data-news="' + i + '" data-s="' + s.id + '"><i data-ic="pencil"></i> scrie anunțurile</a>' : ''}</small>${it.kind === 'announcement' && it.news ? newsHtml(it.news, false) : ''}</div>
-      ${pe ? `<span class="ed" data-s="${s.id}"><span class="m">${it.minutes ? it.minutes + ' min' : ''}</span><button data-rm="${i}" data-s="${s.id}" title="Scoate">✕</button></span>` : `<span class="m">${it.minutes ? it.minutes + ' min' : ''}</span>`}</div>`; }).join('')
-      || '<p class="mute" style="margin:6px 0;font-size:14px">Programul nu e scris încă.</p>';
-    // 📋 22 Dec 2026: everybody reads the clean run sheet (parts, who leads, the cue under its moment); who writes the program
-    // presses „Editează” and gets every moment, as before (an empty program opens ready to be written)
-    const pedit = pe && (G.pedit.has(s.id) || !items.length);
-    const sheet = pedit ? '' : runSheetHtml(runSheet(s, { news: parseNews, songTitle: it => songOf(it)?.title }), { band: true,
-      attr: r => r.kind === 'song' ? `data-song="${esc(r.songId)}" data-title="${esc(r.title)}" data-i="${r.i}" data-s="${s.id}"${r.title ? ` data-n="${r.n}"` : ''}` : pe ? `data-news="${r.i}" data-s="${s.id}"` : '' }, esc);
-    const add = pe ? `<p class="mute hintdrag">Ține apăsat pe un moment și trage-l ca să schimbi ordinea · atinge un moment ca să-l pregătești (versete, anunțuri, cine conduce)</p>
+    const pedit = pe && G.pedit.has(s.id);
+    const sheet = frontProgram(s,pe,clock);
+    const prog = '<p class="mute">Atinge titlul pentru detalii. Trage de mâner ca să muți momentul.</p>'+sheet;
+    const add = pe ? `<details><summary>Adăugare în serie</summary>
       <button class="acc bigadd" data-songs="${s.id}">＋ Cântări în program</button><div class="addit"><select id="k_${s.id}" aria-label="Ce fel">${Object.entries(KNAME).filter(([k]) => k !== 'song').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
-      <input id="t_${s.id}" placeholder="Alt moment: Predica, Anunțuri, Ioan 3:16…"><button data-additem="${s.id}">Adaugă</button></div>` : '';
+      <input id="t_${s.id}" placeholder="Alt moment: Predica, Anunțuri, Ioan 3:16…"><button data-additem="${s.id}">Adaugă</button></div></details>` : '';
     const team = doc.departments.map(dep => {
       const slots = dep.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ p, k: `${p.id}#${i}`, last: i === needFor(s, p) - 1 })));
       const n = slots.filter(x => asg[x.k]).length; if (!edit && !n && !(lead && slots.length)) return '';
@@ -2235,9 +2700,14 @@ Refren:
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
       <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta || 'fără program încă')}</small>${tu}</span>
       <span class="fill">${slotsAll.length ? `<span class="free${free ? '' : ' ok'}">${free ? `${free} ${free === 1 ? 'liber' : 'libere'}` : 'complet'}</span><span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
-      <div class="in show-${seg}"><div class="pseg" data-seg="${s.id}"><button data-sg="p" class="${seg === 'p' ? 'on' : ''}">Program${songs ? ` · ${songs} ${songs === 1 ? 'cântare' : 'cântări'}` : ''}</button><button data-sg="t" class="${seg === 't' ? 'on' : ''}">Echipa${free ? `<em>${free}</em>` : ''}</button></div><div class="cprog"><h3>Programul${mins ? `<small>${mins} min</small>` : ''}${pe && items.length ? `<button class="pdfbtn" data-pedit="${s.id}" title="${pedit ? 'Înapoi la programul curat, de citit' : 'Toate momentele, de scris și de mutat'}"><i data-ic="${pedit ? 'check' : 'pencil'}"></i> ${pedit ? 'Gata' : 'Editează'}</button>` : ''}<button class="pdfbtn" data-pdf="${s.id}" title="Programul ca PDF, de trimis pe WhatsApp"><i data-ic="file-text"></i> PDF</button></h3>${pedit ? prog + add : sheet}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
+      <div class="in show-${seg}"><div class="pseg" data-seg="${s.id}"><button data-sg="p" class="${seg === 'p' ? 'on' : ''}">Program${songs ? ` · ${songs} ${songs === 1 ? 'cântare' : 'cântări'}` : ''}</button><button data-sg="t" class="${seg === 't' ? 'on' : ''}">Echipa${free ? `<em>${free}</em>` : ''}</button></div><div class="cprog"><div class="qBar">
+       ${LIVE_CURSOR&&!isOver(s)?'<button data-follow>Urmărește live</button>':'<span style="margin-right:auto"></span>'}
+       ${pe?`<button data-pedit="${s.id}">${pedit?'Gata':'Editează'}</button>`:''}
+       <button data-pdf="${s.id}">PDF</button>
+       ${pe?'<button data-add-direct aria-label="Adaugă în program">+</button>':''}
+       </div>${pedit ? prog + add : sheet}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
       ${warn.length ? `<p class="warn">${warn.map(esc).join('<br>')}</p>` : ''}
-      ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span class="sp"></span>'}
+      ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span style="margin-right:auto"></span>'}
         ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere"><i data-ic="sparkles"></i> Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;
   }
   const stat = (a, u = 0) => `<span class="st ${a.status}${u ? ' u' + u : ''}">${a.status === 'confirmed' ? 'Confirmat' : a.status === 'declined' ? 'Nu poate' : a.status === 'leave' ? 'Cere să iasă' : u === 3 ? 'N-a răspuns!' : 'În așteptare'}</span>`;
@@ -2448,7 +2918,7 @@ Refren:
   // which PDF: the clean one for everybody, the band's (key and structure), or everything (hours, cues per team, the team)
   const pdfAsk = () => new Promise(ok => { const m = Object.assign(document.createElement('div'), { className: 'pdfask' });
     m.innerHTML = `<div class="box"><h4>Ce pui în PDF?</h4>
-      <button data-v="simplu">Simplu<small>momentele, cine conduce și indicația de sub ele; de obicei o pagină</small></button>
+      <button data-v="general">General · A4<small>Ore, responsabili, game și anunțuri · previzualizare și tipărire</small></button><button data-v="simplu">Simplu<small>momentele, cine conduce și indicația de sub ele; de obicei o pagină</small></button>
       <button data-v="trupa">Pentru trupă<small>în plus: tonul și ordinea secțiunilor la fiecare cântare</small></button>
       <button data-v="complet">Complet<small>în plus: orele, indicațiile pe echipe și echipa</small></button>
       <button class="x" data-v="">Renunță</button></div>`;
@@ -2583,19 +3053,36 @@ Refren:
       if (error) { alert(/reverb_plan_propose/.test(error.message || '') ? 'Funcția nu e pornită încă pe server (pasul din Supabase).' : 'N-a mers. Verifică internetul.'); return false; }
       if (data) { alert(data); return false; }
       await program(); return true; } }); };
+  $('gList').addEventListener('keydown', e=>{
+    if(e.target.matches('[data-inline]') && ['Enter',' '].includes(e.key)){e.preventDefault();e.target.click();}
+  });
   $('gList').addEventListener('click', async e => {
+    const part=e.target.closest('button.rs-part');
+    if(part){
+      const hide=part.getAttribute('aria-expanded')==='true';
+      part.setAttribute('aria-expanded',String(!hide));
+      for(let el=part.nextElementSibling;el && !el.classList.contains('rs-part');el=el.nextElementSibling)el.hidden=hide;
+      return;
+    }
+    const trigger=e.target.closest('.rs-row')?.querySelector('[data-inline]');
+    if(trigger){
+      const svc=G.doc.services.find(x=>x.id===trigger.dataset.s);
+      if(svc)return expandLyrics(trigger,svc,+trigger.dataset.i);
+    }
     const b = e.target.closest('button,[data-song],[data-news]'); if (!b) return;
     const s = G.doc.services.find(x => [b.dataset.s, b.dataset.additem, b.dataset.rename, b.dataset.del].includes(x.id));
+    if(b.dataset.options!==undefined && s && canProgram())return momentMenu(s,+b.dataset.options);
     if (b.dataset.news !== undefined && s) { e.preventDefault(); return openItem(s, +b.dataset.news); }
     if (b.dataset.songs) return songSheet({ svc: b.dataset.songs });
-    if (b.dataset.pedit) { G.pedit.has(b.dataset.pedit) ? G.pedit.delete(b.dataset.pedit) : G.pedit.add(b.dataset.pedit); G.open.add(b.dataset.pedit); return drawProgram(); }
+    if (b.dataset.pedit) { if(following?.id===b.dataset.pedit)stopFollow(); G.pedit.has(b.dataset.pedit) ? G.pedit.delete(b.dataset.pedit) : G.pedit.add(b.dataset.pedit); G.open.add(b.dataset.pedit); return drawProgram(); }
     if (b.dataset.pdf) { const s = G.doc.services.find(x => x.id === b.dataset.pdf); if (!s) return;
-      const v = await pdfAsk(); if (!v) return; b.disabled = true; const was = b.innerHTML; b.textContent = '…';
+      const v = await pdfAsk(); if (!v) return;
+      if(v==='general')return generalPreview(s,cname(cur()||{}),it=>songOf(it)?.title,parseNews); b.disabled = true; const was = b.innerHTML; b.textContent = '…';
       try { await sharePdf(s, v); } catch (err) { alert('Nu am putut face PDF-ul: ' + (err.message || err)); } b.disabled = false; b.innerHTML = was; return; }
     if (b.dataset.song !== undefined) return openSong(b.dataset.song, b.dataset.title, null, b.dataset.s ? { svc: b.dataset.s, i: +b.dataset.i } : null);
     if (b.dataset.edit) { G.edit.has(b.dataset.edit) ? G.edit.delete(b.dataset.edit) : G.edit.add(b.dataset.edit); G.open.add(b.dataset.edit); return drawProgram(); }
     if (b.dataset.mv && s) { const it = s.items.slice(), i = +b.dataset.i, j = i + +b.dataset.mv; if (j < 0 || j >= it.length) return; [it[i], it[j]] = [it[j], it[i]]; return change({ op: 'setItems', id: s.id, items: it }); }
-    if (b.dataset.rm && s) { const it = s.items.slice(); it.splice(+b.dataset.rm, 1); return change({ op: 'setItems', id: s.id, items: it }); }
+    if (b.dataset.rm && s) return change({op:'setItems',id:s.id,items:moveMoment(s.items,+b.dataset.rm,null)});
     if (b.dataset.additem && s) {
       let kind = $('k_' + s.id).value; const title = $('t_' + s.id).value.trim(); if (!title && kind === 'song') return $('t_' + s.id).focus();
       if (kind === 'bible' || parseRef(title)) { const ref = parseRef(title); if (ref) return change({ op: 'setItems', id: s.id, items: [...s.items, { kind: 'bible', title: formatRef(ref), ref, versions: ['vdc'] }] }); }
@@ -3186,7 +3673,7 @@ Refren:
   $('sFit').classList.toggle('on', whole);
   addEventListener('resize', () => { if (cur_ && whole) drawSong(); });
   $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') show('vDoor'); });
+  sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') {stopFollow();show('vDoor');} });
   load();
 </script>
 <script src="tour.js"></script>

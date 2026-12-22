@@ -1,5 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
-Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
+
+## 2026-12-22 · 📱 Programul pe telefon (Reverb Mobil v3, partea care merge pe date reale)
+- **Înainte:** pe telefon, programul unui serviciu se citea ca foaie, iar pentru orice schimbare apăsai „Editează”. O cântare
+  se deschidea direct pe tot ecranul. Tonul se schimba doar din fișa momentului. Orice schimbare a programului (de pe telefon
+  sau de pe calculator) ștergea legătura către prezentarea pusă de predicator, dacă calculatorul bisericii nu o adusese încă.
+- **Acum:** o singură listă, cu ora fiecărui moment și durata fiecărui act. O atingere pe o cântare îi deschide versurile cu
+  acorduri sub rând (în tonul din program); „Ecran complet” rămâne. Cine scrie programul: atinge tonul și îl alege (doar în
+  acest program, biblioteca rămâne cum e), trage de mâner ca să mute, două atingeri ca să editeze, glisează ca să scoată sau
+  să schimbe, „+” ca să adauge (cântare, moment, titlu de act, anunțuri, predică) sau să **dicteze programul**: titlurile se
+  caută în biblioteca bisericii, vezi lista și abia apoi o adaugi. După fiecare schimbare apare „Anulează”. PDF are în plus
+  „General · A4”. Prezentarea predicatorului rămâne la moment când programul se schimbă (plan.js, în toate cele trei copii).
+- **De ce:** pachetul „Reverb Mobil v3” pregătit de proprietar; acord de publicare pe telefon dat pe 22 dec.
+- **Rămâne la fel:** membrii doar citesc (fără mâner, fără „+”, tonul nu se apasă). Nimic de aici nu trimite comenzi către
+  proiecție, lumini sau sunet. Editarea cu „Editează”, adăugarea în serie, asistentul și trimiterea prezentării merg ca înainte.
+- **Nu e pornit încă (ascuns, nu simulat):** „Urmărește live” (are nevoie de un tabel nou pe server și de calculatorul
+  bisericii: `supabase/ciorne/live-cursor.sql`, de arătat proprietarului), fișier pe orice moment, conținutul pe secțiuni al
+  unui moment (versete, ce spun, note), pagina Live cu preluarea controlului și mixerul de repetiție din pachet: acestea din
+  urmă erau simulări; Proiecție și Muzică rămân cele de până acum.
 
 ## 2026-12-22 · 🛤 Drumul omului nou (B8) și 📊 cifrele care se numără singure (B9)
 - **Înainte:** un invitat care venea la un eveniment rămânea doar în evidența acelui eveniment. Etapele uceniciei erau

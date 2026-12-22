@@ -56,7 +56,7 @@
 <div class="page" id="page"><p>Se pregătește…</p></div>
 <script type="module">
   import { esc } from '/client.js';
-  import { runSheet, runSheetHtml, RUNSHEET_CSS } from '/runsheet.js';
+  import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from '/runsheet.js';
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { chordLineToHtml, toSlides, arrange, parseSong, transpose, originalKey, keyDistance, prefersFlats, sectionColor, stripChords } from '/core/song.js';
   const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
@@ -111,6 +111,7 @@
       for (const k of ['oTimes', 'oBand', 'oCues', 'oTeam', 'oChords']) if (k in pref) $(k).checked = !!pref[k];
       const songOf = async id => { if (!songs.has(id)) songs.set(id, await fetch('/api/songs/' + id).then(r => r.ok ? r.json() : null).catch(() => null)); return songs.get(id); };
       const squeeze = arr => { const out = []; for (const a of arr) { const l = out[out.length - 1]; if (l && l[0] === a) l[1]++; else out.push([a, 1]); } return out.map(([a, n]) => n > 1 ? `${a}×${n}` : a).join(' · '); };
+      const general = document.createElement("button"); general.textContent="General · A4"; general.onclick=()=>generalPreview(s, info.church, it=>songs.get(it.songId)?.title, parseNews); $("opts").prepend(general);
       const draw = async () => {
         const o = { times: $('oTimes').checked, band: $('oBand').checked, cues: $('oCues').checked };
         try { localStorage.setItem('rv.print.opts', JSON.stringify({ oTimes: o.times, oBand: o.band, oCues: o.cues, oTeam: $('oTeam').checked, oChords: $('oChords').checked })); } catch {}

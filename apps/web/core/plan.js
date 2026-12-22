@@ -299,7 +299,18 @@ export function applyPlanOp(plan, op) {
     case 'setItems': { const s = svc(); if (!s) return 'Serviciul nu există';
       // ✍️ etapa 7: a phone sends the list it saw (base) with the one it wants: only ITS changes go on today's list, so what another
       // computer added meanwhile (a light, a slide text, a new moment) stays. Without base: the list as sent (the hub, older pages).
-      s.items = cleanItems(Array.isArray(op.base) ? rebaseItems(s.items, op.base, op.items) : op.items); break; }
+      // Preserve server-owned local metadata by stable ID, never by position.
+      const next = Array.isArray(op.base) ? rebaseItems(s.items, op.base, op.items) : op.items;
+      const clean = cleanItems(next), existing = new Map((s.items||[]).map(row=>[row.id,row.incoming]));
+      for(const [i,row] of clean.entries()){
+        const previous=existing.get(row.id), inc=next[i]?.incoming;
+        if(previous)row.incoming=previous;
+        if(!inc?.url || inc.url===previous?.url) continue;
+        if(!/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/prezentari\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9_-]+[a-zA-Z0-9_.-]*$/.test(inc.url) ||
+           !/\.(png|jpe?g|webp|heic|mp4|mov|m4v|webm|mp3|wav|m4a|aac|pdf|pptx?|key|odp|ppsx?)$/i.test(inc.name||''))return 'Fișier neacceptat.';
+        row.incoming={name:str(inc.name,160),url:inc.url,...(previous?.canva?{canva:previous.canva}:{})};
+      }
+      s.items=clean;break; }
     case 'assign': {
       const s = svc(); if (!s) return 'Serviciul nu există';
       const key = `${str(op.position, 40)}#${Number(op.slot) || 0}`;

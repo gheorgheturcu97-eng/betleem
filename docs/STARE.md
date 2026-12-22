@@ -3,6 +3,24 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 📱 Programul pe telefon (Reverb Mobil v3, 2026-12-22) — verificat în browser cu date false la 320, 390 și 430 px, ca lider și ca membru; neîncercat pe un iPhone real
+- Sursa: pachetul proprietarului `Reverb-Mobil-v3-Publicare.zip` (`baza/01-interfata.patch` aplicat întreg; din
+  `baza/02-logica.patch` doar partea din `plan.js`; `mobil/module/dictate.js` rescris ca `apps/web/dictate.js`).
+- `apps/web/index.html`: `frontProgram` (lista), `expandLyrics`, `chooseKey`, `addDirect`, `momentForm`, `momentMenu`,
+  `moveMoment`, `saveDirect` (cu „Anulează”), `revealAction` (glisare), `generalPreview` (în `runsheet.js`, ambele copii).
+- `plan.js` (cele 3 copii, identice): `setItems` păstrează `incoming` după id și primește un link nou doar din locul de
+  fișiere al bisericii. Telefoanele scriu planul cu copia lor (`apps/web/core/plan.js`), deci repararea merge de la
+  publicarea pe telefon; calculatorul o primește la următoarea versiune de calculator; funcția `reverb-plan` de pe Supabase
+  NU a fost repusă (se folosește doar cu `rv.planFn=1`).
+- Ascunse, nu simulate: `LIVE_CURSOR=false` („Urmărește live”: `supabase/ciorne/live-cursor.sql` +
+  `live-cursor-calculator-si-functie.patch`, neaplicate; atinge `broadcast()` din server.js, deci cere acord separat),
+  `MOMENT_FILES=false` (fișier pe orice moment: linkul e public și calculatorul nu-l aduce încă pentru alte momente).
+- Neintegrate din pachet (erau simulări): pagina Live cu „Preia controlul”, mixerul de repetiție (`rehearse.js`), bara de
+  jos cu doar trei file, conținutul pe secțiuni al unui moment (`parts`: cere `cleanItems` nou și pe calculator).
+- De știut: lista nu mai arată indicațiile tehnice sub momente (rămân în PDF „Complet” și la „Editează detaliile”).
+- Revenire: eticheta git `mobil-inainte-de-v3` ține versiunea de telefon de dinainte (gh-pages 6d16600).
+- Test: `mobil-program.test.js`.
+
 ## 🛤 B8 · Drumul omului nou și 📊 B9 · cifrele care se numără singure (2026-12-22) — verificat în browser pe hub de probă (drumul, fișa omului, rândul 📊); publicat în hub 2026.12.22.2 (funcția „Toți oamenii” rămâne oprită până o pornește biserica)
 - `public/people-core.js` (pur: `MARKS`, `cleanMarks`, `moveStage`, `roadBoard`, `churchNumbers`, `indicatorNow`, `numbersLine`).
 - `src/contacts.js`: câmpurile `stage`, `road`, `marks` pe om (și în `prefs` pentru cei din echipe); se schimbă doar prin

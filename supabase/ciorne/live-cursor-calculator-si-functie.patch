@@ -1,0 +1,50 @@
+diff --git a/apps/local-hub/src/server.js b/apps/local-hub/src/server.js
+index 90bee36..4158597 100644
+--- a/apps/local-hub/src/server.js
++++ b/apps/local-hub/src/server.js
+@@ -955,7 +955,27 @@ function slideBackground() {
+   if (want != null) { if (!slideBgOn) slideBgBase = live.background || ''; live.background = want; slideBgOn = true; }
+   else if (slideBgOn) { live.background = it?.background || slideBgBase; slideBgOn = false; }
+ }
++// Optional, read-only cursor for phones. The local show never waits for the network.
++var rvCursorBusy, rvCursorDirty, rvCursorLast, rvCursorSent;
++async function publishCursor(){
++  if(process.env.REVERB_LIVE_CURSOR!=='1'||process.env.REVERB_SYNC==='0'||!reverb)return;
++  const link=reverb.status();
++  if(!link.linked)return;
++  const service=activeChurch().id===link.local?db.service?.planId:null;
++  const item=service?db.setlist[live.item]?.id:null;
++  const next=JSON.stringify([link.local,service,item]);
++  if(rvCursorBusy){rvCursorDirty=true;return;}
++  if(next===rvCursorLast && (!item||Date.now()-rvCursorSent<30000))return;
++  rvCursorBusy=true;
++  try {
++    await reverb.call('liveCursor',{service:service||null,item:item||null});
++    rvCursorLast=next;rvCursorSent=Date.now();
++  } catch { /* a later broadcast or heartbeat retries */ }
++  finally {rvCursorBusy=false;if(rvCursorDirty){rvCursorDirty=false;queueMicrotask(publishCursor);}}
++}
++if(process.env.REVERB_LIVE_CURSOR==='1')setInterval(publishCursor,30000).unref();
+ function broadcast() {
++  if(process.env.REVERB_LIVE_CURSOR==='1')queueMicrotask(publishCursor);
+   slideBackground(); trackSince(); scheduleAuto(); liveActions(); liveSave(); lightsFollow();
+   const msg = JSON.stringify({ type: 'state', state: snapshot() });
+   for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
+diff --git a/supabase/functions/reverb-hub/index.ts b/supabase/functions/reverb-hub/index.ts
+index a394608..e883e9f 100644
+--- a/supabase/functions/reverb-hub/index.ts
++++ b/supabase/functions/reverb-hub/index.ts
+@@ -39,6 +39,13 @@ Deno.serve(async req => {
+   const church = dev.church_id as string;
+   try {
+     await admin.from('hub_devices').update({ last_seen: new Date().toISOString() }).eq('id', dev.id);
++    if (m.action === 'liveCursor') {
++      if (!dev.main) return out(403, {error:'Doar calculatorul principal.'});
++      const valid = (x: unknown) => x === null || (typeof x === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(x));
++      if (!valid(m.service) || !valid(m.item)) return out(400, {error:'Identificator invalid.'});
++      const {error} = await admin.from('reverb_live_cursor').upsert({church_id:church,service_id:m.service,item_id:m.item,changed_at:new Date().toISOString()});
++      return error ? out(500,{error:'Poziția live nu este disponibilă.'}) : out(200,{ok:true});
++    }
+     if (m.action === 'hello') {
+       const url = String(m.hub_url || '');
+       if (url && LAN.test(url) && dev.main) await admin.from('churches').update({ hub_url: url }).eq('id', church);   // only the church computer: the phones open it
