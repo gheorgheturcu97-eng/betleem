@@ -4,22 +4,82 @@
 // The answers never sit in the church's plan (everybody reads the plan): the church computer keeps them in their own file.
 
 export const MIN = 3;                                            // the result shows from this many answers on
+// A theme is one screen with a few PRECISE questions (the owner, 22 Dec: „e mult prea general sondajul… să identificăm exact ce
+// nu a fost ok”). A question is a note 1–5 (scale 'a' = Deloc … Pe deplin, 'q' = Slab … Foarte bine) or a pick out of three
+// (too little / right / too much), where `ok` is the answer that asks for nothing. Under a weak answer the form asks „Ce anume?”.
+const A = (id, name, q) => ({ id, name, q, kind: 'note', scale: 'a' }), Q = (id, name, q) => ({ id, name, q, kind: 'note', scale: 'q' });
+const P = (id, name, q, opts, ok) => ({ id, name, q, kind: 'pick', opts, ok });
+const LEN = [['scurt', 'Prea scurt'], ['potrivit', 'Potrivită'], ['lung', 'Prea lung']];
+// The six perspectives the owner asked for (22 Dec), with as many precise questions as it takes („cât mai multe întrebări, să
+// aflăm un răspuns exact”): Organizare · cei care au slujit · Tehnicul · Structura · Relevanța · Impactul evanghelistic.
+const MUCH = [['putin', 'Prea puțin'], ['potrivit', 'Cât trebuie'], ['mult', 'Prea mult']];
 export const THEMES = [
-  ['pregatire', 'Pregătire', 'Am avut destul timp și am știut ce am de făcut?'],
-  ['comunicare', 'Comunicare', 'Am aflat la timp ce se schimbă?'],
-  ['structura', 'Structură și desfășurare', 'Au curs bine ordinea, durata și trecerile?'],
-  ['tehnic', 'Tehnic', 'Sunetul, proiecția și luminile au ajutat sau au încurcat?'],
-  ['ospitalitate', 'Ospitalitate', 'Oamenii au fost primiți bine?'],
-  ['atmosfera', 'Atmosferă', 'Cum s-a simțit în sală?'],
-  ['evanghelie', 'Evanghelie', 'A fost mesajul limpede pentru un om nou?'],
-  ['oameni', 'Oamenii', 'A fost prea mult pentru mine sau pentru cineva din echipă?'],
+  { id: 'organizare', name: 'Organizare', qs: [
+    A('program', 'Programul final', 'Ai primit programul final cu câteva zile înainte?'),
+    A('rol', 'Ce am de făcut', 'Ai știut exact ce ai de făcut și când?'),
+    A('ora', 'Ora de venire', 'Ai știut din timp la ce oră trebuie să fii acolo?'),
+    A('repetitii', 'Repetiții destule', 'Repetițiile au fost destule?'),
+    A('punctual', 'Repetiții la timp', 'Repetițiile au început și s-au terminat la ora anunțată?'),
+    A('schimbari', 'Schimbările', 'Schimbările de program au ajuns la tine la timp?'),
+    A('raspunde', 'Cine răspunde', 'A fost clar cine răspunde de fiecare parte?'),
+    A('materiale', 'Materialele', 'Ai avut la timp ce-ți trebuia (versuri, partituri, fișiere, recuzită)?'),
+    A('sala', 'Sala', 'Sala a fost pregătită la timp (locuri, intrare, copii)?')] },
+  { id: 'slujitori', name: 'Cei care au slujit', qs: [
+    P('incarcare', 'Cât am avut de dus', 'Cât ai avut de dus tu la acest program?', MUCH, 'potrivit'),
+    A('pregatit', 'Pregătit', 'Te-ai simțit pregătit când a început programul?'),
+    A('ajutor', 'Ajutorul', 'Ai avut ajutor când ai avut nevoie?'),
+    A('echipa', 'Echipa', 'Te-ai simțit parte din echipă?'),
+    A('rugaciune', 'Rugăciunea împreună', 'Am avut timp de rugăciune împreună înainte de program?'),
+    A('grija', 'Grija pentru echipă', 'Ai avut ce-ți trebuia în ziua programului (pauză, apă, mâncare)?'),
+    A('multumire', 'Mulțumirea', 'Ți-a mulțumit cineva pentru ce ai făcut?'),
+    P('din_nou', 'Data viitoare', 'Ai mai sluji la fel la următorul program?', [['da', 'Da'], ['schimbari', 'Da, cu schimbări'], ['nu', 'Nu']], 'da')] },
+  { id: 'tehnic', name: 'Tehnicul', qs: [
+    Q('sunet_sala', 'Sunetul în sală', 'Cum s-au auzit în sală vocile și instrumentele?'),
+    Q('sunet_vorbit', 'Vorbitorul', 'Cum s-a înțeles cel care a vorbit?'),
+    Q('sunet_scena', 'Sunetul pe scenă', 'Cum v-ați auzit pe scenă (monitoare, căști)?'),
+    Q('lumini', 'Luminile pe scenă', 'Cum au fost luminile pe scenă (s-au văzut fețele)?'),
+    A('lumini_momente', 'Luminile pe momente', 'Luminile au urmat momentele (cântare, mesaj, rugăciune)?'),
+    A('versuri', 'Versurile', 'Versurile de pe ecran au fost corecte și la timp?'),
+    A('video', 'Video și imagini', 'Videoclipurile și imaginile au pornit cum trebuie?'),
+    A('ecran', 'Ecranul', 'S-a văzut bine ecranul din toată sala?'),
+    A('gata', 'Gata la timp', 'Tehnicul a fost gata înainte să vină oamenii?')] },
+  { id: 'structura', name: 'Structura', qs: [
+    A('inceput', 'Începutul', 'Programul a început la ora anunțată?'),
+    A('ordine', 'Ordinea', 'Ordinea momentelor a avut sens?'),
+    A('rost', 'Rostul momentelor', 'Fiecare moment și-a avut rostul (nimic în plus, nimic lipsă)?'),
+    A('treceri', 'Trecerile', 'Trecerile dintre momente au mers fără pauze goale?'),
+    P('durata_cantari', 'Durata cântărilor', 'Cum a fost partea de cântări?', LEN, 'potrivit'),
+    P('durata_mesaj', 'Durata mesajului', 'Cum a fost durata mesajului?', LEN, 'potrivit'),
+    P('durata_program', 'Durata programului', 'Cum a fost durata întregului program?', LEN, 'potrivit'),
+    A('final', 'Finalul', 'Finalul a fost limpede (oamenii au știut că s-a terminat și ce urmează)?')] },
+  { id: 'relevanta', name: 'Relevanța', qs: [
+    A('tema', 'Tema', 'A mers mesajul cu tema programului?'),
+    A('momente', 'Cântările și momentele', 'Cântările și momentele au susținut tema?'),
+    A('inteles', 'Pe înțeles', 'A fost pe înțelesul unui om care nu vine de obicei la biserică?'),
+    A('viata', 'Viața de zi cu zi', 'A atins mesajul viața de zi cu zi a oamenilor?'),
+    A('cantat', 'Sala a cântat', 'Cântările au putut fi cântate de sală (cunoscute, ton potrivit)?'),
+    A('varste', 'Toate vârstele', 'A fost potrivit pentru toate vârstele din sală?'),
+    Q('atmosfera', 'Atmosfera', 'Cum a fost atmosfera în sală?')] },
+  { id: 'impact', name: 'Impactul evanghelistic', qs: [
+    P('noi', 'Oameni noi în sală', 'Au fost oameni noi în sală?', [['nu', 'Niciunul'], ['cativa', 'Câțiva'], ['multi', 'Mulți']], ['cativa', 'multi']),
+    P('invitat', 'Am invitat', 'Ai invitat tu pe cineva?', [['venit', 'Da, a venit'], ['nevenit', 'Da, n-a venit'], ['nu', 'Nu']], null),
+    A('evanghelie', 'Evanghelia', 'A fost evanghelistic: a auzit un om nou, limpede, Evanghelia?'),
+    A('chemare', 'Chemarea', 'A fost o chemare limpede la un răspuns?'),
+    A('pas', 'Pasul următor', 'A fost limpede ce poate face mai departe un om nou?'),
+    A('intampinare', 'Întâmpinarea', 'Oamenii noi au fost întâmpinați la intrare?'),
+    A('oameni_noi', 'De vorbă cu ei', 'A stat cineva de vorbă cu oamenii noi, înainte sau după?'),
+    A('regasim', 'Îi regăsim', 'Știm cum îi regăsim pe oamenii noi (nume, telefon, cine i-a adus)?')] },
 ];
 export const LEADER_THEMES = [
-  ['buget', 'Buget', 'Am știut din timp cât costă și ne-am încadrat?'],
-  ['decizii', 'Decizii', 'Deciziile importante au fost luate la timp?'],
+  { id: 'conducere', name: 'Buget și decizii', qs: [A('devreme', 'Pornit devreme', 'Am început pregătirea destul de devreme?'), A('destui', 'Oameni destui', 'Am avut destui oameni pentru ce ne-am propus?'), A('cost', 'Costul știut din timp', 'Am știut din timp cât costă?'),
+    A('incadrare', 'Încadrarea în buget', 'Ne-am încadrat în buget?'), A('la_timp', 'Decizii la timp', 'Deciziile importante au fost luate la timp?'), A('cine', 'Cine hotărăște', 'A fost clar cine hotărăște?')] },
 ];
 export const OPEN = [['keep', 'Ce păstrăm?'], ['change', 'Ce schimbăm?'], ['stop', 'Ce nu mai facem?']];
-export const SCALE = ['', 'Slab', 'Sub așteptări', 'În regulă', 'Bine', 'Foarte bine'];
+export const SCALES = { a: ['', 'Deloc', 'Puțin', 'Pe jumătate', 'În mare parte', 'Pe deplin'], q: ['', 'Slab', 'Sub așteptări', 'În regulă', 'Bine', 'Foarte bine'] };
+/** does this answer ask for a „ce anume?” (a weak note, or a pick other than the good one) */
+/** a pick's good answer(s): one, several, or none at all (ok: null = a question that only counts, e.g. „Ai invitat pe cineva?”) */
+export const isOk = (q, v) => q.ok == null || (Array.isArray(q.ok) ? q.ok.includes(v) : v === q.ok);
+export const weak = (q, v) => v != null && v !== '' && (q.kind === 'pick' ? !isOk(q, v) : Number(v) <= 3);
 
 const ALL = [...THEMES, ...LEADER_THEMES], str = (v, n) => String(v ?? '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, n);
 const day = iso => String(iso || '').slice(0, 10);
@@ -39,14 +99,15 @@ export function openRound(list, service, { days = 7, id = '', key = '' } = {}, n
 
 /** One answer, cleaned: notes 1–5 on the themes it may answer, a free line per theme, the three open questions. No name, ever. */
 export function cleanAnswer(a = {}) {
-  const leader = a.role === 'lider', themes = leader ? ALL : THEMES, notes = {}, why = {};
-  for (const [id] of themes) {
-    const n = Math.round(Number(a.notes?.[id])); if (n >= 1 && n <= 5) notes[id] = n;
-    const w = str(a.why?.[id], 600); if (w) why[id] = w;
+  const leader = a.role === 'lider', themes = leader ? ALL : THEMES, notes = {}, picks = {}, why = {};
+  for (const t of themes) for (const q of t.qs) {
+    if (q.kind === 'pick') { const v = String(a.picks?.[q.id] ?? ''); if (q.opts.some(o => o[0] === v)) picks[q.id] = v; }
+    else { const n = Math.round(Number(a.notes?.[q.id])); if (n >= 1 && n <= 5) notes[q.id] = n; }
+    const w = str(a.why?.[q.id], 400); if (w) why[q.id] = w;
   }
-  const c = { role: leader ? 'lider' : 'echipa', notes, why };
+  const c = { role: leader ? 'lider' : 'echipa', notes, picks, why };
   for (const [k] of OPEN) { const t = str(a[k], 1500); if (t) c[k] = t; }
-  if (!Object.keys(notes).length && !Object.keys(why).length && !OPEN.some(([k]) => c[k])) return 'Răspunsul e gol: dă măcar o notă sau scrie un rând.';
+  if (!Object.keys(notes).length && !Object.keys(picks).length && !Object.keys(why).length && !OPEN.some(([k]) => c[k])) return 'Răspunsul e gol: răspunde măcar la o întrebare sau scrie un rând.';
   return c;
 }
 
@@ -67,20 +128,25 @@ export const mineOf = (round, d) => { const a = round?.answers.find(x => x.d ===
 
 /** What the one who answers needs: the questions, never the answers. */
 export function formOf(round, now = new Date()) {
-  return { id: round.id, title: round.title, date: round.date, until: round.until, open: isOpen(round, now), min: MIN, themes: THEMES, leaderThemes: LEADER_THEMES, questions: OPEN, scale: SCALE };
+  return { id: round.id, title: round.title, date: round.date, until: round.until, open: isOpen(round, now), min: MIN, themes: THEMES, leaderThemes: LEADER_THEMES, questions: OPEN, scales: SCALES };
 }
 
-/** What the leaders see. Under MIN answers: only how many answered. From MIN on: the average per theme (a theme with fewer than
- *  MIN notes shows none), the two weakest themes, and the free lines, sorted by text so their order says nothing about who wrote. */
+/** What the leaders see. Under MIN answers: only how many answered. From MIN on, per question: the average of the notes, or how
+ *  many chose each option (a question with fewer than MIN answers shows neither), what people wrote under it (sorted by text, so
+ *  the order says nothing about who wrote), and the five weakest questions under 4 („de lucrat”). */
 export function summaryOf(round, now = new Date()) {
-  const A = round.answers || [], enough = A.length >= MIN, sort = l => [...new Map(l.map(t => [t.toLowerCase(), t])).values()].sort((x, y) => x.localeCompare(y, 'ro'));   // the same line written twice shows once
-  const base = { id: round.id, service: round.service, title: round.title, date: round.date, opened: round.opened, until: round.until, closed: round.closed || '', open: isOpen(round, now), count: A.length, enough, min: MIN, tasks: [...(round.tasks || [])] };   // tasks = the „ce schimbăm” lines already made tasks
+  const R = round.answers || [], enough = R.length >= MIN, sort = l => [...new Map(l.map(t => [t.toLowerCase(), t])).values()].sort((x, y) => x.localeCompare(y, 'ro'));   // the same line written twice shows once
+  const base = { id: round.id, service: round.service, title: round.title, date: round.date, opened: round.opened, until: round.until, closed: round.closed || '', open: isOpen(round, now), count: R.length, enough, min: MIN, tasks: [...(round.tasks || [])] };   // tasks = the „ce schimbăm” lines already made tasks
   if (!enough) return { ...base, themes: [], lowest: [], keep: [], change: [], stop: [] };
-  const themes = ALL.map(([id, name, q]) => { const N = A.map(a => a.notes?.[id]).filter(Boolean), ok = N.length >= MIN;
-    return { id, name, q, n: N.length, avg: ok ? Math.round(N.reduce((s, x) => s + x, 0) / N.length * 10) / 10 : null, spread: ok ? [1, 2, 3, 4, 5].map(v => N.filter(x => x === v).length) : [],
-      why: sort(A.map(a => a.why?.[id]).filter(Boolean)), leader: LEADER_THEMES.some(t => t[0] === id) }; }).filter(t => !t.leader || t.n || t.why.length);
-  const lowest = themes.filter(t => t.avg != null).sort((a, b) => a.avg - b.avg).slice(0, 2).filter(t => t.avg < 4).map(t => t.id);
-  return { ...base, themes, lowest, ...Object.fromEntries(OPEN.map(([k]) => [k, sort(A.map(a => a[k]).filter(Boolean))])) };
+  const one = q => { const why = sort(R.map(a => a.why?.[q.id]).filter(Boolean));
+    if (q.kind === 'pick') { const V = R.map(a => a.picks?.[q.id]).filter(Boolean), ok = V.length >= MIN;
+      return { id: q.id, name: q.name, q: q.q, kind: 'pick', n: V.length, picks: ok ? q.opts.map(([id, label]) => ({ id, label, n: V.filter(v => v === id).length, ok: q.ok != null && isOk(q, id) })) : [], off: ok && q.ok != null && V.filter(v => isOk(q, v)).length * 2 < V.length, why }; }
+    const N = R.map(a => a.notes?.[q.id]).filter(Boolean), ok = N.length >= MIN;
+    return { id: q.id, name: q.name, q: q.q, kind: 'note', n: N.length, avg: ok ? Math.round(N.reduce((s, x) => s + x, 0) / N.length * 10) / 10 : null, spread: ok ? [1, 2, 3, 4, 5].map(v => N.filter(x => x === v).length) : [], why }; };
+  const mean = l => l.length ? Math.round(l.reduce((s, x) => s + x, 0) / l.length * 10) / 10 : null;
+  const themes = ALL.map(t => { const qs = t.qs.map(one); return { id: t.id, name: t.name, leader: LEADER_THEMES.includes(t), avg: mean(qs.filter(q => q.avg != null).map(q => q.avg)), qs }; }).filter(t => !t.leader || t.qs.some(q => q.n || q.why.length));
+  const lowest = themes.flatMap(t => t.qs).filter(q => q.kind === 'note' && q.avg != null && q.avg < 4).sort((a, b) => a.avg - b.avg).slice(0, 5).map(q => q.id);
+  return { ...base, themes, lowest, ...Object.fromEntries(OPEN.map(([k]) => [k, sort(R.map(a => a[k]).filter(Boolean))])) };
 }
 
 /** The numbers Reverb already has about a service, so nobody types them: the program as planned and the team. */

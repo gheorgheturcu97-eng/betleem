@@ -34,7 +34,7 @@ export const STYLES = { pastor: 'Pastor cu comitet: pastorul și comitetul aprob
 export const MODULES = { intalniri: 'Întâlniri și decizii', sarcini: 'Sarcini', obiective: 'Obiective', materiale: 'Materialele departamentelor', integrare: 'Integrarea oamenilor noi', statistici: 'Statistici' };
 /** 🧭 new features the church switches ON („Cum lucrăm noi”), off until then; read on the computer and in Reverb online */
 export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)', grupuri: 'Grupurile (de casă, de ucenicie): lider, zi și loc, locuri libere, prezența', oameni: 'Toți oamenii bisericii (și cei care nu slujesc): doar pe acest calculator, doar pentru coordonatori', pagini: 'Paginile de lucru ale liderilor: scrii ca într-un document și pui în text sarcini, întâlniri, obiective, idei și feedback',
-  feedback: 'Feedback după program: echipa răspunde fără nume la opt teme, liderii văd rezultatul adunat (doar pe acest calculator)' };
+  feedback: 'Feedback după program: echipa răspunde fără nume, pe șase perspective, liderii văd rezultatul adunat (doar pe acest calculator)' };
 const onList = v => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(FEATURES, k));
 /** 🧰 B4: the analysis tools, as templates: the church switches each on or off and rewrites its parts („Cum lucrăm noi”).
  *  B5 adds „Sănătatea bisericii”. A row of a tool can become a goal, which remembers where it came from (goal.from). */

@@ -1,5 +1,23 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 💬 Feedback după program: șase perspective, întrebări precise — nepublicat
+
+Proprietarul, după ce a completat formularul de probă: „e mult prea general sondajul”; „la sunet, lumini, proiecție vreau câte o
+întrebare, să identificăm exact ce nu a fost ok”; la mesaj: „a mers cu tema, a fost evanghelistic, durata mesajului”; „trebuie să
+aflăm din mai multe perspective: organizare, perspectiva oamenilor care au slujit, tehnicul, structura, relevanța, impactul
+evanghelistic”; „cât mai multe întrebări, să aflăm un răspuns exact”.
+
+- **Înainte:** opt teme, câte o întrebare generală la fiecare („Sunetul, proiecția și luminile au ajutat sau au încurcat?”).
+- **Acum:** șase perspective, 49 de întrebări scurte (plus „Buget și decizii”, 6 întrebări, doar pentru lideri): Organizare (9),
+  Cei care au slujit (8), Tehnicul (9: sunet în sală, vorbitor, sunet pe scenă, lumini, versuri, video, ecran…), Structura (8, cu
+  durata cântărilor, a mesajului și a programului: prea scurt / potrivită / prea lung), Relevanța (7, cu tema și atmosfera),
+  Impactul evanghelistic (8). O perspectivă = un ecran. Sub orice răspuns slab (nota 1–3 sau o alegere care nu e cea bună) apare
+  „Ce anume?”. Liderii văd media fiecărei perspective, „De lucrat mai întâi” (cele mai slabe cinci întrebări și alegerile unde
+  cei mai mulți n-au ales răspunsul bun), apoi fiecare întrebare cu ce s-a scris sub ea.
+- **De știut:** 49 de întrebări înseamnă cam cinci minute; se poate sări peste oricare. Întrebările sunt propunerea mea după
+  cuvintele proprietarului: le schimbă el.
+- **Verificat:** `test/feedback.test.js` (7 teste) și pe ecran, pe serverul de probă, cu răspunsuri inventate.
+
 ## 2026-12-22 · 💬 Feedback după program, pe calculator — nepublicat (funcția „feedback” vine oprită)
 
 Proprietarul a cerut (22 dec.) „o funcție de feedback, complet, după program”; a primit propunerea cu opt teme și trei întrebări și a

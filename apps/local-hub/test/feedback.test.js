@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { FEATURES } from '../src/plan.js';
-import { MIN, THEMES, LEADER_THEMES, OPEN, isOpen, openRound, cleanAnswer, putAnswer, mineOf, formOf, summaryOf, numbersOf, pastOf } from '../public/feedback-core.js';
+import { MIN, THEMES, LEADER_THEMES, OPEN, SCALES, weak, isOk, isOpen, openRound, cleanAnswer, putAnswer, mineOf, formOf, summaryOf, numbersOf, pastOf } from '../public/feedback-core.js';
 
 // 💬 Feedback după program (22 Dec 2026). Made-up data only.
 const NOW = new Date('2026-12-22T18:00:00Z'), ID = 'runda-de-proba-1', KEY = 'cheie-de-proba-0123456789';
@@ -20,39 +20,57 @@ test('feedback: o rundă se deschide pentru un program, o singură dată, și se
   assert.equal(openRound([], svc, { days: 900, id: ID, key: KEY }, NOW).until, '2027-01-21T18:00:00.000Z', 'cel mult 30 de zile');
 });
 
+test('feedback: șase perspective cu întrebări precise, fiecare cu un id al ei', () => {
+  assert.deepEqual(THEMES.map(t => t.name), ['Organizare', 'Cei care au slujit', 'Tehnicul', 'Structura', 'Relevanța', 'Impactul evanghelistic']);
+  const all = [...THEMES, ...LEADER_THEMES].flatMap(t => t.qs), ids = all.map(q => q.id);
+  assert.equal(new Set(ids).size, ids.length, 'niciun id de două ori'); assert.ok(THEMES.every(t => t.qs.length >= 7), 'multe întrebări la fiecare perspectivă');
+  for (const q of all) { assert.ok(q.q.endsWith('?') && q.name, q.id); if (q.kind === 'pick') assert.equal(q.opts.length, 3, q.id); else assert.ok(SCALES[q.scale]?.length === 6, q.id); }
+  const tech = THEMES.find(t => t.id === 'tehnic').qs.map(q => q.id).join(' '); for (const k of ['sunet', 'lumini', 'versuri', 'video']) assert.ok(tech.includes(k), 'tehnic: ' + k);
+  for (const k of ['tema', 'evanghelie', 'durata_mesaj', 'atmosfera']) assert.ok(ids.includes(k), k);   // cerute anume de proprietar
+  const q = id => all.find(x => x.id === id);
+  assert.ok(weak(q('sunet_sala'), 3) && !weak(q('sunet_sala'), 4) && !weak(q('sunet_sala'), undefined), 'sub o notă slabă întrebăm „Ce anume?”');
+  assert.ok(weak(q('durata_mesaj'), 'lung') && !weak(q('durata_mesaj'), 'potrivit'));
+  assert.ok(!weak(q('noi'), 'cativa') && weak(q('noi'), 'nu'), 'o alegere poate avea mai multe răspunsuri bune'); assert.ok(!weak(q('invitat'), 'nu') && isOk(q('invitat'), 'nu'), 'sau niciunul: doar se numără');
+});
+
 test('feedback: răspunsul e curățat și nu poartă niciun nume', () => {
-  const c = cleanAnswer({ role: 'echipa', name: 'Om de Probă', phone: '0700', notes: { pregatire: 4, tehnic: 9, buget: 5, altceva: 3, comunicare: '2' }, why: { comunicare: '  Am aflat   târziu.  ', buget: 'x' }, keep: ' Rugăciunea. ', change: '', extra: 'x' });
-  assert.deepEqual(c, { role: 'echipa', notes: { pregatire: 4, comunicare: 2 }, why: { comunicare: 'Am aflat târziu.' }, keep: 'Rugăciunea.' }, 'doar temele echipei, note 1–5, fără nume și fără câmpuri străine');
-  assert.deepEqual(cleanAnswer({ role: 'lider', notes: { buget: 5 } }).notes, { buget: 5 }, 'liderul are două teme în plus');
-  assert.match(cleanAnswer({ notes: { tehnic: 0 } }), /gol/); assert.match(cleanAnswer({}), /gol/);
-  assert.equal(cleanAnswer({ why: { tehnic: 'x'.repeat(5000) } }).why.tehnic.length, 600);
+  const c = cleanAnswer({ role: 'echipa', name: 'Om de Probă', phone: '0700', notes: { program: 4, sunet_sala: 9, cost: 5, altceva: 3, schimbari: '2', durata_mesaj: 4 }, picks: { durata_mesaj: 'lung', incarcare: 'habar', program: 'lung' },
+    why: { schimbari: '  Am aflat   târziu.  ', cost: 'x' }, keep: ' Rugăciunea. ', change: '', extra: 'x' });
+  assert.deepEqual(c, { role: 'echipa', notes: { program: 4, schimbari: 2 }, picks: { durata_mesaj: 'lung' }, why: { schimbari: 'Am aflat târziu.' }, keep: 'Rugăciunea.' }, 'doar întrebările echipei, note 1–5, alegeri din listă, fără nume și fără câmpuri străine');
+  assert.deepEqual(cleanAnswer({ role: 'lider', notes: { cost: 5 } }).notes, { cost: 5 }, 'liderul are „Buget și decizii” în plus');
+  assert.match(cleanAnswer({ notes: { sunet_sala: 0 } }), /gol/); assert.match(cleanAnswer({}), /gol/); assert.equal(typeof cleanAnswer({ picks: { invitat: 'nu' } }), 'object');
+  assert.equal(cleanAnswer({ why: { sunet_sala: 'x'.repeat(5000) } }).why.sunet_sala.length, 400);
 });
 
 test('feedback: un om are un singur răspuns, pe care îl poate schimba până la închidere', () => {
   const r = round();
-  assert.equal(putAnswer(r, dev(1), { notes: { tehnic: 2 } }, NOW), null); assert.equal(putAnswer(r, dev(1), { notes: { tehnic: 5 }, keep: 'Tot.' }, NOW), null);
-  assert.equal(r.answers.length, 1); assert.deepEqual(mineOf(r, dev(1)), { role: 'echipa', notes: { tehnic: 5 }, why: {}, keep: 'Tot.' }); assert.equal(mineOf(r, dev(2)), null);
-  assert.match(putAnswer(r, 'scurt', { notes: { tehnic: 2 } }, NOW), /semn/);
-  assert.match(putAnswer(r, dev(2), { notes: { tehnic: 2 } }, new Date('2027-01-05T00:00:00Z')), /închis/);
-  r.closed = NOW.toISOString(); assert.match(putAnswer(r, dev(2), { notes: { tehnic: 2 } }, NOW), /închis/); assert.equal(r.answers.length, 1);
+  assert.equal(putAnswer(r, dev(1), { notes: { sunet_sala: 2 } }, NOW), null); assert.equal(putAnswer(r, dev(1), { notes: { sunet_sala: 5 }, keep: 'Tot.' }, NOW), null);
+  assert.equal(r.answers.length, 1); assert.deepEqual(mineOf(r, dev(1)), { role: 'echipa', notes: { sunet_sala: 5 }, picks: {}, why: {}, keep: 'Tot.' }); assert.equal(mineOf(r, dev(2)), null);
+  assert.match(putAnswer(r, 'scurt', { notes: { sunet_sala: 2 } }, NOW), /semn/);
+  assert.match(putAnswer(r, dev(2), { notes: { sunet_sala: 2 } }, new Date('2027-01-05T00:00:00Z')), /închis/);
+  r.closed = NOW.toISOString(); assert.match(putAnswer(r, dev(2), { notes: { sunet_sala: 2 } }, NOW), /închis/); assert.equal(r.answers.length, 1);
 });
 
 test('feedback: liderii văd rezultatul abia de la trei răspunsuri, fără nimic care să arate cine a scris', () => {
   const r = round();
-  putAnswer(r, dev(1), { notes: { pregatire: 5, comunicare: 2, tehnic: 4 }, why: { comunicare: 'Zeta: prea târziu.' }, change: 'Anunțăm din timp.' }, NOW);
-  putAnswer(r, dev(2), { notes: { pregatire: 4, comunicare: 1, tehnic: 5 }, why: { comunicare: 'Alfa: n-am știut.' }, change: 'anunțăm din timp.', keep: 'Repetiția.' }, NOW);
+  putAnswer(r, dev(1), { notes: { program: 5, schimbari: 2, sunet_sala: 4 }, picks: { durata_mesaj: 'lung', invitat: 'nu' }, why: { schimbari: 'Zeta: prea târziu.' }, change: 'Anunțăm din timp.' }, NOW);
+  putAnswer(r, dev(2), { notes: { program: 4, schimbari: 1, sunet_sala: 5 }, picks: { durata_mesaj: 'lung', invitat: 'nu' }, why: { schimbari: 'Alfa: n-am știut.' }, change: 'anunțăm din timp.', keep: 'Repetiția.' }, NOW);
   let s = summaryOf(r, NOW); assert.equal(s.count, 2); assert.equal(s.enough, false); assert.deepEqual([s.themes, s.keep, s.change, s.stop, s.lowest], [[], [], [], [], []], 'sub trei: doar câți au răspuns');
-  putAnswer(r, dev(3), { role: 'lider', notes: { pregatire: 3, comunicare: 2, buget: 4 }, stop: 'Probe în timpul repetiției.' }, NOW);
+  putAnswer(r, dev(3), { role: 'lider', notes: { program: 3, schimbari: 2, cost: 4 }, picks: { durata_mesaj: 'potrivit', invitat: 'venit' }, stop: 'Probe în timpul repetiției.' }, NOW);
   s = summaryOf(r, NOW); assert.equal(s.count, 3); assert.equal(s.enough, true); assert.equal(MIN, 3);
-  const t = id => s.themes.find(x => x.id === id);
-  assert.equal(t('pregatire').avg, 4); assert.equal(t('comunicare').avg, 1.7); assert.deepEqual(t('comunicare').spread, [1, 2, 0, 0, 0]);
-  assert.equal(t('tehnic').avg, null, 'o temă cu două note nu arată media'); assert.equal(t('tehnic').n, 2);
-  assert.equal(t('buget').avg, null); assert.ok(!t('decizii'), 'tema liderilor fără niciun răspuns nu apare');
-  assert.deepEqual(s.lowest, ['comunicare'], 'doar temele sub 4, cel mult două'); assert.deepEqual(t('comunicare').why, ['Alfa: n-am știut.', 'Zeta: prea târziu.'], 'rândurile sunt în ordine alfabetică, nu în ordinea sosirii');
+  const q = id => s.themes.flatMap(t => t.qs).find(x => x.id === id), th = id => s.themes.find(t => t.id === id);
+  assert.equal(q('program').avg, 4); assert.equal(q('schimbari').avg, 1.7); assert.deepEqual(q('schimbari').spread, [1, 2, 0, 0, 0]);
+  assert.equal(q('sunet_sala').avg, null, 'o întrebare cu două note nu arată media'); assert.equal(q('sunet_sala').n, 2);
+  assert.equal(th('organizare').avg, 2.9, 'media perspectivei, din întrebările care au medie'); assert.equal(th('tehnic').avg, null);
+  assert.deepEqual(q('durata_mesaj').picks.map(p => [p.id, p.n, p.ok]), [['scurt', 0, false], ['potrivit', 1, true], ['lung', 2, false]]); assert.equal(q('durata_mesaj').off, true, 'cei mai mulți n-au ales răspunsul bun');
+  assert.equal(q('invitat').off, false, 'o întrebare care doar numără nu e niciodată „de lucrat”'); assert.ok(q('invitat').picks.every(p => !p.ok));
+  assert.equal(q('cost').avg, null); assert.ok(th('conducere') && th('conducere').leader, 'perspectiva liderilor apare doar dacă a răspuns cineva la ea');
+  assert.deepEqual(s.lowest, ['schimbari'], 'doar întrebările sub 4, cel mult cinci'); assert.deepEqual(q('schimbari').why, ['Alfa: n-am știut.', 'Zeta: prea târziu.'], 'rândurile sunt în ordine alfabetică, nu în ordinea sosirii');
   assert.deepEqual(s.change, ['anunțăm din timp.'], 'același rând scris de doi apare o dată'); assert.deepEqual(s.stop, ['Probe în timpul repetiției.']);
   const out = JSON.stringify(s); assert.ok(!out.includes('semn-de-dispozitiv') && !out.includes(KEY) && !out.includes('"role"'), 'nici semnul dispozitivului, nici cheia, nici cine e lider');
   const f = JSON.stringify(formOf(r, NOW)); assert.ok(!f.includes('Alfa') && !f.includes(KEY) && !f.includes('answers'), 'cine răspunde primește doar întrebările');
-  assert.equal(formOf(r, NOW).themes.length, THEMES.length); assert.equal(LEADER_THEMES.length, 2); assert.deepEqual(OPEN.map(o => o[0]), ['keep', 'change', 'stop']);
+  assert.equal(formOf(r, NOW).themes.length, 6); assert.equal(LEADER_THEMES.length, 1); assert.deepEqual(OPEN.map(o => o[0]), ['keep', 'change', 'stop']);
+  const r2 = round(); for (let i = 1; i <= 3; i++) putAnswer(r2, dev(i), { notes: { program: 5 } }, NOW); assert.ok(!summaryOf(r2, NOW).themes.some(t => t.leader));
 });
 
 test('feedback: cifrele vin din program, iar feedback se cere doar pentru ce a trecut', () => {
