@@ -3,6 +3,14 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+
+## 💡 Luminile pe voce, pe zone + „📥 Instalația Betleem” (2026-12-22) — verificat pe hub de probă cu ieșirea Simulat; nodul Art-Net încă necumpărat
+
+- `lights_control` action `zone` / `release` (`src/lights/ai-tools.js` `zoneControl`): cu DMX = `dmxGroupLevel` pe grupul zonei (pasul pornește de la nivelul din scena aprinsă); cu pupitrul = `lightsLock` sală/scenă + scena „Sală” / „Scenă + Sală”.
+- Comenzile rapide fără AI sunt în `src/quick.js` (ZW), iar regula pentru AI e în `src/ai.js`.
+- `betleemDmx()` din `public/lights-presets.js`: 8 aparate, 6 grupuri, 33 de scene `dmx-r-*` cu `midi.n` = nota de pe pupitru.
+- Puntea `setSceneBridge` (`public/lights.js`, pusă în `control.html`): cu Lumini DMX pornite, nota merge la scena DMX.
+
 ## 🎨 Planificarea în aspectul „Atelier” (2026-12-22) — verificat în browser pe hub de probă la 1440 px (toate locurile din meniu, zi și noapte, „Ca înainte”, căutarea, fereastră îngustă); NEPUBLICAT; neîncercat pe datele reale
 
 - Ce e: `public/atelier.css` + `public/atelier.js`, clasa `html.at` pusă de `rvLook()` din capul `planning.html`; alegerea „Zi / Noapte /

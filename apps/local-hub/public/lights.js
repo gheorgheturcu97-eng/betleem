@@ -18,7 +18,12 @@ export const deskSafe = (msgs = []) => msgs.filter(m => !isDeskBlackout(m));
 const level = {};                 // last value sent per "ch:cc", so a fade starts where the light is now
 let fadeTimer = null;
 /** msgs: [{ type: 'cc'|'note'|'pc', ch: 1-16, n: 0-127, v: 0-127 }], fade in seconds (only CC values fade) */
+// 🔌 22 Dec 2026: with a DMX node instead of the desk, the page gives a bridge: a scene whose note belongs to a DMX scene
+// goes to the hub's light engine, not down the MIDI cable (returns true when it took the scene).
+let bridge = null;
+export function setSceneBridge(fn) { bridge = typeof fn === 'function' ? fn : null; }
 export async function sendScene(portName, msgs = [], fade = 0) {
+  if (bridge && bridge(msgs)) { try { globalThis.localStorage?.setItem('betleem.lightsSentAt', String(Date.now())); } catch {} return; }
   const o = await out(portName); if (!o) throw new Error('Nu găsesc ieșirea MIDI. E conectat cablul USB–MIDI?');
   clearInterval(fadeTimer);
   const clampB = x => Math.max(0, Math.min(127, Math.round(Number(x) || 0)));

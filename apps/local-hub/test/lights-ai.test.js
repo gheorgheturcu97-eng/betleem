@@ -136,7 +136,7 @@ test('🎹 the MIDI desk by name: „aprinde galben”, „aprinde sala”, „p
   assert.deepEqual(q('Aprindem roșu'), { tool: 'run_command', args: { name: 'Roșu', kind: 'light' } });
   assert.deepEqual(q('pune albastru'), { tool: 'run_command', args: { name: 'Albastru', kind: 'light' } }, 'exact name before „Albastru deschis”');
   assert.deepEqual(q('aprinde alb'), { tool: 'run_command', args: { name: 'Alb', kind: 'light' } });
-  assert.deepEqual(q('aprinde sala'), { tool: 'run_command', args: { name: 'Sala', kind: 'light' } });
+  assert.deepEqual(q('aprinde sala'), { tool: 'lights_control', args: { action: 'zone', zone: 'sala', on: true } }, '22 Dec: a zone (the desk: the hall opens and its scene starts)');
   assert.deepEqual(q('aprinde scena'), { tool: 'run_command', args: { name: 'Scenă (proiectoare)', kind: 'light' } });
   assert.deepEqual(q('culoarea alb cald'), { tool: 'run_command', args: { name: 'Alb cald', kind: 'light' } });
   assert.equal(q('aprinde mov'), undefined, 'no scene with that name: not a light command');
@@ -156,4 +156,45 @@ test('🎹 the MIDI desk by name: „aprinde galben”, „aprinde sala”, „p
   assert.match(runTool(hub, 'lights_control', { action: 'blackout_off' }).ok, /Scenă/);
   assert.deepEqual(ran, [{ type: 'lightScene', id: 'op192-8' }, { type: 'lightScene', id: 'op192-0' }]);
   lights.close();
+});
+
+// 🗣 22 Dec 2026: the zones by voice, with the church's DMX setup (public/lights-presets.js betleemDmx) and with the desk
+test('🗣 zones by voice: „fundalul la 40”, „barele mai încet” from the scene, „aprinde toate luminile”, „luminile după program”', async () => {
+  const { quickRoute } = await import('../src/quick.js');
+  const { betleemDmx } = await import('../public/lights-presets.js');
+  const q = s => quickRoute(s, { names: {} })?.calls[0];
+  assert.deepEqual(q('lumina din fundal la 40%'), { tool: 'lights_control', args: { action: 'zone', zone: 'fundal', level: 40 } });
+  assert.deepEqual(q('barele mai încet'), { tool: 'lights_control', args: { action: 'zone', zone: 'bare', step: -1 } });
+  assert.deepEqual(q('aprinde proiectoarele'), { tool: 'lights_control', args: { action: 'zone', zone: 'scena', on: true } });
+  assert.deepEqual(q('aprinde toate luminile'), { tool: 'lights_control', args: { action: 'zone', zone: 'toate', on: true } });
+  assert.deepEqual(q('stinge toate luminile'), { tool: 'lights_control', args: { action: 'blackout' } }, '„stinge toate” stays the Blackout');
+  assert.deepEqual(q('luminile după program'), { tool: 'lights_control', args: { action: 'release' } });
+  assert.deepEqual(q('stinge scena'), { tool: 'screens', args: { action: 'stage_off' } }, '„scena” alone is still the stage screen');
+  assert.equal(q('fundalul mai luminos').tool, 'set_display', 'the background picture, not the lights');
+  // the church's lights: 8 lights, 6 groups, the 33 desk scenes with their notes
+  const B = betleemDmx();
+  assert.deepEqual([B.fixtures.length, B.groups.length, B.scenes.length], [8, 6, 33]);
+  assert.deepEqual(B.scenes.map(x => x.midi.n), Array.from({ length: 33 }, (_, i) => i), 'note n = the desk scene n');
+  const lights = createLights({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-zone-')) });
+  B.fixtures.forEach(f => assert.ok(lights.handle({ type: 'dmxFixture', fixture: f }, 'leader')?.ok !== false));
+  B.groups.forEach(g => lights.handle({ type: 'dmxGroup', group: g }, 'leader')); B.scenes.forEach(sc => lights.handle({ type: 'dmxScene', scene: sc }, 'leader'));
+  assert.deepEqual(lights.snapshot().errors, [], 'no address taken twice');
+  const hub = { lights, state: () => ({ program: [] }), run: () => '', catalog: () => ({ macros: [], scenes: lights.snapshot().scenes.map(x => ({ id: x.id, name: x.name })) }) };
+  lights.handle({ type: 'dmxGo', id: 'dmx-r-pornire' }, 'operator');
+  assert.match(runTool(hub, 'lights_control', { action: 'zone', zone: 'fundal', level: 40 }).ok, /Fundalul la 40%/);
+  runTool(hub, 'lights_control', { action: 'zone', zone: 'bare', step: -1 });
+  assert.deepEqual(lights.snapshot().manual, { 'btg-fundal': 0.4, 'btg-bare': 0.1 }, 'the bars were at 30 % in „Pornire”: one step down = 10 %');
+  assert.match(runTool(hub, 'lights_control', { action: 'zone', zone: 'toate', on: true }).ok, /Scenă \+ Sală/);
+  assert.deepEqual([lights.snapshot().manual, lights.snapshot().active], [{}, 'dmx-r-ambele'], 'all on = the hand-set zones let go, „Scenă + Sală”');
+  runTool(hub, 'lights_control', { action: 'zone', zone: 'sala', on: false });
+  assert.match(runTool(hub, 'lights_control', { action: 'release' }).ok, /programul/); assert.deepEqual(lights.snapshot().manual, {});
+  lights.close();
+  // the desk (no DMX lights): the hall / the stage close and open; % needs the node
+  const L2 = createLights({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'reverb-zone2-')) }), sent = [];
+  const desk = { lights: L2, state: () => ({ program: [] }), run: m => { sent.push(m); return ''; }, catalog: () => ({ macros: [], scenes: [{ id: 'r-sala', name: 'Sală' }, { id: 'r-ambele', name: 'Scenă + Sală' }, { id: 'r-stins', name: 'Stins' }] }) };
+  runTool(desk, 'lights_control', { action: 'zone', zone: 'sala', on: false });
+  runTool(desk, 'lights_control', { action: 'zone', zone: 'toate', on: true });
+  assert.deepEqual(sent, [{ type: 'lightsLock', hall: true }, { type: 'lightsLock', stage: false, hall: false }, { type: 'lightScene', id: 'r-ambele' }]);
+  assert.match(runTool(desk, 'lights_control', { action: 'zone', zone: 'fundal', level: 40 }).error, /nodul DMX/);
+  L2.close();
 });

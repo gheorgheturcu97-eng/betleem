@@ -200,8 +200,9 @@ test('9 Dec 2026: the background look, the transition and „unde e…”, witho
   assert.deepEqual(c('text animat colaj').args.transition, 'kin:colaj');
   assert.deepEqual(c('unde schimb tranziția'), { tool: 'open_place', args: { place: 'tranzitie' } });
   assert.deepEqual(c('deschide setările').args.place, 'setari');
-  assert.deepEqual(c('stinge lumina în sală'), { tool: 'lights_control', args: { action: 'blackout' } });
-  assert.deepEqual(c('aprinde lumina pe sală', { names: { scenes: [{ name: 'Sală' }] } }), { tool: 'run_command', args: { name: 'Sală', kind: 'light' } });
+  // 🗣 22 Dec 2026: the hall is a zone (with the desk: the hall closes / opens; with the DMX node: its group in %)
+  assert.deepEqual(c('stinge lumina în sală'), { tool: 'lights_control', args: { action: 'zone', zone: 'sala', on: false } });
+  assert.deepEqual(c('aprinde lumina pe sală', { names: { scenes: [{ name: 'Sală' }] } }), { tool: 'lights_control', args: { action: 'zone', zone: 'sala', on: true } });
 });
 
 test('9 Dec 2026: the monitors and the backgrounds by word, without AI (and „aprinde sala” stays the light scene)', async () => {
@@ -213,7 +214,7 @@ test('9 Dec 2026: the monitors and the backgrounds by word, without AI (and „a
   assert.deepEqual(c('schimbă imaginea de pe proiectorul sală pe backstage').args.action, 'swap');
   assert.deepEqual(c('pune backstage-ul pe proiector').args.action, 'swap');
   assert.deepEqual(c('oprește backstage-ul').args.action, 'stage_off');
-  assert.deepEqual(c('aprinde sala'), { tool: 'run_command', args: { name: 'Sala', kind: 'light' } });
+  assert.deepEqual(c('aprinde sala'), { tool: 'lights_control', args: { action: 'zone', zone: 'sala', on: true } }, 'still the lights, not the projector');
   assert.deepEqual(c('schimbă fundalul în stele').args.name, 'fundal-premium-craciun-stele.jpg');
   assert.deepEqual(c('schimbă fundalul în catedrală').args.name, 'Cathedral_02_4K.mp4');
   assert.deepEqual(c('pune un fundal cu munți').args.name, 'FrozenHeights_03_HD.mp4');

@@ -83,3 +83,46 @@ export function sceneForColor(hex, scenes = [], bright = 1) {
   }
   return best;
 }
+
+// 🔌 22 Dec 2026: the church's lights through a DMX node (Art-Net) instead of the desk: the same lights, the same 33 scenes
+// with the same MIDI notes as on the Eurolite desk (docs/LUMINI-CONCERT.md, „cum programezi cele 24 de scene”), so every
+// moment of a program that starts a desk scene starts the same light through the node, with nothing to redo.
+// Scanner 1 = DMX 1–8 (EDX-4RT dimmers, halogen), the LED bars on 017 (3 channels R G B).
+const BT_FIX = [['bt-sala', 'Sala', 1], ['bt-fs', 'Fundal stânga', 3], ['bt-fd', 'Fundal dreapta', 4], ['bt-f5', 'Față stânga', 5],
+  ['bt-f6', 'Față stânga-mijloc', 6], ['bt-f7', 'Față mijloc', 7], ['bt-f8', 'Față dreapta', 8]];
+const BT_GROUPS = [['btg-sala', 'Sala', ['bt-sala']], ['btg-fundal', 'Fundal', ['bt-fs', 'bt-fd']], ['btg-fata', 'Față', ['bt-f5', 'bt-f6', 'bt-f7', 'bt-f8']],
+  ['btg-scena', 'Scenă', ['bt-fs', 'bt-fd', 'bt-f5', 'bt-f6', 'bt-f7', 'bt-f8']], ['btg-bare', 'Bare LED', ['bt-bare']],
+  ['btg-toate', 'Toate', ['bt-sala', 'bt-fs', 'bt-fd', 'bt-f5', 'bt-f6', 'bt-f7', 'bt-f8', 'bt-bare']]];
+const C = { auriu: [100, 45, 0], albcald: [100, 55, 15], albastru: [0, 0, 100], albdes: [0, 50, 100], rosu: [100, 0, 0], violet: [50, 0, 100], magenta: [100, 0, 100], turcoaz: [0, 100, 100] };
+const CN = { auriu: 'Auriu', albcald: 'Alb cald', albastru: 'Albastru', albdes: 'Albastru deschis', rosu: 'Roșu', violet: 'Violet', magenta: 'Magenta', turcoaz: 'Turcoaz' };
+// [id of the desk scene, name, note, sala, [fundal st, dr], [față 5 6 7 8], [R G B] %]
+const BT_SCENES = [
+  ['r-stins', 'Stins', 0, 0, [0, 0], [0, 0, 0, 0], [0, 0, 0]],
+  ['r-scena', 'Scenă', 1, 0, [100, 100], [100, 100, 100, 100], [0, 0, 0]],
+  ['r-sala', 'Sală', 2, 100, [5, 5], [5, 5, 5, 5], [0, 0, 0]],
+  ['r-ambele', 'Scenă + Sală', 3, 100, [100, 100], [100, 100, 100, 100], [0, 0, 0]],
+  ['r-lat-dr', 'Scenetă dreapta', 4, 0, [5, 40], [5, 5, 5, 100], [0, 0, 0]],
+  ['r-lat-st', 'Scenetă stânga', 5, 0, [40, 5], [100, 5, 5, 5], [0, 0, 0]],
+  ['r-predica', 'Predică (scenă + sala puțin)', 6, 30, [40, 40], [100, 100, 100, 100], [0, 0, 0]],
+  ['r-colinde', 'Colinde (sală + scenă + bare calde)', 7, 100, [100, 100], [100, 100, 100, 100], C.auriu],
+  ...['auriu', 'albcald', 'albastru', 'albdes', 'rosu', 'violet', 'magenta', 'turcoaz'].map((k, i) => [`r-${k}-scena`, CN[k] + ' + scenă', 8 + i, 0, [5, 5], [70, 70, 70, 70], C[k]]),
+  ...['auriu', 'albcald', 'albastru', 'albdes', 'rosu', 'violet', 'magenta', 'turcoaz'].map((k, i) => [`r-${k}`, CN[k] + ' (doar culoare)', 16 + i, 0, [5, 5], [5, 5, 5, 5], C[k]]),
+  ['r-pornire', 'Pornire (sală + fundal ușor)', 24, 80, [30, 30], [5, 5, 5, 5], [30, 17, 4]],
+  ...['albastru', 'albdes', 'rosu', 'violet', 'magenta', 'turcoaz', 'albcald'].map((k, i) => [`r-tot-${k}`, 'Sală + scenă + ' + CN[k], 25 + i, 100, [100, 100], [100, 100, 100, 100], C[k]]),
+  ['r-orbire', 'Orbire (tot la maxim)', 32, 100, [100, 100], [100, 100, 100, 100], [100, 100, 100]],
+];
+const hex2 = v => Math.round(v * 255).toString(16).padStart(2, '0');
+/** fixtures, groups and scenes of the church's lights, ready to send to the hub (dmxFixture / dmxGroup / dmxScene) */
+export function betleemDmx() {
+  const fixtures = [...BT_FIX.map(([id, name, address]) => ({ id, name, profile: 'generic-dimmer', mode: '1 canal', universe: 1, address })),
+    { id: 'bt-bare', name: 'Bare LED', profile: 'generic-rgb', mode: '3 canale', universe: 1, address: 17 }];
+  const groups = BT_GROUPS.map(([id, name, fx]) => ({ id, name, fixtures: fx }));
+  const scenes = BT_SCENES.map(([src, name, n, sala, fd, fa, rgb]) => {
+    const peak = Math.max(...rgb), lit = [['bt-sala', sala], ['bt-fs', fd[0]], ['bt-fd', fd[1]], ['bt-f5', fa[0]], ['bt-f6', fa[1]], ['bt-f7', fa[2]], ['bt-f8', fa[3]]];
+    const items = lit.map(([fixture, v]) => ({ fixture, intensity: v / 100 }));
+    items.push(peak ? { fixture: 'bt-bare', intensity: peak / 100, color: '#' + rgb.map(v => hex2(v / peak)).join('') } : { fixture: 'bt-bare', intensity: 0 });
+    return { id: 'dmx-' + src, name, color: peak ? '#' + rgb.map(v => hex2(v / peak)).join('') : sala || fa[0] ? '#f2e2b8' : '#333333',
+      midi: { type: 'note', ch: 1, n }, fadeIn: 3, fadeOut: 3, items };
+  });
+  return { fixtures, groups, scenes };
+}

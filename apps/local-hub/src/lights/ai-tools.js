@@ -13,8 +13,9 @@ const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ
 
 export const LIGHT_TOOLS = [
   { name: 'lights_list', description: 'Lumini DMX: ce există în instalație (aparatele cu ce pot face, grupurile, scenele, culorile și pozițiile salvate, starea: pornit, Blackout, scena de acum). Apelează-l înainte să faci sau să schimbi scene. Ca să pornești o scenă acum, folosește run_command cu kind "light".', params: {} },
-  { name: 'lights_control', description: 'Lumini DMX acum: action = "blackout" (stinge tot), "blackout_off" (aprinde la loc), "stop_effects", "start_effects", "level" (toate luminile la level 0-100), "dimmer_up" / "dimmer_down" (mai tare / mai încet), "automat_on" / "automat_off".',
-    params: { action: { type: 'string', enum: ['blackout', 'blackout_off', 'stop_effects', 'start_effects', 'level', 'dimmer_up', 'dimmer_down', 'automat_on', 'automat_off'] }, level: { type: 'number' } }, required: ['action'] },
+  { name: 'lights_control', description: 'Lumini acum: action = "blackout" (stinge tot), "blackout_off" (aprinde la loc), "stop_effects", "start_effects", "level" (toate luminile la level 0-100), "dimmer_up" / "dimmer_down" (mai tare / mai încet), "automat_on" / "automat_off", "zone" (o zonă: zone = sala | scena | fundal | fata | bare | toate; cu on true/false, sau level 0-100, sau step +1 / -1 = mai tare / mai încet), "release" (zonele puse de mână revin la program).',
+    params: { action: { type: 'string', enum: ['blackout', 'blackout_off', 'stop_effects', 'start_effects', 'level', 'dimmer_up', 'dimmer_down', 'automat_on', 'automat_off', 'zone', 'release'] }, level: { type: 'number' },
+      zone: { type: 'string', enum: ['sala', 'scena', 'fundal', 'fata', 'bare', 'toate'] }, on: { type: 'boolean' }, step: { type: 'number' } }, required: ['action'] },
   { name: 'lights_save_scene', description: 'Lumini DMX: face o scenă nouă sau o schimbă pe cea cu același nume (nu o pornește). Simplu: name + color + intensity (+ target = un grup sau un aparat; fără target = toate luminile). Detaliat: rows, fiecare rând: target = numele unui grup sau aparat din lights_list; intensity 0-100; color = numele unei culori din lights_list (ex. "Alb cald", "Albastru") sau #rrggbb; opțional effect ("chase", "puls", "curcubeu"), effect_seconds (o tură), direction ("înainte"/"invers"), together (true = toate deodată), position (numele unei poziții salvate, doar pentru moving head). Rândurile de jos câștigă. Timpi în secunde.',
     params: { name: { type: 'string' }, fade_in: { type: 'number' }, fade_out: { type: 'number' }, delay: { type: 'number' },
       color: { type: 'string' }, intensity: { type: 'number' }, target: { type: 'string' },
@@ -55,6 +56,41 @@ export function intense(d, sc) {
 const names = list => list.map(x => x.name).join(', ') || 'niciuna';
 const pct = v => Math.round(Math.max(0, Math.min(100, Number(v))));
 
+const ZONES = { sala: [/^sala/, 'Sala'], scena: [/^scen|^proiector/, 'Scena'], fundal: [/^fundal/, 'Fundalul'], fata: [/^fata/, 'Fața scenei'], bare: [/^bare|^led/, 'Barele LED'], toate: [/^toate|^tot/, 'Toate luminile'] };
+/** 🗣 a zone of the hall by voice. With DMX lights (the node): the zone's group by hand, in %; it stays so until „luminile
+ *  după program”. With the desk (MIDI only): the desk has no zones, so the hall and the stage open / close (the switches in
+ *  the top bar) and „toate” = the scene „Scenă + Sală”; % and „mai tare” need the node. */
+function zoneControl(lights, d, a, { op, run, catalog }) {
+  if (a.action === 'release') { if (!d.fixtures.length) return { ok: 'Luminile urmează programul.' }; const e = op({ type: 'dmxRelease' }); return e ? { error: e } : { ok: 'Luminile urmează din nou programul.' }; }
+  const z = ZONES[a.zone]; if (!z) return { error: 'Zonele sunt: sala, scena, fundal, fata, bare, toate.' };
+  const scene = re => (catalog().scenes || []).find(x => re.test(fold(x.name)));
+  if (!d.fixtures.length) {                                    // the desk
+    if (a.zone === 'toate' && a.on !== false) { const sc = scene(/^scena \+ sala/) || scene(/^orbire/); if (!sc) return { error: 'Nu găsesc scena „Scenă + Sală”.' };
+      run({ type: 'lightsLock', stage: false, hall: false }); const e = run({ type: 'lightScene', id: sc.id }); return e ? { error: e } : { ok: 'Toate luminile: ' + sc.name + '.' }; }
+    if (a.zone === 'toate') { const sc = scene(/^stins/); const e = sc ? run({ type: 'lightScene', id: sc.id }) : 'Nu găsesc scena „Stins”.'; return e ? { error: e } : { ok: 'Luminile sunt stinse.' }; }
+    if ((a.zone === 'sala' || a.zone === 'scena') && typeof a.on === 'boolean') {
+      run({ type: 'lightsLock', [a.zone === 'sala' ? 'hall' : 'stage']: !a.on });
+      if (a.on) { const sc = a.zone === 'sala' ? scene(/^sala/) : scene(/^scena$|^scena \(/); if (sc) run({ type: 'lightScene', id: sc.id }); }
+      return { ok: a.on ? `${z[1]} s-a deschis.` : `${z[1]} e închisă: luminile ei se sting și programul nu le mai aprinde până o deschizi.` };
+    }
+    return { error: `Cu pupitrul se pot doar aprinde și stinge sala, scena și toate luminile. ${z[1]} separat, procentele și „mai tare” merg când e legat nodul DMX.` };
+  }
+  if (a.zone === 'toate' && a.on === true) {                  // the same as with the desk: the hand-set zones let go, „Scenă + Sală” on
+    const sc = d.scenes.find(x => /^scena \+ sala/.test(fold(x.name)));
+    op({ type: 'dmxRelease' }); if (d.blackout) op({ type: 'dmxBlackout', on: false });
+    if (sc) { const e = op({ type: 'dmxGo', id: sc.id }); return e ? { error: e } : { ok: 'Toate luminile: ' + sc.name + '.' }; }
+  }
+  if (a.zone === 'toate' && a.on === false) { const e = op({ type: 'dmxBlackout', on: true }); return e ? { error: e } : { ok: 'Luminile sunt stinse.' }; }
+  const g = d.groups.find(x => z[0].test(fold(x.name)));
+  if (!g) return { error: `Nu există grupul pentru ${z[1].toLowerCase()} în instalație. Grupurile sunt: ${d.groups.map(x => x.name).join(', ') || 'niciunul'}.` };
+  // where the zone is now: set by hand, else what the scene on now gives its first light (or its group), else full
+  const act = d.scenes.find(x => x.id === d.active), it0 = act?.items.find(i => i.fixture === g.fixtures[0]) || act?.items.find(i => i.group === g.id);
+  const now = d.manual?.[g.id] ?? it0?.intensity ?? 1;
+  const to = typeof a.on === 'boolean' ? (a.on ? 1 : 0) : Number.isFinite(+a.level) && a.level !== null ? pct(a.level) / 100 : Math.max(0, Math.min(1, Math.round((now + (+a.step < 0 ? -0.2 : 0.2)) * 10) / 10));
+  if (to > 0 && d.blackout) op({ type: 'dmxBlackout', on: false });
+  const e = op({ type: 'dmxGroupLevel', id: g.id, value: to }); if (e) return { error: e };
+  return { ok: `${z[1]} la ${Math.round(to * 100)}%${!d.on ? ' (Atenție: Lumini DMX sunt oprite în ⚙ Instalația DMX.)' : ''}. Rămâne așa până spui „luminile după program”.` };
+}
 /** run one lights_ tool. `lights` = the hub's createLights(); `run` = the hub's command runner (for linkLight). */
 export function runLightTool(lights, name, a = {}, { run, program = () => [], catalog = () => ({}) } = {}) {
   if (!lights) return { error: 'Luminile DMX nu sunt pe acest calculator' };
@@ -81,6 +117,8 @@ export function runLightTool(lights, name, a = {}, { run, program = () => [], ca
       let err;
       // no DMX lights yet (the lights go through a MIDI desk): „stinge” / „aprinde” use the desk's „Stins” / „Scenă” buttons
       const midi = re => !d.fixtures.length && run && (catalog().scenes || []).find(x => re.test(fold(x.name)) && !d.scenes.some(s => s.id === x.id));
+      // 🗣 22 Dec 2026: one zone by voice („aprinde sala”, „fundalul la 40”, „scena mai tare”, „stinge barele”, „aprinde toate luminile”)
+      if (a.action === 'zone' || a.action === 'release') return zoneControl(lights, d, a, { op, run, catalog });
       if (a.action === 'blackout' && midi(/^stins/)) { const z = midi(/^stins/), e = run({ type: 'lightScene', id: z.id }); return e ? { error: e } : { ok: 'Luminile sunt stinse (' + z.name + ').' }; }
       if (a.action === 'blackout_off' && midi(/^scen/)) { const z = midi(/^scen/), e = run({ type: 'lightScene', id: z.id }); return e ? { error: e } : { ok: 'Luminile s-au aprins (' + z.name + ').' }; }
       switch (a.action) {

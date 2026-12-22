@@ -80,7 +80,7 @@ export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn 
       <td class="hint">${o.status ? (o.status.ok ? '● merge' : `⚠ ${esc(o.status.error)}`) : d.on ? '' : 'oprit'}</td>
       <td>${leader() ? '<button class="icon ghost" data-a="delOut" title="Șterge ieșirea">🗑</button>' : ''}</td></tr>`).join('');
     return `<h4>Ieșiri</h4>${rows ? `<table>${rows}</table>` : '<p class="hint">Nicio ieșire. Fără aparate, alege „Simulat”: vezi pe hartă ce s-ar trimite.</p>'}
-      ${leader() ? '<div class="row"><button class="btn" data-a="addOut" data-k="sim">＋ Simulat</button><button class="btn" data-a="addOut" data-k="artnet">＋ Art-Net</button><button class="btn" data-a="addOut" data-k="sacn">＋ sACN</button></div>' : ''}`;
+      ${leader() ? '<div class="row"><button class="btn" data-a="addOut" data-k="sim">＋ Simulat</button><button class="btn" data-a="addOut" data-k="artnet">＋ Art-Net</button><button class="btn" data-a="addOut" data-k="sacn">＋ sACN</button><button class="btn" data-a="betleem" title="Pune deodată luminile bisericii Betleem pe canalele lor (sala, fundal, față, barele LED pe 017), grupurile și cele 33 de scene de pe pupitru, cu aceleași note: programele merg prin nod fără să refaci nimic. Apăsat din nou, le pune la loc.">📥 Instalația Betleem</button></div>' : ''}`;
   }
 
   function fixtures(d) {
@@ -197,6 +197,11 @@ export function initDmx({ send, toast, esc, state, role, sel = () => -1, midiOn 
     switch (b.dataset.a) {
       case 'close': return close();
       case 'blackout': return send({ type: 'dmxBlackout', on: !d.blackout });
+      case 'betleem': {                        // 🔌 22 Dec 2026: the church's lights, groups and desk scenes in one click (public/lights-presets.js)
+        if (!confirm('Pun luminile Betleem (8 aparate pe canalele 1–8 și 17), 6 grupuri și cele 33 de scene de pe pupitru? Ce ai cu aceleași nume se înlocuiește; restul rămâne.')) return;
+        return import('/lights-presets.js').then(({ betleemDmx }) => { const B = betleemDmx();
+          B.fixtures.forEach(f => send({ type: 'dmxFixture', fixture: f })); B.groups.forEach(g => send({ type: 'dmxGroup', group: g })); B.scenes.forEach(sc => send({ type: 'dmxScene', scene: sc }));
+          if (!(d.outputs || []).some(o => o.kind === 'artnet')) send({ type: 'dmxOutput', output: { kind: 'artnet', host: '2.255.255.255', name: 'Nodul Art-Net' } }); }); }
       case 'addOut': return send({ type: 'dmxOutput', output: { kind: b.dataset.k, ...(b.dataset.k === 'artnet' ? { host: '2.255.255.255' } : {}) } });
       case 'delOut': { const o = d.outputs.find(x => x.id === tr.dataset.o); send({ type: 'dmxOutputDelete', id: o.id }); return toast('Ieșire ștearsă', () => send({ type: 'dmxOutput', output: { ...o, status: undefined } })); }
       case 'addFix': { const p = prof(el.querySelector('#dmxNewProf').value); const n = (d.fixtures || []).filter(f => f.profile === p.id).length + 1;

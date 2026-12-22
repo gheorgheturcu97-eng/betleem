@@ -5600,6 +5600,14 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     send({ type: 'saveLightScene', scene: ltRead() }); $('lightModal').classList.remove('show'); };
   $('ltDel').onclick = () => { if (ltMod?.id) send({ type: 'deleteLightScene', id: ltMod.id }); $('lightModal').classList.remove('show'); };
   /** on the computer with the cable: a scene pressed by hand, or the one linked to the moment / section now on screen */
+  // 🔌 22 Dec 2026: Lumini DMX on, with the church's scenes (each has the note of its desk scene): the note goes to the
+  // DMX scene through the hub, so the program, the buttons and the voice work the same with the node as with the desk
+  import('/lights.js').then(M => M.setSceneBridge(msgs => {
+    const D = S?.dmx; if (!D?.on || !D.fixtures?.length) return false;
+    const nt = msgs.find(q => q.type === 'note' && +q.v > 0); if (!nt) return false;
+    const sc = (D.scenes || []).find(x => x.midi?.type === 'note' && x.midi.ch === (Math.round(nt.ch) || 1) && x.midi.n === Math.round(nt.n)); if (!sc) return false;
+    send({ type: 'lightScene', id: sc.id }); return true;
+  })).catch(() => {});
   async function ltFollow() {
     if (!$('lightPanel').hidden) ltRender();
     if (!$('propPanel').hidden) prRender();

@@ -324,6 +324,7 @@ apps/local-hub/test/lights-*.test.js
   culori, gobo, shutter/strobe), validare înainte de Live; pan/tilt cu presete de poziție.
 - [x] **F8 Unelte AI** (2026-12-02; încercat cu Ollama qwen3:8b pe hub-ul de test). Uneltele de mai sus în `ai.js`, cu teste că AI-ul nu poate folosi canale/fixture-uri
   inexistente și nu poate trimite pe Live nevalidat.
+- [x] **F11 Instalația Betleem și zonele pe voce** (2026-12-22; verificat în Simulat, neverificat pe nodul real, care încă nu e cumpărat). Butonul „📥 Instalația Betleem” din ⚙ Instalația DMX pune cele 8 aparate (Sala 1, Fundal 3–4, Față 5–8, Bare LED 17), 6 grupuri și cele 33 de scene de pe pupitru, cu aceleași note; cu Lumini DMX pornite, nota unei scene merge la scena DMX, nu pe cablu. Pe voce: „aprinde / stinge sala | scena | fundalul | fața | barele”, „X la 40%”, „X mai tare / mai încet”, „aprinde toate luminile”, „luminile după program”. Nodul recomandat: Eurolite DXT PoE Art-Net Node I.
 - [ ] **F9 USB-DMX.** Enttec USB Pro și compatibile, prin aceeași interfață de transport; listă clară cu ce e verificat.
 - [x] **F10 Documentație** (2026-12-09). [`docs/LUMINI.md`](LUMINI.md): hardware, Art-Net, sACN, patch, profile, scene, automat, ⚡ Comenzi, fluxul AI, date, roluri, limitări; STARE la zi.
 

@@ -193,14 +193,24 @@ export function quickRoute(text, ctx = {}) {
     if (hit) return one('open_place', { place: hit[0] }, 'Uite aici.');
   }
   // 💡 the hall's light, said simply: „stinge lumina în sală”, „aprinde lumina pe sală”
-  if (/^(?:stinge|inchide) (?:lumina|luminile)(?: (?:in|pe|din) sala| de pe sala| sala)?$/.test(t)) {
-    const sc = pickName('sala stinsa', names.scenes) || pickName('stins', names.scenes);
-    return sc ? one('run_command', { name: sc.name, kind: 'light' }, 'Lumini: ' + sc.name + '.') : one('lights_control', { action: 'blackout' }, 'Luminile sunt stinse.');
+  // 🗣 22 Dec 2026: every zone of the hall by voice (lights_control action zone: the desk opens / closes the hall and the
+  // stage, the DMX node sets the zone's group in %): „aprinde scena”, „fundalul la 40”, „barele mai încet”, „luminile după program”
+  const ZW = [['sala', /^(?:(?:lumina|luminile) (?:din |in |pe |de pe )?sala|sala)$/], ['scena', /^(?:(?:lumina|luminile) (?:de pe |pe |de |din )scena|proiectoarele|lumina de scena)$/],
+    ['fundal', /^(?:(?:lumina|luminile) (?:din |de |pe )(?:fundal|spate))$/], ['fata', /^(?:(?:lumina|luminile) (?:din |de )fata(?: scenei)?|fata scenei)$/],
+    ['bare', /^(?:barele(?: led)?|ledurile|led-urile)$/], ['toate', /^(?:toate luminile|tot|lumina peste tot)$/]];
+  const zoneOf = w => ZW.find(([, re]) => re.test(w))?.[0] || '';
+  const ZSAY = { sala: 'Sala', scena: 'Scena', fundal: 'Fundalul', fata: 'Fața scenei', bare: 'Barele LED', toate: 'Toate luminile' };
+  if (/^(?:luminile (?:dupa|ca in|pe) program|elibereaza luminile|lasa luminile (?:pe|dupa) program)$/.test(t)) return one('lights_control', { action: 'release' }, 'Luminile urmează programul.');
+  m = t.match(/^(aprinde|deschide|porneste|stinge|inchide|opreste) (.+)$/);
+  if (m && zoneOf(m[2]) && !(zoneOf(m[2]) === 'toate' && /^(?:stinge|inchide|opreste)/.test(m[1]))) {   // „stinge toate luminile” = Blackout, below
+    const z = zoneOf(m[2]), on = /^(?:aprinde|deschide|porneste)/.test(m[1]);
+    return one('lights_control', { action: 'zone', zone: z, on }, `${ZSAY[z]}: ${on ? 'aprins' : 'stins'}.`);
   }
-  if (/^(?:aprinde|deschide|porneste) (?:lumina|luminile)(?: (?:in|pe|din) sala| de pe sala| sala)?$/.test(t)) {
-    const sc = pickName('sala', names.scenes);
-    return sc ? one('run_command', { name: sc.name, kind: 'light' }, 'Lumini: ' + sc.name + '.') : one('lights_control', { action: 'blackout_off' }, 'Luminile revin.');
-  }
+  m = t.match(/^(?:pune |da |fa )?(.+?) (?:la|pe) (\d{1,3}) ?(?:%|la suta|procente)?$/);
+  if (m && zoneOf(m[1]) && zoneOf(m[1]) !== 'toate' && +m[2] <= 100) return one('lights_control', { action: 'zone', zone: zoneOf(m[1]), level: +m[2] }, `${ZSAY[zoneOf(m[1])]} la ${m[2]}%.`);
+  m = t.match(/^(?:da |fa )?(.+?) mai (tare|puternic|luminos|aprins|incet|slab|putin|stins)$/);
+  if (m && zoneOf(m[1]) && zoneOf(m[1]) !== 'toate') { const up = /^(?:tare|puternic|luminos|aprins)$/.test(m[2]);
+    return one('lights_control', { action: 'zone', zone: zoneOf(m[1]), step: up ? 1 : -1 }, `${ZSAY[zoneOf(m[1])]} mai ${up ? 'tare' : 'încet'}.`); }
 
   // 🖼 background, 🎭 Look, ⏱ timer, ⚡ command / 💡 lights, 🏷 prop
   if (/^(?:fara fundal|scoate fundalul|sterge fundalul)$/.test(t)) return one('set_background', { name: '' }, 'Fără fundal.');

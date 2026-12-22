@@ -1,5 +1,25 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · 💡 Luminile pe voce, pe zone, și instalația Betleem pentru nodul DMX
+
+Proprietarul: „trebuie integrat cu asistentul audio prin care să vorbim... aprinde toate luminile, stinge luminile... la nivelul
+acela de implementare vreau să ajungem”.
+
+- **Înainte:** pe voce mergeau doar „stinge luminile”, „aprinde luminile”, „luminile la 50%” și scenele după nume. Nu puteai
+  spune o zonă: fundalul, fața, barele. „Stinge lumina în sală” stingea tot. Pentru un nod DMX trebuia să pui de mână fiecare aparat și fiecare scenă.
+  **Acum:** asistentul înțelege zonele, și fără AI: „aprinde / stinge sala, scena (proiectoarele), fundalul, fața, barele”,
+  „lumina din fundal la 40%”, „barele mai încet”, „aprinde toate luminile” (Scenă + Sală), „luminile după program”.
+  „Stinge toate luminile” rămâne Blackout.
+  - Cu pupitrul de acum, sala și scena se închid și se deschid la fel ca de la comutatoarele din bara de sus.
+  - Procentele și zonele mai mici merg doar cu nodul DMX.
+- **Înainte:** nu exista instalația bisericii în DMX. **Acum:** în ⚙ Instalația DMX, butonul **📥 Instalația Betleem** pune deodată:
+  - aparatele pe canalele lor: Sala 1, Fundal 3–4, Față 5–8, Bare LED 17–19;
+  - grupurile: Sala, Fundal, Față, Scenă, Bare LED, Toate;
+  - cele 33 de scene de pe pupitru, cu aceleași valori și aceleași note.
+
+  Cu Lumini DMX pornite, programele, butoanele și vocea pornesc scena DMX în locul notei pe cablu: nu refaci nimic când vine nodul.
+  Verificat pe hub de probă cu ieșirea Simulat. Nodul real nu e încă cumpărat.
+
 ## 2026-12-22 · ↺ MD&TRACK: „Încă o dată”, o secțiune repetată live
 
 - **Înainte:** ca trupa să mai cânte o dată un refren pe track-uri, aveai două variante. Puneai 🔁 Buclă, care repetă
