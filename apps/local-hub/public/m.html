@@ -42,6 +42,10 @@
   .aibar textarea{flex:1;min-height:48px;max-height:120px;resize:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:16px;line-height:1.3;padding:12px}
   .aibar button{min-width:52px;border-radius:14px;font-size:20px;background:var(--card2);color:var(--ink)} .aibar #aiSend{background:var(--acc);color:#111;font-weight:700}
   .aibar #aiMic.on{background:var(--red);color:#fff}
+  .aichips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px 0;background:var(--bar);border-top:1px solid var(--line);scrollbar-width:none}
+  .aichips button{flex:none;padding:10px 14px;border-radius:999px;background:var(--card2);color:var(--ink);font-size:15px;white-space:nowrap}
+  .aichips label{flex:none;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;padding:0 4px}
+  .aibar textarea.armed{border-color:var(--acc)}
   header{padding:calc(var(--top) + 10px) 14px 10px;background:var(--bar);display:flex;align-items:center;gap:10px;min-height:56px}
   header h1{margin:0;font-size:19px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   header .ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px}
@@ -185,7 +189,9 @@
 <section class="tab" id="tAi">
   <header><span class="dot" id="dot3"></span><h1>✦ Asistent</h1><button class="ib" id="aPin" title="PIN">🔑</button></header>
   <div id="aiLog"><p class="tip">Spune ce vrei: „pune fundalul cu stele”, „mărește versurile”, „deschide proiectorul”, „ce urmează?”.<br><br>
-    Ca să vorbești: atinge căsuța de jos și apasă 🎤 de pe tastatura telefonului, apoi ➤.</p></div>
+    Ca să vorbești: atinge căsuța de jos și apasă 🎤 de pe tastatura telefonului. Când te oprești din vorbit, trimit singur.<br>
+    Luminile le aprinzi și cu butoanele de mai jos.</p></div>
+  <div class="aichips" id="aiChips"><button data-say="Aprinde sala">💡 Aprinde sala</button><button data-say="Stinge sala">Stinge sala</button><button data-say="Aprinde scena">💡 Aprinde scena</button><button data-say="Stinge scena">Stinge scena</button><button data-say="Stinge luminile">⏻ Stinge tot</button><label><input type="checkbox" id="aiAuto"> trimit singur după dictare</label></div>
   <div class="aibar"><button id="aiMic" title="Vorbește (unde telefonul permite)" hidden>🎙</button><textarea id="aiIn" rows="1" placeholder="Scrie sau dictează…" enterkeyhint="send"></textarea><button id="aiSend">➤</button></div>
 </section>
 
@@ -431,10 +437,11 @@
   // ---------------- ✦ the assistant (10 Dec 2026): the same /api/ai/chat as on the laptop, with the team PIN
   const aiHist = []; let aiConfirm = null, aiBusy = false;
   const aiAdd = (cls, t) => { const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = t; $('aiLog').append(d); $('aiLog').scrollTop = 1e9; return d; };
-  async function aiAsk() {
-    const t = $('aiIn').value.trim(); if (!t || aiBusy) return;
+  async function aiAsk(said) {
+    const t = (typeof said === 'string' ? said : $('aiIn').value).trim(); if (!t || aiBusy) return;
     if (!can()) return $('pinSheet').classList.add('on');
-    $('aiIn').value = ''; aiAdd('u', t); aiHist.push({ role: 'user', content: t }); aiBusy = true;
+    if (typeof said !== 'string') $('aiIn').value = '';
+    aiQuiet(); aiAdd('u', t); aiHist.push({ role: 'user', content: t }); aiBusy = true;
     const w = aiAdd('a w', '…');
     try {
       const r = await fetch('/api/ai/chat', { method: 'POST', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' },
@@ -444,7 +451,20 @@
     } catch { w.classList.remove('w'); w.textContent = 'Nu ajung la calculatorul bisericii. Ești pe același Wi-Fi?'; }
     aiBusy = false;
   }
-  $('aiSend').onclick = aiAsk;
+  $('aiSend').onclick = () => aiAsk();
+  $('aiChips').onclick = e => { const b = e.target.closest('[data-say]'); if (b) aiAsk(b.dataset.say); };
+  // 🎤 the keyboard's dictation (it works on every phone, even where the page may not use the microphone itself): when the
+  // text comes in whole words and then stops for 1.8 s, it is sent by itself. Typing letter by letter is never sent alone.
+  let aiTimer = 0, aiDictated = false, aiLen = 0;
+  const aiQuiet = () => { clearTimeout(aiTimer); aiDictated = false; $('aiIn').classList.remove('armed'); aiLen = $('aiIn').value.length; };
+  $('aiAuto').checked = store.get('aiauto', true); $('aiAuto').onchange = () => { store.set('aiauto', $('aiAuto').checked); if (!$('aiAuto').checked) aiQuiet(); };
+  $('aiIn').addEventListener('input', () => {
+    const v = $('aiIn').value, grew = v.length - aiLen; aiLen = v.length; clearTimeout(aiTimer);
+    if (grew >= 3) aiDictated = true; else if (grew === 1) aiDictated = false;    // one letter at a time = typing
+    const armed = $('aiAuto').checked && aiDictated && /\S\s+\S/.test(v.trim());
+    $('aiIn').classList.toggle('armed', armed);
+    if (armed) aiTimer = setTimeout(() => aiAsk(), 1800);
+  });
   $('aiIn').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiAsk(); } };
   // 🎙 the phone's own speech recognition, where it is allowed (Chrome on Android, a secure page); else the keyboard's 🎤
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

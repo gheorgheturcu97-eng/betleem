@@ -1,5 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-22 · Telefon: comenzile prin dictare se trimit singure; butoane de lumini în ✦ Asistent
+- **Înainte:** în Reverb pe telefon (✦ Asistent), dictai cu 🎤 de pe tastatură și apoi trebuia să apeși ➤. Luminile le aprindeai
+  doar din tabul Lumini, căutând scena.
+  **Acum:** după ce te oprești din vorbit, comanda dictată pleacă singură, după aproape 2 secunde. Ce scrii literă cu literă nu
+  pleacă singur. Bifa „trimit singur după dictare” oprește trimiterea automată. Deasupra căsuței sunt butoane: 💡 Aprinde sala,
+  Stinge sala, 💡 Aprinde scena, Stinge scena, ⏻ Stinge tot. Merg cu PIN-ul echipei, ca restul Asistentului.
+
 ## 2026-12-22 · 💡 Lumina pe un singur slide, pe voce; „aprinde / stinge scena” = luminile scenei
 
 - **Înainte:** asistentul putea lega o scenă de lumini doar de tot momentul sau de o secțiune a cântării, și doar o scenă DMX.
