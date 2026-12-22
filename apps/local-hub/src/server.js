@@ -3421,7 +3421,7 @@ async function handle(req, res) {
       const all = (() => { try { return JSON.parse(fs.readFileSync(FB, 'utf8')); } catch { return []; } })();
       const write = () => {
         fs.writeFileSync(FB, JSON.stringify(all, null, 1));
-        const md = ['# Propuneri pentru Echipa Betleem', '', ...all.map(f => `## ${f.status === 'facut' ? '✓' : f.status === 'de-facut' ? '→' : '•'} ${f.date.slice(0, 16).replace('T', ' ')} · ${f.where}\n**Părerea:** ${f.text}\n\n${f.proposal || ''}\n`)].join('\n');
+        const md = ['# Propuneri pentru Reverb', '', ...all.map(f => `## ${f.status === 'facut' ? '✓' : f.status === 'de-facut' ? '→' : '•'} ${f.date.slice(0, 16).replace('T', ' ')} · ${f.where}\n**Părerea:** ${f.text}\n\n${f.proposal || ''}\n`)].join('\n');
         fs.writeFileSync(path.join(DATA_DIR, 'propuneri.md'), md);                  // easy to read, or to send to whoever develops the app
       };
       if (req.method === 'GET') return json(res, 200, all.slice().reverse());
@@ -3536,9 +3536,9 @@ async function handle(req, res) {
     }
     if (p === '/api/import/betleem' && req.method === 'POST') {
       if (req.viaDoor || !checkPin(req)) return json(res, 403, { error: 'Doar pe calculatorul bisericii, cu PIN' });
-      let src; try { src = JSON.parse(await body(req, 80_000_000)); } catch { return json(res, 400, { error: 'Nu e un fișier de bibliotecă Betleem' }); }
+      let src; try { src = JSON.parse(await body(req, 80_000_000)); } catch { return json(res, 400, { error: 'Nu e un fișier de bibliotecă Reverb' }); }
       const list = Array.isArray(src) ? src : Array.isArray(src?.songs) ? src.songs : null;
-      if (!list) return json(res, 400, { error: 'În fișier nu sunt cântări Betleem' });
+      if (!list) return json(res, 400, { error: 'În fișier nu sunt cântări Reverb' });
       const KEEP = ['title', 'author', 'key', 'body', 'source', 'ccli', 'chordsSource', 'arrangement', 'bpm', 'tags', 'createdAt'];
       const added = [], same = [];
       const ids = new Set(db.songs.map(x => x.id));
@@ -3654,6 +3654,10 @@ async function handle(req, res) {
       }
       return json(res, 200, { on: !!K.get(church), bad: !!peopleKeyBad[church], linked: !!reverb?.status?.().linked });
     }
+    if (p === '/api/contacts/pco' && req.method === 'GET') {   // 📥 B7a: the people of the linked Planning Center account, to be checked on the screen (nothing is saved here)
+      if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderii văd lista de oameni' });
+      try { return json(res, 200, { people: await pco.fetchPeople(pcoS()) }); } catch (e) { return json(res, 400, { error: e.message }); }
+    }
     if (p === '/api/contacts') {                         // 💌 Invitați: personal data. Leaders only, never through the public door, never in the plan or online.
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderii văd lista de invitați' });
       contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
@@ -3724,7 +3728,7 @@ async function handle(req, res) {
     if (p.startsWith('/api/canva/')) {                   // Canva: the leader connects once, then operators bring designs in
       if (p === '/api/canva/callback') {                 // Canva sends the browser back here after "Allow"
         if (!localReq(req)) return send(res, 403, 'Doar pe acest calculator');
-        let msg = 'Canva e conectat. Poți închide această pagină și te întorci în Echipa Betleem.';
+        let msg = 'Canva e conectat. Poți închide această pagină și te întorci în Reverb.';
         try { if (url.searchParams.get('error')) throw new Error('Ai refuzat accesul în Canva.'); await canva.callback(url.searchParams.get('state'), url.searchParams.get('code')); }
         catch (e) { msg = e.message; }
         broadcastCanva();
@@ -3864,12 +3868,13 @@ async function handle(req, res) {
       const { history, images, serviceId, confirm } = JSON.parse(await body(req, 25_000_000));
       const hub0 = serviceId && db.plan.services.some(x => x.id === serviceId) ? planHub(serviceId) : aiHub;
       // 📇 the guests list is the leaders' (names and phones): the assistant can add to it only for a leader, on the church network
-      const hubFor = !req.viaDoor && checkLeader(req) ? { ...hub0, addGuests(people, source, consent) {
+      const hubFor = !req.viaDoor && checkLeader(req) ? { ...hub0, addGuests(people, source, consent, members) {
         contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
-        const text = people.map(p => [p.name, p.phone, p.note ? '(' + p.note + ')' : ''].filter(Boolean).join(' ')).join('\n');
-        const err = contactsDb.apply(activeChurch().id, { op: 'import', text, source: source || 'Asistent', consent: !!consent }, db.plan.volunteers);
+        const n0 = contactsDb.list(activeChurch().id, db.plan.volunteers).people.length;
+        const err = contactsDb.apply(activeChurch().id, { op: 'addPeople', people, source: source || 'Asistent', consent: !!consent, category: members ? 'membru' : 'vizitator' }, db.plan.volunteers);
         if (err) return { error: err }; reverb?.changed();
-        return { ok: true, added: people.length, where: 'Planificare → Invitați' }; } } : hub0;
+        const added = contactsDb.list(activeChurch().id, db.plan.volunteers).people.length - n0;   // the ones already in the list are not written twice
+        return { ok: true, added, already: people.length - added, where: members ? 'Planificare → Oameni → Toți oamenii' : 'Planificare → Invitați' }; } } : hub0;
       const pics = (Array.isArray(images) ? images : []).slice(0, 4).filter(im => /^image\/(png|jpeg|webp|gif)$/.test(im?.type) && typeof im.data === 'string' && im.data.length < 7_000_000);
       const clean = (Array.isArray(history) ? history : []).slice(-16)
         .filter(m => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
@@ -4345,8 +4350,8 @@ async function handle(req, res) {
       const ip = who(req);
       if (locked(ip)) return json(res, 429, { error: 'Prea multe încercări. Mai încearcă peste câteva minute.' });
       const sh = shareOf(url.searchParams.get('t'));
-      if (!sh) { wrongPin(ip); return json(res, 404, { error: 'Linkul nu mai e valabil. Cere unul nou liderului de la Betleem.' }); }
-      if (p === '/api/descarca') return json(res, 200, { name: sh.name, expires: sh.expires, church: activeChurch()?.name || 'Betleem', ...pkgInfo() });
+      if (!sh) { wrongPin(ip); return json(res, 404, { error: 'Linkul nu mai e valabil. Cere unul nou celui care ți l-a trimis.' }); }
+      if (p === '/api/descarca') return json(res, 200, { name: sh.name, expires: sh.expires, church: activeChurch()?.name || 'Reverb', ...pkgInfo() });
       if (!pkg.ready || !fs.existsSync(PKG_FILE)) { if (!pkg.building) buildPackage(); return json(res, 503, { error: 'Pachetul se pregătește. Încearcă din nou peste un minut.' }); }
       sh.downloads = (sh.downloads || 0) + 1; save();
       const st = fs.statSync(PKG_FILE);
@@ -4436,8 +4441,8 @@ async function handle(req, res) {
           // macOS refused: Betleem may not control Keynote / PowerPoint yet (Privacy & Security → Automation)
           const denied = /-1743|not authori[sz]ed|nu este autorizat|not allowed/i.test(lastNativeError);
           return json(res, 200, { office: false, denied, apps, detail: String(lastNativeError || '').slice(-240), error: denied
-            ? 'macOS nu-i dă voie lui Betleem să deschidă Keynote / PowerPoint. Deschide Setări sistem → Confidențialitate și securitate → Automatizare → Betleem și bifează Keynote și Microsoft PowerPoint, apoi importă din nou. Până atunci, slide-urile sunt desenate de Betleem și pot arăta altfel decât în PowerPoint.'
-            : 'Nu am putut deschide prezentarea cu Keynote / PowerPoint, așa că slide-urile sunt desenate de Betleem și pot arăta altfel decât în PowerPoint.' });
+            ? 'macOS nu-i dă voie lui Reverb să deschidă Keynote / PowerPoint. Deschide Setări sistem → Confidențialitate și securitate → Automatizare → Reverb (pe unele calculatoare apare ca Betleem) și bifează Keynote și Microsoft PowerPoint, apoi importă din nou. Până atunci, slide-urile sunt desenate de Reverb și pot arăta altfel decât în PowerPoint.'
+            : 'Nu am putut deschide prezentarea cu Keynote / PowerPoint, așa că slide-urile sunt desenate de Reverb și pot arăta altfel decât în PowerPoint.' });
         }
         res.writeHead(200, { 'content-type': 'application/pdf' }); const data = fs.readFileSync(pdf);
         if (pdf.includes(path.sep + 'conversie' + path.sep)) fs.rmSync(pdf, { force: true });
@@ -4767,7 +4772,7 @@ function buildPackage(gol = false) {
   (async () => {
     // the app bundle this hub runs in: …/Betleem.app/Contents/MacOS/<exe>
     const bundle = path.resolve(process.execPath, '../../..');
-    if (process.platform !== 'darwin' || !process.versions.electron || !bundle.endsWith('.app')) throw new Error('Pachetul se face doar din aplicația Betleem de pe Mac.');
+    if (process.platform !== 'darwin' || !process.versions.electron || !bundle.endsWith('.app')) throw new Error('Pachetul se face doar din aplicația Reverb de pe Mac.');
     const work = path.join(SHARE_DIR, gol ? 'lucru-site' : 'lucru'), stage = path.join(work, 'Reverb'), app = path.join(stage, 'Reverb.app');
     fs.mkdirSync(stage, { recursive: true });
     fs.rmSync(work, { recursive: true, force: true }); fs.mkdirSync(stage, { recursive: true });
@@ -5402,7 +5407,7 @@ function peerList() {
 
 // phone → Betleem: the page behind the QR code sends files here (only with the code from the QR)
 async function handleSend(req, res, url) {
-  if (!safeEq(url.searchParams.get('t'), sendToken)) return json(res, 403, { error: 'Codul QR a expirat. Scanează-l din nou de pe ecranul Betleem.' });
+  if (!safeEq(url.searchParams.get('t'), sendToken)) return json(res, 403, { error: 'Codul QR a expirat. Scanează-l din nou de pe ecranul Reverb.' });
   const name = inboxName(url.searchParams.get('name'));
   if (!name || !INBOX_EXT.includes(path.extname(name).toLowerCase())) return json(res, 400, { error: 'Pot primi poze, video, audio, PowerPoint, Keynote și PDF.' });
   const final = freeName(INBOX_DIR, name), tmp = path.join(INBOX_DIR, '.' + final + '.part');

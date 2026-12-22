@@ -168,6 +168,9 @@
 
   /* team for a service */
   /* 👥 B7: everyone in the church, by family */
+  .imp{max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:1px;border-radius:var(--r-sm);background:rgba(0,0,0,.2);border:1px solid var(--stroke);padding:4px 8px}
+  .imp label{display:flex!important;flex-direction:row!important;gap:8px;align-items:baseline;padding:4px 0;margin:0;font-size:13.5px} .imp label b{font-weight:600} .imp label span{color:var(--muted)} .imp label small{color:var(--muted);margin-left:auto;text-align:right} .imp label.dup b{opacity:.55}
+  .impc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 10px} .impc label{margin:0} .impc label>span{display:block;font-size:12.5px;font-weight:600} .impc small{display:block;font-weight:400;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fam{border-radius:var(--r-sm);padding:8px 10px;background:rgba(0,0,0,.2);border:1px solid var(--stroke)} .fam h4{margin:0 0 4px;font-size:12px;color:var(--muted);font-weight:600} .fam .pp{display:flex;gap:8px;align-items:baseline;padding:4px 2px;cursor:pointer;border-radius:8px} .fam .pp:hover{background:rgba(255,255,255,.05)}
   .fam .pp small{color:var(--muted)} .fam .pp .warn{color:#ff9a6a}
   /* 🏘 B6: the groups */
@@ -427,6 +430,7 @@
   .pco-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap} .pco-head h3{margin:0}
   .pco-types{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0} .pco-types .chip input{width:auto;margin:0} .pco-types .chip{display:flex;flex-direction:row;gap:6px;align-items:center;margin:0;color:var(--fg);padding:4px 10px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.15));font-size:12.5px}
   #mBox:has(.pco-list){width:min(680px,94vw)}
+  #mBox:has(.imp),#mBox:has(#ipText){width:min(680px,94vw);background:rgb(28,29,35)!important}
   .pco-list{max-height:46vh;overflow:auto;margin:12px 0;display:flex;flex-direction:column;gap:4px}
   .pco-list .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:8px 2px 2px}
   .pco-list .pl{display:grid;grid-template-columns:auto 96px minmax(0,1fr) auto;margin:0;flex-direction:row;color:var(--fg);gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.04);cursor:pointer}
@@ -589,7 +593,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       <div id="vols" class="scroll" style="display:flex;flex-direction:column;gap:6px"></div>
     </section>
     <section class="panel glass" id="pplPanel" hidden>
-      <div class="row"><h2 class="grow">Oamenii bisericii</h2><select id="pplK" style="width:auto"><option value="">Toți</option><option value="apartinator">Aparținători</option><option value="membru">Membri</option><option value="voluntar">Voluntari</option><option value="lider">Lideri</option></select><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAttPpl" class="ghost">✅ Prezența</button><button id="bAddPpl" class="acc">＋ Om</button></div>
+      <div class="row"><h2 class="grow">Oamenii bisericii</h2><select id="pplK" style="width:auto"><option value="">Toți</option><option value="apartinator">Aparținători</option><option value="membru">Membri</option><option value="voluntar">Voluntari</option><option value="lider">Lideri</option></select><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAttPpl" class="ghost">✅ Prezența</button><button id="bImpPpl" class="ghost" title="Adu o listă de oameni: lipită, din Word, Excel, CSV sau din Planning Center. Vezi tot ce am înțeles înainte de salvare.">⇩ Adu o listă</button><button id="bCsvPpl" class="ghost" title="Toată lista într-un fișier pe care îl deschide Excel">⇧ Exportă</button><button id="bAddPpl" class="acc">＋ Om</button></div>
       <p class="hint" id="pplHint" style="margin:0 0 4px"></p>
       <p class="hint" id="pplLock" style="margin:0 0 8px"></p>
       <div id="people" class="scroll" style="display:flex;flex-direction:column;gap:10px"></div>
@@ -1321,7 +1325,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
           if ((r.headers.get('content-type') || '').includes('pdf')) { reports.push([f.name, r.headers.get('x-betleem-report')]); return await r.blob(); } const j = await r.json().catch(() => ({}));
           if (!/\.(pptx?|ppsx?|key|odp)$/i.test(f.name)) { if (j.error) toast(j.error); return null; }
           const why = (j.error || 'Nu am putut deschide prezentarea cu Keynote / PowerPoint.') + (j.detail ? '\n\nDetaliu: ' + j.detail : '');
-          if (!confirm(why + '\n\nCel mai sigur: în PowerPoint, Fișier → Exportă → PDF, apoi importă PDF-ul — arată exact ca în PowerPoint.\n\nOK = continui oricum (Betleem desenează slide-urile singur, pot arăta altfel) · Anulează = opresc importul'))
+          if (!confirm(why + '\n\nCel mai sigur: în PowerPoint, Fișier → Exportă → PDF, apoi importă PDF-ul — arată exact ca în PowerPoint.\n\nOK = continui oricum (Reverb desenează slide-urile singur, pot arăta altfel) · Anulează = opresc importul'))
             throw new Error('Import oprit. Exportă prezentarea ca PDF din PowerPoint și import-o.');
           return null; };
         const fonts = families => fetch('/api/fonts', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ families }) }).then(r => r.json());
@@ -1366,12 +1370,17 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   async function paiShrink(f) { const bmp = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
     const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) }); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     return c.toDataURL('image/jpeg', 0.85).split(',')[1]; }
+  // 📷 B7a: a photo is read by the church's own AI when it has one; when it goes to Claude (the church put its key), say so
+  let paiSaid = false;
+  async function paiPhotoNote() { if (paiSaid || !paiAttach.some(f => f.image)) return;
+    try { const st = await (await fetch('/api/ai/settings', { headers: { 'x-pin': hub.pin?.() || '' } })).json();
+      if (st.provider !== 'ollama' && st.hasKey) { paiSaid = true; toast('Poza pleacă din calculator către Claude ca să fie citită. Dacă pe ea sunt nume și telefoane, trimite-o doar dacă biserica e de acord.'); } } catch {} }
   async function paiAdd(files) {
     for (const f of files) { try {
       if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)) paiAttach.push({ name: f.name, image: true, type: 'image/jpeg', data: await paiShrink(f) });
       else paiAttach.push({ name: f.name, text: (await paiFileText(f)).slice(0, 25000) });
     } catch (e) { toast('Nu pot citi ' + f.name); } }
-    paiFilesRender(); if (!$('paiText').value.trim()) $('paiText').value = 'Fă programul după ce am atașat: caută cântările în bibliotecă, în ordine, cu tonul și structura scrise acolo.';
+    paiFilesRender(); paiPhotoNote(); if (!$('paiText').value.trim()) $('paiText').value = 'Fă programul după ce am atașat: caută cântările în bibliotecă, în ordine, cu tonul și structura scrise acolo.';
   }
   $('paiFile').onchange = e => { const f = [...e.target.files]; e.target.value = ''; paiAdd(f); };
   $('pai').addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); });
@@ -2556,12 +2565,13 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   const pStep = p => (p.member && stepOf(P, P.volunteers.find(v => 'v:' + v.id === p.id))) || (pKind(p) === 'membru' ? 'membru' : 'apartinator');
   function renderPeople() {
     const on = churchProfile(P).on.includes('oameni'); $('pplPanel').hidden = !on; if (!on) return;
-    drawLock(); $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl(); $('bAttPpl').onclick = () => PPL && attendPpl();
+    drawLock(); $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl(); $('bAttPpl').onclick = () => PPL && attendPpl(); $('bImpPpl').onclick = () => PPL && importPpl(); $('bCsvPpl').onclick = () => PPL && exportPpl();
     if (PPL) return drawPeople();
     pplApi().then(g => { PPL = g; pplErr = ''; drawPeople(); }).catch(e => { pplErr = e.message; drawPeople(); });
   }
   function drawPeople() {
-    if (pplErr || !PPL) { $('pplHint').textContent = pplErr || 'Se încarcă…'; $('people').innerHTML = ''; $('bAddPpl').hidden = !!pplErr; return; }
+    for (const b of ['bAddPpl', 'bImpPpl', 'bCsvPpl', 'bAttPpl']) $(b).hidden = !!pplErr;
+    if (pplErr || !PPL) { $('pplHint').textContent = pplErr || 'Se încarcă…'; $('people').innerHTML = ''; return; }
     const q = $('pplQ').value.trim().toLowerCase(), all = PPL.people, kind = $('pplK').value, n = c => all.filter(p => pStep(p) === c).length;
     const grpOf = p => { const k = p.member ? p.id.slice(2) : 'c:' + p.id; return (P.groups || []).find(g => [g.leader, g.helper, ...g.members].includes(k))?.name || ''; };
     $('pplHint').textContent = `${all.length} oameni · ${n('apartinator')} aparținători · ${n('membru')} membri · ${n('voluntar')} voluntari · ${n('lider')} lideri. Lista o văd doar coordonatorii și cei cărora un coordonator le-a dat acces.`;
@@ -2589,6 +2599,61 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
         try { PPL = await pplApi({ op: 'attend', event: sid, ids: [b.dataset.at], on: b.checked }); } catch (e) { toast(e.message); b.checked = !b.checked; }
         b.disabled = false; $('atN').textContent = `Au venit ${came().length} din ${all.length} oameni din listă.`; }); };
     $('atS').onchange = () => { sid = $('atS').value; draw(); }; $('atQ').oninput = draw; draw();
+  }
+  // 📥 B7a: people come in easily. A pasted list, a Word / Excel / CSV file (the export of Planning Center People, Breeze,
+  // ChurchSuite, ChurchTrac) or the linked Planning Center account: whatever the way, the same screen shows what was understood
+  // before anything is saved, and the same person never goes in twice (the phone first, then the name).
+  const pplGroup = p => { const k = p.member ? p.id.slice(2) : 'c:' + p.id; return (P.groups || []).find(g => [g.leader, g.helper, ...g.members].includes(k))?.name || ''; };
+  async function exportPpl() {
+    const { peopleCsv } = await import('/people-import.js');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([peopleCsv(PPL.people, p => STEP[pStep(p)], pplGroup)], { type: 'text/csv;charset=utf-8' }));
+    a.download = `oamenii-bisericii-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  async function importPpl() {
+    const I = await import('/people-import.js');
+    let pcoOn = false; try { pcoOn = !!(await (await fetch('/api/pco/settings', { headers: { 'x-pin': hub.pin?.() || '' } })).json()).appId; } catch {}
+    dialog('Adu o listă de oameni', `<p class="hint" style="margin:0 0 8px">Lipește lista sau alege fișierul: Word, Excel, CSV ori text. Merge și fișierul scos din Planning Center People, Breeze, ChurchSuite sau ChurchTrac. Nimic nu se salvează până nu vezi ce am înțeles.</p>
+      <textarea id="ipText" rows="7" style="width:100%" placeholder="Maria Popescu 0722 123 456&#10;Ion Ionescu, 0733…"></textarea>
+      <div class="row" style="margin-top:6px;gap:8px"><input type="file" id="ipFile" accept=".docx,.xlsx,.csv,.tsv,.txt" style="width:auto" class="grow">${pcoOn ? '<button type="button" class="ghost" id="ipPco" title="Citește oamenii din contul Planning Center legat de Reverb (doar citire)">Din Planning Center</button>' : ''}</div>
+      <p class="hint" style="margin:10px 0 0">Cu vocea sau dintr-o poză (o listă scrisă de mână, un cartonaș): deschide asistentul ✨, atașează poza și spune-i „trece-i ca membri”. Îți arată întâi ce a înțeles.</p>`,
+      () => { if (!$('ipText').value.trim()) { toast('Lipește lista sau alege fișierul'); return false; } reviewPpl(I, I.readText($('ipText').value), 'lista lipită'); return false; }, 'Mai departe');
+    $('ipFile').onchange = async e => { const f = e.target.files[0]; if (!f) return;
+      try { let found;
+        if (/\.docx$/i.test(f.name)) { const { unzip } = await import('/importer.js'); const z = await unzip(f); found = I.readDocx((await z.text('word/document.xml')) || ''); }
+        else if (/\.xlsx$/i.test(f.name)) { const { unzip } = await import('/importer.js'); const z = await unzip(f); found = I.readRows(I.xlsxRows((await z.text('xl/worksheets/sheet1.xml')) || '', (await z.text('xl/sharedStrings.xml')) || '')); }
+        else if (/\.xls$/i.test(f.name)) return toast('Fișierul .xls e formatul vechi. În Excel: Salvează ca → .xlsx sau CSV, apoi alege-l din nou.');
+        else found = I.readText(await f.text());
+        reviewPpl(I, found, f.name);
+      } catch { toast('Nu am putut citi fișierul. Deschide-l și lipește lista aici.'); } };
+    if ($('ipPco')) $('ipPco').onclick = async () => { const b = $('ipPco'); b.disabled = true; b.textContent = 'Citesc din Planning Center…';
+      try { const r = await fetch('/api/contacts/pco', { headers: { 'x-pin': hub.pin?.() || '' } }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Planning Center nu răspunde');
+        reviewPpl(I, { table: null, people: j.people || [] }, 'Planning Center'); }
+      catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Din Planning Center'; } };
+  }
+  // the check before saving: every name and number as it was read; the columns of a table can be re-assigned right here
+  function reviewPpl(I, found, from) {
+    let people = found.people, off = new Set(), forced = new Set(); const T = found.table;
+    dialog('Verifică înainte să salvez', `<p class="hint" id="rvN" style="margin:0 0 8px"></p>
+      ${T ? `<div class="impc">${T.header.map((h, k) => `<label><span>${esc(h || 'Coloana ' + (k + 1))}<small>${esc(T.rows.find(r => r[k])?.[k] || '')}</small></span><select data-col="${k}">${Object.entries(I.FIELDS).map(([f, t]) => `<option value="${f}" ${T.cols[k] === f ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
+      <div id="rvL" class="imp"></div>
+      <div class="row" style="gap:10px;margin-top:10px"><label class="grow" style="margin:0">Cine nu are scris altfel este<select id="rvC"><option value="membru">Membru</option><option value="vizitator">Aparținător</option></select></label></div>
+      <label style="display:flex!important;flex-direction:row!important;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="rvOk" style="width:auto"> Oamenii au fost de acord să îi ținem în lista bisericii</label>`,
+      async () => { const L = I.markSame(people, PPL.people), send = L.map((p, k) => ({ ...p, k })).filter(p => !off.has(p.k) && (!p.same || (p.same === 'name' && forced.has(p.k))));
+        if (!send.length) { toast('Nu e nimeni bifat de adăugat.'); return false; }
+        const n0 = PPL.people.length;
+        if (!await pplDo({ op: 'addPeople', people: send.map(p => ({ name: p.name, phone: p.phone, family: p.family, note: p.note, category: p.category, force: p.same === 'name' })), category: $('rvC').value, consent: $('rvOk').checked, source: from })) return false;
+        toast(`Am adăugat ${PPL.people.length - n0} oameni.`); }, 'Adaugă în listă');
+    const WHY = { phone: 'e deja în listă (același telefon)', list: 'scris de două ori în această listă', name: 'există cineva cu același nume: bifează doar dacă e alt om' };
+    const draw = () => { const L = I.markSame(people, PPL.people), will = L.filter((p, k) => !off.has(k) && (!p.same || (p.same === 'name' && forced.has(k)))).length, have = L.filter(p => p.same).length;
+      $('rvN').textContent = L.length ? `Am citit ${L.length} ${L.length === 1 ? 'om' : 'oameni'} din ${from}. ${have ? (have === 1 ? 'Unul e deja în listă sau e scris de două ori și nu se mai adaugă. ' : have + ' sunt deja în listă sau sunt scriși de două ori și nu se mai adaugă. ') : ''}Se adaugă ${will}. Uită-te la nume și la numere; debifează pe cine nu vrei.`
+        : `Nu am găsit niciun om în ${from}. ${T ? 'Alege mai sus care coloană e numele.' : 'Pune câte un om pe rând: numele și telefonul.'}`;
+      $('mOk').textContent = will ? `Adaugă ${will} ${will === 1 ? 'om' : 'oameni'}` : 'Adaugă în listă';
+      $('rvL').innerHTML = L.map((p, k) => { const on = p.same ? p.same === 'name' && forced.has(k) : !off.has(k);
+        return `<label class="${p.same ? 'dup' : ''}"><input type="checkbox" data-rv="${k}" ${on ? 'checked' : ''} ${['phone', 'list'].includes(p.same) ? 'disabled' : ''} style="width:auto"><b>${esc(p.name)}</b><span>${esc(p.phone || 'fără telefon')}</span><small>${esc([p.family, p.category === 'membru' ? 'membru' : p.category === 'vizitator' ? 'aparținător' : '', p.note, WHY[p.same]].filter(Boolean).join(' · '))}</small></label>`; }).join('');
+      document.querySelectorAll('#rvL [data-rv]').forEach(b => b.onchange = () => { const k = +b.dataset.rv, set = L[k].same === 'name' ? forced : off;
+        if (L[k].same === 'name' ? b.checked : !b.checked) set.add(k); else set.delete(k); draw(); }); };
+    document.querySelectorAll('#mBox [data-col]').forEach(s => s.onchange = () => { T.cols[+s.dataset.col] = s.value; people = I.tableToPeople(T.rows, T.cols); off = new Set(); forced = new Set(); draw(); });
+    draw();
   }
   // 🔒 B7: the list between the coordinators' computers goes online encrypted, with a key that never leaves the church's computers
   const keyApi = async o => { const r = await fetch('/api/people-key', { method: o ? 'POST' : 'GET', headers: { 'x-pin': hub.pin?.() || '', 'content-type': 'application/json' }, body: o ? JSON.stringify(o) : undefined });

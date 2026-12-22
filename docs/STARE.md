@@ -3,6 +3,22 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 📥 B7a · Oamenii intră ușor (2026-12-22) — verificat în browser pe hub de probă (listă lipită cu coloane, dubluri, salvare); NEPUBLICAT
+- `public/people-import.js` (pur: `readText`, `readRows`, `readDocx`, `xlsxRows`, `parseCsv`, `guessColumns`, `tableToPeople`,
+  `markSame`, `pcoPeople`, `peopleCsv`; `parseList` și `cleanPhone` s-au mutat aici din `src/contacts.js`, care le dă mai departe).
+- `src/contacts.js`: operația `addPeople` (lista verificată; aceeași regulă `markSame` ca pe ecran). `src/pco.js`:
+  `fetchPeople`; `GET /api/contacts/pco` (lider, niciodată prin ușă; nu salvează nimic). Asistentul: `add_guests` cu `members`.
+- `planning.html`: `importPpl`, `reviewPpl`, `exportPpl` (butoanele `#bImpPpl`, `#bCsvPpl`), `paiPhotoNote`. Test: `people-import.test.js`.
+- Neverificat: un cont Planning Center real (People), fișiere reale scoase din Breeze / ChurchSuite / ChurchTrac (capetele
+  de coloană sunt cele cunoscute; omul le poate schimba pe ecran), un .xlsx făcut de Excel (testat cu XML scris de mână),
+  asistentul cu voce și poză.
+
+## ⛪ Biserică nouă din Reverb online (2026-12-22) — verificat în browser cu date false (`fakeweb`, fără server); NEPUBLICAT
+- `apps/web/index.html`: `#admBox` (doar dacă omul e în `reverb_admins`), `adminBox()`, `admLink()`. Folosește ce exista:
+  politica `churches_admin` (insert) și `reverb-link` → `create` (canManage acceptă administratorul). Nicio migrare, nicio funcție nouă.
+- Neverificat cu contul real al proprietarului (nu am sesiunea lui). `Reverb.dmg` (2026.12.16.2, fără cântări, verificat:
+  fără bibliotecă, fără chei, semnătură ad hoc validă) așteaptă acordul proprietarului ca să fie urcat ca release pe GitHub.
+
 ## 📋 Desfășurătorul curat (2026-12-22) — verificat în browser: pagina de tipărit pe hub de probă, PDF-ul telefonului desenat cu un program de 46 de momente; publicat 22 dec. (hub 2026.12.22.1 + gh-pages)
 - `public/runsheet.js` (`runSheet`, `runSheetHtml`, `RUNSHEET_CSS`), copie în `apps/web/core/runsheet.js`; test `runsheet.test.js`.
 - Folosit de `print.html` (calculator), de `programPdf` și de `serviceCard` din `apps/web/index.html` (telefon).
@@ -17,7 +33,7 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 - Verificat: toate capitolele, căutarea, „Arată-mi în aplicație” (Biblia, Click, o setare), tururile Proiecție și Lumini,
   lățime de telefon fără ieșire din ecran. Tururile de pe telefon: verificate pe pagina fără cont (pașii fără date sunt
   săriți); neverificate cu un cont real de membru / lider.
-- De știut: pagina de descărcare trimite încă la un `Reverb.dmg` care nu e urcat pe GitHub (nu există release).
+- De știut (22 dec.): `Reverb.dmg` încă nu e urcat ca release pe GitHub; pagina de descărcare arată „se pregătește”.
 
 ## 🎹 Ableton: primul / ultimul slide (2026-12-18) — simulat în node; neverificat cu Ableton pe rețea
 - `ABL.slides` (bifa `#ablSlides`, ținută în `localStorage.ablOut`): `ablState` → `ablSlides`. Slide 0 (nu pre) → `loc` +

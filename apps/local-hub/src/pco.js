@@ -2,6 +2,8 @@
 // Uses a Personal Access Token (Client ID + Secret from api.planningcenteronline.com/personal_access_tokens).
 // One way only: Betleem reads from Planning Center, it never changes anything there.
 
+import { pcoPeople } from '../public/people-import.js';
+
 const API = 'https://api.planningcenteronline.com/services/v2';
 
 /** GET every page of a Planning Center list (follows links.next). */
@@ -26,6 +28,15 @@ export async function pcoGet(creds, url, { fetchImpl = fetch, max = 2000 } = {})
     next = j.links?.next || null;
   }
   return { data, included };
+}
+
+/** 👥 B7a: the people of the account (Planning Center People), read only: name, phone, household, membership. Nothing is
+ *  saved by this call: the list goes to the screen, where the leader checks it. */
+export async function fetchPeople(creds, opt = {}) {
+  let r;
+  try { r = await pcoGet(creds, 'https://api.planningcenteronline.com/people/v2/people?include=phone_numbers,households&per_page=100', { max: 3000, ...opt }); }
+  catch (e) { throw new Error(/acces la Services/.test(e.message) ? 'Contul tău Planning Center nu are acces la People (lista de oameni).' : e.message); }
+  return pcoPeople(r);
 }
 
 const withPerPage = u => u + (u.includes('?') ? '&' : '?') + 'per_page=100';

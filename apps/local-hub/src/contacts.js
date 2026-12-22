@@ -7,19 +7,15 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { STATUS, FOLLOW, CATEGORIES, phoneKey, phoneOk, fold, blocked } from '../public/guests-core.js';
+import { cleanPhone, parseList, markSame } from '../public/people-import.js';
 
 const str = (v, n = 120) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const txt = (v, n = 1200) => String(v ?? '').replace(/\r/g, '').trim().slice(0, n);
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 export const foldName = fold;
-export { phoneKey, phoneOk };
+export { phoneKey, phoneOk, cleanPhone, parseList };
 
-/** A phone number kept tidy: digits and a leading +. '' when it is not a phone at all. */
-export function cleanPhone(v) {
-  const s = String(v ?? '').replace(/[^\d+]/g, ''), d = s.replace(/\D/g, '');
-  return d.length >= 7 && d.length <= 15 ? (s.startsWith('+') ? '+' : '') + d : '';
-}
 const cleanGroups = g => [...new Set((Array.isArray(g) ? g : String(g || '').split(',')).map(x => str(x, 30)).filter(Boolean))].slice(0, 8);
 const cleanCat = (c, d) => CATEGORIES.includes(c) ? c : d;
 
@@ -39,25 +35,6 @@ export function cleanContact(c = {}, old = {}) {
     owner: str(c.owner ?? old.owner, 80),             // who from the church keeps in touch
     addedAt: old.addedAt || str(c.addedAt, 30) || now(),
   };
-}
-
-/** A pasted list (from Word, Excel, WhatsApp): one person per line, the phone anywhere in the line. */
-export function parseList(text) {
-  const out = [];
-  for (const raw of String(text || '').split(/\r?\n/).slice(0, 3000)) {
-    const line = raw.replace(/^[\s﻿]*(?:\d{1,3}[.)]|[-•*–])\s+/, '').replace(/﻿/g, '').trim(); if (!line) continue;
-    const m = line.match(/((?:\+40|0040|0)[ .\/-]?[237]\d(?:[ .\/-]?\d){7})(?!\d)/) || line.match(/(\+?\d(?:[ .\/-]?\d){6,13})(?![ .\/-]?\d)/);   // a Romanian number first, so „0722 123 456 (15 ani)” does not swallow the age
-    const phone = m ? cleanPhone(m[1]) : '';
-    const rest = (m ? line.replace(m[1], ' ; ') : line).split(/[\t;,|]| [-–—] |[-–—]\s*$/).map(x => str(x)).filter(Boolean);
-    let name = str(rest[0] || '', 80).replace(/[:\-–—]+$/, '').trim();
-    const extra = rest.slice(1), par = name.match(/^(.*?)\s*\(([^)]*)\)\s*(.*)$/);
-    if (par) { name = str(par[1] + ' ' + par[3]); if (par[2]) extra.unshift(par[2]); }                    // „Ana (de la școală)” → the bracket is a note
-    if (!name || (!phone && (/^(nume|name|nr\.?|telefon|contact)/i.test(name) || /\d/.test(name) || name.split(' ').length > 4))) continue;   // titles and headers are not people
-    const fi = extra.findIndex(x => /^cunoscut de /i.test(x)), friend = fi >= 0 ? str(extra.splice(fi, 1)[0].replace(/^cunoscut de /i, ''), 80) : '';
-    const note = str(extra.map(x => x.replace(/^[(\s]+|[)\s]+$/g, '')).filter(Boolean).join(', '), 300);
-    out.push({ name, phone, note, ...(friend ? { friend } : {}) });
-  }
-  return out;
 }
 
 export function open(file) {
@@ -114,6 +91,14 @@ export function open(file) {
             const k = x.phone ? 'p' + phoneKey(x.phone) : 'n' + fold(x.name); if (have.has(k)) continue; have.add(k);
             db.contacts.push({ ...cleanContact({ ...x, source: op.source, friend: x.friend || op.friend, consent: !!op.consent, category: op.category }), church: church || '' }); n++;
           }
+          if (!n) return 'N-am găsit oameni noi în listă (poate sunt deja).';
+          break;
+        }
+        case 'addPeople': {                                // 📥 B7a: a list the person has just checked on the screen (file, table, Planning Center, the assistant)
+          const L = (Array.isArray(op.people) ? op.people : []).slice(0, 3000).map(x => ({ ...cleanContact({ name: x?.name, phone: x?.phone, family: x?.family, note: x?.note,
+            category: ['membru', 'vizitator'].includes(x?.category) ? x.category : op.category, source: op.source, consent: !!op.consent }), force: x?.force === true })).filter(c => c.name);
+          let n = 0;                                       // never twice: the phone first, then the name (the same name goes in only when the person said so)
+          for (const { same, force, ...c } of markSame(L, all())) { if (same === 'phone' || same === 'list' || (same === 'name' && !force)) continue; db.contacts.push({ ...c, church: church || '' }); n++; }
           if (!n) return 'N-am găsit oameni noi în listă (poate sunt deja).';
           break;
         }

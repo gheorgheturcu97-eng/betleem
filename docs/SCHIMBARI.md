@@ -1,6 +1,32 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-22 · 📥 Oamenii intră ușor (B7a): o listă din Word, Excel, CSV sau Planning Center, cu verificare înainte de salvare
+- **Înainte:** în „Toți oamenii” un om se adăuga doar unul câte unul, cu „＋ Om”. O listă lipită mergea doar la Invitați
+  și doar ca text simplu: un tabel Word cu numele într-o coloană și telefonul în alta pierdea telefoanele. Asistentul
+  trecea oamenii din voce sau poză doar ca invitați. Lista nu se putea scoate într-un fișier.
+- **Acum:** „⇩ Adu o listă” (Toți oamenii) citește text lipit, Word, Excel (.xlsx) și CSV, inclusiv fișierele scoase din
+  Planning Center People, Breeze, ChurchSuite și ChurchTrac; dacă Planning Center e legat, „Din Planning Center” citește
+  oamenii direct din cont (doar citire). Înainte de salvare apare lista citită: alegi ce e fiecare coloană, debifezi pe
+  cine nu vrei, iar cine e deja în listă (același telefon) nu se adaugă a doua oară; la același nume decide omul.
+  „⇧ Exportă” scoate toată lista în CSV. Asistentul trece oamenii și ca membri („trece-i ca membri”); când poza pleacă
+  spre Claude, Planificarea spune că poza iese din calculator.
+- **De ce:** cerut pe 17 dec. („să nu fie o muncă de ore întregi”), pasul B7a din docs/BISERICA.md.
+- **Rămâne la fel:** lista stă doar pe calculatorul bisericii (contacte.json), doar pentru lideri, niciodată prin ușa
+  publică; „Adu o listă” de la Invitați merge ca înainte. Funcția „Toți oamenii” rămâne oprită până o pornește biserica.
+
+## 2026-12-22 · ⛪ Biserică nouă din Reverb online (doar administratorul Reverb) și textele care spuneau „Betleem”
+- **Înainte:** o biserică nouă în Reverb online se deschidea de mână, cu SQL pe server. Aplicația de pe telefon se numea
+  „Betleem” (titlul și numele de pe ecranul telefonului), iar câteva mesaje de pe calculator spuneau „Betleem” în loc de
+  „Reverb”.
+- **Acum:** în Reverb online, la Oameni, administratorul Reverb are „Biserici în Reverb”: scrie numele bisericii,
+  localitatea și numele coordonatorului, apasă „Deschide biserica” și primește linkul de coordonator, gata de trimis pe
+  WhatsApp. „Link de coordonator” pe rândul unei biserici face un link nou. Nimic nou pe server: regulile de acolo îi
+  dădeau deja voie administratorului. Aplicația de pe telefon se numește „Reverb”; mesajele de pe calculator spun „Reverb”.
+- **De ce:** o altă biserică a cerut softul (22 dec.); proprietarul trebuie să o poată deschide singur, într-un minut.
+- **Rămâne la fel:** o biserică nu se poate înscrie singură (decizia: așa nu intră oricine); dosarul de date se numește
+  tot Documente/Betleem; cine are deja aplicația pe telefon își păstrează numele vechi până o reinstalează.
+
 ## 2026-12-22 · 📋 Desfășurătorul curat: o singură listă, ca pe o foaie (PDF pe telefon, tipărit de pe calculator, programul de pe telefon)
 - **Înainte:** PDF-ul de pe telefon desena fiecare moment din proiecție ca rând mare pe o linie a timpului: fiecare „Stingem
   luminile” era rând separat, părțile („Actul I”) și cine conduce nu apăreau, iar echipa lua încă o pagină. Programul

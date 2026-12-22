@@ -74,7 +74,7 @@ export const BOOK = [
         ] },
       { id: 'online', title: '4. Telefoanele echipei (Reverb online)', lead: 'Pentru proiecție poți sări peste acest pas. Reverb online e pentru echipă: fiecare om își vede programarea pe telefon, răspunde dacă poate, vede cântările cu acorduri și repetă acasă.',
         steps: [
-          'Ceri celui care ți-a dat Reverb să-ți deschidă biserica în Reverb online și să-ți trimită linkul de coordonator. Deocamdată o biserică nouă nu se poate înscrie singură.',
+          'Ceri celui care ți-a dat Reverb linkul tău de coordonator. El îți deschide biserica în Reverb online într-un minut și îți trimite linkul pe WhatsApp. O biserică nu se poate înscrie singură: așa nu intră oricine.',
           'Deschizi linkul pe telefon, o singură dată. De acum ești coordonatorul bisericii tale în Reverb online (app.reverbw.com).',
           'În Reverb online: Planificare → „＋ Serviciu” → „Leagă calculatorul”. Apare o cheie, o singură dată: apeși „Copiază”.',
           'Pe calculatorul bisericii: ⚙ Setări → Reverb online, lipești cheia și apeși „Leagă”. De acum programul de pe calculator și cel de pe telefoane sunt unul singur.',

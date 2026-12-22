@@ -8,13 +8,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="icons.css">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Betleem">
+<meta name="apple-mobile-web-app-title" content="Reverb">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Betleem</title>
+<title>Reverb</title>
 <style>
   /* Reverb online — one quiet design system (2026-11-25).
      Graphite surfaces, one blue accent, type does the hierarchy; glass only where layers meet (sticky nav, overlays, the "you serve" panel). */
@@ -674,6 +674,17 @@
       </div>
       <div class="chips" id="filter" style="margin-top:14px"></div>
       <div id="people" style="margin-top:6px"></div>
+      <div id="admBox" hidden>
+        <div class="sect"><h2>Biserici în Reverb</h2><small>doar administratorul</small></div>
+        <p class="mute" style="margin:0 0 12px;font-size:14px">Deschizi o biserică nouă și primești linkul coordonatorului ei. De acolo biserica își face singură oamenii, departamentele și legătura cu calculatorul.</p>
+        <div class="card">
+          <div class="row"><input id="admName" placeholder="Numele bisericii" maxlength="80"><input id="admCity" placeholder="Localitatea" maxlength="80"></div>
+          <div class="row" style="margin-top:8px"><input id="admWho" placeholder="Numele coordonatorului" maxlength="80"><select id="admNet" title="Bisericile dintr-o rețea citesc biblioteca de cântări a rețelei"></select></div>
+          <div class="row" style="margin-top:8px"><button id="admGo" class="acc">Deschide biserica</button></div>
+          <div id="admLink" class="linkbox" hidden></div>
+        </div>
+        <div id="admList"></div>
+      </div>
     </div>
    </div>
   </section>
@@ -807,7 +818,7 @@ Refren:
     $('tabs').querySelector('[data-tab="vPeople"]').hidden = !coord.length; G.coord = coord.length > 0;
     $('gChurch').innerHTML = churches.map(c => `<option value="${c.church_id}">${esc(c.name)}</option>`).join('');
     $('gChurchRow').hidden = churches.length < 2;
-    show('vHome'); tabTo(['vProg', 'vProj', 'vMd'].includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'vProg'); bell(); instShow(); if (coord.length) people(); songs(); if (churches.length) program();
+    show('vHome'); tabTo(['vProg', 'vProj', 'vMd'].includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'vProg'); bell(); instShow(); if (coord.length) people(); adminBox().then(() => { if (ADM.on) $('tabs').querySelector('[data-tab="vPeople"]').hidden = false; }).catch(() => {}); songs(); if (churches.length) program();
   }
 
   // 3) coordinators: the people and their links
@@ -881,6 +892,48 @@ Refren:
     $('cp').onclick = async () => { try { await navigator.clipboard.writeText(url); $('cp').textContent = '✓ Copiat'; } catch { getSelection().selectAllChildren($('lk')); } };
   }
   $('pChurch').onchange = people;
+  // ⛪ the Reverb admin (the owner) opens a new church and gets the link of its coordinator. Nothing new on the server: the
+  // rules already let the admin add a church (churches_admin) and reverb-link makes links for him in any church (canManage).
+  const ADM = { on: false, list: [] };
+  const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  function admLink(church, who, token) {
+    const url = myLink(token), msg = `Bun venit în Reverb! Linkul tău de coordonator pentru ${church}: ${url}\nDeschide-l pe telefon și păstrează-l doar pentru tine. Pașii de început: ${new URL('ghid.html#nou', location.href).href}`;
+    $('admLink').hidden = false;
+    $('admLink').innerHTML = `Linkul de coordonator al lui <b>${esc(who)}</b> pentru <b>${esc(church)}</b> (trimite-l doar lui):<br><span id="admLk">${esc(url)}</span>
+      <div class="row" style="margin-top:10px"><button class="acc" id="admCp">Copiază</button><a class="btn" style="text-align:center;text-decoration:none" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a></div>`;
+    $('admCp').onclick = async () => { try { await navigator.clipboard.writeText(url); $('admCp').textContent = '✓ Copiat'; } catch { getSelection().selectAllChildren($('admLk')); } };
+    $('admLink').scrollIntoView({ block: 'nearest' });
+  }
+  async function adminBox() {
+    const { data: a } = await sb.from('reverb_admins').select('user_id').eq('user_id', me.id).maybeSingle();
+    ADM.on = !!a; $('admBox').hidden = !ADM.on; if (!ADM.on) return;
+    const [{ data: cs }, { data: ns }] = await Promise.all([sb.from('churches').select('id, name, city, network_id').order('name'), sb.from('networks').select('id, name').order('name')]);
+    ADM.list = cs || [];
+    $('admNet').innerHTML = '<option value="">Fără rețea (doar cântările ei)</option>' + (ns || []).map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
+    $('admList').innerHTML = ADM.list.map(c => `<div class="person" data-adm="${esc(c.id)}"><div class="who"><b>${esc(c.name)}</b><small>${esc(c.city && !same(c.city, c.name) ? c.city : '')}${c.network_id ? (c.city && !same(c.city, c.name) ? ' · ' : '') + esc((ns || []).find(n => n.id === c.network_id)?.name || '') : ''}</small></div>
+      <button data-adm-link title="Un link nou de coordonator pentru această biserică">Link de coordonator</button></div>`).join('');
+  }
+  $('admGo').onclick = async () => {
+    const name = $('admName').value.trim(), city = $('admCity').value.trim(), who = $('admWho').value.trim();
+    if (!name) return $('admName').focus(); if (!who) return $('admWho').focus();
+    if (ADM.list.some(c => same(c.name, name) && same(c.city, city)) && !confirm(`Există deja o biserică „${name}”${city ? ' în ' + city : ''}. Deschizi încă una cu același nume?`)) return;
+    $('admGo').disabled = true;
+    try {
+      const { data: c, error } = await sb.from('churches').insert({ name, city: city || null, network_id: $('admNet').value || null }).select('id, name').single();
+      if (error) throw new Error(error.message);
+      try { const r = await fn({ action: 'create', church_id: c.id, display_name: who, role: 'coordinator' }); admLink(name, who, r.token); }
+      catch (e) { alert(`Biserica „${name}” e deschisă, dar linkul nu s-a făcut (${e.message}). Apasă „Link de coordonator” pe rândul ei, mai jos.`); }
+      $('admName').value = $('admCity').value = $('admWho').value = ''; await adminBox();
+    } catch (e) { alert('Biserica nu s-a deschis: ' + e.message); } finally { $('admGo').disabled = false; }
+  };
+  $('admList').onclick = async e => {
+    const b = e.target.closest('[data-adm-link]'); if (!b) return;
+    const c = ADM.list.find(x => x.id === b.closest('[data-adm]').dataset.adm); if (!c) return;
+    const who = (prompt(`Numele coordonatorului pentru „${c.name}”:`) || '').trim(); if (!who) return;
+    b.disabled = true;
+    try { const r = await fn({ action: 'create', church_id: c.id, display_name: who, role: 'coordinator' }); admLink(c.name, who, r.token); }
+    catch (e) { alert(e.message); } finally { b.disabled = false; }
+  };
   $('nGo').onclick = async () => {
     const name = $('nName').value.trim(); if (!name) return $('nName').focus();
     $('nGo').disabled = true;
@@ -1700,7 +1753,7 @@ Refren:
     // a mother song: our church takes its copy (the whole library the first time, so it starts from Betleem's), then we
     // correct our copy; the original never changes
     const fork = forkTo(edit_), started = fork && lib.some(x => x.church_id === fork.church_id && x.source_id);
-    const momName = churches.find(c => c.church_id === edit_.church_id)?.name || 'Betleem';
+    const momName = churches.find(c => c.church_id === edit_.church_id)?.name || 'biserica-mamă';
     if (fork && !confirm(started ? `Cântarea e din biblioteca ${momName}. O salvez ca a voastră (${fork.name}); originalul rămâne neschimbat. Bine?`
       : `Cântarea e din biblioteca ${momName}. Ca s-o corectați, ${fork.name} își ia acum biblioteca ei: o copie a cântărilor din ${momName}. Ce corectați rămâne la voi; ${momName} nu se schimbă. Bine?`)) return;
     $('eSave').disabled = true;
@@ -2646,7 +2699,7 @@ Refren:
     const box = $('sNewLib'); if (!box) return;
     const parts = [];
     for (const c of churches.filter(x => x.mother && canEditSongs(x.church_id))) {
-      const mom = churches.find(x => x.church_id === c.mother)?.name || 'Betleem';
+      const mom = churches.find(x => x.church_id === c.mother)?.name || 'biserica-mamă';
       if (!lib.some(x => x.church_id === c.church_id && x.source_id)) {
         const n = lib.filter(x => x.church_id === c.mother).length; if (!n) continue;
         parts.push(`<div class="libnew"><div><b><i data-ic="library"></i> Biblioteca ${esc(c.name)}</b><small>Ia o copie a celor ${n} cântări din ${esc(mom)}. Ce corectați voi rămâne la voi; ${esc(mom)} nu se schimbă.</small></div><button class="acc" data-take="${c.church_id}" data-all="1">Ia biblioteca</button></div>`);

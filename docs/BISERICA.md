@@ -138,7 +138,7 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   Oamenii care nu slujesc (membri, familii, cei care vin), cu acord; prezența
   duminica și la grupuri. Date personale: doar coordonatorii, ștergere la cerere, nimic în loguri sau teste, fără scoruri pe
   oameni. **Întreabă proprietarul înainte**: ce date ține biserica despre membri și cine le vede.
-- **B7a · Oamenii intră ușor (cerut 17 dec.: „să nu fie o muncă de ore întregi”).** Patru căi către aceeași listă, fiecare cu un
+- **B7a · Oamenii intră ușor (cerut 17 dec.: „să nu fie o muncă de ore întregi”).** ✅ 22 dec. (oprit odată cu „Toți oamenii”, nepublicat): „⇩ Adu o listă” (text, Word, Excel, CSV din PCO People / Breeze / ChurchSuite / ChurchTrac, direct din contul PCO), ecran de verificare, fără dubluri (telefon, apoi nume), „⇧ Exportă” CSV, asistentul și pentru membri. Neverificat cu un cont PCO real. Patru căi către aceeași listă, fiecare cu un
   ecran de verificare înainte de salvare: (1) cu vocea sau dintr-o poză de cartonaș, prin asistent (**făcut pentru invitați:**
   unealta `add_guests` în `src/ai.js`, doar pentru lider; extinde-o la membri când există B7); (2) un document cu membrii
   (Word, Excel, CSV, text lipit: refolosește `parseList` / `docxLines` din `contacts.js` / `guests-core.js`); (3) exportul din
