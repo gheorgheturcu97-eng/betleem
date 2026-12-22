@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-22 · Telefon: comenzile prin dictare se trimit singure; butoane de lumini în ✦ Asistent
+## 2026-12-22 · Telefon: comenzile prin dictare se trimit singure; butoane de lumini în ✦ Asistent · 2026.12.22.4
 - **Înainte:** în Reverb pe telefon (✦ Asistent), dictai cu 🎤 de pe tastatură și apoi trebuia să apeși ➤. Luminile le aprindeai
   doar din tabul Lumini, căutând scena.
   **Acum:** după ce te oprești din vorbit, comanda dictată pleacă singură, după aproape 2 secunde. Ce scrii literă cu literă nu
