@@ -430,7 +430,11 @@
   .pco-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap} .pco-head h3{margin:0}
   .pco-types{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0} .pco-types .chip input{width:auto;margin:0} .pco-types .chip{display:flex;flex-direction:row;gap:6px;align-items:center;margin:0;color:var(--fg);padding:4px 10px;border-radius:999px;border:1px solid var(--line,rgba(255,255,255,.15));font-size:12.5px}
   #mBox:has(.pco-list){width:min(680px,94vw)}
-  #mBox:has(.imp),#mBox:has(#ipText){width:min(680px,94vw);background:rgb(28,29,35)!important}
+  #mBox{background:rgb(28,29,35)!important}   /* 22 Dec: a dialog is solid, the page behind never shows through its text */
+  #mBox:has(.imp),#mBox:has(#ipText),#mBox:has(.road){width:min(680px,94vw)}
+  .road{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px} .road>div{border-top:3px solid var(--c,#888);background:rgba(0,0,0,.22);border-radius:var(--r-sm);padding:8px;display:flex;flex-direction:column;gap:4px;min-height:70px}
+  .road h4{margin:0 0 2px;font-size:13px;display:flex;justify-content:space-between} .road h4 small{color:var(--muted);font-weight:400} .road button{all:unset;cursor:pointer;font-size:13.5px;padding:3px 4px;border-radius:6px} .road button:hover{background:rgba(255,255,255,.07)} .road button small{display:block;color:var(--muted);font-size:11.5px}
+  .ynow{color:#3ec98a;font-size:12.5px;margin-top:2px}
   .pco-list{max-height:46vh;overflow:auto;margin:12px 0;display:flex;flex-direction:column;gap:4px}
   .pco-list .grp{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:8px 2px 2px}
   .pco-list .pl{display:grid;grid-template-columns:auto 96px minmax(0,1fr) auto;margin:0;flex-direction:row;color:var(--fg);gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.04);cursor:pointer}
@@ -593,8 +597,9 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       <div id="vols" class="scroll" style="display:flex;flex-direction:column;gap:6px"></div>
     </section>
     <section class="panel glass" id="pplPanel" hidden>
-      <div class="row"><h2 class="grow">Oamenii bisericii</h2><select id="pplK" style="width:auto"><option value="">Toți</option><option value="apartinator">Aparținători</option><option value="membru">Membri</option><option value="voluntar">Voluntari</option><option value="lider">Lideri</option></select><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAttPpl" class="ghost">✅ Prezența</button><button id="bImpPpl" class="ghost" title="Adu o listă de oameni: lipită, din Word, Excel, CSV sau din Planning Center. Vezi tot ce am înțeles înainte de salvare.">⇩ Adu o listă</button><button id="bCsvPpl" class="ghost" title="Toată lista într-un fișier pe care îl deschide Excel">⇧ Exportă</button><button id="bAddPpl" class="acc">＋ Om</button></div>
+      <div class="row"><h2 class="grow">Oamenii bisericii</h2><select id="pplK" style="width:auto"><option value="">Toți</option><option value="apartinator">Aparținători</option><option value="membru">Membri</option><option value="voluntar">Voluntari</option><option value="lider">Lideri</option></select><input id="pplQ" placeholder="Caută…" style="width:160px"><button id="bAttPpl" class="ghost">✅ Prezența</button><button id="bRoadPpl" class="ghost" title="Drumul uceniciei: la ce etapă e fiecare om și cine a venit, dar nu e încă pe drum">🛤 Drumul</button><button id="bImpPpl" class="ghost" title="Adu o listă de oameni: lipită, din Word, Excel, CSV sau din Planning Center. Vezi tot ce am înțeles înainte de salvare.">⇩ Adu o listă</button><button id="bCsvPpl" class="ghost" title="Toată lista într-un fișier pe care îl deschide Excel">⇧ Exportă</button><button id="bAddPpl" class="acc">＋ Om</button></div>
       <p class="hint" id="pplHint" style="margin:0 0 4px"></p>
+      <p class="hint" id="pplNums" style="margin:0 0 4px"></p>
       <p class="hint" id="pplLock" style="margin:0 0 8px"></p>
       <div id="people" class="scroll" style="display:flex;flex-direction:column;gap:10px"></div>
     </section>
@@ -2483,7 +2488,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       ${Y.series ? `<div><h4 style="margin:6px 0"><i data-ic="book-open"></i>${esc(Y.series.name)}${Y.series.link ? ` · <a href="${esc(Y.series.link)}" target="_blank">jurnalul online</a>` : ''}</h4><table class="ytab">${Y.series.weeks.map(w => `<tr><td style="width:30px" class="hint">${w.n}</td><td style="width:84px">${esc(w.date)}</td><td>${stageDot(Y, w.stages)}<b>${esc(w.discipline)}</b>${w.title ? ' · ' + esc(w.title) : ''}<div class="hint">${esc([w.text, w.verse, w.memory, w.motto].filter(Boolean).join(' · '))}</div></td><td style="width:90px">${stBadge(w.status)}</td></tr>`).join('')}</table></div>` : ''}
       ${Y.rhythm.length ? `<div><h4 style="margin:6px 0"><i data-ic="repeat"></i> Ritmul săptămânal</h4>${Y.rhythm.map(r => `<div><b>${esc(r.day)}:</b> ${esc(r.what)}</div>`).join('')}${Y.prayer.length ? `<div class="hint" style="margin-top:4px">🙏 Rugăciunea pe zile: ${Y.prayer.map(esc).join(' · ')}</div>` : ''}</div>` : ''}
       ${Y.moments?.length ? `<div><h4 style="margin:6px 0"><i data-ic="calendar"></i> Momentele care se repetă în fiecare an</h4>${Y.moments.map(m => `<div><b>${MON[m.month - 1]}:</b> ${esc(m.text)}</div>`).join('')}</div>` : ''}
-      ${Y.indicators?.length ? `<div><h4 style="margin:6px 0"><i data-ic="target"></i> Ce măsurăm (în ianuarie și în august)</h4><table class="ytab">${Y.indicators.map(i => `<tr><td style="width:64px" class="hint">${esc(i.code)}</td><td>${esc(i.text)}<div class="hint">${esc(i.source)}</div></td><td style="width:70px" class="hint">${esc(i.year === 'toti' ? 'toți anii' : i.year.replace('AN', 'anul '))}</td><td style="width:110px">${i.target == null ? '<span class="hint">ținta: de stabilit</span>' : i.target}</td></tr>`).join('')}</table></div>` : ''}
+      ${Y.indicators?.length ? `<div><h4 style="margin:6px 0"><i data-ic="target"></i> Ce măsurăm (în ianuarie și în august)</h4><table class="ytab">${Y.indicators.map(i => `<tr><td style="width:64px" class="hint">${esc(i.code)}</td><td>${esc(i.text)}<div class="hint">${esc(i.source)}</div>${(() => { const N = pplNumbers(), now = N ? PCORE.indicatorNow(i.text, N) : ''; return now ? `<div class="ynow" title="Numărat din prezență, echipe, grupuri și bifele de formare (Oameni → Toți oamenii)">Acum: ${esc(now)}</div>` : ''; })()}</td><td style="width:70px" class="hint">${esc(i.year === 'toti' ? 'toți anii' : i.year.replace('AN', 'anul '))}</td><td style="width:110px">${i.target == null ? '<span class="hint">ținta: de stabilit</span>' : i.target}</td></tr>`).join('')}</table></div>` : ''}
       ${Y.resources?.length ? `<div><h4 style="margin:6px 0"><i data-ic="inbox"></i> Instrumente și resurse</h4><table class="ytab">${Y.resources.map(r => `<tr><td style="width:64px" class="hint">${esc(r.code)}</td><td>${esc(r.text)}<div class="hint">${/^https:\/\//.test(r.where) ? `<a href="${esc(r.where)}" target="_blank">${esc(r.where.replace('https://', ''))}</a>` : esc(r.where)}</div></td><td style="width:90px">${stBadge(r.status)}</td></tr>`).join('')}</table></div>` : ''}
       ${Y.questions.length ? `<div><h4 style="margin:6px 0"><i data-ic="circle-help"></i> ${Y.decisions ? 'De hotărât cu liderii' : 'Întrebări deschise pentru pastor'}</h4><ul style="margin:0;padding-left:18px">${Y.questions.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
       <label class="ghost" style="text-align:center;padding:8px;border-radius:12px;border:1px dashed rgba(255,255,255,.2);cursor:pointer"><i data-ic="inbox"></i> Importă o variantă nouă a planului<input type="file" id="yearFile2" accept=".md,.json,.txt" hidden></label></div>`, () => true, 'Închide');
@@ -2565,20 +2570,21 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   const pStep = p => (p.member && stepOf(P, P.volunteers.find(v => 'v:' + v.id === p.id))) || (pKind(p) === 'membru' ? 'membru' : 'apartinator');
   function renderPeople() {
     const on = churchProfile(P).on.includes('oameni'); $('pplPanel').hidden = !on; if (!on) return;
-    drawLock(); $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl(); $('bAttPpl').onclick = () => PPL && attendPpl(); $('bImpPpl').onclick = () => PPL && importPpl(); $('bCsvPpl').onclick = () => PPL && exportPpl();
+    drawLock(); $('pplQ').oninput = drawPeople; $('pplK').onchange = drawPeople; $('bAddPpl').onclick = () => editPpl(); $('bAttPpl').onclick = () => PPL && attendPpl(); $('bImpPpl').onclick = () => PPL && importPpl(); $('bCsvPpl').onclick = () => PPL && exportPpl(); $('bRoadPpl').onclick = () => PPL && roadPpl();
     if (PPL) return drawPeople();
     pplApi().then(g => { PPL = g; pplErr = ''; drawPeople(); }).catch(e => { pplErr = e.message; drawPeople(); });
   }
   function drawPeople() {
-    for (const b of ['bAddPpl', 'bImpPpl', 'bCsvPpl', 'bAttPpl']) $(b).hidden = !!pplErr;
-    if (pplErr || !PPL) { $('pplHint').textContent = pplErr || 'Se încarcă…'; $('people').innerHTML = ''; return; }
+    for (const b of ['bAddPpl', 'bImpPpl', 'bCsvPpl', 'bAttPpl', 'bRoadPpl']) $(b).hidden = !!pplErr;
+    if (pplErr || !PPL) { $('pplHint').textContent = pplErr || 'Se încarcă…'; $('pplNums').textContent = ''; $('people').innerHTML = ''; return; }
+    const N = pplNumbers(); $('pplNums').textContent = N ? '📊 Se numără singure: ' + PCORE.numbersLine(N) + '.' : '';
     const q = $('pplQ').value.trim().toLowerCase(), all = PPL.people, kind = $('pplK').value, n = c => all.filter(p => pStep(p) === c).length;
     const grpOf = p => { const k = p.member ? p.id.slice(2) : 'c:' + p.id; return (P.groups || []).find(g => [g.leader, g.helper, ...g.members].includes(k))?.name || ''; };
     $('pplHint').textContent = `${all.length} oameni · ${n('apartinator')} aparținători · ${n('membru')} membri · ${n('voluntar')} voluntari · ${n('lider')} lideri. Lista o văd doar coordonatorii și cei cărora un coordonator le-a dat acces.`;
     const L = all.filter(p => (!kind || pStep(p) === kind) && (!q || (p.name + ' ' + (p.family || '')).toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name, 'ro')), F = new Map();
     for (const p of L) { const k = p.family || ''; if (!F.has(k)) F.set(k, []); F.get(k).push(p); }
     const keys = [...F.keys()].sort((a, b) => !a - !b || a.localeCompare(b, 'ro'));
-    $('people').innerHTML = keys.map(k => `<div class="fam"><h4>${esc(k || 'Fără familie trecută')}</h4>${F.get(k).map(p => `<div class="pp" data-pp="${esc(p.id)}"><b>${esc(p.name)}</b><small class="grow">${esc([STEP[pStep(p)], grpOf(p), (P.volunteers.find(v => 'v:' + v.id === p.id)?.access || []).length && '🔑 are acces', p.phone].filter(Boolean).join(' · '))}</small>${p.member || p.consent ? '' : '<small class="warn" title="Nu avem acordul lui să îl ținem în listă">fără acord</small>'}</div>`).join('')}</div>`).join('')
+    $('people').innerHTML = keys.map(k => `<div class="fam"><h4>${esc(k || 'Fără familie trecută')}</h4>${F.get(k).map(p => `<div class="pp" data-pp="${esc(p.id)}"><b>${esc(p.name)}</b><small class="grow">${esc([STEP[pStep(p)], p.stage && AZ && '🛤 ' + (AZ.stagesOf(P).find(s => s.id === p.stage)?.name || ''), grpOf(p), (P.volunteers.find(v => 'v:' + v.id === p.id)?.access || []).length && '🔑 are acces', p.phone].filter(Boolean).join(' · '))}</small>${p.member || p.consent ? '' : '<small class="warn" title="Nu avem acordul lui să îl ținem în listă">fără acord</small>'}</div>`).join('')}</div>`).join('')
       || `<div class="empty">${q || kind ? 'Nimeni aici.' : 'Niciun om încă. Cei din echipe apar singuri; pe ceilalți îi adaugi cu „＋ Om”.'}</div>`;
     document.querySelectorAll('#people [data-pp]').forEach(d => d.onclick = () => editPpl(PPL.people.find(p => p.id === d.dataset.pp)));
   }
@@ -2599,6 +2605,33 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
         try { PPL = await pplApi({ op: 'attend', event: sid, ids: [b.dataset.at], on: b.checked }); } catch (e) { toast(e.message); b.checked = !b.checked; }
         b.disabled = false; $('atN').textContent = `Au venit ${came().length} din ${all.length} oameni din listă.`; }); };
     $('atS').onchange = () => { sid = $('atS').value; draw(); }; $('atQ').oninput = draw; draw();
+  }
+  // 📊 B9: the numbers that count themselves (attendance ticks, teams, groups, the road, the formation ticks). null until the
+  // list and the code are here, and for whoever may not see the people list. Only numbers are shown outside the list.
+  let PCORE = null, numsBusy = false;
+  function pplNumbers() {
+    if (!churchProfile(P).on.includes('oameni') || pplErr) return null;
+    if (PCORE && AZ && PPL) return PCORE.churchNumbers({ people: PPL.people, ev: PPL.ev, plan: P, step: pStep, stages: AZ.stagesOf(P) });
+    if (!numsBusy) { numsBusy = true;
+      Promise.all([import('/people-core.js'), import('/analyze-core.js'), PPL ? null : pplApi()]).then(([a, b, g]) => { PCORE = a; AZ ||= b; if (g) PPL = g; numsBusy = false; render(); }).catch(e => { pplErr = e.message; numsBusy = false; }); }
+    return null;
+  }
+  // 🛤 B8: the road of a new person. A guest who came does not vanish after the event: he waits here until a leader puts him on
+  // a stage of the church's own road, with the one who walks with him. The leader chooses; a proposal is only a button.
+  const dayRo = d => d ? new Date(d).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  function roadPpl() {
+    if (!PCORE || !AZ) { pplNumbers(); return toast('Încă se încarcă. Mai apasă o dată.'); }
+    const stages = AZ.stagesOf(P), B = PCORE.roadBoard(PPL.people, stages, PPL.ev), first = stages[0];
+    const opts = sel => stages.map(s => `<option value="${esc(s.id)}" ${sel === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+    dialog('🛤 Drumul uceniciei', `<p class="hint" style="margin:0 0 10px">Fiecare om stă la etapa la care a ajuns, cu cine îl însoțește. Etapa o alegi tu; aici nu se dă nicio notă nimănui. Etapele se schimbă din Lideri → Cum lucrăm noi.</p>
+      ${B.waiting.length ? `<h3 style="margin:0 0 6px;font-size:14px">Au venit și nu sunt încă pe drum (${B.waiting.length})</h3><div class="imp" style="margin-bottom:12px">${B.waiting.map(p => `<label><b>${esc(p.name)}</b><span>a venit ${p.times === 1 ? 'o dată' : 'de ' + p.times + ' ori'}${p.last ? ', ultima dată ' + esc(dayRo(p.last)) : ''}</span>
+        <select data-rw="${esc(p.id)}" style="width:auto;margin-left:auto"><option value="">— alege etapa —</option>${opts('')}</select>${first ? `<button type="button" class="ghost" data-rq="${esc(p.id)}" title="Doar o propunere: apeși dacă ești de acord">→ ${esc(first.name)}</button>` : ''}</label>`).join('')}</div>` : ''}
+      <div class="road">${B.cols.map(c => `<div style="--c:${esc(c.color)}"><h4>${esc(c.name)} <small>${c.people.length}</small></h4>${c.people.map(p => `<button type="button" data-rp="${esc(p.id)}">${esc(p.name)}${p.owner ? `<small>cu ${esc(p.owner)}</small>` : ''}</button>`).join('') || '<small class="hint">nimeni încă</small>'}</div>`).join('')}</div>
+      ${!B.waiting.length && !B.on ? '<p class="hint" style="margin:10px 0 0">Nimeni pe drum încă. Deschide un om din listă și alege-i etapa, sau bifează prezența: cine vine apare aici.</p>' : ''}`, () => true, 'Gata');
+    const put = async (pid, stage) => { if (stage && await pplDo({ op: 'pref', ids: [pid], stage })) roadPpl(); };
+    document.querySelectorAll('#mBox [data-rw]').forEach(s => s.onchange = () => put(s.dataset.rw, s.value));
+    document.querySelectorAll('#mBox [data-rq]').forEach(b => b.onclick = () => put(b.dataset.rq, first.id));
+    document.querySelectorAll('#mBox [data-rp]').forEach(b => b.onclick = () => editPpl(PPL.people.find(p => p.id === b.dataset.rp)));
   }
   // 📥 B7a: people come in easily. A pasted list, a Word / Excel / CSV file (the export of Planning Center People, Breeze,
   // ChurchSuite, ChurchTrac) or the linked Planning Center account: whatever the way, the same screen shows what was understood
@@ -2684,14 +2717,19 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
         <label class="grow">Familia<input id="ppF" value="${esc(p?.family || '')}" list="ppFl" maxlength="60" placeholder="de ex. Familia …"><datalist id="ppFl">${fams.map(f => `<option value="${esc(f)}">`).join('')}</datalist></label></div>
       ${p ? (() => { const last = P.services.filter(s => !s.archived && +new Date(s.date) <= Date.now() + 864e5).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6).reverse();
         return last.length ? `<p class="hint" style="margin:8px 0 0">Ultimele programe: ${last.map(s => `<span title="${esc(svcDay(s))}">${PPL.ev?.[s.id]?.[p.id]?.att ? '✅' : '·'}</span>`).join(' ')}</p>` : ''; })() : ''}
+      ${p && PCORE && AZ ? `<div class="row" style="gap:10px;margin-top:10px"><label class="grow">Pe drumul uceniciei<select id="ppS"><option value="">— nu e pus încă —</option>${AZ.stagesOf(P).map(s => `<option value="${esc(s.id)}" ${p.stage === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+        <label class="grow">Îl însoțește<input id="ppO" value="${esc(p.owner || '')}" list="ppOl" maxlength="80" placeholder="cine ține legătura cu el"><datalist id="ppOl">${P.volunteers.map(v => `<option value="${esc(v.name)}">`).join('')}</datalist></label></div>
+        <div class="row" style="gap:14px;margin-top:8px;flex-wrap:wrap">${Object.entries(PCORE.MARKS).map(([k, t]) => `<label style="display:flex!important;flex-direction:row!important;gap:6px;align-items:center;margin:0"><input type="checkbox" data-mk="${k}" ${p.marks?.[k] ? 'checked' : ''} style="width:auto"> ${t}${p.marks?.[k] ? ` <small class="hint">${esc(dayRo(p.marks[k]))}</small>` : ''}</label>`).join('')}</div>` : ''}
       ${team ? `<p class="hint" style="margin:8px 0 0">Treapta: <b>${STEP[pStep(p)]}</b>${['voluntar', 'lider'].includes(pStep(p)) ? ' (din Echipe și Grupuri)' : ''}</p><h3 style="margin:14px 0 4px;font-size:14px">🔑 Acces</h3><div id="ppAcc"></div>
         <div class="row" style="gap:6px;margin-top:6px"><select id="ppAz" class="grow">${Object.entries(ACCESS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><select id="ppAd" class="grow"><option value="">Toată biserica</option>${P.departments.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><button type="button" class="ghost" id="ppAg">＋ Dă</button></div>` : ''}
       ${team ? '' : `<label style="display:flex!important;flex-direction:row!important;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ppOk" ${p?.consent ? 'checked' : ''} style="width:auto"> A fost de acord să îl ținem în lista bisericii</label>`}
       ${p && !team ? '<div class="row" style="margin-top:12px"><button type="button" class="ghost" id="ppDel">Scoate din listă</button><button type="button" class="ghost" id="ppErase" title="Omul a cerut să fie uitat: îl șterge definitiv, cu tot ce ținem despre el">Șterge de tot</button></div>' : ''}`, async () => {
       const cat = p && pKind(p) === $('ppC').value ? p.category : $('ppC').value;   // untouched: the invitations' finer kind (tânăr, familie) stays
-      if (team) return pplDo({ op: 'pref', ids: [p.id], category: cat, family: $('ppF').value });
+      const road = $('ppS') ? { stage: $('ppS').value, owner: $('ppO').value, marks: Object.fromEntries([...document.querySelectorAll('#mBox [data-mk]')].map(b => [b.dataset.mk, b.checked])) } : {};   // 🛤 the stage, who walks with him, the formation ticks
+      if (team) return pplDo({ op: 'pref', ids: [p.id], category: cat, family: $('ppF').value, ...road });
       if (!$('ppN').value.trim()) { toast('Scrie numele'); return false; }
-      return pplDo({ op: 'save', contact: { ...(p ? { id: p.id } : {}), name: $('ppN').value, phone: $('ppT').value, category: cat, family: $('ppF').value, consent: $('ppOk').checked, source: p?.source || 'Biserică' } }); });
+      if (!await pplDo({ op: 'save', contact: { ...(p ? { id: p.id } : {}), name: $('ppN').value, phone: $('ppT').value, category: cat, family: $('ppF').value, consent: $('ppOk').checked, source: p?.source || 'Biserică' } })) return false;
+      return p && $('ppS') ? pplDo({ op: 'pref', ids: [p.id], ...road }) : true; });
     if (team) {                                            // 🔑 open a zone to this person (the server checks who may give what)
       const vid = p.id.slice(2), dn = id => id ? P.departments.find(d => d.id === id)?.name || '?' : 'toată biserica';
       const drawAcc = () => { const acc = P.volunteers.find(v => v.id === vid)?.access || [];

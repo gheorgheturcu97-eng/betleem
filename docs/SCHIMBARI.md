@@ -1,6 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 Cele mai noi sunt sus. Claude Code adaugă aici o linie la fiecare schimbare de comportament (regula de aur din CLAUDE.md).
 
+## 2026-12-22 · 🛤 Drumul omului nou (B8) și 📊 cifrele care se numără singure (B9)
+- **Înainte:** un invitat care venea la un eveniment rămânea doar în evidența acelui eveniment. Etapele uceniciei erau
+  legate doar de obiective, nu de oameni. Indicatorii din Plan („Ce măsurăm”) aveau doar ținta scrisă de mână; cursul de
+  ucenicie, școala de lideri și botezul nu se puteau bifa pe un om.
+- **Acum:** „🛤 Drumul” (Toți oamenii) arată sus pe cei care au venit și nu sunt încă pe drum, iar jos câte o coloană
+  pentru fiecare etapă a bisericii, cu oamenii ei și cu cine îi însoțește. Etapa o alege liderul (propunerea e doar un
+  buton); ziua în care omul a ajuns la fiecare etapă se păstrează. În fișa omului: etapa, „Îl însoțește” și trei bife de
+  formare (cursul de ucenicie, școala de lideri, botezul), fiecare cu ziua ei. Rândul 📊 din Toți oamenii și „Acum: …” de
+  sub indicatorii din Plan numără singure prezența medie, câți slujesc, grupurile care s-au întâlnit, oamenii de la
+  fiecare etapă și bifele de formare. Ferestrele din Planificare sunt acum opace (pagina din spate nu se mai vede prin text).
+- **De ce:** pașii B8 și B9 din docs/BISERICA.md.
+- **Rămâne la fel:** totul stă în lista oamenilor de pe calculatorul bisericii (niciodată în plan, pe telefoane sau
+  online necriptat); în afara listei apar doar numere. Nicio notă pe om. Ținta unui indicator o scrie tot biserica.
+  Funcția „Toți oamenii” rămâne oprită până o pornește biserica.
+
 ## 2026-12-22 · 📥 Oamenii intră ușor (B7a): o listă din Word, Excel, CSV sau Planning Center, cu verificare înainte de salvare
 - **Înainte:** în „Toți oamenii” un om se adăuga doar unul câte unul, cu „＋ Om”. O listă lipită mergea doar la Invitați
   și doar ca text simplu: un tabel Word cu numele într-o coloană și telefonul în alta pierdea telefoanele. Asistentul

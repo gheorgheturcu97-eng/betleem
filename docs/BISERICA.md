@@ -146,9 +146,9 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   ChurchTrac: CSV cu potrivirea coloanelor arătată omului); (4) export înapoi în CSV, oricând. Același om adus de două ori
   nu se dublează (telefon, apoi nume). Pozele și vocea merg implicit pe AI-ul local; spre Claude pleacă doar dacă biserica
   și-a pus cheia, și atunci spune-i liderului că poza iese din calculator.
-- **B8 · Drumul omului nou.** Invitatul care a venit nu dispare după eveniment: pași pe drumul uceniciei al bisericii
+- **B8 · Drumul omului nou.** ✅ 22 dec. (Toți oamenii → 🛤 Drumul; oprit odată cu „Toți oamenii”, nepublicat; asistentul nu mută pe nimeni, propunerea e un buton). Invitatul care a venit nu dispare după eveniment: pași pe drumul uceniciei al bisericii
   (etapele din `plan.year.stages`), cu cine îl însoțește. Liderul alege; asistentul doar propune (regula liderului).
-- **B9 · Indicatorii se completează singuri.** `plan.year.indicators` (prezența medie, membri în echipe, grupuri care se
+- **B9 · Indicatorii se completează singuri.** ✅ 22 dec. (rândul 📊 din Toți oamenii și „Acum” în Plan → Ce măsurăm; bifele de formare pe om; nepublicat). `plan.year.indicators` (prezența medie, membri în echipe, grupuri care se
   întâlnesc, lideri formați, botezați) citesc din B6–B8 în loc să fie scriși de mână. Formarea (curs de ucenicie, școala de
   lideri, botez) ca bife pe om.
 - **B10 · Mai târziu, doar la cerere:** calendarul bisericii cu săli, înscrieri la tabără / retreat, anunțuri către un grup,

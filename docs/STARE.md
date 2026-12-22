@@ -3,6 +3,15 @@
 Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge în teste, dar n-a fost încercat pe
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
+## 🛤 B8 · Drumul omului nou și 📊 B9 · cifrele care se numără singure (2026-12-22) — verificat în browser pe hub de probă (drumul, fișa omului, rândul 📊); NEPUBLICAT
+- `public/people-core.js` (pur: `MARKS`, `cleanMarks`, `moveStage`, `roadBoard`, `churchNumbers`, `indicatorNow`, `numbersLine`).
+- `src/contacts.js`: câmpurile `stage`, `road`, `marks` pe om (și în `prefs` pentru cei din echipe); se schimbă doar prin
+  operația `pref` (`stage`, `marks`), ca urma drumului să rămână. Etapele vin din `stagesOf(plan)` (`analyze-core.js`).
+- `planning.html`: `roadPpl`, `pplNumbers`, `#bRoadPpl`, `#pplNums`, fișa omului (`#ppS`, `#ppO`, `data-mk`), „Acum” în
+  „Ce măsurăm”. Test: `people-core.test.js`.
+- Neverificat: „Acum” sub un indicator pe ecran (hubul de probă nu are un plan anual cu indicatori; regula e în test);
+  câmpurile noi între două calculatoare ale coordonatorilor (merg prin aceeași îmbinare ca restul listei).
+
 ## 📥 B7a · Oamenii intră ușor (2026-12-22) — verificat în browser pe hub de probă (listă lipită cu coloane, dubluri, salvare); NEPUBLICAT
 - `public/people-import.js` (pur: `readText`, `readRows`, `readDocx`, `xlsxRows`, `parseCsv`, `guessColumns`, `tableToPeople`,
   `markSame`, `pcoPeople`, `peopleCsv`; `parseList` și `cleanPhone` s-au mutat aici din `src/contacts.js`, care le dă mai departe).

@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { STATUS, FOLLOW, CATEGORIES, phoneKey, phoneOk, fold, blocked } from '../public/guests-core.js';
 import { cleanPhone, parseList, markSame } from '../public/people-import.js';
+import { cleanMarks, moveStage } from '../public/people-core.js';
 
 const str = (v, n = 120) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const txt = (v, n = 1200) => String(v ?? '').replace(/\r/g, '').trim().slice(0, n);
@@ -32,7 +33,10 @@ export function cleanContact(c = {}, old = {}) {
     category: cleanCat(c.category ?? old.category, 'vizitator'),
     groups: cleanGroups(c.groups ?? old.groups),
     family: str(c.family ?? old.family, 60),          // 👥 B7: the family this person belongs to (a name, to see them together)
-    owner: str(c.owner ?? old.owner, 80),             // who from the church keeps in touch
+    owner: str(c.owner ?? old.owner, 80),             // who from the church keeps in touch (🛤 B8: who walks with him on the road)
+    stage: str(old.stage ?? c.stage, 8),              // 🛤 B8: the stage of discipleship he is on ('' = not on the road yet); changed only by „pref”, so its trace is kept
+    road: (Array.isArray(old.road ?? c.road) ? (old.road ?? c.road) : []).slice(-30),
+    marks: cleanMarks(old.marks ?? c.marks),          // 🎓 B9: formation ticks (curs de ucenicie, școala de lideri, botez), with the day
     addedAt: old.addedAt || str(c.addedAt, 30) || now(),
   };
 }
@@ -55,7 +59,8 @@ export function open(file) {
   function people(church, members = []) {
     const st = of(church), out = [];
     for (const v of members) { const p = st.prefs['v:' + v.id] || {};
-      out.push({ id: 'v:' + v.id, name: v.name, phone: cleanPhone(v.phone), member: true, consent: true, optOut: !!p.optOut, category: cleanCat(p.category, 'membru'), groups: p.groups || [], family: p.family || '', owner: p.owner || '', note: '', source: 'Echipe' }); }
+      out.push({ id: 'v:' + v.id, name: v.name, phone: cleanPhone(v.phone), member: true, consent: true, optOut: !!p.optOut, category: cleanCat(p.category, 'membru'), groups: p.groups || [], family: p.family || '', owner: p.owner || '', note: '', source: 'Echipe',
+        stage: p.stage || '', road: p.road || [], marks: cleanMarks(p.marks) }); }
     for (const { church: _c, ...c } of db.contacts.filter(c => same(c, church))) out.push({ category: 'vizitator', groups: [], ...c });
     return out;
   }
@@ -113,6 +118,10 @@ export function open(file) {
             if (op.optOut !== undefined) target.optOut = !!op.optOut;
             if (op.owner !== undefined) target.owner = str(op.owner, 80);
             if (op.family !== undefined) target.family = str(op.family, 60);
+            if (op.stage !== undefined) moveStage(target, op.stage);                     // 🛤 B8: the leader chooses the stage; the day is kept
+            if (op.marks && typeof op.marks === 'object') { const was = cleanMarks(target.marks), next = {};   // 🎓 B9: a tick keeps the day it was first put
+              for (const [k, v] of Object.entries(cleanMarks(op.marks))) next[k] = /^\d{4}-\d{2}-\d{2}$/.test(String(op.marks[k])) ? v : was[k] || v;
+              target.marks = next; }
             if (op.consent !== undefined && !pid.startsWith('v:')) target.consent = !!op.consent;
           }
           if (!n) return 'Omul nu mai e în listă';
