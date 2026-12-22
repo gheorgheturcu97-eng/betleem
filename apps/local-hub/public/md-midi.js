@@ -7,7 +7,7 @@
 export const MD_ACTIONS = [
   { id: 'play', label: '▶ / ❚❚ Pornește / pauză' }, { id: 'stop', label: '⏹ Stop, la început' },
   { id: 'next', label: '⏭ Secțiunea următoare (la măsură)' }, { id: 'prev', label: '⏮ Secțiunea anterioară' },
-  { id: 'loop', label: '🔁 Buclă pe secțiunea de acum' }, { id: 'click', label: '♩ Click pornit / oprit' }, { id: 'tap', label: '👆 Tap tempo' },
+  { id: 'loop', label: '🔁 Buclă pe secțiunea de acum' }, { id: 'again', label: '↺ Încă o dată secțiunea de acum (la finalul ei)' }, { id: 'click', label: '♩ Click pornit / oprit' }, { id: 'tap', label: '👆 Tap tempo' },
   ...Array.from({ length: 8 }, (_, k) => ({ id: 'sec' + (k + 1), label: `→ Secțiunea ${k + 1} a cântării (la măsură)` })),
 ];
 const same = (a, b) => !!a && !!b && a.type === b.type && a.ch === b.ch && a.n === b.n;

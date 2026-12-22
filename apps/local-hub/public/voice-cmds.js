@@ -28,7 +28,7 @@ export function parseAliases(text) {
   }
   return out;
 }
-const SAFE = new Set(['play', 'pause', 'start', 'next', 'prev', 'section', 'loop', 'loopOff', 'metronome', 'track']);
+const SAFE = new Set(['play', 'pause', 'start', 'next', 'prev', 'section', 'loop', 'loopOff', 'again', 'againOff', 'metronome', 'track']);
 const TRACKS = /\b(click|guide|ghid|tobe(le)?|drums|bas(ul)?|bass|clape(le)?|keys|pian(ul)?|chitar(a|e|ele)?|guitar|voci(le)?|vocal|pad(ul)?|synth)\b/;
 
 /**
@@ -50,6 +50,9 @@ export function voiceCommand(text, { aliases = {}, wake = 'reverb', needWake = f
   if (/^(pauza|stop|opreste|gata|stai)( tot| track(urile)?| muzica)?$/.test(t)) return out({ do: 'pause' });
   if (/de la (inceput|capat)/.test(t)) return out({ do: 'start' });
   if (/\b(bucla|loop)\b/.test(t) && /(opreste|stop|fara|gata|scoate)/.test(t)) return out({ do: 'loopOff' });
+  // ↺ the section we are in, once more at its end (a named section: below, as before)
+  if (/^(inca|mai) o data$|^(inca una|repeta|repetam|again)( sectiunea| asta)?$/.test(t)) return out({ do: 'again' });
+  if (/^(fara|opreste|scoate|gata cu) repet\w*$/.test(t)) return out({ do: 'againOff' });
   if (/^(urmatoarea|urmatorul|inainte|next|mai departe)( sectiune)?$/.test(t)) return out({ do: 'next' });
   if (/^(anterioara|inapoi|previous|precedenta)( sectiune)?$/.test(t)) return out({ do: 'prev' });
   const tempo = t.match(/(tempo|bpm)\s*(la\s*)?(\d{2,3})/); if (tempo) return out({ do: 'bpm', value: +tempo[3] });
@@ -87,6 +90,7 @@ export function describe(c) {
     case 'play': return '▶ pornesc'; case 'pause': return '❚❚ pauză'; case 'start': return '⏮ de la început';
     case 'next': return '⏭ secțiunea următoare'; case 'prev': return '⏮ secțiunea anterioară';
     case 'section': return '→ ' + what(c) + ' (la măsura următoare)'; case 'loop': return '🔁 buclă' + (what(c) ? ' pe ' + what(c) : ''); case 'loopOff': return '🔁 opresc bucla';
+    case 'again': return '↺ încă o dată secțiunea, la finalul ei'; case 'againOff': return '↺ fără repetare';
     case 'repeat': return '＋ încă un ' + what(c) + ' la final'; case 'drop': return '− scot ' + what(c);
     case 'bpm': return '♩ tempo ' + c.value; case 'key': return '🎵 tonul ' + c.value; case 'metronome': return '⏱ click ' + (c.on ? 'pornit' : 'oprit');
     case 'track': return '🎚 ' + c.name + (c.solo ? ' solo' : c.muted === true ? ' mut' : c.muted === false ? ' pornit' : c.gain > 0 ? ' mai tare' : ' mai încet');

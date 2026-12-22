@@ -264,6 +264,8 @@
   @keyframes armedPad{to{background:color-mix(in srgb,var(--sc) 45%,transparent)}}
   .secpads .pad .padloop{margin-top:auto;align-self:flex-start;border:1px solid var(--stroke);background:rgba(127,127,127,.12);color:inherit;border-radius:10px;padding:4px 10px;font:inherit;font-size:13px;cursor:pointer}
   .secpads .pad.loop .padloop{background:var(--sc);color:#111;border-color:var(--sc);font-weight:700}
+  .secpads .pad .padbtns{margin-top:auto;display:flex;gap:6px;flex-wrap:wrap} .secpads .pad .padbtns .padloop{margin-top:0}
+  .secpads .pad.again .padagain{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
   .secpads .padhint{grid-column:1/-1;opacity:.65;font-size:12.5px}
   .strip{flex:none;width:86px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--stroke)}
   .strip.master{background:rgba(77,124,255,.08);border-color:rgba(77,124,255,.4)}
@@ -1126,6 +1128,8 @@
   .sltag b{font-weight:750;margin-right:4px;color:var(--sc)} .sltag.fix{box-shadow:inset 0 -2px 0 var(--sc)} .sltag.drag{cursor:grabbing;z-index:5;outline:1px solid #fff} .sltag.now{background:color-mix(in srgb,var(--sc) 55%,rgba(0,0,0,.4))}
   .arrange .blk .tick{cursor:ew-resize;width:3px;margin-left:-1px;background:linear-gradient(90deg,transparent 1px,rgba(255,255,255,.45) 1px 2px,transparent 2px)}
   .arrange .blk.loop{outline:2px dashed var(--sc);outline-offset:-3px} #tlLoop.on{color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+  .agbtn{border:1px solid var(--stroke);background:transparent;color:inherit;border-radius:8px;padding:3px 8px;font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap} .agbtn.on{color:#111;background:var(--acc);border-color:var(--acc);font-weight:700}
+  .arrange .blk .agb{position:absolute;right:4px;top:3px;font-size:11px;font-weight:700;background:var(--acc);color:#111;border-radius:6px;padding:0 5px;pointer-events:none}
   .arrange .blk.now{background:color-mix(in srgb,var(--sc) 28%,transparent)!important;box-shadow:inset 0 -2px 0 var(--sc)}
   .tempo-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--stroke)}
   .tempo-pill .met-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 12px!important}
@@ -1661,7 +1665,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
           <button id="tlPlay" class="bigplay sm" title="Pornește / pauză (Spațiu)"><i data-ic="play"></i></button>
           <button id="tlStop" class="icon" title="Stop, la început"><i data-ic="square"></i></button>
           <button id="secNext" class="icon" title="Secțiunea următoare (↓)"><i data-ic="skip-forward"></i></button>
-          <button id="tlLoop" class="icon" title="Buclă: secțiunea în care e cursorul se repetă (pentru repetiție). Apasă iar = oprește."><i data-ic="repeat"></i></button>
+          <button id="tlLoop" class="icon" title="Buclă: secțiunea în care e cursorul se repetă (pentru repetiție). Apasă iar = oprește."><i data-ic="repeat"></i></button><button id="tlAgain" class="agbtn" title="Încă o dată: la finalul secțiunii de acum track-urile se întorc la începutul ei, o dată, apoi merg mai departe. Apasă de mai multe ori = de mai multe ori. Clic dreapta = una mai puțin.">↺ +1</button>
           <span class="time" id="tlTime">0:00 / 0:00</span>
           <span class="secnow" id="secNow"></span>
         </span>
@@ -2290,6 +2294,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   import { connect, esc, paintBackground, timerText, fillMessage, videoPos } from '/client.js';
   import { Pad, Metronome, Multitrack, StemEngine, PAD_SOUNDS, tapper, outputs, inputs } from '/music.js';
   import * as AR from '/audio-routes.js';
+  import * as AG from '/md-again.js';     // ↺ „Încă o dată”: a section repeated live
   import { CLICK_SOUNDS } from '/click-sounds.js';
   import * as CG from '/click-guide.js';
   import { stripChords, hallLine, isBandLine, toggleBandLines, sectionColor, fillChords, sectionKind } from '/core/song.js';
@@ -3431,6 +3436,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (id === 'play') return mdRemote({ cmd: mt.playing || pad.playing ? 'pause' : 'play', to: 'zone' });
     if (id === 'stop' || id === 'next' || id === 'prev') return mdRemote({ cmd: id, to: 'zone' });
     if (id === 'loop') return $('tlLoop').click();
+    if (id === 'again') return againAdd(blockAt(mt.time));
     if (id === 'click') return toggleMet();
     if (id === 'tap') return $('metTop').click();
     const k = +id.slice(3) - 1; if (k >= 0) return mdRemote({ cmd: 'section', k, to: 'zone' });
@@ -5815,7 +5821,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (i === mtItem) for (const c of mt.ch) { const st = stems.find(x => x.file === c.file); if (st) c.env = st.env || null; }   // 〰 a changed line plays at once
     if (mt.playing || key === mtKey) return;
     mtKey = key; mtItem = i;
-    loopSec = null; $('tlLoop').classList.remove('on');
+    loopSec = null; $('tlLoop').classList.remove('on'); againOff(true);
     let done; mtLoading = new Promise(r => done = r);     // ▶ „Primul slide pornește track-ul” waits for this
     try { await mt.load(stems); }
     catch (e) { mtKey = ''; done(); mtLoading = null; return toast(e.message + ' Debifează „Motor nou” în Rutare.'); }
@@ -6257,6 +6263,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       near ? (near.lock ? { l: 'Deblochează „' + sectionNames()[near.p]?.label + '”', run: () => saveMarks(marks.map(m => m === near ? { ...m, lock: false } : m)) }
         : { l: 'Blochează „' + sectionNames()[near.p]?.label + '” (analiza automată n-o mai mută)', run: () => { saveMarks(marks.map(m => m === near ? { ...m, lock: true } : m)); toast('Blocată'); } }) : null,
       '-', blockAt(t) ? (loopSec && Math.abs(loopSec.a - blockAt(t).start) < 0.01 ? { l: 'Oprește bucla', run: () => setLoopSec(null) } : { l: `Buclă pe „${blockAt(t).label}” (repetiție)`, run: () => setLoopSec(blockAt(t)) }) : null,
+      blockAt(t) ? { l: `↺ Încă o dată „${blockAt(t).label}” (la finalul ei)${again && Math.abs(again.a - blockAt(t).start) < 0.01 ? ' · acum ' + AG.againBadge(again) : ''}`, run: () => againAdd(blockAt(t)) } : null,
+      again ? { l: '↺ Fără repetare', run: () => againOff() } : null,
       near ? { l: 'Mută „' + sectionNames()[near.p]?.label + '” la poziția redării', run: () => saveMarks(marks.map(m => m === near ? { ...m, t: mt.time } : m)) } : null,
       near ? { l: 'Șterge secțiunea de aici', run: () => { saveMarks(marks.filter(m => m !== near)); toast('Secțiune ștearsă', () => send({ type: 'undo' })); } } : null,
       { l: 'Șterge toate secțiunile', run: () => { send({ type: 'setCues', item: mtItem, cues: [] }); toast('Secțiunile au fost șterse', () => send({ type: 'undo' })); }, dis: !marks.length },
@@ -6838,6 +6846,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     else if (e.cmd === 'stop') $('tlStop').click();
     else if (e.cmd === 'next') stepSection(1); else if (e.cmd === 'prev') stepSection(-1);
     else if (e.cmd === 'section' && b[e.k]) { if (e.now && mt.playing) { mt.seekSmooth(b[e.k].start); lastCue = -2; followCues(b[e.k].start, true); } else jumpTo(b[e.k].start, b[e.k].label); }
+    else if (e.cmd === 'again') againAdd(blockAt(mt.time));
+    else if (e.cmd === 'againOff') againOff();
     else if (e.cmd === 'click') toggleMet();
     else if (e.cmd === 'bpm' && e.value >= 30 && e.value <= 300) { setBpm(e.value); if (e.reset && mt.ch.length && mtItem === musicItemIndex()) { mt.setRate(1); $('bpm').style.color = ''; } toast('♩ Tempo ' + Math.round(e.value) + ' BPM (de pe telefon)' + (e.reset ? ', ca pe track-uri' : '')); }
     else if (e.cmd === 'aiCues') aiAuto();
@@ -6850,7 +6860,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (!mt.ch.length || !S) return;
     const it = S.setlist[mtItem], { b, k } = curSection(), g = grid();
     const md = { item: mtItem, title: it?.title || '', key: it?.key || it?.origKey || '', bpm: songBpmNow(), orig: it?.trackBpm || it?.origBpm || 0, playing: mt.playing, click: !!met.playing, t: Math.round(mt.time * 10) / 10, dur: Math.round(mt.duration),
-      cur: k, sections: b.map(x => ({ label: x.label, t: Math.round(x.start * 10) / 10 })), bar: g ? Math.floor(Math.max(0, mt.time - g.off) / g.bar) + 1 : 0 };
+      cur: k, sections: b.map(x => ({ label: x.label, t: Math.round(x.start * 10) / 10 })), bar: g ? Math.floor(Math.max(0, mt.time - g.off) / g.bar) + 1 : 0,
+      ...(again ? { again: { t: Math.round(again.a * 10) / 10, left: again.left } } : {}) };
     const sig = JSON.stringify({ ...md, t: 0, bar: 0 });
     if (!force && sig === mdLast && (!mt.playing || Date.now() - mdAt < 1000)) return;
     mdLast = sig; mdAt = Date.now(); send({ type: 'mdState', md });
@@ -6908,6 +6919,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       say('„' + text + '” → ' + r.say); setTimeout(() => say(''), 3000);
       const secIndex = (labs, k0 = -1) => { const hit = l => c.label ? VC.fold(l) === VC.fold(c.label) : V.sectionMatches(l, c.kind, c.n);
         let p = labs.findIndex((l, n) => n > k0 && hit(l)); if (p < 0) p = labs.findIndex(hit); return p; };
+      if (c.do === 'again') return againAdd(blockAt(mt.time));
+      if (c.do === 'againOff') return againOff();
+      if (c.do === 'repeat' && mt.playing && mt.ch.length) {          // „repetă refrenul” while the tracks play: live, if it is the section now or further on
+        const blk = sectionBlocks().find(b => b.end > mt.time + 0.01 && (c.label ? VC.fold(b.label) === VC.fold(c.label) : V.sectionMatches(b.label, c.kind, c.n)));
+        if (blk) return againAdd(blk);
+      }
       if (c.do === 'loop' || c.do === 'loopOff') {
         if (c.do === 'loopOff') return setLoopSec(null);
         const blk = c.label || c.kind ? sectionBlocks().find(b => c.label ? VC.fold(b.label) === VC.fold(c.label) : V.sectionMatches(b.label, c.kind, c.n)) : blockAt(mt.time);
@@ -6973,7 +6990,37 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   // 🔁 etapa 4: a loop on one section, for rehearsal (exact on the audio clock with the new engine)
   var loopSec = null;                                 // (var: renderLane may run first) { a, b, label }
+  // ↺ „Încă o dată” (md-again.js): at the section's end the tracks go back to its start, once per press, then go on.
+  // On the audio clock with the engine (the same crossfaded jump as Shift+clic); the old engine: from the time handler.
+  var again = null, againCancel = null, againBusy = false;
+  function againArm() {
+    againCancel?.(); againCancel = null;
+    if (!again) return;
+    if (!AG.againHolds(again, mt.time)) { again = null; return againShow(); }
+    if (mt.jumpAt) againCancel = mt.jumpAt(again.b, again.a, againLanded);
+  }
+  function againLanded() {
+    againCancel = null; againBusy = false; again = AG.landedAgain(again);
+    lastCue = -2; followCues(mt.time, true); markSection(); againShow(); againArm();
+  }
+  function againAdd(blk) {
+    if (!mt.ch.length) return toast('Cântarea de acum nu are track-uri');
+    if (!blk) return toast('Pune întâi secțiunile pe track-uri');
+    if (!AG.againHolds({ b: blk.end }, mt.time)) return toast(`„${blk.label}” a trecut: apasă în timp ce cântă (sau înainte)`);
+    if (loopSec) setLoopSec(null);                     // 🔁 the loop already repeats it: the two do not go together
+    again = AG.addAgain(again, blk); againArm(); againShow(true);
+  }
+  function againLess() { if (!again) return; again = AG.lessAgain(again); againArm(); againShow(true); }
+  function againOff(quiet) { if (!again && !againCancel) return; again = null; againArm(); againShow(!quiet); }
+  function againShow(say) {
+    $('tlAgain').classList.toggle('on', !!again); $('tlAgain').textContent = again ? AG.againBadge(again) : '↺ +1';
+    $('tlAgain').title = again ? AG.againSay(again) + '. Clic = încă o dată · clic dreapta = una mai puțin' : 'Încă o dată: la finalul secțiunii de acum track-urile se întorc la începutul ei, o dată, apoi merg mai departe. Apasă de mai multe ori = de mai multe ori. Clic dreapta = una mai puțin.';
+    if (say) toast(AG.againSay(again));
+    renderLane(); padsNow(); setTimeout(() => mdTell(true), 50);
+  }
+  { const seek0 = mt.seek.bind(mt); mt.seek = (t, q) => { if (again && !againBusy && !AG.keepsAgain(again, t)) againOff(true); return seek0(t, q); }; }   // moved elsewhere: the waiting jump would bring it back
   function setLoopSec(blk) {
+    if (blk && again) againOff(true);
     loopSec = blk ? { a: blk.start, b: blk.end, label: blk.label, ...(blk.vamp ? { vamp: true } : {}) } : null;   // vamp: the timeline's end loop
     mt.setLoop?.(loopSec?.a ?? null, loopSec?.b ?? null);
     $('tlLoop').classList.toggle('on', !!loopSec);
@@ -7167,7 +7214,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     // 🗺 etapa 8: what the map knows about each section (bar, source, how sure, locked) in its tooltip; „de verificat” dashed
     const secTip = b => { const m = secOf(b.start); if (!m) return ''; return [m.bar ? `măsura ${m.bar}.${m.beat}` : '', m.bars ? m.bars + ' măsuri' : '', m.src && SM ? 'din ' + (SM.SOURCES[m.src] || m.src) : '', m.conf != null ? Math.round(m.conf * 100) + '% sigur' : '', m.lock ? 'blocată' : ''].filter(Boolean).join(' · ') + '\n'; };
     $('blocks').innerHTML = dur ? blocks.filter(b => inView(b.start, b.end)).map(b => `<div class="blk ${loopSec && Math.abs(loopSec.a - b.start) < 0.01 ? 'loop' : ''} ${secOf(b.start) && SM?.unsure(secOf(b.start)) ? 'unsure' : ''} ${secOf(b.start)?.lock ? 'locked' : ''}" data-t="${b.start}" data-l="${esc(b.label)}" title="${esc(secTip(b))}Clic = cursorul sare aici · Shift+clic în timp ce cântă = la următoarea măsură · trage de o linie subțire = mută acel slide" style="left:${pct(b.start)}%;width:${Math.max(0.5, pct(b.end) - pct(b.start))}%;--sc:${sectionColor(b.label)}">
-      ${esc(b.label)}<small>${fmt(b.start)}</small>${b.ticks.map((t, k) => `<i class="tick" data-st="${b.slides[k]}" data-tt="${t}" style="left:${(t - b.start) / Math.max(0.01, b.end - b.start) * 100}%"></i>`).join('')}</div>`).join('') : '';
+      ${esc(b.label)}<small>${fmt(b.start)}</small>${again && Math.abs(again.a - b.start) < 0.01 ? `<b class="agb">${AG.againBadge(again)}</b>` : ''}${b.ticks.map((t, k) => `<i class="tick" data-st="${b.slides[k]}" data-tt="${t}" style="left:${(t - b.start) / Math.max(0.01, b.end - b.start) * 100}%"></i>`).join('')}</div>`).join('') : '';
     renderSlideTags(cues, pct, inView); renderLightTags(blocks, pct, inView);
     // 🎛 like Ableton's arrangement: with a tempo the ruler counts bars (1, 5, 9…) and a light grid marks every bar
     const g = grid();
@@ -8110,6 +8157,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // into a section "fluently": while playing, the jump waits for the next bar and fades, so the band stays on time
   let pendingJump = null;
   function jumpTo(t, label = '') {
+    if (again && !AG.keepsAgain(again, t)) againOff(true);   // ↺ another section: the repeat is dropped
     clearTimeout(pendingJump?.timer); pendingJump?.cancel?.(); document.querySelectorAll('#blocks .blk.armed, #secPads .pad.armed').forEach(x => x.classList.remove('armed'));
     if (!mt.playing) { mt.seek(t); lastCue = -2; followCues(t, true); markSection(); return; }
     const it = S.setlist[mtItem], bpm = trackTempo(), off = it?.beatOffset || 0;   // the bar in the tracks' own time (their recorded tempo)
@@ -8172,6 +8220,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   let uiAt = 0;
   mt.onTime = t => {
     if (mt.playing) followCues(t);
+    if (again && !mt.jumpAt && mt.playing && !againBusy && t >= again.b - 0.03) { againBusy = true; mt.seekSmooth(again.a).then(againLanded); }   // ↺ the old engine
     if (mt.playing && ptlRun) ptlWatch(t);                    // lyrics on time, every frame
     if (mt.playing) mt.stemEnvAt(t);                          // 〰 each track's own volume line (nothing to do without one)
     const now = performance.now(); if (mt.playing && now - uiAt < 50) return; uiAt = now;   // the rest ~20 times a second: lighter for the computer
@@ -8205,6 +8254,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   };
   $('tlStop').onclick = () => { ptlCancelWait(); if (ptlRun) { ptlRun = null; mt.setEnv(null); mt.fadeTracks(1); } mt.stop(); mt.seek(0); if (pad.playing) { pad.pause(); renderMixer(); } setPlay(false); metHold(); lastCue = -2; markSection(); if (learning) finishLearning(); };
   $('tlStart').onclick = () => { mt.seek(0); lastCue = -2; };
+  $('tlAgain').onclick = () => againAdd(blockAt(mt.time));
+  $('tlAgain').oncontextmenu = e => { e.preventDefault(); againLess(); };
   $('tlLoop').onclick = () => { if (loopSec) return setLoopSec(null); const b = blockAt(mt.time); if (!b) return toast('Pune întâi secțiunile pe track-uri'); setLoopSec(b); };
   mt.onLoop = () => { lastCue = -2; followCues(mt.time, true); markSection(); };
 
@@ -8397,21 +8448,24 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const box = $('secPads'), bl = mt.ch.length ? sectionBlocks() : [];
     if (!bl.length) { box.innerHTML = `<div class="padhint">${mt.ch.length ? 'Cântarea nu are încă secțiuni pe track-uri: apasă ✦ auto sau pune-le pe rândul SECȚIUNI.' : 'Alege o cântare cu track-uri.'}</div>`; return; }
     box.innerHTML = bl.map((b, k) => `<div class="pad" data-k="${k}" data-t="${b.start}" style="--sc:${sectionColor(b.label)}"><b>${esc(b.label)}</b><small>${fmt(b.start)}</small>
-      <button class="padloop" data-loop="${k}" title="Repetă secțiunea până apeși din nou">⟳ Repetă</button></div>`).join('')
-      + '<div class="padhint">Apasă o secțiune: sare acolo la următoarea măsură, pe timp (click-ul nu se strică). ⟳ Repetă = o ține în buclă până apeși din nou.</div>';
+      <span class="padbtns"><button class="padloop" data-loop="${k}" title="Repetă secțiunea până apeși din nou">⟳ Buclă</button><button class="padloop padagain" data-again="${k}" title="Încă o dată: la finalul ei se întoarce la începutul ei, apoi merge mai departe. Apasă de mai multe ori = de mai multe ori. Clic dreapta = una mai puțin.">↺ +1</button></span></div>`).join('')
+      + '<div class="padhint">Apasă o secțiune: sare acolo la următoarea măsură, pe timp (click-ul nu se strică). ⟳ Buclă = o ține în buclă până apeși din nou. ↺ +1 = încă o dată, la finalul ei, apoi merge mai departe.</div>';
     box.querySelectorAll('.pad').forEach(el => el.onclick = e => {
       const b = bl[+el.dataset.k]; if (!b) return;
+      if (e.target.closest('[data-again]')) return againAdd(b);
       if (e.target.closest('[data-loop]')) { const on = loopSec && Math.abs(loopSec.a - b.start) < 0.01; setLoopSec(on ? null : b); return padsNow(); }
       if (loopSec && Math.abs(loopSec.a - b.start) >= 0.01) setLoopSec(null);   // another section: the loop stops, the jump goes
       jumpTo(onBar(b.start), b.label);
     });
+    box.querySelectorAll('[data-again]').forEach(el => el.oncontextmenu = e => { e.preventDefault(); againLess(); });
     padsNow();
   }
   function padsNow() {                               // only the lit pad and the loop change while playing (no rebuild)
     if (!padsOn) return;
     const cur = mt.duration ? blockAt(mt.time) : null;
     $('secPads').querySelectorAll('.pad').forEach(el => { const t = +el.dataset.t;
-      el.classList.toggle('now', !!cur && Math.abs(cur.start - t) < 0.01); el.classList.toggle('loop', !!loopSec && Math.abs(loopSec.a - t) < 0.01); });
+      el.classList.toggle('now', !!cur && Math.abs(cur.start - t) < 0.01); el.classList.toggle('loop', !!loopSec && Math.abs(loopSec.a - t) < 0.01);
+      el.classList.toggle('again', !!again && Math.abs(again.a - t) < 0.01); const ab = el.querySelector('.padagain'); if (ab) ab.textContent = again && Math.abs(again.a - t) < 0.01 ? AG.againBadge(again) : '↺ +1'; });
   }
   function renderMixer() {
     if (autoLater && !anyPlaying()) { autoLater = false; setTimeout(() => S && !anyPlaying() && syncMusic(), 1500); }   // ✦ the Auto that waited for ■
