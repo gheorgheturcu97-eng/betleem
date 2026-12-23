@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-23 · Planificare pe calculator, după designul primit de la proprietar: Departamente, Ucenicie și Grupuri ca fișe și pagini; aspect „Automat”; noapte nouă · nepublicat (aspect aprobat de proprietar pe 23 dec.; intră în următoarea versiune)
+## 2026-12-23 · Planificare pe calculator, după designul primit de la proprietar: Departamente, Ucenicie și Grupuri ca fișe și pagini; aspect „Automat”; noapte nouă · 2026.12.23.1
 - **Înainte:** în meniul din stânga, „Departamente și echipe”, „Voluntari”, „Toți oamenii” și „Grupuri” deschideau același ecran, cu patru
   liste înghesuite; doar titlul de sus era altul.
   **Acum:** grupa se cheamă „Comunitate”. „Departamente” arată câte o fișă pentru fiecare echipă: liderul, câte sarcini sunt făcute, care
