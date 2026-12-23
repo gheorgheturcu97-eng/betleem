@@ -33,7 +33,7 @@ Verifică numele curente din planning.html și src/plan.js înainte de a lega ac
 ## Verificări pentru fiecare funcție viitoare
 Compară la 1280×800 și 1440×900 în ambele teme. Verifică stare goală, nume lungi, listă mare, eroare la salvare, acces restricționat, navigare cu tastatura și redeschidere după salvare. Testează două persoane cu același nume, două întâlniri în aceeași zi și actualizări simultane. Verifică separat regresiile în calendar, programul slujbei, invitații și tipărire. Păstrează telefonul, proiecția și controalele live neschimbate.
 
-## Cum e pus în Reverb (23 dec. 2026, ramura `evaluare-design-pc`, nepublicat)
+## Cum e pus în Reverb (23 dec. 2026, aspect aprobat de proprietar; nepublicat)
 Ghidul de mai sus e cel primit de la proprietar (pachetul „Reverb-PC-Design”). Aici e ce s-a construit după el și unde.
 
 | Din ghid | În Reverb | Fișiere |
