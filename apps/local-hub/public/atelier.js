@@ -15,6 +15,7 @@ Object.assign(paths, {
   mail: 'M3 5h18v14H3z M3 6l9 7 9-7',
   bars: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
   dept: 'M4 20V4h12v16 M2 20h20 M16 10h5v10 M8 8h4 M8 12h4 M9 20v-4h2v4',
+  year: 'M3 5h18v14H3z M3 10h18 M8 5v14 M13 5v14 M18 5v14',
   mentor: 'M11 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M1 21v-2a6 6 0 0 1 12 0v2 M15 5a4 4 0 0 1 0 8 M17 15q5 1 5 6',
 });
 export const icon = k => '<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (['more', 'drag'].includes(k) ? 3 : 1.75) + '" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>';

@@ -50,6 +50,16 @@ export const toolsOf = v => Object.fromEntries(Object.entries(TOOLS).map(([k, T]
  *  travels with the team to Reverb online, where the server checks it (mayDo). dept '' = the whole church. „oameni” only a coordinator gives. */
 export const ACCESS = { program: 'Cântările și programul', echipa: 'Cine slujește (echipa)', acorduri: 'Corectează acordurile', oameni: 'Lista oamenilor bisericii' };
 const PROGRAM_EDIT = ['updateService', 'setItems', 'copyItems', 'teamSong', 'setLyricsPin'];
+/** 📅 „Anul pe o pagină” (23 Dec 2026): the year as the church kept it in a spreadsheet: a column for every Sunday (and the days
+ *  added by hand), a row for each thing decided ahead. The rows are the church's own (`plan.yearRows`; until it changes them,
+ *  the starting ones below). What is written lives in `plan.yearGrid[day][rowId]`, by the local day (YYYY-MM-DD): not on the
+ *  service, so it stays on the church computer (reverb-sync's `shared` sends only services, departments and volunteers) and a
+ *  day needs no program to be planned. A „post” row shows who is on that post in the day's program (the usual `assign`); what
+ *  is written by hand in it (a guest) is kept here like any text. */
+export const YEAR_KINDS = { text: 'Text scris de mână', sermon: 'Titlul predicii (ajunge și în program)', post: 'Un post din echipă (omul pus apare și în program)', away: 'Cine lipsește (din zilele blocate, plus ce scrii)' };
+const YEAR_START = [['seria', 'Seria', 'text'], ['predica', 'Titlul predicii', 'sermon'], ['program', 'Conducător program', 'text'], ['inchinare', 'Conduce închinarea', 'text'], ['predicator', 'Predicator', 'text'],
+  ['rugaciune', 'Rugăciune națiuni / Colectă', 'text'], ['familie', 'Familie la rugăciune', 'text'], ['special', 'Special', 'text'], ['lipsa', 'Lipsă', 'away'], ['anunturi', 'Anunțuri', 'text']];
+export const yearRowsOf = plan => Array.isArray(plan?.yearRows) && plan.yearRows.length ? plan.yearRows : YEAR_START.map(([id, name, kind]) => ({ id, name, kind }));
 export const accessOf = (plan, person) => ((plan?.volunteers || []).find(v => v.id === person)?.access || []);
 /** 🪜 B7: the step of a person of the team: „lider” (leads a department or a group, or helps lead one), „voluntar” (serves), '' (neither) */
 export function stepOf(plan, v) {
@@ -305,6 +315,30 @@ export function applyPlanOp(plan, op) {
       break;
     }
     case 'deleteService': plan.services = plan.services.filter(s => s.id !== op.id); break;
+    case 'yearRows': {                                   // 📅 the rows of „Anul pe o pagină”, in the church's order. A row taken out keeps what was written in it (put back with the same id, it shows again)
+      const seen = new Set(), posts = new Set((plan.departments || []).flatMap(d => d.positions.map(p => p.id)));
+      const rows = (Array.isArray(op.rows) ? op.rows : []).slice(0, 16).map(r => {
+        const rid = /^[a-z0-9]{1,12}$/.test(r?.id || '') && !seen.has(r.id) ? r.id : id().replace(/-/g, '').slice(0, 8); seen.add(rid);
+        const kind = r?.kind === 'post' ? (posts.has(r.pos) ? 'post' : 'text') : Object.hasOwn(YEAR_KINDS, r?.kind) ? r.kind : 'text';
+        return { id: rid, name: str(r?.name, 40), kind, ...(kind === 'post' ? { pos: r.pos } : {}) };
+      }).filter(r => r.name);
+      if (!rows.length) return 'Lasă măcar un rând';
+      plan.yearRows = rows; break;
+    }
+    case 'yearCell': {                                   // 📅 one cell of „Anul pe o pagină” (a row, on one day), written on its own: two leaders in two cells do not undo each other
+      const day = str(op.day, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day + 'T12:00:00Z'))) return 'Zi invalidă';
+      const G = plan.yearGrid ||= {};
+      if (op.pin === true) { G[day] ||= {}; break; }     // a day that is not a Sunday (a feast, an evening): it gets its column
+      if (op.pin === false) { if (Object.keys(G[day] || {}).length) return 'Șterge întâi ce e scris în ziua asta.'; delete G[day]; break; }
+      const row = yearRowsOf(plan).find(r => r.id === op.row); if (!row) return 'Rândul nu există';
+      const text = String(op.text ?? '').replace(/\r/g, '').trim().slice(0, 400), was = G[day]?.[row.id] || '';
+      if (typeof op.was === 'string' && was !== op.was && was !== text) return 'Căsuța a fost schimbată între timp de altcineva. Uită-te din nou.';
+      if (text) (G[day] ||= {})[row.id] = text; else if (G[day]) delete G[day][row.id];
+      // the sermon's title reaches the day's program too, where the program has ONE sermon still without a title of its own (never over one written there)
+      if (row.kind === 'sermon' && text && op.id) { const s = svc(), it = (s?.items || []).filter(x => x.kind === 'sermon');
+        if (s && Math.abs(Date.parse(s.date) - Date.parse(day + 'T12:00:00Z')) < 36 * 3600e3 && it.length === 1 && (!it[0].title || /^predic/i.test(it[0].title) || (was && it[0].title === str(was)))) it[0].title = str(text); }
+      break;
+    }
     case 'archiveService': { const s = svc(); if (!s) return 'Serviciul nu există'; if (op.on) s.archived = true; else delete s.archived; break; }   // 🗄 out of the list, kept
     case 'restoreService': {                             // ↩ „Anulează” after a delete: the same program comes back as it was
       const x = op.service; if (!x?.id || plan.services.some(s => s.id === x.id)) return 'Programul există deja';
@@ -1246,6 +1280,8 @@ function undoFor(plan, op) {
     case 'autoAssign': { if (!s) return null; const had = new Set(Object.keys(s.assignments));
       return { after: x => Object.keys(x.assignments).filter(k => !had.has(k)).map(k => ({ op: 'assign', id: s.id, position: k.split('#')[0], slot: +k.split('#')[1], volunteer: '' })) }; }
     case 'updateService': return s ? [{ op: 'updateService', id: s.id, title: s.title, date: s.date, status: s.status, end: s.end || '' }] : null;
+    case 'yearCell': return op.row ? [{ op: 'yearCell', day: op.day, row: op.row, text: plan.yearGrid?.[op.day]?.[op.row] || '' }] : null;   // the title it gave to a sermon in the program stays
+    case 'yearRows': return [{ op: 'yearRows', rows: structuredClone(yearRowsOf(plan)) }];
     case 'archiveService': return s ? [{ op: 'archiveService', id: s.id, on: !s.archived }] : null;
     case 'deleteGroup': { const g = (plan.groups || []).find(x => x.id === op.id); return g ? [{ op: 'restoreGroup', group: structuredClone(g) }] : null; }
     case 'grantAccess': case 'dropAccess': { const had = accessOf(plan, op.person).some(a => a.zone === op.zone && a.dept === (op.zone === 'oameni' ? '' : op.dept || ''));
@@ -1255,7 +1291,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { grantAccess: 'a dat acces unui om', dropAccess: 'a luat înapoi un acces', setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { grantAccess: 'a dat acces unui om', dropAccess: 'a luat înapoi un acces', setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', yearCell: 'a scris în „Anul pe o pagină”', yearRows: 'a schimbat rândurile din „Anul pe o pagină”', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup',
@@ -1367,8 +1403,8 @@ export function alignBase(doc, deps = [], people = []) {
 //        whole team, exactly as before this rule (so nobody loses anything on the day it is switched on).
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
-const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveStageCard', 'setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath', 'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'];
+const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'yearCell', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
+const LEADING_OPS = ['saveStageCard', 'yearRows', 'setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath', 'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
@@ -1414,6 +1450,7 @@ export function mayDo(actor, op, plan) {
   const k = op?.op;
   if (k === 'healthRound' && !all) return 'Rundele „Sănătatea bisericii” le pornește un lider al întregii biserici.';
   if (k === 'saveStageCard' && !all) return 'Fișele pașilor le scrie un lider al întregii biserici.';
+  if (k === 'yearRows' && !all) return 'Rândurile din „Anul pe o pagină” le schimbă un lider al întregii biserici.';
   if (k === 'setAutomation' && !all) return 'Automatizările le pornește un lider al întregii biserici.';
   if (k === 'taskFile' && !all) {   // 📎 a file at a department's task: its leader
     const d = deps.find(x => x.id === (plan?.tasks || []).find(t => t.id === op.id)?.dept); if (d && !mine(d)) return `Sarcinile departamentului „${d.name}” le schimbă liderul lui.`;

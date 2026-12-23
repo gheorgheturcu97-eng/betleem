@@ -45,6 +45,7 @@ Ghidul de mai sus e cel primit de la proprietar (pachetul „Reverb-PC-Design”
 | Ucenicie | „Comunitate → Ucenicie”: parcursurile (omul nou, mentorul, pașii) | `uceHub`, `ucePage`, `pathCards`; operațiile `startPath`, `savePath`, `pathStep`, `pathEnd` |
 | Grupe de casă | „Comunitate → <cuvântul bisericii pentru grupuri>”: fișe, apoi pagina grupului cu prezențele | `grpHub`, `grpPage`, `groupCards`; `saveGroup`, `groupMeet` |
 | Inspector în dreapta, 285–350 px | coloana din dreapta a fiecărei pagini (progres, lider, oameni, luna, ce urmează) | `.co-inspect` |
+| (cerut de proprietar după ghid, 23 dec.) Programarea anului, ca în tabelul bisericii | „Închinare → Anul pe o pagină”: antet cu peisaj, unelte pe un rând, grilă cu o coloană pe duminică; nepublicat până la „da” | `public/anul.js`, `public/anul-core.js`, secțiunea 10 din `public/atelier.css`; `yearCell`, `yearRows` în `plan.js` |
 
 Reguli ținute la construcție:
 - Paginile doar desenează. Fiecare apăsare trimite o operație care exista deja și deschide fereastra care exista deja (`editDept`, `pathDialog`, `editGroup`, `meetGroup`, `taskDialog`, `editGoal`). Nimic nu se ține de două ori.
