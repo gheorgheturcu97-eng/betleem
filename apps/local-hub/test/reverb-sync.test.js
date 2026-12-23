@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { merge3, mergeService, adoptPeople, mergePlan, alignDepartments, shared, createReverbSync, firstMeet } from '../src/reverb-sync.js';
 import { defaultPlan, applyPlanOp, newToken } from '../src/plan.js';
 
@@ -198,4 +199,66 @@ test('🔑 a short code links a second computer: it gets a key of its own, and t
   assert.deepEqual(seen.find(x => x[1] === 'use'), ['reverb-code', 'use', ''], 'no key travels with the code');
   assert.ok(seen.some(x => x[1] === 'pull' && x[2] === 'n'.repeat(32)), 'the new computer talks with its own key');
   await assert.rejects(() => pc().useCode('ABCD-2345', 'loc'), /nu e bun|expirat/, 'a code works once');
+});
+
+test('📷 a QR links a computer: it asks until the coordinator agrees on the phone, and nobody types or sees a key', async () => {
+  const seen = [], agreed = new Set();
+  const ok = b => ({ ok: true, status: 200, json: async () => b });
+  const fetchImpl = async (url, o) => {
+    const m = JSON.parse(o.body); seen.push([url.split('/').pop(), m.action, m.key || '', m.code || '', !!m.peek]);
+    if (m.action === 'use') { if (!agreed.has(m.code)) return ok({ waiting: true }); if (m.peek) return ok({ church: { id: 'c2', name: 'Altă biserică' }, main: true });
+      agreed.delete(m.code); return ok({ key: 'q'.repeat(32), church: { id: 'c2', name: 'Altă biserică' }, main: true }); }
+    if (m.action === 'pull') return ok({ church: { id: 'c2', name: 'Altă biserică' }, doc: { services: [], departments: [], volunteers: [] }, version: 1, people: [] });
+    return ok({ version: 2 });
+  };
+  const pc = () => { const files = {}; return createReverbSync({ file: '/z', fs: { readFileSync: f => { if (!files[f]) throw new Error('x'); return files[f]; }, writeFileSync: (f, d) => { files[f] = d; } },
+    getPlan: () => ({ services: [], departments: [], volunteers: [] }), liveId: () => null, applied: () => {}, newToken, hubUrl: () => '', fetchImpl, every: 1e9 }); };
+  const a = pc(), p = a.pairStart({ local: 'loc', name: 'Calculator', every: 1e9 });
+  assert.match(p.code, /^[A-HJKMNP-Z2-9]{24}$/, 'a long code of its own, with letters that are not mistaken');
+  assert.equal(p.link, 'https://app.reverbw.com/#leaga=' + p.code, 'after #: the code reaches no server log');
+  await a.pairStep(); assert.equal(a.status().pair.state, 'waiting'); assert.equal(a.status().linked, false, 'nothing happens until the phone agrees');
+  agreed.add(p.code); await a.pairStep();
+  assert.equal(a.status().pair.state, 'done'); assert.equal(a.status().linked, true); assert.equal(a.status().church.name, 'Altă biserică');
+  assert.ok(seen.filter(x => x[1] === 'use').every(x => x[2] === ''), 'no key travels with the code');
+  assert.ok(seen.some(x => x[1] === 'pull' && x[2] === 'q'.repeat(32)), 'the computer talks with a key of its own');
+  a.pairStop(); assert.equal(a.status().pair, undefined);
+  // 🛡 this computer holds another church: it stops and asks; the code is not used up until the person says yes
+  const b = pc(), guard = c => ({ kind: 'linked', here: 'Biserica de aici', there: c.name });
+  const q = b.pairStart({ local: 'loc', name: 'Calculator', guard, every: 1e9 }); agreed.add(q.code); await b.pairStep();
+  assert.deepEqual([b.status().pair.state, b.status().pair.why.there, b.status().linked], ['ask', 'Altă biserică', false]);
+  assert.ok(agreed.has(q.code), 'asking used nothing up');
+  await b.pairYes(); assert.deepEqual([b.status().pair.state, b.status().linked], ['done', true]);
+  // the same warning for the short code typed by hand; „sure” is the person's yes
+  const c = pc(); agreed.add('ABCD2345');
+  assert.deepEqual(await c.codeLink('ABCD2345', 'loc', 'Calculator', { guard }), { ask: { kind: 'linked', here: 'Biserica de aici', there: 'Altă biserică' }, church: { id: 'c2', name: 'Altă biserică' } });
+  assert.equal(c.status().linked, false);
+  assert.deepEqual(await c.codeLink('ABCD2345', 'loc', 'Calculator', { guard, sure: true }), { linked: true });
+  // a QR nobody scanned stops by itself
+  const d = pc(); d.pairStart({ local: 'loc', name: 'Calculator', every: 1e9, minutes: -1 }); await d.pairStep(); assert.equal(d.status().pair.state, 'expired');
+  // an online function older than „peek” gives the key at once: it is kept for the yes, not asked for twice
+  let uses = 0; const old = createReverbSync({ file: '/z', fs: { readFileSync: () => { throw new Error('x'); }, writeFileSync: () => {} }, getPlan: () => ({ services: [], departments: [], volunteers: [] }), liveId: () => null, applied: () => {}, newToken, hubUrl: () => '', every: 1e9,
+    fetchImpl: async (url, o) => { const m = JSON.parse(o.body); if (m.action === 'use') { uses++; return ok({ key: 'o'.repeat(32), church: { id: 'c2', name: 'Altă biserică' } }); } return m.action === 'pull' ? ok({ church: { id: 'c2', name: 'Altă biserică' }, doc: null, version: 0, people: [] }) : ok({ version: 1 }); } });
+  assert.ok((await old.codeLink('ABCD2345', 'loc', 'Calculator', { guard })).ask); assert.equal(old.status().linked, false);
+  await old.codeLink('ABCD2345', 'loc', 'Calculator', { guard, sure: true }); assert.equal(uses, 1); assert.equal(old.status().linked, true);
+});
+
+test('🔑 the online side of the short code and the QR: made by the coordinator, kept as a hash, whose it is before it is used', () => {
+  const read = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const link = read('../../../supabase/functions/reverb-link/index.ts'), code = read('../../../supabase/functions/reverb-code/index.ts'), mig = read('../../../supabase/migrations/20261223120000_reverb_hub_code_main.sql');
+  const hc = link.slice(link.indexOf("m.action === 'hubCode'"), link.indexOf("m.action === 'hubList'"));
+  assert.match(hc, /canManage\(me\.id, church\)/, 'only the coordinator of that church');
+  assert.match(hc, /code_hash: await sha256\(pair \? 'pair:' \+ pair : code\)/, 'never the code itself'); assert.doesNotMatch(hc, /token_hash|hub_devices'\)\.insert/, 'no key is made on the phone');
+  assert.match(hc, /\/\^\[A-Z2-9\]\{24\}\$\/\.test\(pair\)/); assert.match(hc, /minutes = pair \? 3 : 15/);
+  assert.match(hc, /!\(devs \|\| \[\]\)\.some\(d => d\.main && d\.last_seen\)/, 'the first computer that ever connects is the church\'s own');
+  const use = code.slice(code.indexOf("m.action === 'use'"));
+  assert.match(use, /if \(pair\) return out\(200, \{ waiting: true \}\);/, 'a QR not agreed yet is not a wrong guess');
+  assert.ok(use.indexOf('if (m.peek) return') < use.indexOf("update({ used_at"), 'peek answers before the code is used up');
+  assert.match(use, /if \(!pair\) \{[\s\S]*?>= 30\) return out\(429/, 'short codes are still counted against guessing');
+  assert.match(mig, /add column if not exists main boolean not null default false/); assert.doesNotMatch(mig, /drop |delete /i);
+  // the pages
+  const web = read('../../web/index.html'), ctl = read('../public/control.html');
+  assert.match(web, /action: 'hubCode', church_id: church/); assert.doesNotMatch(web, /action: 'hubKey'/, 'the phone shows no long key any more');
+  assert.match(web, /get\('leaga'\)/); assert.match(web, /sessionStorage\.setItem\('rv\.leaga', k\)/);
+  assert.match(web, /Apasă doar dacă tu ai deschis Reverb pe acel calculator/, 'the phone says what agreeing means');
+  assert.match(ctl, /post\(\{ pair: true \}\)/); assert.match(ctl, /Un calculator ține o singură biserică/, 'the computer warns before it mixes two churches');
 });

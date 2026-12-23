@@ -36,6 +36,20 @@
   telefoane. Oamenii puși pe posturi merg în program ca orice programare, deci ajung pe telefoane ca până acum.
 - **Rămâne la fel:** Servicii, Calendarul lunii, „Ca înainte” și telefonul. Pagina există doar în aspectul nou, pe calculator.
 - **Neverificat:** foaia tipărită (am văzut doar că foile se construiesc), Windows, Mac mini, datele adevărate ale bisericii.
+## 2026-12-23 · Legarea unui calculator de biserică: cod QR sau cod scurt, fără cheie lungă · nepublicat (ramura `legare-simpla`, așteaptă „da”)
+- **Înainte:** în Reverb online apăsai „Leagă calculatorul” sau „＋ Alt calculator”, apărea o cheie lungă de 40 de semne, pe care trebuia
+  s-o duci de pe telefon pe calculator și s-o lipești la ⚙ Setări → Reverb online. Fiecare apăsare lăsa în listă un calculator „încă nelegat”.
+  **Acum:** pe calculator, ⚙ Setări → Reverb online arată un cod QR. Îl scanezi cu camera telefonului, apeși pe link și pe numele
+  bisericii. Calculatorul se leagă singur în câteva secunde. Nimeni nu scrie și nu vede nicio cheie.
+- **Fără cameră:** în Reverb online e un singur buton, „Leagă calculatorul”. Arată un cod de 8 semne (15 minute, o singură dată), pe care
+  îl scrii pe calculator. Când calculatorul intră, telefonul spune „✓ … e legat”. În listă apar doar calculatoarele chiar legate.
+- **Care e calculatorul bisericii:** primul care se leagă. Următoarele sunt laptopuri. Sub cod e un rând care schimbă asta.
+- **Nou, pază:** un calculator ține o singură biserică. Dacă pe el sunt datele altei biserici (sau e legat la alta), Reverb spune ce
+  s-ar amesteca (programe, cântări, fundaluri, lumini) și leagă doar după „da”. Întrebarea nu consumă codul.
+- **Rămâne la fel:** cheia lungă încă merge dacă cineva are una; codul făcut de pe un calculator deja legat; dezlegarea.
+- **Cere pe serverul online (nepus):** o coloană nouă (`hub_codes.main`, migrarea `20261223120000`) și două funcții schimbate
+  (`reverb-link` · `hubCode`, `reverb-code` · `use` cu `peek` și cod lung). Întâi migrarea și funcțiile, apoi aplicația.
+- **Neverificat:** cu serverul adevărat și cu un telefon adevărat (am încercat cu un înlocuitor al serverului, pe calculatorul de probă).
 
 ## 2026-12-23 · Planificare pe calculator, după designul primit de la proprietar: Departamente, Ucenicie și Grupuri ca fișe și pagini; aspect „Automat”; noapte nouă · 2026.12.23.1
 - **Înainte:** în meniul din stânga, „Departamente și echipe”, „Voluntari”, „Toți oamenii” și „Grupuri” deschideau același ecran, cu patru

@@ -109,6 +109,26 @@ Deno.serve(async req => {
       if (error) throw new Error(error.message);
       return out(200, { key });
     }
+    // 🔑 23 Dec 2026: a short code instead of the long key (8 characters, 15 minutes, used once): the coordinator reads it from
+    //   the phone and types it into Reverb on the computer. With `pair` (the long code a computer shows as a QR, scanned by
+    //   the coordinator): no code is made, that computer is let in. Kept only as a hash; the computer's key is seen by nobody.
+    //   main: the church's own computer. Not said: it is the church's computer when none has ever connected.
+    if (m.action === 'hubCode') {
+      const church = String(m.church_id || '');
+      if (!(await canManage(me.id, church))) return out(403, { error: 'Doar coordonatorul leagă calculatoarele bisericii.' });
+      const { data: devs } = await admin.from('hub_devices').select('main, last_seen').eq('church_id', church).is('revoked_at', null);
+      if ((devs || []).filter(d => d.last_seen).length >= 10) return out(400, { error: 'Sunt deja 10 calculatoare legate. Scoate unul întâi.' });
+      const main = m.main === true || (m.main !== false && !(devs || []).some(d => d.main && d.last_seen));
+      const pair = String(m.pair || '');
+      if (pair && !/^[A-Z2-9]{24}$/.test(pair)) return out(400, { error: 'Codul scanat nu e bun. Deschide din nou „Reverb online” pe calculator.' });
+      await admin.from('hub_codes').delete().eq('church_id', church).lt('expires_at', new Date().toISOString());
+      const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', b = new Uint8Array(8); crypto.getRandomValues(b);
+      const code = [...b].map(x => ABC[x % ABC.length]).join(''), minutes = pair ? 3 : 15;
+      const { error } = await admin.from('hub_codes').insert({ code_hash: await sha256(pair ? 'pair:' + pair : code), church_id: church, main,
+        expires_at: new Date(Date.now() + minutes * 60000).toISOString() });
+      if (error && !(pair && error.code === '23505')) throw new Error(error.message);     // the same QR agreed twice: once is enough
+      return out(200, pair ? { ok: true, main } : { code: code.slice(0, 4) + '-' + code.slice(4), minutes, main });
+    }
     if (m.action === 'hubList' || m.action === 'hubRevoke') {     // the computers linked to the church (names, last seen); unlink one
       const church = String(m.church_id || '');
       if (!(await canManage(me.id, church))) return out(403, { error: 'Doar coordonatorul vede calculatoarele bisericii.' });

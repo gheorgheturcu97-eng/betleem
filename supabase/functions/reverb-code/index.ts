@@ -1,6 +1,9 @@
 // Reverb: a short code that links one more computer to the church (17 Dec 2026), instead of copying the long key.
 //   make {key}          : a computer that is already linked asks for a code (8 characters, 30 minutes, used once)
 //   use  {code, name}   : the new computer gives the code and gets its own key (shown to nobody), like „＋ Alt calculator”
+//   use  {code, peek}   : only whose code it is (the church), so the computer can warn before it links; nothing is used up
+// 23 Dec 2026: the coordinator makes the code on the phone too (reverb-link · hubCode), and a computer can show a long code
+// of its own as a QR: the coordinator scans it, agrees, and that computer gets its key without anyone typing anything.
 // The code is kept only as a hash. Wrong codes are counted: after 30 in ten minutes (from anyone) the door waits.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -37,27 +40,38 @@ Deno.serve(async req => {
       return out(200, { code: code.slice(0, 4) + '-' + code.slice(4), minutes: 30 });
     }
     if (m.action === 'use') {
-      const since = new Date(Date.now() - 10 * 60000).toISOString();
-      const { count: fails } = await admin.from('hub_code_fails').select('id', { count: 'exact', head: true }).gt('at', since);
-      if ((fails || 0) >= 30) return out(429, { error: 'Prea multe coduri greșite. Mai încearcă peste zece minute.' });
-      const code = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const row = code.length === 8
-        ? (await admin.from('hub_codes').select('code_hash, church_id, expires_at, used_at').eq('code_hash', await sha256(code)).maybeSingle()).data : null;
+      // 📷 23 Dec 2026: a computer that is not linked shows a long code as a QR (24 characters, made by it, unguessable) and asks
+      // until the coordinator who scanned it agrees (reverb-link · hubCode). A long code that is not there yet is not a wrong
+      // guess: nothing is counted. peek: whose code it is, before anything is linked; nothing is used up.
+      const raw = String(m.code || '').trim(), pair = /^[A-Z2-9]{24}$/.test(raw) ? raw : '';
+      if (!pair) {
+        const since = new Date(Date.now() - 10 * 60000).toISOString();
+        const { count: fails } = await admin.from('hub_code_fails').select('id', { count: 'exact', head: true }).gt('at', since);
+        if ((fails || 0) >= 30) return out(429, { error: 'Prea multe coduri greșite. Mai încearcă peste zece minute.' });
+      }
+      const code = pair || raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const hash = pair ? await sha256('pair:' + pair) : code.length === 8 ? await sha256(code) : '';
+      const row = hash
+        ? (await admin.from('hub_codes').select('code_hash, church_id, expires_at, used_at, main').eq('code_hash', hash).maybeSingle()).data : null;
       if (!row || row.used_at || Date.parse(row.expires_at) < Date.now()) {
+        if (pair) return out(200, { waiting: true });
         await admin.from('hub_code_fails').insert({});
         await admin.from('hub_code_fails').delete().lt('at', new Date(Date.now() - 864e5).toISOString());
         return out(403, { error: 'Codul nu e bun sau a expirat. Cere unul nou.' });
       }
+      const { data: c } = await admin.from('churches').select('id, name').eq('id', row.church_id).single();
+      if (m.peek) return out(200, { church: c, main: !!row.main });
       // used once: only the first request that marks it gets a key
       const { data: took } = await admin.from('hub_codes').update({ used_at: new Date().toISOString() }).eq('code_hash', row.code_hash).is('used_at', null).select('code_hash');
       if (!took?.length) return out(403, { error: 'Codul a fost deja folosit. Cere unul nou.' });
       const k = new Uint8Array(24); crypto.getRandomValues(k);
       const key = btoa(String.fromCharCode(...k)).replace(/[+/=]/g, c => ({ '+': '-', '/': '_', '=': '' }[c] as string));
-      const { error } = await admin.from('hub_devices').insert({ church_id: row.church_id, token_hash: await sha256(key), main: false,
-        name: String(m.name || 'Calculatorul unui coordonator').slice(0, 60) });
+      // the church's own computer is one: the one before it (or a key made and never used) stops being it
+      if (row.main) await admin.from('hub_devices').update({ revoked_at: new Date().toISOString() }).eq('church_id', row.church_id).eq('main', true).is('revoked_at', null);
+      const { error } = await admin.from('hub_devices').insert({ church_id: row.church_id, token_hash: await sha256(key), main: !!row.main,
+        name: String(m.name || (row.main ? 'Calculatorul bisericii' : 'Calculatorul unui coordonator')).slice(0, 60) });
       if (error) throw new Error(error.message);
-      const { data: c } = await admin.from('churches').select('id, name').eq('id', row.church_id).single();
-      return out(200, { key, church: c });
+      return out(200, { key, church: c, main: !!row.main });
     }
     return out(400, { error: 'Acțiune necunoscută' });
   } catch (e) {
