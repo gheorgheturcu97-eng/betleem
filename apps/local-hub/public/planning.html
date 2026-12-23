@@ -876,7 +876,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       // 🎨 the rail of the owner's chosen look: brand, the church, search, the places with line icons, the leaders' work pages, who is here
       const name = (hub.state?.church?.name || $('tChurch').textContent || 'Biserica').trim(), logo = $('tLogo').querySelector('img')?.getAttribute('src');
       const ib = (key, label, ic) => `<button data-go="${key}" class="${dnSel === key ? 'sel' : ''}">${atIcon(ic)}<span>${esc(label)}</span></button>`;
-      const pages = Array.isArray(P?.pages) && feats.includes('pagini') ? P.pages : null;
+      const pages = feats.includes('pagini') && Array.isArray(P?.log) ? (Array.isArray(P?.pages) ? P.pages : []) : null;   // a leader (only a leader gets the log) has the door before the first page is written: on 23 Dec, with no page yet, there was no way in
       nav.innerHTML = `<div class="at-brand">${atIcon('brand')}reverb</div>
         <button class="at-church" id="atChurch" title="Viziunea echipei și logo-ul">${logo ? `<img src="${esc(logo)}" alt="">` : `<span class="at-av">${esc(name[0].toUpperCase())}</span>`}<span><b>${esc(name)}</b><small>Planificare</small></span></button>
         <button class="at-search" id="atSearch">${atIcon('search')}<span>Caută</span><small>⌘ K</small></button>`

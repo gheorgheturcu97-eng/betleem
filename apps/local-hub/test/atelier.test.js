@@ -45,7 +45,8 @@ test('atelier: only Planificare loads it, last; the choice is kept per computer 
 });
 
 test('atelier: the rail shows the work pages only to a leader of a church that switched them on, and no names live in the code', () => {
-  assert.match(plan, /const pages = Array\.isArray\(P\?\.pages\) && feats\.includes\('pagini'\) \? P\.pages : null;/);
+  assert.match(plan, /const pages = feats\.includes\('pagini'\) && Array\.isArray\(P\?\.log\) \? \(Array\.isArray\(P\?\.pages\) \? P\.pages : \[\]\) : null;/);   // the log reaches leaders only (server.js)
+  assert.match(pub('../src/server.js'), /if \(lead\) shared\.log = /);
   assert.match(pub('pagini.js'), /import \{ paths, icon, landscape \} from '\/atelier\.js';/);
   const art = pub('atelier.js');
   assert.match(art, /export const paths = /); assert.match(art, /export const icon = /); assert.match(art, /export function landscape\(\)/);
@@ -90,4 +91,9 @@ test('program as a page: everything the old row could do is still within reach',
   for (const f of ['data-f="title"', 'data-f="leader"', 'data-f="key"', 'data-f="minutes"', 'data-cue="1"', 'data-att="1"', 'data-news="1"', 'it.incoming', 'draggable="true"', 'data-acti=']) assert.ok(rows.includes(f), f);
   assert.match(plan, /const PG_KINDS = \[\['sermon', 'Predică', 35\], \['prayer', 'Rugăciune', 5\], \['reading', 'Citire', 5\], \['announcement', 'Anunțuri', 5\], \['media', 'Prezentare', 5\], \['other', 'Altceva', 5\]\];/);
   assert.match(plan, /Caută „\$\{esc\(txt\)\}” pe internet/);   // a song that is not in the library is still one step away
+});
+
+test('🚪 „Pagini” are ușa în meniu și înainte de prima pagină (funcția pornită, nicio pagină scrisă)', () => {
+  assert.match(plan, /\(pages \? `<div class="dn-g at-pg">Pagini<button id="atNewPage"/);
+  assert.match(plan, /<button data-page="">\$\{atIcon\('all'\)\}<span>Toate paginile de lucru<\/span><\/button>/);
 });

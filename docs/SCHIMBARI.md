@@ -1,5 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-23 · „Pagini” are ușa în meniu și înainte de prima pagină · nepublicat (ramura `usa-pagini`, așteaptă „da”)
+- **Înainte:** cu „Paginile de lucru” pornite și nicio pagină scrisă, în meniul din stânga nu apărea nimic: nu aveai cum să ajungi la ele
+  (găsit pe laptopul proprietarului, imediat după ce au fost pornite).
+  **Acum:** grupul „Pagini”, cu „+” și „Toate paginile de lucru”, apare de la început, doar pentru lider.
+
 ## 2026-12-23 · SWOT și SMART în paginile de lucru; orice cuvânt devine sarcină sau obiectiv, trimis la un departament · publicat în 2026.12.23.2 (cu „Da, publică”)
 - **Înainte:** într-o pagină puteai transforma doar un rând întreg (cu „/”), iar sarcina sau obiectivul nu avea departament.
   **Acum:** selectezi un cuvânt sau o frază și deasupra apare „Fă din asta”: Sarcină, Obiectiv, Idee, SWOT. În fereastra sarcinii și a
