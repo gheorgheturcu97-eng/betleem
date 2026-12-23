@@ -156,6 +156,8 @@ Fiecare pas: caută întâi suprapunerea, fă-l mic, test, captură de ecran pri
   în afara Reverb.
 
 ## De unde ne inspirăm (idei, nu cod; vezi și „De unde ne inspirăm” din `docs/SCRIPT.md`)
+- **Comparația pe larg, funcție cu funcție (23 dec. 2026): `docs/CERCETARE-SOFT-BISERICI.md`** (ce au Planning Center,
+  ChurchSuite, Elvanto, ChurchTools și ce îi lipsește lui Reverb, cu ordinea propusă).
 - Planning Center: domenii grupate (oameni, evenimente, închinare și echipe), un „Home” cu sarcinile din toate, starea omului
   direct pe program.
 - ChurchSuite: zona omului separată de administrare, responsabilul de lucrare își conduce singur echipa, grupuri cu
