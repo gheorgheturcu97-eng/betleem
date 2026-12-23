@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-23 · SWOT și SMART în paginile de lucru; orice cuvânt devine sarcină sau obiectiv, trimis la un departament · nepublicat (ramura `analiza-in-pagini`, așteaptă „da”)
+## 2026-12-23 · SWOT și SMART în paginile de lucru; orice cuvânt devine sarcină sau obiectiv, trimis la un departament · publicat în 2026.12.23.2 (cu „Da, publică”)
 - **Înainte:** într-o pagină puteai transforma doar un rând întreg (cu „/”), iar sarcina sau obiectivul nu avea departament.
   **Acum:** selectezi un cuvânt sau o frază și deasupra apare „Fă din asta”: Sarcină, Obiectiv, Idee, SWOT. În fereastra sarcinii și a
   obiectivului e „Trimite la departamentul”. Rândul nou ține minte de unde a fost luat.
@@ -15,7 +15,7 @@
   Rândurile din SWOT-ul bisericii care îl ating sunt propuse punctat. Se ține pe obiectiv (`goal.swot`), deci merge și pe celelalte calculatoare.
 - **Rămâne la fel:** „Unelte de analiză”, „Planul”, sesiunile de lucru, cele patru automatizări vechi.
 - **Neverificat:** cu datele bisericii, pe Windows; potrivirea rândurilor de SWOT cu un obiectiv e după cuvinte comune, nu după sens.
-## 2026-12-23 · „Anul pe o pagină”: programarea anului, ca în tabelul bisericii · nepublicat (ramura `anul-pe-o-pagina`, așteaptă „da”)
+## 2026-12-23 · „Anul pe o pagină”: programarea anului, ca în tabelul bisericii · publicat în 2026.12.23.2 (cu „Da, publică”)
 - **Înainte:** în Reverb, duminicile se vedeau una câte una (Servicii) sau pe o lună (Calendarul lunii). Anul întreg, cu seria, titlul
   predicii, cine conduce, cine predică, special, cine lipsește și anunțuri, se ținea într-un tabel Excel, separat.
   **Acum:** „Închinare → Anul pe o pagină” arată tot anul: câte o coloană pentru fiecare duminică, cu rândurile din tabel. Scrii direct în
@@ -36,7 +36,7 @@
   telefoane. Oamenii puși pe posturi merg în program ca orice programare, deci ajung pe telefoane ca până acum.
 - **Rămâne la fel:** Servicii, Calendarul lunii, „Ca înainte” și telefonul. Pagina există doar în aspectul nou, pe calculator.
 - **Neverificat:** foaia tipărită (am văzut doar că foile se construiesc), Windows, Mac mini, datele adevărate ale bisericii.
-## 2026-12-23 · Legarea unui calculator de biserică: cod QR sau cod scurt, fără cheie lungă · nepublicat (ramura `legare-simpla`, așteaptă „da”)
+## 2026-12-23 · Legarea unui calculator de biserică: cod QR sau cod scurt, fără cheie lungă · publicat în 2026.12.23.2 (cu „Da, publică”)
 - **Înainte:** în Reverb online apăsai „Leagă calculatorul” sau „＋ Alt calculator”, apărea o cheie lungă de 40 de semne, pe care trebuia
   s-o duci de pe telefon pe calculator și s-o lipești la ⚙ Setări → Reverb online. Fiecare apăsare lăsa în listă un calculator „încă nelegat”.
   **Acum:** pe calculator, ⚙ Setări → Reverb online arată un cod QR. Îl scanezi cu camera telefonului, apeși pe link și pe numele
@@ -47,7 +47,7 @@
 - **Nou, pază:** un calculator ține o singură biserică. Dacă pe el sunt datele altei biserici (sau e legat la alta), Reverb spune ce
   s-ar amesteca (programe, cântări, fundaluri, lumini) și leagă doar după „da”. Întrebarea nu consumă codul.
 - **Rămâne la fel:** cheia lungă încă merge dacă cineva are una; codul făcut de pe un calculator deja legat; dezlegarea.
-- **Cere pe serverul online (nepus):** o coloană nouă (`hub_codes.main`, migrarea `20261223120000`) și două funcții schimbate
+- **Pe serverul online (pus pe 23 dec., cu acord: migrarea `reverb_hub_code_main`, `reverb-code` v2, `reverb-link` v7; pagina de telefon pe gh-pages 90b4fce, revenire: eticheta `mobil-inainte-de-legare`):** o coloană nouă (`hub_codes.main`, migrarea `20261223120000`) și două funcții schimbate
   (`reverb-link` · `hubCode`, `reverb-code` · `use` cu `peek` și cod lung). Întâi migrarea și funcțiile, apoi aplicația.
 - **Neverificat:** cu serverul adevărat și cu un telefon adevărat (am încercat cu un înlocuitor al serverului, pe calculatorul de probă).
 
