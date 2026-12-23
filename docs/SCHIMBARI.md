@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-23 · „Pagini” are ușa în meniu și înainte de prima pagină · nepublicat (ramura `usa-pagini`, așteaptă „da”)
+## 2026-12-23 · „Pagini” are ușa în meniu și înainte de prima pagină · publicat în 2026.12.23.3 (cu „Da, publică”)
 - **Înainte:** cu „Paginile de lucru” pornite și nicio pagină scrisă, în meniul din stânga nu apărea nimic: nu aveai cum să ajungi la ele
   (găsit pe laptopul proprietarului, imediat după ce au fost pornite).
   **Acum:** grupul „Pagini”, cu „+” și „Toate paginile de lucru”, apare de la început, doar pentru lider.
