@@ -1,5 +1,27 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-23 · „Anul pe o pagină”: programarea anului, ca în tabelul bisericii · nepublicat (ramura `anul-pe-o-pagina`, așteaptă „da”)
+- **Înainte:** în Reverb, duminicile se vedeau una câte una (Servicii) sau pe o lună (Calendarul lunii). Anul întreg, cu seria, titlul
+  predicii, cine conduce, cine predică, special, cine lipsește și anunțuri, se ținea într-un tabel Excel, separat.
+  **Acum:** „Închinare → Anul pe o pagină” arată tot anul: câte o coloană pentru fiecare duminică, cu rândurile din tabel. Scrii direct în
+  căsuță și se salvează când ieși din ea (Enter = căsuța de dedesubt, Tab = duminica următoare, Escape = renunți). Lunile, datele și
+  numele rândurilor rămân la vedere când derulezi. Săgețile schimbă anul; lunile și „Azi” te duc la locul lor.
+- **Înainte:** cine conduce și cine predică se punea program cu program, la echipă.
+  **Acum:** din „Rânduri” legi un rând de un post (de exemplu „Predicator”). Alegi omul din listă și el apare și în programul zilei, la
+  echipă. Dacă duminica nu are încă program, se face unul gol. Dacă omul și-a blocat ziua, Reverb spune și nu-l pune. Un invitat se
+  scrie de mână („Scrie alt nume…”). Doi oameni cu același nume apar cu posturile lor, ca să-i deosebești.
+- **Înainte:** titlul predicii se scria doar în program.
+  **Acum:** titlul scris în an ajunge și în programul zilei, dacă programul are o singură predică, încă fără titlu. Un titlu scris de mână
+  în program nu e înlocuit niciodată. Pe pagina programului, sub titlu, vezi ce ai scris în an pentru ziua lui; o apăsare te duce acolo.
+- **Înainte:** cine lipsește într-o duminică se afla om cu om.
+  **Acum:** rândul „Lipsă” arată singur oamenii care și-au blocat ziua; dedesubt scrii ce mai ai de notat.
+- **Nou:** „Zi specială” (o coloană pentru o zi care nu e duminică), „Toate programele” (și zilele din săptămână cu program), „Tipărește”
+  (câte o foaie pe trimestru). Rândurile sunt ale bisericii: se redenumesc, se mută, se scot, se adaugă.
+- **Unde stă ce scrii:** doar pe calculatorul bisericii (`plan.yearGrid`, pe zi), nu în programe, deci nu pleacă online și nu ajunge pe
+  telefoane. Oamenii puși pe posturi merg în program ca orice programare, deci ajung pe telefoane ca până acum.
+- **Rămâne la fel:** Servicii, Calendarul lunii, „Ca înainte” și telefonul. Pagina există doar în aspectul nou, pe calculator.
+- **Neverificat:** foaia tipărită (am văzut doar că foile se construiesc), Windows, Mac mini, datele adevărate ale bisericii.
+
 ## 2026-12-23 · Planificare pe calculator, după designul primit de la proprietar: Departamente, Ucenicie și Grupuri ca fișe și pagini; aspect „Automat”; noapte nouă · 2026.12.23.1
 - **Înainte:** în meniul din stânga, „Departamente și echipe”, „Voluntari”, „Toți oamenii” și „Grupuri” deschideau același ecran, cu patru
   liste înghesuite; doar titlul de sus era altul.
