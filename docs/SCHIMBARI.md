@@ -1,5 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-23 · Planificare pe calculator, după designul primit de la proprietar: Departamente, Ucenicie și Grupuri ca fișe și pagini; aspect „Automat”; noapte nouă · NEPUBLICAT (ramura `evaluare-design-pc`)
+- **Înainte:** în meniul din stânga, „Departamente și echipe”, „Voluntari”, „Toți oamenii” și „Grupuri” deschideau același ecran, cu patru
+  liste înghesuite; doar titlul de sus era altul.
+  **Acum:** grupa se cheamă „Comunitate”. „Departamente” arată câte o fișă pentru fiecare echipă: liderul, câte sarcini sunt făcute, care
+  e următoarea și când e următoarea întâlnire. Apeși pe o fișă și se deschide pagina echipei: scopul (îl scrii pe loc), întâlnirile,
+  sarcinile cu bifă, programele la care lipsesc oameni, obiectivele, iar în dreapta liderul, echipa, pozițiile și cine e în formare.
+  „Voluntari” și „Toți oamenii” arată fiecare doar lista lui.
+- **Înainte:** parcursul unui om nou spre o echipă (pașii, mentorul) se vedea doar într-o fereastră, deschisă de la 🌱 din dreptul departamentului.
+  **Acum:** „Comunitate → Ucenicie” arată toate parcursurile, câte o fișă de om: mentorul, câți pași a făcut, care urmează și dacă stă pe loc.
+  Pagina parcursului are pașii cu bifă, mentorul, nota liderului (nu se tipărește) și „E integrat” / „Oprește”.
+- **Înainte:** grupurile erau cartonașe mici în josul ecranului de echipe.
+  **Acum:** au fișe ca departamentele, iar pagina unui grup arată când și unde se întâlnește, fiecare întâlnire cu câți au fost
+  („prezența încă nenotată” nu e totuna cu „0 prezenți”) și oamenii lui. Apeși pe o întâlnire și îi schimbi prezența.
+- **Înainte:** aspectul Planificării era „Zi”, „Noapte” sau „Ca înainte”, iar schimbarea reîncărca pagina.
+  **Acum:** există și „Automat” (zi sau noapte, după calculator, și se schimbă singur). Între zi și noapte pagina rămâne unde erai.
+  Noaptea are culorile din ghidul de design, iar peisajul din antet are cer de noapte, lună și stele.
+- Nimic scos: „Ca înainte” și telefonul arată ecranul „Echipe” ca până acum; ferestrele (departament, parcurs, grup, prezență, sarcină,
+  obiectiv) sunt aceleași. Ghidul de design e în `docs/REVERB-DESIGN-PC.md`, cu diferențele față de prototip.
+
 ## 2026-12-22 · Telefon: comenzile prin dictare se trimit singure; butoane de lumini în ✦ Asistent · 2026.12.22.4
 - **Înainte:** în Reverb pe telefon (✦ Asistent), dictai cu 🎤 de pe tastatură și apoi trebuia să apeși ➤. Luminile le aprindeai
   doar din tabul Lumini, căutând scena.

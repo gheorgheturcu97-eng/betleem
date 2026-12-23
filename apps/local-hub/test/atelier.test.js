@@ -33,7 +33,13 @@ test('atelier: only Planificare loads it, last; the choice is kept per computer 
   assert.equal(links.at(-1), '/atelier.css');
   for (const f of ['control.html', 'index.html', 'stage.html']) { let t = ''; try { t = pub(f); } catch { continue; } assert.ok(!t.includes('atelier.css'), f + ' must not load the look of Planificare'); }
   assert.match(plan, /localStorage\.setItem\('rv\.plan\.look', v\)/);
-  assert.match(plan, /narrow\.matches \? 'vechi' : v/);
+  assert.match(plan, /narrow\.matches \? 'vechi' : e/);
+  // 🌗 „Automat” follows the computer, live; day ↔ night never loads the page again (place, text and scroll stay)
+  assert.match(plan, /var e = v === 'auto' \? \(dark\.matches \? 'noapte' : 'zi'\) : v;/);
+  assert.match(plan, /dark\.addEventListener\('change', function \(\) \{ window\.rvLook\(\); \}\)/);
+  assert.match(plan, /<option value="auto">Automat<\/option>/);
+  assert.match(plan, /const was = AT\(\); rvLook\(e\.target\.value\); if \(was !== AT\(\)\) location\.reload\(\);/);
+  assert.match(css, /html\.at\.at-swap \* \{[^}]*\}|html\.at\.at-swap, html\.at\.at-swap \*/);
   assert.match(plan, /<option value="zi">Zi<\/option><option value="noapte">Noapte<\/option><option value="vechi">Ca înainte<\/option>/);
   assert.match(plan, /const menuOn = \(\) => churchProfile\(P\)\.on\.includes\('meniu'\) \|\| AT\(\);/);
 });

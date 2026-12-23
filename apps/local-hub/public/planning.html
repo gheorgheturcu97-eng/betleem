@@ -17,20 +17,23 @@
 <script>document.documentElement.classList.add('ui2');</script>
 <script>
 // 🎨 22 Dec 2026: the look of Planificare, kept on this computer. „zi” (the default) and „noapte” are the owner's chosen look
-// (atelier.css, the same as the leaders' work pages); „vechi” gives back the interface of before, untouched. Only classes on <html>.
+// (atelier.css, the same as the leaders' work pages); „auto” is day or night after the computer; „vechi” gives back the interface
+// of before, untouched. Only classes on <html>: changing between day and night keeps the page as it is (place, text, scroll).
 (function () {
   var H = document.documentElement, get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   window.rvLook = function (v) {
     if (v) { try { localStorage.setItem('rv.plan.look', v); } catch (e) {} } else v = get('rv.plan.look');
-    v = v === 'noapte' || v === 'vechi' ? v : 'zi';
-    var w = narrow.matches ? 'vechi' : v;   // on a narrow window (a phone) the page keeps the look of before: the new one is drawn for a computer
+    v = v === 'noapte' || v === 'vechi' || v === 'auto' ? v : 'zi';
+    var e = v === 'auto' ? (dark.matches ? 'noapte' : 'zi') : v;   // 🌗 „Automat” follows the computer, also when it changes with the page open
+    var w = narrow.matches ? 'vechi' : e;   // on a narrow window (a phone) the page keeps the look of before: the new one is drawn for a computer
+    H.classList.add('at-swap'); setTimeout(function () { H.classList.remove('at-swap'); }, 150);   // day ↔ night in one step: no half-faded page
     H.classList.toggle('at', w !== 'vechi');
     H.classList.toggle('og', w !== 'vechi' || get('rv.og') !== '0');
     H.classList.toggle('light', w === 'zi' || (w === 'vechi' && get('betleem.theme') === 'light'));
     return v;
   };
-  var narrow = window.matchMedia('(max-width: 900px)');
-  window.rvLook(); if (narrow.addEventListener) narrow.addEventListener('change', function () { window.rvLook(); });
+  var narrow = window.matchMedia('(max-width: 900px)'), dark = window.matchMedia('(prefers-color-scheme: dark)');
+  window.rvLook(); if (narrow.addEventListener) { narrow.addEventListener('change', function () { window.rvLook(); }); dark.addEventListener('change', function () { window.rvLook(); }); }
 })();
 </script>
 <style>
@@ -494,11 +497,11 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     <button class="mode-chip" id="modeChip" title="Schimbă ce faci: Planificare / Proiectez / MD&amp;TRACK">Planificare</button>
     <div class="seg nav"><button id="toLive">Live</button><button id="toMusicP" data-mod="md">MD&amp;TRACK</button><button class="sel">Planificare</button></div>
     <div class="seg views" id="views">
-      <button data-v="azi" hidden>Azi</button><button data-v="services" class="sel">Servicii</button><button data-v="grid">Grilă lunară</button><button data-v="teams">Echipe</button><button data-v="songs">Cântări</button><button data-v="guests" title="Evenimente și invitați: pe cine invităm, cine a răspuns, cine a venit și cu cine ținem legătura după. Doar liderii văd.">Invitați</button><button data-v="leaders" data-mod="lideri" title="Întâlnirea liderilor: agendă, sarcini, remindere">Lideri<span class="badge" id="tkBadge" hidden></span></button>
+      <button data-v="azi" hidden>Azi</button><button data-v="services" class="sel">Servicii</button><button data-v="grid">Grilă lunară</button><button data-v="teams">Echipe</button><button data-v="com" hidden>Comunitate</button><button data-v="songs">Cântări</button><button data-v="guests" title="Evenimente și invitați: pe cine invităm, cine a răspuns, cine a venit și cu cine ținem legătura după. Doar liderii văd.">Invitați</button><button data-v="leaders" data-mod="lideri" title="Întâlnirea liderilor: agendă, sarcini, remindere">Lideri<span class="badge" id="tkBadge" hidden></span></button>
     </div>
     <button id="bGuide" title="Ghidul complet: fiecare zonă a Planificării, pe secțiuni">Ghid</button>
     <button id="bPco" title="Ia cântările și programele din Planning Center"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3.5-3.5M17 17H4l3.5 3.5"/></svg>Planning Center</button>
-    <select id="lookSel" title="Cum arată Planificarea pe acest calculator" aria-label="Aspectul Planificării"><option value="zi">Zi</option><option value="noapte">Noapte</option><option value="vechi">Ca înainte</option></select>
+    <select id="lookSel" title="Cum arată Planificarea pe acest calculator" aria-label="Aspectul Planificării"><option value="auto">Automat</option><option value="zi">Zi</option><option value="noapte">Noapte</option><option value="vechi">Ca înainte</option></select>
     <span id="role" class="hint"></span>
   </header>
 
@@ -637,6 +640,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       <div id="groups" class="grps"></div>
     </section>
   </section>
+  <section class="view" id="v-com"></section>   <!-- 🧑‍🤝‍🧑 the owner's chosen look: Departamente, Ucenicie, the groups, as cards and pages (comunitate.js) -->
 </div>
 <div class="pai glass" id="pai" hidden>
   <div class="pai-head"><b><i data-ic="sparkles"></i> Asistent</b><span class="pai-mode"><button id="paiDo" class="on">Fă</button><button id="paiFb" title="Părerea ta despre aplicație → o propunere de dezvoltare"><i data-ic="lightbulb"></i> Părere</button></span><span class="hint" id="paiFor"></span><span class="grow"></span><button id="paiClose" class="icon" title="Închide">✕</button></div>
@@ -667,11 +671,12 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
 <script type="module">
   import { backdrop } from '/glass.js';
   import { icon as atIcon, landscape as atLandscape } from '/atelier.js';
+  import { drawCom, comTyping } from '/comunitate.js';
   import { connect, esc } from '/client.js';
   import { AUTOMATIONS, automationProposals } from '/core/plan.js';
   import { openDecisions, minutesText, fixesFor, deptStats, RKINDS, churchProfile, todayOf, templatesOf, exportTemplates, TKINDS, STYLES, MODULES, FEATURES, TOOLS, healthOf, groupsOf, workRubrics, SKINDS, SQUESTIONS, SQUALITIES, reviewPeriod, reviewOf, STARTER_TEMPLATES, pathInfo, deptPage, ACCESS, stepOf } from '/core/plan.js';
   const $ = id => document.getElementById(id);
-  $('lookSel').value = rvLook(); $('lookSel').onchange = e => { rvLook(e.target.value); location.reload(); };
+  $('lookSel').value = rvLook(); $('lookSel').onchange = e => { const was = AT(); rvLook(e.target.value); if (was !== AT()) location.reload(); };   // only „Ca înainte” needs the page loaded again
   const AT = () => document.documentElement.classList.contains('at');   // 🎨 the atelier look (zi / noapte): the menu at the left is part of it
   $('atLand').innerHTML = atLandscape();   // glass.js may have put „light” back: the page's own choice wins
   const KIND = { song: 'cântare', sermon: 'predică', prayer: 'rugăciune', reading: 'citire', announcement: 'anunțuri', other: 'altceva', media: 'prezentare', bible: 'biblie' };
@@ -842,19 +847,21 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   const DNAV = [
     { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'azi' } },
     { k: 'inch', n: 'Închinare', ic: '🎵', subs: [['svc', 'Servicii', { v: 'services' }], ['cal', 'Calendarul lunii', { v: 'grid' }], ['song', 'Cântări', { v: 'songs' }]] },
-    { k: 'oam', n: 'Oameni', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }], ['ppl', 'Toți oamenii', { v: 'teams', to: 'ppl' }, '', 'oameni'], ['grp', 'Grupuri', { v: 'teams', to: 'grp' }, '', 'grupuri']] },
+    { k: 'oam', n: 'Oameni', at: 'Comunitate', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams', com: 'dep' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }], ['ppl', 'Toți oamenii', { v: 'teams', to: 'ppl' }, '', 'oameni'],
+      ['uce', 'Ucenicie', { v: 'teams', com: 'uce', atOnly: 1 }, 'integrare'], ['grp', 'Grupuri', { v: 'teams', to: 'grp', com: 'grp' }, '', 'grupuri']] },   // `com`: in the owner's chosen look the place is a list of cards (comunitate.js); `atOnly`: it exists only there
     { k: 'ev', n: 'Evenimente', ic: '💌', subs: [['evs', 'Evenimente', { v: 'guests' }], ['inv', 'Invitați', { v: 'guests', to: 'inv' }]] },
     { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'doc' }],
       ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'tools' }]] },
   ];
-  const AT_IC = { azi: 'sun', svc: 'event', cal: 'month', song: 'music', dep: 'teams', vol: 'heart', ppl: 'person', grp: 'home', evs: 'star', inv: 'mail', viz: 'goal', planul: 'note', meet: 'feedback', tools: 'bars' };
+  const AT_IC = { azi: 'sun', svc: 'event', cal: 'month', song: 'music', dep: 'dept', uce: 'mentor', vol: 'heart', ppl: 'person', grp: 'home', evs: 'star', inv: 'mail', viz: 'goal', planul: 'note', meet: 'feedback', tools: 'bars' };
   const grpPl = w => /^grup\b/i.test(w) ? w.replace(/^grup/i, m => m[0] === 'G' ? 'Grupuri' : 'grupuri') : /^celul[ăa]\b/i.test(w) ? w.replace(/^celul[ăa]/i, 'Celule') : w;   // „Grup de ucenicie” → „Grupuri de ucenicie”
   let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
+  let comSel = (m => ({ kind: m?.[1] || 'dep', id: m?.[2] || '' }))(/^(dep|uce|grp):(.*)$/.exec(localStorage.getItem('rv.com') || ''));   // 🧑‍🤝‍🧑 Comunitate: the place and the page opened last
   function dnavDraw() {
     const nav = $('dnav'); if (!document.documentElement.classList.contains('on-meniu')) { nav.innerHTML = ''; return; }
     const mods = P ? churchProfile(P).modules : {}, [g] = dnSel.split(':'), phone = matchMedia('(max-width: 900px)').matches;
     const feats = P ? churchProfile(P).on : [], gw = P ? grpPl(churchProfile(P).groupWord) : 'Grupuri';
-    const subsOf = d => (d.subs || []).filter(x => (!x[3] || mods[x[3]] !== false) && (!x[4] || feats.includes(x[4]))).map(x => x[0] === 'grp' ? [x[0], gw, ...x.slice(2)] : x);
+    const subsOf = d => (d.subs || []).filter(x => (!x[3] || mods[x[3]] !== false) && (!x[4] || feats.includes(x[4])) && (!x[2].atOnly || AT())).map(x => x[0] === 'grp' ? [x[0], gw, ...x.slice(2)] : x[0] === 'dep' && AT() && !phone ? [x[0], 'Departamente', ...x.slice(2)] : x);
     const btn = (key, label, ic, cls = '') => `<button data-go="${key}" class="${cls}${dnSel === key || (cls === 'dn-top' && dnSel.split(':')[0] === key) ? ' sel' : ''}">${ic ? `<span aria-hidden="true">${ic}</span>` : ''}<span>${esc(label)}</span></button>`;
     const note = localStorage.getItem('rv.dnavSeen') ? '' : `<div class="dn-note"><span>Filele de sus s-au mutat aici, pe domenii. Totul e la fel, doar așezat altfel.</span><button id="dnSeen" title="Am înțeles">✕</button></div>`;
     if (phone) {
@@ -869,15 +876,15 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       nav.innerHTML = `<div class="at-brand">${atIcon('brand')}reverb</div>
         <button class="at-church" id="atChurch" title="Viziunea echipei și logo-ul">${logo ? `<img src="${esc(logo)}" alt="">` : `<span class="at-av">${esc(name[0].toUpperCase())}</span>`}<span><b>${esc(name)}</b><small>Planificare</small></span></button>
         <button class="at-search" id="atSearch">${atIcon('search')}<span>Caută</span><small>⌘ K</small></button>`
-        + DNAV.map(d => `<div${d.mod ? ` data-mod="${d.mod}"` : ''}>${d.subs ? `<div class="dn-g">${esc(d.n)}</div><div class="dn-subs">${subsOf(d).map(([k, n]) => ib(d.k + ':' + k, n, AT_IC[k] || 'note')).join('')}</div>` : ib(d.k, d.n, AT_IC[d.k] || 'all')}</div>`).join('')
+        + DNAV.map(d => `<div${d.mod ? ` data-mod="${d.mod}"` : ''}>${d.subs ? `<div class="dn-g">${esc(d.at || d.n)}</div><div class="dn-subs">${subsOf(d).map(([k, n]) => ib(d.k + ':' + k, n, AT_IC[k] || 'note')).join('')}</div>` : ib(d.k, d.n, AT_IC[d.k] || 'all')}</div>`).join('')
         + (pages ? `<div class="dn-g at-pg">Pagini<button id="atNewPage" title="Pagină nouă" aria-label="Pagină nouă">${atIcon('plus')}</button></div>${pages.slice(0, 12).map(p => `<button data-page="${esc(p.id)}" title="${esc(p.title)}">${atIcon('note')}<span>${esc(p.title)}</span></button>`).join('')}<button data-page="">${atIcon('all')}<span>Toate paginile de lucru</span></button>` : '')
         + `<span class="at-space"></span><div class="at-profile"><span class="at-av round">${Array.isArray(P?.log) ? 'L' : 'O'}</span><div>${Array.isArray(P?.log) ? 'Lider' : 'Operator'}<small>Pe acest calculator</small></div></div>`;
       $('atChurch').onclick = () => $('tEdit').click(); $('atSearch').onclick = () => atFind();
       nav.querySelectorAll('[data-page]').forEach(b => b.onclick = () => { try { if (b.dataset.page) localStorage.setItem('rv-pagini-cur', b.dataset.page); } catch { /* fine */ } location.href = '/pagini.html'; });
       if ($('atNewPage')) $('atNewPage').onclick = () => { location.href = '/pagini.html#nou'; };
-      const d = DNAV.find(x => x.k === g), sub = d?.subs?.find(x => x[0] === dnSel.split(':')[1]), here = sub ? (sub[0] === 'grp' ? gw : sub[1]) : d?.n || '';
-      $('atCrumb').innerHTML = `<span>Planificare</span>${atIcon('right')}<strong>${esc(here)}</strong>`;
-      $('atTitle').textContent = dnSel === 'inch:svc' ? '' : here;
+      const d = DNAV.find(x => x.k === g), sub = d?.subs?.find(x => x[0] === dnSel.split(':')[1]), here = sub ? (sub[0] === 'grp' ? gw : sub[0] === 'dep' ? 'Departamente' : sub[1]) : d?.n || '', com = sub?.[2].com;
+      $('atCrumb').innerHTML = `<span>Planificare</span>${atIcon('right')}<strong>${esc(com && comSel.kind === com && comName() || here)}</strong>`;
+      $('atTitle').textContent = dnSel === 'inch:svc' || com ? '' : here;   // a place of Comunitate has its title in its own header
     } else nav.innerHTML = note + DNAV.map(d => `<div${d.mod ? ` data-mod="${d.mod}"` : ''}>${d.subs ? `<div class="dn-g">${esc(d.n)}</div><div class="dn-subs">${subsOf(d).map(([k, n]) => btn(d.k + ':' + k, n)).join('')}</div>` : btn(d.k, d.n, d.ic, 'dn-top')}</div>`).join('');
     nav.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dnavGo(b.dataset.go));
     if ($('dnSeen')) $('dnSeen').onclick = () => { localStorage.setItem('rv.dnavSeen', '1'); dnavDraw(); };
@@ -887,8 +894,11 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     const sub = d.subs ? (d.subs.find(x => x[0] === s) || d.subs[0]) : null, go = sub ? sub[2] : d.go;
     dnSel = sub ? g + ':' + sub[0] : g; localStorage.setItem('rv.dnav', dnSel);
     if (go.desk || go.meet) { leadView = go.meet ? 'meet' : 'vision'; if (go.desk) deskTab = go.desk; }
-    document.querySelector(`#views [data-v="${go.v}"]`)?.click();
-    const to = go.to === 'vols' ? $('vols') : go.to === 'grp' ? $('grpPanel') : go.to === 'ppl' ? $('pplPanel') : go.to === 'inv' ? [...document.querySelectorAll('#v-guests h3')].find(h => /Pe cine invităm/.test(h.textContent)) : null;
+    const com = go.com && AT() ? go.com : '';   // 🧑‍🤝‍🧑 in the owner's chosen look these places are lists of cards; pressing the place again goes back to its cards
+    if (com) { if (com !== comSel.kind) comSel = { kind: com, id: '' }; else if (!quiet) comSel.id = ''; try { localStorage.setItem('rv.com', comSel.kind + ':' + comSel.id); } catch { /* fine */ } }
+    $('v-teams').dataset.only = AT() && !com ? go.to || '' : '';   // and „Voluntari” / „Toți oamenii” show only their own list
+    document.querySelector(`#views [data-v="${com ? 'com' : go.v}"]`)?.click();
+    const to = com ? null : go.to === 'vols' ? $('vols') : go.to === 'grp' ? $('grpPanel') : go.to === 'ppl' ? $('pplPanel') : go.to === 'inv' ? [...document.querySelectorAll('#v-guests h3')].find(h => /Pe cine invităm/.test(h.textContent)) : null;
     if (to && !quiet) setTimeout(() => to.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
     dnavDraw();
   }
@@ -933,6 +943,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     if (view === 'services') renderServices();
     if (view === 'grid') renderGrid();
     if (view === 'teams') renderTeams();
+    if (view === 'com') renderCom();
     if (view === 'guests') renderGuests();
     if (view === 'songs') renderSongs();
     if (view === 'leaders') { renderLeaders(); renderGoals(); }
@@ -3033,18 +3044,49 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       await op({ op: 'saveGroup', group: { ...(g.id ? { id: g.id } : {}), name: $('ggN').value, leader: $('ggL').value, helper: $('ggH').value, over: $('ggO').value, day: $('ggD').value === '' ? '' : +$('ggD').value, time: $('ggT').value, seats: +$('ggS').value || 0, place: $('ggP').value, members: [...$('mBox').querySelectorAll('[data-gm]:checked')].map(c => c.dataset.gm) } }); });
     if ($('ggDel')) $('ggDel').onclick = () => { if (confirm(`Ștergi grupul „${g.name}” cu prezențele lui? Îl poți aduce înapoi din Istoric.`)) { $('modal').classList.remove('show'); op({ op: 'deleteGroup', id: g.id }); } };
   }
-  function meetGroup(g) {
-    const name = pname, all = [...new Set([g.leader, g.helper, ...g.members].filter(Boolean))], today = isoDay(new Date());
+  function meetGroup(g, d0 = '') {   // d0: the sheet of a day already written (opened from the group's page)
+    const name = pname, all = [...new Set([g.leader, g.helper, ...g.members].filter(Boolean))], today = isoDay(new Date()), first = d0 && d0 <= today ? d0 : today;
     const fill = d => { const m = (g.meets || []).find(x => x.date === d); $('mBox').querySelectorAll('[data-gp]').forEach(c => c.checked = m ? m.present.includes(c.dataset.gp) : false); $('gmG').value = m?.guests || ''; $('gmNote').value = m?.note || ''; $('gmHas').textContent = m ? 'Fișa acestei zile există: o schimbi.' : ''; };
-    dialog('Prezența · ' + g.name, `<div class="row"><label class="grow">Ziua întâlnirii<input id="gmD" type="date" value="${today}" max="${today}"></label><label class="grow">Oaspeți (câți)<input id="gmG" type="number" min="0" max="99"></label></div>
+    dialog('Prezența · ' + g.name, `<div class="row"><label class="grow">Ziua întâlnirii<input id="gmD" type="date" value="${first}" max="${today}"></label><label class="grow">Oaspeți (câți)<input id="gmG" type="number" min="0" max="99"></label></div>
       <p class="hint" id="gmHas" style="margin:0"></p>
       <div class="gpick">${all.map(v => `<label><input type="checkbox" data-gp="${v}"> ${esc(name(v))}</label>`).join('') || '<span class="hint">Grupul nu are încă oameni.</span>'}</div>
       <label>O notă (opțional)<input id="gmNote" maxlength="200" placeholder="de ex. am studiat Ioan 3"></label>
       ${(g.meets || []).length ? `<p class="hint" style="margin:6px 0 0">Ultimele: ${g.meets.slice(-5).reverse().map(m => `${m.date.slice(8)}.${m.date.slice(5, 7)}: ${m.present.length + (m.guests || 0)}`).join(' · ')}</p>` : ''}`, async () => {
       if (!$('gmD').value) { toast('Alege ziua'); return false; }
       await op({ op: 'groupMeet', id: g.id, date: $('gmD').value, present: [...$('mBox').querySelectorAll('[data-gp]:checked')].map(c => c.dataset.gp), guests: +$('gmG').value || 0, note: $('gmNote').value }); toast('Prezența e salvată.'); });
-    $('gmD').onchange = () => fill($('gmD').value); fill(today);
+    $('gmD').onchange = () => fill($('gmD').value); fill(first);
   }
+  // 🧑‍🤝‍🧑 Comunitate (the owner's chosen look, 23 Dec 2026): Departamente, Ucenicie and the groups, each a list of cards and a page
+  // of its own. comunitate.js draws; the records, the operations and the windows are the ones of always, so nothing is kept twice.
+  // The look of before and the phone keep „Echipe” as it was.
+  let comLater = false;
+  const comName = () => !comSel.id ? '' : comSel.kind === 'dep' ? P?.departments.find(d => d.id === comSel.id)?.name : comSel.kind === 'uce' ? volName((P?.paths || []).find(q => q.id === comSel.id)?.person) : (P?.groups || []).find(g => g.id === comSel.id)?.name;
+  function comGo(kind, id = '', focus = '') {
+    comSel = { kind, id }; try { localStorage.setItem('rv.com', kind + ':' + id); } catch { /* fine */ }
+    dnSel = 'oam:' + kind; localStorage.setItem('rv.dnav', dnSel); $('v-teams').dataset.only = '';
+    if (document.querySelector('#views .sel')?.dataset.v !== 'com') document.querySelector('#views [data-v="com"]').click(); else renderCom(focus);
+    dnavDraw(); if (id) $('v-com').querySelector('.co-back')?.focus({ preventScroll: true });
+  }
+  function renderCom(focus = '') {
+    const root = $('v-com'); if (comTyping(root)) { comLater = true; return; }   // never pull the page from under someone writing
+    const pr = churchProfile(P), gw = pr.groupWord;
+    drawCom(root, { P, kind: comSel.kind, id: comSel.id, focus, church: (hub.state?.church?.name || $('tChurch').textContent || 'Biserica').trim(), word: gw, words: grpPl(gw), mods: pr.modules,
+      page: id => deptPage(P, id), name: id => { const n = id ? pname(id) : ''; return n === '?' ? '' : n; }, toast, go: comGo,
+      op: async o => { try { P = await api(o); render(); return true; } catch (e) { toast(e.message); return false; } },
+      act: { calendar: () => dnavGo('inch:cal'), service: id => openSvc(id), meeting: id => { meetId = id; dnavGo('plan:meet'); }, volunteers: () => dnavGo('oam:vol'),
+        newDept: () => editDept({ name: '', color: '#8c929a', positions: [{ name: '', needed: 1 }] }), editDept, paths: d => pathDialog(d), resources: d => resDialog(d), review: id => reviewDialog(id, 'luna', 1),
+        newPath: () => { const D = P.departments; if (!D.length) return toast('Adaugă întâi un departament'); if (D.length === 1) return pathDialog(D[0]);
+          dialog('Parcurs nou', `<label>În ce echipă intră omul<select id="npD">${D.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></label>`, () => { const d = D.find(x => x.id === $('npD').value); setTimeout(() => pathDialog(d), 60); }, 'Mai departe'); },
+        task: k => k && taskDialog(k), goal: g => g && editGoal(g), editGroup: g => withPeople(editGroup)(g), meetGroup: (g, day) => withPeople(meetGroup)(g, day),
+        newMeeting: d => dialog('Întâlnire · ' + d.name, `<label>Numele întâlnirii<input id="nmT" maxlength="80" value="${esc('Întâlnire · ' + d.name)}"></label>
+          <div class="row"><label class="grow">Ziua și ora<input id="nmD" type="datetime-local" value="${localDT(nextTuesday().toISOString())}"></label><label class="grow">Locul<input id="nmP" maxlength="80" placeholder="unde vă întâlniți"></label></div>
+          <p class="hint">Apare în Întâlniri și în calendar. Nu se trimite niciun mesaj.</p>`, () => { const at = new Date($('nmD').value); if (isNaN(at)) { toast('Alege ziua și ora'); return false; }
+          op({ op: 'saveMeeting', meeting: { title: $('nmT').value, date: at.toISOString(), dept: d.id, place: $('nmP').value } }); }),
+        confirm: (t, text, ok) => dialog(t, `<p class="hint">${esc(text)}</p>`, ok, 'Șterge') } });
+  }
+  $('v-com').addEventListener('focusout', () => setTimeout(() => { if (comLater && !comTyping($('v-com'))) { comLater = false; if (document.querySelector('#views .sel')?.dataset.v === 'com') renderCom(); } }, 200));
+  addEventListener('resize', () => $('v-com').style.setProperty('--co-h', $('v-com').clientHeight + 'px'));
+  $('v-com').addEventListener('keydown', e => { if (e.key === 'Escape' && comSel.id && !comTyping($('v-com'))) comGo(comSel.kind, '', comSel.id); });   // Esc: back to the cards, on the card you came from
   function renderTeams() {
     renderPeople(); renderGroups();
     const mods = churchProfile(P).modules; $('bStats').hidden = !mods.statistici;

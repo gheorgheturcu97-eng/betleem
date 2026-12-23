@@ -14,9 +14,15 @@ Object.assign(paths, {
   star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
   mail: 'M3 5h18v14H3z M3 6l9 7 9-7',
   bars: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
+  dept: 'M4 20V4h12v16 M2 20h20 M16 10h5v10 M8 8h4 M8 12h4 M9 20v-4h2v4',
+  mentor: 'M11 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M1 21v-2a6 6 0 0 1 12 0v2 M15 5a4 4 0 0 1 0 8 M17 15q5 1 5 6',
 });
 export const icon = k => '<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="' + (['more', 'drag'].includes(k) ? 3 : 1.75) + '" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="' + paths[k] + '"/></svg>';
 
+let landN = 0;
 export function landscape() {
-  return `<svg class="land" viewBox="0 0 800 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#cedaf7"/><stop offset="1" stop-color="#ffe4d5"/></linearGradient><linearGradient id="fog"><stop stop-color="#eef2ff"/><stop offset=".48" stop-color="#eef2ff" stop-opacity=".96"/><stop offset=".88" stop-color="#eef2ff" stop-opacity="0"/></linearGradient></defs><path fill="url(#sky)" d="M0 0H800V180H0Z"/><circle cx="665" cy="58" r="26" fill="#fff5df"/><path fill="#abbce6" d="M250 145L540 75 577 83 630 62 691 91 742 66 800 74V180H250Z"/><path fill="#889bd0" d="M330 170L542 100 610 117 690 87 732 97 800 65V180H330Z"/><path fill="#5c74ac" d="M400 175L570 130 646 149 742 109 800 92V180H400Z"/><path fill="#384e89" d="M530 180L662 162 762 131 800 128V180Z"/>${Array.from({ length: 42 }, (_, i) => { const x = 601 + i * 5, h = 6 + (i * 17) % 19 + i * .29, y = 181 - i * 1.3; return '<path fill="#384e89" d="M' + x + ' ' + y + 'l5 -' + h + ' 5 ' + h + 'Z"/>'; }).join('')}<path fill="url(#fog)" d="M0 0H800V180H0Z"/></svg>`;
+  const n = ++landN, sky = 'atSky' + n, fog = 'atFog' + n;   // its own ids: two landscapes on a page (one of them hidden) must not share a gradient
+  const stars = Array.from({ length: 26 }, (_, i) => '<circle cx="' + (300 + (i * 137) % 490) + '" cy="' + (8 + (i * 53) % 78) + '" r="' + (i % 3 ? .9 : 1.4) + '"/>').join('');
+  return `<svg class="land" viewBox="0 0 800 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${sky}" x2="0" y2="1"><stop class="sky-a" stop-color="#cedaf7"/><stop class="sky-b" offset="1" stop-color="#ffe4d5"/></linearGradient><linearGradient id="${fog}"><stop class="fog" stop-color="#eef2ff"/><stop class="fog" offset=".48" stop-color="#eef2ff" stop-opacity=".96"/><stop class="fog" offset=".88" stop-color="#eef2ff" stop-opacity="0"/></linearGradient></defs><path fill="url(#${sky})" d="M0 0H800V180H0Z"/><g class="stars" fill="#fff" opacity="0">${stars}</g><circle class="sun" cx="665" cy="58" r="26" fill="#fff5df"/><g class="hills"><path fill="#abbce6" d="M250 145L540 75 577 83 630 62 691 91 742 66 800 74V180H250Z"/><path fill="#889bd0" d="M330 170L542 100 610 117 690 87 732 97 800 65V180H330Z"/><path fill="#5c74ac" d="M400 175L570 130 646 149 742 109 800 92V180H400Z"/><path fill="#384e89" d="M530 180L662 162 762 131 800 128V180Z"/>${Array.from({ length: 42 }, (_, i) => { const x = 601 + i * 5, h = 6 + (i * 17) % 19 + i * .29, y = 181 - i * 1.3; return '<path fill="#384e89" d="M' + x + ' ' + y + 'l5 -' + h + ' 5 ' + h + 'Z"/>'; }).join('')}</g><path fill="url(#${fog})" d="M0 0H800V180H0Z"/></svg>`;
 }
+
