@@ -4375,7 +4375,16 @@ async function handle(req, res) {
         if (m.off) return json(res, 200, reverb.unlink());
         // 🔑 a short code instead of the long key: made here for another coordinator's computer, or typed here to link this one
         if (m.makeCode) { try { return json(res, 200, await reverb.makeCode()); } catch (e) { return json(res, 400, { error: e.message }); } }
-        if (m.code) { try { await reverb.useCode(m.code, activeChurch().id, os.hostname().replace(/\.local$/, '')); setTimeout(mediaSyncNow, 20e3).unref?.(); return json(res, 200, reverb.status()); }
+        // 📷 23 Dec 2026: a QR on this screen (the coordinator scans it with the phone and agrees there), and a warning before
+        //   this computer is tied to a church other than the one whose data it holds. sure: the person read it and said yes.
+        const host = os.hostname().replace(/\.local$/, '');
+        if (m.pair === true) return json(res, 200, reverb.pairStart({ local: activeChurch().id, name: host, guard: linkGuard }));
+        if (m.pair === false) { reverb.pairStop(); return json(res, 200, reverb.status()); }
+        if (m.pairYes) { await reverb.pairYes(); if (reverb.status().pair?.state === 'done') setTimeout(mediaSyncNow, 20e3).unref?.(); return json(res, 200, reverb.status()); }
+        if (m.code) { try { const r = await reverb.codeLink(m.code, activeChurch().id, host, { guard: linkGuard, sure: m.sure === true });
+            if (r.ask) return json(res, 200, { ask: r.ask });
+            if (!r.linked) return json(res, 400, { error: 'Codul nu e bun sau a expirat. Cere unul nou.' });
+            setTimeout(mediaSyncNow, 20e3).unref?.(); return json(res, 200, reverb.status()); }
           catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.key) { const k = String(m.key).trim(); if (!/^[A-Za-z0-9_-]{24,80}$/.test(k)) return json(res, 400, { error: 'Cheia nu arată bine. Copiaz-o din nou din Reverb online.' });
           await reverb.link(k, activeChurch().id); setTimeout(mediaSyncNow, 20e3).unref?.(); }   // 🖼 the pictures soon after linking
@@ -5217,6 +5226,16 @@ setInterval(() => {                                     // once a night, quietly
 
 // the leaders' side of a church's plan: it travels only between computers that hold the church's key (never to the links)
 const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions', 'reviews', 'paths', 'automations', 'autoDone', 'health', 'groups'];
+// 🛡 One computer holds one church online: at the first sync its programs, songs, backgrounds and light scenes go up. So before
+// a code links it, say plainly when this computer already belongs to another church. null = nothing to ask.
+function linkGuard(church) {
+  const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^biserica\s+/, '').trim();
+  const s = reverb.status(), here = activeChurch();
+  if (s.linked && s.state !== 'bad-key' && s.church?.id && s.church.id !== church?.id) return { kind: 'linked', here: s.church.name, there: church.name };
+  const songs = db.songs?.length || 0, services = (db.plan?.services || []).length;
+  if (!s.linked && (songs || services) && fold(here.name) !== fold(church?.name) && fold(here.name) !== 'mea') return { kind: 'data', here: here.name, there: church.name, songs, services };
+  return null;
+}
 var reverb = createReverbSync({
   file: path.join(DATA_DIR, 'reverb-online.json'), fs,
   getPlan: id => (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan) || null,

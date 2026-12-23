@@ -621,6 +621,11 @@
   .modal .fields:empty{display:none}
   .modal label{font-size:12.5px;color:var(--mute);display:flex;flex-direction:column;gap:5px}
   .modal .btns{display:flex;gap:8px;justify-content:flex-end}
+  /* 📷 link this computer: the QR on the left, the two ways on the right */
+  .rvlink{display:flex;gap:18px;align-items:flex-start} .rvqr{flex:0 0 168px;background:#fff;border-radius:12px;padding:6px;line-height:0} .rvqr svg{width:100%;height:auto;display:block} .rvqr .hint{line-height:1.4;color:#333;padding:10px;margin:0}
+  .rvsteps{display:flex;flex-direction:column;gap:5px;font-size:13px;min-width:0} .rvsteps b{font-size:13.5px;margin-top:6px} .rvsteps b:first-child{margin-top:0} .rvsteps span{color:var(--mute);line-height:1.4}
+  .rvsteps input{font:600 20px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;padding:9px 12px;margin-top:4px} .rvsteps small{min-height:17px;color:var(--mute)} .rvsteps small.bad{color:#ff9d8a}
+  .modal .glass:has(.rvlink){width:min(560px,94vw);background:rgba(26,28,36,.97)}
   /* ---------- slide editor */
   .modal .glass.sed{width:min(1180px,96vw);max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
   .sed-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap} .sed-head h3{margin:0}
@@ -5187,12 +5192,54 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const x = await api('/api/reverb', { method: 'POST', body: JSON.stringify(v[0] ? { off: true } : {}) });
       toast(v[0] ? 'Calculatorul nu mai e legat' : x.error ? '⚠ ' + x.error : '✓ Sincronizat'); return reverbState();
     }
-    const v = await ask('Leagă acest calculator de biserica ta. Scrie codul primit de la coordonator (8 semne, de ex. ABCD-2345). Sau, dacă ai cheia lungă din Reverb online → Planific → „Leagă calculatorul bisericii”, lipește-o pe aceea. O singură dată.',
-      [{ label: 'Codul sau cheia', placeholder: 'ABCD-2345' }], 'Leagă');
-    if (!v?.[0]?.trim()) return;
-    const t = v[0].trim(), isCode = t.replace(/[^A-Za-z0-9]/g, '').length === 8;
-    const x = await api('/api/reverb', { method: 'POST', body: JSON.stringify(isCode ? { code: t } : { key: t }) });
-    toast(x.error ? '⚠ ' + x.error : x.state === 'bad-key' ? '⚠ Cheia nu e bună' : `✓ Legat la ${x.church?.name || 'Reverb online'}`); reverbState();
+    return linkDialog();
+  }
+  // 📷 23 Dec 2026: link this computer without copying a long key. A QR on this screen: the coordinator scans it with the
+  // phone and agrees there; or the short code the phone shows, typed here. The key itself is seen by nobody.
+  // 🛡 Before anything is linked, the app says when this computer already holds another church (its data would go up).
+  const linkWhy = w => w.kind === 'linked'
+    ? `Calculatorul acesta e legat la „${w.here}”.\n\nUn calculator ține o singură biserică. Dacă îl legi la „${w.there}”: legătura cu „${w.here}” se rupe, iar programele, cântările, fundalurile și luminile de aici urcă la „${w.there}” și se amestecă cu ale ei.`
+    : `Pe acest calculator sunt datele bisericii „${w.here}” (${w.songs} cântări, ${w.services} programe).\n\nDacă îl legi la „${w.there}”, ele urcă acolo și se amestecă cu ale ei.`;
+  async function linkDialog() {
+    const post = b => api('/api/reverb', { method: 'POST', body: JSON.stringify(b) });
+    const p = await post({ pair: true }).catch(() => ({}));
+    const { default: qrcode } = await import('/vendor/qrcode.js');
+    let svg = ''; if (p.link) { const q = qrcode(0, 'M'); q.addData(p.link); q.make(); svg = q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }); }
+    $('mTitle').textContent = 'Leagă acest calculator de biserica ta'; $('mOk').textContent = 'Leagă'; $('mFields').style.display = '';
+    $('mFields').innerHTML = `<div class="rvlink"><div class="rvqr">${svg || '<p class="hint">Fără internet: codul QR nu se poate face acum.</p>'}</div>
+      <div class="rvsteps"><b>Cu telefonul</b><span>Îndreaptă camera telefonului spre cod și apasă pe linkul care apare. În Reverb online apeși „Leagă”. Atât.</span>
+        <b>Sau cu un cod</b><span>În Reverb online, pe telefon: Planificare → „＋ Serviciu” → „Leagă calculatorul”. Scrie aici codul de 8 semne.</span>
+        <input id="rvCode" placeholder="ABCD-2345" autocomplete="off" spellcheck="false" maxlength="60" aria-label="Codul de pe telefon">
+        <small id="rvSay" role="status"></small></div></div>`;
+    $('modal').classList.add('show'); setTimeout(() => $('rvCode').focus(), 30);
+    let asked = false;
+    const say = (t, bad) => { $('rvSay').textContent = t; $('rvSay').classList.toggle('bad', !!bad); };
+    const close = (stop = true) => { clearInterval(tick); $('modal').classList.remove('show'); $('mOk').onclick = $('mCancel').onclick = $('modal').onkeydown = null; if (stop) post({ pair: false }).catch(() => {}); reverbState(); };
+    const done = x => { close(false); post({ pair: false }).catch(() => {}); toast(`✓ Legat la ${x.church?.name || 'Reverb online'}`); };
+    const tick = setInterval(async () => {
+      if (asked) return;
+      const r = await api('/api/reverb').catch(() => null), s = r?.pair; if (!s) return;
+      if (s.state === 'done') return done(r);
+      if (s.state === 'expired') return say('Codul QR a expirat. Închide și deschide din nou „Reverb online”.', true);
+      if (s.state === 'error') return say(s.error || 'N-a mers. Mai încearcă.', true);
+      if (s.state === 'ask') { asked = true; close(false);
+        const ok = await ask(linkWhy(s.why), [], `Leagă la „${s.why.there}”`);
+        if (!ok) { post({ pair: false }).catch(() => {}); return toast('Nu am legat nimic'); }
+        const x = await post({ pairYes: true }); post({ pair: false }).catch(() => {});
+        toast(x.pair?.state === 'done' ? `✓ Legat la ${x.church?.name || 'Reverb online'}` : '⚠ ' + (x.pair?.error || x.error || 'N-a mers')); reverbState(); }
+    }, 1500);
+    $('mCancel').onclick = () => close();
+    $('modal').onkeydown = e => { if (e.key === 'Enter') $('mOk').click(); if (e.key === 'Escape') { e.preventDefault(); close(); } };
+    $('mOk').onclick = async () => {
+      const t = $('rvCode').value.trim(); if (!t) return say('Scanează codul cu telefonul sau scrie codul de 8 semne.', true);
+      const isCode = t.replace(/[^A-Za-z0-9]/g, '').length === 8;
+      say('Leg…'); let x = await post(isCode ? { code: t } : { key: t });
+      if (x.ask) { asked = true; close(); const ok = await ask(linkWhy(x.ask), [], `Leagă la „${x.ask.there}”`); if (!ok) return toast('Nu am legat nimic');
+        x = await post({ code: t, sure: true }); toast(x.error ? '⚠ ' + x.error : `✓ Legat la ${x.church?.name || 'Reverb online'}`); return reverbState(); }
+      if (x.error) return say(x.error, true);
+      if (x.state === 'bad-key') return say('Cheia nu e bună.', true);
+      done(x);
+    };
   }
   setTimeout(reverbState, 3000);
   document.querySelectorAll('#doors [data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m, $('doorKeep').checked));
@@ -10413,7 +10460,7 @@ function rvShareGuide() {
   RvTour.start({ key: 'rv.tour.share', welcome: { title: 'Dă Reverb cuiva', skip: 'Închide', go: 'Am înțeles',
     choices: [{ label: '⛪ Dă Reverb altei biserici', sub: 'adresa aplicației + cântările într-un fișier', run: () => window.rvOpenShare?.() }],
     html: `<div class="z"><div><b>👤 Un om din biserica ta</b><small>Planificare → Voluntari → omul → „Linkul lui personal” → WhatsApp. Din link intră pe telefon în Reverb online (app.reverbw.com): își vede programarea, cântările, repetițiile, și răspunde dacă poate. Nu instalează nimic.</small></div>
-      <div><b>💻 Un al doilea calculator al bisericii</b><small>Reverb online (app.reverbw.com) → „＋ Alt calculator” → copiezi cheia → pe celălalt calculator: ⚙ Setări → Reverb online → lipești. Programul, cântările, aspectul și pozele se potrivesc singure.</small></div>
+      <div><b>💻 Un al doilea calculator al bisericii</b><small>Pe celălalt calculator: ⚙ Setări → Reverb online → scanezi codul QR cu telefonul (sau scrii codul de 8 semne din Reverb online → „Leagă calculatorul”). Programul, cântările, aspectul și pozele se potrivesc singure.</small></div>
       <div><b>⛪ Altă biserică</b><small>Primește aplicația ei, de sine stătătoare: o descarcă de pe app.reverbw.com/descarca.html și își face biserica ei. Nu vede nimic de la voi. Dacă vrei, îi dai și cântările într-un fișier (butonul de mai jos). Când deschide Reverb prima dată, îl întâmpină ghidul.</small></div></div>
       <p class="sub" style="margin:0">Linkurile sunt personale: cine are linkul intră ca acel om. Dacă se pierde un telefon, „Link nou” (cel vechi nu mai merge).</p>` }, steps: [] });
 }

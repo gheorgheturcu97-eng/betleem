@@ -76,13 +76,13 @@ export const BOOK = [
         steps: [
           'Ceri celui care ți-a dat Reverb linkul tău de coordonator. El îți deschide biserica în Reverb online într-un minut și îți trimite linkul pe WhatsApp. O biserică nu se poate înscrie singură: așa nu intră oricine.',
           'Deschizi linkul pe telefon, o singură dată. De acum ești coordonatorul bisericii tale în Reverb online (app.reverbw.com).',
-          'În Reverb online: Planificare → „＋ Serviciu” → „Leagă calculatorul”. Apare o cheie, o singură dată: apeși „Copiază”.',
-          'Pe calculatorul bisericii: ⚙ Setări → Reverb online, lipești cheia și apeși „Leagă”. De acum programul de pe calculator și cel de pe telefoane sunt unul singur.',
+          'Pe calculatorul bisericii: ⚙ Setări → Reverb online. Apare un cod QR. Îl scanezi cu camera telefonului, apeși pe linkul care apare și, în Reverb online, pe numele bisericii. Calculatorul se leagă singur în câteva secunde.',
+          'Fără cameră: în Reverb online, Planificare → „＋ Serviciu” → „Leagă calculatorul” îți arată un cod de 8 semne. Îl scrii pe calculator, în același loc, și apeși „Leagă”. De acum programul de pe calculator și cel de pe telefoane sunt unul singur.',
           'În Reverb online: Oameni → scrii numele omului, alegi rolul (Membru, Lider, Coordonator) și departamentele, apoi „Link nou” → „WhatsApp”. Fiecare om intră cu linkul lui.',
         ],
         items: [
           { t: 'Nu există e-mail și parolă', what: 'Nimeni nu își face cont. Linkul personal e cheia omului; cine are linkul intră ca el. Dacă se pierde un telefon, coordonatorul apasă „Link nou” pe rândul omului și cel vechi nu mai merge.' },
-          { t: 'Laptopul de acasă al unui coordonator', what: 'Un al doilea calculator se leagă la fel: în Reverb online „＋ Alt calculator” dă o cheie nouă. Sau, de pe un calculator deja legat, faci un cod scurt de 8 semne, bun 30 de minute.', where: '⚙ Setări → Reverb online' },
+          { t: 'Laptopul de acasă al unui coordonator', what: 'Un al doilea calculator se leagă la fel: QR-ul de pe ecranul lui, scanat de coordonator, sau codul de 8 semne din Reverb online. Primul calculator legat e cel al bisericii; următoarele sunt laptopuri. Un calculator ține o singură biserică: dacă are deja datele alteia, Reverb te întreabă înainte să le amestece.', where: '⚙ Setări → Reverb online' },
         ] },
       { id: 'distanta', title: '5. Ce merge de acasă și ce merge doar în biserică', lead: 'Regula e simplă: ce ține de program și de cântări merge de oriunde; ce mișcă ecranele merge doar lângă calculatorul bisericii.', items: [
         { t: 'De oriunde, prin internet', what: 'Tot ce e în Reverb online: programarea și răspunsurile oamenilor, cântările cu acorduri, repetițiile cu track-uri, planificarea liderilor. Calculatorul bisericii nu trebuie să fie pornit; se pune la zi singur când pornește.' },

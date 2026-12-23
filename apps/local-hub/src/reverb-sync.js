@@ -7,7 +7,9 @@
 // Sunday safety: without internet nothing changes here; the screens use their own copy of the program anyway.
 
 export const REVERB = { url: 'https://wkkqvlnjauwpnuiwldem.supabase.co', key: 'sb_publishable_-a0JcujMA1Bm4MjksNJiuA_VAe242mt' };
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
+export const APP_URL = 'https://app.reverbw.com';        // where the phones open Reverb online (the QR that links a computer points here)
+const PAIR_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // the same letters as the short codes: no 0/O, 1/I/L
 const PRIVATE = ['phone', 'email', 'token', 'journal', 'calKey'];
 // 📅 the calendar key stays here; online goes only its fingerprint (calHash), which reverb-cal checks. A stopped key takes its hash away.
 export const pub = v => { const o = Object.fromEntries(Object.entries(v || {}).filter(([k]) => !PRIVATE.includes(k) && k !== 'calHash'));
@@ -174,13 +176,14 @@ export function firstMeet(mine, cloud) {
 export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, tracks = null, lead = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
   let st = {}; try { st = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
   let timer = null, soon = null, running = false, oldFn = 0, oldLead = 0, again = false, saidHello = '', aiSeen = 0, hurry = null;
+  let pair = null, held = null;                       // 📷 the QR being shown now; a key an older online function gave too early
   const status = { state: st.key ? 'linked' : 'off', church: st.church || null, lastSync: st.lastSync || null, error: '' };
   const keep = () => { try { fs.writeFileSync(file, JSON.stringify(st), { mode: 0o600 }); } catch (e) { log('reverb: ' + e.message); } };
-  async function call(action, extra = {}, fn = 'reverb-hub') {
+  async function call(action, extra = {}, fn = 'reverb-hub', key = st.key) {
     let r;
     try {
       r = await fetchImpl(`${REVERB.url}/functions/v1/${fn}`, { method: 'POST', signal: AbortSignal.timeout(20000),
-        headers: { 'content-type': 'application/json', apikey: REVERB.key }, body: JSON.stringify({ action, key: st.key, ...extra }) });
+        headers: { 'content-type': 'application/json', apikey: REVERB.key }, body: JSON.stringify({ action, key, ...extra }) });
     } catch { throw Object.assign(new Error('Fără internet: lucrez cu programul de aici.'), { offline: true }); }
     const j = await r.json().catch(() => ({}));
     if (r.status === 409) return { conflict: true };
@@ -314,16 +317,53 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   }
   function start() { clearInterval(timer); if (st.key) { timer = setInterval(syncNow, every); timer.unref?.(); setTimeout(syncNow, 1500); } }
   return {
-    status: () => ({ ...status, linked: !!st.key, local: st.local || null }),
+    status: () => ({ ...status, linked: !!st.key, local: st.local || null, ...(pair ? { pair: { state: pair.state, why: pair.why || null, church: pair.church || null, error: pair.error || '' } } : {}) }),
     // 🔑 17 Dec 2026: the short code. makeCode: this (linked) computer asks for one, to read to a coordinator.
     // useCode: this computer gives a code it was told and is linked with a key of its own, which nobody sees.
     async makeCode() { if (!st.key) throw new Error('Calculatorul acesta nu e legat încă.'); return call('make', {}, 'reverb-code'); },
-    async useCode(code, local, name) {
-      const was = st.key; st.key = ''; let r;
-      try { r = await call('use', { code: String(code || '').slice(0, 20), name: String(name || '').slice(0, 60) }, 'reverb-code'); } finally { st.key = was; }
+    async useCode(code, local, name) { await this.codeLink(code, local, name, { sure: true }); return status; },
+    // 🛡 23 Dec 2026: before linking, ask whose code it is (peek: nothing is used up) and let `guard(church)` say why the
+    // person should think twice (this computer holds another church). → { ask, church } | { waiting } | { linked }.
+    // An online function older than „peek” answers with the key at once: it is kept for the „yes”, not asked for twice.
+    async codeLink(code, local, name, { guard = null, sure = false } = {}) {
+      const c = String(code || '').trim().slice(0, 40);
+      if (held && held.code !== c) held = null;
+      if (!sure) {
+        const p = await call('use', { code: c, peek: true, name: String(name || '').slice(0, 60) }, 'reverb-code', '');
+        if (p.waiting) return { waiting: true };
+        if (p.key) held = { code: c, key: p.key };
+        const why = p.church && guard ? guard(p.church) : null;
+        if (why) return { ask: why, church: p.church };
+      }
+      const r = held || await call('use', { code: c, name: String(name || '').slice(0, 60) }, 'reverb-code', '');
       if (!r?.key) throw new Error('Codul nu e bun sau a expirat. Cere unul nou.');
-      return this.link(r.key, local);
+      held = null; await this.link(r.key, local); return { linked: true };
     },
+    // 📷 the QR: this computer makes a long code of its own, shows it, and asks online every few seconds until the
+    // coordinator who scanned it agrees on the phone. Nobody types anything; the key is seen by nobody.
+    pairStart({ local, name, guard = null, every = 2500, minutes = 5 } = {}) {
+      this.pairStop();
+      pair = { code: Array.from({ length: 24 }, () => PAIR_ABC[randomInt(PAIR_ABC.length)]).join(''), local, name, guard, until: Date.now() + minutes * 60000, state: 'waiting', busy: false };
+      pair.timer = setInterval(() => this.pairStep().catch(() => {}), every); pair.timer.unref?.();
+      return { code: pair.code, link: `${APP_URL}/#leaga=${pair.code}`, minutes };
+    },
+    async pairStep() {
+      const p = pair; if (!p || p.state !== 'waiting' || p.busy) return;
+      if (Date.now() > p.until) { p.state = 'expired'; clearInterval(p.timer); return; }
+      p.busy = true;
+      try {
+        const r = await this.codeLink(p.code, p.local, p.name, { guard: p.guard });
+        if (pair !== p || r.waiting) return;
+        clearInterval(p.timer);
+        if (r.ask) Object.assign(p, { state: 'ask', why: r.ask, church: r.church }); else p.state = 'done';
+      } catch (e) { if (!e.offline && pair === p) { p.state = 'error'; p.error = e.message; clearInterval(p.timer); } }
+      finally { p.busy = false; }
+    },
+    async pairYes() {
+      const p = pair; if (!p || p.state !== 'ask') return;
+      try { await this.codeLink(p.code, p.local, p.name, { sure: true }); p.state = 'done'; } catch (e) { p.state = 'error'; p.error = e.message; }
+    },
+    pairStop() { if (pair) clearInterval(pair.timer); pair = null; held = null; },
     async link(key, local) { st = { key: String(key || '').trim(), local }; status.state = 'linked'; saidHello = ''; keep(); start(); return syncNow(); },
     unlink() { st = {}; keep(); clearInterval(timer); Object.assign(status, { state: 'off', church: null, lastSync: null, error: '' }); return status; },
     changed() { if (!st.key) return; clearTimeout(soon); soon = setTimeout(syncNow, 3000); soon.unref?.(); },
