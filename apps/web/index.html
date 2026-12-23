@@ -670,7 +670,7 @@
         <p id="gAutoOut" class="autoout" hidden></p>
         <div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculator sunt unul singur. Leagă calculatorul o dată, cu un cod scurt.</span><button id="hubKey">Leagă calculatorul</button></div>
           <div id="hubList" class="mute" style="font-size:13px;margin:6px 0"></div>
-          <div id="hubKeyOut" class="linkbox" hidden></div></div>
+          <div id="hubKeyOut" class="linkbox" style="word-break:normal;overflow-wrap:anywhere" hidden></div></div>
       </div>
       <div class="pseg" id="gView" hidden><button data-v="list" class="on">Servicii</button><button data-v="grid">Oameni pe duminici</button></div>
       <div class="gfilt" id="gFilt"></div>
@@ -859,6 +859,9 @@ Refren:
   // 📷 #leaga=… : the code of a computer's QR. Kept for this tab only, so it survives the sign-in; taken out of the address bar.
   { const k = (new URLSearchParams(location.hash.slice(1)).get('leaga') || '').toUpperCase();
     if (/^[A-Z2-9]{24}$/.test(k)) { sessionStorage.setItem('rv.leaga', k); if (!t) history.replaceState(null, '', location.pathname); } }
+  // the page was already open in this tab when the QR was scanned: the address changes, the page does not load again
+  addEventListener('hashchange', () => { const k = (new URLSearchParams(location.hash.slice(1)).get('leaga') || '').toUpperCase(); if (!/^[A-Z2-9]{24}$/.test(k)) return;
+    history.replaceState(null, '', location.pathname); if (churches.length) hubPair(k); else sessionStorage.setItem('rv.leaga', k); });
   // 📲 the icon on the home screen keeps its own memory on iPhone: there the person pastes the link once
   $('doorGo').onclick = () => { const v = $('doorLink').value.trim(), k = (v.match(/[#?&]t=([A-Za-z0-9_-]{20,})/) || v.match(/^([A-Za-z0-9_-]{20,})$/) || [])[1];
     if (!k) { $('doorErr').textContent = 'Asta nu pare linkul tău. Copiază-l întreg din mesaj (ține apăsat pe link → Copiază).'; $('doorErr').hidden = false; return; }
