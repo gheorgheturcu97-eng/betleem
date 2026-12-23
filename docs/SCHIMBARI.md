@@ -1,5 +1,16 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-24 · Locurile se iau singure: înlocuitor găsit de om, locuri libere luate de oameni · NEPUBLICAT (ramura `inlocuitor-si-locuri-libere`)
+- **Înainte:** omul apăsa „Nu pot” și de acolo totul cădea pe lider: el căuta pe altcineva. Locurile libere le vedea doar liderul.
+  **Acum** (doar unde biserica pornește „Locurile se iau singure”, la Funcții noi): colegii cu același post văd locul pe telefon, la
+  „Locuri pe care le poți lua”, și îl iau cu „Iau locul”. Cel care nu poate are „Caută înlocuitor” (mesaj gata pentru WhatsApp).
+- **Înainte:** nu se vedea cum a ajuns cineva pe un loc.
+  **Acum:** liderul vede sub loc „a luat singur locul, în locul lui…”, iar Istoricul spune cine.
+- Regula (`canTake` în `plan.js`): post potrivit, nu e deja pe program în ziua aceea, zi neblocată, sub limita lui pe lună, nu la
+  postul la care tocmai a spus „nu pot”. Aceeași regulă e scrisă și pentru server (`reverb_plan_take`).
+- **Nu e pe server:** migrarea `20261224090000_reverb_plan_take.sql` e doar fișier; fără ea, telefonul spune „Funcția nu e pornită
+  încă pe server”. Nu există încă notificare „s-a eliberat un loc” (colegii văd când deschid aplicația sau din mesajul de WhatsApp).
+
 ## 2026-12-23 · „Pagini” are ușa în meniu și înainte de prima pagină · publicat în 2026.12.23.3 (cu „Da, publică”)
 - **Înainte:** cu „Paginile de lucru” pornite și nicio pagină scrisă, în meniul din stânga nu apărea nimic: nu aveai cum să ajungi la ele
   (găsit pe laptopul proprietarului, imediat după ce au fost pornite).

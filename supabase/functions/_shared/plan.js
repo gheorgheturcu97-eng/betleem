@@ -34,7 +34,8 @@ export const STYLES = { pastor: 'Pastor cu comitet: pastorul și comitetul aprob
 export const MODULES = { intalniri: 'Întâlniri și decizii', sarcini: 'Sarcini', obiective: 'Obiective', materiale: 'Materialele departamentelor', integrare: 'Integrarea oamenilor noi', statistici: 'Statistici' };
 /** 🧭 new features the church switches ON („Cum lucrăm noi”), off until then; read on the computer and in Reverb online */
 export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)', grupuri: 'Grupurile (de casă, de ucenicie): lider, zi și loc, locuri libere, prezența', oameni: 'Toți oamenii bisericii (și cei care nu slujesc): doar pe acest calculator, doar pentru coordonatori', pagini: 'Paginile de lucru ale liderilor: scrii ca într-un document și pui în text sarcini, întâlniri, obiective, idei și feedback',
-  feedback: 'Feedback după program: echipa răspunde fără nume, pe șase perspective, liderii văd rezultatul adunat (doar pe acest calculator)' };
+  feedback: 'Feedback după program: echipa răspunde fără nume, pe șase perspective, liderii văd rezultatul adunat (doar pe acest calculator)',
+  locuri: 'Locurile se iau singure: când cineva spune „nu pot” sau un loc e liber, un coleg cu același post îl ia de pe telefon; liderul vede cine l-a luat' };
 const onList = v => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(FEATURES, k));
 /** 🧰 B4: the analysis tools, as templates: the church switches each on or off and rewrites its parts („Cum lucrăm noi”).
  *  B5 adds „Sănătatea bisericii”. A row of a tool can become a goal, which remembers where it came from (goal.from). */
@@ -160,6 +161,37 @@ export function cleanHtml(h, max = 40000) {
 }
 export const RKINDS = ['doc', 'procedura', 'tutorial', 'video', 'lista'];
 export const placesOf = (plan, s) => plan.departments.flatMap(d => d.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ d, p, k: `${p.id}#${i}` }))));
+/** 🙋 24 Dec 2026: may this person take this place himself? '' = yes, else the reason in words. A place can be taken when it is
+ *  free or its holder said „nu pot” (declined, or asked to be taken off), by someone who has that post, is not on the program
+ *  that day, did not block the day and is under his own limit. Only where the church switched „locuri” on. The same rule,
+ *  line by line, is `reverb_plan_take` in the database (members write through it): change both together. */
+export function canTake(plan, s, key, person, now = new Date()) {
+  if (!onList(plan?.profile?.on).includes('locuri')) return 'Biserica nu a pornit încă „locurile care se iau singure”.';
+  if (!s || s.archived) return 'Serviciul nu mai există';
+  if (String(s.date).slice(0, 10) < new Date(now).toISOString().slice(0, 10)) return 'Serviciul a trecut';
+  const pid = String(key).split('#')[0], slot = Number(String(key).split('#')[1]), dep = plan.departments.find(d => d.positions.some(p => p.id === pid)), pos = dep?.positions.find(p => p.id === pid);
+  const a = s.assignments?.[key];
+  if (!pos || !Number.isInteger(slot) || slot < 0 || (!a && slot >= needFor(s, pos))) return 'Locul nu există';
+  if (a && (a.volunteer === person || !['declined', 'leave'].includes(a.status))) return 'Locul e ocupat';
+  const v = plan.volunteers.find(x => x.id === person);
+  if (!v || !(v.positions || []).includes(pid)) return `Locul e pentru „${pos.name}”, iar tu nu ai postul acesta. Vorbește cu liderul.`;
+  if (Object.entries(s.assignments || {}).some(([k, x]) => k !== key && x.volunteer === person && x.status !== 'declined')) return 'Ești deja pe program în ziua asta.';
+  if (Object.entries(s.assignments || {}).some(([k, x]) => k !== key && x.volunteer === person && k.split('#')[0] === pid)) return 'La postul acesta ai spus că nu poți. Dacă poți totuși, apasă „Pot” la locul tău.';
+  return cannotServe(plan, s, person, key).replace(v.name + ' a blocat', 'Ai blocat').replace(v.name + ' slujește', 'Slujești').replace('(limita lui)', '(limita ta)');
+}
+/** the places this person could take, soonest first: [{ s, k, d, p, from }] (from = who said „nu pot”, '' for a free place) */
+export function openPlaces(plan, person, now = new Date(), days = 60) {
+  if (!person || !onList(plan?.profile?.on).includes('locuri')) return [];
+  const until = new Date(new Date(now).getTime() + days * 864e5).toISOString(), out = [];
+  for (const s of [...(plan.services || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)))) {
+    if (s.archived || s.date > until) continue;
+    const keys = new Set([...placesOf(plan, s).map(x => x.k), ...Object.keys(s.assignments || {})]);
+    for (const k of keys) { if (canTake(plan, s, k, person, now)) continue;
+      const pid = k.split('#')[0], d = plan.departments.find(x => x.positions.some(p => p.id === pid));
+      out.push({ s, k, d, p: d.positions.find(x => x.id === pid), from: s.assignments?.[k]?.volunteer || '' }); }
+  }
+  return out;
+}
 /** 🔔 how urgent an unanswered place is: 0 calm · 1 yellow (3 days before) · 2 orange (2 days) · 3 red (the day before / the day) */
 export function urgency(serviceDate, now = new Date()) {
   const a = new Date(serviceDate), b = new Date(now); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0);
@@ -722,6 +754,14 @@ export function applyPlanOp(plan, op) {
       break;
     }
     case 'deletePath': plan.paths = (plan.paths || []).filter(y => y.id !== op.id); break;
+    case 'takePlace': {                                  // 🙋 a person takes a free place, or the place of someone who said „nu pot” (canTake)
+      const s = svc(), key = str(op.place, 60), who = str(op.person, 40), why = canTake(plan, s, key, who, op.now ? new Date(op.now) : new Date()); if (why) return why;
+      const was = s.assignments[key];
+      if (was?.volunteer) s.no = [...new Set([...(s.no || []), was.volunteer])].slice(-60);
+      s.assignments[key] = { volunteer: who, status: 'confirmed', took: true, ...(was?.volunteer ? { from: was.volunteer } : {}) };
+      if (s.no?.includes(who)) { s.no = s.no.filter(x => x !== who); if (!s.no.length) delete s.no; }
+      break;
+    }
     case 'autoAssign': { const s = svc(); if (!s) return 'Serviciul nu există'; op.filled = autoAssign(plan, s, op.department || ''); break; }
     // 📣 a word from the pastor / leader to the team: everyone, the people of one service, or one department.
     // It shows on each person's own page; the WhatsApp sending stays a click of the leader (free).
@@ -1291,7 +1331,7 @@ function undoFor(plan, op) {
     default: return null;
   }
 }
-const OP_WORDS = { grantAccess: 'a dat acces unui om', dropAccess: 'a luat înapoi un acces', setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', yearCell: 'a scris în „Anul pe o pagină”', yearRows: 'a schimbat rândurile din „Anul pe o pagină”', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
+const OP_WORDS = { takePlace: 'a luat singur un loc', grantAccess: 'a dat acces unui om', dropAccess: 'a luat înapoi un acces', setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', yearCell: 'a scris în „Anul pe o pagină”', yearRows: 'a schimbat rândurile din „Anul pe o pagină”', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
   saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup',
@@ -1305,6 +1345,11 @@ function describe(plan, op, extra) {
   }
   if (op.op === 'autoAssign') return `a completat echipa: ${extra || 0} ${extra === 1 ? 'loc' : 'locuri'}${svcName}`;
   if (op.op === 'updateService' && op.end !== undefined && Object.keys(op).length <= 3) return `ora de final ${op.end || 'scoasă'}${svcName}`;
+  if (op.op === 'takePlace') {   // 🙋 who took which place himself, and in whose stead
+    const pid = String(op.place || '').split('#')[0], p = plan.departments.flatMap(d => d.positions).find(x => x.id === pid), v = plan.volunteers.find(x => x.id === op.person);
+    const from = s?.assignments?.[op.place]?.from, f = from && plan.volunteers.find(x => x.id === from);
+    return `${v?.name || 'Cineva'} a luat singur locul ${p?.name || ''}${f ? `, în locul lui ${f.name}` : ''}`.trim() + svcName;
+  }
   return (OP_WORDS[op.op] || op.op) + svcName;
 }
 /** ⚡ etapa 12: the automations a leader can switch on. Each one only makes proposals; a leader approves them one by one. */
@@ -1426,6 +1471,7 @@ export function mayDo(actor, op, plan) {
     const d = (plan?.departments || []).find(x => x.id === op.dept);
     return d && L.includes(foldN(d.name)) ? '' : 'Poți da acces doar în departamentul tău.';
   }
+  if (op?.op === 'takePlace') return actor?.person && op.person === actor.person ? '' : (role === 'leader' ? 'Un loc îl ia omul însuși; tu îl poți pune din program.' : 'Poți lua un loc doar pentru tine.');
   if (actor?.person) {                                      // 🔑 what a person was given (by a coordinator or his leader) he may do, whatever his role
     const acc = accessOf(plan, actor.person), k0 = op?.op;
     if (PROGRAM_EDIT.includes(k0) && acc.some(a => a.zone === 'program')) return '';

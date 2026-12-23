@@ -206,6 +206,7 @@
   .t3{background:#ff453a!important;color:#fff!important;animation:tBlink 1s steps(2,jump-none) infinite} @keyframes tBlink{50%{opacity:.55}}
   #drift{margin-left:8px;font-size:12.5px} #drift.t0{background:rgba(50,208,116,.18);color:#7ee3a6}
   .slot{display:grid;grid-template-columns:110px 1fr 44px;gap:6px;align-items:center;margin-bottom:6px}
+  .tooknote{display:block;margin:-2px 0 8px 2px;line-height:1.35;color:var(--text-2,#9aa3b2);font-size:12px}   /* 🙋 who took the place himself, under it */
   .slot span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .slot select{padding:5px 8px;font-size:13px} .slot .st{padding:5px 2px;text-align:center}
 
@@ -1858,7 +1859,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
           <select class="st${a?.status === 'pending' && u ? ' u' + u : ''}" data-p="${p.id}" data-s="${slot}" ${a ? '' : 'disabled'} title="Confirmare">
             <option value="pending" ${a?.status === 'pending' ? 'selected' : ''}>⏳</option><option value="confirmed" ${a?.status === 'confirmed' ? 'selected' : ''}>✓</option><option value="declined" ${a?.status === 'declined' ? 'selected' : ''}>✕</option>${a?.status === 'leave' ? '<option value="leave" selected title="Cere să fie scos: alege ✓ (rămâne) sau scoate-l">↩</option>' : ''}</select>
           <button class="icon ghost wa" data-wa="${a ? p.id + '#' + slot : ''}" ${a ? '' : 'disabled'} title="Trimite-i pe WhatsApp: când slujește și linkul lui de confirmare"><i data-ic="send"></i></button>
-          ${slot === needFor(s, p) - 1 ? `<button class="icon ghost" data-unneed="${p.id}" title="Nu e nevoie de ${esc(p.name)} la acest program">✕</button>` : '<span></span>'}</div>`;
+          ${slot === needFor(s, p) - 1 ? `<button class="icon ghost" data-unneed="${p.id}" title="Nu e nevoie de ${esc(p.name)} la acest program">✕</button>` : '<span></span>'}</div>${a?.took ? `<small class="tooknote">↳ ${esc(volName(a.volunteer))} a luat singur locul${a.from && volName(a.from) ? `, în locul lui ${esc(volName(a.from))}` : ''}</small>` : ''}`;
       })).join('')}<select class="addpos" data-dep="${d.id}"><option value="">＋ Adaugă un post la ${esc(d.name)}…</option>${d.positions.map(p => `<option value="${p.id}">${esc(p.name)}${needFor(s, p) ? ' (încă unul)' : ''}</option>`).join('')}<option value="*">Alt post (scrii numele)…</option></select></div>`; }).join('')
       + (P.volunteers.length ? `<div class="row"><button id="autoTeam" class="acc" title="Pune oamenii pe locurile goale: cine poate sluji acolo, n-a blocat ziua, e sub limita lui; cine a slujit mai puțin în ultimele 8 săptămâni are prioritate"><i data-ic="sparkles"></i> Completează echipa</button><button id="waAll" class="ghost" data-mod="voluntari" title="Câte un mesaj pe WhatsApp pentru fiecare om programat"><i data-ic="message-square"></i> Anunță echipa</button></div>` : '<p class="hint">Adaugă voluntari în tabul „Echipe”.</p>');
     document.querySelectorAll('#team [data-unneed]').forEach(b => b.onclick = () => { const p = P.departments.flatMap(d => d.positions).find(x => x.id === b.dataset.unneed), k = `${p.id}#${needFor(s, p) - 1}`;

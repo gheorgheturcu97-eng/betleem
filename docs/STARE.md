@@ -4,6 +4,16 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 🙋 Locurile se iau singure (2026-12-24) — NEPUBLICAT, ramura `inlocuitor-si-locuri-libere`; serverul neatins
+- Ce e: comutatorul `locuri` (Funcții noi, oprit din start). Pe telefon: „Locuri pe care le poți lua” + „Iau locul”, „Caută
+  înlocuitor” (WhatsApp). Pe calculator: nota de sub loc și rândul din Istoric. Regula: `canTake` / `openPlaces` / op `takePlace`.
+- Verificat: 703 teste trec; regula din `plan.js` și funcția SQL comparate pe 450 de cazuri într-o bază de date locală, de probă
+  (0 diferențe); pagina de telefon cu date inventate la 375 px (lista, „Iau locul”, mesajul de WhatsApp); hub de probă la 1280 px.
+- Neverificat: pe serverul adevărat (migrarea `20261224090000_reverb_plan_take.sql` NU e aplicată: cere „da”), cu un telefon și
+  un cont adevărat, doi oameni care apasă în aceeași secundă pe server, Windows, Mac mini.
+- Lipsește: notificarea „s-a eliberat un loc” către colegi; `reverb-plan` / `reverb-cal` nu au fost repuse cu `plan.js` nou.
+- Urmează din `docs/CERCETARE-SOFT-BISERICI.md`: echipe prin rotație și șabloane pe fel de serviciu.
+
 ## 💡 Luminile pe voce, pe zone + „📥 Instalația Betleem” (2026-12-22) — verificat pe hub de probă cu ieșirea Simulat; nodul Art-Net încă necumpărat
 
 - `lights_control` action `zone` / `release` (`src/lights/ai-tools.js` `zoneControl`): cu DMX = `dmxGroupLevel` pe grupul zonei (pasul pornește de la nivelul din scena aprinsă); cu pupitrul = `lightsLock` sală/scenă + scena „Sală” / „Scenă + Sală”.

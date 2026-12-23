@@ -101,6 +101,7 @@
   @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(77,124,255,0)}100%{box-shadow:0 0 0 0 rgba(77,124,255,0)}}
   .mine{display:grid;grid-template-columns:1fr auto;gap:var(--sp-3);align-items:center;padding:var(--sp-3) 0 var(--sp-1);border-top:1px solid var(--line)} .mine:first-of-type{border-top:0}
   .mine .x b{font-weight:600} .mine .x small{display:block;color:var(--text-2);font-size:13px;margin-top:1px} .mine .act{display:flex;gap:6px;align-items:center}
+  .mine.wide{grid-template-columns:1fr;gap:var(--sp-2)} .mine.wide .act{justify-content:flex-start;flex-wrap:wrap}   /* 🙋 three things in the row: they go under the text */
   .mine button{padding:8px 12px;font-size:13px} .mine button.yes{background:rgba(50,208,116,.16);color:#7ee3a6} .mine button.no{background:var(--fill)}
   /* 🔔 the closer Sunday is and still no answer, the louder: Thursday yellow, Friday orange, Saturday red (blinking) */
   .mineCard.u1{background:linear-gradient(180deg,rgba(255,179,64,.16),rgba(255,179,64,.04)),var(--surface);box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.6),var(--shadow);animation:ring1 2.6s infinite}
@@ -644,6 +645,10 @@
       <div class="mineHead"><span class="pulse"></span><b>Ești programat</b><small id="gMineN"></small></div>
       <div id="gMine"></div>
     </div>
+    <div class="card" id="gOpenCard" hidden style="margin-top:16px">
+      <div class="mineHead"><b>Locuri pe care le poți lua</b><small id="gOpenN"></small></div>
+      <div id="gOpen"></div>
+    </div>
     <div class="card leadCard" id="gLead" hidden></div>
     <div class="card propose" id="gPropose" hidden></div>
     <div class="card offerCard" id="gOffer" hidden></div>
@@ -838,7 +843,7 @@ Refren:
   import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile } from './core/plan.js?v=14';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, openPlaces } from './core/plan.js?v=15';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
   const $ = id => document.getElementById(id);
@@ -2032,16 +2037,24 @@ Refren:
       mine.push({ s, k, a, what: p ? p.name : 'Slujești' });
     }
     G.mineBy = {}; for (const x of mine) if (x.a.status !== 'declined') (G.mineBy[x.s.id] ||= []).push(x);
-    const all = mine; mine = mine.filter(x => x.a.status !== 'confirmed' || PREACH.test(x.what));
+    const all = mine, takeOn = churchProfile(doc).on.includes('locuri'); mine = mine.filter(x => x.a.status !== 'confirmed' || PREACH.test(x.what));
     $('gMineCard').hidden = !mine.length;
     const open = mine.filter(x => x.a.status === 'pending').length;
     const loud = Math.max(0, ...mine.filter(x => x.a.status === 'pending').map(x => urgency(x.s.date)));
     $('gMineCard').className = 'card mineCard' + (loud ? ' u' + loud : '');
     nag(loud, mine.filter(x => x.a.status === 'pending'));
     $('gMineN').textContent = open ? `${open} de confirmat` : `${all.length} ${all.length === 1 ? 'loc' : 'locuri'} · confirmat`;
-    $('gMine').innerHTML = mine.map(({ s, k, a, what }) => `<div class="mine${a.status === 'pending' ? ' new' : ''}"><div class="x"><b>${esc(what)}</b><small>${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${fmtTime(s.date)} · ${esc(s.title)}</small>${a.status === 'pending' && urgency(s.date) ? `<span class="due u${urgency(s.date)}">${DUE[urgency(s.date)]}</span>` : ''}${PREACH.test(what) ? preachBox(s) : ''}</div>
+    $('gMine').innerHTML = mine.map(({ s, k, a, what }) => `<div class="mine${a.status === 'pending' ? ' new' : ''}${takeOn && ['declined', 'leave'].includes(a.status) ? ' wide' : ''}"><div class="x"><b>${esc(what)}</b><small>${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${fmtTime(s.date)} · ${esc(s.title)}</small>${a.status === 'pending' && urgency(s.date) ? `<span class="due u${urgency(s.date)}">${DUE[urgency(s.date)]}</span>` : ''}${PREACH.test(what) ? preachBox(s) : ''}</div>
       <div class="act">${a.status === 'pending' ? '' : stat(a)}${a.status === 'leave' ? `<button class="yes" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}">Rămân</button>`
-        : `<button class="yes" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}"${a.status === 'confirmed' ? ' hidden' : ''}>Pot</button><button class="no" data-ans="declined" data-s="${s.id}" data-k="${esc(k)}"${a.status === 'declined' ? ' hidden' : ''}${a.status === 'confirmed' ? ' data-ask="1"' : ''}>${a.status === 'confirmed' ? 'Cer să ies' : 'Nu pot'}</button>`}</div></div>`).join('');
+        : `<button class="yes" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}"${a.status === 'confirmed' ? ' hidden' : ''}>Pot</button><button class="no" data-ans="declined" data-s="${s.id}" data-k="${esc(k)}"${a.status === 'declined' ? ' hidden' : ''}${a.status === 'confirmed' ? ' data-ask="1"' : ''}>${a.status === 'confirmed' ? 'Cer să ies' : 'Nu pot'}</button>`}${takeOn && ['declined', 'leave'].includes(a.status) ? `<button class="no" data-swap="1" data-s="${s.id}" data-k="${esc(k)}" title="Trimite colegilor un mesaj pe WhatsApp: cine are același post poate lua locul">Caută înlocuitor</button>` : ''}</div></div>`).join('');
+    // 🙋 the places I could take myself: free ones and those of colleagues who said „nu pot” (core/plan.js: canTake)
+    const openP = openPlaces(doc, G.me);
+    $('gOpenCard').hidden = !openP.length;
+    $('gOpenN').textContent = openP.length ? `${openP.length} ${openP.length === 1 ? 'loc' : openP.length % 100 >= 20 ? 'de locuri' : 'locuri'}` : '';
+    $('gOpen').innerHTML = openP.slice(0, 8).map(({ s, k, p, from }) => { const who = from && doc.volunteers.find(v => v.id === from)?.name;
+      return `<div class="mine"><div class="x"><b>${esc(p.name)}</b><small>${esc(day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }))} · ${fmtTime(s.date)} · ${esc(s.title)}${who ? `<br>${esc(who)} nu poate veni` : ''}</small></div>
+      <div class="act"><button class="yes" data-take="${esc(k)}" data-s="${s.id}" data-n="${esc(p.name)}">Iau locul</button></div></div>`; }).join('')
+      + (openP.length > 8 ? `<small style="display:block;color:var(--text-2);padding-top:8px">și încă ${openP.length - 8}, mai târziu</small>` : '');
     // the services
     $('gCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'serviciu' : 'servicii'}` : '';
     $('gNew').hidden = !lead; $('gNew').textContent = G.compose ? '✕ Închide' : '＋ Serviciu'; $('gTools').classList.toggle('open', !!G.compose);
@@ -2737,7 +2750,7 @@ Refren:
       ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span style="margin-right:auto"></span>'}
         ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere"><i data-ic="sparkles"></i> Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;
   }
-  const stat = (a, u = 0) => `<span class="st ${a.status}${u ? ' u' + u : ''}">${a.status === 'confirmed' ? 'Confirmat' : a.status === 'declined' ? 'Nu poate' : a.status === 'leave' ? 'Cere să iasă' : u === 3 ? 'N-a răspuns!' : 'În așteptare'}</span>`;
+  const stat = (a, u = 0) => `<span class="st ${a.status}${u ? ' u' + u : ''}">${a.status === 'confirmed' ? (a.took ? 'A luat locul' : 'Confirmat') : a.status === 'declined' ? 'Nu poate' : a.status === 'leave' ? 'Cere să iasă' : u === 3 ? 'N-a răspuns!' : 'În așteptare'}</span>`;
   // 📎 the preacher's presentation: PowerPoint, Keynote, PDF or pictures (they go to the church computer, 📥 Primite), or a Canva link
   const PREACH = /predic|pastor|vorbitor|mesaj/i;
   function preachBox(s) {
@@ -3138,7 +3151,24 @@ Refren:
     }
   });
   $('gList').addEventListener('click', e => { if (e.target.closest('.slot [data-ans]')) answer(e); });
-  $('gMine').onclick = e => answer(e);
+  $('gMine').onclick = e => { const w = e.target.closest('[data-swap]'); if (w) return swapAsk(w); answer(e); };
+  // 🙋 „Caută înlocuitor”: a ready message for the team's WhatsApp group; whoever has the same post takes the place from his phone
+  function swapAsk(b) {
+    const s = G.doc.services.find(x => x.id === b.dataset.s); if (!s) return;
+    const pid = b.dataset.k.split('#')[0], p = G.doc.departments.flatMap(d => d.positions).find(x => x.id === pid);
+    const msg = `Nu pot veni ${day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' })} la „${s.title}”${p ? ` (${p.name})` : ''}. Cine are același post poate lua locul din Reverb, la „Locuri pe care le poți lua”: ${location.origin}${location.pathname}`;
+    open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  }
+  $('gOpen').onclick = async e => {
+    const b = e.target.closest('[data-take]'); if (!b) return;
+    const s = G.doc.services.find(x => x.id === b.dataset.s); if (!s) return;
+    if (!confirm(`Iei locul „${b.dataset.n}” ${day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' })}, la „${s.title}”? Ești trecut ca venind, iar liderul vede că l-ai luat tu.`)) return;
+    b.disabled = true;
+    const { data, error } = await sb.rpc('reverb_plan_take', { c: cur().church_id, service: b.dataset.s, place: b.dataset.take });
+    if (error) alert(/reverb_plan_take/.test(error.message || '') ? 'Funcția nu e pornită încă pe server (pasul din Supabase).' : 'N-a mers. Verifică internetul.');
+    else if (data) alert(data); else snack(`Ai luat locul „${b.dataset.n}”. Mulțumim!`);
+    program();
+  };
   async function answer(e) {
     const b = e.target.closest('[data-ans]'); if (!b) return;
     if (b.dataset.ask && !confirm('Ai confirmat că vii. Liderul primește cererea ta și te scoate doar dacă aprobă. Trimiți cererea?')) return;

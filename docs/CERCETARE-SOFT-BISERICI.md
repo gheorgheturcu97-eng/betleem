@@ -50,6 +50,7 @@ feedback după program; merge fără internet în sală.
 
 ## Ordinea propusă (interpretarea mea, de hotărât cu proprietarul)
 1. **Înlocuitor găsit de om** și **locuri libere luate de oameni**: scot cea mai multă muncă săptămânală de pe lider.
+   Construit pe 24 dec. 2026 („Locurile se iau singure”, oprit până îl pornește biserica; nepublicat la data scrierii).
 2. **Echipe prin rotație** și **șabloane pe fel de serviciu**: programarea unei luni din câteva apăsări.
 3. **Orele zilei pe echipă și repetiția din săptămână.**
 4. **Familia** (împreună / nu în aceeași zi).
