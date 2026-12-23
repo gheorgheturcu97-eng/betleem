@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyPlanOp, applyLogged, undoLogged, mayDo, FEATURES, STAGE_CARD } from '../src/plan.js';
 import { stagesOf } from '../public/analyze-core.js';
-import { modelOf, rowsOf, itemsFor, saveOp, rawOp, deleteOp, whoId, statsOf, upcomingOf, boardOf, canon, isoDay, goalRow, bornOf, originOf, roadOf } from '../public/pagini-core.js';
+import { modelOf, rowsOf, itemsFor, saveOp, rawOp, deleteOp, whoId, statsOf, upcomingOf, boardOf, canon, isoDay, goalRow, taskRow, VIEWS, bornOf, originOf, roadOf } from '../public/pagini-core.js';
 
 // 📄 The leaders' work pages (22 Dec 2026). Made-up data only.
 const plan = () => ({ departments: [], services: [{ id: 's1', title: 'Program de probă', date: '2027-01-10T08:00:00.000Z', items: [], assignments: {} }], sessions: [{ id: 'z1', title: 'Bilanț de probă', date: '2027-03-01T00:00:00.000Z' }],
@@ -164,4 +164,50 @@ test('fișa pasului: pentru cine, unde, cu ce, cât ține, cine coordonează', (
   const js = fs.readFileSync(new URL('../public/pagini.js', import.meta.url), 'utf8'), srv = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
   assert.match(js, /data-act="stage:/); assert.ok(js.includes("btn('card:' + s.id") && js.includes("op: 'saveStageCard'"), 'fișa se vede și se scrie sub „Drumul viziunii”');
   assert.ok(!/LEAD_KEYS = \[[^\]]*stageCards/.test(srv), 'fișele rămân deocamdată pe acest calculator');
+});
+
+test('🔎 fiecare obiectiv trece singur prin SMART și SWOT; un lider hotărăște ce devine sarcină, iar ce a hotărât nu se mai întoarce', async () => {
+  const { goalReview, swotHints } = await import('../public/analyze-core.js');
+  const { applyPlanOp, defaultPlan } = await import('../src/plan.js');
+  const P = defaultPlan(), dept = P.departments[0].id;
+  P.swot = { s: [{ id: '1', text: 'Echipa de primire e stabilă' }], w: [{ id: '2', text: 'Puțini voluntari la grupa mică' }], o: [], t: [{ id: '3', text: 'Vine vacanța' }] };
+  assert.equal(applyPlanOp(P, { op: 'saveGoal', goal: { id: 'g1', text: 'Să avem 12 voluntari noi la grupa mică', target: 12, unit: 'voluntari', dept } }), null);
+  const R = goalReview(P), keys = R.map(p => p.key);
+  assert.ok(keys.includes('goal:g1:T') && keys.includes('goal:g1:A'), 'ce îi lipsește ca să fie SMART');
+  assert.ok(!keys.includes('goal:g1:M') && !keys.includes('goal:g1:S'), 'ce are nu se mai cere');
+  const t = R.find(p => p.key === 'goal:g1:T');
+  assert.deepEqual([t.kind, t.task.goal, t.task.dept], ['smart', 'g1', dept], 'sarcina propusă rămâne legată de obiectiv și de departamentul lui');
+  const sw = R.find(p => p.key === 'goal:g1:swot'); assert.ok(sw && !sw.task, 'nu a trecut prin SWOT: se deschide obiectivul, nu se face nimic singur');
+  assert.match(sw.text, /e un rând care îl atinge/);
+  assert.deepEqual(swotHints(P, P.goals[0]), { s: [], w: ['Puțini voluntari la grupa mică'], o: [], t: [] }, 'doar rândurile din SWOT-ul bisericii care îl ating');
+  // the goal's own SWOT: kept clean, and each weakness or threat asks for an answer
+  applyPlanOp(P, { op: 'saveGoal', goal: { ...P.goals[0], swot: { w: ['Puțini voluntari la grupa mică', '  '], t: ['x'.repeat(400)], altceva: ['nu'], s: 'nu e listă' } } });
+  assert.deepEqual(Object.keys(P.goals[0].swot), ['s', 'w', 'o', 't']); assert.deepEqual(P.goals[0].swot.w, ['Puțini voluntari la grupa mică']); assert.equal(P.goals[0].swot.t[0].length, 160);
+  assert.deepEqual(swotHints(P, P.goals[0]).w, [], 'ce a fost luat nu mai e propus');
+  const R2 = goalReview(P); assert.ok(!R2.some(p => p.key === 'goal:g1:swot')); const w = R2.find(p => p.letter === 'w');
+  assert.match(w.title, /slăbiciune fără răspuns/); assert.match(w.task.text, /^Răspuns la „Puțini voluntari/);
+  // a leader's decision stays decided; a change of the page that does not send „swot” keeps it
+  applyPlanOp(P, { op: 'autoDone', key: w.key }); applyPlanOp(P, { op: 'autoDone', key: 'goal:g1:T', how: 'nu' });
+  assert.ok(!goalReview(P).some(p => p.key === w.key || p.key === 'goal:g1:T'));
+  const { swot, ...fara } = P.goals[0]; applyPlanOp(P, { op: 'saveGoal', goal: { ...fara, text: 'Să avem 12 voluntari noi la grupa mică până în mai' } });
+  assert.deepEqual(P.goals[0].swot.w, ['Puțini voluntari la grupa mică']);
+  applyPlanOp(P, { op: 'saveGoal', goal: { ...P.goals[0], done: 12 } }); assert.deepEqual(goalReview(P), [], 'un obiectiv atins nu mai cere nimic');
+  assert.deepEqual(goalReview({}), []);
+});
+
+test('🔎 pagina: departamentul și SWOT-ul obiectivului merg cu rândul; „Analiză” e o listă a paginilor; un cuvânt selectat devine sarcină', () => {
+  const g = goalRow({ id: 'g', text: 'Un obiectiv', dept: 'd1', swot: { s: ['a'], w: [], o: [], t: [] } }), t = taskRow({ id: 't', text: 'O sarcină', dept: 'd1' });
+  assert.deepEqual([g.dept, g.swot.s, t.dept], ['d1', ['a'], 'd1']);
+  assert.equal(saveOp('task', { id: 't', text: 'O sarcină', files: ['f'] }, { id: 't', dept: 'd2' }).task.dept, 'd2');
+  assert.deepEqual(saveOp('task', { id: 't', text: 'O sarcină', dept: 'd1' }, { id: 't', text: 'Altfel' }).task.dept, 'd1', 'ce nu arată pagina rămâne cum era');
+  const og = saveOp('goal', { id: 'g', text: 'Un obiectiv' }, { id: 'g', dept: 'd1', swot: { s: ['a'], w: [], o: [], t: [] } }).goal; assert.deepEqual([og.dept, og.swot.s], ['d1', ['a']]);
+  assert.equal(VIEWS.analysis, 'Analiză SWOT și SMART'); assert.deepEqual(boardOf({ pages: [], loose: [] }, 'analysis'), []);
+  const js = fs.readFileSync(new URL('../public/pagini.js', import.meta.url), 'utf8');
+  assert.match(js, /if \(view === 'analysis'\) return analysis\(\);/);
+  assert.match(js, /document\.addEventListener\('selectionchange'/); assert.match(js, /details\(null, k, '', p\.row, p\.text\)/, 'rândul nou ține minte de unde a fost luat');
+  assert.match(js, /select\('Trimite la departamentul', 'dept'/);
+  const ops = [...new Set([...js.matchAll(/op: '(\w+)'/g)].map(m => m[1]))], rules = fs.readFileSync(new URL('../src/plan.js', import.meta.url), 'utf8');
+  for (const o of ops) assert.match(rules, new RegExp(`case '${o}'`), o + ' există în plan.js');
+  assert.ok(['saveSwot', 'autoDone', 'saveTask', 'saveGoal'].every(o => ops.includes(o)));
+  assert.doesNotMatch(js, /goalReview\(P\)[\s\S]{0,400}send\(\{ op: 'saveTask'/, 'nicio sarcină nu se face singură la desenare');
 });

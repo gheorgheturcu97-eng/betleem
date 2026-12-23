@@ -293,3 +293,35 @@ export function whatISee(plan = {}, qualities = [], now = Date.now(), max = 8) {
   if ((plan.sessions || []).length && (!church.length || Date.parse(church[0].date) < now - 180 * 864e5)) out.push({ level: 'galben', text: 'Nicio sesiune a întregii biserici în ultimele 6 luni', why: 'O oprire de evaluare la câteva luni ține direcția limpede pentru toți.' });
   return out.sort((a, b) => (a.level === 'rosu' ? 0 : 1) - (b.level === 'rosu' ? 0 : 1)).slice(0, max);
 }
+
+// ---- 🔁 23 Dec 2026: every goal goes through SMART and SWOT by itself, every time the plan is looked at -------------------------
+const STOP = new Set('pentru despre acest aceasta aceste acesti fiecare toate toti intre dupa inainte astfel foarte numai decat cand unde care este sunt avem aveam vrem trebuie biserica bisericii biserici oameni oamenii oamenilor'.split(' '));
+const stems = t => new Set(String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(w => w.length >= 5 && !STOP.has(w)).map(w => w.slice(0, 5)));
+/** The lines of the church's SWOT that touch a goal: they share a word that carries meaning (by its first five letters), and
+ *  are not already among the goal's own. → { s, w, o, t: [text] }. A hint only: a leader takes it or not. */
+export function swotHints(plan = {}, g = {}) {
+  const mine = stems([g.text, g.indicator].join(' ')), own = new Set(['s', 'w', 'o', 't'].flatMap(k => g.swot?.[k] || []));
+  return Object.fromEntries(['s', 'w', 'o', 't'].map(k => [k, (plan.swot?.[k] || []).map(x => x.text).filter(t => t && !own.has(t) && [...stems(t)].some(w => mine.has(w))).slice(0, 4)]));
+}
+const KIND = { w: 'slăbiciune', t: 'amenințare' };
+const tag = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h.toString(36); };
+/** What every open goal still asks for, found by itself: each SMART letter it misses, whether it went through SWOT, and each
+ *  weakness or threat written for it that has no answer yet. One proposal each, with the task a leader may make of it; what a
+ *  leader has decided (plan.autoDone: made a task, or „not now”) does not come back. Pure: the same plan, the same list. */
+export function goalReview(plan = {}) {
+  const tasks = plan.tasks || [], year = plan.year || null, done = new Set((plan.autoDone || []).map(x => x.key)), out = [];
+  const people = new Set((plan.volunteers || []).map(v => v.id)), short = t => String(t || '').slice(0, 70);
+  for (const g of plan.goals || []) {
+    if (g.target != null && Number(g.done) >= Number(g.target)) continue;                     // reached: nothing more to ask of it
+    const base = { goal: g.id, dept: g.dept || '' }, task = text => ({ text, goal: g.id, ...(g.dept ? { dept: g.dept } : {}), ...(people.has(g.owner) ? { who: g.owner } : {}) });
+    for (const l of smartCheck(g, { tasks, year }).letters) if (!l.ok)
+      out.push({ ...base, key: `goal:${g.id}:${l.k}`, kind: 'smart', letter: l.k, title: l.why, text: l.fix, task: task(`${l.fix.replace(/\s*\(de ex\..*$/, '').replace(/\.$/, '')}: „${short(g.text)}”`) });
+    const own = ['s', 'w', 'o', 't'].flatMap(k => g.swot?.[k] || []);
+    if (!own.length) { const n = Object.values(swotHints(plan, g)).flat().length;
+      out.push({ ...base, key: `goal:${g.id}:swot`, kind: 'swot', title: 'Nu a trecut încă prin SWOT.', text: n ? `În SWOT-ul bisericii ${n === 1 ? 'e un rând care îl atinge' : `sunt ${n} rânduri care îl ating`}. Deschide obiectivul și alege ce i se potrivește.` : 'Deschide obiectivul și scrie ce îl ajută și ce îl poate opri.' }); }
+    for (const k of ['w', 't']) for (const line of g.swot?.[k] || [])
+      out.push({ ...base, key: `goal:${g.id}:${k}:${tag(line)}`, kind: 'swot', letter: k, title: `O ${KIND[k]} fără răspuns: „${short(line)}”`, text: 'Hotărâți ce faceți cu ea, ca să nu oprească obiectivul.', task: task(`Răspuns la „${short(line)}”, pentru obiectivul „${short(g.text)}”`) });
+  }
+  return out.filter(p => !done.has(p.key));
+}
+

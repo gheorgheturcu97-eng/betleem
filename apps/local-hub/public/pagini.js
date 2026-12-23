@@ -6,11 +6,11 @@
 import { connect } from '/client.js';
 import { TYPES as types, VIEWS as views, REF, TEMPLATES, modelOf, rowsOf, itemsFor, saveOp, deleteOp, rawOp, canon, whoId, statsOf, datedOf, upcomingOf, boardOf, bornOf, originOf, roadOf, isoDay as iso } from '/pagini-core.js';
 import { STAGE_CARD } from '/core/plan.js';   // what the card of a stage holds: the same list the computer keeps by
-import { stagesOf, smartCheck } from '/analyze-core.js';   // the church's road of discipleship and the SMART check, the same ones Planificare uses
+import { stagesOf, smartCheck, SWOT, swotHints, goalReview } from '/analyze-core.js';   // the church's road of discipleship and the SMART check, the same ones Planificare uses
 import { paths, icon, landscape } from '/atelier.js';   // the same icons and hero picture as Planificare
 
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
-paths.service = paths.event; paths.session = paths.note;
+paths.service = paths.event; paths.session = paths.note; paths.analysis = paths.bars || paths.goal;
 const btn = (a, t = '', ic = '', cl = '', label = '') => '<button type="button" class="' + cl + '" data-act="' + a + '" ' + (label ? 'aria-label="' + esc(label) + '" title="' + esc(label) + '"' : '') + '>' + (ic ? icon(ic) : '') + t + '</button>';
 const gap = '<span class="space"></span>', uid = () => crypto.randomUUID();
 const now = new Date(), today = iso(now), toD = d => new Date(d + 'T12:00:00'), fmt = (d, long = false) => d ? toD(d).toLocaleDateString('ro-RO', { day: 'numeric', month: long ? 'long' : 'short' }) : '', monthName = d => d.toLocaleDateString('ro-RO', { month: 'long', year: 'numeric' }).replace(/^./, x => x.toUpperCase());
@@ -118,6 +118,7 @@ function calendar(mini) {
 }
 const options = (list, id) => list.map(([k, n]) => '<option value="' + esc(k) + '" ' + (k === id ? 'selected' : '') + '>' + esc(n) + '</option>').join('');
 function board() {
+  if (view === 'analysis') return analysis();
   const known = new Set(ST().map(e => e.id)), inStage = x => stageF === '-' ? !(x.stages || []).some(e => known.has(e)) : (x.stages || []).includes(stageF);
   const list = boardOf(M, view, { who, page: pageF, status, today }).filter(x => view !== 'goal' || !stageF || inStage(x)), held = rows().filter(x => x.page);
   $('#body').innerHTML = '<div class="wide"><h1>' + views[view] + '</h1>' + (view === 'event' ? calendar(false) : (view === 'all' ? '<div class="overview">' + stats(rows(), held.some(x => x.type === 'goal') ? held : rows().filter(x => x.type === 'goal').slice(0, 6)) + '</div><h2>Sarcini deschise</h2>' : view === 'goal' ? road() : '') + '<div class="flex filters"><select id="who" aria-label="Responsabil">' + options([['', 'Toată echipa'], ...people().map(n => [n, n])], who) + '</select><select id="pageF" aria-label="Pagina">' + options([['', 'Toate paginile'], ...M.pages.map(p => [p.id, p.title]), ['-', 'În afara paginilor']], pageF) + '</select>' + (view === 'task' ? Object.entries({ '': 'Toate', open: 'De făcut', late: 'Întârziate', done: 'Gata' }).map(([v, n]) => btn('filter:' + v, n, '', v === status ? 'active' : '')).join('') : '') + gap + btn('add:' + (view === 'all' ? 'task' : view), 'Adaugă', 'plus', 'outline') + '</div>' + (list.map(x => '<div class="flex">' + (x.type === 'task' ? btn('tick:' + x.id, '', x.done ? 'check' : '', 'tick ' + (x.done ? 'done' : ''), 'Schimbă starea') : '') + entry(x) + (x.type === 'goal' ? '<div class="score">' + progress(x) + '</div>' : '') + '</div>').join('') || '<p class="empty">Niciun rezultat aici.</p>')) + '</div>';
@@ -195,20 +196,21 @@ function dropPage() {
   M.pages = M.pages.filter(p => p.id !== id); for (const r of c.items) if (REF[r.type]) M.loose.push({ ...r, page: '' });
   modal.close(); go(M.pages.length ? 'doc' : 'all', M.pages[0]); notify('Pagină ștearsă', true);
 }
-function details(x, type = x?.type || 'task', due = '', from = '') {
+function details(x, type = x?.type || 'task', due = '', from = '', text = '') {
   const old = pageOf(x?.id) || (x ? null : cur()), convert = x && x.type !== type, t = x || {}, datedType = ['task', 'goal', 'event'].includes(type);
   const pageOpts = [...M.pages.map(p => [p.id, p.title]), ...(REF[type] ? [['', 'Fără pagină (doar în lista bisericii)']] : [])];
   if (!pageOpts.length) { notify('Fă întâi o pagină.'); return newPage(); }
   const fieldText = '<label>' + types[type] + '<textarea name="text" rows="3" required>' + esc(t.text) + '</textarea></label>';
   const html = fieldText + select('Pagină', 'page', pageOpts, old ? old.id : REF[type] ? '' : pageOpts[0][0]) +
     (['note', 'head'].includes(type) ? '' : '<div class="flex">' + field(type === 'feedback' ? 'De la' : 'Responsabil', 'who', t.who, 'text', 'list="names" maxlength="' + (type === 'task' ? 40 : 60) + '"') + (datedType ? field(type === 'event' ? 'Data' : 'Termen', 'due', due || t.due || (type === 'event' ? today : ''), 'date', type === 'event' ? 'required' : '') : '') + '</div><datalist id="names">' + options(people().map(n => [n, n])) + '</datalist>') +
+    (['task', 'goal'].includes(type) ? select('Trimite la departamentul', 'dept', [['', 'Toată biserica'], ...(P.departments || []).map(d => [d.id, d.name])], t.dept || '') : '') +
     (type === 'event' ? '<div class="flex">' + field('Ora', 'time', t.time || '10:00', 'time', 'required') + field('Locul', 'place', t.place, 'text', 'maxlength="80"') + '</div>' : '') +
     (type === 'goal' ? '<div class="flex">' + field('Realizat', 'value', t.value || 0, 'number', 'min="0" required') + field('Țintă', 'target', t.target || 1, 'number', 'min="1" required') + field('Unitate', 'unit', t.unit || 'persoane', 'text', 'maxlength="30"') + '</div>' : '') +
     (type === 'task' ? select('Obiectiv asociat', 'goal', [['', 'Fără obiectiv'], ...rows().filter(i => i.type === 'goal' && i !== x).map(i => [i.id, i.text])], t.goal || '') : '') +
     (['note', 'head'].includes(type) ? '' : '<label>' + (type === 'event' ? 'Agendă și detalii' : type === 'goal' ? 'Cum măsurăm' : 'Notițe') + '<textarea rows="3" name="notes" maxlength="' + (type === 'goal' ? 200 : 2000) + '">' + esc(t.notes) + '</textarea></label>') +
     (x && !convert ? '<div class="flex">' + (pageOf(x.id) ? btn('goto:' + t.id, 'În pagină', 'note') : '') + btn('move:' + t.id, 'Transformă') + '</div>' : '') +
     (type === 'goal' && ST().length ? '<div class="cap">Ce pas din drumul uceniciei slujește</div><div class="stg">' + ST().map(e => btn('stg:' + e.id, esc(e.name), '', (t.stages || []).includes(e.id) ? 'on' : '')).join('') + '</div><input type="hidden" name="stages" value="' + esc((t.stages || []).join(',')) + '">' : '') +
-    (type === 'goal' && x && !convert ? smartLine(x) : '') +
+    (type === 'goal' && x && !convert ? smartLine(x) + '<div id="gswot">' + swotBox(x) + '</div>' : '') +
     (x && ['feedback', 'idea', 'goal'].includes(x.type) && !convert ? '<div class="flex">' + (x.type === 'goal' ? '' : btn('aim:' + x.id, 'Fă un obiectiv', 'goal', 'outline')) + btn('follow:' + x.id, 'Creează o sarcină', 'task', 'outline') + '</div>' : '') +
     (x && !convert && originOf(M, x.id).length ? '<div class="cap">Vine din</div>' + originOf(M, x.id).map(entry).join('') : '') +
     (x && !convert && bornOf(M, x.id).length ? '<div class="cap">' + (x.type === 'goal' ? 'Sarcinile lui' : 'Ce a crescut de aici') + '</div>' + bornOf(M, x.id).map(entry).join('') : '');
@@ -223,6 +225,7 @@ function details(x, type = x?.type || 'task', due = '', from = '') {
     if (pageOf(from)) form.elements.page.value = pageOf(from).id; form.elements.text.value = src.type === 'goal' ? '' : src.text;
     if (src.type === 'goal' && form.elements.goal) form.elements.goal.value = src.id;
   }
+  if (text) modal.querySelector('form').elements.text.value = text;
 }
 /** 🎯 the SMART check of a goal, where the leader is looking at it: the five letters, and what the first missing one asks for */
 function smartLine(x) {
@@ -230,6 +233,68 @@ function smartLine(x) {
   const c = smartCheck(g, { tasks: P.tasks || [], year: P.year || null }), miss = c.letters.find(l => !l.ok);
   return '<div class="cap">SMART</div><div class="smart">' + c.letters.map(l => '<b class="' + (l.ok ? 'ok' : '') + '" title="' + esc(l.why) + '">' + l.k + '</b>').join('') + '<small>' + esc(miss ? miss.fix : 'Are tot ce îi trebuie.') + '</small></div>';
 }
+// ---- 🔎 23 Dec 2026: SWOT and SMART where the leader writes --------------------------------------------------------------------
+// A goal carries its own short SWOT (what helps it, what holds it back), next to the SMART letters. The church's SWOT lines that
+// touch it are offered as hints: a press takes one. Every change is saved at once, as the goal's own field.
+const SW = [['s', 'Ce îl ajută'], ['w', 'Ce îl ține în loc'], ['o', 'Ce ocazie avem'], ['t', 'Ce îl poate opri']];
+function swotBox(x) {
+  const g = ent('goal', x.id); if (!g) return '';
+  const own = g.swot || {}, hint = swotHints(P, g);
+  return '<div class="cap">SWOT pentru acest obiectiv</div><div class="gswot">' + SW.map(([k, name]) => '<div class="' + k + '"><b>' + name + '</b>' +
+    (own[k] || []).map((t, i) => '<span class="ln">' + esc(t) + btn('gsx:' + x.id + ':' + k + i, '', 'close', '', 'Scoate rândul') + '</span>').join('') +
+    hint[k].map((t, i) => '<button type="button" class="hint" data-act="gsh:' + x.id + ':' + k + i + '" title="Din SWOT-ul bisericii. Apasă ca să-l iei.">' + icon('plus') + '<span>' + esc(t) + '</span></button>').join('') +
+    '<input data-gsw="' + k + '" data-goal="' + x.id + '" maxlength="160" placeholder="Scrie și apasă Enter" aria-label="' + name + '"></div>').join('') + '</div>';
+}
+function goalSwot(id, change) {
+  const g = ent('goal', id); if (!g) return;
+  const sw = Object.fromEntries(['s', 'w', 'o', 't'].map(k => [k, [...(g.swot?.[k] || [])]])); change(sw);
+  g.swot = sw; const r = find(id); if (r) r.swot = structuredClone(sw);
+  send(() => { const cur = ent('goal', id); return cur ? { op: 'saveGoal', goal: { ...cur, swot: sw } } : null; });
+  const box = $('#gswot'); if (box) box.innerHTML = swotBox({ id });
+}
+// the church's own SWOT, changed from a page (a selected word put in it) or from „Analiză”
+let swText = '';
+function swotPick(text) { swText = text; dialog('Pune în SWOT-ul bisericii', '<p class="quiet" style="margin:10px 0">„' + esc(text) + '”</p><div class="menu">' + SWOT.map(([k, n]) => btn('swadd:' + k, n, 'goal')).join('') + '</div>'); }
+function swotSave(change) {
+  return send(() => { const w = { s: [], w: [], o: [], t: [], ...structuredClone(P.swot || {}) }; return change(w) === false ? null : { op: 'saveSwot', swot: w }; }).then(() => { if (view === 'analysis' && !modal.open) draw(); });
+}
+/** 🔁 „Analiză”: every goal with its SMART letters and what it still asks for (found by itself, each time the plan is looked
+ *  at), then the church's SWOT, where any line becomes a goal or a task. A leader decides one by one; nothing is made alone. */
+let anaProps = [];
+function analysis() {
+  anaProps = goalReview(P);
+  const dn = id => (P.departments || []).find(d => d.id === id)?.name || '', goals = rows().filter(r => r.type === 'goal');
+  const cards = goals.map(g => { const c = smartCheck(ent('goal', g.id) || {}, { tasks: P.tasks || [], year: P.year || null }), todo = anaProps.map((p, i) => [p, i]).filter(([p]) => p.goal === g.id);
+    return '<section class="acard"><div class="flex"><button type="button" class="atitle" data-act="edit:' + g.id + '">' + esc(g.text) + '</button>' + gap + (dn(g.dept) ? '<span class="adept">' + esc(dn(g.dept)) + '</span>' : '') +
+      '<div class="smart">' + c.letters.map(l => '<b class="' + (l.ok ? 'ok' : '') + '" title="' + esc(l.why) + '">' + l.k + '</b>').join('') + '</div></div>' +
+      (todo.length ? todo.map(([p, i]) => '<div class="aprop"><div><b>' + esc(p.title) + '</b><small>' + esc(p.text) + '</small></div>' + (p.task ? btn('ayes:' + i, 'Fă sarcină', 'task', 'outline') : btn('edit:' + g.id, 'Deschide', 'goal', 'outline')) + btn('ano:' + i, 'Nu acum') + '</div>').join('')
+        : '<p class="quiet aok">' + icon('check') + 'Are tot ce îi trebuie.</p>') + '</section>'; }).join('');
+  $('#body').innerHTML = '<div class="wide ana"><h1>' + views.analysis + '</h1><p class="quiet">Fiecare obiectiv trece singur prin SMART și prin SWOT, de fiecare dată când se schimbă ceva. Aici vezi ce îi lipsește și hotărăști ce devine sarcină.</p>' +
+    '<h2>Obiectivele, unul câte unul</h2>' + (cards || '<p class="empty">Niciun obiectiv încă. Scrie unul într-o pagină sau fă-l dintr-un rând de SWOT.</p>') +
+    '<h2>SWOT-ul bisericii</h2><div class="swgrid">' + SWOT.map(([k, n, h]) => '<section class="' + k + '"><h3>' + n + '</h3><small>' + esc(h) + '</small>' +
+      (P.swot?.[k] || []).map(x => '<div class="swline"><span>' + esc(x.text) + '</span>' + btn('sw2:goal:' + x.id, '', 'goal', '', 'Fă un obiectiv din rând') + btn('sw2:task:' + x.id, '', 'task', '', 'Fă o sarcină din rând') + btn('swx:' + k + ':' + x.id, '', 'close', '', 'Scoate rândul') + '</div>').join('') +
+      '<input data-sw="' + k + '" maxlength="240" placeholder="Scrie un rând și apasă Enter" aria-label="' + n + '"></section>').join('') + '</div></div>';
+}
+function anaDecide(i, yes) {
+  const p = anaProps[i]; if (!p) return;
+  send(...(yes && p.task ? [{ op: 'saveTask', task: p.task }] : []), { op: 'autoDone', key: p.key, ...(yes ? {} : { how: 'nu' }) }).then(() => { take(P); if (view === 'analysis' && !modal.open) draw(); });
+  notify(yes ? 'Sarcină făcută. O găsești la Sarcini.' : 'Lăsat deoparte.');
+}
+// ✂ any word or line of a page becomes a task, a goal, an idea or a line of the church's SWOT: select it, then pick. The new
+// row remembers the row it was taken from („Vine din”).
+const selbar = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'selbar', hidden: true }));
+let picked = null;
+document.addEventListener('selectionchange', () => {
+  const sel = getSelection(), node = sel.rangeCount && !sel.isCollapsed ? sel.anchorNode : null, el = (node?.nodeType === 1 ? node : node?.parentElement)?.closest?.('.paper .edit');
+  const text = el && el.contains(sel.focusNode) ? sel.toString().replace(/\s+/g, ' ').trim() : '';
+  if (!text || modal.open) { selbar.hidden = true; return; }
+  picked = { text: text.slice(0, 200), row: el.closest('.line').dataset.id };
+  if (selbar.hidden) selbar.innerHTML = '<span>Fă din asta</span>' + [['task', 'Sarcină'], ['goal', 'Obiectiv'], ['idea', 'Idee']].map(([t, n]) => btn('pick:' + t, n, t)).join('') + btn('pick:swot', 'SWOT', 'analysis');
+  const r = sel.getRangeAt(0).getBoundingClientRect(); selbar.hidden = false;
+  selbar.style.top = Math.max(8, r.top + scrollY - 48) + 'px'; selbar.style.left = Math.max(8, Math.min(innerWidth - selbar.offsetWidth - 8, r.left + scrollX)) + 'px';
+});
+selbar.addEventListener('pointerdown', e => e.preventDefault());   // the selection stays while a button is pressed
+
 /** what the details window saved: a new row, a changed one, one turned into another kind, or one moved to another page */
 function apply(x, type, v, from) {
   flushAll(); x = x && find(x.id);
@@ -237,7 +302,7 @@ function apply(x, type, v, from) {
   const touched = [...new Set([was, dest].filter(Boolean))], before = touched.map(p => [p.id, p.items.map(r => ({ ...r }))]), looseBefore = M.loose.map(r => ({ ...r }));
   const oldEnt = x && REF[x.type] ? structuredClone(ent(x.type, x.id)) : null;
   const row = fresh ? { id: REF[type] || (x && REF[x.type]) || !x ? uid() : x.id, type, page: '' } : x;
-  for (const k of ['who', 'due', 'time', 'place', 'unit', 'goal', 'notes']) if (v[k] !== undefined) row[k] = String(v[k]).trim();
+  for (const k of ['who', 'due', 'time', 'place', 'unit', 'goal', 'notes', 'dept']) if (v[k] !== undefined) row[k] = String(v[k]).trim();
   row.text = v.text.trim(); if (type === 'goal') { row.value = Number(v.value) || 0; row.target = Number(v.target) || 0; if (v.stages !== undefined) row.stages = v.stages.split(',').filter(Boolean).slice(0, 4); } if (type === 'task') row.done = fresh ? false : !!x.done;
   if (fresh && x) for (const k of ['bold', 'italic']) if (x[k] && !REF[type]) row[k] = true;
   if (from) { row.source = from; if (find(from)?.type === 'goal' && type === 'task' && !row.goal) row.goal = from; }
@@ -329,6 +394,13 @@ document.addEventListener('click', e => {
   if (a === 'undo') return undoLast();
   if (a === 'write') return insert();
   if (a === 'edit' && x) return details(x);
+  if (a === 'pick') { const p = picked; selbar.hidden = true; if (!p) return; getSelection().removeAllRanges(); flushAll(); return k === 'swot' ? swotPick(p.text) : details(null, k, '', p.row, p.text); }
+  if (a === 'swadd') { modal.close(); const t = swText; swotSave(w => { if (w[k].length >= 14) { notify('Sunt deja 14 rânduri acolo.'); return false; } w[k].push({ text: t }); }); return notify('Pus în SWOT-ul bisericii, la „' + SWOT.find(x => x[0] === k)[1] + '”.'); }
+  if (a === 'gsx') return goalSwot(k, sw => { sw[id[0]].splice(Number(id.slice(1)), 1); });
+  if (a === 'gsh') { const g = ent('goal', k), t = g && swotHints(P, g)[id[0]][Number(id.slice(1))]; return t ? goalSwot(k, sw => { if (sw[id[0]].length < 6) sw[id[0]].push(t); }) : undefined; }
+  if (a === 'ayes' || a === 'ano') return anaDecide(Number(k), a === 'ayes');
+  if (a === 'sw2') { const t = ['s', 'w', 'o', 't'].flatMap(q => P.swot?.[q] || []).find(l => l.id === id)?.text; return t ? details(null, k, '', '', t) : undefined; }
+  if (a === 'swx') { if (!confirm('Scot rândul din SWOT-ul bisericii?')) return; return void swotSave(w => { w[k] = w[k].filter(l => l.id !== id); }); }
   if (a === 'follow') return details(null, 'task', '', k);
   if (a === 'aim') return details(null, 'goal', '', k);             // 🛤 an idea or a feedback becomes a goal that remembers it
   if (a === 'stg') { const h = modal.querySelector('[name=stages]'); if (!b.classList.contains('on') && modal.querySelectorAll('.stg .on').length >= 4) return notify('Cel mult patru pași.');
@@ -374,8 +446,15 @@ document.addEventListener('input', e => {
   const r = find(el.closest('.line').dataset.id); if (!r) return;
   r.text = el.innerText.replace(/\n$/, ''); touch(r); inspect();
 });
+modal.addEventListener('keydown', e => {
+  const el = e.target; if (e.key !== 'Enter' || !el.matches?.('[data-gsw]')) return;
+  e.preventDefault(); const t = el.value.trim(), k = el.dataset.gsw; if (!t) return;
+  goalSwot(el.dataset.goal, sw => { if (sw[k].length < 6) sw[k].push(t.slice(0, 160)); else notify('Cel mult șase rânduri.'); }); $('#gswot [data-gsw="' + k + '"]')?.focus();
+});
 document.addEventListener('keydown', e => {
   if (modal.open) return;
+  if (e.key === 'Enter' && e.target.matches?.('[data-sw]')) { const k = e.target.dataset.sw, t = e.target.value.trim(); if (!t) return;
+    return void swotSave(w => { if (w[k].length >= 14) { notify('Cel mult 14 rânduri.'); return false; } w[k].push({ text: t.slice(0, 240) }); }).then(() => $('[data-sw="' + k + '"]')?.focus()); }
   const cmd = e.metaKey || e.ctrlKey;
   if (cmd && e.key.toLowerCase() === 'k') { e.preventDefault(); return search(); }
   if (cmd && e.key.toLowerCase() === 'z' && !e.target.isContentEditable) { e.preventDefault(); return undoLast(); }

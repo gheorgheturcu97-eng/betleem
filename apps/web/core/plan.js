@@ -727,6 +727,10 @@ export function applyPlanOp(plan, op) {
       const dept = g.dept !== undefined ? str(g.dept, 40) : was.dept; if (dept && plan.departments.some(d => d.id === dept)) clean.dept = dept;
       const work = g.work !== undefined ? g.work : was.work;
       if (work && typeof work === 'object') { const w = Object.fromEntries(Object.entries(work).slice(0, 20).map(([k, v]) => [str(k, 80), str(v, 1500)]).filter(([k, v]) => k && v)); if (Object.keys(w).length) clean.work = w; }
+      // 🔎 23 Dec 2026: the goal's own SWOT (what helps it, what holds it back): a few short lines for each letter
+      const sw = g.swot !== undefined ? g.swot : was.swot;
+      if (sw && typeof sw === 'object') { const S = Object.fromEntries(['s', 'w', 'o', 't'].map(k => [k, (Array.isArray(sw[k]) ? sw[k] : []).map(x => str(x, 160)).filter(Boolean).slice(0, 6)]));
+        if (Object.values(S).some(l => l.length)) clean.swot = S; }
       if (was.session) clean.session = was.session;   // 📒 born in a work session
       const from = g.from !== undefined ? g.from : was.from;   // 🧰 B4: born from a row of an analysis tool (SWOT: which list, which row)
       if (from && typeof from === 'object' && Object.hasOwn(TOOLS, from.tool) && str(from.text, 240)) clean.from = { tool: from.tool, k: str(from.k, 12), text: str(from.text, 240) };

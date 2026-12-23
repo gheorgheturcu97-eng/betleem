@@ -4,7 +4,7 @@
 // written here is the same thing „Planificare” shows: one task system, not two.
 
 export const TYPES = { note: 'Notiță', head: 'Subtitlu', task: 'Sarcină', event: 'Eveniment', goal: 'Obiectiv', idea: 'Idee', feedback: 'Feedback' };
-export const VIEWS = { all: 'Privire de ansamblu', event: 'Calendar', task: 'Sarcini', goal: 'Obiective', idea: 'Idei', feedback: 'Feedback' };
+export const VIEWS = { all: 'Privire de ansamblu', event: 'Calendar', task: 'Sarcini', goal: 'Obiective', idea: 'Idei', feedback: 'Feedback', analysis: 'Analiză SWOT și SMART' };
 export const REF = { task: 'tasks', goal: 'goals', event: 'meetings' };
 export const TEMPLATES = {
   Retreat: ['Ce a mers bine?', 'Ce schimbăm?', 'Încotro mergem?', 'Ce decidem astăzi?', 'Evaluarea la 90 de zile'],
@@ -20,8 +20,8 @@ const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 /** the church's task / goal / meeting, as a row of a page. In the plan a task's person and a goal's owner are kept by id (as
  *  Planificare does); a row shows the name. `nm` turns the id into the name. */
 const same = w => w;
-export const taskRow = (t, nm = same) => ({ id: t.id, type: 'task', text: t.text || '', who: nm(t.who || ''), due: t.due || '', done: !!t.done, goal: t.goal || '', notes: t.notes || '' });
-export const goalRow = (g, nm = same) => ({ id: g.id, type: 'goal', text: g.text || '', who: nm(g.owner || ''), due: g.due || '', value: Number(g.done) || 0, target: Number(g.target) || 0, unit: g.unit || '', notes: g.indicator || '', stages: Array.isArray(g.stages) ? [...g.stages] : [] });
+export const taskRow = (t, nm = same) => ({ id: t.id, type: 'task', text: t.text || '', who: nm(t.who || ''), due: t.due || '', done: !!t.done, goal: t.goal || '', notes: t.notes || '', dept: t.dept || '' });
+export const goalRow = (g, nm = same) => ({ id: g.id, type: 'goal', text: g.text || '', who: nm(g.owner || ''), due: g.due || '', value: Number(g.done) || 0, target: Number(g.target) || 0, unit: g.unit || '', notes: g.indicator || '', stages: Array.isArray(g.stages) ? [...g.stages] : [], dept: g.dept || '', ...(g.swot ? { swot: structuredClone(g.swot) } : {}) });
 export const eventRow = m => { const d = new Date(m.date); return { id: m.id, type: 'event', text: m.title || '', who: m.who || '', due: isoDay(d), time: clock(d), place: m.place || '', notes: m.notes || '' }; };
 const ROW = { task: taskRow, goal: goalRow, event: eventRow };
 
@@ -63,9 +63,9 @@ export const itemsFor = rows => rows.map(r => REF[r.type] ? { id: r.id, type: r.
 export function saveOp(type, old, row) {
   const has = k => row[k] !== undefined;
   if (type === 'task') return { op: 'saveTask', task: { ...(old || {}), id: row.id, ...(has('text') ? { text: row.text } : {}), ...(has('who') ? { who: row.who } : {}), ...(has('due') ? { due: row.due } : {}),
-    ...(has('done') ? { done: !!row.done } : {}), ...(has('goal') ? { goal: row.goal } : {}), ...(has('notes') ? { notes: row.notes } : {}) } };
+    ...(has('done') ? { done: !!row.done } : {}), ...(has('goal') ? { goal: row.goal } : {}), ...(has('notes') ? { notes: row.notes } : {}), ...(has('dept') ? { dept: row.dept } : {}) } };
   if (type === 'goal') return { op: 'saveGoal', goal: { ...(old || {}), id: row.id, ...(has('text') ? { text: row.text } : {}), ...(has('who') ? { owner: row.who } : {}), ...(has('due') ? { due: row.due } : {}),
-    ...(has('value') ? { done: Number(row.value) || 0 } : {}), ...(has('target') ? { target: Number(row.target) || null } : {}), ...(has('unit') ? { unit: row.unit } : {}), ...(has('notes') ? { indicator: row.notes } : {}), ...(has('stages') ? { stages: row.stages } : {}) } };
+    ...(has('value') ? { done: Number(row.value) || 0 } : {}), ...(has('target') ? { target: Number(row.target) || null } : {}), ...(has('unit') ? { unit: row.unit } : {}), ...(has('notes') ? { indicator: row.notes } : {}), ...(has('stages') ? { stages: row.stages } : {}), ...(has('dept') ? { dept: row.dept } : {}), ...(has('swot') ? { swot: row.swot } : {}) } };
   const was = old ? eventRow(old) : {}, due = row.due || was.due, time = row.time || was.time || '10:00';
   return { op: 'saveMeeting', meeting: { ...(old || {}), id: row.id, ...(has('text') ? { title: row.text } : {}), date: new Date(`${due}T${time}:00`).toISOString(),
     ...(has('who') ? { who: row.who } : {}), ...(has('place') ? { place: row.place } : {}), ...(has('notes') ? { notes: row.notes } : {}) } };

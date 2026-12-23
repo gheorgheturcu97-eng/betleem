@@ -1,5 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-23 · SWOT și SMART în paginile de lucru; orice cuvânt devine sarcină sau obiectiv, trimis la un departament · nepublicat (ramura `analiza-in-pagini`, așteaptă „da”)
+- **Înainte:** într-o pagină puteai transforma doar un rând întreg (cu „/”), iar sarcina sau obiectivul nu avea departament.
+  **Acum:** selectezi un cuvânt sau o frază și deasupra apare „Fă din asta”: Sarcină, Obiectiv, Idee, SWOT. În fereastra sarcinii și a
+  obiectivului e „Trimite la departamentul”. Rândul nou ține minte de unde a fost luat.
+- **Înainte:** SWOT și SMART stăteau doar în Plan → „Unelte de analiză” și în „Planul”, departe de pagina în care scrii.
+  **Acum:** în lista din stânga a paginilor e „Analiză SWOT și SMART”: fiecare obiectiv cu literele lui și cu ce îi lipsește, apoi
+  SWOT-ul bisericii, în care scrii și din care orice rând devine obiectiv sau sarcină.
+- **Înainte:** nicio automatizare nu privea obiectivele; SMART se vedea doar ca o propoziție.
+  **Acum:** fiecare obiectiv trece singur prin SMART și SWOT, de fiecare dată când se schimbă ceva: pentru fiecare literă care lipsește,
+  pentru un obiectiv care n-a trecut prin SWOT și pentru fiecare slăbiciune sau amenințare fără răspuns apare o propunere. „Fă sarcină”
+  o leagă de obiectiv și de departamentul lui; „Nu acum” o lasă deoparte. Nimic nu se face singur (regula liderului).
+- **Nou:** fiecare obiectiv are SWOT-ul lui (ce îl ajută, ce îl ține în loc, ce ocazie avem, ce îl poate opri), sub literele SMART.
+  Rândurile din SWOT-ul bisericii care îl ating sunt propuse punctat. Se ține pe obiectiv (`goal.swot`), deci merge și pe celelalte calculatoare.
+- **Rămâne la fel:** „Unelte de analiză”, „Planul”, sesiunile de lucru, cele patru automatizări vechi.
+- **Neverificat:** cu datele bisericii, pe Windows; potrivirea rândurilor de SWOT cu un obiectiv e după cuvinte comune, nu după sens.
+
 ## 2026-12-23 · Planificare pe calculator, după designul primit de la proprietar: Departamente, Ucenicie și Grupuri ca fișe și pagini; aspect „Automat”; noapte nouă · 2026.12.23.1
 - **Înainte:** în meniul din stânga, „Departamente și echipe”, „Voluntari”, „Toți oamenii” și „Grupuri” deschideau același ecran, cu patru
   liste înghesuite; doar titlul de sus era altul.
