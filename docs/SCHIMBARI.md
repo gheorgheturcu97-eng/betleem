@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-25 · O legătură cu Reverb online pentru fiecare biserică de pe calculator · NEPUBLICAT (așteaptă „da”)
+## 2026-12-25 · O legătură cu Reverb online pentru fiecare biserică de pe calculator · publicat în 2026.12.25.1 (cu „da”)
 - **Înainte:** un calculator ținea o singură biserică online. Cu laptopul legat la o biserică, la a doua biserică de pe el
   „Setări → Reverb online” arăta tot legătura primeia și nu aveai unde scrie codul de pe telefon. Singura cale era să dezlegi
   calculatorul, iar atunci cântările, fundalurile și luminile urcau la a doua biserică și se amestecau.

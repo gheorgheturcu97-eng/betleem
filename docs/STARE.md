@@ -11,7 +11,7 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 - `betleemDmx()` din `public/lights-presets.js`: 8 aparate, 6 grupuri, 33 de scene `dmx-r-*` cu `midi.n` = nota de pe pupitru.
 - Puntea `setSceneBridge` (`public/lights.js`, pusă în `control.html`): cu Lumini DMX pornite, nota merge la scena DMX.
 
-## 🏠 O legătură online pentru fiecare biserică de pe calculator (2026-12-25) — verificat cu teste (hub de probă cu două biserici și un „Reverb online” fals) și în browser pe hub de probă; NEPUBLICAT; neîncercat cu serverul adevărat și cu un telefon
+## 🏠 O legătură online pentru fiecare biserică de pe calculator (2026-12-25) — verificat cu teste (hub de probă cu două biserici și un „Reverb online” fals) și în browser pe hub de probă; publicat în hub 2026.12.25.1 (25 dec.); neîncercat cu serverul adevărat și cu un telefon
 
 - Ce e: `reverb` rămâne legătura calculatorului (fișierul `reverb-online.json`, biserica legată prima). Pentru orice altă biserică
   de pe calculator: `reverbLite(id)` în `src/server.js`, cu fișierul `reverb-online-<id bisericii>.json`. `reverbFor(id)` alege
