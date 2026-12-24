@@ -1,5 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-25 · Cântările cu acorduri, așezate ca o foaie de trupă (tipărit / PDF) · NEPUBLICAT (așteaptă „da”)
+
+Ramura `acorduri-asezate`. Doar `apps/local-hub/public/print.html` (pagina „Tipărește” cu „Acorduri” bifat).
+
+- Înainte: o singură coloană îngustă, fiecare secțiune scrisă de câte ori se cântă, acordurile lipite între ele și de rândul de sus; o cântare lua 2 pagini.
+- Acum: titlu + ton și BPM în dreapta, harta cântării (C · V1 · C …) sub titlu, două coloane, fiecare secțiune cu eticheta ei colorată în stânga. O secțiune care se repetă e un singur rând cu primele cuvinte. Rândurile lungi se rup între cuvinte, un cuvânt cu acord în mijloc rămâne întreg (cu liniuță unde acordul l-a despărțit). Literele pornesc de la 16 px și coboară până la 11 px ca o cântare să încapă pe o foaie.
+- Semnele `*…*` și `<b>` din text nu se mai tipăresc.
+- Verificat: PDF cu 13 cântări dintr-un program adevărat, privit pagină cu pagină (14 pagini în loc de 23). Neverificat: tipărit pe hârtie, Safari, Windows.
+
 ## 2026-12-25 · O legătură cu Reverb online pentru fiecare biserică de pe calculator · publicat în 2026.12.25.1 (cu „da”)
 - **Înainte:** un calculator ținea o singură biserică online. Cu laptopul legat la o biserică, la a doua biserică de pe el
   „Setări → Reverb online” arăta tot legătura primeia și nu aveai unde scrie codul de pe telefon. Singura cale era să dezlegi

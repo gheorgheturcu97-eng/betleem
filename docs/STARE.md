@@ -4,6 +4,10 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 🎼 Foaia cu acorduri la tipărit (2026-12-25) · NEPUBLICAT
+
+Ramura `acorduri-asezate` (un commit peste master). Așezare nouă a cântărilor cu acorduri în `print.html`: două coloane, etichete de secțiuni, repetările pe un rând, o cântare pe o foaie. Capturi „înainte / după” la proprietar. Așteaptă „da” pentru publicare. Lipsește: aceeași așezare în foaia de acorduri de pe telefon.
+
 ## 💡 Luminile pe voce, pe zone + „📥 Instalația Betleem” (2026-12-22) — verificat pe hub de probă cu ieșirea Simulat; nodul Art-Net încă necumpărat
 
 - `lights_control` action `zone` / `release` (`src/lights/ai-tools.js` `zoneControl`): cu DMX = `dmxGroupLevel` pe grupul zonei (pasul pornește de la nivelul din scena aprinsă); cu pupitrul = `lightsLock` sală/scenă + scena „Sală” / „Scenă + Sală”.

@@ -23,9 +23,23 @@
   .sum{display:flex;justify-content:space-between;margin-top:8px;color:var(--mute);font-size:12px}
   h2{font-size:12px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
   .team{columns:3;column-gap:20px;font-size:12px;line-height:1.4} .team div{break-inside:avoid;margin-bottom:8px} .team b{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
-  .chart{break-before:page;padding-top:4mm} .chart h3{margin:0 0 2px;font-size:20px} .chart .meta{color:var(--mute);margin-bottom:10px}
-  .chart .lab{color:var(--acc);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 2px}
-  .chart .line{display:flex;flex-wrap:wrap;font-size:14px} .chart .seg{display:inline-flex;flex-direction:column;white-space:pre} .chart .seg b{color:#b37400;font-size:12px;min-height:1em} .chart .seg i{font-style:normal}
+  /* 🎼 25 Dec 2026: a song as the band reads it: two columns, each section written once (sung again = one line with its
+     first words), the chords above the words on one baseline, one sheet of paper when it nearly fits (--cs shrinks) */
+  .chart{break-before:page;--cs:16px;font-size:var(--cs)}
+  .chart .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+  .chart h3{margin:0;font-size:1.75em;line-height:1.1} .chart .sub{color:var(--mute);font-size:.9em;margin-top:.2em}
+  .chart .pills{display:flex;gap:6px;flex-shrink:0} .chart .pills span{padding:.3em .85em;border-radius:999px;background:#eef0f6;font-weight:700;font-size:.9em;white-space:nowrap} .chart .pills .k{background:#ffedd5;color:#9a3412}
+  .chart .map{display:flex;flex-wrap:wrap;gap:4px;margin:.75em 0 1em;padding-bottom:.75em;border-bottom:1px solid var(--line)}
+  .chart .map span{font-size:.76em;font-weight:800;padding:.15em .55em;border-radius:5px;color:color-mix(in srgb,var(--c) 72%,#000);background:color-mix(in srgb,var(--c) 16%,#fff)}
+  .chart .secs{columns:2;column-gap:10mm;column-rule:1px solid var(--line)}
+  .chart section{display:grid;grid-template-columns:2.4em 1fr;break-inside:avoid;margin-bottom:.85em}
+  .chart section.cont{margin-top:-.5em} .chart section.again{margin-bottom:.6em}
+  .chart .ab{color:color-mix(in srgb,var(--c) 72%,#000);font-size:.8em;font-weight:800;line-height:1.5} .chart .ab.low{padding-top:1.5em}
+  .chart section>div{border-left:2px solid color-mix(in srgb,var(--c) 45%,#fff);padding-left:.7em;min-width:0}
+  .chart .line{display:flex;flex-wrap:wrap;align-items:flex-end;line-height:1.22} .chart .line+.line:has(b:not(:empty)){margin-top:.28em}
+  .chart .seg{display:inline-flex;flex-direction:column;white-space:pre} .chart .seg i{font-style:normal}
+  .chart .seg b{color:#b45309;font-size:.84em;font-weight:700;line-height:1.3;height:1.3em;padding-right:.4em}
+  .chart .seg.hy i{display:flex} .chart .seg.hy i::after{content:'-';flex:1;text-align:center;color:#9aa0ad} .chart .seg.nb b{display:none} .chart .w{display:inline-flex;align-items:flex-end} .chart .rep{color:var(--mute);font-style:italic}
   /* 🎼 one song */
   .sheet .sh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start} .sheet .sh small{color:#4d5bd6;font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:11px}
   .sheet h1{margin:4px 0 2px;font-size:30px;line-height:1.1} .sheet .sh p{margin:0;color:var(--mute)}
@@ -40,7 +54,8 @@
   .poster{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
   .poster img.logo{height:70px} .poster h1{font-size:34px;margin:0} .poster p{font-size:18px;color:var(--mute);margin:0;max-width:150mm}
   .poster .qr{width:120mm;height:120mm} .poster .qr svg{width:100%;height:100%} .poster .u{font:600 14px ui-monospace,Menlo,monospace;color:var(--ink)}
-  @media print{ @page{size:A4;margin:0} body{background:#fff} .bar{display:none} .page{margin:0;box-shadow:none;width:auto;min-height:auto} }
+  /* the paper's own margins top and bottom, so a song that runs onto a second sheet does not touch the edge */
+  @media print{ @page{size:A4;margin:11mm 0 10mm} body{background:#fff} .bar{display:none} .page{margin:0;box-shadow:none;width:auto;min-height:auto;padding-top:0;padding-bottom:0} }
 </style>
 </head>
 <body>
@@ -112,6 +127,24 @@
       const songOf = async id => { if (!songs.has(id)) songs.set(id, await fetch('/api/songs/' + id).then(r => r.ok ? r.json() : null).catch(() => null)); return songs.get(id); };
       const squeeze = arr => { const out = []; for (const a of arr) { const l = out[out.length - 1]; if (l && l[0] === a) l[1]++; else out.push([a, 1]); } return out.map(([a, n]) => n > 1 ? `${a}×${n}` : a).join(' · '); };
       const general = document.createElement("button"); general.textContent="General · A4"; general.onclick=()=>generalPreview(s, info.church, it=>songs.get(it.songId)?.title, parseNews); $("opts").prepend(general);
+      // 🎼 one song for the band. A part with the same name right after another is its continuation (a verse cut in slides): no
+      // name again, no gap. A part already written above (same name, same words) is one line: its name and first words.
+      const chartHtml = (it, song, secs, key) => {
+        const plain = l => l.replace(/\*([^*\n]+)\*/g, '$1').replace(/<\/?[bi]>/gi, ''), seen = new Set(), out = [], order = [];   // *cuvânt* = the emphasis mark of the slides
+        for (const sc of secs) {
+          const lines = sc.lines.filter(l => l.trim()).map(plain); if (!lines.length) continue;
+          const label = sc.label || '', id = label.toLowerCase() + '\n' + lines.map(stripChords).join('\n'), last = out[out.length - 1];
+          if (label && order[order.length - 1] !== label) order.push(label);
+          if (label && seen.has(id)) { if (!(last?.again && last.label === label)) out.push({ label, again: true, first: stripChords(lines[0]) }); continue; }
+          seen.add(id); out.push({ label, lines, cont: !!last && !last.again && !!label && last.label === label });
+        }
+        const sub = [it.leader, it.notes, song.author].map(x => String(x || '').trim()).filter(Boolean);
+        return `<div class="chart"><div class="ch"><div><h3>${esc(it.title || song.title)}</h3>${sub.length ? `<div class="sub">${sub.map(esc).join(' · ')}</div>` : ''}</div>
+          <div class="pills">${key ? `<span class="k">Ton ${esc(key)}</span>` : ''}${song.bpm ? `<span>${Math.round(song.bpm)} BPM</span>` : ''}</div></div>
+          <div class="map">${order.map(l => `<span style="--c:${sectionColor(l)}">${esc(ab(l))}</span>`).join('')}</div>
+          <div class="secs">${out.map(b => `<section class="${b.again ? 'again' : b.cont ? 'cont' : ''}" style="--c:${sectionColor(b.label)}"><b class="ab${!b.again && /\[/.test(b.lines[0]) ? ' low' : ''}">${b.cont ? '' : esc(ab(b.label))}</b><div>${b.again
+            ? `<div class="rep">${esc(b.first)}…</div>` : b.lines.map(l => `<div class="line">${chordLineToHtml(l, esc)}</div>`).join('')}</div></section>`).join('')}</div></div>`;
+      };
       const draw = async () => {
         const o = { times: $('oTimes').checked, band: $('oBand').checked, cues: $('oCues').checked };
         try { localStorage.setItem('rv.print.opts', JSON.stringify({ oTimes: o.times, oBand: o.band, oCues: o.cues, oTeam: $('oTeam').checked, oChords: $('oChords').checked })); } catch {}
@@ -133,10 +166,8 @@
         if ($('oChords').checked) for (const it of s.items.filter(x => x.kind === 'song' && x.songId)) {
           const song = await songOf(it.songId); if (!song?.body) continue;
           const orig = originalKey(song.key, song.body), steps = it.key && orig ? keyDistance(orig, it.key) : 0;
-          const slides = toSlides(arrange(parseSong(transpose(song.body, steps, prefersFlats(it.key || orig || 'C'))), it.arrangement || song.arrangement), 99);
-          let last = null;
-          charts += `<div class="chart"><h3>${esc(it.title || song.title)}</h3><div class="meta">${[it.key || orig ? 'Ton ' + (it.key || orig) : '', song.bpm ? song.bpm + ' BPM' : '', song.author || ''].filter(Boolean).map(esc).join(' · ')}</div>
-            ${slides.map(sl => { const h = sl.label && sl.label !== last ? `<div class="lab">${esc(sl.label)}</div>` : ''; last = sl.label; return h + sl.lines.map(l => `<div class="line">${chordLineToHtml(l, esc)}</div>`).join(''); }).join('')}</div>`;
+          const secs = arrange(parseSong(transpose(song.body, steps, prefersFlats(it.key || orig || 'C'))), it.arrangement?.length ? it.arrangement : song.arrangement);
+          charts += chartHtml(it, song, secs, it.key || orig);
         }
         const end = new Date(d.getTime() + total * 60000);
         document.title = `Program ${s.title} ${d.toLocaleDateString('ro-RO')}`;
@@ -148,6 +179,31 @@
         // one sheet of paper when it nearly fits: the letters get a little smaller (never under 10 px), never cut
         const pg = $('page'), rs = pg.querySelector('.rs'), a4 = 297 * 96 / 25.4;
         if (rs && !charts) for (let px = 12.5; px >= 10 && (rs.style.setProperty('--rs-size', px + 'px'), pg.scrollHeight > a4 + 1); px -= 0.5);
+        // a long line breaks between words, not in the middle of the paper's edge: every word becomes its own piece (the chord
+        // stays on the first one). A chord wider than its syllable gets a hyphen, so the word still reads as one.
+        for (const sg of pg.querySelectorAll('.chart .seg')) {
+          const i = sg.querySelector('i'), words = i.textContent.match(/\s*\S+\s*/g); if (!words || words.length < 2) continue;
+          i.textContent = words[0];
+          let at = sg; for (const w of words.slice(1)) { const n = document.createElement('span'); n.className = 'seg'; n.innerHTML = '<b></b><i></i>'; n.lastChild.textContent = w; at.after(n); at = n; }
+        }
+        // a word with a chord in its middle stays in one piece (.w): the line never breaks inside it
+        for (const ln of pg.querySelectorAll('.chart .line')) { const sg = [...ln.children].filter(x => x.classList.contains('seg'));
+          for (let k = 0; k + 1 < sg.length; k++) if (/\S$/.test(sg[k].lastChild.textContent) && /^\S/.test(sg[k + 1].lastChild.textContent) || !sg[k + 1].lastChild.textContent.trim() && k + 2 === sg.length) {   // …and a chord after the last word stays with that word
+            let w = sg[k].parentNode.classList.contains('w') ? sg[k].parentNode : null;
+            if (!w) { w = document.createElement('span'); w.className = 'w'; sg[k].before(w); w.append(sg[k]); }
+            w.append(sg[k + 1]); } }
+        // after the letters change size: a hyphen where a chord pushed two syllables apart, and no empty chord row above a
+        // row of words that has no chord at all (the second half of a line that did not fit)
+        const range = document.createRange(), textW = el => (range.selectNodeContents(el), range.getBoundingClientRect().width);
+        const tidy = c => { for (const x of c.querySelectorAll('.hy,.nb')) x.classList.remove('hy', 'nb');
+          for (const sg of c.querySelectorAll('.w .seg:not(:last-child)')) if (/^\S/.test(sg.nextElementSibling.lastChild.textContent) && sg.offsetWidth > textW(sg.lastChild) + 3) sg.classList.add('hy');
+          for (const ln of c.querySelectorAll('.line')) { const rows = new Map();
+            for (const sg of ln.querySelectorAll('.seg')) { const y = Math.round(sg.getBoundingClientRect().bottom); rows.set(y, [...(rows.get(y) || []), sg]); }
+            for (const r of rows.values()) if (r.every(sg => !sg.firstChild.textContent)) for (const sg of r) sg.classList.add('nb'); } };
+        // 🎼 each song on one sheet when it nearly fits: the letters go down to 11 px; a longer one keeps 13 px and takes two sheets
+        const room = (297 - 21) * 96 / 25.4 - 4;
+        for (const c of pg.querySelectorAll('.chart')) { let px = 16; tidy(c); while (px > 11 && c.getBoundingClientRect().height > room) { c.style.setProperty('--cs', (px -= 0.5) + 'px'); tidy(c); }
+          if (c.getBoundingClientRect().height > room) { c.style.setProperty('--cs', '13px'); tidy(c); } }
       };
       for (const k of ['oTimes', 'oBand', 'oCues', 'oTeam', 'oChords']) $(k).onchange = draw;
       await draw();
