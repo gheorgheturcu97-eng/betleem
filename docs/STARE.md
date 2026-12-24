@@ -4,9 +4,9 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
-## 🎼 Foaia cu acorduri la tipărit (2026-12-25) · NEPUBLICAT
+## 🎼 Foaia cu acorduri la tipărit (2026-12-25) · publicat în hub 2026.12.25.2
 
-Ramura `acorduri-asezate` (un commit peste master). Așezare nouă a cântărilor cu acorduri în `print.html`: două coloane, etichete de secțiuni, repetările pe un rând, o cântare pe o foaie. Capturi „înainte / după” la proprietar. Așteaptă „da” pentru publicare. Lipsește: aceeași așezare în foaia de acorduri de pe telefon.
+Ramura `acorduri-asezate` (un commit peste master). Așezare nouă a cântărilor cu acorduri în `print.html`: două coloane, etichete de secțiuni, repetările pe un rând, o cântare pe o foaie. Capturi „înainte / după” la proprietar. Publicat cu „da” pe 25 dec.; verificarea automată a paginilor nu a rulat (lipsește Playwright). Lipsește: aceeași așezare în foaia de acorduri de pe telefon.
 
 ## 💡 Luminile pe voce, pe zone + „📥 Instalația Betleem” (2026-12-22) — verificat pe hub de probă cu ieșirea Simulat; nodul Art-Net încă necumpărat
 

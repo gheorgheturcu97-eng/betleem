@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-25 · Cântările cu acorduri, așezate ca o foaie de trupă (tipărit / PDF) · NEPUBLICAT (așteaptă „da”)
+## 2026-12-25 · Cântările cu acorduri, așezate ca o foaie de trupă (tipărit / PDF) · publicat în 2026.12.25.2 (cu „da”)
 
 Ramura `acorduri-asezate`. Doar `apps/local-hub/public/print.html` (pagina „Tipărește” cu „Acorduri” bifat).
 
