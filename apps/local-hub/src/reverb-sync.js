@@ -279,21 +279,26 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   // 🎵 songs written or corrected from a link come into the library here; songs changed here go up (newest wins)
   async function syncSongs() {
     const lib = songs.list(); let changed = 0;
+    // 🏠 25 Dec 2026: a church that shares this computer with another one (songs.scoped) keeps the libraries apart: only the
+    // songs of its own programs go up, and from online come only the songs this computer already has or its programs ask
+    // for. What was left online is remembered (songsSkip) and brought the day a program asks for it.
+    if (songs.scoped && (songs.missing?.() || []).some(id => st.songsSkip?.[id])) st.songsSince = '';
     for (let page = 0; page < 20; page++) {
       const r = await call('songsPull', { since: st.songsSince || '' });
       for (const c of r.songs || []) {
-        changed += songs.apply(c) ? 1 : 0;
+        const took = songs.apply(c);
+        if (took === 'skip') (st.songsSkip ||= {})[c.local_id] = 1; else { if (st.songsSkip) delete st.songsSkip[c.local_id]; changed += took ? 1 : 0; }
         if (!st.songsSince || Date.parse(c.updated_at) > Date.parse(st.songsSince)) st.songsSince = c.updated_at;
       }
       if ((r.songs || []).length < 300) break;
     }
     if (changed) songs.saved(changed);
-    const since = Date.parse(st.songsPushed || 0) || 0, startedAt = new Date().toISOString();
-    const up = lib.filter(x => x?.id && x?.title && (Date.parse(x.updatedAt || x.createdAt || 0) || 1) > since)
+    const since = Date.parse(st.songsPushed || 0) || 0, startedAt = new Date().toISOString(), sent = songs.scoped ? (st.songsSent ||= {}) : null;
+    const up = lib.filter(x => x?.id && x?.title && ((Date.parse(x.updatedAt || x.createdAt || 0) || 1) > since || (sent && !sent[x.id])))
       .map(x => ({ local_id: x.id, title: x.title, author: x.author || '', key: x.key || '', bpm: x.bpm || null, body: x.body || '',
         arrangement: Array.isArray(x.arrangement) ? x.arrangement : null, tags: x.tags || [], updatedAt: x.updatedAt || x.createdAt || '2000-01-01T00:00:00Z' }));
     for (let i = 0; i < up.length; i += 120) await call('songsPush', { songs: up.slice(i, i + 120) });
-    st.songsPushed = startedAt;
+    st.songsPushed = startedAt; if (sent) for (const x of up) sent[x.local_id] = 1;
   }
   // ✦ a phone asked the local AI (Ollama) to plan: do it on the program as it is online now and send back the list of
   // changes (the phone saves them after ✓). While a person plans from the phone this computer looks every 5 s (for 10

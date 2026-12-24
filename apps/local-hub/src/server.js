@@ -187,7 +187,7 @@ export function logError(where, err) {
 let saveTimer = null;
 let reverbQuiet = false, reverbBackupAt = 0;            // a save made by the Reverb online sync itself does not start another sync
 function save() {
-  if (!reverbQuiet) reverb?.changed();
+  if (!reverbQuiet) reverbChanged();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const tmp = DB_FILE + '.tmp';
@@ -3650,12 +3650,12 @@ async function handle(req, res) {
       const church = activeChurch()?.id || '', K = peopleKeys();
       if (req.method === 'POST') {
         let o; try { o = JSON.parse((await body(req, 4000)) || '{}'); } catch { return json(res, 400, { error: 'Cerere greșită' }); }
-        if (o.action === 'make') { K.make(church); reverb?.changed(); return json(res, 200, { on: true, code: keyCode(K.get(church)) }); }
+        if (o.action === 'make') { K.make(church); reverbChanged(); return json(res, 200, { on: true, code: keyCode(K.get(church)) }); }
         if (o.action === 'show') return K.get(church) ? json(res, 200, { on: true, code: keyCode(K.get(church)) }) : json(res, 404, { error: 'Nu există încă o cheie aici' });
-        if (o.action === 'set') { if (!K.set(church, o.code)) return json(res, 400, { error: 'Cheia are 64 de litere și cifre (0–9, a–f). Verifică ce ai lipit.' }); peopleKeyBad[church] = false; reverb?.changed(); return json(res, 200, { on: true }); }
+        if (o.action === 'set') { if (!K.set(church, o.code)) return json(res, 400, { error: 'Cheia are 64 de litere și cifre (0–9, a–f). Verifică ce ai lipit.' }); peopleKeyBad[church] = false; reverbChanged(); return json(res, 200, { on: true }); }
         return json(res, 400, { error: 'Cerere greșită' });
       }
-      return json(res, 200, { on: !!K.get(church), bad: !!peopleKeyBad[church], linked: !!reverb?.status?.().linked });
+      return json(res, 200, { on: !!K.get(church), bad: !!peopleKeyBad[church], linked: !!reverbOf(church) });
     }
     if (p === '/api/contacts/pco' && req.method === 'GET') {   // 📥 B7a: the people of the linked Planning Center account, to be checked on the screen (nothing is saved here)
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderii văd lista de oameni' });
@@ -3720,7 +3720,7 @@ async function handle(req, res) {
         const err = contactsDb.apply(church, o, db.plan.volunteers); if (err) return json(res, 400, { error: err });
         if (o.op === 'erase') for (const x of (Array.isArray(o.ids) ? o.ids : o.id ? [o.id] : [])) applyPlanOp(db.plan, { op: 'forgetPerson', id: 'c:' + String(x).slice(0, 64) });   // 🗑 out of the groups too
         if (o.op === 'erase') save();
-        reverb?.changed();                                   // the guests travel to the other coordinators' computers
+        reverbChanged();                                   // the guests travel to the other coordinators' computers
       }
       return json(res, 200, contactsDb.list(church, db.plan.volunteers));   // team members come from the plan, never copied into the file
     }
@@ -3928,7 +3928,7 @@ async function handle(req, res) {
         contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
         const n0 = contactsDb.list(activeChurch().id, db.plan.volunteers).people.length;
         const err = contactsDb.apply(activeChurch().id, { op: 'addPeople', people, source: source || 'Asistent', consent: !!consent, category: members ? 'membru' : 'vizitator' }, db.plan.volunteers);
-        if (err) return { error: err }; reverb?.changed();
+        if (err) return { error: err }; reverbChanged();
         const added = contactsDb.list(activeChurch().id, db.plan.volunteers).people.length - n0;   // the ones already in the list are not written twice
         return { ok: true, added, already: people.length - added, where: members ? 'Planificare → Oameni → Toți oamenii' : 'Planificare → Invitați' }; } } : hub0;
       const pics = (Array.isArray(images) ? images : []).slice(0, 4).filter(im => /^image\/(png|jpeg|webp|gif)$/.test(im?.type) && typeof im.data === 'string' && im.data.length < 7_000_000);
@@ -4372,25 +4372,26 @@ async function handle(req, res) {
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe calculatorul bisericii.' });
       if (req.method === 'POST') {
         const m = JSON.parse(await body(req, 2000) || '{}');
-        if (m.off) return json(res, 200, reverb.unlink());
+        const here = activeChurch().id, R = reverbFor(here), lite = R !== reverb, pics = () => { if (!lite) setTimeout(mediaSyncNow, 20e3).unref?.(); };   // 🖼 the pictures soon after linking (the computer's own church only)
+        if (m.off) { R.unlink(); if (lite) { reverbMore.delete(here); try { fs.rmSync(reverbMoreFile(here)); } catch {} } return json(res, 200, reverbView()); }
         // 🔑 a short code instead of the long key: made here for another coordinator's computer, or typed here to link this one
-        if (m.makeCode) { try { return json(res, 200, await reverb.makeCode()); } catch (e) { return json(res, 400, { error: e.message }); } }
+        if (m.makeCode) { try { return json(res, 200, await R.makeCode()); } catch (e) { return json(res, 400, { error: e.message }); } }
         // 📷 23 Dec 2026: a QR on this screen (the coordinator scans it with the phone and agrees there), and a warning before
         //   this computer is tied to a church other than the one whose data it holds. sure: the person read it and said yes.
         const host = os.hostname().replace(/\.local$/, '');
-        if (m.pair === true) return json(res, 200, reverb.pairStart({ local: activeChurch().id, name: host, guard: linkGuard }));
-        if (m.pair === false) { reverb.pairStop(); return json(res, 200, reverb.status()); }
-        if (m.pairYes) { await reverb.pairYes(); if (reverb.status().pair?.state === 'done') setTimeout(mediaSyncNow, 20e3).unref?.(); return json(res, 200, reverb.status()); }
-        if (m.code) { try { const r = await reverb.codeLink(m.code, activeChurch().id, host, { guard: linkGuard, sure: m.sure === true });
+        if (m.pair === true) return json(res, 200, R.pairStart({ local: here, name: host, guard: linkGuard }));
+        if (m.pair === false) { R.pairStop(); return json(res, 200, reverbView()); }
+        if (m.pairYes) { await R.pairYes(); if (R.status().pair?.state === 'done') pics(); return json(res, 200, reverbView()); }
+        if (m.code) { try { const r = await R.codeLink(m.code, here, host, { guard: linkGuard, sure: m.sure === true });
             if (r.ask) return json(res, 200, { ask: r.ask });
             if (!r.linked) return json(res, 400, { error: 'Codul nu e bun sau a expirat. Cere unul nou.' });
-            setTimeout(mediaSyncNow, 20e3).unref?.(); return json(res, 200, reverb.status()); }
+            pics(); return json(res, 200, reverbView()); }
           catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.key) { const k = String(m.key).trim(); if (!/^[A-Za-z0-9_-]{24,80}$/.test(k)) return json(res, 400, { error: 'Cheia nu arată bine. Copiaz-o din nou din Reverb online.' });
-          await reverb.link(k, activeChurch().id); setTimeout(mediaSyncNow, 20e3).unref?.(); }   // 🖼 the pictures soon after linking
-        else await reverb.syncNow();
+          await R.link(k, here); pics(); }
+        else await R.syncNow();
       }
-      return json(res, 200, reverb.status());
+      return json(res, 200, reverbView());
     }
     if (p === '/api/shares') {                              // the leader, on this computer: the links and the package
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe calculatorul bisericii.' });
@@ -5226,18 +5227,26 @@ setInterval(() => {                                     // once a night, quietly
 
 // the leaders' side of a church's plan: it travels only between computers that hold the church's key (never to the links)
 const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions', 'reviews', 'paths', 'automations', 'autoDone', 'health', 'groups'];
+function reverbChanged() { reverb?.changed(); if (reverbMore) for (const r of reverbMore.values()) r.changed(); }
 // 🛡 One computer holds one church online: at the first sync its programs, songs, backgrounds and light scenes go up. So before
 // a code links it, say plainly when this computer already belongs to another church. null = nothing to ask.
 function linkGuard(church) {
   const fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^biserica\s+/, '').trim();
   const s = reverb.status(), here = activeChurch();
+  // 🏠 the same online church twice on one computer would mix two programs
+  const twin = [[reverb, s.local], ...[...reverbMore].map(([k, r]) => [r, k])].find(([r, k]) => k && k !== here.id && r.status().linked && r.status().church?.id && r.status().church.id === church?.id);
+  if (twin) return { kind: 'text', there: church.name, text: `Biserica „${church.name}” din Reverb online e deja legată pe acest calculator, la „${db.churches.find(c => c.id === twin[1])?.name || 'altă biserică'}”.\n\nDacă o legi și la „${here.name}”, programele celor două se amestecă.` };
+  if (s.linked && s.local && s.local !== here.id) {      // this church gets a link of its own, next to the computer's
+    return fold(here.name) !== fold(church?.name)
+      ? { kind: 'text', there: church.name, text: `Codul este al bisericii „${church.name}”, iar aici e deschisă „${here.name}”.\n\nDacă legi, programele și oamenii din „${here.name}” urcă la „${church.name}” și se amestecă cu ale ei.` } : null;
+  }
   if (s.linked && s.state !== 'bad-key' && s.church?.id && s.church.id !== church?.id) return { kind: 'linked', here: s.church.name, there: church.name };
   const songs = db.songs?.length || 0, services = (db.plan?.services || []).length;
   if (!s.linked && (songs || services) && fold(here.name) !== fold(church?.name) && fold(here.name) !== 'mea') return { kind: 'data', here: here.name, there: church.name, songs, services };
   return null;
 }
-var reverb = createReverbSync({
-  file: path.join(DATA_DIR, 'reverb-online.json'), fs,
+const reverbParts = {
+  fs,
   getPlan: id => (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan) || null,
   liveId: id => (activeChurch().id === id ? db.service?.planId : db.churchData?.[id]?.service?.planId) || null,
   applied: (changed, id) => {
@@ -5313,8 +5322,41 @@ var reverb = createReverbSync({
     settle() { if (Object.keys(db.tracksPending || {}).length) tracksTake(); },   // what waited (playing, live, WAVs) comes in now if it can
   },
   log: m => console.log(m),
-});
-if (process.env.REVERB_SYNC !== '0') reverb.start();
+};
+var reverb = createReverbSync({ ...reverbParts, file: path.join(DATA_DIR, 'reverb-online.json') });
+// 🏠 25 Dec 2026: a link of its own for each church on this computer. The first church linked is the computer's own (`reverb`):
+// its look (backgrounds, lights, stage, macros), MD&TRACK, the pictures and the door travel with it. Any other church kept
+// here gets a link for its PROGRAM only (services, the people scheduled, what the leaders plan with, the songs of its own
+// programs): one file each (reverb-online-<church id>.json). Nothing of one church reaches the other's Reverb online.
+var reverbMore = new Map();                             // local church id → that church's own link
+const reverbMoreFile = id => path.join(DATA_DIR, `reverb-online-${String(id).replace(/[^\w-]/g, '')}.json`);
+function reverbLite(id) {
+  if (reverbMore.has(id)) return reverbMore.get(id);
+  const asked = () => new Set((reverbParts.getPlan(id)?.services || []).flatMap(sv => (sv.items || []).map(it => it.songId)).filter(Boolean));
+  const r = createReverbSync({ ...reverbParts, file: reverbMoreFile(id), hubUrl: () => '', aiRun: null, settings: null, tracks: null,
+    songs: { scoped: true,
+      list: () => { const ids = asked(); return db.songs.filter(x => ids.has(x.id)); },
+      missing: () => [...asked()].filter(sid => !db.songs.some(x => x.id === sid)),
+      apply: c => (db.songs.some(x => x.id === c.local_id) || asked().has(c.local_id) ? reverbParts.songs.apply(c) : 'skip'),
+      saved: reverbParts.songs.saved } });
+  reverbMore.set(id, r); return r;
+}
+/** the link of a church kept on this computer, if it has one (the computer's own, or one of its own) */
+function reverbOf(id) {
+  const m = reverb.status(); if (m.linked && (!m.local || m.local === id)) return reverb;
+  const r = reverbMore.get(id); return r?.status().linked ? r : null;
+}
+/** the link a church has, or the one it would be linked through: the computer's own while that is free */
+function reverbFor(id) { return reverbOf(id) || (!reverb.status().linked ? reverb : reverbLite(id)); }
+/** what Setări → Reverb online shows for the church open now. lite: a link for the program only; home: the computer's church */
+function reverbView() {
+  const here = activeChurch(), r = reverbFor(here.id), lite = r !== reverb;
+  return { ...r.status(), here: here.name || '', ...(lite ? { lite: true, home: reverb.status().church?.name || '' } : {}) };
+}
+if (process.env.REVERB_SYNC !== '0') {
+  reverb.start();
+  for (const c of db.churches || []) if (fs.existsSync(reverbMoreFile(c.id))) reverbLite(c.id).start();
+}
 // the hall or the tracks are in use: what comes for MD&TRACK from another computer waits (Sunday safety)
 const tracksBusy = () => mdPlaying() || (!live.blank && live.item >= 0 && Date.now() - liveChangedAt < 180e3);
 function haveMedia(f) { return fs.existsSync(path.join(MEDIA_DIR, path.basename(String(f)))); }

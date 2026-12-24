@@ -11,6 +11,18 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 - `betleemDmx()` din `public/lights-presets.js`: 8 aparate, 6 grupuri, 33 de scene `dmx-r-*` cu `midi.n` = nota de pe pupitru.
 - Puntea `setSceneBridge` (`public/lights.js`, pusă în `control.html`): cu Lumini DMX pornite, nota merge la scena DMX.
 
+## 🏠 O legătură online pentru fiecare biserică de pe calculator (2026-12-25) — verificat cu teste (hub de probă cu două biserici și un „Reverb online” fals) și în browser pe hub de probă; NEPUBLICAT; neîncercat cu serverul adevărat și cu un telefon
+
+- Ce e: `reverb` rămâne legătura calculatorului (fișierul `reverb-online.json`, biserica legată prima). Pentru orice altă biserică
+  de pe calculator: `reverbLite(id)` în `src/server.js`, cu fișierul `reverb-online-<id bisericii>.json`. `reverbFor(id)` alege
+  legătura bisericii deschise; `/api/reverb` lucrează doar cu ea și întoarce `lite`, `home`, `here` pentru fereastra din Setări.
+- Legătura „doar programul” nu primește `settings`, `tracks`, `aiRun`, `hubUrl`; cântările ei sunt `scoped` (`syncSongs` din
+  `src/reverb-sync.js`: `songsSent`, `songsSkip`).
+- `linkGuard` întreabă când codul e al altei biserici decât cea deschisă sau când biserica din cod e deja legată aici.
+- Verificat: `test/legatura-pe-biserica.test.js` (2 teste). Neverificat: serverul adevărat, un telefon adevărat, legarea prin QR
+  pentru a doua biserică (doar codul scris), Windows, Mac mini.
+- Lipsește: legarea „cu un clic” din rețea (`/api/link/start`) merge tot doar pentru biserica calculatorului.
+
 ## 🎨 Planificarea în aspectul „Atelier” (2026-12-22) — verificat în browser pe hub de probă la 1440 px (toate locurile din meniu, zi și noapte, „Ca înainte”, căutarea, fereastră îngustă); NEPUBLICAT; neîncercat pe datele reale
 
 - Ce e: `public/atelier.css` + `public/atelier.js`, clasa `html.at` pusă de `rvLook()` din capul `planning.html`; alegerea „Zi / Noapte /

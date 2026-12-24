@@ -2891,7 +2891,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     bar.hidden = !host; if (!host) return;
     const hint = near ? 'Conectează-te ca să lucrați împreună: track-urile de aici, versurile pe ecranele de acolo.' : 'Lucrează împreună cu el: track-urile de aici, versurile și luminile acolo.';
     if (joinBar.said !== host.url) { joinBar.said = host.url; toast(`🔗 Reverb pe „${host.name}” e în rețea. Sus: „Conectează”.`); }
-    const linked = await fetch('/api/reverb', { headers: { 'x-pin': hub.pin?.() || '' } }).then(r => r.json()).then(j => !!j.linked).catch(() => true);
+    const linked = await fetch('/api/reverb', { headers: { 'x-pin': hub.pin?.() || '' } }).then(r => r.json()).then(j => !!(j.linked || j.lite)).catch(() => true);
     bar.innerHTML = `<i data-ic="monitor"></i><span class="t"><b>${esc(host.name)}</b> ${near ? 'are Reverb pornit lângă tine.' : 'ține programul și proiecția.'}<small id="joinSay">${linked ? hint : 'Apasă „Ia tot de acolo”: programele, cântările, fundalurile și aspectul vin aici și rămân la fel pe amândouă.'}</small></span>${linked ? '' : '<button class="acc" id="linkGo">⇄ Ia tot de acolo</button>'}
       <button class="acc" id="joinGo">Conectează</button><button class="icon" id="joinNo" title="Nu acum">✕</button>`;
     $('joinGo').onclick = () => joinPc(host.url, host.name, (t, bad) => { const el = $('joinSay'); if (!el) return; el.textContent = t || hint; el.classList.toggle('bad', !!bad); });
@@ -5174,39 +5174,44 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? 'acum' : m < 60 ? `acum ${m} min` : `la ${new Date(iso).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}`; };
   async function reverbState() {
     let r; try { r = await api('/api/reverb'); } catch { return null; }
-    $('reverbState').textContent = !r.linked ? 'Leagă Planificarea de aici cu programul din linkurile oamenilor'
+    // 🏠 25 Dec 2026: each church kept on this computer has its own link; this line is about the church open now
+    $('reverbState').textContent = !r.linked ? (r.lite ? `„${r.here}” nu e legată încă (calculatorul e legat la ${r.home || 'altă biserică'})` : 'Leagă Planificarea de aici cu programul din linkurile oamenilor')
       : r.state === 'bad-key' ? '⚠ Cheia nu mai e valabilă: fă una nouă în Reverb online'
-      : `Legat la ${r.church?.name || 'Reverb online'} · ${r.lastSync ? 'sincronizat ' + ago(r.lastSync) : 'se sincronizează…'}${r.error ? ' · ' + r.error : ''}`;
+      : `Legat la ${r.church?.name || 'Reverb online'}${r.lite ? ' · doar programul' : ''} · ${r.lastSync ? 'sincronizat ' + ago(r.lastSync) : 'se sincronizează…'}${r.error ? ' · ' + r.error : ''}`;
     return r;
   }
   async function openReverb() {
     const r = await reverbState(); if (!r) return toast('Nu pot vorbi cu aplicația');
     if (r.linked && r.state !== 'bad-key') {
-      const v = await ask(`Legat la ${r.church?.name || 'Reverb online'}. Programul de aici și cel din linkuri sunt unul singur: ce schimbi aici apare pe telefoane în câteva secunde, ce se planifică pe telefoane apare aici în cel mult un minut. Telefoanele voluntarilor nu pleacă de pe acest calculator.`,
-        [{ type: 'checkbox', label: 'Fă un cod pentru calculatorul altui coordonator', value: false }, { type: 'checkbox', label: 'Dezleagă acest calculator (programul rămâne aici)', value: false }], 'Sincronizează acum');
+      // 🏠 a church with a link for its program only: said short, with what stays with the computer's own church
+      const v = await ask(r.lite ? `„${r.here}” e legată la ${r.church?.name || 'Reverb online'}, doar cu programul: serviciile, oamenii programați, planificarea liderilor și cântările din programele ei. Fundalurile, luminile și track-urile rămân ale bisericii „${r.home || 'calculatorului'}”.`
+        : `Legat la ${r.church?.name || 'Reverb online'}. Programul de aici și cel din linkuri sunt unul singur: ce schimbi aici apare pe telefoane în câteva secunde, ce se planifică pe telefoane apare aici în cel mult un minut. Telefoanele voluntarilor nu pleacă de pe acest calculator.`,
+        [{ type: 'checkbox', label: 'Fă un cod pentru calculatorul altui coordonator', value: false }, { type: 'checkbox', label: r.lite ? `Dezleagă „${r.here}” de pe acest calculator (programul rămâne aici)` : 'Dezleagă acest calculator (programul rămâne aici)', value: false }], 'Sincronizează acum');
       if (!v) return;
       if (v[0]) { const k = await api('/api/reverb', { method: 'POST', body: JSON.stringify({ makeCode: true }) });
         if (k.error) return toast('⚠ ' + k.error);
         return ask(`Codul este  ${k.code}  · Spune-l coordonatorului. El îl scrie în Reverb, la ⚙ Setări → Reverb online. Merge o singură dată, în următoarele ${k.minutes} de minute. Cine are codul vede toată planificarea bisericii: dă-l doar unui coordonator.`, [], 'Am înțeles'); }
       v.shift();
       const x = await api('/api/reverb', { method: 'POST', body: JSON.stringify(v[0] ? { off: true } : {}) });
-      toast(v[0] ? 'Calculatorul nu mai e legat' : x.error ? '⚠ ' + x.error : '✓ Sincronizat'); return reverbState();
+      toast(v[0] ? (r.lite ? `„${r.here}” nu mai e legată` : 'Calculatorul nu mai e legat') : x.error ? '⚠ ' + x.error : '✓ Sincronizat'); return reverbState();
     }
-    return linkDialog();
+    return linkDialog(r);
   }
   // 📷 23 Dec 2026: link this computer without copying a long key. A QR on this screen: the coordinator scans it with the
   // phone and agrees there; or the short code the phone shows, typed here. The key itself is seen by nobody.
   // 🛡 Before anything is linked, the app says when this computer already holds another church (its data would go up).
-  const linkWhy = w => w.kind === 'linked'
+  const linkWhy = w => w.text ? w.text : w.kind === 'linked'
     ? `Calculatorul acesta e legat la „${w.here}”.\n\nUn calculator ține o singură biserică. Dacă îl legi la „${w.there}”: legătura cu „${w.here}” se rupe, iar programele, cântările, fundalurile și luminile de aici urcă la „${w.there}” și se amestecă cu ale ei.`
     : `Pe acest calculator sunt datele bisericii „${w.here}” (${w.songs} cântări, ${w.services} programe).\n\nDacă îl legi la „${w.there}”, ele urcă acolo și se amestecă cu ale ei.`;
-  async function linkDialog() {
+  async function linkDialog(r0 = {}) {
     const post = b => api('/api/reverb', { method: 'POST', body: JSON.stringify(b) });
     const p = await post({ pair: true }).catch(() => ({}));
     const { default: qrcode } = await import('/vendor/qrcode.js');
     let svg = ''; if (p.link) { const q = qrcode(0, 'M'); q.addData(p.link); q.make(); svg = q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }); }
-    $('mTitle').textContent = 'Leagă acest calculator de biserica ta'; $('mOk').textContent = 'Leagă'; $('mFields').style.display = '';
-    $('mFields').innerHTML = `<div class="rvlink"><div class="rvqr">${svg || '<p class="hint">Fără internet: codul QR nu se poate face acum.</p>'}</div>
+    $('mTitle').textContent = r0.lite ? `Leagă „${r0.here}” de Reverb online` : 'Leagă acest calculator de biserica ta'; $('mOk').textContent = 'Leagă'; $('mFields').style.display = '';
+    // 🏠 a second church on this computer: said before anything is scanned, so nobody thinks the computer changes its church
+    const lite = r0.lite ? `<p class="hint" style="margin:0 0 10px">Calculatorul rămâne legat la „${esc(r0.home || 'biserica lui')}”. Aici legi doar programul bisericii „${esc(r0.here)}”: serviciile, oamenii programați, planificarea liderilor și cântările din programele ei. Codul îl iei din Reverb online, de la biserica „${esc(r0.here)}”.</p>` : '';
+    $('mFields').innerHTML = `${lite}<div class="rvlink"><div class="rvqr">${svg || '<p class="hint">Fără internet: codul QR nu se poate face acum.</p>'}</div>
       <div class="rvsteps"><b>Cu telefonul</b><span>Îndreaptă camera telefonului spre cod și apasă pe linkul care apare. În Reverb online apeși „Leagă”. Atât.</span>
         <b>Sau cu un cod</b><span>În Reverb online, pe telefon: Planificare → „＋ Serviciu” → „Leagă calculatorul”. Scrie aici codul de 8 semne.</span>
         <input id="rvCode" placeholder="ABCD-2345" autocomplete="off" spellcheck="false" maxlength="60" aria-label="Codul de pe telefon">

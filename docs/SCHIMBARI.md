@@ -1,5 +1,22 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-25 · O legătură cu Reverb online pentru fiecare biserică de pe calculator · NEPUBLICAT (așteaptă „da”)
+- **Înainte:** un calculator ținea o singură biserică online. Cu laptopul legat la o biserică, la a doua biserică de pe el
+  „Setări → Reverb online” arăta tot legătura primeia și nu aveai unde scrie codul de pe telefon. Singura cale era să dezlegi
+  calculatorul, iar atunci cântările, fundalurile și luminile urcau la a doua biserică și se amestecau.
+  **Acum:** „Setări → Reverb online” ține de biserica deschisă. Dacă ea nu e legată, apare codul QR și căsuța pentru cod, cu un
+  rând care spune că legătura calculatorului rămâne cum e. Fiecare biserică are fișierul ei de legătură și se sincronizează pe rând.
+- **Înainte:** la legare urca tot ce e pe calculator.
+  **Acum:** prima biserică legată rămâne „a calculatorului” (program, cântări, fundaluri, lumini, track-uri, poze, ca până acum).
+  De la o a doua biserică urcă doar programul: serviciile, oamenii programați, planificarea liderilor și cântările din programele
+  ei. De online vin doar cântările pe care calculatorul le are deja sau pe care le cere un program al ei.
+- **Înainte:** un cod al altei biserici se putea scrie din greșeală.
+  **Acum:** dacă numele bisericii din cod nu e cel al bisericii deschise, sau biserica din cod e deja legată aici la altă
+  biserică, aplicația întreabă întâi și nu leagă nimic până nu spui da.
+- Nu s-a schimbat: nimic pe server (Supabase) și nimic în pagina de pe telefon; legătura primei biserici și fișierul ei.
+- Ce NU merge prin legătura „doar programul”: fundalurile și luminile, track-urile, pozele, audio pentru repetiții, planificarea
+  cu AI-ul local de pe telefon, adresa calculatorului pentru butoanele de proiecție de pe telefon.
+
 ## 2026-12-23 · „Pagini” are ușa în meniu și înainte de prima pagină · publicat în 2026.12.23.3 (cu „Da, publică”)
 - **Înainte:** cu „Paginile de lucru” pornite și nicio pagină scrisă, în meniul din stânga nu apărea nimic: nu aveai cum să ajungi la ele
   (găsit pe laptopul proprietarului, imediat după ce au fost pornite).
