@@ -4,7 +4,7 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
-## 🎨 Planificare păstrează aspectul din Proiectez (2026-12-25) · în hub 2026.12.25.3
+## 🎨 Planificare păstrează aspectul din Proiectez (2026-12-25) · publicat în hub 2026.12.25.3
 
 - O schimbare a programului din Planificare nu mai șterge stilul textului, fundalurile pe secțiuni, stilul pe slide și straturile de pe momentele programului (`keepLook` în `plan.js`, la `setItems` și la „Anulează” din istoric).
 - **Nepus pe Supabase:** `supabase/functions/_shared/plan.js` are regula, dar funcția `reverb-link` de pe server e cea veche: o schimbare a programului de pe telefon șterge încă aspectul. De pus doar cu „da”.

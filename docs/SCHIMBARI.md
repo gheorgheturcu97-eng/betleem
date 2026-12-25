@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-25 · Planificare nu mai șterge aspectul pus în Proiectez · în 2026.12.25.3 (cu „da”)
+## 2026-12-25 · Planificare nu mai șterge aspectul pus în Proiectez · publicat în 2026.12.25.3 (cu „da”)
 
 Ramura `acorduri-asezate`. `plan.js` (cele trei copii identice) + testul `planificare-pastreaza-aspectul.test.js`.
 
