@@ -1,5 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-25 · Planificare nu mai șterge aspectul pus în Proiectez · în 2026.12.25.3 (cu „da”)
+
+Ramura `acorduri-asezate`. `plan.js` (cele trei copii identice) + testul `planificare-pastreaza-aspectul.test.js`.
+
+- Înainte: orice schimbare a programului din Planificare (un moment scos, mutat, redenumit, un ton schimbat) ștergea de pe TOATE momentele programului ce se pune în Proiectez: stilul textului, fundalurile pe secțiuni, stilul unui singur slide, straturile, notele de slide. Dacă programul era și pe ecrane, se ștergeau și de acolo. Găsit pe 25 dec., la scoaterea unui moment dintr-un program de concert.
+- Acum: momentele care rămân își păstrează aceste câmpuri, luate de pe momentul cu același id așa cum era pe calculator (niciodată din ce trimite pagina). „Anulează” din istoric aduce înapoi și aspectul momentului scos. Dacă pe un rând pui altă cântare, ce era pus slide cu slide pleacă (nu se mai potrivește), stilul cântării rămâne.
+- Ce hotărăște Planificare rămâne al ei: o lumină sau un fundal scos de acolo nu se întoarce.
+- Rămas: aceeași greșeală la o schimbare făcută de pe telefon, până când funcția online (`reverb-link`) e pusă din nou pe Supabase cu aceeași regulă (doar cu „da”). „Copiază programul din alt serviciu” și „Anulează” după ștergerea unui program întreg tot fără aspect, ca înainte.
+- Verificat: 7 teste noi (707 în total) și o probă pe o copie cu date de probă: moment scos, moment mutat, programul și lista de pe ecrane cu aspectul întreg. Neverificat: pe ecrane, Windows, Mac mini.
+
 ## 2026-12-25 · Cântările cu acorduri, așezate ca o foaie de trupă (tipărit / PDF) · publicat în 2026.12.25.2 (cu „da”)
 
 Ramura `acorduri-asezate`. Doar `apps/local-hub/public/print.html` (pagina „Tipărește” cu „Acorduri” bifat).

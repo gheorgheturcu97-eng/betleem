@@ -246,6 +246,22 @@ export function rebaseItems(now = [], base = [], mine = []) {
   });
   return out;
 }
+// 🎨 What Proiectez puts on a moment (the style of the text, the backgrounds of its sections, layers, the notes of a slide…) is not
+// edited in Planificare, and cleanItems below does not know it. A change made in Planificare (a moment moved, removed, renamed) must
+// not wipe it from the whole program: every moment that stays takes these fields from the moment with the same id as it was HERE
+// (never from what the page sent). ITEM_KEYS = the fields cleanItems itself decides; a test keeps the list complete.
+export const ITEM_KEYS = new Set(['id', 'kind', 'songId', 'title', 'key', 'leader', 'notes', 'news', 'minutes', 'act', 'tl', 'light', 'lightOut', 'slideWords', 'slideText',
+  'countdown', 'slideLights', 'cues', 'arrangement', 'stages', 'maxLines', 'background', 'ref', 'versions', 'autoAdvance', 'loop', 'slides', 'transitions', 'advance', 'incoming']);
+export function keepLook(clean, ...lists) {
+  const was = new Map(); for (const list of lists) for (const it of Array.isArray(list) ? list : []) if (it?.id && !was.has(it.id)) was.set(it.id, it);
+  for (const row of clean) {
+    const p = was.get(row.id); if (!p) continue;
+    // another song, or other slides, in the same row: what was set slide by slide no longer fits
+    const other = (p.songId || '') !== (row.songId || '') || JSON.stringify(p.slides || null) !== JSON.stringify(row.slides || null);
+    for (const k of Object.keys(p)) if (!ITEM_KEYS.has(k) && !(k in row) && !(other && /^(slide|texts$)/.test(k))) row[k] = structuredClone(p[k]);
+  }
+  return clean;
+}
 export function cleanItems(items) {
   return (Array.isArray(items) ? items : []).slice(0, 80).map(it => ({
     id: it.id || id(),
@@ -288,7 +304,7 @@ export function cleanItems(items) {
  * Apply one planning change. Returns an error message or null.
  * plan is mutated in place.
  */
-export function applyPlanOp(plan, op) {
+export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (↩ undo), trusted like the ones already in the plan
   const svc = () => plan.services.find(s => s.id === op.id);
   plan.meetings ||= []; plan.tasks ||= [];
   switch (op.op) {
@@ -358,7 +374,7 @@ export function applyPlanOp(plan, op) {
       // computer added meanwhile (a light, a slide text, a new moment) stays. Without base: the list as sent (the hub, older pages).
       // Preserve server-owned local metadata by stable ID, never by position.
       const next = Array.isArray(op.base) ? rebaseItems(s.items, op.base, op.items) : op.items;
-      const clean = cleanItems(next), existing = new Map((s.items||[]).map(row=>[row.id,row.incoming]));
+      const clean = keepLook(cleanItems(next), s.items, kept), existing = new Map((s.items||[]).map(row=>[row.id,row.incoming]));
       for(const [i,row] of clean.entries()){
         const previous=existing.get(row.id), inc=next[i]?.incoming;
         if(previous)row.incoming=previous;
@@ -1356,7 +1372,7 @@ export function undoLogged(plan, entryId, who, now = new Date()) {
   if (!e) return 'Nu mai găsesc pasul în istoric';
   if (!e.undo?.length) return 'Pasul acesta nu se poate anula';
   if (e.undone) return 'E deja anulat';
-  for (const op of e.undo) { const err = applyPlanOp(plan, structuredClone(op)); if (err) return err; }
+  for (const op of e.undo) { const err = applyPlanOp(plan, structuredClone(op), op.op === 'setItems' ? op.items : undefined); if (err) return err; }
   e.undone = now.toISOString();
   plan.log.push({ id: Math.random().toString(36).slice(2, 10), at: now.toISOString(), who: { kind: who?.kind || 'om', name: String(who?.name || '').slice(0, 60) },
     op: 'undo', ...(e.serviceId ? { serviceId: e.serviceId } : {}), text: `a anulat: ${e.text}` });
