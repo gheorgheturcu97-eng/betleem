@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-28 · Atmosferă: fundalul și lumina unui moment, împreună + schița scenei · ÎN EVALUARE, NEPUBLICAT
+## 2026-12-28 · Atmosferă: fundalul și lumina unui moment, împreună + schița scenei · publicat 2026.12.28.1
 
 Ramura `evaluare-studio-2`, peste Studio 2. Pachetul „Reverb complet · Studio, Atmosferă, Scenă” (fișierul `dupa-studio-2.patch`),
 aplicat cu acordul proprietarului: `public/atmosfera.js`, `public/atmosfera.css`, `public/lumini-manual.js` (noi) și trei locuri
@@ -51,7 +51,7 @@ Neverificat: aplicația instalată (Mac și Windows), sala adevărată, tabletă
 schița cu tastatura. De știut: schița nu se mută pe alt calculator; bara de sus din pagina Lumini iese din margine la
 1440 px când există scene (era așa și înainte de pachet).
 
-## 2026-12-28 · Proiecție pe calculator și Studio 2 (propunerea de aspect) · ÎN EVALUARE, NEPUBLICAT
+## 2026-12-28 · Proiecție pe calculator și Studio 2 (propunerea de aspect) · publicat 2026.12.28.1
 
 Ramura `evaluare-studio-2`, peste `player-video-refacut`. Pachetul „Reverb PC · Studio 2” (fișierul `complet.patch`, făcut pe
 baza dd90ef2), aplicat cu acordul proprietarului: `public/projection.css` (nou), `public/control.html`, manualul. Doar fereastra
@@ -95,7 +95,7 @@ Salvează, Renunță, Esc (tasta adevărată: închide și salvează, ecranele r
 slide-ul cu film; nicio eroare în consolă; aspectul vechi (fără „Optical Glass”) încă deschide Studio. Testele aplicației: 714 din 714 trec (niciunul nou: schimbarea e de aspect). Neverificat: aplicația instalată (Mac, Windows), un monitor
 adevărat de sală, titluri foarte lungi, straturi multe, „Toată cântarea” / „Toate cântările”, navigarea doar din tastatură.
 
-## 2026-12-28 · Playerul de film, refăcut · NEPUBLICAT (așteaptă „da”)
+## 2026-12-28 · Playerul de film, refăcut · publicat 2026.12.28.1
 
 Ramura `player-video-refacut`. `public/film.js` (nou: regulile ceasului), `src/server.js`, `public/client.js`, `public/main.html`,
 `public/control.html`, testele `film.test.js` + două în `hub.test.js`, manualul.

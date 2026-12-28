@@ -4,9 +4,9 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
-## 🎚 Atmosferă + schița scenei (2026-12-28) · ÎN EVALUARE, NEPUBLICAT, pe ramura `evaluare-studio-2`
+## 🎚 Atmosferă + schița scenei (2026-12-28) · publicat 2026.12.28.1
 
-Peste Studio 2. Se publică doar cu „da” de la proprietar, după ce vede capturile.
+Peste Studio 2. Publicat cu „da” de la proprietar (28 dec. 2026), după capturi. Neverificat încă în aplicația instalată și în sală; verificarea automată a paginilor nu a rulat la publicare (lipsește Playwright în copia de lucru).
 
 - Fișiere: `public/atmosfera.js` + `atmosfera.css` (fereastra), `public/lumini-manual.js` (schița scenei, doar în
   `localStorage` sub `reverb.rig.1.<id biserică>`), `src/atmosfera.js` (regulile salvării), comanda `itemAtmosphere` în
@@ -18,7 +18,7 @@ Peste Studio 2. Se publică doar cu „da” de la proprietar, după ce vede cap
 - De făcut dacă se cere: schița scenei ținută pe calculatorul central (ca s-o vadă toate calculatoarele); legarea
   barelor și spoturilor din schiță de canalele adevărate.
 
-## 🎛 Proiecție pe calculator + Studio 2 (2026-12-28) · ÎN EVALUARE, NEPUBLICAT, pe ramura `evaluare-studio-2`
+## 🎛 Proiecție pe calculator + Studio 2 (2026-12-28) · publicat 2026.12.28.1
 
 - Peste `player-video-refacut`. Aspectul vine din pachetul „Reverb PC · Studio 2”; nu se ghicește.
 - `public/projection.css`: doar fereastra operatorului. Partea de Proiecție e legată de `html.og body.mode-proiectez`; partea de Studio de `#sedModal`. Ultimul bloc („Mat”) e adăugat de mână.
@@ -29,7 +29,7 @@ Peste Studio 2. Se publică doar cu „da” de la proprietar, după ce vede cap
 - Teste: 714 din 714 trec; niciun test nou (aspect). Verificat de mână pe o copie de probă, noapte și zi.
 - Neverificat: aplicația instalată, monitor de sală, Windows.
 
-## ⏯ Playerul de film, refăcut (2026-12-28) · NEPUBLICAT, pe ramura `player-video-refacut`
+## ⏯ Playerul de film, refăcut (2026-12-28) · publicat 2026.12.28.1
 
 - Ceasul filmului e în `public/film.js` (`filmStart`, `filmCmd`, `filmHold`, `filmReport`); hub-ul îl ține în `live.video` (`key`, `paused`, `base`, `since`, `dur`, `ended`, `cmd`, `at`).
 - `filmFollow()` (în `broadcast()`): un film abia ajuns pe ecrane pornește de la 0, oricum a ajuns acolo (clic, săgeată, telecomandă, „Singur la … s”, comandă). Ecran negru = așteaptă.
