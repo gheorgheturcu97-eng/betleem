@@ -1392,6 +1392,7 @@
 </style>
 
 <link rel="stylesheet" href="/og.css">
+<link rel="stylesheet" href="/projection.css">
 </head>
 <body>
 <div class="rv-mark" aria-hidden="true"></div>
@@ -1464,7 +1465,7 @@
       <div class="og-ln" id="ogLN" aria-live="polite" hidden></div>
       <div id="setlist" class="scroll"></div>
       <div class="add-row">
-        <select id="addKind" class="grow">
+        <select id="addKind" aria-label="Tipul momentului" class="grow">
           <option value="sermon">Predică</option><option value="prayer">Rugăciune</option>
           <option value="announcement">Anunțuri</option><option value="other">Altceva</option>
         </select>
@@ -1491,7 +1492,7 @@
 
       <div class="slides-panel glass scroll">
         <div class="slides-head">
-          <h3 id="slidesTitle">Alege ceva din program</h3><span class="tools-t"><button id="toolsOrd" class="ticon" title="Ordinea versurilor (secțiuni, aranjament, ton, rânduri pe slide): apasă ca s-o ascunzi / arăți"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M4 12h10M4 18h10"/><path d="M19 4v16M16.5 6.5 19 4l2.5 2.5M16.5 17.5 19 20l2.5-2.5"/></svg></button><button id="toolsLook" class="ticon" title="Stilul textului (font, mărime, culoare, fundal): apasă ca să-l ascunzi / arăți"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 8.5 5 14 19M5.2 14h6.6"/><path d="M20.5 19v-5.5a2.6 2.6 0 0 0-5 0M15.5 16.3c0-1.4 1.2-2.1 2.6-2.1h2.4M18.1 19c-1.5 0-2.6-.8-2.6-2.1"/></svg></button></span>
+          <h3 id="slidesTitle">Alege ceva din program</h3><span class="tools-t"><button id="toolsOrd" class="ticon" title="Ordinea versurilor (secțiuni, aranjament, ton, rânduri pe slide): apasă ca s-o ascunzi / arăți"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M4 12h10M4 18h10"/><path d="M19 4v16M16.5 6.5 19 4l2.5 2.5M16.5 17.5 19 20l2.5-2.5"/></svg><span class="rvToolName">Ordine</span></button><button id="toolsLook" class="ticon" title="Stilul textului (font, mărime, culoare, fundal): apasă ca să-l ascunzi / arăți"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 8.5 5 14 19M5.2 14h6.6"/><path d="M20.5 19v-5.5a2.6 2.6 0 0 0-5 0M15.5 16.3c0-1.4 1.2-2.1 2.6-2.1h2.4M18.1 19c-1.5 0-2.6-.8-2.6-2.1"/></svg><span class="rvToolName">Aspect</span></button></span>
           <div class="row" id="arrRow" style="display:none">
             <span class="tool keyctl" title="Tonul pentru acest program; acordurile de pe scenă se schimbă singure"><small>Ton</small>
               <button id="keyDown" class="icon" title="Un semiton mai jos">−</button><select id="keySel"></select><button id="keyUp" class="icon" title="Un semiton mai sus">＋</button></span>
@@ -1543,7 +1544,7 @@
             <span class="grow"></span><span class="hint" id="auNow"></span></div>
           <div class="au-bar"><button id="auPlay" class="acc" title="Pornește lista (sau piesa aleasă)"><i data-ic="play"></i> Pornește</button><button id="auPause" title="Pauză"><i data-ic="pause"></i></button>
             <button id="auNext" title="Următoarea"><i data-ic="skip-forward"></i></button><button id="auFade" title="Se stinge încet în 6 secunde (când începe serviciul)"><i data-ic="audio-lines"></i> Stinge încet</button>
-            <label class="check"><input type="checkbox" id="auLoop" checked> în buclă</label><span class="grow"></span><i data-ic="headphones"></i><input type="range" id="auVol" min="0" max="1" step="0.05" style="width:110px" title="Volumul"></div>
+            <label class="check"><input type="checkbox" id="auLoop" aria-label="Repetă lista audio" checked> în buclă</label><span class="grow"></span><i data-ic="headphones"></i><input type="range" id="auVol" min="0" max="1" step="0.05" style="width:110px" title="Volumul"></div>
           <div id="auList" class="au-list"></div>
           <p class="hint" style="margin:6px 0 0">Piesele (mp3, m4a, wav) le pui cu „＋ Adaugă” la Fundaluri sau le tragi aici. Comanda „Audio” le pornește sau le stinge singură.</p>
         </div>
@@ -1609,7 +1610,7 @@
           <label class="btn icon" title="Adaugă o traducere (EDCR, NTR, NIV…) dintr-un fișier Zefania, OSIS, USFX sau JSON"><i data-ic="upload"></i><input type="file" id="bibImport" accept=".xml,.json,.osis,.usfx,.zef,.txt" hidden></label>
         </div>
         <div class="search"><input id="bibQ" placeholder="Ioan 3:16 · Ps 23 · sau cuvinte…" autocomplete="off" title="Enter pune pasajul pe ecran"></div>
-        <div class="row bib-nav"><button id="bibPrev" class="icon" title="Capitolul anterior">‹</button><select id="bibBook" class="grow"></select><select id="bibCh" title="Capitolul"></select><button id="bibNext" class="icon" title="Capitolul următor">›</button></div>
+        <div class="row bib-nav"><button id="bibPrev" class="icon" title="Capitolul anterior">‹</button><select id="bibBook" aria-label="Cartea biblică" class="grow"></select><select id="bibCh" title="Capitolul"></select><button id="bibNext" class="icon" title="Capitolul următor">›</button></div>
         <div id="bibVerses" class="scroll"></div>
         <div class="libbar"><span class="hint grow" id="bibInfo">Clic pe verset = pe ecran · Shift+clic = mai multe</span><button id="bibAdd" class="acc" title="Pune pasajul ales în program">＋ În program</button></div>
       </div>
@@ -2218,30 +2219,30 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
 </div>
 <div id="toast" class="glass"></div>
 <div class="modal" id="sedModal"><div class="glass sed">
-  <div class="sed-head"><button id="sedPrev" class="icon" title="Slide-ul anterior (Alt+←)">◀</button><h3 id="sedTitle">Slide</h3><button id="sedNext" class="icon" title="Slide-ul următor (Alt+→)">▶</button><span class="grow"></span>
+  <div class="sed-head"><strong class="studioTag"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6m4-10v14m5-17v20m5-16v12m4-9v6"/></svg>Studio</strong><button id="sedPrev" class="icon" title="Slide-ul anterior (Alt+←)"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h3 id="sedTitle">Slide</h3><button id="sedNext" class="icon" title="Slide-ul următor (Alt+→)"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><span class="grow"></span>
     <div class="seg mini" id="sedScope"><button data-s="slide" class="sel">Doar acest slide</button><button data-s="song">Toată cântarea</button><button data-s="all">Toate cântările</button></div></div>
   <div class="sed-body">
     <div class="sed-left">
-      <div id="pvTb" title="Bara textului: se aplică pe literele alese (dublu-clic în casetă) sau pe toată caseta"></div>
-      <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvKin"></div><div id="pvRul" hidden></div><div id="pvRs" hidden><i class="top" title="Trage în jos o linie ajutătoare orizontală"></i><i class="left" title="Trage spre dreapta o linie ajutătoare verticală"></i></div><div id="pvMask"></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta">✥</i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
-      <div class="row" style="align-items:center"><span class="hint grow">Scrie direct pe slide. ✥ mută caseta, colțul o mărește. Straturile: dublu-clic pe un text = scrii în el și alegi litere; cercul de sus = rotire. <span id="pvFitNote" hidden style="color:#f5c542"></span></span><button id="sedRul" class="ghost" title="Rigle pe slide: mijlocul, treimile, marginile de 5 % și gradații din 10 în 10. Cu riglele pornite, caseta se prinde singură de mijloc și de margini.">📏 Rigle</button><button id="sedKinPlay" class="ghost" hidden title="Arată din nou cum intră versurile în stilul ales">▶ Vezi stilul</button><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><i data-ic="scissors"></i> Rupe aici</button><button id="sedBoxReset" class="ghost"><i data-ic="undo-2"></i> Caseta pe tot ecranul</button></div>
-      <textarea id="sedText" spellcheck="false" hidden></textarea>
+      <div class="rvCanvasTitle"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM12 17v4m-4 0h8"/></svg>Previzualizare <span>16 ∶ 9</span></div><div id="pvTb" title="Bara textului: se aplică pe literele alese (dublu-clic în casetă) sau pe toată caseta"></div>
+      <div class="pv" id="pv"><div id="pvBg"></div><div id="pvShade"></div><div id="pvKin"></div><div id="pvRul" hidden></div><div id="pvRs" hidden><i class="top" title="Trage în jos o linie ajutătoare orizontală"></i><i class="left" title="Trage spre dreapta o linie ajutătoare verticală"></i></div><div id="pvMask"></div><div id="pvUnder" class="ly-box"></div><div id="pvBox"><div id="pvText" contenteditable="plaintext-only" spellcheck="false" title="Scrie direct aici"></div><i class="mv" title="Trage ca să muți caseta"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3m14-6 3 3-3 3m-10 10 3 3 3-3"/></svg></i><i class="h" title="Trage ca să mărești caseta"></i></div><div id="pvOver" class="ly-box"></div></div>
+      <div class="row" style="align-items:center"><span class="hint grow"> <span id="pvFitNote" hidden style="color:#f5c542"></span></span><button id="sedRul" class="ghost" title="Rigle pe slide: mijlocul, treimile, marginile de 5 % și gradații din 10 în 10. Cu riglele pornite, caseta se prinde singură de mijloc și de margini."><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15L15 3l6 6L9 21zM7 11l2 2m1-5 3 3m0-6 2 2"/></svg>Rigle</button><button id="sedKinPlay" class="ghost" hidden title="Arată din nou cum intră versurile în stilul ales"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l13 8-13 8z"/></svg>Redă</button><button id="sedBreak" class="ghost" title="Pune cursorul la capătul unui rând și apasă (sau ⌘/Ctrl+Enter): de acolo începe un slide nou, ca Reflow în ProPresenter"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8l12 12M8 16 20 4M8 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0m0 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg>Separă aici</button><button id="sedBoxReset" class="ghost"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/></svg>Extinde caseta</button></div>
+      <div class="rvWordDock"><div id="kwChips" class="kw-chips"></div></div><textarea id="sedText" spellcheck="false" hidden></textarea>
       <!-- ✏️ 10 Dec 2026: the animated words, edited as they look in the hall (the space under the preview) -->
       <div id="kwPanel" class="kw-panel" hidden>
-        <div class="kw-h">Cuvintele <small>apasă unul ca să-l schimbi</small></div>
-        <div id="kwChips" class="kw-chips"></div>
+        <div class="kw-h">Cuvinte <small>selectează un cuvânt sub imagine</small></div>
+
         <div id="kwOne" class="kw-one" hidden>
           <div class="row"><b id="kwWord"></b><span class="grow"></span><div class="seg mini" id="kwEm"><button data-v="0">Normal</button><button data-v="1">Evidențiat</button></div></div>
-          <div class="row"><span class="hint">Culoare</span><span id="kwCols" class="kw-cols"></span><input type="color" id="kwCol" value="#f5c542" title="Altă culoare"><button class="mini ghost" id="kwColX" title="Culoarea stilului">✕</button></div>
-          <div class="row"><span class="hint">Mărime</span><input type="range" id="kwSize" min="40" max="200" step="5"><span id="kwSizeV" class="hint" style="width:44px"></span><button class="mini ghost" id="kwSizeX" title="Mărimea stilului">✕</button></div>
           <div class="row"><span class="hint">Font</span><select id="kwFont" style="flex:1;min-width:0"></select><button class="mini ghost" id="kwB" title="Gros"><b>B</b></button><button class="mini ghost" id="kwI" title="Înclinat"><i>I</i></button></div>
+          <div class="row"><span class="hint">Mărime</span><input type="range" id="kwSize" min="40" max="200" step="5"><span id="kwSizeV" class="hint" style="width:44px"></span><button class="mini ghost" id="kwSizeX" title="Mărimea stilului">✕</button></div>
+          <div class="row"><span class="hint">Culoare</span><span id="kwCols" class="kw-cols"></span><input type="color" id="kwCol" value="#f5c542" title="Altă culoare"><button class="mini ghost" id="kwColX" title="Culoarea stilului">✕</button></div>
           <div class="row"><span class="hint">Efect</span><div class="seg mini" id="kwFx"><button data-v="">Ca stilul</button><button data-v="glow">Strălucire</button><button data-v="line">Subliniat</button><button data-v="stroke">Contur</button></div></div>
-          <div class="row"><button class="mini ghost" id="kwReset">↺ Cuvântul ca la început</button></div>
+          <div class="row"><button class="mini ghost" id="kwReset">Resetează cuvântul</button></div>
         </div>
-        <div class="row kw-all"><span class="hint">Toate cuvintele evidențiate:</span><input type="color" id="kwEmCol" value="#f5c542" title="Culoarea lor"><button class="mini ghost" id="kwEmColX" title="Culoarea stilului">✕</button><span class="hint">mărime</span><input type="range" id="kwEmSize" min="60" max="200" step="5" style="width:110px"><span id="kwEmSizeV" class="hint"></span><span class="hint">font</span><select id="kwEmFont" style="max-width:150px"></select></div>
+        <div class="row kw-all"><span class="hint">Toate cuvintele evidențiate</span><span class="hint">Font</span><select id="kwEmFont" style="max-width:150px"></select><span class="hint">Mărime</span><input type="range" id="kwEmSize" min="60" max="200" step="5" style="width:110px"><span id="kwEmSizeV" class="hint"></span><span class="hint">Culoare</span><input type="color" id="kwEmCol" value="#f5c542" title="Culoarea lor"><button class="mini ghost" id="kwEmColX" title="Culoarea stilului">✕</button></div>
         <label class="check kw-all" title="Unele stiluri scriu cuvintele mici (de, cu, în, e…) cu alt font, înclinat. Bifat: toate cuvintele au fontul textului."><input type="checkbox" id="kwSm"> Cuvintele mici (de, cu, în…) cu fontul textului, nu înclinate</label>
         <!-- 🎨 11 Dec 2026: the style itself, every part of it, from zero -->
-        <details id="kwStyle" class="kw-style"><summary>🎨 Stilul literelor <small id="kwStyleName"></small></summary>
+        <details id="kwStyle" class="kw-style"><summary>Stilul literelor <small id="kwStyleName"></small></summary>
           <p id="kwStyleInfo" class="kw-info"></p>
           <div class="kw-h">Textul</div>
           <div class="row"><span class="hint">Font</span><select id="ksFont" style="flex:1"></select><span class="hint">grosime</span><select id="ksWeight"></select></div>
@@ -2261,10 +2262,20 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     </div>
     <div class="sed-mid" id="sedMid"></div><!-- 🧩 11 Dec 2026: on a wide screen the words and the style of the letters stand here, next to the preview -->
     <div class="sed-right">
-      <div class="lf"><span>Secțiune</span><input id="sedSec" list="secList" placeholder="ex. Refren" style="flex:1"></div>
-      <div class="secs" id="sedSecs"></div>
-      <button id="sedAutoTag" class="mini" title="Refrenul e ce se repetă, restul strofe; poți corecta apoi slide cu slide">✨ Etichete automat pentru toată cântarea</button>
-      <label class="check"><input type="checkbox" id="sedAuto" checked> După ce alegi secțiunea, treci singur la slide-ul următor</label>
+      <div id="studioTabs" role="group" aria-label="Reglaje pe slide">
+        <button data-panel="text" aria-pressed="true"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h16v4M12 4v16m-4 0h8"/></svg>Text</button>
+        <button data-panel="words" aria-pressed="false"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v12H9l-5 4v-4H3zM7 9h10M7 13h6"/></svg>Cuvinte</button><button data-panel="motion" aria-pressed="false"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4l12 8-12 8zM3 8h2m-4 4h4m-2 4h2"/></svg>Mișcare</button>
+        <button data-panel="layers" aria-pressed="false"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Straturi</button>
+        <button data-panel="sections" aria-pressed="false"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v6H3zM3 14h7v6H3zM14 14h7v6h-7z"/></svg>Secțiuni</button>
+      </div>
+      <section data-studio="words" hidden><div id="studioWordHint">Alege un stil animat pentru a edita fiecare cuvânt.<button id="studioToMotion">Alege mișcarea</button></div></section><section data-studio="text">
+        <h4>Stil rapid</h4>
+        <div class="studioPresets">
+          <button data-look="read"><b>Aa</b>Lectură</button>
+          <button data-look="title"><b>Aa</b>Titlu</button>
+          <button data-look="quiet"><b>Aa</b>Discret</button>
+        </div>
+        <h4>Tipografie și poziție</h4>
       <div class="lf"><span>Font</span><select id="sFont"></select></div>
       <div id="sFontKin" class="hint" hidden style="margin:-4px 0 6px;font-size:12px"></div>
       <div class="lf"><span>Mărime</span><input type="range" id="sSize" min="2.5" max="14" step="0.1"><b id="sSizeV"></b></div>
@@ -2276,14 +2287,35 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       <div class="lf"><span>Spațiu rânduri</span><input type="range" id="sLine" min="0.9" max="2" step="0.05"><b id="sLineV"></b></div>
       <div class="lf"><span>Întunecă fundal</span><input type="range" id="sDim" min="0" max="90" step="5"><b id="sDimV"></b></div>
       <label class="check"><input type="checkbox" id="sShadow"> Umbră la text</label>
-      <div class="sed-ly"><h4><i data-ic="layers"></i> Straturi <small class="hint">texte, imagini, video, forme pe acest slide</small></h4><div id="sedLayers"></div></div>
+      </section>
+      <section data-studio="motion" hidden>
+        <h4>Intrarea textului</h4>
+        <div class="studioPresets">
+          <button data-motion="kin:cinema"><b>Aa</b>Cinematic</button>
+          <button data-motion="kin:editorial"><b>Aa</b>Editorial</button>
+          <button data-motion="kin:lumina"><b>Aa</b>Lumină</button>
+        </div>
+        <h4>Tranziție și ritm</h4>
       <div class="lf" title="Cum apare acest slide pe ecran (Tăiere = imediat, ca înainte)"><span>Tranziție</span><select id="sTr"><option value="cut">Fără tranziție</option><option value="fade">Stingere</option><option value="crossfade">Trecere lină</option><option value="dissolve">Dizolvare</option><optgroup label="🎬 Text animat"><option value="kin">Automat (după secțiune)</option><option value="kin:CINEMATIC_MINIMAL">Cinematic</option><option value="kin:HEAVENLY_REVEAL">Descoperire</option><option value="kin:GOLDEN_LIGHT">Lumină aurie</option><option value="kin:EPIC_CHORUS">Refren amplu</option><option value="kin:TYPEWRITER_ELEGANT">Literă cu literă</option><option value="kin:DRAMATIC_BRIDGE">Dramatic</option><option value="kin:BREATHING_PULSE">Respirație</option></optgroup><optgroup label="✨ Stiluri de concert (font + mișcare, în ritmul piesei)"><option value="kin:clasic">✨ Clasic</option><option value="kin:puls">✨ Puls</option><option value="kin:cinema">✨ Cinema</option><option value="kin:ecou">✨ Ecou</option><option value="kin:lumina">✨ Lumină</option><option value="kin:crep">✨ Crep</option><option value="kin:hartie">✨ Hârtie</option><option value="kin:editorial">✨ Editorial</option><option value="kin:colaj">✨ Colaj</option><option value="kin:catedrala">✨ Catedrală</option><option value="kin:gratie">✨ Grație</option><option value="kin:revista">✨ Revistă</option><option value="kin:caligrafie">✨ Caligrafie</option><option value="kin:neon">✨ Neon</option><option value="kin:marker">✨ Marker</option><option value="kin:vitraliu">✨ Vitraliu</option></optgroup></select><select id="sTrDur"><option value="0">0 s (imediat)</option><option value="150">0,15 s</option><option value="250">0,25 s</option><option value="400">0,4 s</option><option value="500">0,5 s</option><option value="750">0,75 s</option><option value="1000">1 s</option><option value="1500">1,5 s</option><option value="2000">2 s</option><option value="3000">3 s</option><option value="other">Alt timp…</option></select></div>
       <div class="lf" id="sKinInRow" hidden title="Cum intră versurile la un stil ✨: stilul își păstrează literele și culorile, tu alegi mișcarea. „Tot odată” = toate rândurile apar împreună, cu un fade."><span>Intrare</span><select id="sKinIn"><option value="">Ca stilul (cuvânt cu cuvânt)</option><option value="tot">Tot odată (fade)</option><option value="centru">Din mijloc (rând cu rând, se deschide)</option><option value="margini">Rând cu rând, lin</option><option value="rand">Rând cu rând</option><optgroup label="🎬 La modă (ca în Premiere)"><option value="masca">Din mască (cuvintele urcă din linia lor)</option><option value="intindere">Întindere (rândul se strânge la loc)</option><option value="elastic">Elastic (cuvintele sar ușor)</option><option value="cascada">Cascadă (cuvintele cad la locul lor)</option><option value="fum">Din fum (se adună din ceață)</option></optgroup></select></div>
+        <button id="studioReplay" hidden><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l13 8-13 8z"/></svg>Reia animația</button>
+        <p class="hint">Selectează un cuvânt sub imagine pentru a-i modifica aspectul.</p>
+      </section>
+      <section data-studio="layers" hidden>
+      <div class="sed-ly"><h4><i data-ic="layers"></i> Straturi <small class="hint">texte, imagini, video, forme pe acest slide</small></h4><div id="sedLayers"></div></div>
+      </section>
+      <section data-studio="sections" hidden>
+        <h4>Structura cântării</h4>
+      <div class="lf"><span>Secțiune</span><input id="sedSec" list="secList" placeholder="ex. Refren" style="flex:1"></div>
+      <div class="secs" id="sedSecs"></div>
+      <button id="sedAutoTag" class="mini" title="Refrenul e ce se repetă, restul strofe; poți corecta apoi slide cu slide">Etichete automat pentru toată cântarea</button>
+      <label class="check"><input type="checkbox" id="sedAuto" checked> După ce alegi secțiunea, treci singur la slide-ul următor</label>
+      </section>
     </div>
   </div>
-  <div class="btns"><button id="sedReset" class="ghost" title="Slide-ul arată din nou ca restul cântării"><i data-ic="undo-2"></i> Ca restul</button>
-    <button id="sedCopy" class="ghost" title="Ține minte aspectul și straturile acestui slide">📋 Copiază aspectul</button><button id="sedPaste" class="ghost" title="Pune aspectul copiat pe toată cântarea (toate slide-urile ei)"><i data-ic="inbox"></i> Lipește pe toată cântarea</button><span class="grow"></span>
-    <button id="sedCancel" title="Închide fără să păstrezi schimbările">Renunță</button><button id="sedOk" class="acc" title="Salvează și închide (la fel: Esc sau clic în afară)">Gata</button></div>
+  <div class="btns"><button id="sedReset" class="ghost" title="Slide-ul arată din nou ca restul cântării"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>Ca restul</button>
+    <button id="sedCopy" class="ghost" title="Ține minte aspectul și straturile acestui slide"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h12v13H8zM4 16H3V3h12v1"/></svg>Copiază aspectul</button><button id="sedPaste" class="ghost" title="Pune aspectul copiat pe toată cântarea (toate slide-urile ei)"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5v17h14V4h-4M9 2h6v5H9zM9 12h6m-6 4h4"/></svg>Aplică pe cântare</button><span class="grow"></span>
+    <span class="studioSave">Navigarea, Esc și clicul în afară salvează.</span><button id="sedCancel" title="Închide fără să păstrezi schimbările">Renunță</button><button id="sedOk" class="acc" title="Salvează și închide (la fel: Esc sau clic în afară)"><svg class="rvLine" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>Salvează</button></div>
 </div></div>
 <div class="modal" id="propModal"><div class="glass sed">
   <div class="sed-head"><h3><i data-ic="tag"></i> Prop</h3><input id="prName" placeholder="Numele (ex. Logo în colț, Bandă anunț)" style="flex:1;max-width:340px"><span class="grow"></span>
@@ -3603,7 +3635,16 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const chkPop = $('chkPop');
   async function runCheck(show) {
     let list = [];
-    try { list = await api('/api/check'); } catch { return; }
+    try {
+      list = await api('/api/check');
+      if (!Array.isArray(list) || !S) throw new Error();
+    } catch {
+      $('chkN').hidden = false; $('chkN').textContent = '?';
+      $('bCheck').classList.add('bad');
+      $('chkList').textContent = 'Verificare indisponibilă. Verifică legătura cu serverul și încearcă din nou.';
+      if (show) showCheckPanel();
+      return false;
+    }
     const fonts = new Set([S.display?.main?.font, ...S.setlist.flatMap(it => [it.display?.font, ...Object.values(it.slideStyles || {}).map(x => x?.font)])].filter(Boolean));
     const cv = document.createElement('canvas').getContext('2d'), w = f => { cv.font = f; return cv.measureText('mmmmmmwwwwwlliIIO0 Șțăîâ').width; };
     const hasFont = f => { try { document.fonts.load(`16px "${f}"`); } catch {}
@@ -3615,7 +3656,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('chkList').innerHTML = (bad ? '' : `<p class="chk-ok">✓ Totul e pregătit pentru ecrane${info ? ' (vezi notele)' : ''}.</p>`)
       + list.sort((a, b) => (a.ok === false ? 0 : a.ok === null ? 1 : 2) - (b.ok === false ? 0 : b.ok === null ? 1 : 2))
         .map(x => `<button class="chk-it ${x.ok === false ? 'n' : x.ok === null ? 'i' : 'y'}" ${x.i != null ? `data-i="${x.i}"` : ''} ${x.fix ? `data-fix="${x.fix}"` : ''}><i data-ic="${x.ok === false ? 'triangle-alert' : x.ok === null ? 'circle-dot' : 'check'}"></i>${esc(x.text)}</button>`).join('');
-    if (show) { const r = $('bCheck').getBoundingClientRect(); chkPop.style.left = Math.max(10, r.left - 20) + 'px'; chkPop.style.top = (r.bottom + 8) + 'px'; chkPop.classList.add('show'); }
+    if (show) showCheckPanel();
+    return true;
+  }
+  function showCheckPanel() {
+    const r = $('bCheck').getBoundingClientRect(); chkPop.style.left = Math.max(10, r.left - 20) + 'px'; chkPop.style.top = (r.bottom + 8) + 'px'; chkPop.classList.add('show');
   }
   $('bCheck').onclick = e => { e.stopPropagation(); if (chkPop.classList.contains('show')) return chkPop.classList.remove('show'); runCheck(true); };
   $('chkAgain').onclick = () => runCheck(true);
@@ -3632,7 +3677,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // morning), the check runs on opening and again 2 hours before the start, and says it in one message.
   // One timer to the next moment, no polling.
   async function checkNews(why) {
-    await runCheck(false);
+    if (!await runCheck(false)) return;
     const n = +($('chkN').hidden ? 0 : $('chkN').textContent);
     toast(n ? `✓ ${why}: ${n} ${n === 1 ? 'lucru' : 'lucruri'} de rezolvat înainte de slujbă` : `✓ ${why}: totul e pregătit pentru slujbă`, n ? () => runCheck(true) : null, 'Vezi', 12000);
   }
@@ -4273,9 +4318,18 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   { const panel = document.querySelector('.slides-panel');
     let old = ''; try { old = localStorage.getItem('bnc-slide-tools') || ''; } catch {}
     for (const [id, cls, key, name] of [['toolsOrd', 'ord-off', 'bnc-tools-ord', 'Ordinea'], ['toolsLook', 'look-off', 'bnc-tools-look', 'Stil text']]) {
-      const btn = $(id); let off = false; try { off = (localStorage.getItem(key) ?? (old === 'off' ? 'off' : 'on')) === 'off'; } catch {}
-      const apply = () => { panel.classList.toggle(cls, off); btn.classList.toggle('off', off); btn.setAttribute('aria-pressed', String(!off)); btn.title = btn.title.replace(/: apasă ca (s-o ascunzi|să-l ascunzi|s-o arăți|să-l arăți).*$/, '') + (off ? ': ascuns · apasă ca să apară' : ': apasă ca să ascunzi'); };
-      apply(); btn.onclick = () => { off = !off; apply(); try { localStorage.setItem(key, off ? 'off' : 'on'); } catch {} };
+      const btn = $(id);
+      let pref = old;
+      try { pref = localStorage.getItem(key) ?? old; } catch {}
+      let off = pref === 'off';
+      const apply = () => { panel.classList.toggle(cls, off); btn.classList.toggle('off', off); btn.setAttribute('aria-label', name); btn.setAttribute('aria-pressed', String(!off)); btn.title = btn.title.replace(/: apasă ca (s-o ascunzi|să-l ascunzi|s-o arăți|să-l arăți).*$/, '') + (off ? ': ascuns · apasă ca să apară' : ': apasă ca să ascunzi'); };
+      apply();
+      btn.addEventListener('rv-mode', () => {
+        if (pref) return;
+        off = document.documentElement.classList.contains('og') && document.body.classList.contains('mode-proiectez');
+        apply();
+      });
+      btn.onclick = () => { off = !off; pref = off ? 'off' : 'on'; apply(); try { localStorage.setItem(key, off ? 'off' : 'on'); } catch {} };
     } }
   $('bUndo').title = `Anulează (${MOD}+Z)`; $('bRedo').title = `Refă (${MOD}+Shift+Z)`;
   const KEYS = [
@@ -4851,7 +4905,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const gone = (sl, i) => hideEmpty && it.kind === 'song' && !sl.bible && !words(sl) && !band(sl) && it.slideText?.[i] !== '' && !(sel === S.live.item && i === S.live.slide && !S.live.pre);   // ▢ a slide emptied on purpose always shows
       $('slides').innerHTML = golHtml + slides.map((sl, i) => gone(sl, i) ? '' : `<div class="slide pp ${sel === S.live.item && i === S.live.slide && !S.live.pre ? 'live' : ''} ${cue && !cue.pre && cue.slide === i ? 'cued' : ''} ${i === pickedSlide ? 'picked' : ''}" data-s="${i}" style="--sc:${sl.label ? sectionColor(sl.label) : '#2a2d34'}">
         ${it.kind === 'song' ? `<span class="tools">
-          <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${mediaVideo(sl.image) ? `<img data-poster="${esc(mediaVideo(sl.image))}" alt="">` : /\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="none"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}${sl.yt || isVidSrc(sl.image) ? '<div class="filmctl"><button data-t="film" class="fplay" title="Pornește / Pauză filmul pe ecrane"><i data-ic="play"></i></button><div class="fbar" title="Clic: filmul sare acolo"><i></i></div><span class="ftime"></span></div>' : ''}</div>`
+          <button data-t="copy" title="Copiază textul slide-ului"><i data-ic="clipboard"></i></button><button data-t="dup" title="Repetă slide-ul (doar în acest program)"><i data-ic="copy"></i></button><button data-t="edit" aria-label="Editează aspectul" title="Editează slide-ul: text, secțiune, font, poziție (dublu-clic: toate detaliile)"><i data-ic="pencil"></i></button><button data-t="del" title="Șterge slide-ul din acest program (Delete)"><i data-ic="trash-2"></i></button></span>` : ''}${sl.image ? `<div class="pic">${mediaVideo(sl.image) ? `<img data-poster="${esc(mediaVideo(sl.image))}" alt="">` : /\.(mp4|webm|mov)$/i.test(sl.image) ? `<video src="${esc(sl.image)}" muted preload="none"></video>` : `<img src="${esc(sl.image)}" alt="" loading="lazy">`}${sl.yt || isVidSrc(sl.image) ? '<div class="filmctl"><button data-t="film" class="fplay" title="Pornește / Pauză filmul pe ecrane"><i data-ic="play"></i></button><div class="fbar" title="Clic: filmul sare acolo"><i></i></div><span class="ftime"></span></div>' : ''}</div>`
           : `<div class="thumb"${bgVidOf(bgOwn(sl, i) ?? bgName0)} style="--bgimg:${bgImgOf(bgOwn(sl, i) ?? bgName0)};--dim:${Math.min(0.8, ((it.slideStyles?.[i]?.dim ?? look.dim ?? 35)) / 100)}">${words(sl) ? `<div class="txt scr" style="${own(i)}">${onScreen(sl)}</div>` : band(sl) ? `<div class="txt empty" title="Rânduri doar pentru trupă: sala nu le vede, monitorul de scenă da"><small>doar pe scenă</small><br>${band(sl)}</div>` : '<div class="txt empty">slide gol</div>'}</div>`}
         <div class="foot"><span class="n">${i + 1}</span><span class="lb ${sl.label ? '' : 'none'}">${esc(sl.label || (sl.image ? '' : 'fără secțiune'))}</span>${it.slideStyles?.[i] ? '<span class="styled" title="Slide cu aspect propriu">Aa</span>' : ''}${bgOwn(sl, i) != null ? `<span class="styled sbg" title="${esc(sl.label || 'Slide-ul')} are fundalul lui (${esc(bgOwn(sl, i) || 'fără fundal')}). Clic: îl scoți."><i data-ic="image"></i></span>` : ''}${it.slideMacros?.[i] ? `<span class="styled mac" title="Comanda ${esc((S.macros || []).find(m => m.id === it.slideMacros[i])?.name || '')} pornește când slide-ul intră pe ecran"><i data-ic="zap"></i></span>` : ''}${(it.slideLayers?.[i] ?? it.layers)?.length ? '<span class="styled" title="Slide cu straturi (ca să le editezi)"><i data-ic="layers"></i></span>' : ''}${it.slideLights?.[i] ? `<span class="styled lt" title="Lumini: când slide-ul intră pe ecran, pornește scena „${esc(lightName(it.slideLights[i]))}” (se vede doar aici, nu pe proiector)"><i data-ic="lightbulb"></i>${esc(lightName(it.slideLights[i]))}</span>` : ''}</div></div>`).join('');
     }
@@ -5182,6 +5236,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   function setMode(m, keep = true) {
     if (m === 'pregatesc') { if (keep) try { localStorage.setItem('betleem.mode', m); } catch {} location.href = '/planning.html'; return; }
     for (const k of Object.keys(MODES)) document.body.classList.toggle('mode-' + k, k === m);
+    for (const id of ['toolsOrd','toolsLook']) $(id).dispatchEvent(new Event('rv-mode'));
     $('modeChip').textContent = MODES[m] || MODES.complet;
     $('bClear').textContent = m === 'proiectez' ? 'Curăță' : '⌫';
     $('bNoText').textContent = m === 'proiectez' ? 'Aa' : 'Text'; $('bLogo').textContent = m === 'proiectez' ? '🖼' : 'Logo';   // compact, but in sight
@@ -5295,8 +5350,9 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const FOLD = ['bKeys', 'layoutT', 'bPhones', 'bRedo', 'bUndo', 'bInbox'];
   function fitHeader() {
     const h = document.querySelector('header.top'); if (!h) return;
-    FOLD.forEach(id => $(id)?.classList.remove('fold')); $('bMore').classList.remove('need');
+    h.classList.remove('rvWrap'); FOLD.forEach(id => $(id)?.classList.remove('fold')); $('bMore').classList.remove('need');
     for (const id of FOLD) { if (h.scrollWidth <= h.clientWidth + 1) break; $(id)?.classList.add('fold'); $('bMore').classList.add('need'); }
+    h.classList.toggle('rvWrap', h.scrollWidth > h.clientWidth + 1);
     more.querySelectorAll('[data-fold]').forEach(b => b.hidden = !$(b.dataset.fold)?.classList.contains('fold'));
   }
   addEventListener('resize', () => { clearTimeout(fitHeader.t); fitHeader.t = setTimeout(fitHeader, 120); });
@@ -8932,7 +8988,32 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const LE = new LayerEditor({ under: $('pvUnder'), over: $('pvOver'), panel: $('sedLayers'), fonts: () => $('sFont').innerHTML,
     media: () => fetch('/api/media').then(r => r.json()), extra: { get: () => ed?.st, set: v => { if (ed) { ed.st = v; fillSlideEditor(); } } },
     toolbar: $('pvTb'), others: skip => ed && skip !== 'lyrics' ? [ed.st.box || FULL_BOX] : [] });   // ✍️ the text bar; 📏 the layers also snap to the lyrics box
+  // Use the existing editor history and renderer. These actions never send a projection command.
+  function studioPanel(key) {
+    document.querySelectorAll('#sedModal [data-studio]').forEach(x => x.hidden = x.dataset.studio !== key);
+    document.querySelectorAll('#studioTabs button').forEach(x => x.setAttribute('aria-pressed',String(x.dataset.panel === key)));
+    document.querySelector('#sedModal .sed-right').scrollTop = 0;
+  }
+  $('studioToMotion').onclick = () => studioPanel('motion');
+  $('studioTabs').onclick = e => {
+    const b = e.target.closest('[data-panel]');
+    if (b) studioPanel(b.dataset.panel);
+  };
+  const studioLooks = {
+    read: { size: 5.4, weight: 500, lineHeight: 1.4, align: 'left', upper: false, italic: false },
+    title: { size: 8, weight: 800, lineHeight: 1.1, align: 'center', upper: true, italic: false },
+    quiet: { size: 4.5, weight: 400, lineHeight: 1.3, align: 'center', upper: false, italic: true }
+  };
+  document.querySelectorAll('#sedModal [data-look]').forEach(b => b.onclick = () => {
+    if (ed) setSt(studioLooks[b.dataset.look]);
+  });
+  document.querySelectorAll('#sedModal [data-motion]').forEach(b => b.onclick = () => {
+    if (!ed) return;
+    setSt({tr:b.dataset.motion, trDur:ed.st.trDur || 500});
+  });
+  $('studioReplay').onclick = () => $('sedKinPlay').click();
   function openSlideEditor(i, slides, scope) {
+    if (!$('sedModal').classList.contains('show')) studioPanel('text');
     const it = S.setlist[sel], sl = slides?.[i];
     if (!it || !sl) return toast('Alege întâi un slide (clic pe el), apoi Editează');   // (a slide that is no longer there: no error)
     const base = { ...S.display.main, ...(it.display || {}) };
@@ -8978,9 +9059,12 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('sFont').value = d.font; $('sSize').value = d.size; $('sSizeV').textContent = (+d.size).toFixed(1);
     $('sWeight').value = String(d.weight || 700); $('sColor').value = d.color; $('sItalic').checked = !!d.italic; $('sUpper').checked = !!d.upper;
     $('sLine').value = d.lineHeight || 1.3; $('sLineV').textContent = (+(d.lineHeight || 1.3)).toFixed(2);
+    for (const o of $('sTr').options) if (o.textContent.startsWith('✨ ')) o.textContent = o.textContent.slice(2);
     trSel($('sTr'), d.tr || 'cut'); durSel($('sTrDur'), d.trDur ?? 500); $('sTrDur').disabled = !d.tr || d.tr === 'cut';
     const kinTr = /^kin:/.test(d.tr || ''), KS = { 250: 'Rapid (×2)', 500: 'Ritmul piesei', 1000: 'Lent (½)', 2000: 'Foarte lent (¼)' };   // ✨ for a concert style the seconds are its speed
     [...$('sTrDur').options].forEach(o => o.textContent = o.value === 'other' ? 'Alt timp…' : kinTr ? (KS[o.value] || (+o.value ? 'Viteză ×' + (Math.round(500 / +o.value * 100) / 100).toString().replace('.', ',') : 'Fără mișcare')) : +o.value ? (+o.value / 1000).toString().replace('.', ',') + ' s' : '0 s (imediat)');
+    document.querySelectorAll('#sedModal [data-motion]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.motion === d.tr)));
+    document.querySelectorAll('#sedModal [data-look]').forEach(b => b.setAttribute('aria-pressed',String(Object.entries(studioLooks[b.dataset.look]).every(([k,v]) => (d[k] ?? false) === v))));
     $('sKinInRow').hidden = !kinTr; $('sKinIn').value = d.kinIn || '';   // ✨ how the words come in   // ✨ kinetic: the song's tempo sets the speed
     $('sDim').value = d.dim ?? 35; $('sDimV').textContent = (d.dim ?? 35) + '%'; $('sShadow').checked = d.shadow !== false;
     document.querySelectorAll('#sAlign button').forEach(b => b.classList.toggle('sel', b.dataset.v === d.align));
@@ -9019,8 +9103,10 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   async function pvKin(d, b, again) {
     const style = /^kin:(.+)$/.exec(d.tr || '')?.[1] || '';
     const K = style ? await import('/kinetic.js').catch(() => null) : null, on = !!K?.STYLES[style];
+    if (d !== ed?.st) return;
     $('pv').classList.toggle('kinon', on); $('sedKinPlay').hidden = !on;
-    if (!on) { $('pv').classList.remove('kinedit'); if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
+    $("studioReplay").hidden = !on;
+    if (!on) { kwRender(); $('pv').classList.remove('kinedit'); if (pvKKey) { pvK?.clear(); pvKKey = ''; } return; }
     pvK ||= K.styled($('pvKin')); $('pv').classList.toggle('catifea', !!S?.display?.main?.velvet);
     $('pvKin').classList.toggle('vtop', d.valign === 'top'); $('pvKin').classList.toggle('vbot', d.valign === 'bottom');   // ⬆⬇ Sus / Jos in the preview, as in the hall   // 🟥 the same velvet look as the hall
     Object.assign($('pvKin').style, { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%', fontSize: ((d.size || 6.2) * 1.35).toFixed(2) + 'cqh' });
@@ -9064,9 +9150,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   // animated; a word is picked from the chips; its colour, size, effect and „stressed” are kept per slide (it.slideWords).
   let kwSel = -1, kwWords = {};
   const kwTokens = () => $('sedText').value.split('\n').map(l => hallLine(l, true)).filter(Boolean).flatMap(l => l.split(/\s+/)).map(w => w.replace(/\*/g, '')).filter(Boolean);
-  $('sedMid').append($('kwPanel'));                    // 🧩 the words panel lives in the middle column (on a narrow screen the column is hidden and… see below)
-  if (!matchMedia('(min-width:1280px)').matches) document.querySelector('.sed-left').append($('kwPanel'));
-  matchMedia('(min-width:1280px)').addEventListener('change', e => (e.matches ? $('sedMid') : document.querySelector('.sed-left')).append($('kwPanel')));
+  document.querySelector('#sedModal [data-studio="words"]').append($('kwPanel'));
   const KW_COLS = ['#f5c542', '#d6a23e', '#e5484d', '#ffffff', '#7fb2ff', '#c084fc'];
   function kwRender() {
     const on = $('pv').classList.contains('kinon'); $('kwPanel').hidden = !on; if (!on) $('sFontKin').hidden = true; document.querySelector('#sedModal .sed-body').classList.toggle('nomid', !on);
@@ -9092,7 +9176,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const kwSet = patch => { if (kwSel < 0) return; const w = { ...(kwWords[kwSel] || {}), ...patch };
     for (const k of Object.keys(w)) if (w[k] === null || w[k] === undefined || w[k] === '') delete w[k];
     if (Object.keys(w).length) kwWords[kwSel] = w; else delete kwWords[kwSel]; pvKin(ed.st, ed.st.box || FULL_BOX, true); };
-  $('kwChips').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; kwSel = +b.dataset.i; kwRender(); };
+  $('kwChips').onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; kwSel = +b.dataset.i; studioPanel('words'); kwRender(); };
   $('kwFont').onchange = () => kwSet({ f: $('kwFont').value || null });
   $('kwB').onclick = () => kwSet({ b: kwWords[kwSel]?.b === 1 ? null : 1 }); $('kwI').onclick = () => kwSet({ i: kwWords[kwSel]?.i === 1 ? null : 1 });
   $('kwEmFont').onchange = () => setSt({ emFont: $('kwEmFont').value || null });
@@ -9278,6 +9362,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   const LAYOUT_KEY = 'betleem.layout';
   const DEF = { colL: 300, colR: 390, scrH: 32, bgH: 0, slideW: 220, bgW: 128 };
   let lay = { ...DEF };
+  if (document.documentElement.classList.contains('og') && (new URLSearchParams(location.search).get('mode') || getMode()) === 'proiectez') lay.slideW = 200;
   try { Object.assign(lay, JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}')); } catch {}
   function applyLayout() {
     const r = document.documentElement.style;

@@ -4,6 +4,17 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 🎛 Proiecție pe calculator + Studio 2 (2026-12-28) · ÎN EVALUARE, NEPUBLICAT, pe ramura `evaluare-studio-2`
+
+- Peste `player-video-refacut`. Aspectul vine din pachetul „Reverb PC · Studio 2”; nu se ghicește.
+- `public/projection.css`: doar fereastra operatorului. Partea de Proiecție e legată de `html.og body.mode-proiectez`; partea de Studio de `#sedModal`. Ultimul bloc („Mat”) e adăugat de mână.
+- `control.html`: `studioPanel(key)` schimbă fila (`[data-studio]`, `#studioTabs`); `studioLooks` = stilurile rapide, puse cu `setSt` (istoricul editorului); `[data-motion]` pune `tr`. Cuvintele (`#kwChips`) stau sub previzualizare, în `.rvWordDock`; `#kwPanel` e în fila Cuvinte.
+- Barele `toolsOrd` / `toolsLook`: fără preferință salvată, în Proiectez cu aspectul nou pornesc închise (evenimentul `rv-mode`, trimis din `setMode`).
+- `runCheck` întoarce `false` când verificarea nu răspunde („?” pe buton).
+- Reguli pentru editoare (din pachet, de ținut): un antet cu materialul, navigarea și domeniul; aceeași previzualizare 16∶9 în stânga, un singur inspector în dreapta; confirmarea jos în dreapta; iconițe de linie cu etichetă; ordinea font, mărime, culoare; starea activă prin culoare și subliniere; CSS-ul Studio nu se întinde singur peste paginile proiectate sau alte module.
+- Teste: 714 din 714 trec; niciun test nou (aspect). Verificat de mână pe o copie de probă, noapte și zi.
+- Neverificat: aplicația instalată, monitor de sală, Windows.
+
 ## ⏯ Playerul de film, refăcut (2026-12-28) · NEPUBLICAT, pe ramura `player-video-refacut`
 
 - Ceasul filmului e în `public/film.js` (`filmStart`, `filmCmd`, `filmHold`, `filmReport`); hub-ul îl ține în `live.video` (`key`, `paused`, `base`, `since`, `dur`, `ended`, `cmd`, `at`).

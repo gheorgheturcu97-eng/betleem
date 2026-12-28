@@ -1,5 +1,49 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-28 · Proiecție pe calculator și Studio 2 (propunerea de aspect) · ÎN EVALUARE, NEPUBLICAT
+
+Ramura `evaluare-studio-2`, peste `player-video-refacut`. Pachetul „Reverb PC · Studio 2” (fișierul `complet.patch`, făcut pe
+baza dd90ef2), aplicat cu acordul proprietarului: `public/projection.css` (nou), `public/control.html`, manualul. Doar fereastra
+operatorului: nimic din ce se proiectează și niciun stil salvat nu se schimbă. Motoarele (proiecție, lumini, audio, MIDI, DMX)
+nu sunt atinse.
+
+Proiecție (modul Proiectez, aspectul nou):
+
+- Înainte: barele de reglaje (ordinea versurilor și stilul textului) stăteau deschise și, pe un ecran de laptop, slide-urile
+  aproape nu se mai vedeau. Acum: stau închise la început; le deschizi din „Ordine” și „Aspect”, două butoane cu nume, și rămân
+  cum le-ai lăsat. Butoanele filmului rămân la vedere.
+- Înainte: pe o fereastră îngustă unele comenzi din bara de sus ieșeau din fereastră. Acum: după ce „Mai mult” a strâns tot ce
+  se poate strânge, comenzile trec pe rândul următor.
+- Înainte: dacă verificarea dinaintea slujbei nu primea răspuns, nu spunea nimic. Acum: apare „?” pe buton și un rând care
+  spune că verificarea nu e disponibilă; o poți încerca din nou.
+- Suprafețele panourilor sunt pline, cu o muchie fină (mate).
+
+Studio (editorul slide-ului):
+
+- Înainte: creionul era ascuns în Proiectez (doar dublu-clic); reglajele erau o singură listă lungă; panoul cuvintelor apărea
+  la mijloc și îngusta imaginea; fereastra era străvezie și pagina din spate se vedea prin ea.
+  Acum: pe un slide de cântare, la trecerea cu mouse-ul, apare butonul „Studio”. Previzualizarea 16∶9 stă pe loc în stânga, un
+  singur panou de reglaje în dreapta, cu cinci file: Text, Cuvinte, Mișcare, Straturi, Secțiuni. Sub imaginea animată alegi un
+  cuvânt și se deschide fila Cuvinte, fără ca imaginea să-și schimbe lățimea.
+- Nou: „Stil rapid” (Lectură, Titlu, Discret) și trei intrări la un clic (Cinematic, Editorial, Lumină). Folosesc aceleași
+  reglaje ca până acum; nu trimit nicio comandă pe ecrane.
+- Nume schimbate: „Gata” → „Salvează”, „Rupe aici” → „Separă aici”, „Caseta pe tot ecranul” → „Extinde caseta”, „Lipește pe toată
+  cântarea” → „Aplică pe cântare”, „Vezi stilul” → „Redă”. La fel ca înainte: săgețile, Esc și clicul în afară salvează;
+  „Renunță” nu păstrează nimic.
+- Sub 980 px lățime, imaginea și reglajele curg una sub alta.
+
+Adăugat de mână față de pachet:
+
+- Împăcat cu playerul de film: slide-ul cu film își păstrează ▶/⏸, bara și timpul.
+- Mat, la cererea proprietarului („suprafețe mate, fără sticlă sau luciu”): fereastra Studio e opacă, fără dunga albă de sus și
+  fără marca din colț (ajungea sub „Renunță” și „Salvează”); fundalul din spatele ei e aproape plin.
+- Jurnalul: pachetul venea cu trei note scrise pe o versiune mai veche a acestui fișier; sunt strânse aici.
+
+Verificat pe o copie de probă (noapte, zi, 1440 și 900 px lățime): cele cinci file, stil rapid, intrare, culoare pe un cuvânt,
+Salvează, Renunță, Esc (tasta adevărată: închide și salvează, ecranele rămân cum erau), săgeata spre slide-ul următor, ▶ pe
+slide-ul cu film; nicio eroare în consolă; aspectul vechi (fără „Optical Glass”) încă deschide Studio. Testele aplicației: 714 din 714 trec (niciunul nou: schimbarea e de aspect). Neverificat: aplicația instalată (Mac, Windows), un monitor
+adevărat de sală, titluri foarte lungi, straturi multe, „Toată cântarea” / „Toate cântările”, navigarea doar din tastatură.
+
 ## 2026-12-28 · Playerul de film, refăcut · NEPUBLICAT (așteaptă „da”)
 
 Ramura `player-video-refacut`. `public/film.js` (nou: regulile ceasului), `src/server.js`, `public/client.js`, `public/main.html`,
