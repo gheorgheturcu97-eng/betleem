@@ -1,3 +1,4 @@
+import { filmPos } from './film.js';
 // Shared browser client: connects to the hub, reconnects automatically,
 // keeps the latest state and lets pages send commands.
 // 🧾 errors of the page go to erori.log on the computer (7 Dec 2026): a page that breaks at church is seen, not guessed.
@@ -111,18 +112,58 @@ export function restVideo(el, still) {
   else { v.autoplay = true; if (v.paused) v.play().catch(() => {}); }
 }
 
-/** True in the projector / stage window of the desktop app (not a preview inside Live, not a phone or a TV browser). */
-/** ⏯ 11 Dec 2026: where the video on the screens is now (seconds), from the hub's state: { paused, base, since } */
-export const videoPos = (v, skew = 0) => !v ? 0 : Math.max(0, (Number(v.base) || 0) + (v.paused || !v.since ? 0 : (Date.now() + skew - v.since) / 1000));
-/** keep a <video> (hall, stage, preview) at the same place as the others: play / pause together, jump when it drifts */
+/** ⏯ where the film on the screens is now (seconds), from the hub's clock (the rules: film.js) */
+export const videoPos = (v, skew = 0) => filmPos(v, Date.now() + skew);
+/** A silent copy of the film (stage, preview, a second screen) follows the clock: play / pause together, jump when it drifts.
+ *  The caller keeps it muted: the sound comes from one screen only (leadVideo), or two copies a moment apart are an echo. */
 export function syncVideo(el, v, skew = 0) {
   if (!el || !v) return;
   const go = () => {
     let want = videoPos(v, skew); if (el.duration && isFinite(el.duration)) want = Math.min(want, Math.max(0, el.duration - .05));
     if (Math.abs((el.currentTime || 0) - want) > .6) { try { el.currentTime = want; } catch {} }
-    if (v.paused) { if (!el.paused) el.pause(); } else if (el.paused && !(el.duration && want >= el.duration - .1)) el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+    if (v.paused || v.ended) { if (!el.paused) el.pause(); } else if (el.paused && !(el.duration && want >= el.duration - .1)) el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
   };
   if (el.readyState >= 1) go(); else el.addEventListener('loadedmetadata', go, { once: true });
+}
+/**
+ * ⏯ 28 Dec 2026: the screen with the sound LEADS: it plays the film itself, from its real beginning, and tells the hub where
+ * it is (`tell({ type: 'videoAt', … })`), so the clock follows the film that is heard. It moves only when a button asks
+ * (v.cmd / v.at: start, play, pause, seek, restart). Before, every screen jumped to a clock that had started before the
+ * film was loaded: the beginning was skipped, and a film reached with the arrow key jumped to its end.
+ */
+export function leadVideo(el, v, skew = 0, tell = () => {}) {
+  if (!el || !v) return;
+  const st = el._film || (el._film = { at: undefined });
+  Object.assign(st, { v, skew, tell });
+  const say = () => { const x = st.v; if (x?.key && el.isConnected) st.tell({ type: 'videoAt', key: x.key, t: +(el.currentTime || 0).toFixed(3), dur: isFinite(el.duration) ? +el.duration.toFixed(3) : 0, ended: !!el.ended }); };
+  if (!st.wired) {
+    st.wired = true;
+    for (const ev of ['playing', 'ended', 'seeked', 'durationchange']) el.addEventListener(ev, say);
+    st.timer = setInterval(() => { if (!el.isConnected) return clearInterval(st.timer);
+      const x = st.v; if (x && !x.paused && !x.ended && !el.paused && Math.abs(el.currentTime - videoPos(x, st.skew)) > .25) say(); }, 1000);   // it stalled (a slow disk): the clock waits for it
+  }
+  const go = () => {
+    const x = st.v, want = videoPos(x, st.skew);
+    if (st.at !== x.at) {                                   // a new order (or this window opened just now)
+      const fromItsStart = st.at === undefined && x.cmd === 'start' && want < 3;   // the film just came: it starts at its own 0, no jump
+      st.at = x.at;
+      if (!fromItsStart && Math.abs((el.currentTime || 0) - want) > .15) { try { el.currentTime = want; } catch {} }
+    }
+    if (x.paused || x.ended) { if (!el.paused) el.pause(); }
+    else if (el.paused) el.play().catch(() => { el.muted = true; el.play().catch(() => {}); });
+  };
+  if (el.readyState >= 1) go(); else if (!st.wait) { st.wait = true; el.addEventListener('loadedmetadata', () => { st.wait = false; go(); }, { once: true }); }
+}
+/** 🔊 Is this page a real screen (its sound may be heard)? Not a preview inside Proiectez. A screen drawn inside its LED
+ *  area („?inner”) counts as the window it sits in. */
+export const soundFrame = () => { try { let w = window; while (w !== w.parent) { if (!new URLSearchParams(w.location.search).has('inner')) return false; w = w.parent; } return true; } catch { return false; } };
+/** 🔊 One window of this computer has the film's sound. A real screen takes it; a preview only waits for it (it has it
+ *  on a laptop alone, with no screen open). `onChange(true|false)` is called when this window gets or loses it. */
+export function filmSound(realScreen, onChange) {
+  const L = globalThis.navigator?.locks; if (!L) { onChange(true); return; }   // (a page not on this computer: as before)
+  const ask = steal => L.request('reverb-film-sound', steal ? { steal: true } : {}, () => { onChange(true); return new Promise(() => {}); })
+    .catch(() => { onChange(false); setTimeout(() => ask(false), 500); });
+  ask(!!realScreen);
 }
 /** ▶ 12 Dec 2026: a YouTube film on a screen, on the hub's clock (play, pause, jump with the player in Proiecție) */
 export function ytFrame(id, muted) {

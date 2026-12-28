@@ -60,6 +60,7 @@ import { dressProgram } from './dress.js';
 import { applyProgram, programReport } from './adu.js';
 import { matchTracks, filesOf, takeTracks, takeItem, followsOrder, pullReport, netHelp } from './trackpull.js';
 import { bookName, formatRef, parseRef, refParts, BOOKS } from '../public/bibleref.js';
+import { filmOf, filmKey, filmStart, filmNone, filmCmd, filmHold, filmReport } from '../public/film.js';   // ⏯ 28 Dec 2026: the film's clock
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -423,7 +424,7 @@ const live = { item: -1, slide: 0, blank: false, pre: false, cue: null,   // pre
   timers: {},                // ⏱ the named timers that run now: { id: { start, end, stop } }
   countdown: null,           // { to: ms, label, screens, bg } — "Începem în 4:59" on the screens, on its own background
   serviceStart: 0,           // the service timer: starts when the first item of the program goes live
-  video: { cmd: 'play', at: 0, muted: false, base: 0, since: Date.now(), paused: false } };   // ⏯ base/since/paused: one clock for the film on every screen   // the video on the audience screen: play / pause / from the start / sound
+  video: filmNone(false) };   // ⏯ the clock of the film on the screens (public/film.js); no film yet: play / pause / from the start / sound
 let liveId = null;                                   // the timer on stage restarts when another program item goes live
 function trackSince() {
   const id = live.item === -2 ? 'bible' : db.setlist[live.item]?.id || null;
@@ -899,6 +900,7 @@ function liveRestore() {
     Object.assign(live, { background: x.background || live.background, blank: !!x.blank, logo: !!x.logo, noText: !!x.noText,
       message: x.message || '', messageTo: x.messageTo || 'both', timers: x.timers || {}, countdown: x.countdown || null });
     console.log('  🛟 Revin unde eram: ' + (i >= 0 ? `${db.setlist[i].title || db.setlist[i].kind}, slide ${live.slide + 1}` : 'fundalul și mesajul'));
+    try { filmFollow(); live.video = filmHold(live.video); } catch {}   // ⏯ a film that was on the screens waits at its beginning: it does not start by itself (with sound) when Reverb comes back
     return true;
   } catch { return false; }
 }
@@ -956,8 +958,22 @@ function slideBackground() {
   if (want != null) { if (!slideBgOn) slideBgBase = live.background || ''; live.background = want; slideBgOn = true; }
   else if (slideBgOn) { live.background = it?.background || slideBgBase; slideBgOn = false; }
 }
+// ⏯ 28 Dec 2026: the film's clock follows what is on the screens, whoever put it there (a click, the arrow key, a remote,
+// „Singur la … s”, a macro, the preacher's phone). A film that just came on the screens starts from 0; the same film
+// still there goes on; black screens make it wait where it was. Before, only a click on the slide started the clock.
+let filmBlack = false, filmSound = null;               // filmSound: the screen that tells where the film really is
+function filmNow() {
+  const sl = live.pre ? null : slidesFor(live.item)?.[live.slide], src = filmOf(sl);
+  return filmKey(live.item === -2 ? 'biblie' : db.setlist[live.item]?.id, live.slide, src);
+}
+function filmFollow() {
+  const key = filmNow(), v = live.video || filmNone(false);
+  if (key !== (v.key || '')) { live.video = key ? filmStart(key, v.muted) : filmNone(v.muted); filmSound = null; filmBlack = !!live.blank; if (key && live.blank) live.video = filmHold(live.video); return; }
+  if (key && live.blank && !filmBlack) live.video = filmHold(v);
+  filmBlack = !!live.blank;
+}
 function broadcast() {
-  slideBackground(); trackSince(); scheduleAuto(); liveActions(); liveSave(); lightsFollow();
+  filmFollow(); slideBackground(); trackSince(); scheduleAuto(); liveActions(); liveSave(); lightsFollow();
   const msg = JSON.stringify({ type: 'state', state: snapshot() });
   for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
 }
@@ -1020,6 +1036,15 @@ function handleMessage(ws, m) {
       const n = v => Math.round(Math.max(0, Math.min(20000, Number(v) || 0)));
       if (m.w) s.size = { w: n(m.w), h: n(m.h), sw: n(m.sw), sh: n(m.sh) };      // 🖥 the window vs its monitor: a half-covered projector shows here
       broadcast(); } return; }
+    if (m.type === 'videoAt') {                         // ⏯ the screen with the sound tells where its film is; the clock follows it
+      const s = sessions.get(ws); if (!s || s.screen === 'stage' || !(s.screen || localReq(ws._req || { socket: {} }))) return;   // only a hall screen (it said „screenHere”) or a page on this computer; never a phone
+      const now = Date.now(); if (now - (s.filmAt || 0) < 250) return; s.filmAt = now;            // at most 4 a second from one screen
+      if (filmSound && filmSound !== ws && filmSound.readyState === 1 && !(s.screen === 'main' && sessions.get(filmSound)?.screen !== 'main')) return;   // one screen leads; the hall wins over another screen
+      filmSound = ws;
+      const was = live.video, next = filmReport(was, m, now);
+      if (next !== was) { live.video = next; broadcast(); }
+      return;
+    }
     if (m.type === 'pageOk') { trialOk(); return; }
     if (m.type === 'clientError') {                     // 🧾 a page's own error, into erori.log (at most 10 per connection)
       const sess = sessions.get(ws); if (sess) { sess.errs = (sess.errs || 0) + 1; if (sess.errs > 10) return; }
@@ -1101,13 +1126,12 @@ function handleMessage(ws, m) {
     switch (m.type) {
       case 'go': {                                   // go to item + slide
         const item = clamp(m.item ?? live.item, -1, db.setlist.length - 1);
-        const imgBefore = slidesFor(live.item)?.[live.slide]?.image || '';
+        const filmBefore = filmNow();
         if (item !== live.item) { applyItemBackground(item); if (db.setlist[item]?.countdown) startCountdown(db.setlist[item].countdown); else live.countdown = null;   // ⏱ a moment that starts the countdown; any other moment put on the screens ends it (11 Dec 2026)
-          live.video = { ...live.video, cmd: 'play', at: Date.now() };
           const lk = db.setlist[item]?.look; if (lk && lk !== db.lookOn) { applyLook(lk); if (db.setlist[item].background) live.background = db.setlist[item].background; } }
         live.item = item;
         live.slide = clamp(m.slide ?? 0, 0, Math.max(0, slidesFor(item).length - 1));
-        { const img = slidesFor(item)?.[live.slide]?.image || ''; if (img !== imgBefore && (/\.(mp4|webm|mov|m4v)$/i.test(img) || img.startsWith('/api/yt/thumb/'))) live.video = { muted: !!live.video?.muted, cmd: 'play', at: Date.now(), base: 0, since: Date.now(), paused: false }; }   // ⏯ a new film starts from 0, on every screen
+        if (filmBefore && filmNow() === filmBefore && live.video?.key === filmBefore) live.video = filmCmd(live.video, { cmd: 'play' });   // ⏯ a click on the film already on the screens: it plays (from the beginning when it had ended); a new film is started by filmFollow()
         live.pre = !!m.pre && db.setlist[item]?.kind === 'song'; live.cue = null;
         live.blank = false; live.logo = false;
         break;
@@ -1207,15 +1231,11 @@ function handleMessage(ws, m) {
         }
         break;
       }
-      case 'video': {                                // the video playing on the audience screen
-        { // ⏯ 11 Dec 2026: one clock for the film on every screen (hall, stage, preview): base seconds, playing since, paused
-          const now = Date.now(), v = { base: 0, since: now, paused: false, ...live.video }, pos = Math.max(0, (+v.base || 0) + (v.paused ? 0 : (now - (+v.since || now)) / 1000));
-          if (m.cmd === 'play' && v.paused) Object.assign(v, { paused: false, since: now });
-          if (m.cmd === 'pause' && !v.paused) Object.assign(v, { paused: true, base: pos, since: now });
-          if (m.cmd === 'toggle') Object.assign(v, v.paused ? { paused: false, since: now } : { paused: true, base: pos, since: now });
-          if (m.cmd === 'restart') Object.assign(v, { base: 0, since: now, paused: false });
-          if (m.cmd === 'seek') { const t = Number.isFinite(+m.t) ? +m.t : pos + (+m.by || 0); Object.assign(v, { base: Math.max(0, Math.min(36000, t)), since: now }); }
-          if (['play', 'pause', 'toggle', 'restart', 'seek'].includes(m.cmd)) live.video = { ...v, cmd: m.cmd, at: now };
+      case 'video': {                                // ⏯ the buttons of the film on the screens (the rules: public/film.js)
+        filmFollow();
+        if (['play', 'pause', 'toggle', 'restart', 'seek'].includes(m.cmd)) {
+          if (live.blank && live.video?.key && m.cmd !== 'pause') live.blank = false, filmBlack = false;   // ▶ on a film hidden by the black screen: it comes back
+          live.video = filmCmd(live.video, m);
         }
         if (typeof m.muted === 'boolean') live.video = { ...live.video, muted: m.muted };
         break;

@@ -123,17 +123,67 @@ test('⏯ the film has one clock for every screen: pause keeps the place, ±10 s
   const a = client(); await a.open; await a.next(m => m.type === 'hello');
   a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
   const pos = v => (v.base || 0) + (v.paused ? 0 : (Date.now() - v.since) / 1000);
-  a.send({ type: 'video', cmd: 'restart' }); let st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'restart')).state;
+  a.send({ type: 'addItem', kind: 'media', title: 'Film ceas', slides: ['/media/film-ceas.mp4'] });
+  let st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.title === 'Film ceas'))).state;
+  const item = st.setlist.findIndex(i => i.title === 'Film ceas');
+  a.send({ type: 'video', cmd: 'seek', t: 30 }); a.send({ type: 'go', item, slide: 0 });
+  st = (await a.next(m => m.type === 'state' && m.state.live.item === item)).state;
+  assert.equal(st.live.video.cmd, 'start', 'no film on the screens: the buttons did nothing; the film starts from 0'); assert.ok(pos(st.live.video) < 1);
+  a.send({ type: 'video', cmd: 'restart' }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'restart')).state;
   a.send({ type: 'video', cmd: 'seek', t: 30 }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'seek')).state;
   assert.ok(Math.abs(pos(st.live.video) - 30) < 1, 'the bar puts it at 30 s');
-  a.send({ type: 'video', cmd: 'pause' }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.paused)).state;
+  a.send({ type: 'video', cmd: 'pause' }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'pause')).state;   // (by the order: „no film” is also „paused”)
   const p = pos(st.live.video); await new Promise(r => setTimeout(r, 300)); assert.equal(pos(st.live.video), p, 'paused: the place stays');
   a.send({ type: 'video', cmd: 'seek', by: -10 }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'seek' && m.state.live.video.base < p)).state;
   assert.ok(Math.abs(st.live.video.base - (p - 10)) < .01 && st.live.video.paused, '-10 s, still paused');
   a.send({ type: 'video', cmd: 'seek', by: -999 }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.base === 0)).state;
-  a.send({ type: 'video', cmd: 'toggle' }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'toggle')).state;
+  a.send({ type: 'video', cmd: 'toggle' }); st = (await a.next(m => m.type === 'state' && m.state.live.video?.cmd === 'play')).state;
   assert.equal(st.live.video.paused, false, '▶ goes on');
+  a.send({ type: 'removeItem', item }); await a.next(m => m.type === 'state' && !m.state.setlist.some(i => i.title === 'Film ceas'));
   a.ws.close();
+});
+
+test('⏯ 27 Dec: a film reached with the arrow key starts from 0; ended → ▶ plays it again; black screens make it wait', async () => {
+  const a = client(), phone = client(); await a.open; await phone.open; await a.next(m => m.type === 'hello'); await phone.next(m => m.type === 'hello');
+  a.send({ type: 'login', pin: '2222' }); await a.next(m => m.type === 'login');
+  const pos = v => (v.base || 0) + (v.paused ? 0 : (Date.now() - v.since) / 1000);
+  let st;
+  for (const [title, slides] of [['Înainte de film', undefined], ['Film A', ['/media/film-a.mp4']], ['Film B', ['/media/film-b.mp4', '/media/poza.png']]]) {
+    a.send({ type: 'addItem', kind: slides ? 'media' : 'other', title, slides }); st = (await a.next(m => m.type === 'state' && m.state.setlist.some(i => i.title === title))).state; }
+  const i0 = st.setlist.findIndex(i => i.title === 'Înainte de film');
+  a.send({ type: 'go', item: i0, slide: 0 }); st = (await a.next(m => m.type === 'state' && m.state.live.item === i0)).state;
+  assert.equal(st.live.video.key, '', 'no film on the screens');
+  await new Promise(r => setTimeout(r, 400));
+  a.send({ type: 'next' }); st = (await a.next(m => m.type === 'state' && m.state.live.item === i0 + 1)).state;       // the arrow key, a remote
+  const A = st.live.video;
+  assert.ok(A.key.endsWith('|0|/media/film-a.mp4')); assert.equal(A.cmd, 'start'); assert.equal(A.paused, false); assert.ok(pos(A) < .3, 'from the beginning, not from an old clock');
+  // the screen with the sound says where the film really is: only a page of this computer or a real screen is heard
+  a.send({ type: 'videoAt', key: A.key, t: 0.01, dur: 8 }); st = (await a.next(m => m.type === 'state' && m.state.live.video.dur === 8)).state;
+  await new Promise(r => setTimeout(r, 300));
+  a.send({ type: 'videoAt', key: A.key, t: 8, dur: 8, ended: true }); st = (await a.next(m => m.type === 'state' && m.state.live.video.ended)).state;
+  assert.equal(st.live.video.paused, true); assert.equal(st.live.video.base, 8);
+  a.send({ type: 'video', cmd: 'toggle' }); st = (await a.next(m => m.type === 'state' && m.state.live.video.cmd === 'restart')).state;
+  assert.deepEqual([st.live.video.base, st.live.video.paused, st.live.video.ended], [0, false, false], '▶ after the end: once more from the beginning');
+  // a click on the film already on the screens (paused): it plays
+  a.send({ type: 'video', cmd: 'pause' }); st = (await a.next(m => m.type === 'state' && m.state.live.video.cmd === 'pause')).state;
+  a.send({ type: 'go', item: i0 + 1, slide: 0 }); st = (await a.next(m => m.type === 'state' && !m.state.live.video.paused)).state;
+  assert.equal(st.live.video.cmd, 'play'); assert.equal(st.live.video.key, A.key, 'the same showing goes on');
+  // black screens: it waits; ▶ brings it back
+  await new Promise(r => setTimeout(r, 300));
+  a.send({ type: 'blank' }); st = (await a.next(m => m.type === 'state' && m.state.live.blank)).state;
+  assert.equal(st.live.video.paused, true); const held = st.live.video.base; assert.ok(held > .2);
+  a.send({ type: 'video', cmd: 'toggle' }); st = (await a.next(m => m.type === 'state' && !m.state.live.blank)).state;
+  assert.equal(st.live.video.paused, false); assert.ok(Math.abs(st.live.video.base - held) < .01, 'from where it waited');
+  // the next film, again with the arrow key: its own clock; then a picture: no film
+  a.send({ type: 'next' }); st = (await a.next(m => m.type === 'state' && m.state.live.item === i0 + 2)).state;
+  assert.ok(st.live.video.key.endsWith('|0|/media/film-b.mp4')); assert.equal(st.live.video.dur, 0, 'a new film: its length is not known yet'); assert.ok(pos(st.live.video) < .3);
+  a.send({ type: 'videoAt', key: A.key, t: 5, dur: 8, ended: true }); a.send({ type: 'next' });
+  st = (await a.next(m => m.type === 'state' && m.state.live.slide === 1)).state;
+  assert.equal(st.live.video.key, '', 'a picture: no film'); assert.equal(st.live.video.ended, false, 'a late word about the old film changed nothing');
+  a.send({ type: 'prev' }); st = (await a.next(m => m.type === 'state' && m.state.live.slide === 0 && m.state.live.item === i0 + 2)).state;
+  assert.equal(st.live.video.cmd, 'start', 'back on the film: from the beginning'); assert.ok(pos(st.live.video) < .3);
+  for (const t of ['Film B', 'Film A', 'Înainte de film']) { const i = st.setlist.findIndex(x => x.title === t); a.send({ type: 'removeItem', item: i }); st = (await a.next(m => m.type === 'state' && !m.state.setlist.some(x => x.title === t))).state; }
+  a.ws.close(); phone.ws.close();
 });
 
 test('▶🪟 a YouTube film and a window as slides: kept, shown as pictures, the film starts its clock', async () => {

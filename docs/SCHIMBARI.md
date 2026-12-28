@@ -1,5 +1,36 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-28 · Playerul de film, refăcut · NEPUBLICAT (așteaptă „da”)
+
+Ramura `player-video-refacut`. `public/film.js` (nou: regulile ceasului), `src/server.js`, `public/client.js`, `public/main.html`,
+`public/control.html`, testele `film.test.js` + două în `hub.test.js`, manualul.
+
+Ce s-a întâmplat la concertul din 27 dec. (reprodus pe o copie de probă înainte de reparat):
+
+- Înainte: ceasul filmului pornea doar la un clic pe slide. Dacă ajungeai pe film cu săgeata, cu telecomanda, cu „Singur la … s”
+  sau cu o comandă, filmul lua ceasul vechi (de la pornirea Reverb sau de la filmul dinainte), sărea direct la sfârșit și rămânea
+  înghețat pe ultimul cadru. ▶ din rând doar îl punea pe pauză și înapoi, tot la sfârșit.
+  Acum: filmul pornește de la 0 de fiecare dată când ajunge pe ecrane, oricum ajunge acolo.
+- Înainte: după ce filmul se termina, ▶ și clicul pe slide nu mai făceau nimic; mergea doar „De la început”.
+  Acum: ▶ (sau clic pe slide) pe un film terminat îl pornește încă o dată. Clic pe slide-ul unui film pus pe pauză îl pornește.
+- Înainte: previzualizarea „Sală” din Proiectez reda filmul CU SUNET, în același timp cu fereastra din sală, la câteva zecimi de
+  secundă distanță: ecou. La fel un al doilea ecran pe același calculator.
+  Acum: un singur loc are sunetul (fereastra din sală). Previzualizarea, scena și un al doilea ecran de pe același calculator sunt
+  copii mute care merg odată cu ea. Pe un laptop singur, fără fereastră de sală, sunetul rămâne în previzualizare, ca înainte.
+- Înainte: toate ecranele săreau la un ceas pornit înainte ca filmul să se încarce, deci începutul filmului se pierdea (cu atât
+  mai mult cu cât fișierul e mai mare).
+  Acum: ecranul cu sunetul redă filmul de la începutul lui adevărat și îi spune calculatorului unde e; ceasul îl urmează pe el.
+  Tot el spune cât durează filmul și când s-a terminat.
+- Înainte: la ecran negru filmul dispărea, dar ceasul mergea; la întoarcere sărea în față sau la sfârșit.
+  Acum: la ecran negru filmul așteaptă unde era; ▶ îl aduce înapoi pe ecrane și merge mai departe de acolo.
+- Înainte: butoanele filmului erau doar în rândul mic de sub unelte.
+  Acum: slide-ul cu film are ▶/⏸ în mijloc, bara (clic = sare acolo) și timpul. Rândul rămâne (±10 s, de la început, sunet).
+- După o repornire a Reverb cu un film pe ecrane, filmul așteaptă la început; nu mai pornește singur, cu sunet.
+
+Verificat: 7 teste noi și unul vechi rescris (714 în total, toate trec); pe copia de probă, cu o fereastră „sală” și fereastra de control: săgeată spre film, sfârșit, ▶ după
+sfârșit, pauză, clic pe slide, ecran negru, salt pe bară. Neverificat: în aplicația instalată (Mac și Windows), cu proiector
+adevărat și sunet în boxe, YouTube, un film 4K mare, două calculatoare legate.
+
 ## 2026-12-25 · Planificare nu mai șterge aspectul pus în Proiectez · publicat în 2026.12.25.3 (cu „da”)
 
 Ramura `acorduri-asezate`. `plan.js` (cele trei copii identice) + testul `planificare-pastreaza-aspectul.test.js`.

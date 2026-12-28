@@ -131,7 +131,7 @@
 <div id="test"></div>
 <div id="mask"></div>
 <script type="module">
-  import { connect, esc, paintBackground, restVideo, stayAwake, outputEvents, fillMessage, syncVideo, ytFrame, ytSync, winVideo, stopStream, isPreviewFrame } from '/client.js';
+  import { connect, esc, paintBackground, restVideo, stayAwake, outputEvents, fillMessage, syncVideo, leadVideo, soundFrame, filmSound, ytFrame, ytSync, winVideo, stopStream, isPreviewFrame } from '/client.js';
   import { stripChords, hallLine } from '/core/song.js';
   import { renderLayers, refreshLive } from '/layers.js';
   const $ = id => document.getElementById(id);
@@ -369,18 +369,18 @@
   setInterval(() => { try { growNow(); } catch {} }, 250);
   setInterval(() => { if (!S) return; if (S.live.message?.includes('{')) $('msg').textContent = fillMessage(S.live.message, S, skew);
     refreshLive(document.body, raw => fillMessage(raw, S, skew)); }, 500);   // ⏱ {timer:…}, {ceas}, {titlu} stay live (messages and text layers)   // ⏱ {timer:…} and {ceas} stay live
-  // the video on screen follows Play / Pauză / De la început / Sunet from the control window
-  let vidAt = 0;
-  function video(L) {                                // ⏯ the film follows the hub's clock: play, pause, jump, together with the stage
-    const yt = $('pic').querySelector('iframe.yt:last-child'); if (yt) return ytSync(yt, L.video, skew, !!L.video?.muted);
-    const v = $('pic').querySelector('video:last-child'); if (!v || v.dataset.win) return;
-    v.muted = !!L.video?.muted;
-    if (L.video?.since) syncVideo(v, L.video, skew);
-    else if (L.video && L.video.at !== vidAt) {          // (an older hub: play / pause only)
-      vidAt = L.video.at;
-      if (L.video.cmd === 'pause') v.pause();
-      else { if (L.video.cmd === 'restart') v.currentTime = 0; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
-    }
+  // ⏯ 28 Dec 2026: the film on this screen. ONE window has the sound and leads (the hall); every other copy (the preview in
+  // Proiectez, a second screen on the same computer) is a silent picture that follows the clock. Before, the preview played
+  // the film with sound too, a moment apart from the hall: an echo.
+  const REAL = soundFrame(); let soundMine = false, soundAsked = false;
+  const loud = () => soundMine && (REAL || !S?.screensOpen?.main);   // a preview has the sound only on a laptop alone (no hall window anywhere)
+  function video(L) {
+    const yt = $('pic').querySelector('iframe.yt:last-child'), v = yt ? null : $('pic').querySelector('video:last-child');
+    if ((yt || v && !v.dataset.win) && !soundAsked) { soundAsked = true; filmSound(REAL, on => { soundMine = on; if (S) video(S.live); }); }
+    if (yt) return ytSync(yt, L.video, skew, !loud() || !!L.video?.muted);
+    if (!v || v.dataset.win) return;
+    if (loud()) { v.muted = !!L.video?.muted; leadVideo(v, L.video, skew, REAL ? o => outHub.send(o) : () => {}); }
+    else { v.muted = true; if (v._film) v._film.tell = () => {}; syncVideo(v, L.video, skew); }
   }
   // PowerPoint's transitions between pages: fade, push, wipe, cover, uncover, split, zoom
   const MOVE = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] };
@@ -395,7 +395,7 @@
       return;
     }
     const el = slide?.yt && !isPreviewFrame() ? ytFrame(slide.yt, !!muted)     // ▶ YouTube (the preview in Proiecție shows only its picture)
-      : /\.(mp4|webm|mov)$/i.test(src) ? Object.assign(document.createElement('video'), { src, autoplay: true, playsInline: true, muted: !!muted })
+      : /\.(mp4|webm|mov|m4v)$/i.test(src) ? Object.assign(document.createElement('video'), { src, autoplay: !S?.live?.video?.paused, preload: 'auto', playsInline: true, muted: !!muted || !loud() })   // ⏯ a paused film (black screen, Reverb reopened) waits; a silent copy is born silent
       : Object.assign(document.createElement('img'), { src, alt: '' });
     const go = () => {
       if (!old.length || !tr || tr.type === 'cut' || !tr.dur || pic.style.display === 'none') { pic.replaceChildren(el); return; }

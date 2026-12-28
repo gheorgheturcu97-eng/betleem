@@ -4,6 +4,15 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## ⏯ Playerul de film, refăcut (2026-12-28) · NEPUBLICAT, pe ramura `player-video-refacut`
+
+- Ceasul filmului e în `public/film.js` (`filmStart`, `filmCmd`, `filmHold`, `filmReport`); hub-ul îl ține în `live.video` (`key`, `paused`, `base`, `since`, `dur`, `ended`, `cmd`, `at`).
+- `filmFollow()` (în `broadcast()`): un film abia ajuns pe ecrane pornește de la 0, oricum a ajuns acolo (clic, săgeată, telecomandă, „Singur la … s”, comandă). Ecran negru = așteaptă.
+- Un singur ecran are sunetul și conduce (`leadVideo` în `client.js`): trimite `videoAt` (unde e, cât durează, dacă s-a terminat) și ceasul îl urmează. Copiile (previzualizare, scenă, alt ecran pe același calculator) sunt mute (`syncVideo`). Cine are sunetul pe un calculator: `filmSound` (Web Locks).
+- `videoAt` e primit doar de la un ecran de sală (a trimis `screenHere`) sau de la o pagină de pe acest calculator; niciodată de la un telefon.
+- În Proiectez, slide-ul cu film are ▶/⏸, bară și timp (`.filmctl`, `filmPaint`).
+- Neverificat: în aplicația instalată, cu proiector și boxe, YouTube, film 4K mare, două calculatoare legate.
+
 ## 🎨 Planificare păstrează aspectul din Proiectez (2026-12-25) · publicat în hub 2026.12.25.3
 
 - O schimbare a programului din Planificare nu mai șterge stilul textului, fundalurile pe secțiuni, stilul pe slide și straturile de pe momentele programului (`keepLook` în `plan.js`, la `setItems` și la „Anulează” din istoric).
