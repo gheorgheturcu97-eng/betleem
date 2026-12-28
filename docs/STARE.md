@@ -4,6 +4,20 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 🎚 Atmosferă + schița scenei (2026-12-28) · ÎN EVALUARE, NEPUBLICAT, pe ramura `evaluare-studio-2`
+
+Peste Studio 2. Se publică doar cu „da” de la proprietar, după ce vede capturile.
+
+- Fișiere: `public/atmosfera.js` + `atmosfera.css` (fereastra), `public/lumini-manual.js` (schița scenei, doar în
+  `localStorage` sub `reverb.rig.1.<id biserică>`), `src/atmosfera.js` (regulile salvării), comanda `itemAtmosphere` în
+  `src/server.js`, `test/atmosfera.test.js`.
+- Regula: fundalul și lumina de început ale unui moment se salvează împreună sau deloc. Momentul merge după `id`, cu
+  valorile de la care a pornit fereastra (`expect`). Refuz întreg la LIVE, moment lipsă, valori schimbate, altă biserică
+  sau alt program, fișier sau scenă lipsă. Răspunsul `{type:'atmosphere', ok, req, code, error}` vine doar la cel care a cerut.
+- Fereastra nu trimite nimic până la „Aplică momentului”. Schița scenei nu comandă lumini adevărate.
+- De făcut dacă se cere: schița scenei ținută pe calculatorul central (ca s-o vadă toate calculatoarele); legarea
+  barelor și spoturilor din schiță de canalele adevărate.
+
 ## 🎛 Proiecție pe calculator + Studio 2 (2026-12-28) · ÎN EVALUARE, NEPUBLICAT, pe ramura `evaluare-studio-2`
 
 - Peste `player-video-refacut`. Aspectul vine din pachetul „Reverb PC · Studio 2”; nu se ghicește.

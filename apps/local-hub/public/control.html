@@ -1392,6 +1392,7 @@
 </style>
 
 <link rel="stylesheet" href="/og.css">
+<link rel="stylesheet" href="/atmosfera.css">
 <link rel="stylesheet" href="/projection.css">
 </head>
 <body>
@@ -2431,6 +2432,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'pco') onPcoEvent(e);
     if (e.type === 'tunnel') renderNet(e);
     if (e.type === 'update' && e.ready) showUpdate(e);
+    if (e.type === 'atmosphere') refreshAtmosphere?.answer?.(e);   // 🎚 the hub's answer to „Aplică momentului”
     if (e.type === 'undone') toast(e.ok ? (e.what === 'undo' ? 'Anulat: ' : 'Refăcut: ') + (e.name || 'ultima schimbare') : (e.what === 'undo' ? 'Nu mai am ce anula' : 'Nu mai am ce reface'));
   });
   const send = o => hub.send(o);
@@ -4769,6 +4771,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       x.classList.toggle('og-miss', !!it && it.kind === 'song' && !(it.slideCount > 0)); });   // a song with no slides: said, not hidden
   }
   async function render() {
+    if (document.getElementById("rvAtmos")?.open) refreshAtmosphere?.();
     try { qLookFill(); } catch {}
     if (!S) return;
     churchChanged(); renderChurches(); fillLook(); renderPrograms(); syncMusic(); try { slidePlayCheck(); } catch {} looksFill(); macroRender(); nowBar(); try { auPlayer(); if (!$('audioPanel').hidden) auRender(); } catch {} try { msgFill(); } catch {} try { screensFill(); } catch {} try { insp?.refresh(); } catch {}
@@ -9772,6 +9775,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('bgFilter').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); renderGallery(); };
   let bgFolders = {}, bgFolder = '';                    // 📁 file → folder; the folder an upload goes to (from the category shown)
   // 🗂 18 Dec 2026: one row of categories found from the names (bgcats.js), and the groups of the one chosen (a song, a presentation)
+  let refreshAtmosphere;
+  import('/atmosfera.js').then(({atmosphere}) => {
+    refreshAtmosphere=atmosphere({state:()=>S,selected:()=>sel,lightIndex:()=>lvOpen>=0?lvOpen:S.live.item,
+      library:async()=>{if(media===null) await loadMedia();const cats=BGC||await import('/bgcats.js');
+        return media.filter(n=>!cats.hiddenMedia(n)&&/\.(png|jpe?g|gif|webp|avif|viu|mp4|mov|webm)$/i.test(n))},
+      send,esc,paintBackground,paintPosters,stripChords,api,toast});
+  }).catch(e=>console.warn('Atmosferă',e));
   let bgCat = '', bgSubCat = '', BGC = null; import('/bgcats.js').then(m => { BGC = m; renderGallery(); });
   async function loadMedia() {
     [media, bgFolders] = await Promise.all([fetch('/api/media').then(r => r.json()).catch(() => []), fetch('/api/media/folders').then(r => r.json()).then(r => r.folders || {}).catch(() => ({}))])

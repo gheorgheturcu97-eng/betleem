@@ -1,5 +1,56 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-28 · Atmosferă: fundalul și lumina unui moment, împreună + schița scenei · ÎN EVALUARE, NEPUBLICAT
+
+Ramura `evaluare-studio-2`, peste Studio 2. Pachetul „Reverb complet · Studio, Atmosferă, Scenă” (fișierul `dupa-studio-2.patch`),
+aplicat cu acordul proprietarului: `public/atmosfera.js`, `public/atmosfera.css`, `public/lumini-manual.js` (noi) și trei locuri
+în `public/control.html`. Pe lângă pachet, cerut tot de proprietar: salvarea fundalului și a luminii dintr-o singură comandă,
+pe calculatorul central (`src/atmosfera.js` nou, o comandă nouă în `src/server.js`, `test/atmosfera.test.js`).
+
+Atmosferă (fereastra):
+
+- Înainte: fundalul unui moment se punea din Fundaluri (📌), iar lumina lui din pagina Lumini. Nu le vedeai împreună și erau
+  două salvări separate.
+- Acum: butonul „Atmosferă” (în Fundaluri și în pagina Lumini) deschide o fereastră cu momentul ales: scena desenată în stânga,
+  fundalurile și scenele de lumini în dreapta. Cât alegi, nu pleacă nimic spre ecrane sau spre lumini („Previzualizare
+  locală”). „Aplică momentului” salvează; „Renunță” lasă totul cum era. Luminile pe secțiuni și pe slide-uri nu se ating.
+
+Salvarea împreună (calculatorul central):
+
+- Înainte (în pachet): fereastra trimitea două comenzi una după alta (fundalul, apoi lumina). Dacă a doua nu ajungea,
+  rămânea salvată doar jumătate.
+- Acum: o singură comandă, `itemAtmosphere`. Calculatorul central verifică tot înainte să scrie ceva și apoi le pune pe
+  amândouă, sau refuză și nu schimbă nimic. Refuză când: momentul e LIVE; momentul nu mai e în program; reglajele lui s-au
+  schimbat de când s-a deschis fereastra (alt operator); biserica sau programul deschis e altul; fundalul nu mai e în
+  bibliotecă; scena de lumini nu mai există; cel care cere nu are drept de control. Fereastra arată motivul.
+- Momentul e căutat după numărul lui propriu, nu după locul din listă: dacă altcineva mută programul între timp, salvarea
+  ajunge tot pe momentul bun.
+- Un singur „Anulează” (Ctrl+Z) scoate și fundalul, și lumina („atmosfera momentului”).
+- Comenzile vechi (`itemBackground`, `linkLight`) au rămas neschimbate: 📌 din Fundaluri și legarea luminilor merg ca înainte.
+- Hubul nu are un număr de versiune al programului; în locul lui se verifică biserica, programul deschis, numărul momentului
+  și valorile de la care a pornit fereastra.
+
+Așază luminile (schița scenei):
+
+- Înainte: nu exista.
+- Acum: în Atmosferă, „Așază luminile” deschide o schiță pe care pui bare LED și spoturi unde stau în sală: clic pe scenă,
+  tragi de mijloc ca să muți, de capăt pentru lungime și unghi, Duplică, Copie în oglindă, Elimină, Anulează. Schița se
+  ține doar pe calculatorul acela (în browser, pe biserică) și e folosită doar la desenul din Atmosferă. Nu comandă luminile
+  adevărate și nu trimite nimic spre DMX, MIDI sau pupitru.
+
+Ce nu s-a schimbat: motoarele de proiecție, lumini, audio, MIDI, DMX, Art-Net; playerul de film; Studio; ce se proiectează.
+
+Verificat: 717 din 717 teste (3 noi: regulile salvării; pe un hub adevărat cu doi operatori: amândouă deodată, refuz la LIVE,
+la valori schimbate, la fișier sau scenă lipsă, fără drept de control, altă biserică, alt program, program mutat, moment
+scos, un singur Ctrl+Z, scoaterea amândurora). În browser, pe copia de probă, noapte și zi, 1440 și 900 px: alegere, Renunță,
+Aplică, Anulează/Refă, moment LIVE blocat, refuzul serverului arătat în fereastră, program mutat de alt operator, deschidere
+din Fundaluri și din Lumini, schița cu mouse-ul (pus, mutat, lungit, oglindă, anulat, salvat, rămas după reîncărcare),
+fereastră opacă fără blur, Play pe slide și Studio merg ca înainte, fără erori în consolă.
+
+Neverificat: aplicația instalată (Mac și Windows), sala adevărată, tabletă și telefon, multe fundaluri video în listă,
+schița cu tastatura. De știut: schița nu se mută pe alt calculator; bara de sus din pagina Lumini iese din margine la
+1440 px când există scene (era așa și înainte de pachet).
+
 ## 2026-12-28 · Proiecție pe calculator și Studio 2 (propunerea de aspect) · ÎN EVALUARE, NEPUBLICAT
 
 Ramura `evaluare-studio-2`, peste `player-video-refacut`. Pachetul „Reverb PC · Studio 2” (fișierul `complet.patch`, făcut pe

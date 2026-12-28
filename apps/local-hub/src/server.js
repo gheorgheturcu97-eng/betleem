@@ -61,6 +61,7 @@ import { applyProgram, programReport } from './adu.js';
 import { matchTracks, filesOf, takeTracks, takeItem, followsOrder, pullReport, netHelp } from './trackpull.js';
 import { bookName, formatRef, parseRef, refParts, BOOKS } from '../public/bibleref.js';
 import { filmOf, filmKey, filmStart, filmNone, filmCmd, filmHold, filmReport } from '../public/film.js';   // ⏯ 28 Dec 2026: the film's clock
+import { atmosphereCheck, atmosphereApply } from './atmosfera.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -1008,7 +1009,7 @@ wss.on('connection', (ws, req) => {
 // --- Undo / redo (Ctrl+Z / ⌘Z): a copy of what can change, before each change ----------------
 let lastMd = null;                                     // the last MD&TRACK state, for a phone that just opened
 const UNDOABLE = new Set(['slideCopyText', 'dressProgram', 'slideWords', 'copyLook', 'itemMacro', 'slideMacro', 'setStems', 'setCues', 'setTrack', 'setBpm', 'setKey', 'addItem', 'removeItem', 'moveItem', 'updateItem', 'deleteSong', 'service', 'saveSong', 'editSlide', 'slideSection',
-  'tagSlides', 'autoLabel', 'cleanLibrary', 'mergeDuplicates', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'reflow', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
+  'tagSlides', 'autoLabel', 'cleanLibrary', 'mergeDuplicates', 'duplicateSlide', 'pasteSlides', 'breakSlide', 'reflow', 'moveSlide', 'libraryTidy', 'setEnglish', 'itemBilingual', 'standardLabels', 'saveArrangement', 'deleteArrangement', 'removeSlide', 'slideStyle', 'slideLayers', 'trackBase', 'saveProp', 'deleteProp', 'saveLook', 'deleteLook', 'applyLook', 'itemLook', 'itemDisplay', 'collect', 'collectQr', 'saveStageLayout', 'deleteStageLayout', 'stageLayout', 'itemBackground', 'itemAtmosphere', 'slideBg', 'arrangement', 'display', 'openProgram', 'newProgram']);
 const history = { undo: [], redo: [], church: null, last: { key: '', at: 0 } };
 function takeSnapshot() {
   return {
@@ -1027,7 +1028,7 @@ function restoreSnapshot(sn) {
 const UNDO_NAMES = { itemMacro: 'comanda momentului', slideMacro: 'comanda slide-ului', setStems: 'track-urile', setCues: 'cue-urile', setTrack: 'track-ul', setBpm: 'tempo-ul', setKey: 'schimbarea tonului', addItem: 'adăugarea în program', removeItem: 'scoaterea din program', moveItem: 'mutarea în program', updateItem: 'modificarea din program',
   deleteSong: 'ștergerea cântării', service: 'schimbarea serviciului', saveSong: 'salvarea cântării', editSlide: 'textul slide-ului', slideSection: 'eticheta',
   tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', reflow: 'împărțirea pe slide-uri', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', saveStageLayout: 'aranjarea scenei', deleteStageLayout: 'ștergerea aranjării', stageLayout: 'schimbarea aranjării scenei', collectQr: 'codul QR', slideBg: 'fundalul secțiunii',
-  itemBackground: 'fundalul cântării', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
+  itemBackground: 'fundalul cântării', itemAtmosphere: 'atmosfera momentului', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
 
 function handleMessage(ws, m) {
     const reply = o => ws.send(JSON.stringify(o));
@@ -1434,6 +1435,16 @@ function handleMessage(ws, m) {
         const now = db.setlist[live.item]; if (todo.some(c => c.i === live.item) && now?.background && !slideBgOn) live.background = now.background;
         slideBgSeen = ''; save();
         reply({ type: 'toast', text: todo.length ? `Am pus fundaluri la ${todo.length} cântări (refrenele au altul, din același set). Înapoi (⌘Z) le scoate.` : 'Nu am avut ce schimba: cântările au deja fundaluri (sau nu sunt fundaluri).' });
+        break;
+      }
+      case 'itemAtmosphere': {                       // 🎚 Atmosferă: the background AND the starting light of one moment, both or none (the rules: src/atmosfera.js)
+        const req = String(m.req ?? '').slice(0, 40);
+        const mediaOk = n => n === path.basename(n) && !n.startsWith('.') && !!TYPES[path.extname(n).toLowerCase()] && fs.existsSync(path.join(MEDIA_DIR, n));
+        const sceneOk = id => [...(db.lights?.scenes || []), ...lights.snapshot().scenes].some(z => z.id === id);
+        const r = atmosphereCheck(m, { setlist: db.setlist, liveItem: live.item, church: activeChurch()?.id || '', program: db.service?.planId || '', mediaOk, sceneOk });
+        if (!r.ok) return reply({ type: 'atmosphere', ok: false, req, code: r.code, error: r.error });   // refused whole: nothing was touched, no undo step
+        atmosphereApply(db.setlist[r.index], r.patch);
+        save(); reply({ type: 'atmosphere', ok: true, req, id: m.id, item: r.index });
         break;
       }
       case 'itemBackground': {                       // pin a background to one song in the plan
