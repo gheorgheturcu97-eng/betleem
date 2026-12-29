@@ -33,7 +33,12 @@ test('🔑 linkul de calendar: cheie separată, se poate opri; liderul unui depa
   applyPlanOp(p, { op: 'dropCalKey', volunteer: 'a' }); assert.equal(p.volunteers[0].calKey, undefined); assert.equal(p.volunteers[0].token, tok, 'linkul personal rămâne');
   assert.equal(mayDo({ role: 'leader', leads: ['Media'] }, { op: 'newCalKey', volunteer: 'a' }, p), '');
   assert.ok(mayDo({ role: 'leader', leads: ['Media'] }, { op: 'newCalKey', volunteer: 'b' }, p));
-  assert.ok(mayDo({ role: 'member', person: 'b' }, { op: 'newCalKey', volunteer: 'b' }, p), 'voluntarul își face linkul din pagina lui, nu prin plan');
+  // 29 dec. 2026: fiecare om își face și își oprește singur linkul, dar numai pe al lui
+  assert.equal(mayDo({ role: 'member', person: 'b' }, { op: 'newCalKey', volunteer: 'b' }, p), '');
+  assert.equal(mayDo({ role: 'member', person: 'b' }, { op: 'dropCalKey', volunteer: 'b' }, p), '');
+  assert.ok(mayDo({ role: 'member', person: 'b' }, { op: 'newCalKey', volunteer: 'a' }, p), 'nu și pe al altcuiva');
+  assert.ok(mayDo({ role: 'member' }, { op: 'newCalKey', volunteer: 'b' }, p), 'fără să se știe cine e omul, nu');
+  assert.ok(mayDo({ role: 'member', person: 'b' }, { op: 'newLink', volunteer: 'b' }, p), 'linkul personal (cheia de intrare) rămâne la lideri');
 });
 
 test('🔒 online pleacă doar amprenta cheii de calendar, nu cheia', async () => {

@@ -4016,9 +4016,9 @@ Refren:
     if (!v) { box.innerHTML = '<p class="rv-empty-state">Calendarul telefonului merge după ce un lider te-a pus în echipă.</p>'; return; }
     const has = !!v.calKey;
     box.innerHTML = `<p class="rv-caption" style="margin:-8px 2px 14px;font-size:12.5px;line-height:1.45">Serviciile în care slujești${W.lead ? ', întâlnirile liderilor' : ''} și sarcinile tale cu termen apar în calendarul telefonului. Calendarul le reîmprospătează singur, de obicei din oră în oră; ce schimbi în calendar nu ajunge înapoi în Reverb.</p>`
-      + (has ? `<div class="rv-menu-group">${mrow('calsub', 'calendar-check', 'Adaugă în calendarul telefonului', 'Se deschide aplicația Calendar și te întreabă dacă te abonezi.', 'external-link')}${mrow('calcopy', 'copy', 'Copiază linkul', 'Pentru Google Calendar sau alt calendar: îl lipești la „Abonare prin URL”.', '')}${W.lead ? mrow('calnew', 'refresh-cw', 'Link nou', 'Linkul vechi se oprește pe toate dispozitivele.', '') + mrow('caldrop', 'power', 'Oprește linkul', 'Calendarul nu mai primește nimic.', '') : ''}</div>`
-        : W.lead ? `<div class="rv-menu-group">${mrow('calnew', 'calendar-check', 'Fă linkul meu de calendar', 'Un link personal, pe care îl poți opri oricând.', '')}</div>`
-          : '<p class="rv-empty-state">Încă nu ai un link de calendar. Cere-l liderului tău: îl face din fișa ta, pe calculator.</p>');
+      + (has ? `<div class="rv-menu-label">Alege calendarul tău</div><div class="rv-menu-group">${mrow('calsub', 'calendar-check', 'Calendarul iPhone (Apple)', 'Se deschide aplicația Calendar și te întreabă dacă te abonezi.', 'external-link')}${mrow('calgoogle', 'calendar-days', 'Google Calendar', 'Se deschide Google Calendar și te întreabă dacă adaugi calendarul.', 'external-link')}${mrow('calcopy', 'copy', 'Alt calendar: copiază linkul', 'Îl lipești acolo unde calendarul tău cere „Abonare prin URL”.', '')}</div>
+          <div class="rv-menu-label">Linkul tău</div><div class="rv-menu-group">${mrow('calnew', 'refresh-cw', 'Link nou', 'Linkul vechi se oprește în toate calendarele.', '')}${mrow('caldrop', 'power', 'Oprește linkul', 'Calendarul nu mai primește nimic din Reverb.', '')}</div>`
+        : `<div class="rv-menu-group">${mrow('calnew', 'calendar-check', 'Fă linkul meu de calendar', 'Un link personal, doar al tău. Îl poți opri oricând.', '')}</div>`);
   }
   const calUrl = () => { const v = (G.doc.volunteers || []).find(x => x.id === G.me); return v?.calKey ? `${SUPABASE_URL}/functions/v1/reverb-cal?c=${encodeURIComponent(curId())}&k=${encodeURIComponent(v.calKey)}` : ''; };
 
@@ -4094,6 +4094,7 @@ Refren:
     else if (act === 'docshare') { const pg = docPage(); if (!pg) return; const text = docText({ ...pg, items: docItems(pg) });
       if (navigator.share) { try { await navigator.share({ title: pg.title, text }); } catch {} } else { try { await navigator.clipboard.writeText(text); alert('Am copiat documentul. Lipește-l unde vrei.'); } catch { alert('Telefonul acesta nu poate trimite documentul.'); } } }
     else if (act === 'calsub') { const u = calUrl(); if (u) location.href = u.replace(/^https:/, 'webcal:'); }
+    else if (act === 'calgoogle') { const u = calUrl(); if (u) window.open('https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(u.replace(/^https:/, 'webcal:')), '_blank', 'noopener'); }
     else if (act === 'calcopy') { const u = calUrl(); if (!u) return; try { await navigator.clipboard.writeText(u); alert('Am copiat linkul. E personal: nu-l trimite altcuiva.'); } catch { alert('Nu am putut copia linkul.'); } }
     else if (act === 'calnew') { if (!(G.doc.volunteers || []).find(v => v.id === G.me)?.calKey || confirm('Faci un link nou? Cel vechi nu mai merge în niciun calendar.')) change({ op: 'newCalKey', volunteer: G.me }); }
     else if (act === 'caldrop') { if (confirm('Oprești linkul de calendar? Calendarul telefonului nu mai primește nimic din Reverb.')) change({ op: 'dropCalKey', volunteer: G.me }); }

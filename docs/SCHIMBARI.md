@@ -41,6 +41,13 @@ pe Lumini când e chemată cu `?tab=tLumi`.
   Calendarul telefonului, Profil, Ghid). Un rând apare numai dacă omul are ceva real în spatele lui. „Leagă calculatorul”
   s-a mutat la Dispozitive; notificările și „pune pe ecran” la Setări.
 
+**Linkul de calendar** (cerut de proprietar pe 29 dec., după ce a văzut etapa)
+- Înainte: linkul de calendar al unui om îl făcea doar liderul sau coordonatorul.
+- Acum: fiecare om și-l face și și-l oprește singur (Mai mult → Calendarul telefonului) și alege calendarul: iPhone
+  (Apple), Google Calendar sau alt calendar, prin copierea linkului. Regula e în `mayDo` (`plan.js`, cele trei copii
+  identice): `newCalKey` / `dropCalKey` sunt permise omului numai pentru el însuși. Copia de pe Supabase (`reverb-plan`)
+  NU e pusă: se pune doar cu acordul proprietarului; până atunci, pe telefoanele cu `rv.planFn=1` un membru e refuzat.
+
 Verificat: 769/769 teste (11 noi în `telefon-carcasa.test.js`); în browser la 390 px pe date de probă, ca membru, lider și
 coordonator, zi și noapte, și la 1280 px. Neîncercat: pe iPhone, cu date reale, cu calculatorul bisericii legat.
 

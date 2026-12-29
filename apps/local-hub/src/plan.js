@@ -1424,6 +1424,8 @@ const LEADING_OPS = ['saveStageCard', 'yearRows', 'setAutomation', 'autoDone', '
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
+  // 📅 29 dec. 2026 (cerut de proprietar): fiecare om își face și își oprește singur linkul de calendar. Doar pe al lui.
+  if ((op?.op === 'newCalKey' || op?.op === 'dropCalKey') && actor?.person && op.volunteer === actor.person) return '';
   if (op?.op === 'groupMeet') {                             // 🏘 the sheet of a group: its leader, his helper, the one over the group (even if only a volunteer)
     const g = (plan?.groups || []).find(x => x.id === op.id), me = actor?.person;
     if (g && me && [g.leader, g.helper, g.over].includes(me)) return '';
