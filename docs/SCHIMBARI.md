@@ -1,6 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-29 (noaptea) · Feedbackul concertului în ordinea de zi + deciziile pe telefon · NEPUBLICAT; `reverb-feedback` v2 NEPUSĂ
+## 2026-12-29 (noaptea târziu) · PUBLICAT cu acordul proprietarului („Da, pune și publică”)
+
+- Supabase: `reverb-feedback` **v2** (verify_jwt = false, ca înainte), pusă ca o linie care încarcă `index.ts` din depozitul
+  public la versiunea `ad44dfde574d25474124f0c0a9338b0e5f2e0fa8`. Întoarcere: aceeași linie cu
+  `75aae36` (versiunea întreagă a commitului „2026.12.29.3 publicat…”), unde fișierele sunt cele din v1.
+  Încercat ca un străin, înainte și după: link greșit 404, lideri fără cont / cu cont inventat 401, calculator fără cheie /
+  cheie scurtă / cheie inventată 403, GET 405.
+- Pagina de telefon (gh-pages): 96a1546 → 3d5ff50. Actualizarea de calculator: 2026.12.29.3 → **2026.12.29.4** (827 de teste;
+  verificarea automată a paginilor sărită, lipsește Playwright).
+- Neverificat: un calculator adevărat cu cheia lui (ușa `hub`), un lider adevărat intrat pe telefon, runda adevărată a concertului.
+
+## 2026-12-29 (noaptea) · Feedbackul concertului în ordinea de zi + deciziile pe telefon · publicat mai sus
 
 Cerut de proprietar: „pune atunci pe ordinea de zi feedbackul concertului”. Runda „Concertul de colinde” e în Reverb
 online (deschisă până pe 5 ian. 2027); până acum se vedea doar pe pagina liderilor de la /feedback/.
