@@ -294,6 +294,7 @@
   .person{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--line)} .person:first-of-type{border-top:0}
   .person .who{flex:1 1 220px;min-width:0} .person .who b{display:block;font-weight:500} .person .who small{color:var(--text-2)}
   .person button{padding:7px 10px;font-size:13px}
+  #admList .person button[data-adm-close]{background:transparent;border:1px solid var(--line);color:inherit;opacity:.7} #admList .person{flex-wrap:wrap} #admList .person .who{flex:1 1 150px} #admList .adm-closed{display:block;color:var(--warn)}
   .deps{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--sp-3);align-items:center} .deps small{color:var(--text-3);margin-right:4px}
   .deps label{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--fill);cursor:pointer;font-size:13.5px}
   .deps input{width:auto;margin:0;accent-color:var(--accent)} .deps label:has(input:checked){background:var(--accent-soft);color:var(--text)}
@@ -1070,14 +1071,18 @@ Refren:
     ADM.on = !!a; $('admBox').hidden = !ADM.on; if (!ADM.on) return;
     // 🏠 29 dec. 2026: o biserică se poate deschide singură, de pe calculatorul ei; proprietarul le vede aici, cele noi primele.
     // (dacă tabela nu are încă însemnarea, lista vine ca înainte)
-    let [{ data: cs, error: ce }, { data: ns }] = await Promise.all([sb.from('churches').select('id, name, city, network_id, self_opened, created_at').order('name'), sb.from('networks').select('id, name').order('name')]);
+    let [{ data: cs, error: ce }, { data: ns }] = await Promise.all([sb.from('churches').select('id, name, city, network_id, self_opened, created_at, closed_at').order('name'), sb.from('networks').select('id, name').order('name')]);
+    ADM.canClose = !ce;                                  // 🚪 închiderea are nevoie de însemnarea „closed_at” (migrarea ei)
+    if (ce) ({ data: cs, error: ce } = await sb.from('churches').select('id, name, city, network_id, self_opened, created_at').order('name'));
     if (ce) ({ data: cs } = await sb.from('churches').select('id, name, city, network_id').order('name'));
-    ADM.list = (cs || []).slice().sort((a, b) => (b.self_opened ? 1 : 0) - (a.self_opened ? 1 : 0) || (a.self_opened ? String(b.created_at).localeCompare(String(a.created_at)) : 0));
-    const selfN = ADM.list.filter(c => c.self_opened).length, when = c => { const d = new Date(c.created_at); return isNaN(d) ? '' : d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }); };
+    // cele închise la coadă; cele deschise singure primele, cele mai noi sus
+    ADM.list = (cs || []).slice().sort((a, b) => (a.closed_at ? 1 : 0) - (b.closed_at ? 1 : 0) || (b.self_opened ? 1 : 0) - (a.self_opened ? 1 : 0) || (a.self_opened ? String(b.created_at).localeCompare(String(a.created_at)) : 0));
+    const selfN = ADM.list.filter(c => c.self_opened).length, day = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }); }, when = c => { const d = new Date(c.created_at); return isNaN(d) ? '' : d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }); };
     $('admNet').innerHTML = '<option value="">Fără rețea (doar cântările ei)</option>' + (ns || []).map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
     $('admList').innerHTML = (selfN ? `<p class="hint" style="margin:0 0 8px">${selfN} ${selfN === 1 ? 'biserică s-a deschis singură' : 'biserici s-au deschis singure'}, de pe calculatorul lor. Sunt primele în listă.</p>` : '')
-      + ADM.list.map(c => `<div class="person" data-adm="${esc(c.id)}"><div class="who"><b>${esc(c.name)}</b><small>${esc(c.city && !same(c.city, c.name) ? c.city : '')}${c.network_id ? (c.city && !same(c.city, c.name) ? ' · ' : '') + esc((ns || []).find(n => n.id === c.network_id)?.name || '') : ''}${c.self_opened ? `${c.city && !same(c.city, c.name) || c.network_id ? ' · ' : ''}deschisă singură${when(c) ? ', ' + esc(when(c)) : ''}` : ''}</small></div>
-      <button data-adm-link title="Un link nou de coordonator pentru această biserică">Link de coordonator</button></div>`).join('');
+      + ADM.list.map(c => `<div class="person" data-adm="${esc(c.id)}"><div class="who"><b>${esc(c.name)}</b><small>${esc(c.city && !same(c.city, c.name) ? c.city : '')}${c.network_id ? (c.city && !same(c.city, c.name) ? ' · ' : '') + esc((ns || []).find(n => n.id === c.network_id)?.name || '') : ''}${c.self_opened ? `${c.city && !same(c.city, c.name) || c.network_id ? ' · ' : ''}deschisă singură${when(c) ? ', ' + esc(when(c)) : ''}` : ''}${c.closed_at ? `<span class="adm-closed">Închisă${day(c.closed_at) ? ' din ' + esc(day(c.closed_at)) : ''}</span>` : ''}</small></div>
+      ${c.closed_at ? '' : '<button data-adm-link title="Un link nou de coordonator pentru această biserică">Link de coordonator</button>'}
+      ${!ADM.canClose ? '' : c.closed_at ? '<button data-adm-reopen title="Calculatoarele, linkurile și oamenii ei revin exact cum erau">Redeschide</button>' : '<button data-adm-close title="Nimeni nu mai intră și nimic nu se mai sincronizează. Nu se șterge nimic: o poți redeschide.">Închide</button>'}</div>`).join('');
   }
   $('admGo').onclick = async () => {
     const name = $('admName').value.trim(), city = $('admCity').value.trim(), who = $('admWho').value.trim();
@@ -1092,6 +1097,25 @@ Refren:
       $('admName').value = $('admCity').value = $('admWho').value = ''; await adminBox();
     } catch (e) { alert('Biserica nu s-a deschis: ' + e.message); } finally { $('admGo').disabled = false; }
   };
+  // 🚪 29 dec. 2026: administratorul închide o biserică (nu se șterge nimic) și o poate redeschide. Cine e administrator se
+  // verifică pe server, din intrarea lui; numele bisericii se scrie din nou, ca să nu fie închisă alta din greșeală.
+  const openFn = async body => {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(SUPABASE_URL + '/functions/v1/reverb-open', { method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: SUPABASE_KEY, ...(session ? { authorization: 'Bearer ' + session.access_token } : {}) }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j;
+  };
+  $('admList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-adm-close],[data-adm-reopen]'); if (!b) return;
+    const c = ADM.list.find(x => x.id === b.closest('[data-adm]').dataset.adm); if (!c) return;
+    const closing = b.hasAttribute('data-adm-close'); let name = '';
+    if (closing) { name = (prompt(`Închizi „${c.name}”?\n\nCalculatoarele și telefoanele ei nu se mai sincronizează și nimeni nu mai intră, până o redeschizi. Nu se șterge nimic.\n\nCa să confirmi, scrie numele bisericii:`) || '').trim(); if (!name) return; }
+    else if (!confirm(`Redeschizi „${c.name}”? Calculatoarele, linkurile și oamenii ei revin exact cum erau.`)) return;
+    b.disabled = true;
+    try { const r = await openFn({ action: closing ? 'close' : 'reopen', church_id: c.id, name });
+      alert(closing ? `„${c.name}” e închisă. Oprite: ${r.computers} ${r.computers === 1 ? 'calculator' : 'calculatoare'}, ${r.people} ${r.people === 1 ? 'om' : 'oameni'}.` : `„${c.name}” e deschisă din nou.`); await adminBox(); }
+    catch (err) { alert((closing ? 'Biserica nu s-a închis: ' : 'Biserica nu s-a redeschis: ') + err.message); b.disabled = false; }
+  });
   $('admList').onclick = async e => {
     const b = e.target.closest('[data-adm-link]'); if (!b) return;
     const c = ADM.list.find(x => x.id === b.closest('[data-adm]').dataset.adm); if (!c) return;

@@ -61,3 +61,47 @@ export async function adminLink({ key, lost = false, db, now = Date.now(), newTo
     expires_at: new Date(now + limits.linkMinutes * 60000).toISOString() });
   return { status: 200, token, minutes: limits.linkMinutes };
 }
+
+// 🚪 Închide / redeschide o biserică (29 dec. 2026, cerut de proprietar: „pune și opțiunea să pot închide o biserică”).
+// Doar administratorul Reverb. Închis = nimeni nu mai intră și nimic nu se mai sincronizează, dar NIMIC nu se șterge:
+// calculatoarele și linkurile ei sunt oprite, oamenii ei sunt scoși din lista de acces, iar tot ce s-a oprit e ținut
+// într-o „cutie” (church_closed), ca redeschiderea să le pună la loc exact cum erau. Programul, cântările și fișierele
+// bisericii rămân neatinse. Pașii pot fi reluați fără pagubă dacă unul se rupe la mijloc.
+const foldName = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const adminOnly = async (uid, db) => (uid && await db.isAdmin(uid)) ? null : { status: 403, error: 'Doar administratorul Reverb poate închide sau redeschide o biserică.' };
+
+/** db = { isAdmin(uid), church(id) → {id, name, closed_at}|null, closure(id) → {church_id, closed_at, closed_by, devices, invites, members}|null,
+ *         saveClosure(row), openDevices(id) → [id], openInvites(id) → [id], members(id) → [row],
+ *         setClosed(id, iso|null), stampDevices(ids, iso|null), dropCodes(id), stampInvites(ids, iso|null), dropMembers(id) }
+ *  name: the church's name typed again by the administrator (so the wrong church is never closed by a slip). */
+export async function closeChurch({ uid, church, name, db, now = Date.now() }) {
+  const no = await adminOnly(uid, db); if (no) return no;
+  const c = await db.church(String(church || '')); if (!c) return { status: 404, error: 'Biserica nu există.' };
+  if (!foldName(name) || foldName(name) !== foldName(c.name)) return { status: 400, error: 'Scrie numele bisericii întocmai: așa sunt sigur că pe ea o închizi.' };
+  const old = await db.closure(c.id), by = k => r => String(r?.[k] ?? r), merge = (a, b, k) => [...a, ...b.filter(x => !a.some(y => by(k)(y) === by(k)(x)))];
+  const box = { church_id: c.id, closed_at: old?.closed_at || new Date(now).toISOString(), closed_by: old?.closed_by || uid,
+    devices: merge(old?.devices || [], await db.openDevices(c.id)), invites: merge(old?.invites || [], await db.openInvites(c.id)),
+    members: merge(old?.members || [], await db.members(c.id), 'user_id') };
+  await db.saveClosure(box);                                          // the box first: nothing is stopped before it is written down
+  await db.setClosed(c.id, box.closed_at);
+  if (box.devices.length) await db.stampDevices(box.devices, box.closed_at);
+  await db.dropCodes(c.id);
+  if (box.invites.length) await db.stampInvites(box.invites, box.closed_at);
+  await db.dropMembers(c.id);
+  return { status: 200, closed_at: box.closed_at, computers: box.devices.length, people: box.members.length };
+}
+
+/** db = the same, plus { putMember(row) → true|false (false: that account no longer exists), dropClosure(id) } */
+export async function reopenChurch({ uid, church, db }) {
+  const no = await adminOnly(uid, db); if (no) return no;
+  const c = await db.church(String(church || '')); if (!c) return { status: 404, error: 'Biserica nu există.' };
+  const box = await db.closure(c.id);
+  if (!box && !c.closed_at) return { status: 400, error: 'Biserica nu e închisă.' };
+  let people = 0;
+  for (const m of box?.members || []) if (await db.putMember(m)) people++;
+  if (box?.invites?.length) await db.stampInvites(box.invites, null);
+  if (box?.devices?.length) await db.stampDevices(box.devices, null);
+  await db.setClosed(c.id, null);
+  if (box) await db.dropClosure(c.id);                                // last: until here a failed step can simply be tried again
+  return { status: 200, computers: box?.devices?.length || 0, people };
+}

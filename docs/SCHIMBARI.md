@@ -1,5 +1,29 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Administratorul poate închide și redeschide o biserică · nepublicat (migrarea și `reverb-open` v2 nu sunt pe Supabase)
+
+Cerut de proprietar („pune și opțiunea să pot închide o biserică”), ca să poată opri o biserică deschisă în joacă.
+Înainte: o biserică se putea opri doar din Supabase, cu mâna.
+- `supabase/functions/_shared/openserver.js`: `closeChurch` (doar administratorul; numele bisericii scris din nou;
+  oprește calculatoarele și linkurile ei, șterge codurile de legare în așteptare, scoate oamenii ei din lista de acces;
+  tot ce a oprit scrie întâi în „cutia” `church_closed`) și `reopenChurch` (pune la loc exact ce a oprit închiderea;
+  ce era oprit dinainte rămâne oprit). Nu se șterge nimic din datele bisericii. Pașii pot fi reluați.
+- `supabase/functions/reverb-open/index.ts`: acțiunile `close` / `reopen`; cine e omul se află pe server, din intrarea
+  lui (`auth.getUser`), niciodată din ce trimite pagina.
+- Migrarea `20261229210000_reverb_church_close.sql` (NEaplicată): `churches.closed_at`, tabela `church_closed` (fără
+  reguli pentru oameni) și paza `churches_marks_guard`: un coordonator nu-și poate schimba singur însemnările
+  „deschisă singură” / „închisă” (politica `churches_coord_update` îi dă voie să schimbe rândul bisericii lui).
+- `apps/web/index.html` (lista administratorului): „Închide” (cere numele bisericii) și „Redeschide”; bisericile închise
+  la coadă, fără „Link de coordonator”. Butoanele apar doar dacă baza are `closed_at`.
+- De știut: fișierele bisericii închise rămân în spațiul comun; ștergerea definitivă a unei biserici nu există în aplicație.
+
+## 2026-12-29 · Pus pe Supabase, cu acordul proprietarului: migrarea `reverb_self_open` și funcția `reverb-open` (v1)
+
+Încercat pe adevăratelea printr-o copie de probă a aplicației de calculator: biserica „Probă Reverb (de șters)” s-a
+deschis, telefonul a intrat cu primul cod, codul nou („telefon pierdut”) l-a oprit pe cel vechi și a păstrat același cont,
+programul a urcat, deschiderea a fost numărată cu amprenta conexiunii. Biserica de probă a rămas în bază (o șterge sau o
+închide proprietarul). Calculatorul și pagina de telefon NU sunt încă publicate cu butoanele noi.
+
 ## 2026-12-29 · O biserică se deschide singură în Reverb online, de pe calculatorul ei · nepublicat (funcția și migrarea nu sunt pe Supabase)
 
 Cerut de proprietar („fiecare să poată să-și deschidă propria biserică în Reverb… fără intervenția mea… dar eu să văd ce

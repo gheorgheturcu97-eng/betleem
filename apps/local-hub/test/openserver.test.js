@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
-import { openChurch, adminLink, openInput, OPEN_LIMITS } from '../../../supabase/functions/_shared/openserver.js';
+import { openChurch, adminLink, openInput, OPEN_LIMITS, closeChurch, reopenChurch } from '../../../supabase/functions/_shared/openserver.js';
 
 const sha256 = async s => createHash('sha256').update(s).digest('hex'), newToken = () => randomBytes(24).toString('base64url');
 function fake() {
@@ -101,7 +101,7 @@ test('🔐 un link făcut de un om (nu de calculator) nu e atins de codul calcul
 test('📄 funcția de pe server folosește aceste reguli și nu scrie în jurnal ce a tastat omul', () => {
   const rd = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
   const fnc = rd('../../../supabase/functions/reverb-open/index.ts'), sql = rd('../../../supabase/migrations/20261229200000_reverb_self_open.sql');
-  assert.match(fnc, /import \{ openChurch, adminLink \} from '\.\.\/_shared\/openserver\.js'/);
+  assert.match(fnc, /import \{ openChurch, adminLink, closeChurch, reopenChurch \} from '\.\.\/_shared\/openserver\.js'/);
   assert.deepEqual(fnc.match(/console\.\w+\([^\n]*/g), ["console.error('reverb-open', (e as Error).message);"]);
   assert.match(fnc, /\.eq\('self_opened', true\)/, 'la o greșeală se șterge doar o biserică deschisă acum, de aici');
   for (const col of ['self_opened', 'by_hub', 'church_opens']) assert.ok(sql.includes(col), col);
@@ -159,6 +159,98 @@ test('🖥 calculatorul: ruta și dialogul „Reverb online” au deschiderea ș
 test('👁 proprietarul vede în lista lui ce biserici s-au deschis singure (primele, cu data); pagina merge și înainte de migrare', () => {
   const page = fs.readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
   assert.match(page, /select\('id, name, city, network_id, self_opened, created_at'\)/);
+  assert.match(page, /select\('id, name, city, network_id, self_opened, created_at, closed_at'\)/);
+  assert.match(page, /ADM\.canClose = !ce;/, 'butonul „Închide” apare doar după ce baza are însemnarea');
+  assert.match(page, /data-adm-close/); assert.match(page, /data-adm-reopen/);
+  assert.match(page, /c\.closed_at \? '' : '<button data-adm-link/, 'unei biserici închise nu i se mai face link de coordonator din listă');
+  assert.match(page, /scrie numele bisericii:/, 'închiderea cere numele scris din nou');
+  assert.match(page, /functions\/v1\/reverb-open'[^\n]*\n[^\n]*authorization: 'Bearer ' \+ session\.access_token/, 'cererea pleacă cu intrarea omului, verificată pe server');
   assert.match(page, /if \(ce\) \(\{ data: cs \} = await sb\.from\('churches'\)\.select\('id, name, city, network_id'\)/, 'fără coloana nouă, lista vine ca înainte');
   assert.match(page, /deschisă singură/); assert.match(page, /s-au deschis singure/);
+});
+
+// ── 🚪 the administrator closes a church and opens it again ──
+function world() {
+  const T = { admins: ['adm'], churches: [{ id: 'c1', name: 'Biserica de Probă', closed_at: null }, { id: 'c2', name: 'Altă Biserică', closed_at: null }],
+    devices: [{ id: 'd1', church_id: 'c1', revoked_at: null }, { id: 'd0', church_id: 'c1', revoked_at: 'demult' }, { id: 'd9', church_id: 'c2', revoked_at: null }],
+    invites: [{ id: 'i1', church_id: 'c1', revoked_at: null }, { id: 'i2', church_id: 'c1', revoked_at: null }, { id: 'i0', church_id: 'c1', revoked_at: 'demult' }, { id: 'i9', church_id: 'c2', revoked_at: null }],
+    members: [{ church_id: 'c1', user_id: 'u1', role: 'coordinator', leads: [] }, { church_id: 'c1', user_id: 'u2', role: 'leader', leads: ['Media'] }, { church_id: 'c2', user_id: 'u1', role: 'member', leads: [] }],
+    codes: [{ church_id: 'c1' }, { church_id: 'c2' }], boxes: [], gone: [], fail: '' };
+  const boom = n => { if (T.fail === n) { T.fail = ''; throw new Error('s-a rupt la ' + n); } };
+  const db = {
+    isAdmin: async u => T.admins.includes(u), church: async id => T.churches.find(c => c.id === id) || null,
+    closure: async id => structuredClone(T.boxes.find(b => b.church_id === id) || null),
+    saveClosure: async row => { T.boxes = T.boxes.filter(b => b.church_id !== row.church_id).concat(structuredClone(row)); },
+    dropClosure: async id => { T.boxes = T.boxes.filter(b => b.church_id !== id); },
+    openDevices: async id => T.devices.filter(d => d.church_id === id && !d.revoked_at).map(d => d.id),
+    openInvites: async id => T.invites.filter(i => i.church_id === id && !i.revoked_at).map(i => i.id),
+    members: async id => structuredClone(T.members.filter(m => m.church_id === id)),
+    setClosed: async (id, at) => { T.churches.find(c => c.id === id).closed_at = at; },
+    stampDevices: async (ids, at) => { boom('devices'); for (const d of T.devices) if (ids.includes(d.id)) d.revoked_at = at; },
+    dropCodes: async id => { T.codes = T.codes.filter(c => c.church_id !== id); },
+    stampInvites: async (ids, at) => { boom('invites'); for (const i of T.invites) if (ids.includes(i.id)) i.revoked_at = at; },
+    dropMembers: async id => { T.members = T.members.filter(m => m.church_id !== id); },
+    putMember: async row => { if (T.gone.includes(row.user_id)) return false; T.members = T.members.filter(m => !(m.church_id === row.church_id && m.user_id === row.user_id)).concat(structuredClone(row)); return true; },
+  };
+  return { T, db };
+}
+const snap = T => JSON.stringify([T.devices, T.invites, [...T.members].sort((a, b) => (a.church_id + a.user_id).localeCompare(b.church_id + b.user_id)), T.churches]);
+
+test('🚪 închide: calculatoarele și linkurile bisericii se opresc, oamenii ei nu mai au acces; alte biserici nu sunt atinse', async () => {
+  const { T, db } = world(), before = snap(T);
+  const r = await closeChurch({ uid: 'adm', church: 'c1', name: '  biserica DE proba ', db });
+  assert.equal(r.status, 200); assert.equal(r.computers, 1); assert.equal(r.people, 2);
+  assert.equal(T.churches[0].closed_at, r.closed_at);
+  assert.equal(T.devices.find(d => d.id === 'd1').revoked_at, r.closed_at); assert.equal(T.devices.find(d => d.id === 'd0').revoked_at, 'demult');
+  assert.ok(T.invites.filter(i => i.church_id === 'c1').every(i => i.revoked_at)); assert.equal(T.members.filter(m => m.church_id === 'c1').length, 0);
+  assert.equal(T.codes.filter(c => c.church_id === 'c1').length, 0, 'un cod de legare aflat în așteptare nu mai merge');
+  assert.equal(T.devices.find(d => d.id === 'd9').revoked_at, null); assert.equal(T.invites.find(i => i.id === 'i9').revoked_at, null);
+  assert.equal(T.members.filter(m => m.church_id === 'c2').length, 1); assert.equal(T.codes.length, 1); assert.equal(T.churches[1].closed_at, null);
+  assert.deepEqual(T.boxes[0].devices, ['d1']); assert.deepEqual(T.boxes[0].invites, ['i1', 'i2']); assert.equal(T.boxes[0].members.length, 2); assert.equal(T.boxes[0].closed_by, 'adm');
+  // ── redeschide: totul la loc, întocmai ──
+  const o = await reopenChurch({ uid: 'adm', church: 'c1', db });
+  assert.equal(o.status, 200); assert.equal(o.people, 2); assert.equal(o.computers, 1);
+  assert.equal(snap(T), before, 'după redeschidere e exact ca înainte de închidere (ce era oprit demult rămâne oprit)');
+  assert.equal(T.boxes.length, 0);
+});
+
+test('🚪 cine NU poate închide: oricine nu e administratorul; nume greșit sau gol; biserică inexistentă', async () => {
+  const { T, db } = world(), before = snap(T);
+  for (const uid of ['u1', '', null]) { assert.equal((await closeChurch({ uid, church: 'c1', name: 'Biserica de Probă', db })).status, 403); assert.equal((await reopenChurch({ uid, church: 'c1', db })).status, 403); }
+  assert.equal((await closeChurch({ uid: 'adm', church: 'c1', name: 'Altă Biserică', db })).status, 400, 'numele altei biserici nu închide pe aceasta');
+  assert.equal((await closeChurch({ uid: 'adm', church: 'c1', name: '', db })).status, 400);
+  assert.equal((await closeChurch({ uid: 'adm', church: 'nu-exista', name: 'x', db })).status, 404);
+  assert.equal((await reopenChurch({ uid: 'adm', church: 'c1', db })).status, 400, 'o biserică deschisă nu se „redeschide”');
+  assert.equal(snap(T), before); assert.equal(T.boxes.length, 0);
+});
+
+test('🚪 dacă închiderea sau redeschiderea se rupe la mijloc, se reia și nu se pierde nimic', async () => {
+  const { T, db } = world(), before = snap(T);
+  T.fail = 'invites'; await assert.rejects(closeChurch({ uid: 'adm', church: 'c1', name: 'Biserica de Probă', db }));
+  assert.equal(T.members.filter(m => m.church_id === 'c1').length, 2, 'oamenii nu sunt scoși înainte ca pașii dinainte să fi reușit');
+  const r = await closeChurch({ uid: 'adm', church: 'c1', name: 'Biserica de Probă', db });
+  assert.equal(r.status, 200); assert.deepEqual(T.boxes[0].devices, ['d1']); assert.equal(T.boxes[0].members.length, 2);
+  const again = await closeChurch({ uid: 'adm', church: 'c1', name: 'Biserica de Probă', db });   // closing a closed church changes nothing and loses nothing
+  assert.equal(again.closed_at, r.closed_at); assert.equal(T.boxes[0].members.length, 2); assert.deepEqual(T.boxes[0].invites, ['i1', 'i2']);
+  T.fail = 'devices'; await assert.rejects(reopenChurch({ uid: 'adm', church: 'c1', db }));
+  assert.equal(T.boxes.length, 1, 'cutia rămâne până la capăt');
+  assert.equal((await reopenChurch({ uid: 'adm', church: 'c1', db })).status, 200);
+  assert.equal(snap(T), before);
+});
+
+test('🚪 la redeschidere, un om al cărui cont nu mai există e sărit, restul revin', async () => {
+  const { T, db } = world();
+  await closeChurch({ uid: 'adm', church: 'c1', name: 'Biserica de Probă', db }); T.gone.push('u2');
+  const o = await reopenChurch({ uid: 'adm', church: 'c1', db });
+  assert.equal(o.people, 1); assert.deepEqual(T.members.filter(m => m.church_id === 'c1').map(m => m.user_id), ['u1']); assert.equal(T.churches[0].closed_at, null);
+});
+
+test('📄 funcția: închiderea cere intrarea administratorului verificată pe server; migrarea păzește cele două însemnări', () => {
+  const rd = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+  const fnc = rd('../../../supabase/functions/reverb-open/index.ts'), sql = rd('../../../supabase/migrations/20261229210000_reverb_church_close.sql');
+  assert.match(fnc, /if \(m\.action === 'close' \|\| m\.action === 'reopen'\) \{\n      const jwt = [^\n]+\n      const uid = jwt \? \(await admin\.auth\.getUser\(jwt\)\)\.data\.user\?\.id/);
+  assert.doesNotMatch(fnc, /uid: m\.|m\.uid|m\.user/, 'cine e omul nu se ia niciodată din ce trimite pagina');
+  assert.deepEqual(fnc.match(/console\.\w+\([^\n]*/g), ["console.error('reverb-open', (e as Error).message);"]);
+  for (const x of ['closed_at timestamptz', 'church_closed', 'revoke all on public.church_closed from anon, authenticated', 'churches_marks_guard', 'not private.is_reverb_admin()']) assert.ok(sql.includes(x), x);
+  assert.doesNotMatch(sql, /drop table|delete from|truncate/i);
 });

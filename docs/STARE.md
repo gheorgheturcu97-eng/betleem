@@ -200,7 +200,12 @@ Ramura `acorduri-asezate` (un commit peste master). Așezare nouă a cântărilo
   de coloană sunt cele cunoscute; omul le poate schimba pe ecran), un .xlsx făcut de Excel (testat cu XML scris de mână),
   asistentul cu voce și poză.
 
-## 🏠 Biserica se deschide singură, de pe calculatorul ei (2026-12-29) — NEPUBLICAT: funcția `reverb-open` nu e pe Supabase, migrarea `20261229200000_reverb_self_open.sql` nu e aplicată
+## 🚪 Administratorul închide / redeschide o biserică (2026-12-29) — NEPUBLICAT: migrarea `20261229210000_reverb_church_close.sql` nu e aplicată, `reverb-open` de pe Supabase e încă v1 (fără `close` / `reopen`)
+- `closeChurch` / `reopenChurch` în `supabase/functions/_shared/openserver.js`; butoanele în `apps/web/index.html` (`[data-adm-close]`, `[data-adm-reopen]`, `openFn`).
+- Verificat: `test/openserver.test.js` (16 teste) și în browser pe 375 px, cu un fals care rulează regulile adevărate: nume greșit → refuz;
+  închidere → doar biserica aleasă e oprită; redeschidere → totul la loc. NEVERIFICAT: pe Supabase adevărat; paza `churches_marks_guard` (SQL, neîncercat).
+
+## 🏠 Biserica se deschide singură, de pe calculatorul ei (2026-12-29) — PE SUPABASE (migrarea `reverb_self_open` + `reverb-open` v1, 29 dec.); calculatorul și pagina de telefon NEPUBLICATE
 - Reguli: `supabase/functions/_shared/openserver.js` (`openChurch`, `adminLink`, `OPEN_LIMITS`); funcția `supabase/functions/reverb-open/index.ts`;
   calculator: `reverb-sync.js` (`openChurch`, `adminLink`, `status().self`), `server.js` `/api/reverb` (`open`, `adminLink`),
   `control.html` (`openChurchOnline`, `showAdminQr`, `adminQrAgain`, butonul `#rvOpen`); lista administratorului în `apps/web/index.html` (`adminBox`).
@@ -208,8 +213,9 @@ Ramura `acorduri-asezate` (un commit peste master). Așezare nouă a cântărilo
   un „Reverb online” fals în memorie care rulează regulile adevărate: deschidere din buton → cod QR → stare „legat”, programul urcat,
   cheia în fișierul 0600, linkul de coordonator în niciun fișier și în niciun jurnal; cod nou cu „telefon pierdut” → cel vechi oprit;
   lista administratorului pe 375 px cu biserici inventate. Coloanele și `reverb_kill_sessions(uid)` verificate pe baza reală (doar citire).
-- NEVERIFICAT: funcția pe Supabase adevărat; scanarea codului QR cu un telefon adevărat (drumul `#t=` → `redeem` e cel vechi, neschimbat);
-  numărarea pe conexiune depinde de antetul `x-forwarded-for` pus de Supabase.
+- Verificat pe Supabase adevărat (29 dec., hub de probă pe portul 4613): deschidere, `redeem` cu primul cod, cod nou cu „telefon pierdut”
+  (cel vechi → 404, același cont), sincronizare, numărare cu amprenta conexiunii. A rămas în bază biserica „Probă Reverb (de șters)”.
+- NEVERIFICAT: scanarea codului QR cu un telefon adevărat (camera); limita de 3 pe zi pe Supabase adevărat (doar în teste).
 - Știut: proprietarul nu poate încă închide o biserică din aplicație; o biserică deschisă singură n-are rețea (`network_id` gol).
 
 ## ⛪ Biserică nouă din Reverb online (2026-12-22) — verificat în browser cu date false (`fakeweb`, fără server); publicat pe gh-pages 6d16600 (22 dec.), neîncercat cu contul real al administratorului

@@ -1,13 +1,18 @@
-// 🏠 Reverb: a church opens itself (29 Dec 2026). Called only by the church computer (the desktop app), never by a page.
+// 🏠 Reverb: a church opens itself (29 Dec 2026). open / adminLink are called only by the church computer (the desktop
+// app), never by a page; close / reopen only by the administrator's page, with his sign-in.
 //   open      {name, city, admin, device} : a new church, this computer's key, and the first coordinator link (shown by the
 //                                            computer as a QR to the person sitting at it). Counted and limited.
 //   adminLink {key, lost}                  : the church's own computer asks for a new link for the same coordinator
 //                                            (new or lost phone). Only for churches that opened themselves.
+//   close / reopen {church_id, name}      : only the Reverb administrator (his sign-in is checked here, on the server). Closing
+//                                            stops the church's computers, links and people's access and deletes nothing;
+//                                            what was stopped is kept in church_closed and put back by reopen.
 // The rules are in _shared/openserver.js (tested in apps/local-hub/test/openserver.test.js). Keys and links are kept only
 // as fingerprints; nothing typed by the person is written to the log.
-// NOT deployed yet: shown to the owner first. Needs the migration 20261229200000_reverb_self_open.sql.
+// On Supabase since 29 Dec 2026, after the owner's yes (with the migration 20261229200000_reverb_self_open.sql).
+// close / reopen: NOT on Supabase yet (need the migration 20261229210000_reverb_church_close.sql and the owner's yes).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { openChurch, adminLink } from '../_shared/openserver.js';
+import { openChurch, adminLink, closeChurch, reopenChurch } from '../_shared/openserver.js';
 
 const SECRET = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   || (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default; } catch { return ''; } })();
@@ -75,6 +80,29 @@ Deno.serve(async req => {
         },
       });
       return out(r.status, r.status === 200 ? { token: r.token, minutes: r.minutes } : { error: r.error });
+    }
+    if (m.action === 'close' || m.action === 'reopen') {
+      const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      const uid = jwt ? (await admin.auth.getUser(jwt)).data.user?.id || '' : '';
+      const ids = (rows: { id: string }[] | null) => (rows || []).map(x => x.id);
+      const db = {
+        isAdmin: async (u: string) => !!(await admin.from('reverb_admins').select('user_id').eq('user_id', u).maybeSingle()).data,
+        church: async (id: string) => /^[0-9a-f-]{36}$/i.test(id) ? (await admin.from('churches').select('id, name, closed_at').eq('id', id).maybeSingle()).data : null,
+        closure: async (id: string) => must(admin.from('church_closed').select('*').eq('church_id', id).maybeSingle()),
+        saveClosure: (row: unknown) => must(admin.from('church_closed').upsert(row, { onConflict: 'church_id' })),
+        dropClosure: (id: string) => must(admin.from('church_closed').delete().eq('church_id', id)),
+        openDevices: async (id: string) => ids(await must(admin.from('hub_devices').select('id').eq('church_id', id).is('revoked_at', null))),
+        openInvites: async (id: string) => ids(await must(admin.from('invites').select('id').eq('church_id', id).is('revoked_at', null))),
+        members: (id: string) => must(admin.from('members').select('*').eq('church_id', id)),
+        setClosed: (id: string, at: string | null) => must(admin.from('churches').update({ closed_at: at }).eq('id', id)),
+        stampDevices: (list: string[], at: string | null) => must(admin.from('hub_devices').update({ revoked_at: at }).in('id', list)),
+        dropCodes: (id: string) => must(admin.from('hub_codes').delete().eq('church_id', id)),
+        stampInvites: (list: string[], at: string | null) => must(admin.from('invites').update({ revoked_at: at }).in('id', list)),
+        dropMembers: (id: string) => must(admin.from('members').delete().eq('church_id', id)),
+        putMember: async (row: unknown) => !(await admin.from('members').upsert(row, { onConflict: 'church_id,user_id' })).error,
+      };
+      const r = m.action === 'close' ? await closeChurch({ uid, church: m.church_id, name: m.name, db }) : await reopenChurch({ uid, church: m.church_id, db });
+      return out(r.status, r);
     }
     return out(400, { error: 'Acțiune necunoscută' });
   } catch (e) {
