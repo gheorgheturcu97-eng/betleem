@@ -943,7 +943,8 @@ Nimic nu se trimite la Apple sau Google de aici: proprietarul apasă butoanele. 
 - [ ] **M2. Funcțiile de telefon:** a) **făcut 29 dec. (nepublicat):** programul, versurile și acordurile fără internet, doar în
   aplicație (`core/offline.js`); rămas de încercat fără internet pe un telefon adevărat; b) scanarea codului QR (și pentru
   intrarea mai simplă în aplicație, cerută de proprietar pe 29 dec.); c) notificări (cere schimbări pe Supabase: acordul
-  proprietarului); d) linkurile app.reverbw.com deschid aplicația.
+  proprietarului); d) **pregătit 29 dec. (nepublicat):** linkul apăsat deschide aplicația (`core/applink.js`); ca să meargă pe telefoane mai trebuie
+  cele două fișiere pe site (`apps/mobile/scripts/make-links.mjs`: numărul echipei Apple, amprenta Android) și publicarea paginii.
 - [ ] **M3. Confidențialitate:** pagina în română, ștergerea contului din aplicație (cere funcție nouă pe Supabase: acordul proprietarului).
 - [ ] **M4. Pregătirea pentru magazine:** capturi, texte, etichetele de date, versiunea. **De hotărât:** numele din magazin
   („Reverb” singur e folosit de aplicația Reverb.com, „Reverb: Buy & Sell Music Gear”).

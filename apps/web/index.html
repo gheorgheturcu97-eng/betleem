@@ -883,6 +883,12 @@ Refren:
   // the page was already open in this tab when the QR was scanned: the address changes, the page does not load again
   addEventListener('hashchange', () => { const k = (new URLSearchParams(location.hash.slice(1)).get('leaga') || '').toUpperCase(); if (!/^[A-Z2-9]{24}$/.test(k)) return;
     history.replaceState(null, '', location.pathname); if (churches.length) hubPair(k); else sessionStorage.setItem('rv.leaga', k); });
+  // 🔗 M2d (only in the app): a Reverb link tapped in WhatsApp opens the app; the phone hands the address over here and the
+  // page does with it what it does in a browser. The same listener also gets the link the app was started with.
+  if (NATIVE) import('./core/applink.js').then(m => window.Capacitor.addListener?.('App', 'appUrlOpen', e => {
+    const l = m.appLink(e?.url); if (!l) return;
+    if (l.t) { location.hash = 't=' + l.t; location.reload(); } else if (l.leaga) location.hash = 'leaga=' + l.leaga;
+  })).catch(() => {});
   // 📲 the icon on the home screen keeps its own memory on iPhone: there the person pastes the link once
   $('doorGo').onclick = () => { const v = $('doorLink').value.trim(), k = (v.match(/[#?&]t=([A-Za-z0-9_-]{20,})/) || v.match(/^([A-Za-z0-9_-]{20,})$/) || [])[1];
     if (!k) { $('doorErr').textContent = 'Asta nu pare linkul tău. Copiază-l întreg din mesaj (ține apăsat pe link → Copiază).'; $('doorErr').hidden = false; return; }

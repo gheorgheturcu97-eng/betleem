@@ -4,7 +4,7 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
-## 📱 Aplicația de telefon pentru magazine (2026-12-29) · M1 și M2a făcute, nepublicat
+## 📱 Aplicația de telefon pentru magazine (2026-12-29) · M1, M2a și M2d (parțial) făcute, nepublicat
 
 Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în `docs/PLAN.md`.
 
@@ -15,6 +15,9 @@ Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în 
 - **M2a (fără internet):** în aplicație, programul, oamenii, lista cântărilor și versurile cu acorduri ale serviciilor
   care urmează se păstrează pe telefon (`apps/web/core/offline.js`); rămâi conectat fără internet. Biblioteca Supabase
   e pusă în aplicație. **Neverificat** fără internet pe un telefon adevărat.
+- **M2d (linkul deschide aplicația):** aplicația primește adresa (`core/applink.js`, `@capacitor/app`), iPhone și Android
+  sunt anunțate de `app.reverbw.com`. **Nu merge încă pe telefoane:** lipsesc cele două fișiere de pe site
+  (`scripts/make-links.mjs`, cer numărul echipei Apple și amprenta Android) și publicarea paginii.
 - `apps/ios` (aplicația veche „Betleem”) a fost scos.
 
 ## 🎚 Atmosferă + schița scenei (2026-12-28) · publicat 2026.12.28.1

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- M2d: a Reverb link (https://app.reverbw.com/#…) tapped on the phone opens the app. The iPhone checks
+	     https://app.reverbw.com/.well-known/apple-app-site-association first (scripts/make-links.mjs writes it). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:app.reverbw.com</string>
+	</array>
+</dict>
+</plist>

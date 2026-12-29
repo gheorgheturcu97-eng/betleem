@@ -1,5 +1,25 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Aplicația de telefon, pasul M2d: linkul apăsat deschide aplicația · nepublicat, încă nelegat de site
+
+Ramura `aplicatie-telefon`. Cerut de proprietar ca „intrare mai simplă în aplicație”. Doar în aplicație (`NATIVE`).
+Fișiere noi: `apps/web/core/applink.js`, `apps/mobile/scripts/make-links.mjs`, `ios/App/App/App.entitlements`;
+teste: `test/telefon-link.test.js`. Pachet nou în `apps/mobile`: `@capacitor/app` (cel prin care telefonul dă adresa).
+
+- Înainte: linkul personal din WhatsApp deschidea browserul. În aplicație intrai doar lipind linkul în căsuța de la ușă.
+- Acum (după ce site-ul primește cele două fișiere de mai jos): apeși linkul din WhatsApp → se deschide aplicația și ești
+  intrat, fără să copiezi nimic. La fel codul QR al unui calculator (`#leaga=`). Pagina face cu linkul exact ce face în browser.
+- Se ia numai `https://app.reverbw.com/` (pagina principală). Telecomanda, regia, feedbackul și „Descarcă” rămân în browser.
+- Fără „adresă proprie” a aplicației (de tipul `reverb://`): pe aceea ar putea-o cere și altă aplicație și ar lua linkul omului.
+- **Ce lipsește ca să meargă pe telefoane** (nu se poate fără proprietar):
+  1. numărul echipei din contul Apple de dezvoltator și, pentru Android, amprenta cheii de semnare (la M5);
+  2. `node scripts/make-links.mjs --apple … --android …` scrie cele două fișiere în `apps/web/.well-known/`;
+  3. publicarea paginii de telefon (gh-pages), cu acordul proprietarului. De verificat atunci că GitHub Pages le servește
+     cum le vor Apple și Google.
+- Încercat: testele; în simulator, o adresă de probă trimisă aplicației (cu o schemă pusă doar pentru probă și scoasă apoi)
+  ca să văd că adresa ajunge în pagină fără biblioteca Capacitor din pagină.
+- **Neverificat:** linkul adevărat apăsat în WhatsApp (nu se poate până la pașii 1–3); Android.
+
 ## 2026-12-29 · Aplicația de telefon, pasul M2a: programul, versurile și acordurile fără internet · nepublicat
 
 Ramura `aplicatie-telefon`. Totul e pornit **doar în aplicație** (`NATIVE`, adică `Capacitor.isNativePlatform()`): pagina

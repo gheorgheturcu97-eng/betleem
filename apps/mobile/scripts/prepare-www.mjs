@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const WEB = path.join(HERE, '..', '..', 'web');
 export const WWW = path.join(HERE, '..', 'www');
-export const SKIP = ['CNAME', '.nojekyll', '.DS_Store', 'descarca.html', 'proba-feedback'];
+export const SKIP = ['CNAME', '.nojekyll', '.DS_Store', 'descarca.html', 'proba-feedback', '.well-known'];
 
 export function prepare(from = WEB, to = WWW) {
   fs.rmSync(to, { recursive: true, force: true });
