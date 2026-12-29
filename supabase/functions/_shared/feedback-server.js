@@ -2,6 +2,7 @@
 // poată fi încercate cu teste obișnuite (apps/local-hub/test/feedback.test.js). index.ts doar leagă `store` de tabele.
 //   fără cont (linkul rundei e permisiunea):  'form' { r, k, d } · 'answer' { r, k, d, answer }
 //   lider sau coordonator, intrat în Reverb online:  'board' · 'open' { service | title, days } · 'close' · 'reopen' · 'remove' { round }
+//   calculatorul bisericii, cu cheia lui:  'hub' { key } → { rounds } (doar răspunsurile adunate ale rundelor deschise sau recente)
 // Ce NU face, intenționat: nu scrie nicăieri cine a răspuns. „d” e un număr la întâmplare ținut pe telefon; aici se amestecă cu
 // cheia rundei și doar semnul rezultat ajunge în tabel, fără oră și fără utilizator.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -24,6 +25,14 @@ export async function handle(FB, store, m, user, ctx) {
     const clean = FB.cleanAnswer(m.answer); if (typeof clean === 'string') return out(400, { error: clean });
     if (!(await store.mine(r.id, d)) && (await store.count(r.id)) >= 500) return out(400, { error: 'Prea multe răspunsuri' });
     return (await store.put(r.id, d, clean)) ? out(200, { ok: true }) : out(500, { error: 'Nu s-a salvat. Mai încearcă o dată.' });
+  }
+  if (action === 'hub') {                                      // 📋 calculatorul bisericii, cu cheia lui: răspunsurile ADUNATE pentru „Ordinea de zi”. Fără cheile rundelor (linkurile rămân la lideri).
+    const church = store.hubChurch ? await store.hubChurch(String(m.key || '')) : '';
+    if (!church) return out(403, { error: 'Cheia calculatorului nu e bună.' });
+    const from = new Date(now.getTime() - 35 * 86400000).toISOString(), rounds = [];
+    for (const r of (await store.rounds(church)).filter(r => FB.isOpen(asRound(r), now) || String(r.opened_at || '') >= from).slice(0, 12))
+      rounds.push(FB.summaryOf(asRound(r, await store.answers(r.id)), now));
+    return out(200, { rounds });
   }
   if (!user) return out(401, { error: 'Intră întâi în Reverb online.' });
   const church = await store.leaderChurch(user, UUID.test(String(m.church_id || '')) ? m.church_id : '');

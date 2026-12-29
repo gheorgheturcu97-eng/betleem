@@ -124,3 +124,26 @@ test('🖥 calculatorul cere răspunsurile adunate doar când biserica a pornit 
   there = false; on = true; r = mk(); const s = await r.syncNow();
   assert.equal(s.error, '', 'funcția lipsă nu strică sincronizarea'); assert.equal(s.state, 'linked'); assert.deepEqual(r.pulse(), { on: false, list: [], error: 'server' });
 });
+
+test('🖥 calculatorul cere rundele de feedback adunate doar când i se cer, cel mult o dată la 5 minute; funcția veche sau lipsa internetului lasă doar o notă', async () => {
+  const files = { '/p': JSON.stringify({ key: 'K'.repeat(40), local: 'L1' }) }, fsx = { readFileSync: f => { if (!(f in files)) throw new Error('none'); return files[f]; }, writeFileSync: (f, d) => { files[f] = d; } };
+  const calls = []; let mode = 'ok';
+  const ROUNDS = [{ id: 'r1', title: 'Seara de probă', count: 4, enough: true, open: true, opened: '2026-12-22T10:00:00.000Z', change: ['Rând inventat'] }];
+  const fetchImpl = async (url, o) => {
+    const m = JSON.parse(o.body), fn = url.split('/').pop(); calls.push(fn + ':' + m.action);
+    const res = (status, body) => ({ status, ok: status < 300, json: async () => body });
+    if (fn === 'reverb-feedback') { if (mode === 'net') throw new Error('fără rețea'); return mode === 'old' ? res(401, { error: 'Intră întâi în Reverb online.' }) : m.key === 'K'.repeat(40) ? res(200, { rounds: ROUNDS }) : res(403, { error: 'cheie' }); }
+    if (m.action === 'pull') return res(200, { church: { id: 'c9', name: 'Biserica de Probă' }, doc: null, version: 0, people: [] });
+    return res(200, { version: 1 });
+  };
+  const mk = file => createReverbSync({ file, fs: fsx, getPlan: () => defaultPlan(), liveId: () => null, applied: () => {}, newToken: planToken, hubUrl: () => '', fetchImpl, every: 1e9 });
+  let r = mk('/p'); await r.syncNow();
+  assert.ok(!calls.some(c => c.startsWith('reverb-feedback')), 'sincronizarea obișnuită nu cere feedbackul');
+  assert.deepEqual(await r.feedbackRounds(), { list: ROUNDS, error: '' }); await r.feedbackRounds();
+  assert.equal(calls.filter(c => c === 'reverb-feedback:hub').length, 1, 'nu la fiecare deschidere a paginii');
+  assert.ok(!files['/p'].includes('Rând inventat'), 'răspunsurile nu se scriu pe disc');
+  mode = 'old'; r = mk('/p'); assert.deepEqual(await r.feedbackRounds(), { list: [], error: 'server' }, 'funcția de pe internet încă nu are ușa pentru calculator');
+  mode = 'net'; r = mk('/p'); assert.deepEqual(await r.feedbackRounds(), { list: [], error: 'offline' });
+  files['/q'] = JSON.stringify({}); assert.deepEqual(await mk('/q').feedbackRounds(), { list: [], error: '' }, 'calculator nelegat: nu cere nimic');
+  assert.equal(calls.filter(c => c === 'reverb-feedback:hub').length, 3);
+});

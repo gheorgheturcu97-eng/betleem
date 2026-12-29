@@ -1,5 +1,29 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 (noaptea) · Feedbackul concertului în ordinea de zi + deciziile pe telefon · NEPUBLICAT; `reverb-feedback` v2 NEPUSĂ
+
+Cerut de proprietar: „pune atunci pe ordinea de zi feedbackul concertului”. Runda „Concertul de colinde” e în Reverb
+online (deschisă până pe 5 ian. 2027); până acum se vedea doar pe pagina liderilor de la /feedback/.
+Înainte: ordinea de zi arăta doar feedbackul scurt (patru note). Acum:
+- `feedback-core.js` (patru copii identice: hub, apps/web/feedback, apps/web/proba-feedback, supabase/_shared):
+  `agendaCard(sum)` (media fiecărei perspective, cele mai slabe întrebări cu ce s-a scris lângă ele, alegerile „altfel
+  decât ne doream”, apoi „Ce schimbăm? / Ce nu mai facem? / Ce păstrăm?”), `agendaPoint(card, cheie)` (punctul devine rând
+  de ordine de zi, cu `from: { kind: 'feedback', service: <runda>, q }`), `onAgenda`, `roundsFor` (rundele deschise sau
+  pornite în ultimele 35 de zile).
+- Calculator: `ordinea.js` desenează cartonașul sub „Feedbackul după program”; `planning.html` cere `/api/agenda-feedback`
+  (lideri, doar în rețeaua bisericii): rundele locale (dacă „feedback” e pornit) + cele din Reverb online, aduse de
+  `reverb-sync.js` · `feedbackRounds()` doar când un lider deschide pagina, cel mult o dată la 5 minute, nescrise pe disc.
+- Supabase (NEPUS, așteaptă acordul): `reverb-feedback` primește acțiunea `hub { key }` — calculatorul bisericii, cu cheia
+  lui, primește DOAR răspunsurile adunate ale rundelor deschise sau recente, fără cheile rundelor (linkurile). Regula e în
+  `_shared/feedback-server.js`; verificarea cheii în `index.ts` (`hubChurch`, ca la `reverb-pulse`). Până e pusă,
+  calculatorul primește 401 și arată doar rundele locale.
+- Telefon (`apps/web/index.html`): același cartonaș sub ordinea de zi, pentru lideri, prin acțiunea `board` care exista
+  deja (nu cere nimic nou pe Supabase). Tot acolo, deciziile încă deschise (bifa închide; foaia schimbă textul, omul,
+  termenul, face o sarcină, scoate) și „Am hotărât ceva la acest rând”.
+- Teste: 3 noi (feedback.test.js ×2, pulseserver.test.js ×1); toată suita 827. Încercat în browser cu date inventate: pe
+  hub de probă (rundă locală, 6 răspunsuri) și pe înlocuitorul de telefon (rundă inventată, decizie nouă, sarcină din
+  decizie, închidere; un membru nu vede nimic și nu cere feedbackul). Neverificat: cu runda adevărată a concertului.
+
 ## 2026-12-29 (seara) · PUBLICAT cu acordul proprietarului („Da, pune și publică”): 2026.12.29.3 + pagina de telefon + Supabase
 
 Ce a plecat: ordinea de zi, feedbackul scurt după program, deciziile care nu se pierd, puntea liderilor pentru telefon,

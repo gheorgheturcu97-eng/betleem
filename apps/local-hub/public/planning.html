@@ -3185,7 +3185,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   // 📋 „Ordinea de zi” (29 Dec 2026): what the team talks about at its weekly meeting. ordinea.js draws; a line is saved by
   // `agendaItem` (one line at a time, so two leaders never undo each other); a task or an objective made from a line is the
   // usual `saveTask` / `saveGoal`. The short feedback after a program comes gathered, with no names, from Reverb online (/api/pulse).
-  let ordDay = '', ordLater = false, PULSE = { at: 0, on: false, linked: false, list: [] };
+  let ordDay = '', ordLater = false, PULSE = { at: 0, on: false, linked: false, list: [] }, ROUNDS = { at: 0, linked: false, list: [], error: '' };
   const ordShown = () => document.querySelector('#views .sel')?.dataset.v === 'ord';
   function ordGo(day) { ordDay = day || ''; if (!ordShown()) (menuOn() ? dnavGo('ord') : $('views').querySelector('[data-v="ord"]').click()); else renderOrd(true); }
   const toLead = fn => { fn(); if (menuOn()) dnavDraw(); document.querySelector('#views [data-v="leaders"]').click(); };   // the leaders' area, on the file asked for
@@ -3195,11 +3195,17 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     try { const r = await fetch('/api/pulse', { headers: { 'x-pin': hub.pin() } }); if (!r.ok) return; const j = await r.json();
       PULSE = { at: Date.now(), on: true, linked: !!j.linked, list: Array.isArray(j.list) ? j.list : [], error: j.error || '' }; if (ordShown()) renderOrd(); } catch { /* no feedback now: the agenda works without it */ }
   }
+  async function roundsLoad() {                            // 📋 the rounds of „Feedback după program” (the concert…), gathered, for the agenda
+    if (Date.now() - ROUNDS.at < 5 * 60e3) return; ROUNDS.at = Date.now();
+    try { const r = await fetch('/api/agenda-feedback', { headers: { 'x-pin': hub.pin() } }); if (!r.ok) return; const j = await r.json();
+      ROUNDS = { at: Date.now(), linked: !!j.linked, list: Array.isArray(j.rounds) ? j.rounds : [], error: j.error || '' }; if (ordShown()) renderOrd(); } catch { /* the agenda works without it */ }
+  }
   function renderOrd(force) {
     const root = $('v-ord'); if (!force && odTyping(root)) { ordLater = true; return; }   // never pull the page from under someone writing
-    pulseLoad();
+    pulseLoad(); roundsLoad();
     const pulseOn = churchProfile(P).on.includes('puls');
     drawAgenda(root, { P, day: ordDay, today: odToday(), church: (hub.state?.church?.name || $('tChurch').textContent || 'Biserica').trim(), by: '', toast, go: ordGo,
+      rounds: ROUNDS.list, roundsNote: ROUNDS.list.length && ROUNDS.error ? 'Feedbackul de pe internet nu a putut fi adus acum; văd ce era aici. Încerc din nou peste un minut.' : '',
       pulseOn, pulse: PULSE.list, pulseNote: !pulseOn ? '' : !PULSE.linked ? 'Calculatorul bisericii nu e legat la Reverb online, așa că răspunsurile de pe telefoane nu ajung aici. Legătura se face din Echipe → Reverb online.' : PULSE.error ? 'Răspunsurile nu au putut fi aduse acum de pe internet. Încerc din nou peste câteva minute.' : '',
       op: async o => { try { P = await api(o); render(); if (ordShown()) renderOrd(true); return true; } catch (e) { toast(e.message); return false; } },
       act: { dialog, meeting: id => toLead(() => { meetId = id; leadView = 'meet'; if (menuOn()) { dnSel = 'plan:meet'; localStorage.setItem('rv.dnav', dnSel); } }),

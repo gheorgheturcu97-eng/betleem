@@ -186,6 +186,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   let st = {}; try { st = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
   let timer = null, soon = null, running = false, oldFn = 0, oldLead = 0, again = false, saidHello = '', aiSeen = 0, hurry = null;
   let pulseGot = { at: 0, on: false, list: [], error: '' };   // 💬 the short feedback, gathered (no names): kept in memory only
+  let fbGot = { at: 0, list: [], error: '' };                 // 📋 the long feedback's rounds, gathered (no names), for „Ordinea de zi”: kept in memory only
   let pair = null, held = null;                       // 📷 the QR being shown now; a key an older online function gave too early
   const status = { state: st.key ? 'linked' : 'off', church: st.church || null, lastSync: st.lastSync || null, error: '' };
   const keep = () => { try { fs.writeFileSync(file, JSON.stringify(st), { mode: 0o600 }); } catch (e) { log('reverb: ' + e.message); } };
@@ -282,6 +283,16 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
     try { const r = await call('hub', {}, 'reverb-pulse'); pulseGot = { at: Date.now(), on: r.on !== false, list: Array.isArray(r.list) ? r.list : [], error: '' }; }
     catch (e) { pulseGot = { ...pulseGot, at: Date.now(), error: e.offline ? 'offline' : 'server' }; }
   }
+  // 📋 29 Dec 2026: the rounds of „Feedback după program” opened in Reverb online (a concert, an evening), gathered, for
+  // „Ordinea de zi”. Asked for only when a leader opens that page, at most once in 5 minutes (1 after a failure); never
+  // written to disk. An older function online (no „hub” door yet) or no internet only leaves a note.
+  async function feedbackRounds() {
+    if (!st.key) return { list: [], error: '' };
+    if (Date.now() - fbGot.at < 5 * 60000) return fbGot;
+    try { const r = await call('hub', {}, 'reverb-feedback'); fbGot = { at: Date.now(), list: Array.isArray(r.rounds) ? r.rounds : [], error: '' }; }
+    catch (e) { fbGot = { ...fbGot, at: Date.now() - 4 * 60000, error: e.offline ? 'offline' : 'server' }; }
+    return fbGot;
+  }
   // 🎚 R4: MD&TRACK on every song (markers, slides on the timeline, tempo, each track's settings; never the audio files)
   // between the linked computers: the same three-way merge as the look. What can't be applied here now (the tracks play,
   // the hall is in use, the WAVs are not here yet) waits on this computer, and tracks.get() already shows it as taken.
@@ -343,6 +354,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   function start() { clearInterval(timer); if (st.key) { timer = setInterval(syncNow, every); timer.unref?.(); setTimeout(syncNow, 1500); } }
   return {
     pulse: () => ({ on: pulseGot.on, list: structuredClone(pulseGot.list), error: pulseGot.error }),
+    feedbackRounds: async () => { const g = await feedbackRounds(); return { list: structuredClone(g.list), error: g.error }; },
     status: () => ({ ...status, linked: !!st.key, local: st.local || null, ...(st.self ? { self: true } : {}), ...(pair ? { pair: { state: pair.state, why: pair.why || null, church: pair.church || null, error: pair.error || '' } } : {}) }),
     // 🔑 17 Dec 2026: the short code. makeCode: this (linked) computer asks for one, to read to a coordinator.
     // useCode: this computer gives a code it was told and is linked with a key of its own, which nobody sees.

@@ -25,6 +25,13 @@ const store = {
   insert: async (row: Row) => !(await admin.from(R).insert(row)).error,
   update: async (id: string, church: string, set: Row) => !(await admin.from(R).update(set).eq('id', id).eq('church_id', church)).error,
   services: async (church: string) => ((await admin.from('plans').select('doc').eq('church_id', church).maybeSingle()).data?.doc?.services || []) as Row[],
+  // 📋 a church computer's own key → its church ('' when the key is unknown or was taken back). The same check as reverb-pulse.
+  hubChurch: async (key: string) => {
+    if (key.length < 24 || key.length > 80) return '';
+    const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const { data: dev } = await admin.from('hub_devices').select('church_id, revoked_at').eq('token_hash', hex).maybeSingle();
+    return dev && !dev.revoked_at ? String(dev.church_id) : '';
+  },
   // the church this user leads: the one asked for, or the first one where he is a leader or the coordinator
   leaderChurch: async (user: string, wanted: string) => {
     let q = admin.from('members').select('church_id, role').eq('user_id', user).in('role', ['leader', 'coordinator']);
@@ -42,7 +49,7 @@ Deno.serve(async req => {
   let m: Row;
   try { const t = await req.text(); if (t.length > 60000) return send(413, { error: 'Prea mult text' }); m = JSON.parse(t); } catch { return send(400, { error: 'Cerere greșită' }); }
   let user = '';
-  if (m?.action !== 'form' && m?.action !== 'answer') {          // only the leaders' side looks at who calls
+  if (m?.action !== 'form' && m?.action !== 'answer' && m?.action !== 'hub') {          // only the leaders' side looks at who calls
     const jwt = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     if (jwt) user = (await admin.auth.getUser(jwt)).data?.user?.id || '';
   }

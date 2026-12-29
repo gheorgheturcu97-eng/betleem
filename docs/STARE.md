@@ -12,7 +12,9 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
   6 Ucenicie și departamente, 7 Asistentul și aducerea pentru alte biserici.
 - O decizie are om, termen, sarcină și urmă; stă sub ordinea de zi până e închisă. Face parte din pagina „Ordinea de zi”
   (comutatorul `ordinea`). Pe telefon: puntea o primește, ecranul încă nu o arată.
-- De făcut la etapa 2: deciziile pe telefon; începutul unui retreat (sesiune de lucru) cu „ce am hotărât data trecută”.
+- 29 dec. noaptea (NEPUBLICAT): deciziile sunt și pe telefon; feedbackul lung al unui program (runda concertului) apare adunat
+  în ordinea de zi, pe calculator și pe telefon. Pentru calculator trebuie pusă `reverb-feedback` v2 (acțiunea `hub`), cu acord.
+- De făcut la etapa 2: începutul unui retreat (sesiune de lucru) cu „ce am hotărât data trecută”.
 
 ## 📋 Ordinea de zi + 💬 Feedback scurt după program (2026-12-29) · PUBLICAT în 2026.12.29.3; pe Supabase PUSE (29 dec. seara, cu acord)
 

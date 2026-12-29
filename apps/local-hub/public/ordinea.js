@@ -7,6 +7,7 @@
 import { icon, landscape } from '/atelier.js';
 import { agendaView, decisionsView, nextMeetDay, meetDayOf, AGENDA_WEIGHTS, MEET_DAYS } from '/core/plan.js';
 import { pulseCards } from '/puls-core.js';
+import { agendaCard, roundsFor, agendaPoint, onAgenda } from '/feedback-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const noon = day => new Date(day + 'T12:00:00');
@@ -35,7 +36,7 @@ function line(P, a, o = {}) {
   const task = a.task && (P.tasks || []).find(t => t.id === a.task), goal = a.goal && (P.goals || []).find(g => g.id === a.goal);
   const made = [task ? `<button class="od-made" data-act="openTask" title="Deschide sarcinile">sarcină${task.done ? ' făcută' : task.who ? ' · ' + esc(P.volunteers?.find(v => v.id === task.who)?.name || task.who) : ''}</button>` : '', goal ? `<button class="od-made" data-act="openGoal" title="Deschide obiectivele">obiectiv</button>` : '',
     (P.meetings || []).some(m => (m.decisions || []).some(d => d.line === a.id)) ? '<span class="od-took">decizie luată</span>' : ''].filter(Boolean).join('');
-  const meta = [who ? esc(who) : '', a.at ? esc(short(a.at)) : '', a.from?.kind === 'puls' ? 'din feedbackul unui program' : '', o.day ? 'de la ' + esc(short(o.day)) : ''].filter(Boolean).join(' · ');
+  const meta = [who ? esc(who) : '', a.at ? esc(short(a.at)) : '', a.from?.kind === 'puls' || a.from?.kind === 'feedback' ? 'din feedbackul unui program' : '', o.day ? 'de la ' + esc(short(o.day)) : ''].filter(Boolean).join(' · ');
   return `<div class="od-l ${WCLS[w]}${a.done ? ' done' : ''}" data-id="${esc(a.id)}"${o.day ? ` data-day="${o.day}"` : ''}>
     ${o.day ? '' : `<button class="od-tick" data-act="done" aria-pressed="${a.done ? 'true' : 'false'}" title="${a.done ? 'Am vorbit despre asta (apasă ca să o deschizi iar)' : 'Bifează când ați vorbit despre asta'}" aria-label="Discutat: ${esc(a.text)}">${icon('check')}</button>`}
     <div class="od-b"><b>${esc(a.text)}</b>${a.note ? `<p>${esc(a.note)}</p>` : ''}<small>${meta}${made ? (meta ? ' · ' : '') + made : ''}</small>
@@ -55,10 +56,29 @@ function pulse(card, lines = []) {
     ${card.texts.map(q => q.lines.length ? `<div class="od-pt"><h4>${esc(q.name)}</h4>${q.lines.map((t, i) => `<div class="od-pl"><span>${esc(t)}</span>${onIt(t) ? '<em>e pe ordinea de zi</em>' : `<button data-act="fromPulse" data-q="${esc(q.id)}" data-i="${i}" title="Pune pe ordinea de zi">${icon('plus')}<span>Pe ordinea de zi</span></button>`}</div>`).join('')}</div>` : '').join('')}</section>`;
 }
 
+/** 📋 a round of „Feedback după program” (a concert, an evening), gathered: every perspective with its mean, the weakest
+ *  questions, what people would change. Each point goes on the agenda with one press. */
+const nr = v => String(v).replace('.', ',');
+const fbPut = (key, label = 'Pe ordinea de zi') => `<button data-act="fromFb" data-k="${esc(key)}" title="Pune pe ordinea de zi">${icon('plus')}<span>${label}</span></button>`;
+const fbWhen = card => card.date ? short(card.date) : '';
+function fbCard(card, lines = []) {
+  const act = key => onAgenda(card, key, lines, fbWhen(card)) ? '<em>e pe ordinea de zi</em>' : fbPut(key);
+  const who = card.roles ? ` (${card.roles.echipa} din echipă, ${card.roles.sala} din sală)` : '';
+  const head = `<div class="od-ph"><b>${esc(card.title)}</b><small>${card.date ? esc(short(card.date)) + ' · ' : ''}${card.count} ${card.count === 1 ? 'răspuns' : 'răspunsuri'}${who} · ${card.open ? 'se mai poate răspunde până pe ' + esc(short(card.until)) : 'închis'}</small></div>`;
+  if (!card.enough) return `<section class="od-pc" data-round="${esc(card.id)}">${head}<p class="od-hint">${card.count ? `Prea puține răspunsuri ca să le arăt fără să se ghicească cine a scris. Apar de la ${card.min} în sus.` : 'Încă n-a răspuns nimeni.'}</p></section>`;
+  const rows = (g, n = 6) => { const one = (t, i) => `<div class="od-pl"><span>${esc(t)}</span>${act(g.id + ':' + i)}</div>`, L = g.lines.map(one);
+    return L.length > n ? L.slice(0, n).join('') + `<details class="od-more"><summary>Încă ${L.length - n}</summary>${L.slice(n).join('')}</details>` : L.join(''); };
+  return `<section class="od-pc" data-round="${esc(card.id)}">${head}
+    <div class="od-ps">${card.themes.map(q => `<div class="od-pq${q.low ? ' low' : ''}"><span>${esc(q.name)}</span>${stars(q.avg)}</div>`).join('')}</div>
+    ${card.low.length ? `<div class="od-pt"><h4>Cele mai slabe note</h4>${card.low.map((q, i) => `<div class="od-pl"><span><b>${esc(q.name)}</b> · nota ${nr(q.avg)}<small>${esc(q.q)}${q.why.length ? ' — ' + esc(q.why.slice(0, 3).join(' · ')) : ''}</small></span>${act('low:' + i)}</div>`).join('')}</div>` : ''}
+    ${card.off.length ? `<div class="od-pt"><h4>Unde cei mai mulți au răspuns altfel decât ne doream</h4>${card.off.map((q, i) => `<div class="od-pl"><span><b>${esc(q.name)}</b> · ${esc(q.top?.label || '')}${q.top ? ` (${q.top.n} din ${q.n})` : ''}<small>${esc(q.q)}</small></span>${act('off:' + i)}</div>`).join('')}</div>` : ''}
+    ${card.texts.map(g => g.lines.length ? `<div class="od-pt"><h4>${esc(g.name)}</h4>${rows(g)}</div>` : '').join('')}</section>`;
+}
+
 /** Draws the page of the meeting day `c.day`. Everything it does goes through `c`. */
 export function drawAgenda(root, c) {
   const P = c.P, today = c.today || localDay(), next = nextMeetDay(P, today), day = c.day || next, V = agendaView(P, day);
-  const open = V.lines.filter(a => !a.done), past = day < today, DV = decisionsView(P, today), cards = pulseCards(P, c.pulse || [], { day, today });
+  const open = V.lines.filter(a => !a.done), past = day < today, DV = decisionsView(P, today), cards = pulseCards(P, c.pulse || [], { day, today }), rounds = roundsFor(c.rounds || [], day).map(agendaCard);
   const sc = root.querySelector('.od-scroll'), keep = root.dataset.at === day && sc ? sc.scrollTop : 0, typed = root.dataset.at === day ? root.querySelector('#odNew')?.value || '' : '';
   root.dataset.at = day;
   root.innerHTML = `<div class="od-scroll"><div class="od-top"><div class="od-hero"><div class="od-land" aria-hidden="true">${landscape()}</div><small>${esc(c.church)}</small><h1>Ordinea de zi</h1>
@@ -77,6 +97,7 @@ export function drawAgenda(root, c) {
       ${DV.open.length && !past ? `<h2 class="od-h">${DV.open.length === 1 ? '1 decizie încă deschisă' : DV.open.length + ' decizii încă deschise'}${DV.late ? ` · ${DV.late} cu termenul trecut` : ''}${DV.closed ? `<span class="od-hn">${DV.closed === 1 ? '1 închisă' : DV.closed + ' închise'} în ultimele 5 săptămâni</span>` : ''}</h2><div class="od-list dec">${DV.open.map(decision).join('')}</div>`
         : DV.closed && !past ? `<h2 class="od-h">Decizii</h2><p class="od-hint">Nicio decizie deschisă. ${DV.closed === 1 ? '1 a fost închisă' : DV.closed + ' au fost închise'} în ultimele 5 săptămâni.</p>` : ''}
       ${c.pulseOn ? `<h2 class="od-h">Ce au spus oamenii după program</h2>${c.pulseNote ? `<p class="od-hint">${esc(c.pulseNote)}</p>` : cards.length ? cards.map(x => pulse(x, V.lines)).join('') : '<p class="od-hint">Niciun program de la întâlnirea trecută încoace.</p>'}` : ''}
+      ${rounds.length || c.roundsNote ? `<h2 class="od-h">Feedbackul după program</h2>${c.roundsNote ? `<p class="od-hint">${esc(c.roundsNote)}</p>` : ''}${rounds.map(x => fbCard(x, V.lines)).join('')}` : ''}
     </div></div>`;
   root.querySelector('.od-scroll').scrollTop = keep;
 
@@ -140,6 +161,8 @@ export function drawAgenda(root, c) {
         if (!await send({ op: 'saveTask', task: { id: tid, text, who: D.getElementById('odP').value, due: D.getElementById('odD').value, meeting: d.meeting } })) return false;
         await send({ op: 'decision', meeting: d.meeting, item: { id: d.id, task: tid } }); c.toast('Sarcina a fost făcută.'); }, 'Fă sarcina'); },
     openTask: () => c.act.tasks(), openGoal: () => c.act.goals(),
+    fromFb: el => { const card = rounds.find(x => x.id === el.closest('.od-pc').dataset.round), x = card && agendaPoint(card, el.dataset.k, fbWhen(card)); if (!x) return;
+      add(x.text, { note: x.note, from: x.from, ...(x.weight ? { weight: x.weight } : {}) }).then(ok => { if (ok) c.toast('E pe ordinea de zi.'); }); },
     fromPulse: el => { const card = cards.find(x => x.service === el.closest('.od-pc').dataset.svc), q = card?.texts.find(x => x.id === el.dataset.q), t = q?.lines[+el.dataset.i]; if (!t) return;
       add(t.slice(0, 300), { note: `${q.name} · ${card.title}, ${short(card.date)}`, from: { kind: 'puls', service: card.service, q: q.id } }).then(ok => { if (ok) c.toast('E pe ordinea de zi.'); }); },
   };

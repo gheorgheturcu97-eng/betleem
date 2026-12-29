@@ -4420,6 +4420,13 @@ async function handle(req, res) {
       const on = planProfile(db.plan).on.includes('puls'), R = on ? reverbOf(activeChurch().id) : null, got = R ? R.pulse() : null;
       return json(res, 200, { on, linked: !!R, list: got?.list || [], error: got?.error || '' });
     }
+    if (p === '/api/agenda-feedback' && req.method === 'GET') {   // 📋 the rounds of „Feedback după program”, gathered (no names), for „Ordinea de zi”: leaders, on the church network
+      if (!checkLeader(req) || req.viaDoor) return json(res, 403, { error: 'Feedbackul adunat îl văd doar liderii, în rețeaua bisericii.' });
+      const prof = planProfile(db.plan).on; if (!prof.includes('ordinea')) return json(res, 200, { on: false, linked: false, error: '', rounds: [] });
+      const now = new Date(), local = prof.includes('feedback') ? fbLoad().map(r => FB.summaryOf(r, now)) : [], seen = new Set(local.map(r => r.id));
+      const R = reverbOf(activeChurch().id), got = R ? await R.feedbackRounds() : null;
+      return json(res, 200, { on: true, linked: !!R, error: got?.error || '', rounds: [...local, ...(got?.list || []).filter(r => r && !seen.has(r.id))] });
+    }
     if (p === '/api/reverb') {                              // 🔗 Reverb online: link this computer (leader, on the church network)
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe calculatorul bisericii.' });
       if (req.method === 'POST') {

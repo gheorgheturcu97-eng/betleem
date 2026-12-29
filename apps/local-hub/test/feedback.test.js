@@ -180,3 +180,52 @@ test('pe internet: pagina, funcția și tabelele sunt pregătite, cu aceleași r
   assert.ok(!/create policy|to anon|to authenticated/.test(sql), 'la tabele ajunge doar funcția'); assert.ok(!/user|created|_at/.test(sql.split('create table public.reverb_feedback_answers')[1].split(');')[0]), 'răspunsul: fără utilizator, fără oră');
   assert.ok(!fs.existsSync(path.join(HERE, '../../../supabase/ciorne/feedback.sql')), 'migrarea e aplicată (22 dec. 2026): nu mai e ciornă');
 });
+
+test('ordinea de zi: runda adunată devine un cartonaș cu puncte; fiecare punct devine un rând care ține minte de unde vine', async () => {
+  const FB = await import('../public/feedback-core.js');
+  const round = FB.openRound([], { id: 's1', title: 'Seara de probă', date: '2026-12-20T17:00:00.000Z' }, { days: 14, id: '11111111-2222-4333-8444-555555555555', key: 'cheie-de-proba-0123456789' }, new Date('2026-12-21T10:00:00Z'));
+  const put = (d, a) => assert.equal(FB.putAnswer(round, 'telefon-inventat-' + d, a, new Date('2026-12-22T10:00:00Z')), null);
+  put('t1', { notes: { rol: 2, ora: 5, sunet_sala: 3 }, why: { rol: 'Am aflat în ultima zi' }, change: 'Lista de cântări să vină mai devreme', keep: 'Repetiția generală' });
+  put('t2', { notes: { rol: 3, ora: 5, sunet_sala: 4 }, change: 'Mai puține anunțuri', stop: 'Schimbări în ultima clipă' });
+  put('t3', { role: 'sala', notes: { sunet_sala: 2 }, change: 'Lista de cântări să vină mai devreme' });
+  put('t4', { notes: { rol: 2, ora: 4 } });
+  const sum = FB.summaryOf(round, new Date('2026-12-29T10:00:00Z')), card = FB.agendaCard(sum);
+  assert.equal(card.id, round.id); assert.equal(card.count, 4); assert.equal(card.enough, true); assert.equal(card.open, true); assert.deepEqual(card.roles, { echipa: 3, sala: 1 });
+  assert.equal(JSON.stringify(card).includes('cheie-de-proba'), false, 'cheia rundei (linkul) nu ajunge în cartonaș');
+  assert.deepEqual(card.low.map(q => q.id), ['rol', 'sunet_sala'], 'cele mai slabe întâi'); assert.equal(card.low[0].avg, 2.3); assert.deepEqual(card.low[0].why, ['Am aflat în ultima zi']); assert.equal(card.low[0].theme, 'Organizare');
+  assert.deepEqual(card.texts.map(g => g.id), ['change', 'stop', 'keep'], '„Ce schimbăm?” e primul'); assert.deepEqual(card.texts[0].lines, ['Lista de cântări să vină mai devreme', 'Mai puține anunțuri'], 'același rând scris de doi apare o dată');
+  assert.ok(card.themes.find(x => x.id === 'organizare').low);
+  const a = FB.agendaPoint(card, 'low:0', '20 dec.');
+  assert.equal(a.text, 'Rolul meu: nota 2,3 din 5'); assert.match(a.note, /Ai știut care e rolul tău/); assert.match(a.note, /Ce au scris: Am aflat în ultima zi\./); assert.match(a.note, /Seara de probă, 20 dec\.$/);
+  assert.deepEqual(a.from, { kind: 'feedback', service: round.id, q: 'rol' }); assert.equal(a.weight, 2);
+  const b = FB.agendaPoint(card, 'change:1', '20 dec.'); assert.deepEqual(b, { text: 'Mai puține anunțuri', note: 'Ce schimbăm? · Seara de probă, 20 dec.', from: { kind: 'feedback', service: round.id, q: 'change' } });
+  assert.equal(FB.agendaPoint(card, 'change:9'), null); assert.equal(FB.agendaPoint(card, 'low:7'), null); assert.equal(FB.agendaPoint(card, 'altceva:0'), null);
+  // the line, once written through the plan's own rule, is recognised: the button is not offered twice
+  const { applyPlanOp, defaultPlan, teamMeetingOn } = await import('../src/plan.js'), P = defaultPlan();
+  assert.equal(applyPlanOp(P, { op: 'agendaItem', day: '2027-01-05', item: { id: 'rand-0001', text: a.text, note: a.note, from: a.from, weight: a.weight } }), null);
+  const lines = teamMeetingOn(P, '2027-01-05').agenda; assert.deepEqual(lines[0].from, a.from);
+  assert.equal(FB.onAgenda(card, 'low:0', lines, '20 dec.'), true); assert.equal(FB.onAgenda(card, 'low:1', lines, '20 dec.'), false); assert.equal(FB.onAgenda(card, 'change:0', lines), false);
+  // too few answers: nothing but the count
+  const few = FB.agendaCard(FB.summaryOf({ ...round, answers: round.answers.slice(0, 2) }, new Date('2026-12-29T10:00:00Z'))); assert.equal(few.enough, false); assert.deepEqual(few.low, []); assert.deepEqual(few.themes, []); assert.deepEqual(few.texts.map(g => g.lines.length), [0, 0, 0]);
+  // which rounds the meeting looks at
+  const R = [{ id: 'a', open: false, opened: '2026-10-01T10:00:00.000Z' }, { id: 'b', open: false, opened: '2026-12-10T10:00:00.000Z' }, { id: 'c', open: true, opened: '2026-09-01T10:00:00.000Z' }, null];
+  assert.deepEqual(FB.roundsFor(R, '2027-01-05').map(r => r.id), ['b', 'c'], 'deschise sau din ultimele 5 săptămâni, cele mai noi întâi');
+});
+
+test('pe internet: calculatorul bisericii primește, cu cheia lui, doar răspunsurile adunate (fără cheile rundelor)', async () => {
+  const FB = await import('../public/feedback-core.js'), { handle } = await import('../../../supabase/functions/_shared/feedback-server.js');
+  const C = '11111111-1111-4111-8111-111111111111', now = new Date('2026-12-29T10:00:00.000Z');
+  const row = (id, opened, until, extra = {}) => ({ id, church_id: C, key: 'cheia-rundei-' + id, service_id: 's-' + id, title: 'Runda ' + id, service_date: '2026-12-20', opened_at: opened, until, closed_at: null, tasks: [], ...extra });
+  const R = [row('noua', '2026-12-22T10:00:00.000Z', '2027-01-05T10:00:00.000Z'), row('veche', '2026-09-01T10:00:00.000Z', '2026-09-08T10:00:00.000Z'), row('inchisa', '2026-12-01T10:00:00.000Z', '2026-12-08T10:00:00.000Z', { closed_at: '2026-12-05T10:00:00.000Z' })];
+  const A = { noua: [{ notes: { rol: 2 }, change: 'Rând inventat' }, { notes: { rol: 3 } }, { notes: { rol: 4 } }] };
+  const store = { rounds: async c => R.filter(r => r.church_id === c), answers: async id => A[id] || [], hubChurch: async key => key === 'cheia-calculatorului-de-proba-0001' ? C : '' };
+  const call = m => handle(FB, store, m, '', { now });
+  assert.equal((await call({ action: 'hub' })).status, 403); assert.equal((await call({ action: 'hub', key: 'alta-cheie-inventata-000000000' })).status, 403);
+  assert.equal((await handle(FB, { ...store, hubChurch: undefined }, { action: 'hub', key: 'cheia-calculatorului-de-proba-0001' }, '', { now })).status, 403);
+  const r = await call({ action: 'hub', key: 'cheia-calculatorului-de-proba-0001' });
+  assert.equal(r.status, 200); assert.deepEqual(r.body.rounds.map(x => x.id), ['noua', 'inchisa'], 'runda deschisă și cea din ultimele 5 săptămâni; cea veche nu');
+  assert.equal(JSON.stringify(r.body).includes('cheia-rundei'), false, 'linkurile rundelor nu pleacă spre calculator');
+  assert.equal(r.body.rounds[0].count, 3); assert.deepEqual(r.body.rounds[0].change, ['Rând inventat']); assert.equal(r.body.rounds[1].enough, false);
+  const idx = fs.readFileSync(path.join(HERE, '../../../supabase/functions/reverb-feedback/index.ts'), 'utf8');
+  assert.match(idx, /hubChurch: async/); assert.match(idx, /m\?\.action !== 'hub'/);
+});
