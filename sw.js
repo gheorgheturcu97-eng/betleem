@@ -5,7 +5,7 @@
 const PAGE = 'reverb-page-v1';
 self.addEventListener('install', () => self.skipWaiting());
 const FILES = 'reverb-files-v1';
-const codeFile = u => u.origin === self.location.origin ? /\.(js|mjs|css|svg|png|webmanifest)$/.test(u.pathname) && !u.pathname.includes('/telecomanda/')
+const codeFile = u => u.origin === self.location.origin ? /\.(js|mjs|css|svg|png|webmanifest|woff2)$/.test(u.pathname) && !u.pathname.includes('/telecomanda/')
   : u.hostname === 'cdn.jsdelivr.net' && u.pathname.includes('@supabase/');
 self.addEventListener('fetch', e => {
   if (e.request.method === 'GET' && e.request.mode !== 'navigate') {
