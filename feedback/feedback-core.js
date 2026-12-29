@@ -164,6 +164,33 @@ export function summaryOf(round, now = new Date()) {
   return { ...base, themes, lowest, ...Object.fromEntries(OPEN.map(([k]) => [k, sort(R.map(a => a[k]).filter(Boolean))])) };
 }
 
+/** 📋 What „Ordinea de zi” shows of a round's gathered answers (a `summaryOf` result), so the team can start from them:
+ *  each perspective with its mean, the weakest questions (with what people wrote next to them), the choices where most
+ *  answered „not ok”, and the three open questions, „Ce schimbăm?” first. Still no names: it only re-orders a summary. Pure. */
+export function agendaCard(sum) {
+  const qs = (sum?.themes || []).flatMap(t => t.qs.map(q => ({ ...q, theme: t.name }))), by = id => qs.find(q => q.id === id);
+  const point = q => ({ id: q.id, name: q.name, q: q.q, theme: q.theme, why: q.why || [] });
+  return { id: sum.id, service: sum.service || '', title: sum.title || 'Program', date: sum.date || '', opened: sum.opened || '', until: sum.until || '', open: !!sum.open, count: sum.count || 0, enough: !!sum.enough, min: sum.min || MIN, roles: sum.roles || null,
+    themes: (sum.themes || []).filter(t => t.avg != null).map(t => ({ id: t.id, name: t.name, avg: t.avg, low: t.avg < 4 })),
+    low: (sum.lowest || []).map(by).filter(Boolean).map(q => ({ ...point(q), avg: q.avg, n: q.n })),
+    off: qs.filter(q => q.kind === 'pick' && q.off).map(q => ({ ...point(q), n: q.n, top: [...q.picks].sort((a, b) => b.n - a.n)[0] || null })),
+    texts: ['change', 'stop', 'keep'].map(k => ({ id: k, name: OPEN.find(o => o[0] === k)[1], lines: sum[k] || [] })) };
+}
+/** One point of a round's card → the line it becomes on the agenda, or null. `key` = 'low:2' | 'off:0' | 'change:4' | 'stop:1' |
+ *  'keep:0'; `when` = the program's date, already written for people. The line remembers where it came from (`from`). Pure. */
+export function agendaPoint(card, key, when = '') {
+  const [k, i] = String(key).split(':'), src = card.title + (when ? ', ' + when : ''), nr = v => String(v).replace('.', ',');
+  const from = q => ({ kind: 'feedback', service: card.id, q: String(q).slice(0, 12) }), said = q => q.why.length ? ` Ce au scris: ${q.why.slice(0, 4).join(' · ')}.` : '';
+  if (k === 'low') { const q = card.low[+i]; return q ? { text: `${q.name}: nota ${nr(q.avg)} din 5`.slice(0, 300), note: `„${q.q}” ${q.n} răspunsuri.${said(q)} · ${src}`.slice(0, 1000), from: from(q.id), weight: 2 } : null; }
+  if (k === 'off') { const q = card.off[+i]; return q ? { text: `${q.name}: cei mai mulți au ales „${q.top?.label || ''}”`.slice(0, 300), note: `„${q.q}”${said(q)} · ${src}`.slice(0, 1000), from: from(q.id), weight: 2 } : null; }
+  const g = card.texts.find(x => x.id === k), t = g?.lines[+i]; return t ? { text: t.slice(0, 300), note: `${g.name} · ${src}`, from: from(k) } : null;
+}
+/** is this point already a line among `lines` (the lines of one meeting)? */
+export const onAgenda = (card, key, lines = [], when = '') => { const x = agendaPoint(card, key, when); return !!x && lines.some(a => a.from?.kind === 'feedback' && a.from.service === card.id && a.from.q === x.from.q && a.text === x.text); };
+/** the rounds the team looks at in the meeting of `day`: still open, or opened in the 35 days before it; the newest first */
+export const roundsFor = (rounds = [], day = new Date().toISOString().slice(0, 10)) => { const from = new Date(Date.parse(day + 'T12:00:00Z') - 35 * 864e5).toISOString();
+  return rounds.filter(r => r && (r.open || String(r.opened || '') >= from)).sort((a, b) => String(b.opened || '').localeCompare(String(a.opened || ''))); };
+
 /** The numbers Reverb already has about a service, so nobody types them: the program as planned and the team. */
 export function numbersOf(service) {
   if (!service) return null;

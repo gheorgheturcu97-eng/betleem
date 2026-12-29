@@ -180,6 +180,8 @@
 .rv-ord-plus.on { color: var(--rv-accent); border-color: var(--rv-accent); }
 .rv-ord-pulse { padding: 10px 0 4px; border-top: 1px solid var(--rv-border); }
 .rv-ord-pulse .rv-menu-label { margin: 4px 0 8px; }
+.rv-ord-more summary { padding: 8px 0; border-top: 1px solid var(--rv-border); font-size: 13px; color: var(--rv-accent); list-style: none; cursor: pointer; }
+.rv-ord-more summary::-webkit-details-marker { display: none; }
 .rv-pulse-bar { display: grid; grid-template-columns: minmax(0, 1fr) 84px 30px; gap: 10px; align-items: center; padding: 4px 0; font-size: 13.5px; }
 .rv-pulse-bar i { display: block; height: 6px; border-radius: 3px; background: var(--rv-fill); overflow: hidden; }
 .rv-pulse-bar i b { display: block; height: 100%; border-radius: 3px; background: var(--rv-accent); }

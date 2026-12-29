@@ -887,8 +887,9 @@ Refren:
   import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF, agendaView, nextMeetDay, AGENDA_WEIGHTS } from './core/plan.js?v=17';
-  import { PULSE_QUESTIONS, pulseCards } from './core/puls-core.js?v=1';   // 💬 the short feedback after a program (29 Dec 2026)
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF, agendaView, decisionsView, nextMeetDay, AGENDA_WEIGHTS } from './core/plan.js?v=17';
+  import { PULSE_QUESTIONS, pulseCards } from './core/puls-core.js?v=1';
+  import { agendaCard, roundsFor, agendaPoint, onAgenda } from './feedback/feedback-core.js?v=2';   // 📋 the long feedback's gathered answers, for the agenda (29 Dec 2026)   // 💬 the short feedback after a program (29 Dec 2026)
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   import { pick as pickChurch, recall as recallChurch, remember as rememberChurch, pin as holdChurch, queueOf, drain, coordOf, wipe as wipeChurches } from './core/church.js';   // 🔒 one chosen church; every save keeps the church it started for
   // 📱 29 Dec 2026: NATIVE = the page runs inside the phone app (Capacitor). Everything that is only for the app starts from
@@ -4031,6 +4032,16 @@ Refren:
   // comutatorul și puntea a răspuns; altfel pagina arată ca înainte.
   const ordOn = () => { const L = leadOf(curId()); return canPlan() && !!(L.on || L.lead) && !!G.doc && churchProfile(G.doc).on.includes('ordinea'); };
   const ordDay = () => nextMeetDay(G.doc, SH.isoDay(new Date()));
+  // 📋 rundele de „Feedback după program” (un concert, o seară), adunate și fără nume: liderul le primește de la reverb-feedback
+  // („board”, aceeași cale ca pagina liderilor de la /feedback/). Cel mult o dată la 5 minute; fără ele ordinea de zi merge la fel.
+  const FBR = {}, roundsOf = c => (FBR[c] ||= { at: 0, list: [] });
+  async function roundsLoad(c) {
+    const S = roundsOf(c); if (!c || Date.now() - S.at < 5 * 60e3) return; S.at = Date.now();
+    try { const { data, error } = await sb.functions.invoke('reverb-feedback', { body: { church_id: c, action: 'board' } });
+      if (error || !Array.isArray(data?.rounds)) return; S.list = data.rounds; if (curId() === c && S.list.length) rvDraw(); } catch { /* fără internet acum */ }
+  }
+  const fbWhen = c => c.date ? ro(String(c.date).length > 10 ? c.date : c.date + 'T12:00', { day: 'numeric', month: 'short' }) : '';
+  const nr = v => String(v).replace('.', ',');
   const WPILL = { 3: 'no', 2: 'warn' };
   function rvOrdDraw(today) {
     const box = $('rvOrd'); if (!ordOn()) { box.hidden = true; box.innerHTML = ''; return; }
@@ -4040,6 +4051,18 @@ Refren:
       <button class="rv-ord-open" data-rv="ord:open" data-id="${esc(a.id)}"><span class="rv-task-title">${esc(a.text)}</span>${a.note ? `<small>${esc(a.note)}</small>` : ''}${WPILL[a.weight] && !a.done ? `<span class="rv-pill ${WPILL[a.weight]}">${AGENDA_WEIGHTS[a.weight]}</span>` : ''}</button>
       <button class="rv-ord-plus${(a.plus || []).includes(G.me) ? ' on' : ''}" data-rv="ord:plus" data-id="${esc(a.id)}" aria-label="Și eu vreau să vorbim despre asta">+${a.plus?.length || ''}</button></div>`;
     const cards = S.on ? pulseCards(G.doc, S.list, { day, today }).filter(c => c.answered || c.skipped) : [];
+    roundsLoad(curId());
+    const rounds = roundsFor(roundsOf(curId()).list, day).map(agendaCard), DV = decisionsView(G.doc, today);
+    const put = (c, key) => onAgenda(c, key, V.lines, fbWhen(c)) ? '<em>e pe ordinea de zi</em>' : `<button class="rv-link" data-rv="ord:fromfb" data-round="${esc(c.id)}" data-k="${esc(key)}">Pe ordinea de zi</button>`;
+    const some = (L, n = 4) => L.length > n ? L.slice(0, n).join('') + `<details class="rv-ord-more"><summary>${n ? 'Încă ' + (L.length - n) : 'Arată ' + L.length}</summary>${L.slice(n).join('')}</details>` : L.join('');
+    const fcard = c => `<div class="rv-ord-pulse"><div class="rv-menu-label">${esc(c.title)}${c.date ? ' · ' + esc(fbWhen(c)) : ''} · ${c.count} ${c.count === 1 ? 'răspuns' : 'răspunsuri'}${c.open ? ' · încă deschis' : ''}</div>
+      ${!c.enough ? `<p class="rv-caption">Prea puține răspunsuri ca să le arăt fără să se ghicească cine a scris. Apar de la ${c.min} în sus.</p>`
+        : c.themes.map(q => `<div class="rv-pulse-bar${q.low ? ' low' : ''}"><span>${esc(q.name)}</span><i><b style="width:${Math.round(q.avg * 20)}%"></b></i><em>${nr(q.avg)}</em></div>`).join('')
+          + (c.low.length ? '<div class="rv-menu-label" style="margin-top:12px">Cele mai slabe note</div>' + c.low.map((q, i) => `<div class="rv-pulse-line"><span><small>${esc(q.name)} · nota ${nr(q.avg)}</small>${esc(q.q)}</span>${put(c, 'low:' + i)}</div>`).join('') : '')
+          + (c.off.length ? '<div class="rv-menu-label" style="margin-top:12px">Altfel decât ne doream</div>' + c.off.map((q, i) => `<div class="rv-pulse-line"><span><small>${esc(q.name)} · ${esc(q.top?.label || '')}</small>${esc(q.q)}</span>${put(c, 'off:' + i)}</div>`).join('') : '')
+          + c.texts.map(g => g.lines.length ? `<div class="rv-menu-label" style="margin-top:12px">${esc(g.name)}</div>` + some(g.lines.map((t, i) => `<div class="rv-pulse-line"><span>${esc(t)}</span>${put(c, g.id + ':' + i)}</div>`), g.id === 'keep' ? 0 : 4) : '').join('')}</div>`;
+    const drow = d => `<div class="rv-task-row rv-ord-row"><input type="checkbox" data-rvdec="${esc(d.id)}" data-meet="${esc(d.meeting)}" aria-label="Închide decizia: ${esc(d.text)}">
+      <button class="rv-ord-open" data-rv="ord:dec" data-id="${esc(d.id)}"><span class="rv-task-title">${esc(d.text)}</span><small>${esc(d.who || 'fără om')} · ${d.due ? (d.late ? 'termenul a trecut: ' : 'până la ') + esc(ro(d.due + 'T12:00', { day: 'numeric', month: 'short' })) : 'fără termen'}${d.task ? (d.taskDone ? ' · sarcina e făcută' : ' · are sarcină') : ''}</small>${d.late ? '<span class="rv-pill no">Termen trecut</span>' : ''}</button></div>`;
     const onIt = (svc, t) => V.lines.some(a => a.from?.kind === 'puls' && a.from.service === svc && a.text === t.slice(0, 300));   // this answer is already a line of this meeting
     const card = c => `<div class="rv-ord-pulse"><div class="rv-menu-label">${esc(c.title)} · ${esc(ro(c.date, { day: 'numeric', month: 'short' }))} · ${c.answered} ${c.answered === 1 ? 'răspuns' : 'răspunsuri'}${c.asked ? ' din ' + c.asked : ''}${c.skipped ? ` · ${c.skipped === 1 ? '1 a sărit' : c.skipped + ' au sărit'}` : ''}</div>
       ${!c.enough ? '<p class="rv-caption">Prea puține răspunsuri ca să le arăt fără să se ghicească cine a scris. Apar de la 3 în sus.</p>'
@@ -4051,13 +4074,18 @@ Refren:
         <select id="rvOrdW" aria-label="Importanța">${[1, 2, 3].map(w => `<option value="${w}">${AGENDA_WEIGHTS[w]}</option>`).join('')}</select><button class="primary">Adaugă</button></form>
       ${V.lines.length ? `<p class="rv-caption" style="margin:12px 0 2px">${todo} de discutat${V.lines.length > todo ? ` · ${V.lines.length - todo === 1 ? '1 discutat' : (V.lines.length - todo) + ' discutate'}` : ''}</p>${V.lines.map(row).join('')}` : '<p class="rv-caption" style="margin:12px 0 0">Nimic scris încă pentru această întâlnire.</p>'}
       ${V.left.length ? `<div class="rv-row" style="min-height:0;padding:10px 0 2px;border:0"><span><small>${V.left.length} ${V.left.length === 1 ? 'rând rămas' : 'rânduri rămase'} de la întâlnirile dinainte</small></span><button class="rv-link" data-rv="ord:bring">Adu-le aici</button></div>` : ''}
-      ${cards.length ? `<div class="rv-section-heading" style="margin:18px 0 6px"><span>Ce au spus oamenii după program</span></div>${cards.map(card).join('')}` : ''}`;
+      ${DV.open.length ? `<p class="rv-caption" style="margin:16px 0 2px">${DV.open.length === 1 ? '1 decizie încă deschisă' : DV.open.length + ' decizii încă deschise'}${DV.late ? ` · ${DV.late} cu termenul trecut` : ''}</p>${DV.open.map(drow).join('')}` : ''}
+      ${cards.length ? `<div class="rv-section-heading" style="margin:18px 0 6px"><span>Ce au spus oamenii după program</span></div>${cards.map(card).join('')}` : ''}
+      ${rounds.length ? `<div class="rv-section-heading" style="margin:18px 0 6px"><span>Feedbackul după program</span></div>${rounds.map(fcard).join('')}` : ''}`;
   }
   function rvOrdAct(kind, el) {
     const day = ordDay(), V = agendaView(G.doc, day), a = V.lines.find(x => x.id === el.dataset.id);
     if (kind === 'plus' && a) change({ op: 'agendaItem', day, item: { id: a.id }, plus: G.me || 'eu' });   // the server writes who: the person signed in
     else if (kind === 'bring') change(V.left.map(x => ({ op: 'agendaItem', day: x.day, item: { id: x.id }, to: day })));
     else if (kind === 'open' && a) rvOrdSheet(a, day);
+    else if (kind === 'dec') { const d = decisionsView(G.doc, SH.isoDay(new Date())).open.find(x => x.id === el.dataset.id); if (d) rvDecSheet(d, day); }
+    else if (kind === 'fromfb') { const c = roundsFor(roundsOf(curId()).list, day).map(agendaCard).find(x => x.id === el.dataset.round), x = c && agendaPoint(c, el.dataset.k, fbWhen(c)); if (!x) return;
+      change({ op: 'agendaItem', day, item: { id: rid(), text: x.text, note: x.note, from: x.from, ...(x.weight ? { weight: x.weight } : {}) } }); }
     else if (kind === 'from') { const c = pulseCards(G.doc, pulseOf(curId()).list, { day, today: SH.isoDay(new Date()) }).find(x => x.service === el.dataset.svc), q = c?.texts.find(x => x.id === el.dataset.q), t = q?.lines[+el.dataset.i]; if (!t) return;
       change({ op: 'agendaItem', day, item: { id: rid(), text: t.slice(0, 300), note: `${q.name} · ${c.title}, ${ro(c.date, { day: 'numeric', month: 'short' })}`, from: { kind: 'puls', service: c.service, q: q.id } } }); }
   }
@@ -4067,11 +4095,34 @@ Refren:
       <label>Lămurire (ce s-a întâmplat, cine a cerut)<textarea id="rvOdN" rows="4" maxlength="1000">${esc(a.note || '')}</textarea></label>
       <label>Importanța<select id="rvOdW">${[1, 2, 3].map(w => `<option value="${w}"${w === (a.weight || 1) ? ' selected' : ''}>${AGENDA_WEIGHTS[w]}</option>`).join('')}</select></label>
       <p class="rv-caption" style="color:var(--rv-muted)">${[by ? 'Scris de ' + esc(by) : '', a.at ? esc(ro(a.at, { day: 'numeric', month: 'long' })) : '', a.plus?.length ? `${a.plus.length} ${a.plus.length === 1 ? 'lider a spus' : 'lideri au spus'} „și eu”` : '', a.task ? 'are o sarcină' : '', a.goal ? 'are un obiectiv' : ''].filter(Boolean).join(' · ')}</p>
-      <p class="rv-caption" id="rvOdErr" hidden></p><button class="primary" data-od="save">Salvează</button><button class="rv-link" data-od="drop" style="color:var(--rv-danger)">Scoate de pe ordinea de zi</button></div>`, (e, close) => {
+      <p class="rv-caption" id="rvOdErr" hidden></p><button class="primary" data-od="save">Salvează</button><button class="rv-link" data-od="decide">Am hotărât ceva la acest rând</button><button class="rv-link" data-od="drop" style="color:var(--rv-danger)">Scoate de pe ordinea de zi</button></div>`, (e, close) => {
+      if (e.target.closest('[data-od="decide"]')) { close(); rvDecSheet({ text: $('rvOdT')?.value?.trim() || a.text, line: a.id, lineDone: !!a.done }, day); return; }
       if (e.target.closest('[data-od="drop"]')) { if (confirm('Scoți rândul de pe ordinea de zi?')) { change({ op: 'agendaItem', day, item: { id: a.id }, drop: true }); close(); } return; }
       if (!e.target.closest('[data-od="save"]')) return;
       const text = $('rvOdT').value.trim(); if (!text) { $('rvOdErr').hidden = false; $('rvOdErr').textContent = 'Scrie despre ce e vorba.'; return; }
       change({ op: 'agendaItem', day, item: { id: a.id, text, note: $('rvOdN').value, weight: +$('rvOdW').value } }); close();
+    });
+  }
+  // 🗳 O decizie, pe telefon: ce am hotărât, cine răspunde, până când. Nouă (de la un rând de pe ordinea de zi) sau una deschisă.
+  // Rămâne sub ordinea de zi până e închisă cu bifa. Trece prin punte (`decision`, `closeDecision`), ca tot ce ține de lideri.
+  function rvDecSheet(d, day) {
+    const people = G.doc.volunteers.filter(v => v.name).slice().sort((a, b) => a.name.localeCompare(b.name, 'ro')), isNew = !d.id;
+    const idOf = name => { const m = people.filter(v => v.name === name); return m.length === 1 ? m[0].id : ''; }, known = !d.who || people.some(v => v.name === d.who);   // doi oameni cu același nume: nu ghicesc
+    rvSheet(isNew ? 'Decizie nouă' : 'Decizia', `<div class="rv-form"><label>Ce am hotărât<input id="rvDcT" maxlength="400" value="${esc(d.text || '')}"></label>
+      <label>Cine răspunde<select id="rvDcW">${known ? '' : `<option value="${esc(d.who)}" selected>${esc(d.who)}</option>`}<option value="">Alege omul (se poate și mai târziu)</option>${people.map(v => `<option value="${esc(v.name)}"${d.who === v.name ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
+      <label>Până când<input id="rvDcD" type="date" value="${esc(d.due || '')}"></label>
+      ${isNew ? '<p class="rv-caption" style="color:var(--rv-muted)">Decizia rămâne sub ordinea de zi până o închideți. Rândul se bifează ca discutat.</p>' : `<p class="rv-caption" style="color:var(--rv-muted)">Hotărâtă la „${esc(d.title)}”, ${esc(ro(d.date, { day: 'numeric', month: 'long' }))}${d.task ? (d.taskDone ? ' · sarcina ei e făcută' : ' · are o sarcină în lucru') : ''}</p>`}
+      <p class="rv-caption" id="rvDcErr" hidden></p><button class="primary" data-dc="save">${isNew ? 'Scrie decizia' : 'Salvează'}</button>
+      ${isNew ? '' : `${d.task ? '' : '<button class="rv-link" data-dc="task">Fă o sarcină din ea</button>'}<button class="rv-link" data-dc="drop" style="color:var(--rv-danger)">Scoate decizia</button>`}</div>`, async (e, close) => {
+      const b = e.target.closest('[data-dc]'); if (!b) return;
+      const text = $('rvDcT').value.trim(), who = $('rvDcW').value, due = $('rvDcD').value, err = t => { $('rvDcErr').hidden = false; $('rvDcErr').textContent = t; };
+      if (b.dataset.dc === 'drop') { if (confirm('Scoți decizia? O poți aduce înapoi din istoric, pe calculator.')) { change({ op: 'decision', meeting: d.meeting, item: { id: d.id }, drop: true }); close(); } return; }
+      if (!text) return err('Scrie ce s-a hotărât.');
+      if (b.dataset.dc === 'task') { const pid = idOf(who); if (!pid) return err('Alege întâi omul care răspunde: sarcina merge la el.');
+        const tid = rid(); close(); change([{ op: 'saveTask', task: { id: tid, text: text.slice(0, 300), who: pid, due, meeting: d.meeting } }, { op: 'decision', meeting: d.meeting, item: { id: d.id, text, who, due, task: tid } }]); return; }
+      close();
+      if (isNew) change([{ op: 'decision', day, item: { id: rid(), text, who, due, ...(d.line ? { line: d.line } : {}) } }, ...(d.line && !d.lineDone ? [{ op: 'agendaItem', day, item: { id: d.line, done: true } }] : [])]);
+      else change({ op: 'decision', meeting: d.meeting, item: { id: d.id, text, who, due } });
     });
   }
   // 💬 „Cum a fost programul?”: cardul celui care a slujit sau a fost acolo. Două butoane, amândouă adevărate: „Răspunde”
@@ -4314,6 +4365,8 @@ Refren:
     inp.value = ''; inp.blur(); $('rvOrdW').blur();
     const ok = await change({ op: 'agendaItem', day: ordDay(), item: { id: rid(), text, ...(w > 1 ? { weight: w } : {}) } }); if (!ok && $('rvOrdNew')) $('rvOrdNew').value = text; });
   $('vHome').addEventListener('change', e => { const b = e.target.closest('[data-rvord]'); if (b) change({ op: 'agendaItem', day: ordDay(), item: { id: b.dataset.rvord, done: b.checked } }); });
+  // 🗳 o decizie bifată = închisă (rămâne scrisă la întâlnirea ei)
+  $('vHome').addEventListener('change', e => { const b = e.target.closest('[data-rvdec]'); if (b) change({ op: 'closeDecision', meeting: b.dataset.meet, decision: b.dataset.rvdec, day: SH.isoDay(new Date()) }); });
   // o sarcină bifată: a mea sau una dintr-un document (serverul verifică cine are voie)
   $('vHome').addEventListener('change', e => { const b = e.target.closest('[data-rvtask]'); if (!b) return; const t = (G.doc.tasks || []).find(x => x.id === b.dataset.rvtask); if (!t) return;
     b.closest('.rv-task-row')?.setAttribute('data-completed', String(b.checked)); change({ op: 'saveTask', task: { ...t, done: b.checked } }); });
