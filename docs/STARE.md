@@ -4,7 +4,7 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
-## 📱 Redesign, etapa 4: telefonul (2026-12-29) · ramura `redesign-4-telefon`; pagina de telefon publicată pe gh-pages 2f3c89d (revenire: eticheta `mobil-inainte-de-carcasa`); restul nepublicat
+## 📱 Redesign, etapa 4: telefonul (2026-12-29) · ramura `redesign-4-telefon`; pagina de telefon publicată pe gh-pages 2f3c89d (revenire: eticheta `mobil-inainte-de-carcasa`); calculatorul: publicat 2026.12.29.1; Supabase (`reverb-plan`) NEpus
 - ⚠️ **Gol găsit pe 29 dec. seara, pe telefonul proprietarului (date adevărate):** telefoanele primesc din plan doar
   `services`, `departments`, `volunteers`. Partea liderilor (`LEAD_KEYS` din `server.js`: viziunea, planul anului, obiectivele,
   sarcinile, întâlnirile, profilul) merge numai între calculatoare, prin `reverb-lead` („never to the links”, 16 dec.). De
@@ -18,7 +18,7 @@ Lumini și MD & Track (în telecomanda sălii, `m.html`); Ucenicie, Evenimente, 
 copia `plan.js` de pe Supabase (linkul de calendar făcut de membru e deja în pagină și în cele trei copii din repo); aplicația instalată din Xcode trebuie
 reinstalată ca să primească aspectul nou.
 
-## 🔒 Redesign Reverb (2026-12-29) · etapele 1 și 2 făcute, etapa 3 (aspectul) în lucru, nepublicat
+## 🔒 Redesign Reverb (2026-12-29) · etapele 1–3 publicate în 2026.12.29.1 (29 dec.)
 
 Planul proprietarului din 29 dec. (redesign integral, calculator și telefon), pe etape, fiecare pe ramură separată.
 - **Etapa 1 (audit, inventar, harta nouă de navigare):** făcută, fără cod. Documentele sunt la proprietar

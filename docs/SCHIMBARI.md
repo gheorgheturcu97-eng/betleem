@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-29 · Redesign, etapa 4: telefonul (cele cinci meniuri, zi și noapte) · pagina de telefon publicată (gh-pages 2f3c89d)
+## 2026-12-29 · Redesign, etapa 4: telefonul (cele cinci meniuri, zi și noapte) · pagina de telefon publicată (gh-pages 2f3c89d); calculatorul: publicat 2026.12.29.1
 
 Ramura `redesign-4-telefon` (pornită din `redesign-3-aspect`). Cerut de proprietar pe 29 dec. cu documentul „REVERB MOBILE —
 PREMIUM UI/UX IMPLEMENTATION”. Pagina e tot `apps/web/index.html` (nicio aplicație separată). Fișiere noi: `apps/web/rv.css`
@@ -48,6 +48,12 @@ pe Lumini când e chemată cu `?tab=tLumi`.
   identice): `newCalKey` / `dropCalKey` sunt permise omului numai pentru el însuși. Copia de pe Supabase (`reverb-plan`)
   NU e pusă: se pune doar cu acordul proprietarului; până atunci, pe telefoanele cu `rv.planFn=1` un membru e refuzat.
 
+**Actualizarea de calculator 2026.12.29.1 (29 dec. seara, cu „da publică”):** etapele 2 și 3 ale redesignului, `m.html` și regula de
+calendar din `plan.js`. Înaintea publicării, paginile au fost deschise de mână pe o copie de probă cu biblioteca adevărată
+(Planificare, Documente, control, sală, scenă, telefoane, telecomandă): fără erori de pagină. Verificarea automată a paginilor
+NU a rulat (Playwright lipsește în copia de lucru). Găsit și reparat atunci: telecomanda primea `?tab=tLumi`, dar lista de la
+pornire arunca `tLumi` și deschidea Proiectez. Neverificat: pe Mac mini, cu proiectorul și luminile legate.
+
 **Publicat pe 29 dec., cu acordul proprietarului („da publică pe telefon”):** doar pagina de telefon, pe gh-pages (2f3c89d =
 `apps/web` de la d944161). Revenire: eticheta `mobil-inainte-de-carcasa` (= 90b4fce). Odată cu ea au ajuns pe site și părțile
 de pagină ale ramurilor `aplicatie-telefon` și `redesign-2-siguranta` (`core/applink.js`, `core/offline.js`, `core/native.css`,
@@ -57,7 +63,7 @@ de pagină ale ramurilor `aplicatie-telefon` și `redesign-2-siguranta` (`core/a
 Verificat: 769/769 teste (11 noi în `telefon-carcasa.test.js`); în browser la 390 px pe date de probă, ca membru, lider și
 coordonator, zi și noapte, și la 1280 px. Neîncercat: pe iPhone, cu date reale, cu calculatorul bisericii legat.
 
-## 2026-12-29 · Redesign, etapa 3: aspectul „premium Light Mode” (carcasa și documentele) · nepublicat
+## 2026-12-29 · Redesign, etapa 3: aspectul „premium Light Mode” (carcasa și documentele) · publicat 2026.12.29.1
 
 Ramura `redesign-3-aspect` (pornită din `redesign-2-siguranta`). Cerut de proprietar pe 29 dec. cu o imagine de referință
 și documentul „REVERB — Implementare design premium Light Mode”. Fișiere noi: `public/rv.css` (culorile, fonturile și
@@ -97,7 +103,7 @@ Serverul, proiecția, luminile, MD&TRACK și telefonul nu sunt atinse.
 - Proiecția, Luminile, MD & Track și telefonul arată ca înainte. Panourile nu se trag încă de margine.
 - În Planificare, rândul de file din „Planul” are încă emoji; cardurile din Comunitate sunt cele de dinainte.
 
-## 2026-12-29 · Redesign, etapa 2: siguranța bisericii (o biserică nu se mai poate amesteca cu alta) · nepublicat
+## 2026-12-29 · Redesign, etapa 2: siguranța bisericii (o biserică nu se mai poate amesteca cu alta) · publicat 2026.12.29.1
 
 Ramura `redesign-2-siguranta` (pornită din `aplicatie-telefon`). Cerut de proprietar în planul de redesign din 29 dec.:
 „Verifică problema existentă în care headerul afișează Râul Vieții, iar formularul interior poate afișa Betleem.
