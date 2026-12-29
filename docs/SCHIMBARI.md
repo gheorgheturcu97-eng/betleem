@@ -1,5 +1,67 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Redesign, etapa 2: siguranța bisericii (o biserică nu se mai poate amesteca cu alta) · nepublicat
+
+Ramura `redesign-2-siguranta` (pornită din `aplicatie-telefon`). Cerut de proprietar în planul de redesign din 29 dec.:
+„Verifică problema existentă în care headerul afișează Râul Vieții, iar formularul interior poate afișa Betleem.
+Elimină posibilitatea modificării accidentale a datelor altei biserici.” Nicio schimbare de aspect.
+Fișier nou: `apps/web/core/church.js`. Teste: `test/telefon-o-singura-biserica.test.js` (10),
+`test/calculator-biserica-in-siguranta.test.js` (3, pe server pornit de probă).
+
+**Telefon (Reverb online și aplicația)**
+- Înainte: două selectoare de biserică, cel de sus și cel din „Oameni”, care nu se țineau unul după altul. Linkurile noi,
+  rolurile, departamentele și scoaterea unui om se scriau la biserica din selectorul de jos. Cu o singură biserică
+  coordonată, selectorul de jos nici nu se vedea.
+- Acum: un singur selector, cel de sus. „Oameni” lucrează în biserica aleasă acolo și scrie numele ei. Dacă în biserica
+  aleasă nu ești coordonator, „Oameni” spune asta și îți arată bisericile în care ești, cu o atingere.
+- Înainte: la fiecare redeschidere (și la fiecare actualizare) reveneai la prima biserică din listă.
+- Acum: biserica aleasă se ține minte pe telefon.
+- Înainte: ce era în curs de salvare se lega de biserica de pe ecran în clipa salvării. Dacă schimbai biserica între timp,
+  o schimbare putea ajunge în coada celeilalte biserici, prima schimbare din coada bisericii noi putea fi scoasă
+  netrimisă, iar programul bisericii vechi putea apărea sub numele celei noi.
+- Acum: fiecare salvare, coada de schimbări, răspunsurile „Când pot sluji”, codul de legare a calculatorului, lista
+  calculatoarelor și fișierul predicatorului poartă biserica pentru care au pornit. Ce se întoarce târziu pentru altă
+  biserică decât cea de pe ecran se păstrează pentru biserica lui și nu se desenează.
+- Înainte: la ieșirea din cont rămâneau pe telefon programele păstrate și schimbările netrimise ale bisericilor.
+- Acum: la ieșire se șterg (`rv.doc.*`, `rv.queue.*`, `rv.church`).
+- Editorul de cântări spune în titlu biserica în care scrie, când ești în mai multe.
+
+**Calculatorul bisericii**
+- Înainte: după schimbarea bisericii, Planificarea deschisă rămânea cu planul bisericii vechi sub numele celei noi, iar ce
+  modificai se scria în biserica nouă.
+- Acum: fiecare răspuns al calculatorului spune al cui e planul (`x-church`); Planificarea și Paginile de lucru trimit
+  biserica odată cu fiecare modificare, iar calculatorul refuză o modificare făcută pentru altă biserică decât cea activă
+  (409, cu mesaj pe înțeles). La schimbarea bisericii, Planificarea deschisă se reîncarcă singură.
+- Înainte: schimbarea bisericii golea ecranul fără nicio întrebare, chiar cu un program pe ecran.
+- Acum: dacă ceva e pe ecran, schimbarea (sau deschiderea unei biserici noi) cere o a doua confirmare, bifată.
+- Comanda „Atmosferă” (`itemAtmosphere`) își păstrează regula ei de biserică, neschimbată.
+- Motoarele de proiecție, lumini, audio și sincronizare nu au fost atinse.
+
+**Telecomanda de pe telefon (`m.html`, pe Wi-Fi-ul bisericii)**
+- Înainte: fără legătură, butoanele rămâneau active; apăsai, telefonul dădea atingerea de „făcut”, iar comanda se pierdea
+  fără niciun semn (doar punctul mic roșu din colț).
+- Acum: când legătura cade apare sus „Fără legătură cu calculatorul bisericii. Comenzile nu pleacă.” O apăsare în acest
+  timp spune „Comanda nu a plecat” și dă altă atingere (dublă), nu pe cea de „făcut”. `hub.send` întoarce acum `true` /
+  `false` (a plecat sau nu).
+
+**Baza de date (doar citit, nimic schimbat)**
+- Toate cele 29 de tabele au regulile de acces pornite; tabelele cu date de biserică cer rol în acea biserică.
+- Încercat pe baza reală, într-o tranzacție anulată: un cont străin nu vede nimic; un membru al unei singure biserici vede
+  planul, oamenii și departamentele unei singure biserici.
+- De știut: un membru vede rândul (nume, localitate, adresa calculatorului) al tuturor bisericilor din rețeaua lui.
+
+**Rămas, nefăcut**
+- Biserica de lucru din Planificare separată de biserica producției LIVE, pe calculator: azi calculatorul are o singură
+  biserică activă pentru tot. Cere o schimbare mai adâncă în server (86 de locuri citesc planul bisericii active).
+- Biblioteca de cântări de pe telefon rămâne comună bisericilor tale (o cântare din program se potrivește după titlu).
+- Numele și logo-ul unei biserici scrise în cod la importul planului anual (`planning.html`, „Pune logo-ul…”): e o
+  funcție cerută, nu o problemă de siguranță (importul întreabă în ce biserică intră planul). De generalizat cu acordul lui.
+- **Încercat efectiv:** pagina de telefon în browser, cu un înlocuitor local al serviciului online și două biserici
+  inventate (Oameni scrie doar în biserica de sus; biserica ținută minte; răspuns lent al altei biserici; salvare în
+  curs la schimbare); aplicația de calculator pornită de probă cu date inventate (fereastra de confirmare cu și fără
+  bifă; Planificarea trece singură la biserica nouă).
+- **Neverificat:** pe un telefon adevărat și cu două biserici reale; telecomanda fără legătură doar prin test, nu pe telefon.
+
 ## 2026-12-29 · Aplicația de telefon se poartă ca o aplicație (nu ca o pagină web) · nepublicat
 
 Ramura `aplicatie-telefon`. Proprietarul, după ce a văzut-o în simulator: „pare că e pagină web... un redizain putem face?”.

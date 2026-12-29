@@ -25,8 +25,10 @@ const rows = () => rowsOf(M), pageOf = id => M.pages.find(p => p.items.some(i =>
 const dated = () => datedOf(M), ent = (type, id) => (P?.[REF[type]] || []).find(x => x.id === id) || null;
 const people = () => [...new Set([...(P?.volunteers || []).map(v => v.name), ...rows().map(r => r.who)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ro'));
 const hub = connect(s => { const c = s.church; if (c?.name && c.name !== church) { church = c.name; if (P) draw(); } }, m => { if (m.type === 'planChanged') remote(); });
-const api = body => fetch('/api/plan', { method: body ? 'POST' : 'GET', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
-  .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Nu s-a salvat'); return j; });
+// 🔒 Redesign, stage 2: the pages on the screen belong to one church (planChurch); a write for a church that is no longer the active one is refused by the computer
+let planChurch = '';
+const api = body => fetch('/api/plan', { method: body ? 'POST' : 'GET', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json', ...(body && planChurch ? { 'x-church': planChurch } : {}) }, body: body ? JSON.stringify(body) : undefined })
+  .then(async r => { const j = await r.json(); if (r.status === 409 && j.moved) setTimeout(remote, 0); if (!r.ok) throw new Error(j.error || 'Nu s-a salvat'); planChurch = r.headers.get('x-church') || planChurch; return j; });
 function take(p) { P = p; leader = Array.isArray(p.log); M = modelOf(p); believed = Object.fromEntries((p.pages || []).map(x => [x.id, x.items.map(r => r.id)])); }
 const typing = () => !!document.activeElement?.matches?.('.edit');
 

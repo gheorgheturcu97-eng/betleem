@@ -30,7 +30,7 @@ export function connect(onState, onEvent = () => {}) {
   open();
 
   return {
-    send: o => ws?.readyState === 1 && ws.send(JSON.stringify(o)),
+    send: o => ws?.readyState === 1 ? (ws.send(JSON.stringify(o)), true) : false,   // false = it did not leave (no connection): the page decides what to say
     login: p => { try { localStorage.setItem('bnc-pin', p); } catch {} ws.send(JSON.stringify({ type: 'login', pin: p })); },
     pin, get state() { return state; }, get role() { return role; },
   };

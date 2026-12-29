@@ -55,6 +55,8 @@
   nav.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--mute)}
   nav.tabs button b{font-size:21px;font-weight:400;height:24px;display:grid;place-items:center} svg.ic{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round} nav.tabs button.on{color:var(--blue)}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--red)} .dot.on{background:#32d074}
+  /* 29 Dec 2026: the remote says it plainly when it has lost the church computer; a command pressed then never leaves */
+  #noLink{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:90;padding:10px 14px;border-radius:12px;background:#3a1518;border:1px solid #6b2a2e;color:#ffd9d6;font-size:14px;line-height:1.3;text-align:center}
   iframe{border:0;flex:1;width:100%;background:var(--bg)}
   /* ▶ Proiectez */
   .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:#0f141b;border-bottom:1px solid var(--line);scrollbar-width:none}
@@ -146,6 +148,7 @@
 </style>
 </head>
 <body>
+<div id="noLink" role="status" hidden></div>
 <div class="rv-mark" aria-hidden="true"></div>
 <div id="who">
   <h2>Bine ai venit 👋</h2><p>Ce faci azi? Alegi o dată, telefonul ține minte. Schimbi oricând cu ⇄.</p>
@@ -243,6 +246,7 @@
   const can = () => hub.role === 'operator' || hub.role === 'leader';
   const hub = connect(s => { S = s; if (s?.church?.name) document.title = s.church.name; render(); }, e => {
     if (e.type === 'online' || e.type === 'offline') for (const d of ['dot', 'dot2', 'dot3', 'dot4']) $(d).classList.toggle('on', e.type === 'online');
+    if (e.type === 'online' || e.type === 'offline') noLink(e.type === 'offline');
     if (e.type === 'login') { if (e.ok) { $('pinSheet').classList.remove('on'); hub.send({ type: 'mdAsk' }); } else $('pin').value = ''; }
     if (e.type === 'mdState') { MD = e.md; renderMd(); }
     if (e.type === 'error' && e.error && (tab === 'tLumi' || tab === 'tMd')) { const h = $(tab === 'tLumi' ? 'uHint' : 'mHint'); h.textContent = '⚠ ' + e.error; }
@@ -253,7 +257,9 @@
   $('pClose').onclick = () => $('pinSheet').classList.remove('on');
   if (window.Capacitor) { $('pChange').hidden = false; $('pChange').onclick = () => { location.href = 'capacitor://localhost/index.html?change=1'; }; }   // in the iPhone app
   $('lPin').onclick = $('mPin').onclick = $('aPin').onclick = $('uPin').onclick = () => $('pinSheet').classList.add('on');
-  const go = m => { if (!can()) return $('pinSheet').classList.add('on'); hub.send(m); navigator.vibrate?.(8); };
+  // a command that could not leave (no connection) is never answered with the „done” touch: the phone says so instead
+  const noLink = (off, pressed) => { const b = $('noLink'); b.hidden = !off; b.textContent = pressed ? 'Fără legătură cu calculatorul bisericii. Comanda nu a plecat.' : 'Fără legătură cu calculatorul bisericii. Comenzile nu pleacă.'; };
+  const go = m => { if (!can()) return $('pinSheet').classList.add('on'); if (hub.send(m) === false) { noLink(true, true); navigator.vibrate?.([30, 60, 30]); return; } navigator.vibrate?.(8); };
 
   // songs of the program: their slides (the same as on the screen) and their chord chart
   const songs = new Map();

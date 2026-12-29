@@ -1030,8 +1030,14 @@ const UNDO_NAMES = { itemMacro: 'comanda momentului', slideMacro: 'comanda slide
   tagSlides: 'eticheta', autoLabel: 'etichetele automate', cleanLibrary: 'curățarea bibliotecii', duplicateSlide: 'repetarea slide-ului', pasteSlides: 'lipirea slide-urilor', breakSlide: 'ruperea slide-ului', reflow: 'împărțirea pe slide-uri', moveSlide: 'mutarea slide-ului', libraryTidy: 'pregătirea bibliotecii', setEnglish: 'varianta în engleză', itemBilingual: 'afișarea bilingvă', standardLabels: 'etichetele standard', saveArrangement: 'salvarea aranjamentului', deleteArrangement: 'ștergerea aranjamentului', removeSlide: 'ștergerea slide-ului', slideStyle: 'aspectul slide-ului', slideLayers: 'straturile slide-ului', trackBase: 'tonul și tempo-ul track-urilor', saveProp: 'prop-ul', saveLook: 'Look-ul salvat', deleteLook: 'ștergerea Look-ului', applyLook: 'schimbarea Look-ului', itemLook: 'Look-ul momentului', deleteProp: 'ștergerea prop-ului', itemDisplay: 'aspectul cântării', collect: 'cântarea de colectă', saveStageLayout: 'aranjarea scenei', deleteStageLayout: 'ștergerea aranjării', stageLayout: 'schimbarea aranjării scenei', collectQr: 'codul QR', slideBg: 'fundalul secțiunii',
   itemBackground: 'fundalul cântării', itemAtmosphere: 'atmosfera momentului', arrangement: 'ordinea', display: 'aspectul', openProgram: 'schimbarea programului', newProgram: 'programul nou' };
 
+// 🔒 Redesign, stage 2 (data safety). The computer has ONE active church for every window and phone linked to it. A page
+// that says which church its data is from („x-church" on a request, „church" on a message) never writes into another one:
+// when the church was switched meanwhile, the write is refused and the page loads the plan of the church of now.
+const MOVED = 'Biserica s-a schimbat între timp. Am reîncărcat planul bisericii de acum; mai fă o dată schimbarea.';
+const liveOn = () => live.item !== -1;                // something is on the screen right now (a moment of the program, or a quick slide: -2)
 function handleMessage(ws, m) {
     const reply = o => ws.send(JSON.stringify(o));
+    if (m.church && typeof m.church === 'string' && m.church !== db.activeChurch && !['switchChurch', 'addChurch', 'editChurch', 'itemAtmosphere'].includes(m.type)) return reply({ type: 'error', moved: true, church: db.activeChurch, error: MOVED });
     // 🖥 the projector / stage windows say they are open; a double-click on a preview in Live closes them
     if (m.type === 'screenHere') { const s = sessions.get(ws); if (s) { s.screen = m.kind === 'stage' ? 'stage' : m.kind === 'main' ? 'main' : 'extra';
       const n = v => Math.round(Math.max(0, Math.min(20000, Number(v) || 0)));
@@ -2003,11 +2009,14 @@ function handleMessage(ws, m) {
           if (!c) return reply({ type: 'error', error: 'Biserica nu există' });
           if (c.id === db.activeChurch) return reply({ type: 'church', ok: true });
           const err = guard(c, m.code); if (err) return reply({ type: 'church', ok: false, error: err });
+          // 🔒 a program is on the screen: switching the church empties the screen, so it is done only when asked twice
+          if (liveOn() && !m.sure) return reply({ type: 'church', ok: false, live: true, id: c.id, error: 'Un program e pe ecran acum. Schimbarea bisericii golește ecranul.' });
           switchChurch(c.id);
         }
         if (m.type === 'addChurch') {
           if (!clean(m.name)) return reply({ type: 'church', ok: false, error: 'Scrie numele bisericii' });
           if (String(m.code || '').length < 4) return reply({ type: 'church', ok: false, error: 'Codul trebuie să aibă cel puțin 4 caractere' });
+          if (liveOn() && !m.sure) return reply({ type: 'church', ok: false, live: true, add: true, error: 'Un program e pe ecran acum. O biserică nouă se deschide imediat și golește ecranul.' });
           const c = { id: crypto.randomUUID(), name: clean(m.name), city: clean(m.city), code: hashCode(m.code) };
           db.churches.push(c); switchChurch(c.id);
         }
@@ -2021,7 +2030,9 @@ function handleMessage(ws, m) {
             c.code = hashCode(m.newCode);
           }
         }
-        save(); reply({ type: 'church', ok: true }); break;
+        save(); reply({ type: 'church', ok: true });
+        if (m.type !== 'editChurch') { const msg = JSON.stringify({ type: 'planChanged' }); for (const c of wss.clients) if (c.readyState === 1) c.send(msg); }   // 🔒 the open Planning pages load the plan of the church of now
+        break;
       }
       case 'openProgram': case 'newProgram': {        // pick which program is on the Live screen
         if (!need(ws, 'leader')) return reply({ type: 'error', error: 'Doar liderul poate schimba programul.' });
@@ -3442,6 +3453,11 @@ async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   try {
+    if (p.startsWith('/api/')) {                        // 🔒 every answer says whose data it is; a write for another church than the active one is refused
+      res.setHeader('x-church', db.activeChurch || '');
+      const from = req.headers['x-church'];
+      if (from && from !== db.activeChurch && req.method !== 'GET') return json(res, 409, { error: MOVED, moved: true, church: db.activeChurch });
+    }
     if (p === '/core/song.js') return send(res, 200, CORE_JS, TYPES['.js']);
     if (p === '/core/plan.js') return send(res, 200, PLAN_JS, TYPES['.js']);   // 🗳 the same rules in the page (minutes, open decisions)
     if (p === '/api/songs' && req.method === 'GET') {

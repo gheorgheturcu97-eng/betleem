@@ -2399,7 +2399,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.type === 'reflowed') structReload(e.songId);
     if (e.type?.startsWith('dmx') || e.type === 'online') DMX?.event(e);   // 💡 Lumini DMX (public/lights-dmx.js)
     if (e.type === 'login') toast(e.ok ? 'Conectat ca ' + e.role : 'PIN greșit');
-    if (e.type === 'church' && !e.ok) toast(e.error);
+    if (e.type === 'church' && !e.ok) { if (e.live) churchLive(e); else toast(e.error); }
     if (e.type === 'chords') chordsProgress(e);
     if (e.type === 'care') careNews(e);
     if (e.type === 'care' && e.note) toast(e.note, null, '', 9000);
@@ -2535,8 +2535,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       if (c.id === S.church.id) return;
       let code = '';
       if (c.locked) { const v = await ask('Codul pentru „' + c.name + '”', [{ label: 'Cod', type: 'password' }], 'Intră'); if (!v) return; code = v[0]; }
-      sel = -1;
-      send({ type: 'switchChurch', id: c.id, code });
+      sel = -1; churchAsk = { type: 'switchChurch', id: c.id, code, name: c.name };
+      send(churchAsk);
     });
   }
   let lastChurch = null;
@@ -2549,8 +2549,17 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       { label: 'Cod de acces (minim 4 caractere)', type: 'password' }, { label: 'Repetă codul', type: 'password' }], 'Creează');
     if (!v) return;
     if (v[2] !== v[3]) return toast('Codurile nu sunt la fel');
-    send({ type: 'addChurch', name: v[0], city: v[1], code: v[2] });
+    churchAsk = { type: 'addChurch', name: v[0], city: v[1], code: v[2] };
+    send(churchAsk);
   };
+  // 🔒 a program is on the screen: the church is switched only after a second, clear yes (the screen would go empty)
+  let churchAsk = null;
+  async function churchLive(e) {
+    const a = churchAsk; churchAsk = null; if (!a) return toast(e.error);
+    const v = await ask('Un program e pe ecran acum', [{ type: 'checkbox', label: (a.type === 'addChurch' ? 'Deschid biserica nouă' : 'Trec la „' + a.name + '”') + ' și golesc ecranul', value: false }], 'Schimbă biserica');
+    if (!v || !v[0]) return toast('Am rămas la ' + S.church.name);
+    const { name, ...m } = a; send({ ...m, sure: true });
+  }
   // ---- 📥 Primite: files from a phone (QR code) or AirDrop → background, or into the program
   let inboxData = null, qrUrl = '';
   const IMG = /\.(png|jpe?g|webp)$/i, VID = /\.(mp4|webm|mov|m4v)$/i, AUD = /\.(mp3|wav|m4a|aac|ogg)$/i, SHOW = /\.(pdf|pptx?|key|odp|ppsx?)$/i;

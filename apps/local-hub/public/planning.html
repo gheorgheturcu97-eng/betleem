@@ -730,13 +730,22 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   }
   $('tEdit').onclick = editTeam; $('tLogo').onclick = editTeam;
   let LIVE = null;
-  const hub = connect(s => { LIVE = s.live; backdrop(s.live?.background); const c = s.church; if (c) { $('church').innerHTML = esc(c.name) + '<small class="pw">powered by <i class="rv" aria-label="Reverb"></i></small>'; document.title = c.name + ' · Planificare'; renderTeam(c); } },
+  // 🔒 Redesign, stage 2: the plan on this page belongs to ONE church (planChurch, told by the computer with every answer).
+  // Every write from this page (and from the modules it loads) carries it; the computer refuses a write for a church that
+  // is no longer the active one. When the church is switched, the page loads the plan of the church of now by itself.
+  let planChurch = '';
+  { const fetch0 = window.fetch.bind(window);
+    window.fetch = (u, o = {}) => { const url = typeof u === 'string' ? u : u?.url || '';
+      if (planChurch && url.startsWith('/api/') && (o.method || 'GET').toUpperCase() !== 'GET') { const h = new Headers(o.headers || {}); h.set('x-church', planChurch); o = { ...o, headers: h }; }
+      return fetch0(u, o); }; }
+  const hub = connect(s => { LIVE = s.live; backdrop(s.live?.background); const c = s.church; if (c) { if (planChurch && c.id !== planChurch && P) { $('modal').classList.remove('show'); toast('Planificarea e acum a bisericii ' + c.name); load(); } $('church').innerHTML = esc(c.name) + '<small class="pw">powered by <i class="rv" aria-label="Reverb"></i></small>'; document.title = c.name + ' · Planificare'; renderTeam(c); } },
     e => {
       if (e.role) { $('signin').classList.toggle('show', e.role !== 'leader'); if (e.role === 'leader' && !P) load(); }
       if (e.type === 'login') { if (e.ok && e.role === 'leader') { load(); toast('Bine ai venit!'); } else toast(e.ok ? 'PIN-ul acesta e de operator. Pentru planificare trebuie PIN-ul de lider.' : 'PIN greșit'); }
       if (e.type === 'planChanged') load();
       if (e.type === 'pco') pcoProgress(e);
     });
+  { const send0 = hub.send; hub.send = o => send0(planChurch && o && !o.church ? { ...o, church: planChurch } : o); }   // 🔒 what this page sends says which church it is for
   $('pinGo').onclick = () => hub.login($('pinIn').value);
   $('pinIn').onkeydown = e => { if (e.key === 'Enter') hub.login($('pinIn').value); };
   document.getElementById('sgCcli').onclick = async () => {     // 📄 CCLI report for the chosen period
@@ -746,7 +755,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     document.body.append(a); a.click(); a.remove();
   };
   const api = (body) => fetch('/api/plan', { method: body ? 'POST' : 'GET', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
-    .then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; });
+    .then(async r => { const j = await r.json(); if (r.status === 409 && j.moved) setTimeout(load, 0); if (!r.ok) throw new Error(j.error); planChurch = r.headers.get('x-church') || planChurch; return j; });
   const op = async o => { try { P = await api(o); render(); } catch (e) { toast(e.message); } };
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
   async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; document.documentElement.classList.toggle('on-meniu', menuOn()); render();   /* the menu first: the views drawn next read it */ if (!menuOn() && document.querySelector('#views .sel')?.dataset.v === 'azi') document.querySelector('#views [data-v="services"]').click(); /* Azi lives only in the new menu */ if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }

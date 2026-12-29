@@ -4,6 +4,22 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 🔒 Redesign Reverb (2026-12-29) · etapa 1 făcută, etapa 2 (siguranța bisericii) în lucru, nepublicat
+
+Planul proprietarului din 29 dec. (redesign integral, calculator și telefon), pe etape, fiecare pe ramură separată.
+- **Etapa 1 (audit, inventar, harta nouă de navigare):** făcută, fără cod. Documentele sunt la proprietar
+  (`Documents/Betleem/Redesign Reverb/`): auditul pe înțeles, anexa tehnică cu fișier:linie, taburile de comasat.
+- **Etapa 2 (siguranța bisericii):** ramura `redesign-2-siguranta`. Făcut și testat: pe telefon o singură biserică
+  aleasă, ținută minte, fiecare salvare cu biserica ei; pe calculator Planificarea nu mai poate scrie în altă biserică
+  după schimbare și se reîncarcă singură; schimbarea bisericii sub un program de pe ecran cere a doua confirmare; telecomanda de pe telefon spune când o
+  comandă nu a plecat.
+  Regulile din baza de date: citite și încercate, nimic schimbat. Detalii în `docs/SCHIMBARI.md`.
+  **Rămas:** biserica de lucru separată de biserica producției LIVE (schimbare mai adâncă în server, de hotărât cu
+  proprietarul); **neverificat** pe telefon adevărat și cu două biserici reale.
+- **Aspectul:** suspendat de proprietar până aprobă noi prototipuri. Procesul cerut: capturi ale aplicației de azi, ce
+  merită păstrat, trei direcții artistice pornite de la interfața reală, comparate cu originalul. Fonturi hotărâte:
+  Instrument Serif + Inter.
+
 ## 📱 Aplicația de telefon pentru magazine (2026-12-29) · M1, M2a și M2d (parțial) făcute, nepublicat
 
 Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în `docs/PLAN.md`.
