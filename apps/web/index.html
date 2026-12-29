@@ -880,6 +880,7 @@ Refren:
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
   import { dictate } from './dictate.js?v=2';   // ≋ a program said or typed in one go, checked against the library before anything is saved (22 Dec 2026)
+  import { LEAD_OPS, LEAD_SEEN } from './core/leadserver.js?v=1';   // 🌉 the leaders' part comes from the server, by role (29 Dec 2026)
   import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
@@ -2004,11 +2005,12 @@ Refren:
     // 📴 etapa 7: no internet → the last copy kept on this phone (never an empty program), plus what still waits to be sent
     if (plan.error) { const kept = G.doc?.services && G.church === c.church_id ? G.doc : docKept(c.church_id); G.doc = kept || empty(); if (!navigator.onLine) saveState(qGet().length ? 'queued' : 'nonet'); }
     else { G.doc = plan.data?.doc?.services ? plan.data.doc : empty(); G.version = plan.data?.version || 0; docKeep(c.church_id, G.doc); }
-    G.church = c.church_id; G.doc = withQueue(G.doc, c.church_id);
+    G.church = c.church_id; G.doc = withQueue(withLead(G.doc, c.church_id), c.church_id);
     if (!ppl.error) G.people = ppl.data || []; if (!me.error) G.me = me.data || null; if (!ds.error) G.deps = (ds.data || []).map(d => d.name);
     drawProgram(); drawMyRep(c.church_id);
     dtabsDraw();   // 📱 29 dec. 2026: the five menus of the new shell replace, on the phone, the menu by domains (B1)
     if (!G.firstFlush) { G.firstFlush = 1; flush(); }   // 📴 what waited on this phone from last time goes now
+    leadLoad(c.church_id);                              // 🌉 viziunea, obiectivele, sarcinile: partea acestui om, de la server
     keepSoon();                                         // 📴 M2a (only in the app)
   }
   // 🎧 Repetițiile mele: the songs of the services I am on (from today, the next 45 days), the ones with audio marked 🎧.
@@ -2069,6 +2071,26 @@ Refren:
     for (const o of done) { const err = applyPlanOp(d, o); if (err) { alert(err); return false; } }
     qSet([...qGet(c), list], c); if (on) { G.doc = d; drawProgram(); saveState('queued'); } return done;
   }
+  // 🌉 29 dec. 2026: puntea telefon ↔ calculator. Viziunea, obiectivele, sarcinile, întâlnirile și grupurile nu stau în planul
+  // pe care îl citește oricine din biserică: le dă serverul (reverb-lead-view), fiecăruia partea lui, și tot el primește
+  // schimbările. Până când funcția e pusă pe server (sau fără internet) telefonul merge ca înainte: L.on rămâne fals.
+  const LEAD = {};                                                   // church → { on, version, lead }
+  const leadOf = c => (LEAD[c] ||= (() => { try { return { on: false, version: 0, lead: JSON.parse(localStorage.getItem('rv.lead.' + c) || 'null') }; } catch { return { on: false, version: 0, lead: null }; } })());
+  const withLead = (doc, c) => { const L = leadOf(c); if (!doc || !L.lead) return doc; const d = { ...doc }; for (const k of LEAD_SEEN) if (L.lead[k] !== undefined) d[k] = L.lead[k]; return d; };
+  const leadTake = (c, data) => { const L = leadOf(c); L.on = true; L.version = data.version || 0; L.lead = data.lead || {}; try { localStorage.setItem('rv.lead.' + c, JSON.stringify(L.lead)); } catch {} };
+  const leadDrop = c => { const L = leadOf(c); L.on = false; L.version = 0; L.lead = null; try { localStorage.removeItem('rv.lead.' + c); } catch {} };
+  async function leadCall(c, body) {                                 // → data, or { err } (said by the server), or throws 'net'
+    const { data, error } = await sb.functions.invoke('reverb-lead-view', { body: { church_id: c, ...body } });
+    if (error && /FetchError|RelayError/.test(error.name || '')) throw new Error('net');
+    const why = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || (error ? error.message : '');
+    return why || !data?.lead ? { err: why || 'Nu s-a putut citi.', gone: error?.context?.status === 404 } : data;
+  }
+  async function leadLoad(c) {                                       // after the program is drawn: bring this person's part and draw again if it changed
+    let r; try { r = await leadCall(c, { action: 'view' }); } catch { return; }
+    const L = leadOf(c); if (r.err) { if (r.gone) leadDrop(c); return; }
+    const was = JSON.stringify(L.lead || null); leadTake(c, r);
+    if (curId() === c && G.doc && JSON.stringify(L.lead) !== was) { G.doc = withLead(G.doc, c); drawProgram(); dtabsDraw(); }
+  }
   async function change(op) {
     const list = withSeen(op), c = curId();            // 🔒 the church this change is for, whatever is chosen by the time it is saved
     if (qGet(c).length || !navigator.onLine) { const r = keepForLater(list, c); if (r && navigator.onLine) flush(false, c); return r; }   // behind what already waits, in order
@@ -2091,6 +2113,20 @@ Refren:
   }
   addEventListener('online', () => flush());
   async function changeNow(op, quiet, church) {               // leaders: apply one operation (or a list) and save, again on the newest copy if needed (quiet: the queue; an error is returned, not shown)
+    // 🌉 what belongs to the leaders' part goes through the bridge (the server checks who may), the rest as before
+    { const cid = church || curId(), L = leadOf(cid), all = [].concat(op), mine = all.filter(o => LEAD_OPS.includes(o.op));
+      // (L.lead: this phone has already received its part through the bridge, so what it shows is the server's — a change to it
+      // never goes into the plan everybody downloads, not even right after the app was opened without internet)
+      if (mine.length && (L.on || L.lead)) {
+        const r = await leadCall(cid, { action: 'ops', ops: mine });
+        if (r.err && r.gone) leadDrop(cid);                 // the function is not on the server (any more): the old way
+        else if (r.err) { if (quiet) return { err: r.err }; alert(r.err); leadLoad(cid); return false; }
+        else {
+          leadTake(cid, r); if (curId() === cid && G.doc) { G.doc = withLead(G.doc, cid); if (!quiet) drawProgram(); }
+          const rest = all.filter(o => !LEAD_OPS.includes(o.op)); if (!rest.length) return r.done || mine;
+          op = rest;
+        }
+      } }
     const c = churches.find(x => x.church_id === church) || cur(), list = [].concat(op), on = () => curId() === c.church_id;   // 🔒 saved for the church it started for; drawn only if that church is still on the screen
     // 🔐 etapa 2 (switched on only with localStorage „rv.planFn” = 1, until it is tried; the link ?planFn=1 / ?planFn=0 turns it on / off on this phone): the server checks and saves the operations
     if (localStorage.getItem('rv.planFn') === '1') {
@@ -2098,7 +2134,7 @@ Refren:
       if (error && /FetchError|RelayError/.test(error.name || '')) throw new Error('net');
       const why = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || (error ? error.message : '');
       if (why || !data?.doc) { if (quiet) return { err: why || 'Nu s-a putut salva.' }; alert(why || 'Nu s-a putut salva.'); program(); return false; }
-      docKeep(c.church_id, data.doc); if (on()) G.version = data.version; if (!quiet && on()) { G.doc = data.doc; drawProgram(); } if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return data.done || list;
+      docKeep(c.church_id, data.doc); if (on()) G.version = data.version; if (!quiet && on()) { G.doc = withLead(data.doc, c.church_id); drawProgram(); } if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return data.done || list;
     }
     for (let tries = 0; tries < 3; tries++) {
       const { data: row, error: rerr } = await sb.from('plans').select('doc, version').eq('church_id', c.church_id).maybeSingle();
@@ -2111,7 +2147,7 @@ Refren:
       const { data, error } = await q;
       if (error && /fetch|network|Failed/i.test(error.message || '')) throw new Error('net');
       if (!error && data?.length) {
-        docKeep(c.church_id, doc); if (on()) G.version = data[0].version; if (!quiet && on()) G.doc = doc;
+        docKeep(c.church_id, doc); if (on()) G.version = data[0].version; if (!quiet && on()) G.doc = withLead(doc, c.church_id);
         sb.from('plan_ops').insert(list.map(o => ({ church_id: c.church_id, op: o, user_id: me.id }))).then(() => {});
         if (!quiet && on()) drawProgram(); if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return done;
       }
@@ -3904,7 +3940,7 @@ Refren:
     $('rvActs').hidden = false; $('rvMe').textContent = SH.initials(G.name);
     $('rvBellDot').hidden = !rvPending().length;
     // identitatea bisericii: logoul ei și viziunea ei, din „Cum lucrăm noi”
-    const vis = String(churchProfile(doc).vision || '').trim();
+    const vis = String(churchProfile(doc).vision || doc.vision || '').trim();   // 🌉 doc.vision: viziunea bisericii, venită prin punte
     $('rvVis').hidden = !vis; $('rvVision').textContent = vis; $('church').hidden = !!c?.logo_url;
     const ev = SH.dayEvents(doc, me, W.lead);
     // următorul serviciu, cu cifrele echipei din locurile lui reale

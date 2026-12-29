@@ -1,5 +1,28 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Puntea telefon ↔ calculator pentru partea liderilor (viziune, obiective, sarcini, întâlniri, grupuri) · nepublicat (funcția nu e pe Supabase)
+
+Cerut de proprietar („toate zonele trebuie să răspundă una cu alta”; „viziunea poate ajunge la toți, obiectivele doar la
+coordonatori și lideri”). Înainte: partea liderilor mergea doar între calculatoare (`reverb-lead`, cu cheia unui
+calculator); telefonul citea doar programul, echipa și departamentele, deci obiectivele, sarcinile, întâlnirile și
+grupurile apăreau goale, iar o sarcină făcută pe telefon rămânea doar acolo.
+- `apps/web/core/leadserver.js` (= `supabase/functions/_shared/leadserver.js`, un test verifică): `leadView(lead, actor)`
+  dă fiecărui om partea lui (viziunea la toți; obiectivele și întâlnirile la coordonatori și lideri; voluntarul doar
+  sarcinile lui și grupurile în care e; `contacts` / `contactsSealed` și foile liderilor nu pleacă la nimeni);
+  `saveLeadOps` primește doar cele 11 operații ale părții liderilor, le verifică cu `mayDo` (aceleași reguli ca pe
+  calculator), le aplică pe copia cea mai nouă și scrie înapoi doar `goals`, `tasks`, `meetings`, `groups` (restul
+  documentului rămâne neatins), cu verificare de versiune.
+- `supabase/functions/reverb-lead-view/index.ts` (NOUĂ, nepusă pe Supabase): intrarea omului (JWT verificat pe server),
+  apartenența și rolul din `members` / `reverb_admins`; nimic din ce spune telefonul despre sine nu e crezut.
+  `reverb-lead` (calculatoarele) și tabela `church_lead` rămân neschimbate: nicio migrare.
+- `apps/web/index.html`: la deschidere cere partea omului (`leadLoad`) și o pune peste plan doar pe ecran (`withLead`);
+  operațiile părții liderilor merg prin punte (`changeNow`), niciodată în planul pe care îl descarcă toată biserica.
+  Cât timp funcția nu e pe server, telefonul merge exact ca înainte.
+- Calculatorul nu se schimbă: la următoarea lui sincronizare a părții liderilor (`syncLead`) ia ce s-a schimbat de pe
+  telefon, cu aceeași îmbinare în trei.
+- Rămas: documentele (paginile de lucru) nu călătoresc nici între calculatoare (`pages` nu e în `LEAD_KEYS`); „Obiectiv
+  nou” pe telefon nu are încă buton.
+
 ## 2026-12-29 · Dictarea programului înțelege momentele și omul; programele trecute spun că sunt doar de citit · telefon · publicat pe app.reverbw.com
 
 Cerut de proprietar de pe telefon, cu o captură („Îndemn …” căutat ca o cântare, un titlu spus aproape la fel negăsit,
