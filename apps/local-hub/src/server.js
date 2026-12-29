@@ -4330,7 +4330,7 @@ async function handle(req, res) {
           const tk = plan.tasks.find(x => x.id === m.task && x.who === me.id); if (!tk) return json(res, 400, { error: 'Sarcina nu e a ta.' });
           tk.done = !!m.done; tk.doneAt = tk.done ? new Date().toISOString() : '';
         } else if (m.action === 'calendar') {                 // 📅 my calendar link: made or stopped by me (a key of its own)
-          if (m.on) me.calKey ||= newToken(); else delete me.calKey;
+          if (m.on) { if (!me.calKey) { me.calKey = newToken(); delete me.calHash; } } else { delete me.calKey; delete me.calHash; }   // 📱 29 dec.: the fingerprint of a link made on a phone goes too
         } else return json(res, 400, { error: 'Nu înțeleg' });
         save(); broadcast();
         const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1 && sessions.get(ws)?.role === 'leader') ws.send(msg);

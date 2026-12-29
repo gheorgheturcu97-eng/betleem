@@ -476,7 +476,12 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
     // 📅 N6b: a person's calendar link (Apple / Google subscribe once, it keeps itself up to date). A key of its own, not the
     // personal link: dropping it stops the calendar and nothing else. Never printed, never logged.
     case 'newCalKey': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există'; v.calKey = newToken(); break; }
-    case 'dropCalKey': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există'; delete v.calKey; break; }
+    case 'dropCalKey': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există'; delete v.calKey; delete v.calHash; break; }
+    // 📅 29 dec. 2026: the link made on a phone. The key is made and kept on that phone; here comes only its SHA-256, the
+    // same fingerprint reverb-cal checks. So the link works at once (no church computer has to pick it up first) and the
+    // key itself is never in the plan, where every member of the church could read it.
+    case 'setCalHash': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există';
+      if (!/^[0-9a-f]{64}$/.test(String(op.hash || ''))) return 'Linkul de calendar nu s-a putut face.'; delete v.calKey; v.calHash = op.hash; break; }
     case 'newLink': { const v = plan.volunteers.find(x => x.id === op.volunteer); if (!v) return 'Voluntarul nu există'; v.token = newToken(); break; }
     // 🗓 the leaders' meeting (e.g. Tuesday): an agenda everyone sees before, notes, and tasks with who / until when
     case 'saveMeeting': {
@@ -1425,7 +1430,7 @@ export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
   // 📅 29 dec. 2026 (cerut de proprietar): fiecare om își face și își oprește singur linkul de calendar. Doar pe al lui.
-  if ((op?.op === 'newCalKey' || op?.op === 'dropCalKey') && actor?.person && op.volunteer === actor.person) return '';
+  if ((op?.op === 'newCalKey' || op?.op === 'dropCalKey' || op?.op === 'setCalHash') && actor?.person && op.volunteer === actor.person) return '';
   if (op?.op === 'groupMeet') {                             // 🏘 the sheet of a group: its leader, his helper, the one over the group (even if only a volunteer)
     const g = (plan?.groups || []).find(x => x.id === op.id), me = actor?.person;
     if (g && me && [g.leader, g.helper, g.over].includes(me)) return '';

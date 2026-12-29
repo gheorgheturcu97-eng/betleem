@@ -12,8 +12,11 @@ export const APP_URL = 'https://app.reverbw.com';        // where the phones ope
 const PAIR_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // the same letters as the short codes: no 0/O, 1/I/L
 const PRIVATE = ['phone', 'email', 'token', 'journal', 'calKey'];
 // 📅 the calendar key stays here; online goes only its fingerprint (calHash), which reverb-cal checks. A stopped key takes its hash away.
+// 📱 29 dec. 2026: a link made on a phone has no key here, only its fingerprint (op setCalHash): it is kept as it came. Before,
+// this computer threw it away at the next sync and the person's calendar stopped by itself.
+const HASH = /^[0-9a-f]{64}$/, shaOf = k => createHash('sha256').update(k).digest('hex');
 export const pub = v => { const o = Object.fromEntries(Object.entries(v || {}).filter(([k]) => !PRIVATE.includes(k) && k !== 'calHash'));
-  if (v?.calKey) o.calHash = createHash('sha256').update(v.calKey).digest('hex'); return o; };
+  if (v?.calKey) o.calHash = shaOf(v.calKey); else if (HASH.test(v?.calHash || '')) o.calHash = v.calHash; return o; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const byId = a => new Map((a || []).filter(x => x?.id).map(x => [x.id, x]));
 export const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -110,7 +113,13 @@ export function mergePlan(plan, base, cloud, { liveId, newToken }) {
   const vols = merge3(plan.volunteers.map(pub), base?.volunteers, cloud?.volunteers);
   plan.volunteers = vols.map(v => {
     const old = mine.get(v.id);
-    return { phone: '', email: '', ...Object.fromEntries(PRIVATE.map(k => [k, old?.[k]]).filter(([, x]) => x !== undefined)), ...v, token: old?.token || newToken() };
+    const out = { phone: '', email: '', ...Object.fromEntries(PRIVATE.map(k => [k, old?.[k]]).filter(([, x]) => x !== undefined)), ...v, token: old?.token || newToken() };
+    // 📅 the key this computer holds follows what was agreed: replaced from a phone (another fingerprint) or stopped from a
+    // phone (the fingerprint it had online is gone) → the old key goes, or it would put its own fingerprint back.
+    if (out.calKey) { const h = shaOf(out.calKey), was = (base?.volunteers || []).find(x => x.id === v.id)?.calHash;
+      if (v.calHash ? v.calHash !== h : was === h) delete out.calKey; }
+    if (!out.calKey && !HASH.test(out.calHash || '')) delete out.calHash;
+    return out;
   });
   return shared(plan);
 }

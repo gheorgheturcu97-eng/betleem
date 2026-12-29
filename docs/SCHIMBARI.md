@@ -1,5 +1,24 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Linkul de calendar făcut pe telefon merge din prima clipă · nepublicat (ramura `redesign-4-telefon`)
+
+Găsit de proprietar pe iPhone, la o oră după publicare: „Validare eșuată” în Calendar.
+- Înainte: telefonul punea cheia întreagă în plan (`newCalKey`). `reverb-cal` caută însă amprenta ei (`calHash`), pe care o
+  punea abia un calculator al bisericii, la sincronizarea următoare (până la un minut). Până atunci linkul răspundea „nu mai
+  e valabil”, iar „Link nou” apăsat între timp pierdea cheia. În acel minut cheia stătea în planul pe care îl pot citi toți
+  membrii bisericii.
+- Acum: cheia se face și rămâne pe telefon (`localStorage`, `rv.cal.<biserică>.<om>`); în plan intră doar SHA-256 al ei
+  (`setCalHash`, permis omului numai pentru el). Linkul merge imediat. Apple se deschide cu `webcals:` (fără întrebarea de
+  „conexiune nesecurizată”), Google primește adresa https.
+- Calculatorul (`reverb-sync.js`): `pub` păstrează amprenta venită de pe telefon (înainte o arunca la următoarea
+  sincronizare); `mergePlan` își lasă cheia proprie când telefonul a făcut alta sau a oprit linkul. `dropCalKey` și „oprește”
+  de pe pagina personală șterg și amprenta.
+- ⚠️ Merge pe deplin doar după ce TOATE calculatoarele legate ale bisericii au pornit cu versiunea nouă: unul rămas pe cea
+  veche aruncă amprenta la sincronizarea lui.
+- Verificat: 772/772 teste (3 noi); în browser pe date de probă (membru: face, vede cele trei calendare, oprește; lider cu
+  link vechi: îl poate înlocui sau opri; cheia nu apare pe ecran). Neverificat: cu funcția adevărată și cu Calendarul de pe
+  iPhone. Copia `plan.js` de pe Supabase rămâne nepusă.
+
 ## 2026-12-29 · Redesign, etapa 4: telefonul (cele cinci meniuri, zi și noapte) · pagina de telefon publicată (gh-pages 2f3c89d); calculatorul: publicat 2026.12.29.1
 
 Ramura `redesign-4-telefon` (pornită din `redesign-3-aspect`). Cerut de proprietar pe 29 dec. cu documentul „REVERB MOBILE —

@@ -49,3 +49,47 @@ test('🔒 online pleacă doar amprenta cheii de calendar, nu cheia', async () =
   assert.equal(o.calHash, createHash('sha256').update('k'.repeat(24)).digest('hex'));
   assert.equal(pub({ id: 'b', name: 'Ana Test', calHash: 'vechi' }).calHash, undefined, 'cheia oprită: nici amprenta');
 });
+
+// 📱 29 dec. 2026, found on the owner's iPhone: a link made on the phone answered „nu mai e valabil” until a church computer
+// had picked the key up, and „Link nou” pressed meanwhile lost it. Now the phone keeps the key and the plan only its fingerprint.
+test('📱 linkul făcut pe telefon: în plan intră doar amprenta, iar omul și-o pune doar lui', async () => {
+  const { createHash } = await import('node:crypto'); const sha = k => createHash('sha256').update(k).digest('hex');
+  const p = setup(); p.volunteers[1].calKey = 'veche'.repeat(5);
+  assert.ok(!applyPlanOp(p, { op: 'setCalHash', volunteer: 'b', hash: sha('cheia de pe telefon 0001') }));
+  assert.equal(p.volunteers[1].calHash, sha('cheia de pe telefon 0001')); assert.equal(p.volunteers[1].calKey, undefined, 'cheia veche nu rămâne în plan');
+  assert.ok(applyPlanOp(p, { op: 'setCalHash', volunteer: 'b', hash: 'nu e amprentă' }), 'altceva decât o amprentă e refuzat');
+  assert.equal(mayDo({ role: 'member', person: 'b' }, { op: 'setCalHash', volunteer: 'b' }, p), '');
+  assert.ok(mayDo({ role: 'member', person: 'b' }, { op: 'setCalHash', volunteer: 'a' }, p), 'altuia nu');
+  applyPlanOp(p, { op: 'dropCalKey', volunteer: 'b' }); assert.equal(p.volunteers[1].calHash, undefined, 'oprit: nici amprenta');
+});
+
+test('📱 calculatorul păstrează amprenta făcută pe telefon și își lasă cheia când telefonul o schimbă sau o oprește', async () => {
+  const { pub, mergePlan } = await import('../src/reverb-sync.js');
+  const { createHash } = await import('node:crypto'); const sha = k => createHash('sha256').update(k).digest('hex');
+  const newToken = () => 't'.repeat(24), opt = { liveId: null, newToken };
+  const mk = vols => ({ services: [], departments: [], volunteers: vols });
+  const h2 = sha('cheia de pe telefon 0002');
+  assert.equal(pub({ id: 'b', name: 'Ana Test', calHash: h2 }).calHash, h2, 'amprenta de pe telefon pleacă mai departe neschimbată');
+  // 1) made on the phone; this computer has no key for her: the fingerprint stays, round after round
+  { const plan = mk([{ id: 'b', name: 'Ana Test', token: 'x'.repeat(24) }]), base = mk([{ id: 'b', name: 'Ana Test' }]);
+    let agreed = mergePlan(plan, base, mk([{ id: 'b', name: 'Ana Test', calHash: h2 }]), opt);
+    assert.equal(agreed.volunteers[0].calHash, h2);
+    agreed = mergePlan(plan, structuredClone(agreed), structuredClone(agreed), opt);
+    assert.equal(agreed.volunteers[0].calHash, h2, 'nu se pierde la a doua sincronizare'); assert.equal(plan.volunteers[0].calKey, undefined); }
+  // 2) she had a link made on this computer and made a new one on the phone: the computer's key goes
+  { const k1 = 'k'.repeat(24), plan = mk([{ id: 'b', name: 'Ana Test', token: 'x'.repeat(24), calKey: k1 }]), base = mk([{ id: 'b', name: 'Ana Test', calHash: sha(k1) }]);
+    const agreed = mergePlan(plan, base, mk([{ id: 'b', name: 'Ana Test', calHash: h2 }]), opt);
+    assert.equal(agreed.volunteers[0].calHash, h2); assert.equal(plan.volunteers[0].calKey, undefined, 'cheia veche de pe calculator nu mai pune amprenta ei la loc'); }
+  // 3) stopped from the phone: gone here too
+  { const k1 = 'k'.repeat(24), plan = mk([{ id: 'b', name: 'Ana Test', token: 'x'.repeat(24), calKey: k1 }]), base = mk([{ id: 'b', name: 'Ana Test', calHash: sha(k1) }]);
+    const agreed = mergePlan(plan, base, mk([{ id: 'b', name: 'Ana Test' }]), opt);
+    assert.equal(agreed.volunteers[0].calHash, undefined); assert.equal(plan.volunteers[0].calKey, undefined); }
+  // 4) a link just made on this computer (not online yet) is not taken for a stopped one
+  { const k1 = 'n'.repeat(24), plan = mk([{ id: 'b', name: 'Ana Test', token: 'x'.repeat(24), calKey: k1 }]), base = mk([{ id: 'b', name: 'Ana Test' }]);
+    const agreed = mergePlan(plan, base, mk([{ id: 'b', name: 'Ana Test' }]), opt);
+    assert.equal(agreed.volunteers[0].calHash, sha(k1)); assert.equal(plan.volunteers[0].calKey, k1); }
+  // 5) a phone still on the old page puts the key itself in the plan: taken here, only the fingerprint goes back (as before)
+  { const k3 = 'p'.repeat(24), plan = mk([{ id: 'b', name: 'Ana Test', token: 'x'.repeat(24) }]), base = mk([{ id: 'b', name: 'Ana Test' }]);
+    const agreed = mergePlan(plan, base, mk([{ id: 'b', name: 'Ana Test', calKey: k3 }]), opt);
+    assert.equal(agreed.volunteers[0].calKey, undefined); assert.equal(agreed.volunteers[0].calHash, sha(k3)); }
+});

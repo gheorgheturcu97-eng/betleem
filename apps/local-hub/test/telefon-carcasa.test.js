@@ -127,7 +127,20 @@ test('the hall doors are honest: real links to the church computer, no drawn pre
 });
 
 test('the phone calendar link is a key: asked from the service that already makes it, never drawn on screen', () => {
-  assert.match(html, /reverb-cal/); assert.match(html, /op: 'newCalKey'/); assert.match(html, /op: 'dropCalKey'/);
+  assert.match(html, /reverb-cal/); assert.match(html, /op: 'setCalHash'/); assert.match(html, /op: 'dropCalKey'/);
   const draw = html.slice(html.indexOf('function rvCalSyncDraw'), html.indexOf('function rvCalSyncDraw') + 2600);
-  assert.doesNotMatch(draw, /\$\{[^}]*calKey[^}]*\}<\/|textContent = [^;]*calKey/, 'the key is copied or opened, not shown');
+  assert.doesNotMatch(draw, /\$\{[^}]*(calKey|\bkey\b)[^}]*\}<\/|textContent = [^;]*(calKey|\bkey\b)/, 'the key is copied or opened, not shown');
+});
+
+test('📅 the calendar key stays on the phone: the page sends only its SHA-256, and counts it right without the browser\'s help', async () => {
+  const { createHash } = await import('node:crypto');
+  assert.match(html, /change\(\{ op: 'setCalHash', volunteer: G\.me, hash \}\)/);
+  assert.doesNotMatch(html, /change\(\{ op: 'newCalKey'/, 'the phone no longer puts the key itself in the plan');
+  assert.match(html, /u\.replace\(\/\^https:\/, 'webcals:'\)/, 'Apple: subscribed over https');
+  const a = html.indexOf('async function sha256Hex(text) {'), b = html.indexOf('const calNewKey', a); assert.ok(a > 0 && b > a);
+  const mk = subtle => new Function('globalThis', 'crypto', html.slice(a, b) + '; return sha256Hex;')({ crypto: subtle ? globalThis.crypto : {} }, subtle ? globalThis.crypto : {});
+  for (const t of ['', 'abc', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(64), 'ăîșț cheie de probă '.repeat(11)]) {
+    const want = createHash('sha256').update(t).digest('hex');
+    assert.equal(await mk(false)(t), want, 'by hand, ' + t.length + ' letters'); assert.equal(await mk(true)(t), want);
+  }
 });
