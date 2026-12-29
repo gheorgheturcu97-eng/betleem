@@ -200,10 +200,13 @@ Ramura `acorduri-asezate` (un commit peste master). Așezare nouă a cântărilo
   de coloană sunt cele cunoscute; omul le poate schimba pe ecran), un .xlsx făcut de Excel (testat cu XML scris de mână),
   asistentul cu voce și poză.
 
-## 🚪 Administratorul închide / redeschide o biserică (2026-12-29) — NEPUBLICAT: migrarea `20261229210000_reverb_church_close.sql` nu e aplicată, `reverb-open` de pe Supabase e încă v1 (fără `close` / `reopen`)
+## 🚪 Administratorul închide / redeschide o biserică (2026-12-29) — PE SUPABASE (migrările `reverb_church_close` + `reverb_church_guard_fix`, `reverb-open` v2); butoanele din pagina de telefon NEPUBLICATE
 - `closeChurch` / `reopenChurch` în `supabase/functions/_shared/openserver.js`; butoanele în `apps/web/index.html` (`[data-adm-close]`, `[data-adm-reopen]`, `openFn`).
 - Verificat: `test/openserver.test.js` (16 teste) și în browser pe 375 px, cu un fals care rulează regulile adevărate: nume greșit → refuz;
-  închidere → doar biserica aleasă e oprită; redeschidere → totul la loc. NEVERIFICAT: pe Supabase adevărat; paza `churches_marks_guard` (SQL, neîncercat).
+  închidere → doar biserica aleasă e oprită; redeschidere → totul la loc.
+- Pe Supabase adevărat: refuzul pentru ne-administratori și paza `churches_marks_guard` (reparată cu `20261229213000_reverb_church_guard_fix.sql`: prima
+  formă refuza orice schimbare de rând făcută de o funcție de server) sunt verificate. NEVERIFICAT: o închidere / redeschidere adevărată, cu intrarea administratorului.
+- Lecție: o pază (trigger) pe un tabel scris și de funcțiile de server se încearcă și cu rolul `service_role`, nu doar cu un om intrat.
 
 ## 🏠 Biserica se deschide singură, de pe calculatorul ei (2026-12-29) — PE SUPABASE (migrarea `reverb_self_open` + `reverb-open` v1, 29 dec.); calculatorul și pagina de telefon NEPUBLICATE
 - Reguli: `supabase/functions/_shared/openserver.js` (`openChurch`, `adminLink`, `OPEN_LIMITS`); funcția `supabase/functions/reverb-open/index.ts`;

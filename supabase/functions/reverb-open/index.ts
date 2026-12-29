@@ -10,7 +10,7 @@
 // The rules are in _shared/openserver.js (tested in apps/local-hub/test/openserver.test.js). Keys and links are kept only
 // as fingerprints; nothing typed by the person is written to the log.
 // On Supabase since 29 Dec 2026, after the owner's yes (with the migration 20261229200000_reverb_self_open.sql).
-// close / reopen: NOT on Supabase yet (need the migration 20261229210000_reverb_church_close.sql and the owner's yes).
+// close / reopen: on Supabase since the same evening (v2, with the migration 20261229210000_reverb_church_close.sql).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { openChurch, adminLink, closeChurch, reopenChurch } from '../_shared/openserver.js';
 

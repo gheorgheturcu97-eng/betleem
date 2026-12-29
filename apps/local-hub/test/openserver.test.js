@@ -254,3 +254,11 @@ test('📄 funcția: închiderea cere intrarea administratorului verificată pe 
   for (const x of ['closed_at timestamptz', 'church_closed', 'revoke all on public.church_closed from anon, authenticated', 'churches_marks_guard', 'not private.is_reverb_admin()']) assert.ok(sql.includes(x), x);
   assert.doesNotMatch(sql, /drop table|delete from|truncate/i);
 });
+
+test('paza semnelor: întreabă „e administrator?” doar pentru un om intrat care schimbă un semn (reparația din 29 dec.)', () => {
+  const fix = rd('../../../supabase/migrations/20261229213000_reverb_church_guard_fix.sql');
+  assert.match(fix, /security definer set search_path to ''/);
+  // the three checks are nested, never one condition: a server role must not reach is_reverb_admin() at all
+  assert.match(fix, /if new\.self_opened is distinct from old\.self_opened or new\.closed_at is distinct from old\.closed_at then\s+if coalesce\(\(select auth\.role\(\)\), ''\) = 'authenticated' then\s+if not private\.is_reverb_admin\(\) then/);
+  assert.match(fix, /revoke all on function private\.church_marks_guard\(\) from public, anon, authenticated;/);
+});

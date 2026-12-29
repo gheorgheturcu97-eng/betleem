@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-29 · Administratorul poate închide și redeschide o biserică · nepublicat (migrarea și `reverb-open` v2 nu sunt pe Supabase)
+## 2026-12-29 · Administratorul poate închide și redeschide o biserică · PE SUPABASE (migrările `reverb_church_close` + `reverb_church_guard_fix`, `reverb-open` v2); pagina de telefon nepublicată
 
 Cerut de proprietar („pune și opțiunea să pot închide o biserică”), ca să poată opri o biserică deschisă în joacă.
 Înainte: o biserică se putea opri doar din Supabase, cu mâna.
@@ -16,6 +16,15 @@ Cerut de proprietar („pune și opțiunea să pot închide o biserică”), ca 
 - `apps/web/index.html` (lista administratorului): „Închide” (cere numele bisericii) și „Redeschide”; bisericile închise
   la coadă, fără „Link de coordonator”. Butoanele apar doar dacă baza are `closed_at`.
 - De știut: fișierele bisericii închise rămân în spațiul comun; ștergerea definitivă a unei biserici nu există în aplicație.
+- Pus pe Supabase în aceeași seară, cu acordul proprietarului. GREȘEALĂ găsită la verificare și reparată pe loc: paza din
+  prima migrare chema `private.is_reverb_admin()` pentru orice rol, iar rolul funcțiilor de server nu are voie s-o cheme,
+  deci orice schimbare a unui rând din `churches` făcută de o funcție ar fi fost refuzată. A ținut 3 minute (19:25–19:28 UTC);
+  jurnalul bazei arată o singură refuzare, a probei mele. Reparat cu `20261229213000_reverb_church_guard_fix.sql`
+  (paza rulează cu drepturile stăpânului ei și întreabă „e administrator?” doar pentru un om intrat care chiar schimbă un semn).
+- Verificat pe Supabase adevărat: ne-administratorul (fără intrare, intrare falsă, cheia publică) → 403 la `close` / `reopen`;
+  coordonatorul bisericii de probă își poate schimba orașul, dar semnele rămân neschimbate; rolul funcțiilor poate pune semnul
+  și poate schimba restul rândului (probă într-o tranzacție anulată: nimic n-a rămas schimbat).
+  NEVERIFICAT: o închidere și o redeschidere adevărată (cer intrarea administratorului; butoanele nu sunt publicate).
 
 ## 2026-12-29 · Pus pe Supabase, cu acordul proprietarului: migrarea `reverb_self_open` și funcția `reverb-open` (v1)
 
