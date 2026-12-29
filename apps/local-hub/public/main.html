@@ -231,7 +231,9 @@
     if (!b) T.inset = `${6 + (+m4.t || 0)}vh ${6 + (+m4.r || 0)}vw ${6 + (+m4.b || 0)}vh ${6 + (+m4.l || 0)}vw`;
     else Object.assign(T, { left: Math.max(b.x, +m4.l || 0) + 'vw', top: Math.max(b.y, +m4.t || 0) + 'vh',   // 11 Dec 2026: the box from the editor again (since 10 Dec the margins covered it), kept inside the margins
       width: Math.max(5, Math.min(b.x + b.w, 100 - (+m4.r || 0)) - Math.max(b.x, +m4.l || 0)) + 'vw', height: Math.max(5, Math.min(b.y + b.h, 100 - (+m4.b || 0)) - Math.max(b.y, +m4.t || 0)) + 'vh' });
-    kinKey = '';
+    // 🛟 29 Dec 2026: no „kinKey = ''” here any more. Since 10 Dec it sat here so the animated words would fit again after the
+    // margins moved, but style() runs on EVERY state from the hub: a message, a prop, a light, the clock, a slider anywhere
+    // made the words in the hall leave and come in again from the first word. What the fit depends on is now in kin()'s key.
   }
   // 🎨 11 Dec 2026: ready filters, vignette and an effect over the background. Nothing set = nothing changes.
   const LOOKS = {   // [extra CSS filter on the picture, colour wash, how the wash mixes]
@@ -468,7 +470,8 @@
       : { left: '', top: '', width: '', height: '', inset: mk ? `${+mk.t || 0}vh ${+mk.r || 0}vw ${+mk.b || 0}vh ${+mk.l || 0}vw` : '0' });   // inset last: left:'' after it would clear it
     k.fontSize = ((d.size || 6.2) * 1.35 * (d.velvet ? 1.6 : 1)).toFixed(2) + 'vh';   // 🟥 on velvet much bigger (10 Dec 2026: was ×1.12); kinetic.js shrinks what does not fit
     const sp = Number.isFinite(+d.trDur) && +d.trDur > 0 ? 500 / +d.trDur : 1;   // ✨ the seconds set the speed: 0,5 s = the song's tempo, 1 s = half as fast
-    const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + JSON.stringify([d.words || null, d.emColor || '', d.emSize || 0, d.emFont || '', !!d.smPlain, K?.lookOf ? K.lookOf(d) : null]) + '|' + lines.join('\n') : '';
+    const fit = JSON.stringify([mk, b || null, d.size || 0, !!d.velvet, d.font || '', d.weight || '', !!d.upper, d.lineHeight || 0, !!d.italic, d.align || '', d.valign || '']);   // 🛟 what the fit of the words depends on: only a change here shows them again
+    const key = lines ? d.tr + '|' + sp + '|' + (d.kinIn || '') + '|' + !!d.oneLine + '|' + fit + '|' + JSON.stringify([d.words || null, d.emColor || '', d.emSize || 0, d.emFont || '', !!d.smPlain, K?.lookOf ? K.lookOf(d) : null]) + '|' + lines.join('\n') : '';
     if (key === kinKey && (lines || !kinShown)) return; kinKey = key; kinShown = !!lines;   // 🧹 13 Dec 2026: a song changed from an animated style to a plain one: the animated words go (they stayed, doubled, over the plain ones)
     Kin.show(lines || [], { style: (d.tr || '').slice(4), bpm: bpm * sp, entry: d.kinIn || '', one: !!d.oneLine, words: d.words, emColor: d.emColor, emSize: d.emSize, emFont: d.emFont, smPlain: !!d.smPlain, look: K?.lookOf ? K.lookOf(d) : {} });   // ✏️ the words as chosen in the editor   // ↔ one: „1 rând”; ✨ entry: how the words come in (chosen by the operator)
   }

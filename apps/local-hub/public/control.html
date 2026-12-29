@@ -1822,7 +1822,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   <p class="hint" style="margin:0">Adună minutele din program și pornește singur când pui prima cântare pe Live. Galben la 5 minute, portocaliu la 3, roșu când trece timpul.</p>
   <div class="row"><input id="svcMin" type="number" min="1" max="600" style="width:80px" title="Gol = suma minutelor din program"><span class="hint">min</span>
     <button id="svcAuto" class="mini" title="Înapoi la suma minutelor din program">din program</button><span class="grow"></span>
-    <button id="svcStart" class="mini">▶ Pornește</button><button id="svcReset" class="mini">⟲ La zero</button></div>
+    <button id="svcGo" class="mini">▶ Pornește</button><button id="svcReset" class="mini">⟲ La zero</button></div>
 </div>
 <div class="modal" id="inboxModal"><div class="glass inbox">
   <div class="look-head"><b><i data-ic="inbox"></i> Primite</b><span class="grow"></span><button id="inboxClose" class="icon" title="Închide">✕</button></div>
@@ -2053,7 +2053,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     Doar telefoanele adăugate de tine în contul bisericii pot intra, și tot cu PIN.</p>
   <h4 style="margin:16px 0 6px"><i data-ic="save"></i> Copii de siguranță</h4>
   <p class="hint">În fiecare zi, o copie a tot (cântări, programe, oameni) în Documente/Betleem/backup, ultimele 30 de zile. Dacă pui și folderul NAS-ului, copia ajunge și acolo.</p>
-  <div class="row"><input id="secNas" class="grow" placeholder="ex. /Volumes/Betleem-NAS/Betleem (Mac) sau \\NAS\Betleem (Windows)"><button id="secNasSave">Salvează</button><button id="secNow" class="ghost">Fă o copie acum</button></div>
+  <div class="row"><input id="secNas" class="grow" placeholder="ex. /Volumes/Betleem-NAS/Betleem (Mac) sau \\NAS\Betleem (Windows)"><button id="secNasSave">Salvează</button><button id="secCopyNow" class="ghost">Fă o copie acum</button></div>
   <p class="hint" id="secBk"></p>
   <h4 style="margin:16px 0 6px"><i data-ic="camera"></i> Pozele fotografilor</h4>
   <p class="hint">Fotografii (bifați „Fotograf” în fișa lor) încarcă de pe telefon sau tabletă, la calitatea originală, aici: un folder pe eveniment, cu numele fotografului.
@@ -4134,7 +4134,8 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
   }
   $('svcMin').onchange = () => send({ type: 'serviceTimer', minutes: $('svcMin').value ? +$('svcMin').value : null });
   $('svcAuto').onclick = () => { $('svcMin').value = ''; send({ type: 'serviceTimer', minutes: null }); };
-  $('svcStart').onclick = () => { send({ type: 'serviceTimer', cmd: 'start' }); toast('Timer-ul slujbei a pornit'); };
+  // 🛟 29 Dec 2026: the button had the same id as the date field of the program, so IT did nothing and a click in the date field started the timer
+  $('svcGo').onclick = () => { send({ type: 'serviceTimer', cmd: 'start' }); toast('Timer-ul slujbei a pornit'); };
   $('svcReset').onclick = () => { send({ type: 'serviceTimer', cmd: 'reset' }); toast('Timer-ul slujbei pornește la prima cântare'); };
   document.querySelectorAll('#countPop [data-min]').forEach(b => b.onclick = () => { countSend({ minutes: +b.dataset.min }); toast('Numărătoarea a pornit'); });
   $('cMinGo').onclick = () => { const mi = +$('cMin').value || 0, se = +$('cSec').value || 0; if (mi <= 0 && se <= 0) return toast('Scrie în câte minute (sau secunde) începem');
@@ -4377,7 +4378,11 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); send({ type: 'next' }); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') send({ type: 'prev' });
     if (e.key === 'b' || e.key === 'B' || e.key === '.') offToggle();
-    if ((e.key === 'Delete' || e.key === 'Backspace') && pickedSlide >= 0) { e.preventDefault(); removeSlides(pickedMany.size > 1 ? [...pickedMany] : [pickedSlide]); }
+    // 🛟 29 Dec 2026: a window is open (Setări, Telefoane, Lumini, Canva… 19 of them, only 3 were known here): Esc closes
+    // THAT window, as the list of shortcuts says, and never blanks the hall; Delete does not remove a slide hidden under it.
+    const win = [...document.querySelectorAll('.modal.show')].pop();
+    if (win && e.key === 'Escape') { e.preventDefault(); return void win.querySelector('[id$="Close"],[id$="Cancel"]')?.click(); }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && pickedSlide >= 0 && !win) { e.preventDefault(); removeSlides(pickedMany.size > 1 ? [...pickedMany] : [pickedSlide]); }
     if (e.key === 'l' || e.key === 'L') send({ type: 'logo' });
     if (e.key === 't' || e.key === 'T') send({ type: 'noText' });
     if (e.key === 'Escape' && !document.querySelector('.pop.show,#look.show,#morePop.show')) offToggle();
@@ -4810,7 +4815,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     document.querySelectorAll('#setlist .item').forEach(el => {
       const i = +el.dataset.i;
       el.onclick = async e => {
-        const a = e.target.dataset.a;   // (a click on the light / time / icons picks the moment like anywhere else; a double-click goes there)
+        const a = e.target.closest?.('[data-a]')?.dataset.a;   // 🛟 29 Dec 2026: the picture inside the button counts as the button (the paperclip, the palette and ✕ answered only on their edge)   // (a click on the light / time / icons picks the moment like anywhere else; a double-click goes there)
         if (a === 'del') {
           const it = S.setlist[i], { title, slideCount, ...item } = it;
           send({ type: 'removeItem', item: i }); if (sel === i) sel = -1; else if (sel > i) sel--;
@@ -5919,7 +5924,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       + (r.last ? ` Ultima dată (${new Date(r.last.at).toLocaleString('ro-RO')}): ${r.last.sent} trimise, ${r.last.skipped} erau deja${r.last.errors.length ? ' · ' + r.last.errors.join(' · ') : ''}.` : ''); }).catch(() => {});
   $('secRep').onchange = () => secSet({ repAuto: $('secRep').checked }).then(repState);
   $('secRepNow').onclick = () => api('/api/rehearsal/sync', { method: 'POST', body: '{}' }).then(r => { toast(r.songs ? `Trimit track-urile a ${r.songs} cântări (durează câteva minute)` : 'Nicio cântare cu track-uri în programele următoare'); setTimeout(repState, 1500); }).catch(e => toast(e.message));
-  $('secNow').onclick = () => secSet({ backupNow: true });
+  $('secCopyNow').onclick = () => secSet({ backupNow: true });   // 🛟 29 Dec 2026: was „secNow”, the id of the section label in MD&TRACK: the button did nothing, a click on that label made a copy
   $('secPhSave').onclick = () => secSet({ photoDir: $('secPh').value });
   $('secTrkSave').onclick = () => secSet({ tracksDir: $('secTrk').value });
   // 📚 the library on the NAS: the folder, „Sincronizează acum” and what happened the last time

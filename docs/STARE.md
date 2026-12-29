@@ -4,6 +4,19 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 🛟 „Duminica în siguranță”: șase reparații din audit (2026-12-29) · nepublicat
+
+Pe ramura `duminica-in-siguranta`, din auditul din 28 decembrie. Încercat pe o copie de probă, în browser; **neverificat**
+în aplicația instalată și în sală.
+
+- Tranziția pe text: cuvintele animate nu mai pornesc de la capăt la fiecare comandă fără legătură cu textul.
+- Esc închide fereastra deschisă și nu mai face sala neagră; fără fereastră, Esc = ecran negru, ca înainte.
+- Repornirea pentru actualizare: ziua, doar după 30 de minute de liniște, cu nimic pe ecrane de 2 ore și fără program
+  în jurul orei; un verset, logoul, un mesaj sau numărătoarea inversă înseamnă „e ceva pe ecrane”.
+- Mutarea sau scoaterea unui moment care nu mai e la locul lui e refuzată; programul nu mai rămâne blocat.
+- „▶ Pornește” (timerul slujbei) și „Fă o copie acum” merg; agrafa, paleta și ✕ de pe rânduri răspund oriunde apeși.
+- PIN-ul din adresa pozelor primite se numără la greșeli ca la intrare.
+
 ## 🎚 Atmosferă + schița scenei (2026-12-28) · publicat 2026.12.28.1
 
 Peste Studio 2. Publicat cu „da” de la proprietar (28 dec. 2026), după capturi. Neverificat încă în aplicația instalată și în sală; verificarea automată a paginilor nu a rulat la publicare (lipsește Playwright în copia de lucru).

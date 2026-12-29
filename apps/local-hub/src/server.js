@@ -104,6 +104,7 @@ function load() {
   catch { return structuredClone(EMPTY); }
 }
 let db = load();
+if (Array.isArray(db.setlist) && db.setlist.some(x => !x || typeof x !== 'object')) db.setlist = db.setlist.filter(x => x && typeof x === 'object');   // 🛟 29 Dec 2026: a hole left in the program by the old „move” fault is dropped at start (with it, every command failed)
 
 // --- Churches --------------------------------------------------------------------
 // Each church has its own program (setlist + service); the song library is shared.
@@ -2060,13 +2061,18 @@ function handleMessage(ws, m) {
           db.setlist.splice(at, 0, item);
           if (live.item >= at && live.item >= 0 && Number.isInteger(m.at)) live.item++;
         }
+        // 🛟 29 Dec 2026: a position that does not exist (the list got shorter meanwhile on another computer, a page that
+        // was behind) is refused. Before, moving such a moment put an empty hole in the program and then EVERY command
+        // failed until restart; removing without a position took the first moment, with -1 the last one.
+        if ((m.type === 'removeItem' || m.type === 'moveItem') && !(Number.isInteger(m.item) && db.setlist[m.item])) return reply({ type: 'error', error: 'Momentul nu mai e acolo. Programul s-a schimbat între timp.' });
+        if (m.type === 'moveItem' && !Number.isFinite('to' in m ? Number(m.to) : m.item + Number(m.dir))) return reply({ type: 'error', error: 'Momentul nu poate fi mutat acolo.' });
         if (m.type === 'removeItem') {
           db.setlist.splice(m.item, 1);
           if (m.item < live.item) live.item--; else if (m.item === live.item) { live.item = -1; live.slide = 0; }
           if (live.item >= db.setlist.length) live.item = db.setlist.length - 1;
         }
         if (m.type === 'moveItem') {
-          const to = clamp('to' in m ? Number(m.to) : m.item + m.dir, 0, db.setlist.length - 1);
+          const to = clamp(Math.trunc('to' in m ? Number(m.to) : m.item + Number(m.dir)), 0, db.setlist.length - 1);
           const liveItem = db.setlist[live.item];
           const [it] = db.setlist.splice(m.item, 1); db.setlist.splice(to, 0, it);
           if (liveItem) live.item = db.setlist.indexOf(liveItem);
@@ -4178,7 +4184,12 @@ async function handle(req, res) {
     }
     if (p === '/api/inbox/file' && req.method === 'GET') {    // ?pin= too, so pictures can show in an <img>
       const qp = url.searchParams.get('pin');
-      if (!checkPin(req) && !(qp && (safeEq(qp, PIN) || safeEq(qp, LEADER_PIN)))) return json(res, 401, { error: 'PIN greșit' });
+      // 🛟 29 Dec 2026: the PIN in the address is counted like the one typed at login (5 wrong ones = wait 1 minute, then 2, 4…)
+      // and is not taken through the door from the internet. Before, this one address took any number of tries: the
+      // 4 digits could be found in seconds by anyone on the Wi-Fi.
+      const byQuery = () => { const addr = who(req); if (!qp || req.viaDoor || locked(addr)) return false;
+        if (safeEq(qp, PIN) || safeEq(qp, LEADER_PIN)) { guesses.delete(addr); return true; } wrongPin(addr); return false; };
+      if (!checkPin(req) && !byQuery()) return json(res, locked(who(req)) ? 429 : 401, { error: locked(who(req)) ? 'Prea multe încercări greșite. Așteaptă puțin.' : 'PIN greșit' });
       return file(res, INBOX_DIR, inboxName(url.searchParams.get('name')), req);
     }
     if (p === '/api/inbox/take' && req.method === 'POST') {  // to the backgrounds / media folder, or thrown away
@@ -5493,12 +5504,22 @@ const updater = createUpdater({ root: ROOT, dataDir: DATA_DIR, version: VERSION,
   onState: st => { const msg = JSON.stringify({ type: 'update', ...st }); for (const ws of wss.clients) if (ws.readyState === 1 && sessions.get(ws)?.role !== 'viewer') ws.send(msg); } });
 const UPDATES = !!process.versions.electron && process.env.UPDATES !== '0';
 // ↻ A downloaded update is used from the next start. So that every computer really gets it (not only after someone
-// closes the app), Reverb restarts by itself, but only when nobody needs it: nothing on the screens, no tracks playing,
-// nobody pressed anything for 10 minutes; or at night (1–5) after 30 quiet minutes. Never during a service.
-export function quietForUpdate({ now = Date.now(), touch = lastTouch, onScreen = live.item >= 0 && !live.blank, playing = mdPlaying() } = {}) {
+// closes the app), Reverb restarts by itself, but only when nobody needs it. Never during a service.
+// 🛟 29 Dec 2026, made stricter. Before: „nothing on the screens” meant only „no moment of the program is live”, so a
+// Bible verse, the countdown, the logo or a message left up for 10 minutes without a press counted as empty screens,
+// and so did a black screen during the sermon. Now, by day, Reverb restarts only when ALL of these hold:
+//   · no tracks playing · nobody pressed anything for 30 minutes (was 10)
+//   · nothing at all on the screens now, and nothing was on them in the last 2 hours (a sermon with dark screens)
+//   · no program planned around this hour (from 2 hours before its start to 4 hours after)
+// At night (1–5), after 30 quiet minutes, as before. A computer that never gets a quiet moment takes it at the next start.
+let lastShown = 0;                                   // the last moment something was on the screens (kept by the check below)
+const somethingOnScreens = () => !live.blank && (live.item !== -1 || !!live.logo || !!live.message || !!live.countdown);
+const nearProgram = now => { const t = Date.parse(db?.service?.startsAt || ''); return Number.isFinite(t) && now > t - 2 * 3600000 && now < t + 4 * 3600000; };
+export function quietForUpdate({ now = Date.now(), touch = lastTouch, onScreen = somethingOnScreens(), playing = mdPlaying(), shown = lastShown, program = nearProgram(now) } = {}) {
   if (playing) return false;
   const idle = now - touch, h = new Date(now).getHours();
-  return (!onScreen && idle > 10 * 60000) || (h >= 1 && h < 5 && idle > 30 * 60000);
+  if (h >= 1 && h < 5 && idle > 30 * 60000) return true;
+  return !onScreen && !program && idle > 30 * 60000 && now - shown > 2 * 3600000;
 }
 function mdPlaying() { try { const md = lastMd && JSON.parse(lastMd).md; return !!(md && (md.playing || md.click)); } catch { return false; } }
 async function restartForUpdate() {
@@ -5509,6 +5530,7 @@ async function restartForUpdate() {
   setTimeout(async () => { try { const { app } = await import('electron'); app.relaunch(); app.exit(0); } catch (e) { logError('repornire', e); } }, 800);
   return true;
 }
+setInterval(() => { if (somethingOnScreens()) lastShown = Date.now(); }, 30000).unref();   // 🛟 looked at twice a minute: enough for a 2-hour rule
 if (UPDATES) setInterval(() => { if (updater.state.ready && quietForUpdate()) restartForUpdate(); }, 60000).unref();
 // ↩ A new version is on trial until the control page starts on it (pageOk). If the control page is opened and has
 // not started 90 seconds later (a broken page), the version before comes back and the app restarts by itself.

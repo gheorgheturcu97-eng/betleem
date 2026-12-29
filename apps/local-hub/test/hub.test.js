@@ -1462,10 +1462,18 @@ test('⚡ Comenzi: only the leader writes them, the operator presses them, and t
 test('↻ an update restarts Reverb only when nobody needs it', async () => {
   const { quietForUpdate } = await import('../src/server.js');
   const day = new Date(2026, 11, 6, 11, 0).getTime(), night = new Date(2026, 11, 6, 3, 0).getTime(), min = 60000;
-  assert.equal(quietForUpdate({ now: day, touch: day - 15 * min, onScreen: false, playing: false }), true, 'empty screens, nobody working');
+  const quiet = { onScreen: false, playing: false, shown: 0, program: false };
+  assert.equal(quietForUpdate({ ...quiet, now: day, touch: day - 45 * min }), true, 'empty screens, nobody working');
+  // 🛟 29 Dec 2026: stricter by day (it could restart in the middle of a service)
+  assert.equal(quietForUpdate({ ...quiet, now: day, touch: day - 15 * min }), false, '15 quiet minutes are not enough any more: 30');
+  assert.equal(quietForUpdate({ ...quiet, now: day, touch: day - 45 * min, shown: day - 50 * min }), false, 'dark screens during the sermon: something was up less than 2 hours ago');
+  assert.equal(quietForUpdate({ ...quiet, now: day, touch: day - 45 * min, shown: day - 130 * min }), true, '…and long after the last slide it may restart');
+  assert.equal(quietForUpdate({ ...quiet, now: day, touch: day - 45 * min, program: true }), false, 'a program is planned around this hour');
+  { const src = fs.readFileSync(path.join(import.meta.dirname, '..', 'src', 'server.js'), 'utf8');   // a verse (-2), the logo, a message, the countdown all count as „on the screens”
+    assert.match(src, /somethingOnScreens = \(\) => !live\.blank && \(live\.item !== -1 \|\| !!live\.logo \|\| !!live\.message \|\| !!live\.countdown\)/); }
   assert.equal(quietForUpdate({ now: day, touch: day - 45 * min, onScreen: true, playing: false }), false, 'the sermon slide stays on for a long time');
-  assert.equal(quietForUpdate({ now: day, touch: day - 2 * min, onScreen: false, playing: false }), false, 'someone just pressed something');
-  assert.equal(quietForUpdate({ now: day, touch: day - 60 * min, onScreen: false, playing: true }), false, 'tracks playing');
+  assert.equal(quietForUpdate({ ...quiet, now: day, touch: day - 2 * min }), false, 'someone just pressed something');
+  assert.equal(quietForUpdate({ ...quiet, now: day, touch: day - 60 * min, playing: true }), false, 'tracks playing');
   assert.equal(quietForUpdate({ now: night, touch: night - 40 * min, onScreen: true, playing: false }), true, 'a slide forgotten on screen at night');
 });
 

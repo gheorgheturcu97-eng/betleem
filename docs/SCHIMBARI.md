@@ -1,5 +1,56 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · „Duminica în siguranță”: șase reparații din auditul din 28 decembrie · nepublicat
+
+Ramura `duminica-in-siguranta`. Doar reparații: nicio funcție nouă, nicio funcție scoasă. Motoarele de proiecție, lumini,
+audio, MIDI și DMX nu sunt atinse. Teste: `test/duminica.test.js` (nou) și testul repornirii din `test/hub.test.js`.
+
+Tranziția pe text (cuvintele animate din sală):
+
+- Înainte: cu o tranziție „✨” aleasă, la orice altă veste de la calculatorul central (un mesaj pentru scenă, un prop, o
+  lumină, un glisor, cronometrul) cuvintele din sală ieșeau și intrau din nou de la primul cuvânt. De aici „comenzile care
+  nu merg când e tranziția pe scris”. Greșeala a intrat pe 10 decembrie, odată cu marginile.
+- Acum: cuvintele pornesc din nou doar când se schimbă textul sau așezarea lui (marginile, caseta, mărimea, fontul).
+  Încercat pe copia de probă: 4 comenzi fără legătură cu textul, 0 reporniri (înainte: 2 la fiecare).
+
+Tasta Esc:
+
+- Înainte: cu aproape orice fereastră deschisă (Setări, Telefoane, Lumini, Canva…; se știa doar de 3 din 19), Esc făcea
+  sala neagră și fereastra rămânea deschisă. Delete putea șterge un slide ascuns sub fereastră.
+- Acum: Esc închide fereastra de deasupra, cum scrie și în lista de scurtături, și nu atinge sala. Delete nu șterge nimic
+  cât e o fereastră deschisă. Fără nicio fereastră, Esc face ecran negru ca înainte. Săgețile, B, L și T au rămas cum erau.
+
+Repornirea pentru actualizare:
+
+- Înainte: Reverb repornea singur după 10 minute fără nicio apăsare dacă „nu era nimic pe ecrane”, dar un verset, logoul,
+  un mesaj, numărătoarea inversă sau ecranul negru din timpul predicii treceau drept „nimic”.
+- Acum, ziua, repornește doar când toate sunt adevărate: track-urile oprite; nicio apăsare de 30 de minute; chiar nimic
+  pe ecrane acum și nimic în ultimele 2 ore; niciun program trecut cu ora de început în jur (de la 2 ore înainte până la
+  4 ore după). Noaptea (1–5), după 30 de minute de liniște, ca înainte. Un calculator care n-are niciun moment liniștit ia
+  actualizarea la următoarea pornire.
+
+Mutarea și scoaterea unui moment:
+
+- Înainte: mutarea unui moment care nu mai era la locul lui (lista s-a scurtat între timp de pe alt calculator) lăsa o
+  gaură în program și, de acolo, nicio comandă nu mai mergea până la repornire. Scoaterea fără poziție lua primul moment.
+- Acum: comanda e refuzată cu mesajul „Momentul nu mai e acolo. Programul s-a schimbat între timp.” și programul rămâne
+  întreg. O gaură rămasă de dinainte într-un program salvat e scoasă la pornire.
+
+Butoane:
+
+- Înainte: „▶ Pornește” (timerul slujbei) și „Fă o copie acum” nu făceau nimic: aveau același nume intern ca alt element.
+  În schimb, un clic în câmpul cu data programului pornea timerul, iar un clic pe eticheta secțiunii din MD&TRACK făcea
+  o copie. Agrafa, paleta și ✕ de pe rândurile programului răspundeau doar pe margine, nu și pe desen.
+- Acum: fiecare buton face ce scrie pe el, iar cele de pe rânduri răspund oriunde apeși pe ele. Testul verifică și că
+  niciun nume intern nu mai e folosit de două ori în pagina de control.
+
+PIN-ul:
+
+- Înainte: adresa pozelor primite de pe telefon accepta PIN-ul în adresă, oricâte încercări: cele 4 cifre se puteau găsi
+  în câteva secunde de pe Wi-Fi.
+- Acum: și acolo se numără greșelile, ca la intrare (5 greșite = 1 minut de așteptat, apoi 2, 4…), iar prin ușa de pe
+  internet PIN-ul din adresă nu se mai primește. PIN-ul a rămas de 4 cifre.
+
 ## 2026-12-28 · Atmosferă: fundalul și lumina unui moment, împreună + schița scenei · publicat 2026.12.28.1
 
 Ramura `evaluare-studio-2`, peste Studio 2. Pachetul „Reverb complet · Studio, Atmosferă, Scenă” (fișierul `dupa-studio-2.patch`),
