@@ -930,3 +930,20 @@ Se sprijină pe ce există: comutatoarele de module, planul pe biserică (`churc
 Prompturile pe sesiuni sunt în docs/SCRIPT.md („🚀 Planificare Next Level”, N1p–N12).
 **De hotărât de proprietar înainte de etapa 2:** sarcinile, întâlnirile și obiectivele urcă online cu numele oamenilor?
 Rubricile exacte ale planului de lucrare și etapele uceniciei (din fișierele atelierelor ProLider). Cine e lider în fiecare departament.
+
+## 📱 Aplicația de telefon în Google Play și App Store (cerută pe 2026-12-29; brief-ul în docs/SCRIPT.md)
+
+Un singur cod: `apps/mobile` (Capacitor) împachetează `apps/web`. E o extensie a programului de pe calculator, nu o copie a lui.
+Nimic nu se trimite la Apple sau Google de aici: proprietarul apasă butoanele. Cheile de semnare nu intră în git.
+
+- [x] **M0. Inventar** (29 dec.): ce face azi Reverb online pe telefon, ce vine de la server, ce merge fără internet. Arătat proprietarului.
+- [x] **M1. Carcasa** (29 dec., nepublicat): `apps/mobile`, iPhone + Android, `com.reverbw.app`, „Reverb”, icon și ecran de pornire.
+  Pornește în simulatorul de iPhone. `apps/ios` scos. **Rămas:** Android neconstruit (lipsesc Android Studio și Java pe acest Mac),
+  un telefon adevărat, intrarea cu un link adevărat.
+- [ ] **M2. Funcțiile de telefon:** a) versurile și acordurile programului, fără internet (azi aplicația nu pornește fără internet și
+  copia programului nu apare la redeschidere); b) scanarea codului QR; c) notificări (cere schimbări pe Supabase: acordul
+  proprietarului); d) linkurile app.reverbw.com deschid aplicația.
+- [ ] **M3. Confidențialitate:** pagina în română, ștergerea contului din aplicație (cere funcție nouă pe Supabase: acordul proprietarului).
+- [ ] **M4. Pregătirea pentru magazine:** capturi, texte, etichetele de date, versiunea. **De hotărât:** numele din magazin
+  („Reverb” singur e folosit de aplicația Reverb.com, „Reverb: Buy & Sell Music Gear”).
+- [ ] **M5. Instrucțiuni pas cu pas** pentru build și urcare (Android Studio, Xcode, Play Console, TestFlight).

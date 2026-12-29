@@ -1,5 +1,30 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Aplicația de telefon, pasul M1: carcasa pentru iPhone și Android · nepublicat
+
+Ramura `aplicatie-telefon`. Brief-ul proprietarului: `docs/SCRIPT.md`, „Aplicațiile de telefon: Android și iPhone”.
+Proprietarul: „aplicația de telefon nu trebuie să fie identică cu cea de pe laptop... e doar o extensie”. Calculatorul
+central (`apps/local-hub`) nu e atins; i s-a adăugat doar un test.
+
+- Înainte: Reverb pe telefon era doar pagina app.reverbw.com, pusă pe ecran din browser. În proiect mai era `apps/ios`,
+  o aplicație mică de iPhone din noiembrie („Betleem”, `ro.betleem.echipa`), care doar deschidea telecomanda de pe
+  calculatorul bisericii și n-a ajuns niciodată în App Store.
+- Acum: `apps/mobile`, o carcasă Capacitor 9 pentru iPhone și Android în jurul lui Reverb online. Identificator
+  `com.reverbw.app`, nume „Reverb”, iconul și ecranul de pornire desenate din logoul și culorile din `apps/web`. Pagina
+  nu e scrisă a doua oară: `npm run sync` o copiază din `apps/web`. `apps/ios` a fost scos, cu acordul proprietarului
+  („Da, o înlocuiește”); rămâne în istoricul git.
+- În `apps/web` s-a schimbat un singur lucru, doar pentru aplicație: linkurile pe care le trimiți altcuiva (linkul
+  personal, „Când pot sluji”, reamintirea pe WhatsApp, ghidul) ies cu adresa publică app.reverbw.com, nu cu adresa
+  internă a aplicației. În browser nu se schimbă nimic.
+- Încercat: construit și pornit în simulatorul de iPhone (iPhone 18 Pro, iOS 27.2); se deschide ușa de intrare, iar
+  iconul „Reverb” apare pe ecranul telefonului. Capturi: la proprietar, în dosarul „Aplicatia de telefon”.
+- **Neverificat:** intrarea cu un link adevărat; Android (pe acest Mac lipsesc Android Studio și Java, proiectul e doar
+  generat); un iPhone adevărat; deschiderea linkurilor spre calculatorul bisericii din aplicație.
+- Rămase pentru pașii următori: fără internet aplicația nu pornește (biblioteca Supabase și fonturile vin de pe internet,
+  iar copia programului nu apare la redeschidere): M2a. Linkul din pagina de feedback are aceeași problemă cu adresa
+  (fișier comun cu calculatorul central, neatins acum). În App Store există deja „Reverb: Buy & Sell Music Gear”
+  (Reverb.com): numele din magazin se hotărăște la M4.
+
 ## 2026-12-28 · Atmosferă: fundalul și lumina unui moment, împreună + schița scenei · publicat 2026.12.28.1
 
 Ramura `evaluare-studio-2`, peste Studio 2. Pachetul „Reverb complet · Studio, Atmosferă, Scenă” (fișierul `dupa-studio-2.patch`),

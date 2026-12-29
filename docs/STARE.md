@@ -4,6 +4,16 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 📱 Aplicația de telefon pentru magazine (2026-12-29) · M1 făcut, nepublicat
+
+Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în `docs/PLAN.md`.
+
+- **M0 (inventar):** făcut și arătat proprietarului.
+- **M1 (carcasa):** `apps/mobile`, Capacitor 9, iPhone + Android, `com.reverbw.app`, „Reverb”. Împachetează `apps/web`
+  (`npm run sync`), fără pagini proprii. Pornește în simulatorul de iPhone. **Neverificat** pe Android, pe un telefon
+  adevărat și cu un link de intrare adevărat.
+- `apps/ios` (aplicația veche „Betleem”) a fost scos.
+
 ## 🎚 Atmosferă + schița scenei (2026-12-28) · publicat 2026.12.28.1
 
 Peste Studio 2. Publicat cu „da” de la proprietar (28 dec. 2026), după capturi. Neverificat încă în aplicația instalată și în sală; verificarea automată a paginilor nu a rulat la publicare (lipsește Playwright în copia de lucru).
@@ -708,8 +718,8 @@ Asistentul ✦ e mereu în bara de sus, în toate zonele.
   mult), automat la cântare nouă, butonul ✍ în Editor. Verificat cu un AI de probă.
 
 - **📱 Aplicația de telefon** (24 nov): `public/m.html` (Planificare în iframe, Proiectez slide-uri/acorduri, MD&TRACK prin
-  mesajele `md` / `mdState` / `mdAsk`, doar transmise de hub, fără salvare). Aplicația iPhone: `apps/ios` (Capacitor 7, SPM,
-  `www/index.html` = ușa care ține minte adresa și deschide `/m.html`; ATS permite rețeaua locală). Neverificată pe iPhone.
+  mesajele `md` / `mdState` / `mdAsk`, doar transmise de hub, fără salvare). Aplicația iPhone veche (`apps/ios`, ușa spre `/m.html`)
+  a fost scoasă pe 29 dec. 2026: o înlocuiește `apps/mobile` (vezi sus, „Aplicația de telefon”).
 
 - **Un singur QR pentru telefoane** (2026.11.24.11): Live → 📱 arată un cod spre /m.html; m.html are ecranul „Ce faci azi?”
   (#who: app / musician → live.html?v=chords / lyrics → live.html / preacher → live.html?v=pred cu PIN), ținut minte în
