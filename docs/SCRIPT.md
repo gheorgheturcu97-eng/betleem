@@ -336,3 +336,39 @@ B1, B2… în ordine, câte unul, cu regulile din CLAUDE.md. Începe cu B0 (inve
 Respectă cele patru reguli de așezare din document. Nu publica nimic din acest plan înainte de luni, 21 decembrie 2026:
 construiește și testează, cu funcțiile noi oprite. La pașii care au o întrebare pentru mine, oprește-te și întreabă-mă.
 ```
+
+## Aplicațiile de telefon: Android și iPhone (29 dec 2026)
+
+```
+Fă git pull. Citește CLAUDE.md, docs/STARE.md, docs/PLAN.md și apps/web/ (Reverb online, PWA). Răspunde în română.
+
+SCOP: aplicația de telefon Reverb în Google Play și în App Store, din ACELAȘI cod ca Reverb online (apps/web).
+Nu porni o a doua aplicație: un singur cod, cu Capacitor, într-un dosar nou apps/mobile care împachetează apps/web.
+apps/web rămâne exact cum e pentru browser (app.reverbw.com); ce e doar pentru telefon se pornește numai când rulează
+în aplicație (Capacitor.isNativePlatform()).
+
+PAȘI (câte unul; după fiecare: teste verzi, captură, rândul „Înainte / Acum” în docs/SCHIMBARI.md, STARE și PLAN la zi):
+M0. Inventar fără cod: ce face azi apps/web pe telefon (versuri, acorduri, telecomandă, planificare, invitați),
+    ce vine de la server și ce merge fără internet. Arată-mi tabelul și oprește-te.
+M1. apps/mobile cu Capacitor (iOS + Android), id „com.reverbw.app”, nume „Reverb”, iconul și ecranul de pornire din
+    apps/web (icon-512.png, culorile din manifest). Fără framework-uri noi în apps/web.
+M2. Funcții care țin de telefon (ca Apple să nu o respingă drept „doar un site”, regula 4.2):
+    a) versurile și acordurile programului de duminică salvate pe telefon: merg și fără internet;
+    b) scanarea codului QR din Reverb (camera) ca să intri în biserică / pe ecranul live;
+    c) notificări push pentru voluntari (programare, schimbări de program), cu acord explicit;
+    d) linkurile app.reverbw.com/… deschid aplicația (deep links / universal links).
+M3. Confidențialitate (GDPR): pagina „Politica de confidențialitate” în română, ce date se folosesc, ștergerea contului
+    din aplicație. Telefoanele voluntarilor nu se afișează nimănui. Fără date personale în loguri sau în teste.
+M4. Pregătirea pentru magazine: capturi (telefon 6,7" și 5,5", tabletă), texte de prezentare în română și engleză,
+    etichetele de date (Data safety / App Privacy), versiunea și numărul de build din package.json.
+M5. Instrucțiuni pentru mine, pas cu pas: build Android (Android Studio, AAB semnat) și iOS (Xcode, Archive), urcarea în
+    Play Console (probă închisă) și în App Store Connect (TestFlight).
+
+REGULI:
+- Cheile de semnare (keystore Android, certificatele Apple), parolele și tokenurile NU intră în git și nu le scrii în chat.
+  Stau în ~/Documents/Betleem/chei-aplicatii/ (mode 0600). Comenzile care cer contul meu Apple sau Google le rulez eu:
+  explică-mi-le, nu le rula tu.
+- Nu publica în magazine și nu trimite nimic la Apple/Google: pregătești totul, eu apăs butoanele.
+- Nu schimba serverul (apps/local-hub) decât dacă un pas chiar o cere; atunci spune-mi întâi.
+- La pașii cu o întrebare pentru mine, oprește-te și întreabă.
+```
