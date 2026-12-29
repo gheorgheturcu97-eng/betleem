@@ -1,6 +1,26 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-29 · Deciziile care nu se pierd (etapa 2 din „Ecosistemul de planificare”) · NEPUBLICAT; nimic pe Supabase
+## 2026-12-29 (seara) · PUBLICAT cu acordul proprietarului („Da, pune și publică”): 2026.12.29.3 + pagina de telefon + Supabase
+
+Ce a plecat: ordinea de zi, feedbackul scurt după program, deciziile care nu se pierd, puntea liderilor pentru telefon,
+deschiderea și închiderea unei biserici (tot ce era salvat local de la 6f70780 încoace).
+- Supabase: migrarea `reverb_pulse` aplicată (tabela `program_pulse`: RLS pornit, nicio regulă, fără drepturi pentru anon
+  și authenticated; verificat). Fișierul din repo `20261230090000_reverb_pulse.sql` mai spune în antet „NEAPLICATĂ”: nu
+  l-am atins (o migrare aplicată nu se editează); adevărul e aici. Funcții: `reverb-lead-view` v1 (nouă), `reverb-pulse`
+  v1 (nouă), `reverb-notify` v4 (era v3). Toate cu verify_jwt = false (fiecare își verifică singură cine o cheamă).
+- CUM au fost puse (nou): fișierul `index.ts` de pe Supabase e un singur rând care aduce codul din repo-ul public, de la
+  un commit fix (`raw.githubusercontent.com/…/f2743f2…/supabase/functions/<nume>/index.ts`), cu tot cu `_shared`. Așa
+  codul pus e literă cu literă cel din repo (plan.js are 165 KB; copiat de mână se putea strica). Se aduce o singură dată,
+  la punere; funcția nu citește nimic de pe GitHub cât merge. Întoarcerea la `reverb-notify` dinainte: același rând cu
+  commitul 6f70780c521527dff440e3d2873e90f2aeb61c41.
+- Încercat ca un străin: fără cont și cu cont fals → 401 la `reverb-lead-view` și `reverb-pulse`; cheie de calculator
+  inventată → 403; `reverb-notify` dă aceeași cheie publică de dinainte și refuză pornirea fără secret (401).
+- Pagina de telefon: gh-pages 96a1546 (înainte a96f3a9). Calculator: 2026.12.29.3 (ramura actualizari 9f547af).
+  Verificarea automată a paginilor NU a rulat (Playwright lipsește în copia de lucru); cele 824 de teste au trecut.
+- Neverificat: o rulare adevărată a notificărilor (următoarea: 05:00 UTC), o notificare adevărată „Cum a fost programul?”,
+  un om adevărat conectat pe telefon, aducerea răspunsurilor pe calculatorul bisericii.
+
+## 2026-12-29 · Deciziile care nu se pierd (etapa 2 din „Ecosistemul de planificare”) · publicat în 2026.12.29.3
 
 Proprietarul a aprobat direcția din analiza celor două documente ale bisericii („Da, aprob direcția”). Prima nevoie
 găsită acolo: o decizie luată la un retreat era copiată de mână în următorul, fără să se vadă ce s-a ales de ea.
@@ -21,7 +41,7 @@ Acum:
 - Teste: `test/decizii.test.js` (7). Încercat în browser pe o copie cu date inventate (portul 4621): decizie de pe rând,
   sarcină din decizie, închidere, schimbare, scoatere. Neverificat: cu datele adevărate; de pe telefon.
 
-## 2026-12-29 · Ordinea de zi a întâlnirii de echipă + Feedback scurt după program · NEPUBLICAT; pe Supabase NIMIC pus (o migrare și trei funcții așteaptă acordul proprietarului)
+## 2026-12-29 · Ordinea de zi a întâlnirii de echipă + Feedback scurt după program · publicat în 2026.12.29.3; migrarea și cele trei funcții sunt pe Supabase (vezi mai sus)
 
 Cerut de proprietar: Planificarea să înceapă cu ordinea de zi, în care liderii pun de pe telefon sau laptop lucrurile
 pentru întâlnirea de echipă (marți); după fiecare program, fiecare voluntar primește o notificare cu un feedback scurt,

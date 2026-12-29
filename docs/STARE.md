@@ -4,7 +4,7 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
-## 🗳 Deciziile care nu se pierd (2026-12-29) · scris și încercat pe date inventate; NEPUBLICAT
+## 🗳 Deciziile care nu se pierd (2026-12-29) · PUBLICAT în 2026.12.29.3 (29 dec. seara, cu acord)
 
 - Analiza celor două documente ale bisericii și arhitectura aprobată de proprietar: `~/Documents/Betleem/Redesign Reverb/
   Etapa 5 - Ecosistemul de planificare (29 dec 2026).html` (nu e în git: ține datele bisericii). Etapele de acolo:
@@ -14,7 +14,12 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
   (comutatorul `ordinea`). Pe telefon: puntea o primește, ecranul încă nu o arată.
 - De făcut la etapa 2: deciziile pe telefon; începutul unui retreat (sesiune de lucru) cu „ce am hotărât data trecută”.
 
-## 📋 Ordinea de zi + 💬 Feedback scurt după program (2026-12-29) · scris și încercat pe date inventate; NEPUBLICAT; pe Supabase nimic pus
+## 📋 Ordinea de zi + 💬 Feedback scurt după program (2026-12-29) · PUBLICAT în 2026.12.29.3; pe Supabase PUSE (29 dec. seara, cu acord)
+
+- Pe Supabase: tabela `program_pulse` (migrarea `reverb_pulse`), `reverb-pulse` v1, `reverb-lead-view` v1, `reverb-notify` v4.
+  Funcțiile sunt puse printr-un rând care aduce codul din repo-ul public de la commitul f2743f2 (vezi SCHIMBARI.md, 29 dec.
+  seara): la următoarea punere, schimbă commitul din rând. Tot ce scrie mai jos „nepusă” / „nepublicat” la acest capitol e vechi.
+- Amândouă comutatoarele rămân oprite până le pornește biserica. Neverificat pe viu: notificarea, un om conectat, aducerea pe calculator.
 - Cerut de proprietar: Planificarea începe cu ordinea de zi a întâlnirii de echipă (marți), scrisă de lideri de pe telefon
   sau laptop, în ordinea importanței; după fiecare program, un feedback scurt pe telefon (răspunzi sau sari), cu
   răspunsurile adunate în ordinea de zi, de unde se fac sarcini și obiective.
