@@ -23,7 +23,7 @@ const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '
 /** Cele opt locuri ale Planificării (harta aprobată pe 29 dec.). `dn` = intrările meniului pe domenii care țin de loc
  *  (aceleași chei ca până acum: nicio funcție nu și-a schimbat adresa, doar s-a așezat sub alt nume). */
 export const NAV = [
-  { k: 'acasa', n: 'Acasă', ic: 'home', dn: ['azi', 'plan:viz'] },
+  { k: 'acasa', n: 'Acasă', ic: 'home', dn: ['ord', 'azi', 'plan:viz'] },   // 'ord' (Ordinea de zi) is there only once the church switched it on
   { k: 'doc', n: 'Documente', ic: 'note', dn: ['plan:planul', 'plan:meet'], pages: true },
   { k: 'cal', n: 'Calendar', ic: 'cal', dn: ['inch:cal', 'inch:an'] },
   { k: 'svc', n: 'Servicii', ic: 'svc', dn: ['inch:svc'] },
@@ -35,7 +35,7 @@ export const NAV = [
 /** locul din cele opt în care stă o intrare a meniului pe domenii */
 export const placeOf = dn => (NAV.find(x => x.dn.includes(dn)) || NAV.find(x => x.dn.some(d => d.split(':')[0] === String(dn).split(':')[0])) || NAV[3]).k;
 /** numele sub care apare o intrare în noul loc (restul își păstrează numele) */
-export const LABEL = { azi: 'Azi', 'plan:viz': 'Viziunea', 'plan:planul': 'Planul anului', 'inch:cal': 'Luna', 'inch:an': 'Anul pe o pagină', 'plan:tools': 'Obiective și analize' };
+export const LABEL = { ord: 'Ordinea de zi', azi: 'Azi', 'plan:viz': 'Viziunea', 'plan:planul': 'Planul anului', 'inch:cal': 'Luna', 'inch:an': 'Anul pe o pagină', 'plan:tools': 'Obiective și analize' };
 
 const initials = name => String(name || 'R').replace(/^biserica\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'R';
 

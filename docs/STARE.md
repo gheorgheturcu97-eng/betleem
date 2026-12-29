@@ -4,6 +4,17 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 📋 Ordinea de zi + 💬 Feedback scurt după program (2026-12-29) · scris și încercat pe date inventate; NEPUBLICAT; pe Supabase nimic pus
+- Cerut de proprietar: Planificarea începe cu ordinea de zi a întâlnirii de echipă (marți), scrisă de lideri de pe telefon
+  sau laptop, în ordinea importanței; după fiecare program, un feedback scurt pe telefon (răspunzi sau sari), cu
+  răspunsurile adunate în ordinea de zi, de unde se fac sarcini și obiective.
+- Două comutatoare în „Funcții noi”, oprite până le pornește biserica: „Ordinea de zi” (`ordinea`) și „Feedback scurt
+  după program” (`puls`).
+- Ordinea de zi merge pe calculator fără nimic altceva. Pe telefon are nevoie de puntea liderilor (`reverb-lead-view`, nepusă).
+- Feedbackul are nevoie de acordul proprietarului pentru: migrarea `20261230090000_reverb_pulse.sql`, funcția nouă
+  `reverb-pulse`, `reverb-notify` pusă din nou (anunțul) și puntea `reverb-lead-view`.
+- Răspunsurile nu țin numele, utilizatorul sau ora; se arată de la 3 în sus. Detalii în `docs/SCHIMBARI.md`.
+
 ## 📱 Redesign, etapa 4: telefonul (2026-12-29) · ramura `redesign-4-telefon`; pagina de telefon publicată pe gh-pages 2f3c89d (revenire: eticheta `mobil-inainte-de-carcasa`); calculatorul: publicat 2026.12.29.1; Supabase (`reverb-plan`) NEpus
 - ⚠️ **Gol găsit pe 29 dec. seara, pe telefonul proprietarului (date adevărate):** telefoanele primesc din plan doar
   `services`, `departments`, `volunteers`. Partea liderilor (`LEAD_KEYS` din `server.js`: viziunea, planul anului, obiectivele,

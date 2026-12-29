@@ -41,7 +41,7 @@ import { quickRoute, isYes, isNo } from './quick.js';
 import { search as deepSearch, fold as deepFold, themesOf, THEMES as BG_THEMES } from '../public/deepsearch.js';   // 🔎 11 Dec 2026: one search for the ⌕ box and the assistant
 import { MANUAL } from '../public/manual.js';
 import { createLearner } from './learn.js';
-import { defaultPlan, applyPlanOp, AUTOMATIONS, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings, applyLogged, undoLogged, calendarFeed } from './plan.js';
+import { defaultPlan, applyPlanOp, churchProfile as planProfile, AUTOMATIONS, cleanItems as cleanPlanItems, serviceWarnings, newToken, focusByMonth, autoAssign, findings, applyLogged, undoLogged, calendarFeed } from './plan.js';
 import { createReverbSync } from './reverb-sync.js';
 import * as FB from '../public/feedback-core.js';   // 💬 feedback după program: the rules, shared with the page and the tests
 import { tracksDoc, takeTracksDoc, missingFiles, mergeTracks, stampTracks } from './tracksync.js';
@@ -4415,6 +4415,11 @@ async function handle(req, res) {
       })();
       return json(res, 200, linkStart);
     }
+    if (p === '/api/pulse' && req.method === 'GET') {       // 💬 the short feedback after a program, gathered (no names), for „Ordinea de zi”: leaders only
+      if (!checkLeader(req)) return json(res, 403, { error: 'Doar liderii văd răspunsurile adunate.' });
+      const on = planProfile(db.plan).on.includes('puls'), R = on ? reverbOf(activeChurch().id) : null, got = R ? R.pulse() : null;
+      return json(res, 200, { on, linked: !!R, list: got?.list || [], error: got?.error || '' });
+    }
     if (p === '/api/reverb') {                              // 🔗 Reverb online: link this computer (leader, on the church network)
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe calculatorul bisericii.' });
       if (req.method === 'POST') {
@@ -5379,6 +5384,8 @@ const reverbParts = {
     apply(d) { tracksTake(d); },
     settle() { if (Object.keys(db.tracksPending || {}).length) tracksTake(); },   // what waited (playing, live, WAVs) comes in now if it can
   },
+  // 💬 the short feedback is asked for only where the church switched it on („Funcții noi”)
+  pulse: { on: id => { const plan = (activeChurch().id === id || !id ? db.plan : db.churchData?.[id]?.plan); return !!plan && planProfile(plan).on.includes('puls'); } },
   log: m => console.log(m),
 };
 var reverb = createReverbSync({ ...reverbParts, file: path.join(DATA_DIR, 'reverb-online.json') });

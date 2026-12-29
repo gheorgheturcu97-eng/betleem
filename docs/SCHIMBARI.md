@@ -1,5 +1,56 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Ordinea de zi a întâlnirii de echipă + Feedback scurt după program · NEPUBLICAT; pe Supabase NIMIC pus (o migrare și trei funcții așteaptă acordul proprietarului)
+
+Cerut de proprietar: Planificarea să înceapă cu ordinea de zi, în care liderii pun de pe telefon sau laptop lucrurile
+pentru întâlnirea de echipă (marți); după fiecare program, fiecare voluntar primește o notificare cu un feedback scurt,
+pe care îl completează sau îl sare; răspunsurile se văd în ordinea de zi, de unde se pleacă în sarcini și obiective.
+Înainte: ordinea de zi era doar o listă în fișa unei întâlniri (Lideri → Întâlniri), fără importanță și fără telefon;
+feedbackul exista doar ca formular lung, cerut cu link.
+Două comutatoare noi în „Funcții noi”, AMÂNDOUĂ oprite până le pornește biserica: `ordinea` și `puls`.
+
+**Ordinea de zi**
+- `apps/local-hub/src/plan.js` (și cele trei copii): operația `agendaItem` (un rând scris singur, ca doi lideri care
+  scriu deodată să nu-și strice unul altuia: text, lămurire, importanță 1–3, „și eu”, bifat, mutat la altă zi, scos),
+  `agendaView` / `agendaOrder` (întâi ce nu s-a discutat; apoi după importanță, după câți lideri au cerut, cel mai
+  vechi primul), `nextMeetDay`, `teamMeetingOn`. Întâlnirea zilei se face singură la primul rând, cu numele fix
+  `echipa-<zi>` (telefonul și calculatorul fac aceeași întâlnire, nu două). Ziua întâlnirii: `profile.meetDay` (marți).
+  `dayOk` verifică acum că ziua chiar există (30 februarie era primit).
+- `apps/local-hub/public/ordinea.js` + `ordinea.css` (noi) și `planning.html`: pagina „Ordinea de zi”, prima în Acasă
+  (și primul tab în aspectul vechi). Planificarea se deschide pe ea o dată la fiecare deschidere a aplicației, nu și când
+  vii din altă pagină cu un loc anume. Din rând: „Fă o sarcină”, „Fă un obiectiv” (omul se alege din lista de
+  voluntari), „Schimbă”, „Amână” (o săptămână), „Scoate”; rândurile rămase nediscutate din ultimele 5 săptămâni apar
+  dedesubt, cu „Adu la întâlnirea asta”. Oprită: pagina, tabul și intrarea din meniu dispar; rândurile scrise rămân.
+- Telefon (`apps/web/index.html`, `rv.css`): cartonașul „Ordinea de zi” pe prima pagină din Planificare, doar pentru
+  lideri: rând nou cu importanță, „+”, bifă, foaia rândului (schimbă, scoate), „Adu-le aici” pentru cele rămase.
+- Puntea liderilor (`leadserver.js`, ambele copii): `agendaItem` intră în operațiile primite de la telefon; cine a scris
+  rândul și cine a spus „și eu” e omul intrat, pus de server, niciodată ce trimite telefonul.
+
+**Feedback scurt după program**
+- `puls-core.js` (nou, trei copii identice): cele șase întrebări (patru note 1–5: starea omului, inima, calitatea
+  programului, pregătirea; două texte: ce a mers bine, ce schimbăm), curățarea răspunsului, adunarea (medii; sub 3
+  răspunsuri nu se arată nimic; textele în ordine alfabetică, nu a sosirii), fereastra (de la 2 ore la 6 zile după început).
+- `supabase/functions/_shared/pulseserver.js` + `supabase/functions/reverb-pulse/index.ts` (noi, NEPUSE): `mine`,
+  `answer`, `summary` (omul intrat, membru al bisericii, verificat pe server; adunatul doar pentru coordonatori și
+  lideri), `hub` (calculatorul bisericii, cu cheia lui).
+- Migrarea `20261230090000_reverb_pulse.sql` (NEAPLICATĂ): tabela `program_pulse`. Un rând de om și de program, FĂRĂ
+  utilizator și FĂRĂ oră: ține doar o amprentă (ca omul să nu răspundă de două ori) și ziua. Fără reguli pentru oameni:
+  se citește și se scrie doar prin funcție.
+- `supabase/functions/reverb-notify` (schimbat, NEPUS): un anunț „Cum a fost programul?” la 2–26 de ore după începutul
+  unui program, o singură dată de om și de program, doar dacă biserica a pornit comutatorul; anunțul deschide formularul.
+- Calculator: `reverb-sync.js` aduce răspunsurile adunate (cel mult o dată la 5 minute, doar cu comutatorul pornit; o
+  greșeală aici nu oprește sincronizarea), `server.js` le dă paginii la `GET /api/pulse` (doar liderilor). Pagina le
+  arată sub ordinea de zi; „Pe ordinea de zi” face dintr-un răspuns scris un rând (marcat „din feedbackul unui program”).
+- Telefon: cartonașul „Cum a fost programul?” cu „Răspunde” / „Sari peste”; formularul; liderii văd adunatul sub ordinea de zi.
+
+Verificat: testele (`ordinea.test.js`, `pulseserver.test.js`, unul nou în `leadserver.test.js`) și, în browser, cu date
+inventate: pagina de calculator pe un hub de probă (zi, noapte, aspectul vechi, fereastră îngustă) și pagina de telefon
+la 375 px pe un înlocuitor al serviciului online care folosește aceleași reguli de server.
+NEVERIFICAT: funcțiile de pe Supabase (nu au rulat niciodată acolo), notificarea pe un telefon adevărat, legătura
+adevărată calculator ↔ Reverb online pentru răspunsuri, datele adevărate ale bisericii.
+De știut: telefonul vede comutatoarele doar prin puntea liderilor (`reverb-lead-view`), care nu e încă pusă pe Supabase;
+până atunci, pe telefon nu apare nici ordinea de zi, nici feedbackul.
+
 ## 2026-12-29 · Administratorul poate închide și redeschide o biserică · PE SUPABASE (migrările `reverb_church_close` + `reverb_church_guard_fix`, `reverb-open` v2); pagina de telefon nepublicată
 
 Cerut de proprietar („pune și opțiunea să pot închide o biserică”), ca să poată opri o biserică deschisă în joacă.

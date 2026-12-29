@@ -56,3 +56,19 @@ export function monthStartSlot(now: Date = new Date()): string {
 /** "decembrie" */
 export const monthName = (now: Date = new Date()): string => new Intl.DateTimeFormat('ro-RO', { timeZone: TZ, month: 'long' }).format(now);
 
+/**
+ * 💬 „Cum a fost programul?” (29 Dec 2026): the programs whose short feedback is announced now: started between 2 and 26
+ * hours ago, not archived. The cron runs 3 times a day, so each program is met at least once; who was already told is
+ * kept in push_sent (place 'puls'), so nobody is told twice. Sent only where the church switched the short feedback on.
+ */
+// deno-lint-ignore no-explicit-any
+export function pulseAsksFor(doc: any, now: Date = new Date()): { service: string; title: string }[] {
+  const out: { service: string; title: string }[] = [];
+  for (const s of doc?.services || []) {
+    const t = Date.parse(s?.date);
+    if (!s?.id || s.archived || isNaN(t)) continue;
+    const h = (now.getTime() - t) / 36e5;
+    if (h >= 2 && h <= 26) out.push({ service: s.id, title: s.title || 'Program' });
+  }
+  return out;
+}

@@ -483,6 +483,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
 <link rel="stylesheet" href="/plan2.css">
 <link rel="stylesheet" href="/og.css">
 <link rel="stylesheet" href="/fonts/instrument-serif.css">
+<link rel="stylesheet" href="/ordinea.css">   <!-- 📋 Ordinea de zi: in both looks -->
 <link rel="stylesheet" href="/rv.css">
 <link rel="stylesheet" href="/atelier.css">
 </head>
@@ -501,7 +502,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     <button class="mode-chip" id="modeChip" title="Schimbă ce faci: Planificare / Proiectez / MD&amp;TRACK">Planificare</button>
     <div class="seg nav"><button id="toLive">Live</button><button id="toMusicP" data-mod="md">MD&amp;TRACK</button><button class="sel">Planificare</button></div>
     <div class="seg views" id="views">
-      <button data-v="azi" hidden>Azi</button><button data-v="services" class="sel">Servicii</button><button data-v="grid">Grilă lunară</button><button data-v="teams">Echipe</button><button data-v="com" hidden>Comunitate</button><button data-v="an" hidden>Anul pe o pagină</button><button data-v="songs">Cântări</button><button data-v="guests" title="Evenimente și invitați: pe cine invităm, cine a răspuns, cine a venit și cu cine ținem legătura după. Doar liderii văd.">Invitați</button><button data-v="leaders" data-mod="lideri" title="Întâlnirea liderilor: agendă, sarcini, remindere">Lideri<span class="badge" id="tkBadge" hidden></span></button>
+      <button data-v="ord" hidden title="Ce are echipa de discutat la întâlnirea săptămânii">Ordinea de zi</button><button data-v="azi" hidden>Azi</button><button data-v="services" class="sel">Servicii</button><button data-v="grid">Grilă lunară</button><button data-v="teams">Echipe</button><button data-v="com" hidden>Comunitate</button><button data-v="an" hidden>Anul pe o pagină</button><button data-v="songs">Cântări</button><button data-v="guests" title="Evenimente și invitați: pe cine invităm, cine a răspuns, cine a venit și cu cine ținem legătura după. Doar liderii văd.">Invitați</button><button data-v="leaders" data-mod="lideri" title="Întâlnirea liderilor: agendă, sarcini, remindere">Lideri<span class="badge" id="tkBadge" hidden></span></button>
     </div>
     <button id="bGuide" title="Ghidul complet: fiecare zonă a Planificării, pe secțiuni">Ghid</button>
     <button id="bPco" title="Ia cântările și programele din Planning Center"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3.5-3.5M17 17H4l3.5 3.5"/></svg>Planning Center</button>
@@ -522,6 +523,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   <h1 class="at-title" id="atTitle"></h1>   <!-- 🎨 atelier look: the title of the open place -->
 
   <!-- ☀️ B2: AZI, the home page (only through the menu by domains) -->
+  <section class="view" id="v-ord"></section>   <!-- 📋 the agenda of the weekly team meeting (ordinea.js): the first page of Planificare once the church switches it on -->
   <section class="view" id="v-azi"></section>
 
   <!-- SERVICES -->
@@ -680,6 +682,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   import { NAV as RV_NAV, placeOf as rvPlaceOf, LABEL as RV_LABEL, topHTML as rvTopHTML, sideHTML as rvSideHTML, libraryDocs as rvLibraryDocs, syncState as rvSyncState, churchMenu as rvChurchMenu, churchAnswer as rvChurchAnswer, meMenu as rvMeMenu, wire as rvWire } from '/rv-shell.js';   // 🧭 the shell: header, the eight places, the library
   import { drawCom, comTyping } from '/comunitate.js';
   import { drawYear, anTyping } from '/anul.js';
+  import { drawAgenda, odTyping, localDay as odToday } from '/ordinea.js';
   import { dayLines, dayOf } from '/anul-core.js';
   import { connect, esc } from '/client.js';
   import { AUTOMATIONS, automationProposals, cannotServe } from '/core/plan.js';
@@ -766,8 +769,16 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     .then(async r => { const j = await r.json(); if (r.status === 409 && j.moved) setTimeout(load, 0); if (!r.ok) throw new Error(j.error); planChurch = r.headers.get('x-church') || planChurch; return j; });
   const op = async o => { try { P = await api(o); render(); } catch (e) { toast(e.message); } };
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 2600); }
-  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; document.documentElement.classList.toggle('on-meniu', menuOn()); render();   /* the menu first: the views drawn next read it */ if (!menuOn() && document.querySelector('#views .sel')?.dataset.v === 'azi') document.querySelector('#views [data-v="services"]').click(); /* Azi lives only in the new menu */ if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
+  async function load() { try { P = await api(); if (!selId || !P.services.find(s => s.id === selId)) selId = upcoming()?.id || P.services[0]?.id; document.documentElement.classList.toggle('on-meniu', menuOn()); render();   /* the menu first: the views drawn next read it */ if (!menuOn() && document.querySelector('#views .sel')?.dataset.v === 'azi') document.querySelector('#views [data-v="services"]').click(); /* Azi lives only in the new menu */ if (ordStart()) { dnFirst = true; if (menuOn()) dnavGo('ord', true); else $('views').querySelector('[data-v="ord"]').click(); }   /* 📋 Planificare starts with the agenda */ if (!dnFirst && document.documentElement.classList.contains('on-meniu')) { dnFirst = true; dnavGo(dnSel, true); } } catch (e) { toast(e.message); } }
   let dnFirst = false;   // 🧭 B1: the menu opens the place chosen last time, once
+  // 📋 with „Ordinea de zi” on, Planificare opens on it: once per opening of the app (a reload or a look change keeps your place),
+  // and never when another page sent you to a place of its choice (pagini.js leaves `rv.go`).
+  let ordAsked = false;
+  function ordStart() {
+    if (ordAsked) return false; ordAsked = true;
+    try { if (sessionStorage.getItem('rv.go')) { sessionStorage.removeItem('rv.go'); sessionStorage.setItem('rv.ordSeen', '1'); return false; }
+      if (!ordOn() || sessionStorage.getItem('rv.ordSeen')) return false; sessionStorage.setItem('rv.ordSeen', '1'); return true; } catch { return false; }
+  }
   const menuOn = () => churchProfile(P).on.includes('meniu') || AT();
   const upcoming = () => P.services.find(s => new Date(s.date) >= new Date(Date.now() - 6 * 3600e3));
   const volName = id => P.volunteers.find(v => v.id === id)?.name || '';
@@ -866,6 +877,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   // in Plan, the leaders' desk file). The old tabs stay as they are and come back when the church switches the menu off
   // (Lideri → Cum lucrăm noi → Funcții noi). On a phone it is a bar at the bottom: the domains, with the open domain's places above.
   const DNAV = [
+    { k: 'ord', n: 'Ordinea de zi', ic: '📋', go: { v: 'ord' }, feat: 'ordinea', lead: 1 },   // 📋 first, and only once the church switched it on; the leaders' page
     { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'azi' } },
     { k: 'inch', n: 'Închinare', ic: '🎵', subs: [['svc', 'Servicii', { v: 'services' }], ['cal', 'Calendarul lunii', { v: 'grid' }], ['an', 'Anul pe o pagină', { v: 'an', atOnly: 1 }], ['song', 'Cântări', { v: 'songs' }]] },
     { k: 'oam', n: 'Oameni', at: 'Comunitate', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams', com: 'dep' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }], ['ppl', 'Toți oamenii', { v: 'teams', to: 'ppl' }, '', 'oameni'],
@@ -874,9 +886,12 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'doc' }],
       ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'tools' }]] },
   ];
-  const AT_IC = { azi: 'sun', svc: 'event', cal: 'month', an: 'year', song: 'music', dep: 'dept', uce: 'mentor', vol: 'heart', ppl: 'person', grp: 'home', evs: 'star', inv: 'mail', viz: 'goal', planul: 'note', meet: 'feedback', tools: 'bars' };
+  const AT_IC = { ord: 'check', azi: 'sun', svc: 'event', cal: 'month', an: 'year', song: 'music', dep: 'dept', uce: 'mentor', vol: 'heart', ppl: 'person', grp: 'home', evs: 'star', inv: 'mail', viz: 'goal', planul: 'note', meet: 'feedback', tools: 'bars' };
   const grpPl = w => /^grup\b/i.test(w) ? w.replace(/^grup/i, m => m[0] === 'G' ? 'Grupuri' : 'grupuri') : /^celul[ăa]\b/i.test(w) ? w.replace(/^celul[ăa]/i, 'Celule') : w;   // „Grup de ucenicie” → „Grupuri de ucenicie”
   let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
+  /** is this entry of the menu there for this church and this person? (a switch of „Funcții noi”, the leaders' part) */
+  const dnOn = d => !!d && (!d.feat || (!!P && churchProfile(P).on.includes(d.feat))) && (!d.lead || Array.isArray(P?.log));
+  const ordOn = () => dnOn(DNAV[0]);
   let comSel = (m => ({ kind: m?.[1] || 'dep', id: m?.[2] || '' }))(/^(dep|uce|grp):(.*)$/.exec(localStorage.getItem('rv.com') || ''));   // 🧑‍🤝‍🧑 Comunitate: the place and the page opened last
   function dnavDraw() {
     const nav = $('dnav'), H = document.documentElement, shell = H.classList.contains('on-meniu') && AT() && !matchMedia('(max-width: 900px)').matches;
@@ -890,7 +905,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     if (phone) {
       const open = DNAV.find(d => d.k === g);
       nav.innerHTML = `<div class="dn-subs">${open?.subs ? subsOf(open).map(([k, n]) => btn(g + ':' + k, n)).join('') : ''}</div>
-        <div class="dn-bar">${DNAV.map(d => `<span${d.mod ? ` data-mod="${d.mod}"` : ''} style="display:contents">${btn(d.subs ? d.k : d.k, d.n, d.ic, 'dn-top')}</span>`).join('')}</div>`;
+        <div class="dn-bar">${DNAV.filter(dnOn).map(d => `<span${d.mod ? ` data-mod="${d.mod}"` : ''} style="display:contents">${btn(d.subs ? d.k : d.k, d.n, d.ic, 'dn-top')}</span>`).join('')}</div>`;
     } else if (AT()) {
       // 🎨 the rail of the owner's chosen look: brand, the church, search, the places with line icons, the leaders' work pages, who is here
       const name = (hub.state?.church?.name || $('tChurch').textContent || 'Biserica').trim(), logo = $('tLogo').querySelector('img')?.getAttribute('src');
@@ -906,8 +921,8 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
         try { if (sessionStorage.getItem('rv.open') === 'ai') { sessionStorage.removeItem('rv.open'); setTimeout(() => $('aiOpen').click(), 80); } } catch { /* fine */ } }
       const d = DNAV.find(x => x.k === g), sub = d?.subs?.find(x => x[0] === dnSel.split(':')[1]), here = sub ? (sub[0] === 'grp' ? gw : sub[0] === 'dep' ? 'Departamente' : sub[1]) : d?.n || '', com = sub?.[2].com;
       $('atCrumb').innerHTML = `<span>Planificare</span>${atIcon('right')}<strong>${esc(com && comSel.kind === com && comName() || here)}</strong>`;
-      $('atTitle').textContent = dnSel === 'inch:svc' || dnSel === 'inch:an' || com ? '' : here;   // a place of Comunitate has its title in its own header
-    } else nav.innerHTML = note + DNAV.map(d => `<div${d.mod ? ` data-mod="${d.mod}"` : ''}>${d.subs ? `<div class="dn-g">${esc(d.n)}</div><div class="dn-subs">${subsOf(d).map(([k, n]) => btn(d.k + ':' + k, n)).join('')}</div>` : btn(d.k, d.n, d.ic, 'dn-top')}</div>`).join('');
+      $('atTitle').textContent = dnSel === 'inch:svc' || dnSel === 'inch:an' || dnSel === 'ord' || com ? '' : here;   // a place of Comunitate has its title in its own header
+    } else nav.innerHTML = note + DNAV.filter(dnOn).map(d => `<div${d.mod ? ` data-mod="${d.mod}"` : ''}>${d.subs ? `<div class="dn-g">${esc(d.n)}</div><div class="dn-subs">${subsOf(d).map(([k, n]) => btn(d.k + ':' + k, n)).join('')}</div>` : btn(d.k, d.n, d.ic, 'dn-top')}</div>`).join('');
     nav.querySelectorAll('[data-go]').forEach(b => b.onclick = () => dnavGo(b.dataset.go));
     if ($('dnSeen')) $('dnSeen').onclick = () => { localStorage.setItem('rv.dnavSeen', '1'); dnavDraw(); };
   }
@@ -926,7 +941,8 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       ...($('bPco').hidden ? [] : [{ n: 'Planning Center', ic: 'swap', run: () => $('bPco').click() }])] }) });
   rvWire($('dnav'), { go: k => { const pl = RV_NAV.find(x => x.k === k); if (!pl) return;
     if (k === 'doc' && rvPagesOn()) { location.href = '/pagini.html'; return; }   // the documents have their own workspace
-    const open = pl.dn.find(d => d === dnSel) ? pl.dn[0] : (rvLast[k] && pl.dn.includes(rvLast[k]) ? rvLast[k] : pl.dn[0]); dnavGo(open); } });
+    const dn = pl.dn.filter(key => dnOn(DNAV.find(x => x.k === key.split(':')[0])));   // an entry switched off is not a place to land on
+    const open = dn.find(d => d === dnSel) ? dn[0] : (rvLast[k] && dn.includes(rvLast[k]) ? rvLast[k] : dn[0]); if (open) dnavGo(open); } });
   rvWire($('rvLib'), { go: k => dnavGo(k), viz: () => { location.href = '/pagini.html#viziune'; }, newpage: () => { location.href = '/pagini.html#nou'; },
     page: id => { try { localStorage.setItem('rv-pagini-cur', id); } catch { /* fine */ } location.href = '/pagini.html'; },
     fold: (name, b) => { rvFolds[name] = b.getAttribute('aria-expanded') !== 'true'; dnavDraw(); } });
@@ -935,7 +951,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   /** the library: what the open place holds. One entry only → no library (the page gets the room). */
   function rvLibDraw(place, pages, subsOf, leadOn) {
     const pl = RV_NAV.find(x => x.k === place), lib = $('rvLib'); rvLast[place] = dnSel;
-    const rows = pl.dn.flatMap(key => { const [g, s] = key.split(':'), d = DNAV.find(x => x.k === g); if (!d || (d.mod === 'lideri' && !leadOn)) return [];
+    const rows = pl.dn.flatMap(key => { const [g, s] = key.split(':'), d = DNAV.find(x => x.k === g); if (!dnOn(d) || (d.mod === 'lideri' && !leadOn)) return [];
       if (!d.subs) return [[key, RV_LABEL[key] || d.n, AT_IC[d.k] || 'all']];
       const sub = subsOf(d).find(x => x[0] === s); return sub ? [[key, RV_LABEL[key] || sub[1], AT_IC[s] || 'note']] : []; });
     const item = ([key, label, ic]) => `<button type="button" class="rv-lib-item" data-rv="go:${key}" ${dnSel === key ? 'aria-current="page"' : ''}>${atIcon(ic)}<span>${esc(label)}</span></button>`;
@@ -947,6 +963,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   }
   function dnavGo(key, quiet) {
     const [g, s] = key.split(':'), d = DNAV.find(x => x.k === g); if (!d) return;
+    if (!dnOn(d)) return dnavGo('azi', quiet);   // the place was switched off (or is the leaders'): Azi instead
     const sub0 = d.subs ? (d.subs.find(x => x[0] === s) || d.subs[0]) : null, sub = sub0?.[2].v === 'an' && !AT() ? d.subs[0] : sub0, go = sub ? sub[2] : d.go;   // „Anul pe o pagină” exists only in the owner's chosen look
     dnSel = sub ? g + ':' + sub[0] : g; localStorage.setItem('rv.dnav', dnSel);
     if (go.desk || go.meet) { leadView = go.meet ? 'meet' : 'vision'; if (go.desk) deskTab = go.desk; }
@@ -964,7 +981,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   function atFind() {
     if (!P) return; const box = $('atFind'), q = $('atFindQ'), feats = churchProfile(P).on, mods = churchProfile(P).modules;
     const all = [
-      ...DNAV.flatMap(d => d.mod && mods[d.mod] === false ? [] : d.subs ? d.subs.filter(x => (!x[3] || mods[x[3]] !== false) && (!x[4] || feats.includes(x[4]))).map(x => ({ t: x[1], s: d.n, ic: AT_IC[x[0]] || 'note', run: () => dnavGo(d.k + ':' + x[0]) })) : [{ t: d.n, s: 'Planificare', ic: AT_IC[d.k] || 'all', run: () => dnavGo(d.k) }]),
+      ...DNAV.flatMap(d => !dnOn(d) || (d.mod && mods[d.mod] === false) ? [] : d.subs ? d.subs.filter(x => (!x[3] || mods[x[3]] !== false) && (!x[4] || feats.includes(x[4]))).map(x => ({ t: x[1], s: d.n, ic: AT_IC[x[0]] || 'note', run: () => dnavGo(d.k + ':' + x[0]) })) : [{ t: d.n, s: 'Planificare', ic: AT_IC[d.k] || 'all', run: () => dnavGo(d.k) }]),
       ...P.services.map(s => ({ t: s.title, s: 'Program · ' + new Date(s.date).toLocaleDateString('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }), ic: 'event', run: () => openSvc(s.id) })),
       ...(P.volunteers || []).map(v => ({ t: v.name, s: 'Voluntar', ic: 'person', run: () => dnavGo('oam:vol') })),
       ...(Array.isArray(P.pages) && feats.includes('pagini') ? P.pages.map(p => ({ t: p.title, s: 'Pagină de lucru', ic: 'note', run: () => { try { localStorage.setItem('rv-pagini-cur', p.id); } catch { /* fine */ } location.href = '/pagini.html'; } })) : []),
@@ -995,6 +1012,9 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   function render() {
     if (!P) return;
     const view = document.querySelector('#views .sel').dataset.v;
+    { const tab = $('views').querySelector('[data-v="ord"]'), was = tab.hidden; tab.hidden = !ordOn();   // the old tabs get it too, first
+      if (was !== tab.hidden && menuOn() && $('dnav').childElementCount) dnavDraw(); }                    // switched on or off from another computer: the menu follows at once
+    if (view === 'ord') { if (ordOn()) renderOrd(); else return menuOn() ? dnavGo('azi', true) : $('views').querySelector('[data-v="services"]').click(); }   // switched off while open
     if (view === 'azi') renderAzi();
     if (view === 'services') renderServices();
     if (view === 'grid') renderGrid();
@@ -3162,6 +3182,32 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     anSel.day = '';
   }
   $('v-an').addEventListener('focusout', () => setTimeout(() => { if (anLater && !anTyping($('v-an'))) { anLater = false; if (document.querySelector('#views .sel')?.dataset.v === 'an') renderAn(); } }, 200));
+  // 📋 „Ordinea de zi” (29 Dec 2026): what the team talks about at its weekly meeting. ordinea.js draws; a line is saved by
+  // `agendaItem` (one line at a time, so two leaders never undo each other); a task or an objective made from a line is the
+  // usual `saveTask` / `saveGoal`. The short feedback after a program comes gathered, with no names, from Reverb online (/api/pulse).
+  let ordDay = '', ordLater = false, PULSE = { at: 0, on: false, linked: false, list: [] };
+  const ordShown = () => document.querySelector('#views .sel')?.dataset.v === 'ord';
+  function ordGo(day) { ordDay = day || ''; if (!ordShown()) (menuOn() ? dnavGo('ord') : $('views').querySelector('[data-v="ord"]').click()); else renderOrd(true); }
+  const toLead = fn => { fn(); if (menuOn()) dnavDraw(); document.querySelector('#views [data-v="leaders"]').click(); };   // the leaders' area, on the file asked for
+  async function pulseLoad() {
+    const on = churchProfile(P).on.includes('puls'); if (!on) { PULSE = { at: 0, on: false, linked: false, list: [] }; return; }
+    if (Date.now() - PULSE.at < 5 * 60e3) return; PULSE.at = Date.now(); PULSE.on = true;
+    try { const r = await fetch('/api/pulse', { headers: { 'x-pin': hub.pin() } }); if (!r.ok) return; const j = await r.json();
+      PULSE = { at: Date.now(), on: true, linked: !!j.linked, list: Array.isArray(j.list) ? j.list : [], error: j.error || '' }; if (ordShown()) renderOrd(); } catch { /* no feedback now: the agenda works without it */ }
+  }
+  function renderOrd(force) {
+    const root = $('v-ord'); if (!force && odTyping(root)) { ordLater = true; return; }   // never pull the page from under someone writing
+    pulseLoad();
+    const pulseOn = churchProfile(P).on.includes('puls');
+    drawAgenda(root, { P, day: ordDay, today: odToday(), church: (hub.state?.church?.name || $('tChurch').textContent || 'Biserica').trim(), by: '', toast, go: ordGo,
+      pulseOn, pulse: PULSE.list, pulseNote: !pulseOn ? '' : !PULSE.linked ? 'Calculatorul bisericii nu e legat la Reverb online, așa că răspunsurile de pe telefoane nu ajung aici. Legătura se face din Echipe → Reverb online.' : PULSE.error ? 'Răspunsurile nu au putut fi aduse acum de pe internet. Încerc din nou peste câteva minute.' : '',
+      op: async o => { try { P = await api(o); render(); if (ordShown()) renderOrd(true); return true; } catch (e) { toast(e.message); return false; } },
+      act: { dialog, meeting: id => toLead(() => { meetId = id; leadView = 'meet'; if (menuOn()) { dnSel = 'plan:meet'; localStorage.setItem('rv.dnav', dnSel); } }),
+        tasks: () => toLead(() => { leadView = 'meet'; if (menuOn()) { dnSel = 'plan:meet'; localStorage.setItem('rv.dnav', dnSel); } }),
+        goals: () => (menuOn() ? dnavGo('plan:planul') : toLead(() => { leadView = 'vision'; deskTab = 'obj'; })),
+        meetDay: async n => { try { P = await api({ op: 'saveProfile', profile: { ...(P.profile || {}), meetDay: n } }); ordDay = ''; render(); if (ordShown()) renderOrd(true); toast('Ordinea de zi se strânge de acum pentru ' + ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'][n] + '.'); } catch (e) { toast(e.message); renderOrd(true); } } } });
+  }
+  $('v-ord').addEventListener('focusout', () => setTimeout(() => { if (ordLater && !odTyping($('v-ord'))) { ordLater = false; if (ordShown()) renderOrd(); } }, 200));
   function renderTeams() {
     renderPeople(); renderGroups();
     const mods = churchProfile(P).modules; $('bStats').hidden = !mods.statistici;

@@ -182,9 +182,10 @@ export function firstMeet(mine, cloud) {
   return m;
 }
 
-export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, tracks = null, lead = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
+export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, tracks = null, lead = null, pulse = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
   let st = {}; try { st = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
   let timer = null, soon = null, running = false, oldFn = 0, oldLead = 0, again = false, saidHello = '', aiSeen = 0, hurry = null;
+  let pulseGot = { at: 0, on: false, list: [], error: '' };   // 💬 the short feedback, gathered (no names): kept in memory only
   let pair = null, held = null;                       // 📷 the QR being shown now; a key an older online function gave too early
   const status = { state: st.key ? 'linked' : 'off', church: st.church || null, lastSync: st.lastSync || null, error: '' };
   const keep = () => { try { fs.writeFileSync(file, JSON.stringify(st), { mode: 0o600 }); } catch (e) { log('reverb: ' + e.message); } };
@@ -224,6 +225,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       if (settings && settings.ready(st.local)) await syncSettings();
       if (tracks) await syncTracks().catch(e => { if (e.status === 400) { if (!oldFn++) log('reverb: track-urile încă nu se pot sincroniza (funcția online e veche)'); } else throw e; });
       if (lead) await syncLead().catch(e => { if (e.status === 400 || e.status === 404) { if (!oldLead++) log('reverb: zona liderilor încă nu se poate sincroniza (funcția online e veche)'); } else throw e; });
+      if (pulse) await syncPulse();
       if (aiRun && aiSeen) await aiJobs();
       st.lastSync = new Date().toISOString(); Object.assign(status, { state: 'linked', lastSync: st.lastSync, error: '' });
     } catch (e) {
@@ -270,6 +272,15 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       if (p.conflict) continue;
       st.leadBase = structuredClone(agreed); return;
     }
+  }
+  // 💬 29 Dec 2026: the short feedback after a program. Only where the church switched it on (pulse.on), at most once in 5
+  // minutes: the answers come already gathered, with no names (reverb-pulse „hub”), for „Ordinea de zi”. They are not written
+  // to disk and they never stop the sync: a function not there yet, or no internet, only leaves a note.
+  async function syncPulse() {
+    if (!pulse.on(st.local)) { pulseGot = { at: 0, on: false, list: [], error: '' }; return; }
+    if (Date.now() - pulseGot.at < 5 * 60000) return;
+    try { const r = await call('hub', {}, 'reverb-pulse'); pulseGot = { at: Date.now(), on: r.on !== false, list: Array.isArray(r.list) ? r.list : [], error: '' }; }
+    catch (e) { pulseGot = { ...pulseGot, at: Date.now(), error: e.offline ? 'offline' : 'server' }; }
   }
   // 🎚 R4: MD&TRACK on every song (markers, slides on the timeline, tempo, each track's settings; never the audio files)
   // between the linked computers: the same three-way merge as the look. What can't be applied here now (the tracks play,
@@ -331,6 +342,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   }
   function start() { clearInterval(timer); if (st.key) { timer = setInterval(syncNow, every); timer.unref?.(); setTimeout(syncNow, 1500); } }
   return {
+    pulse: () => ({ on: pulseGot.on, list: structuredClone(pulseGot.list), error: pulseGot.error }),
     status: () => ({ ...status, linked: !!st.key, local: st.local || null, ...(st.self ? { self: true } : {}), ...(pair ? { pair: { state: pair.state, why: pair.why || null, church: pair.church || null, error: pair.error || '' } } : {}) }),
     // 🔑 17 Dec 2026: the short code. makeCode: this (linked) computer asks for one, to read to a coordinator.
     // useCode: this computer gives a code it was told and is linked with a key of its own, which nobody sees.

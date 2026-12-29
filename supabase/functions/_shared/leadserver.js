@@ -10,7 +10,7 @@
 import { applyPlanOp, mayDo } from './plan.js';
 
 /** the operations a phone may send through this door (each changes only the leaders' part) */
-export const LEAD_OPS = ['saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveGroup', 'deleteGroup', 'restoreGroup', 'groupMeet'];
+export const LEAD_OPS = ['saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveMeeting', 'deleteMeeting', 'agendaItem', 'closeDecision', 'saveGroup', 'deleteGroup', 'restoreGroup', 'groupMeet'];
 /** what a phone receives at most, and what it may change */
 export const LEAD_SEEN = ['vision', 'year', 'profile', 'goals', 'tasks', 'meetings', 'groups'];
 const WRITTEN = ['goals', 'tasks', 'meetings', 'groups'], PROGRAM = ['services', 'departments', 'volunteers'];
@@ -51,7 +51,12 @@ export async function saveLeadOps({ actor, ops, loadPlan, loadLead, storeLead, t
     const before = JSON.stringify(pick(work, PROGRAM)), done = [];
     for (const o of list) {
       const why = mayDo(actor, o, work); if (why) return { error: why, status: 403, op: o.op };
-      const x = structuredClone(o), err = applyPlanOp(work, x); if (err) return { error: err, status: 400, op: o.op };
+      const x = structuredClone(o);
+      if (x.op === 'agendaItem') {                           // 📋 who wrote a line, and who says „și eu”, is the person signed in: never what the phone sends
+        x.item = { ...(obj(x.item) ? x.item : {}), by: actor?.person || '' };
+        if (x.plus !== undefined && x.plus !== '') { if (!actor?.person) return { error: 'Ca să spui „și eu”, contul tău trebuie legat de numele tău din echipă (îl leagă coordonatorul).', status: 400, op: o.op }; x.plus = actor.person; }
+      }
+      const err = applyPlanOp(work, x); if (err) return { error: err, status: 400, op: o.op };
       done.push(x);
     }
     if (JSON.stringify(pick(work, PROGRAM)) !== before) return { error: 'Schimbarea atinge și programul: fă-o din Planificare.', status: 400 };

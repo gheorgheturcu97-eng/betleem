@@ -49,7 +49,8 @@ test('eight places hold every entry of before: nothing lost, nothing twice', () 
   assert.deepEqual(places.map(p => p.n), ['Acasă', 'Documente', 'Calendar', 'Servicii', 'Comunitate', 'Evenimente', 'Cântări', 'Analiză']);
   const dnav = plan.slice(plan.indexOf('const DNAV = ['), plan.indexOf('const AT_IC'));
   const old = dnav.split(/\{ k: '/).slice(1).flatMap(g => { const k = g.slice(0, g.indexOf("'")), subs = g.includes('subs: [') ? [...g.slice(g.indexOf('subs: [')).matchAll(/\['(\w+)', '/g)].map(m => k + ':' + m[1]) : [k]; return subs; });
-  assert.equal(old.length, 16, 'the sixteen entries of before: ' + old.join(' '));
+  assert.equal(old.length, 17, 'the sixteen entries of before and „Ordinea de zi” (29 Dec 2026, in Acasă): ' + old.join(' '));
+  assert.equal(places[0].dn[0], 'ord', 'Acasă starts with the agenda (shown only once the church switched it on)');
   const held = places.flatMap(p => p.dn);
   assert.deepEqual([...held].sort(), [...old].sort());
   assert.equal(new Set(held).size, held.length);

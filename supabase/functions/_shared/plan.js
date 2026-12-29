@@ -34,7 +34,9 @@ export const STYLES = { pastor: 'Pastor cu comitet: pastorul și comitetul aprob
 export const MODULES = { intalniri: 'Întâlniri și decizii', sarcini: 'Sarcini', obiective: 'Obiective', materiale: 'Materialele departamentelor', integrare: 'Integrarea oamenilor noi', statistici: 'Statistici' };
 /** 🧭 new features the church switches ON („Cum lucrăm noi”), off until then; read on the computer and in Reverb online */
 export const FEATURES = { meniu: 'Meniul nou, pe domenii (Azi · Închinare · Oameni · Evenimente · Plan)', grupuri: 'Grupurile (de casă, de ucenicie): lider, zi și loc, locuri libere, prezența', oameni: 'Toți oamenii bisericii (și cei care nu slujesc): doar pe acest calculator, doar pentru coordonatori', pagini: 'Paginile de lucru ale liderilor: scrii ca într-un document și pui în text sarcini, întâlniri, obiective, idei și feedback',
-  feedback: 'Feedback după program: echipa răspunde fără nume, pe șase perspective, liderii văd rezultatul adunat (doar pe acest calculator)' };
+  feedback: 'Feedback după program: echipa răspunde fără nume, pe șase perspective, liderii văd rezultatul adunat (doar pe acest calculator)',
+  ordinea: 'Ordinea de zi: Planificarea începe cu ce are echipa de discutat la întâlnirea săptămânii; liderii adaugă de pe telefon sau calculator',
+  puls: 'Feedback scurt după program: fiecare om din echipă primește pe telefon câteva întrebări (un minut, se poate sări); liderii văd răspunsurile adunate, fără nume, în Ordinea de zi' };
 const onList = v => (Array.isArray(v) ? v : []).filter(k => Object.hasOwn(FEATURES, k));
 /** 🧰 B4: the analysis tools, as templates: the church switches each on or off and rewrites its parts („Cum lucrăm noi”).
  *  B5 adds „Sănătatea bisericii”. A row of a tool can become a goal, which remembers where it came from (goal.from). */
@@ -60,6 +62,51 @@ export const YEAR_KINDS = { text: 'Text scris de mână', sermon: 'Titlul predic
 const YEAR_START = [['seria', 'Seria', 'text'], ['predica', 'Titlul predicii', 'sermon'], ['program', 'Conducător program', 'text'], ['inchinare', 'Conduce închinarea', 'text'], ['predicator', 'Predicator', 'text'],
   ['rugaciune', 'Rugăciune națiuni / Colectă', 'text'], ['familie', 'Familie la rugăciune', 'text'], ['special', 'Special', 'text'], ['lipsa', 'Lipsă', 'away'], ['anunturi', 'Anunțuri', 'text']];
 export const yearRowsOf = plan => Array.isArray(plan?.yearRows) && plan.yearRows.length ? plan.yearRows : YEAR_START.map(([id, name, kind]) => ({ id, name, kind }));
+/** 📋 „Ordinea de zi” (29 Dec 2026, asked by the owner): what the team talks about at its weekly meeting. Every leader adds a
+ *  line from the phone or the computer during the week; at the meeting the lines stand in the order of their importance.
+ *  The lines are the agenda of that day's team meeting (`meeting.agenda` of a meeting without a department), so they travel
+ *  wherever the meetings do. A line: { id, text, note, weight 2|3 (1 is not stored), by, at, done, plus[], from, task, goal }.
+ *  `from` says where a line came from (ex. the short feedback of a program); `task` / `goal` what it became. */
+export const AGENDA_WEIGHTS = { 3: 'Urgent', 2: 'Important', 1: 'De discutat' };
+export const MEET_DAYS = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
+export const meetDayOf = plan => { const d = plan?.profile?.meetDay; return Number.isInteger(d) && d >= 0 && d <= 6 ? d : 2; };   // Tuesday until the church says otherwise
+const dayOk = v => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return false; const t = Date.parse(v + 'T12:00:00Z'); return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === v; };   // 30 februarie nu e o zi
+/** the day (YYYY-MM-DD) of the next team meeting, today included; `today` is the local day of the one who asks */
+export function nextMeetDay(plan, today) {
+  const d = String(today || '').slice(0, 10); if (!dayOk(d)) return '';
+  const t = Date.parse(d + 'T12:00:00Z');
+  return new Date(t + ((meetDayOf(plan) - new Date(t).getUTCDay() + 7) % 7) * 864e5).toISOString().slice(0, 10);
+}
+// A day normally has one team meeting. It may have two for a while (one made by hand, or one made on a phone and one on the
+// computer before they met): their lines are read together, and a line is changed in the meeting that holds it.
+const teamMeetingsOn = (plan, day) => (plan?.meetings || []).filter(m => !m.dept && String(m.date || '').slice(0, 10) === day);
+export const teamMeetingOn = (plan, day) => teamMeetingsOn(plan, day)[0] || null;
+export const teamLinesOn = (plan, day) => teamMeetingsOn(plan, day).flatMap(m => m.agenda || []);
+/** the meeting an agenda line makes for its day: the same id wherever it is made, so a phone and the computer making it at once make ONE */
+const weeklyMeeting = (plan, day) => ({ id: (plan.meetings || []).some(m => m.id === 'echipa-' + day) ? id() : 'echipa-' + day, title: 'Întâlnirea de echipă', date: day + 'T12:00:00.000Z', notes: '', agenda: [], weekly: true });
+/** the lines as the meeting takes them: what is still to talk about first; then by importance, by how many leaders asked for it, the oldest first */
+export const agendaOrder = list => [...(Array.isArray(list) ? list : [])].sort((a, b) => (!!a.done - !!b.done) || ((b.weight || 1) - (a.weight || 1))
+  || ((b.plus?.length || 0) - (a.plus?.length || 0)) || String(a.at || '').localeCompare(String(b.at || '')));
+/** what the page of a meeting day shows: its lines in order, and the lines left untalked from the team meetings of the 5 weeks before */
+export function agendaView(plan, day) {
+  const m = teamMeetingOn(plan, day), from = dayOk(day) ? new Date(Date.parse(day + 'T12:00:00Z') - 35 * 864e5).toISOString().slice(0, 10) : '';
+  const left = (plan?.meetings || []).filter(x => !x.dept && String(x.date || '').slice(0, 10) < day && String(x.date || '').slice(0, 10) >= from)
+    .flatMap(x => (x.agenda || []).filter(a => !a.done).map(a => ({ ...a, day: String(x.date).slice(0, 10) })));
+  return { day, meeting: m ? m.id : '', lines: agendaOrder(teamLinesOn(plan, day)), left: agendaOrder(left) };
+}
+/** one line, cleaned. What the sender does not say stays as it was (an older page knows only the text and the tick). */
+function agendaLine(a, was = {}) {
+  const x = { id: str(a.id || was.id, 40) || id(), text: str(a.text ?? was.text, 300), done: !!(a.done ?? was.done) };
+  const note = str(a.note ?? was.note, 1000); if (note) x.note = note;
+  const w = Number(a.weight ?? was.weight); if (w === 2 || w === 3) x.weight = w;
+  const by = str(was.by || a.by, 60); if (by) x.by = by;                    // who wrote it first: never rewritten
+  const at = str(was.at || a.at, 30); if (at) x.at = at;
+  const plus = [...new Set((Array.isArray(a.plus) ? a.plus : was.plus || []).map(v => str(v, 60)).filter(Boolean))].slice(0, 40); if (plus.length) x.plus = plus;
+  for (const k of ['task', 'goal']) { const v = str(a[k] ?? was[k], 40); if (v) x[k] = v; }
+  const f = a.from ?? was.from;
+  if (f && typeof f === 'object' && str(f.kind, 12)) x.from = { kind: str(f.kind, 12), ...(str(f.service, 40) ? { service: str(f.service, 40) } : {}), ...(str(f.q, 12) ? { q: str(f.q, 12) } : {}) };
+  return x;
+}
 export const accessOf = (plan, person) => ((plan?.volunteers || []).find(v => v.id === person)?.access || []);
 /** 🪜 B7: the step of a person of the team: „lider” (leads a department or a group, or helps lead one), „voluntar” (serves), '' (neither) */
 export function stepOf(plan, v) {
@@ -97,7 +144,7 @@ export function churchProfile(plan) {
   const p = plan.profile || {}, y = plan.year || {};
   return { vision: p.vision ?? y.vision ?? '', mission: p.mission ?? y.mission ?? '', values: p.values ?? y.values ?? [],
     style: STYLES[p.style] ? p.style : 'echipa', roles: { coordinator: 'Coordonator', leader: 'Lider', member: 'Voluntar', ...(p.roles || {}) },
-    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on), tools: toolsOf(p.tools), groupWord: p.groupWord || 'Grup de casă' };
+    stages: p.stages ?? ((y.stages || []).map(x => x.name).filter(Boolean).length ? y.stages.map(x => x.name).filter(Boolean) : [...STARTER_STAGES]), modules: Object.fromEntries(Object.keys(MODULES).map(k => [k, p.modules?.[k] !== false])), on: onList(p.on), tools: toolsOf(p.tools), groupWord: p.groupWord || 'Grup de casă', meetDay: meetDayOf(plan) };
 }
 /** 🎯 the rubrics a goal's work plan answers: the church's first „plan” template, without what the year plan already says
  *  (vision, mission, values come from „Cum lucrăm noi”) */
@@ -487,9 +534,12 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
     case 'saveMeeting': {
       const m = op.meeting || {}, d = new Date(m.date); if (isNaN(d)) return 'Dată invalidă';
       const clean = { id: m.id || id(), title: str(m.title) || 'Întâlnirea liderilor', date: d.toISOString(), notes: str(m.notes, 5000),
-        agenda: (m.agenda || []).slice(0, 60).map(a => ({ id: a.id || id(), text: str(a.text, 300), done: !!a.done })).filter(a => a.text) };
+        agenda: [] };
       // 🗳 etapa 5: the department, who was there, the decisions (open until closed). Kept when an older page saves the meeting.
       const was = plan.meetings.find(x => x.id === clean.id) || {};
+      // 📋 a line keeps its importance, its author and where it came from when a page that knows only text and tick saves the meeting
+      clean.agenda = (m.agenda || []).slice(0, 60).map(a => agendaLine(a || {}, (was.agenda || []).find(o => o.id === a?.id))).filter(a => a.text);
+      if (was.weekly) clean.weekly = true;
       const keep = (k, fix) => { const v = m[k] !== undefined ? fix(m[k]) : was[k]; if (v && (!Array.isArray(v) || v.length)) clean[k] = v; };
       keep('dept', v => str(v, 40));
       keep('place', v => str(v, 80)); keep('who', v => str(v, 60));   // 📄 pagini: where it is held and who answers for it
@@ -499,6 +549,33 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
       if (i >= 0) plan.meetings[i] = clean; else plan.meetings.push(clean);
       plan.meetings.sort((a, b) => a.date.localeCompare(b.date));
       break;
+    }
+    case 'agendaItem': {                                   // 📋 one line of the team meeting's agenda, written on its own: two leaders adding at once do not undo each other
+      const day = str(op.day, 10); if (!dayOk(day)) return 'Zi invalidă';
+      plan.meetings ||= []; const it = op.item && typeof op.item === 'object' ? op.item : {};
+      let m = teamMeetingsOn(plan, day).find(x => (x.agenda || []).some(a => a.id === it.id)) || teamMeetingOn(plan, day); const old = m && (m.agenda || []).find(a => a.id === it.id);
+      if (op.drop) { if (!old) return 'Rândul nu mai există'; m.agenda = m.agenda.filter(a => a !== old); break; }
+      if (op.to !== undefined) {                              // moved to another meeting day (left untalked: „adu-l la întâlnirea asta”)
+        const to = str(op.to, 10); if (!dayOk(to)) return 'Zi invalidă'; if (!old) return 'Rândul nu mai există'; if (to === day) break;
+        let t = teamMeetingOn(plan, to);
+        if (!t) { t = weeklyMeeting(plan, to); plan.meetings.push(t); }
+        if ((t.agenda ||= []).length >= 60) return 'Ordinea de zi e plină (60 de rânduri).';
+        m.agenda = m.agenda.filter(a => a !== old); t.agenda.push(old); plan.meetings.sort((a, b) => a.date.localeCompare(b.date)); break;
+      }
+      if (!old) {
+        if (!str(it.text, 300)) return 'Scrie despre ce e vorba';
+        if (!m) { m = weeklyMeeting(plan, day); plan.meetings.push(m); plan.meetings.sort((a, b) => a.date.localeCompare(b.date)); }
+        if ((m.agenda ||= []).length >= 60) return 'Ordinea de zi e plină (60 de rânduri).';
+        m.agenda.push(agendaLine({ ...it, plus: [], at: new Date().toISOString() })); break;
+      }
+      if (it.text !== undefined && !str(it.text, 300)) return 'Scrie despre ce e vorba';
+      const next = agendaLine({ ...it, plus: undefined }, old);
+      if (it.weight !== undefined && ![2, 3].includes(Number(it.weight))) delete next.weight;     // back to „De discutat”
+      if (it.note !== undefined && !str(it.note, 1000)) delete next.note;
+      for (const k of ['task', 'goal']) if (it[k] === '') delete next[k];
+      const who = str(op.plus, 60);                             // „și eu vreau să vorbim despre asta”: said once by each leader, taken back the same way
+      if (who) { const set = new Set(old.plus || []); if (set.has(who)) set.delete(who); else set.add(who); if (set.size) next.plus = [...set].slice(0, 40); else delete next.plus; }
+      m.agenda[m.agenda.indexOf(old)] = next; break;
     }
     case 'saveSession': {                                  // 📒 the session's frame: what, when, whose (the church or one department), which period it looks back on
       plan.sessions ||= []; const x = op.session || {}, was = plan.sessions.find(z => z.id === x.id), d = new Date(x.date || was?.date || Date.now()); if (isNaN(d)) return 'Dată invalidă';
@@ -687,6 +764,7 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
       const diff = Object.fromEntries(Object.entries(tl).map(([k, x]) => [k, TOOLS[k].free ? { ...(x.on !== !TOOLS[k].off ? { on: x.on } : {}), ...(x.parts.length ? { parts: x.parts.map(([cid, name, sub]) => ({ id: cid, name, sub })) } : {}) }
         : { ...(x.on ? {} : { on: false }), ...(x.parts.some((q, i) => q[1] !== TOOLS[k].parts[i][1] || q[2] !== TOOLS[k].parts[i][2]) ? { parts: x.parts.map(([, name, sub]) => ({ name, sub })) } : {}) }]).filter(([, x]) => Object.keys(x).length));
       if (Object.keys(diff).length) plan.profile.tools = diff;
+      { const md = Number(p.meetDay ?? old.meetDay); if (Number.isInteger(md) && md >= 0 && md <= 6 && md !== 2) plan.profile.meetDay = md; }   // 📋 the day of the weekly team meeting (Tuesday is not stored)
       break;
     }
     case 'saveTemplate': {
@@ -1304,6 +1382,9 @@ function undoFor(plan, op) {
     case 'yearCell': return op.row ? [{ op: 'yearCell', day: op.day, row: op.row, text: plan.yearGrid?.[op.day]?.[op.row] || '' }] : null;   // the title it gave to a sermon in the program stays
     case 'yearRows': return [{ op: 'yearRows', rows: structuredClone(yearRowsOf(plan)) }];
     case 'archiveService': return s ? [{ op: 'archiveService', id: s.id, on: !s.archived }] : null;
+    case 'agendaItem': {                                   // 📋 a line taken out comes back as it was; a changed line gets its old words and importance
+      const o = teamLinesOn(plan, String(op.day || '')).find(x => x.id === op.item?.id); if (!o || op.to !== undefined || op.plus) return null;
+      return op.drop ? [{ op: 'agendaItem', day: op.day, item: structuredClone(o) }] : [{ op: 'agendaItem', day: op.day, item: { id: o.id, text: o.text, note: o.note || '', weight: o.weight || 1, done: !!o.done } }]; }
     case 'deleteGroup': { const g = (plan.groups || []).find(x => x.id === op.id); return g ? [{ op: 'restoreGroup', group: structuredClone(g) }] : null; }
     case 'grantAccess': case 'dropAccess': { const had = accessOf(plan, op.person).some(a => a.zone === op.zone && a.dept === (op.zone === 'oameni' ? '' : op.dept || ''));
       return had === (op.op === 'grantAccess') ? null : [{ op: op.op === 'grantAccess' ? 'dropAccess' : 'grantAccess', person: op.person, zone: op.zone, dept: op.dept || '' }]; }
@@ -1315,7 +1396,7 @@ function undoFor(plan, op) {
 const OP_WORDS = { grantAccess: 'a dat acces unui om', dropAccess: 'a luat înapoi un acces', setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', yearCell: 'a scris în „Anul pe o pagină”', yearRows: 'a schimbat rândurile din „Anul pe o pagină”', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
-  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup',
+  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', agendaItem: 'a scris în ordinea de zi', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup',
   savePage: 'a salvat o pagină de lucru', pageItems: 'a schimbat rândurile unei pagini de lucru', pageLine: 'a scris într-o pagină de lucru', deletePage: 'a șters o pagină de lucru', restorePage: 'a adus înapoi o pagină de lucru' };
 /** What happened, in words, for the log (read AFTER the op, so names are known). */
 function describe(plan, op, extra) {
@@ -1425,7 +1506,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'yearCell', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveStageCard', 'yearRows', 'setAutomation', 'autoDone', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath', 'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'];
+const LEADING_OPS = ['saveStageCard', 'yearRows', 'setAutomation', 'autoDone', 'agendaItem', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath', 'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';

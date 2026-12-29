@@ -90,7 +90,7 @@ function sidebar() {
     + '<div class="rv-lib-cap">În Planificare</div>' + li('data-rv="dn:plan:planul"', 'Planul anului', 'year') + li('data-rv="dn:plan:meet"', 'Întâlniri', 'feedback');
 }
 const leave = url => { flushAll(); chain.then(() => { location.href = url; }); };
-const toPlan = dn => { try { if (dn) localStorage.setItem('rv.dnav', dn); } catch { /* fine */ } leave('/planning.html'); };
+const toPlan = dn => { try { if (dn) { localStorage.setItem('rv.dnav', dn); sessionStorage.setItem('rv.go', '1'); /* a place was asked for: Planificare does not open on its first page */ } } catch { /* fine */ } leave('/planning.html'); };
 wire($('#top'), { mod: k => k === 'plan' ? toPlan('') : leave(MODULE_URL[k]), church: (v, b) => churchMenu(b, hub), search: () => search(), bell: () => toPlan('azi'),
   ai: () => { try { sessionStorage.setItem('rv.open', 'ai'); } catch { /* fine */ } toPlan(''); },
   me: (v, b) => meMenu(b, { role: (leader ? 'Lider' : 'Operator') + ' · pe acest calculator', rows: [

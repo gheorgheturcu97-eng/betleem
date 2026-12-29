@@ -68,6 +68,21 @@ test('🌉 liderul dă o sarcină și scrie un obiectiv de pe telefon; restul do
   assert.equal(r.lead.contacts, undefined);
 });
 
+test('📋 liderul scrie pe ordinea de zi de pe telefon: numele lui îl pune serverul, nu telefonul; un voluntar nu poate', async () => {
+  const d = db(), me = { role: 'leader', leads: ['Închinare'], person: 'p2' }, day = '2027-01-12';
+  let r = await saveLeadOps({ actor: me, ops: { op: 'agendaItem', day, item: { id: 'a1', text: 'De discutat marți', weight: 3, by: 'altcineva' } }, ...d });
+  assert.equal(r.error, undefined); const line = () => d.row.doc.meetings.find(m => m.date.startsWith(day)).agenda[0];
+  assert.equal(line().by, 'p2', 'cine a scris = omul conectat'); assert.equal(line().weight, 3); assert.equal(d.row.doc.meetings.length, 2);
+  assert.equal(d.row.doc.contactsSealed, 'XXXX', 'restul documentului rămâne');
+  r = await saveLeadOps({ actor: { role: 'leader', leads: [], person: 'p1' }, ops: { op: 'agendaItem', day, item: { id: 'a1' }, plus: 'p9' }, ...d });
+  assert.equal(r.error, undefined); assert.deepEqual(line().plus, ['p1'], '„și eu” e al celui conectat'); assert.equal(line().by, 'p2', 'autorul nu se rescrie');
+  r = await saveLeadOps({ actor: coord, ops: { op: 'agendaItem', day, item: { id: 'a1' }, plus: 'p9' }, ...d });
+  assert.equal(r.status, 400); assert.match(r.error, /legat de numele tău/); assert.deepEqual(line().plus, ['p1']);
+  r = await saveLeadOps({ actor: coord, ops: { op: 'agendaItem', day, item: { id: 'a1', done: true } }, ...d }); assert.equal(r.error, undefined); assert.equal(line().done, true);
+  r = await saveLeadOps({ actor: member, ops: { op: 'agendaItem', day, item: { id: 'a2', text: 'De la un voluntar' } }, ...d });
+  assert.equal(r.status, 403); assert.equal(d.row.doc.meetings.find(m => m.date.startsWith(day)).agenda.length, 1);
+});
+
 test('🔐 doar operațiile părții liderilor trec; una de program e refuzată înainte de orice', async () => {
   const d = db();
   for (const op of [{ op: 'assign', id: 's1', position: 'pv', slot: 0, volunteer: 'p1' }, { op: 'setItems', id: 's1', items: [] }, { op: 'saveVolunteer', volunteer: { name: 'X' } }, { op: 'forgetPerson', id: 'c1' }, { op: 'setCalHash', volunteer: 'p1', hash: 'a'.repeat(64) }]) {
