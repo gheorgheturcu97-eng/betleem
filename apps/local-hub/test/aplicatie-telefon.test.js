@@ -29,13 +29,13 @@ test('one code: www is a copy of apps/web made at build time, never written by h
     const n = prepare(WEB, to);
     assert.ok(n > 20);
     for (const f of ['index.html', 'reverb-config.js', 'core/song.js', 'icons.css', 'manifest.webmanifest']) assert.ok(fs.existsSync(path.join(to, f)), f);
-    assert.equal(read(to, 'index.html'), read(WEB, 'index.html'), 'the page is taken as it is');
+    assert.equal(read(to, 'core', 'song.js'), read(WEB, 'core', 'song.js'), 'the files are taken as they are (index.html: only two addresses, see telefon-fara-internet.test.js)');
     for (const s of SKIP) assert.ok(!fs.existsSync(path.join(to, s)), s + ' belongs to the site only');
   } finally { fs.rmSync(to, { recursive: true, force: true }); }
   const ig = read(MOB, '.gitignore').split('\n'); assert.ok(ig.includes('www/') && ig.includes('node_modules/'));
   assert.ok(!fs.existsSync(path.join(ROOT, 'ios')), 'the old iPhone app (a door to m.html) is replaced, not kept beside this one');
   const pkg = JSON.parse(read(MOB, 'package.json'));
-  assert.deepEqual(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter(d => !d.startsWith('@capacitor/')), [], 'nothing but Capacitor');
+  assert.deepEqual(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter(d => !d.startsWith('@capacitor/')), ['@supabase/supabase-js'], 'Capacitor, and the library the page already uses (put inside the app)');
   assert.doesNotMatch(read(WEB, 'index.html'), /from ['"]@capacitor|capacitor\.js/, 'no new framework in apps/web');
 });
 
@@ -49,7 +49,7 @@ test('no signing keys in the project', () => {
 
 test('in the app, the links people send are the public ones; in a browser nothing changes', () => {
   const html = read(WEB, 'index.html');
-  assert.match(html, /const HOME = window\.Capacitor\?\.isNativePlatform\?\.\(\) \? 'https:\/\/app\.reverbw\.com\/' : location\.origin \+ location\.pathname;/);
+  assert.match(html, /const NATIVE = !!window\.Capacitor\?\.isNativePlatform\?\.\(\);/);
+  assert.match(html, /const HOME = NATIVE \? 'https:\/\/app\.reverbw\.com\/' : location\.origin \+ location\.pathname;/);
   assert.match(html, /const myLink = token => HOME \+ '#t=' \+ token;/);
-  assert.equal((html.match(/isNativePlatform/g) || []).length, 2, 'only where the address of the page matters');
 });

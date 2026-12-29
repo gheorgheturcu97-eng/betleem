@@ -1,5 +1,34 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Aplicația de telefon, pasul M2a: programul, versurile și acordurile fără internet · nepublicat
+
+Ramura `aplicatie-telefon`. Totul e pornit **doar în aplicație** (`NATIVE`, adică `Capacitor.isNativePlatform()`): pagina
+din browser nu încarcă fișierul nou și nu se schimbă. Calculatorul central nu e atins. Fișier nou: `apps/web/core/offline.js`;
+teste: `test/telefon-fara-internet.test.js` (și cu biblioteca Supabase adevărată, cu un internet de probă).
+
+- Înainte: fără internet aplicația nu pornea deloc (biblioteca venea de pe internet). Dacă deschideai Reverb online fără
+  semnal, programul nu apărea, deși o copie a lui era pe telefon, iar după o oră de la ultima folosire apărea ușa de
+  intrare. Versurile și acordurile nu se păstrau pe telefon.
+- Acum, în aplicație:
+  - biblioteca e pusă înăuntrul aplicației, deci pornește și fără semnal;
+  - tot ce citește pagina cât ești conectat (cine ești, bisericile tale, programul, oamenii, lista cântărilor) se păstrează
+    și pe telefon; când internetul nu răspunde (sau nu răspunde în 7 secunde, cum e într-o sală cu semnal slab), pagina
+    primește ultima copie și scrie „Fără internet · vezi ultima copie de pe telefon”;
+  - versurile și acordurile cântărilor din serviciile care urmează (de ieri până peste 21 de zile, cel mult 80) sunt
+    aduse dinainte și păstrate; orice altă cântare deschisă o dată rămâne și ea;
+  - rămâi conectat fără internet: reînnoirea care nu ajunge la server primește răspuns de pe telefon, câte două minute,
+    până revine internetul; atunci se face singură reînnoirea adevărată și programul se reîmprospătează;
+  - „Ieși” golește tot ce s-a păstrat pe telefon;
+  - îndemnul „Reverb ca aplicație pe telefon → Adaugă pe ecranul principal” nu mai apare în aplicație.
+- Ce NU se păstrează: linkurile oamenilor, notificările, fișierele audio (mixerul le ține deja pe cele ascultate), nimic
+  din ce scrie pe server. Ce schimbă liderul fără internet așteaptă în coada care exista deja.
+- Găsit la probă și reparat: biblioteca pusă în aplicație, încărcată dintr-un modul, oprea pagina pe „Se încarcă…”
+  (nu-și găsea adresa în aplicație). Acum e încărcată ca fișier simplu, înaintea codului paginii.
+- Încercat: în teste, cu biblioteca adevărată (deschis fără internet cu o conectare veche: rămâi conectat, programul apare
+  pe loc); în simulatorul de iPhone, cu internet: aplicația pornește cu biblioteca din ea și arată programul.
+- **Neverificat:** fără internet în aplicația însăși (simulatorul nu poate fi scos de pe internet de aici) și pe un
+  telefon adevărat; Android.
+
 ## 2026-12-29 · Aplicația de telefon, pasul M1: carcasa pentru iPhone și Android · nepublicat
 
 Ramura `aplicatie-telefon`. Brief-ul proprietarului: `docs/SCRIPT.md`, „Aplicațiile de telefon: Android și iPhone”.

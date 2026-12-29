@@ -840,7 +840,25 @@ Refren:
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
   import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile } from './core/plan.js?v=14';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
-  const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' } });
+  // 📱 29 Dec 2026: NATIVE = the page runs inside the phone app (Capacitor). Everything that is only for the app starts from
+  // here; in a browser NATIVE is false and nothing below it is loaded or changed.
+  const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+  // 📴 M2a: in the app, what the page reads is also kept on the phone and given back when there is no internet (core/offline.js)
+  const OFFM = NATIVE ? await import('./core/offline.js').catch(() => null) : null;
+  const OFF = OFFM ? OFFM.makeOffline({ fetch: (...a) => fetch(...a), store: (() => { try { return OFFM.idbStore(); } catch { return OFFM.memStore(); } })(), anonKey: SUPABASE_KEY,
+    session: () => { try { return JSON.parse(localStorage.getItem('reverb-session')); } catch { return null; } }, onStale: () => offStale(), onBack: () => offBack() }) : null;
+  function offStale() { try { saveState(qGet().length ? 'queued' : 'nonet'); } catch {} }                 // „Fără internet · vezi ultima copie de pe telefon”
+  function offBack() { try { if ($('saveSt').classList.contains('nonet')) $('saveSt').hidden = true; } catch {}
+    sb.auth.refreshSession().then(() => { if (G.doc && $('vSong').hidden) program(); }).catch(() => {}); }   // the internet is back: the real sign-in, then the fresh program
+  // the words and chords of the songs in the services that come next, fetched ahead (once per list of songs)
+  async function keepSoon() {
+    if (!OFF || !lib.length || !G.doc?.services) return;
+    const ids = OFFM.soonSongs(G.doc, songOf), sig = ids.join(); if (sig === keepSoon.sig) return;
+    if (!ids.length) { keepSoon.sig = sig; return void OFF.keepSongs([]); }
+    const { data } = await sb.from('songs').select(OFFM.SONG_COLS).in('id', ids);
+    if (data && !OFF.faked) { keepSoon.sig = sig; OFF.keepSongs(data); }
+  }
+  const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'reverb-session' }, ...(OFF ? { global: { fetch: OFF.fetch } } : {}) });
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ROLE = { coordinator: 'Coordonator', leader: 'Lider', member: 'Membru' };
@@ -854,7 +872,7 @@ Refren:
   };
   // 📱 29 Dec 2026 (M1): inside the phone app (Capacitor) the page's own address is the app's (capacitor://localhost), so a link
   // sent to someone must be the public one. In a browser nothing changes: HOME is the address the page was opened from.
-  const HOME = window.Capacitor?.isNativePlatform?.() ? 'https://app.reverbw.com/' : location.origin + location.pathname;
+  const HOME = NATIVE ? 'https://app.reverbw.com/' : location.origin + location.pathname;
   const myLink = token => HOME + '#t=' + token;
 
   // 1) the personal link: #t=… (after # it never reaches any server log), then forgotten from the address bar
@@ -1788,7 +1806,7 @@ Refren:
   let instEvt = null;
   const instOff = () => { try { return localStorage.getItem('rv.instOff') === '1'; } catch { return false; } };
   function instShow() {
-    if (standalone || instOff() || !me) return;
+    if (standalone || instOff() || !me || NATIVE) return;   // 📱 inside the phone app there is nothing to add to the home screen
     const android = /Android/.test(navigator.userAgent);
     if (instEvt) { $('instHint').textContent = 'Iconiță pe ecran, se deschide pe tot ecranul, fără bara browserului.'; $('instGo').hidden = false; $('inst').hidden = false; }
     else if (iOS) { $('instHint').innerHTML = 'Apasă <b style="display:inline;font-weight:600">Partajează</b> (pătratul cu săgeată) → <b style="display:inline;font-weight:600">Adaugă pe ecranul principal</b>. Prima dată din iconiță, lipește linkul de pe WhatsApp.'; $('inst').hidden = false; }
@@ -1917,6 +1935,7 @@ Refren:
     drawProgram(); drawMyRep(c.church_id);
     document.body.classList.toggle('on-meniu', churchProfile(G.doc).on.includes('meniu')); dtabsDraw();   // 🧭 B1: the church's switch
     if (!G.firstFlush) { G.firstFlush = 1; flush(); }   // 📴 what waited on this phone from last time goes now
+    keepSoon();                                         // 📴 M2a (only in the app)
   }
   // 🎧 Repetițiile mele: the songs of the services I am on (from today, the next 45 days), the ones with audio marked 🎧.
   // The database decides who may hear what (private.can_hear): only the rows this person may hear come back.
@@ -3129,7 +3148,7 @@ Refren:
       return change(d.positions.filter(p => needFor(s, p)).map(p => ({ op: 'setNeed', id: s.id, position: p.id, needed: 0 }))); }
     if (b.dataset.wa && s) {                         // 📲 free: WhatsApp opens with the message ready, the leader picks the person and sends
       const when = day(s.date).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }) + ' la ' + fmtTime(s.date);
-      const msg = `Salut, ${pname(b.dataset.wa).split(' ')[0]}! Ești programat la ${b.dataset.pos}, ${when} (${s.title}), și încă n-ai răspuns. Intră aici și apasă „Pot” sau „Nu pot”: ${window.Capacitor?.isNativePlatform?.() ? HOME : location.href.split('#')[0]}`;
+      const msg = `Salut, ${pname(b.dataset.wa).split(' ')[0]}! Ești programat la ${b.dataset.pos}, ${when} (${s.title}), și încă n-ai răspuns. Intră aici și apasă „Pot” sau „Nu pot”: ${NATIVE ? HOME : location.href.split('#')[0]}`;
       return open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     }
     if (b.dataset.auto) { const sv = G.doc.services.find(x => x.id === b.dataset.auto); return autoTeam(sv ? [sv] : []); }
@@ -3196,6 +3215,7 @@ Refren:
     listSongs(); $('sNew').hidden = !churches.some(x => canEditSongs(x.church_id));
     libNew();
     $('songTitles').innerHTML = lib.map(x => `<option value="${esc(x.title)}">`).join('');
+    keepSoon();                                         // 📴 M2a (only in the app)
   }
   // 📚 the network's library (migration 20261201100000): a church that took its own copy of the mother library (Betleem)
   // sees its copies; the mother songs it has not taken are in „✨ Noi în Betleem”. A member of the mother church sees it whole.
@@ -3702,7 +3722,7 @@ Refren:
   $('sFit').onclick = () => { whole = !whole; $('sFit').classList.toggle('on', whole); drawSong(); };
   $('sFit').classList.toggle('on', whole);
   addEventListener('resize', () => { if (cur_ && whole) drawSong(); });
-  $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $('out').onclick = async () => { await sb.auth.signOut(); try { await OFF?.clear(); } catch {} location.reload(); };   // 📴 signing out also empties what was kept on this phone
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') {stopFollow();show('vDoor');} });
   load();
 </script>

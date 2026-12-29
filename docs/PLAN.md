@@ -940,8 +940,9 @@ Nimic nu se trimite la Apple sau Google de aici: proprietarul apasă butoanele. 
 - [x] **M1. Carcasa** (29 dec., nepublicat): `apps/mobile`, iPhone + Android, `com.reverbw.app`, „Reverb”, icon și ecran de pornire.
   Pornește în simulatorul de iPhone. `apps/ios` scos. **Rămas:** Android neconstruit (lipsesc Android Studio și Java pe acest Mac),
   un telefon adevărat, intrarea cu un link adevărat.
-- [ ] **M2. Funcțiile de telefon:** a) versurile și acordurile programului, fără internet (azi aplicația nu pornește fără internet și
-  copia programului nu apare la redeschidere); b) scanarea codului QR; c) notificări (cere schimbări pe Supabase: acordul
+- [ ] **M2. Funcțiile de telefon:** a) **făcut 29 dec. (nepublicat):** programul, versurile și acordurile fără internet, doar în
+  aplicație (`core/offline.js`); rămas de încercat fără internet pe un telefon adevărat; b) scanarea codului QR (și pentru
+  intrarea mai simplă în aplicație, cerută de proprietar pe 29 dec.); c) notificări (cere schimbări pe Supabase: acordul
   proprietarului); d) linkurile app.reverbw.com deschid aplicația.
 - [ ] **M3. Confidențialitate:** pagina în română, ștergerea contului din aplicație (cere funcție nouă pe Supabase: acordul proprietarului).
 - [ ] **M4. Pregătirea pentru magazine:** capturi, texte, etichetele de date, versiunea. **De hotărât:** numele din magazin
