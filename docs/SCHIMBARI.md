@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-29 · Redesign, etapa 4: telefonul (cele cinci meniuri, zi și noapte) · nepublicat
+## 2026-12-29 · Redesign, etapa 4: telefonul (cele cinci meniuri, zi și noapte) · pagina de telefon publicată (gh-pages 2f3c89d)
 
 Ramura `redesign-4-telefon` (pornită din `redesign-3-aspect`). Cerut de proprietar pe 29 dec. cu documentul „REVERB MOBILE —
 PREMIUM UI/UX IMPLEMENTATION”. Pagina e tot `apps/web/index.html` (nicio aplicație separată). Fișiere noi: `apps/web/rv.css`
@@ -47,6 +47,12 @@ pe Lumini când e chemată cu `?tab=tLumi`.
   (Apple), Google Calendar sau alt calendar, prin copierea linkului. Regula e în `mayDo` (`plan.js`, cele trei copii
   identice): `newCalKey` / `dropCalKey` sunt permise omului numai pentru el însuși. Copia de pe Supabase (`reverb-plan`)
   NU e pusă: se pune doar cu acordul proprietarului; până atunci, pe telefoanele cu `rv.planFn=1` un membru e refuzat.
+
+**Publicat pe 29 dec., cu acordul proprietarului („da publică pe telefon”):** doar pagina de telefon, pe gh-pages (2f3c89d =
+`apps/web` de la d944161). Revenire: eticheta `mobil-inainte-de-carcasa` (= 90b4fce). Odată cu ea au ajuns pe site și părțile
+de pagină ale ramurilor `aplicatie-telefon` și `redesign-2-siguranta` (`core/applink.js`, `core/offline.js`, `core/native.css`,
+`core/church.js`, `keepLook` din `plan.js`), care până acum erau nepublicate. NEpublicate: actualizarea de calculator
+(etapele 2–3 și `m.html` cu Lumini) și copia `plan.js` de pe Supabase.
 
 Verificat: 769/769 teste (11 noi în `telefon-carcasa.test.js`); în browser la 390 px pe date de probă, ca membru, lider și
 coordonator, zi și noapte, și la 1280 px. Neîncercat: pe iPhone, cu date reale, cu calculatorul bisericii legat.
