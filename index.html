@@ -294,6 +294,7 @@
   .person{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--line)} .person:first-of-type{border-top:0}
   .person .who{flex:1 1 220px;min-width:0} .person .who b{display:block;font-weight:500} .person .who small{color:var(--text-2)}
   .person button{padding:7px 10px;font-size:13px}
+  #admList .person button[data-adm-close]{background:transparent;border:1px solid var(--line);color:inherit;opacity:.7} #admList .person{flex-wrap:wrap} #admList .person .who{flex:1 1 150px} #admList .adm-closed{display:block;color:var(--warn)}
   .deps{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--sp-3);align-items:center} .deps small{color:var(--text-3);margin-right:4px}
   .deps label{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--fill);cursor:pointer;font-size:13.5px}
   .deps input{width:auto;margin:0;accent-color:var(--accent)} .deps label:has(input:checked){background:var(--accent-soft);color:var(--text)}
@@ -637,6 +638,8 @@
     <section class="welcome rv-church-vision"><img id="logo" class="rv-church-logo" alt="" hidden><h1 id="church" class="rv-church-name">…</h1><p class="hi" id="hello" hidden></p>
       <div id="rvVis" hidden><div class="rv-vision-label">Viziunea bisericii</div><p class="rv-vision-text" id="rvVision"></p></div></section>
     <div class="ctx" hidden><div class="chips" id="myChurches"></div></div>
+    <section class="rv-card" id="rvOrd" hidden></section>     <!-- 📋 Ordinea de zi: for coordinators and leaders the home starts with it (once the church switched it on) -->
+    <section class="rv-card" id="rvPulse" hidden></section>   <!-- 💬 „Cum a fost programul?”: the short feedback after a program, for everyone; it can be skipped -->
     <section class="rv-card" id="rvNext" hidden></section>
     <section class="rv-shortcuts" id="rvShort"></section>
     <div class="todo" id="gTodo" hidden></div>
@@ -863,7 +866,7 @@ Refren:
   import { SUPABASE_URL, SUPABASE_KEY } from './reverb-config.js';
   import * as SH from './core/shell.js';
   // 📱 the new shell's own state: which page each menu is on, the day and month looked at, the open document
-  const RV = { page: { vProg: 'home', vMore: 'home' }, day: SH.isoDay(new Date()), week: new Date(), month: new Date(), cal: 'month', doc: '', focus: '', scroll: new Map() };
+  const RV = { puls: (() => { try { const u = new URL(location.href), v = u.searchParams.get('puls') || new URLSearchParams(u.hash.slice(1)).get('puls') || ''; if (u.searchParams.has('puls')) { u.searchParams.delete('puls'); history.replaceState(null, '', u); } return v.slice(0, 80); } catch { return ''; } })(), page: { vProg: 'home', vMore: 'home' }, day: SH.isoDay(new Date()), week: new Date(), month: new Date(), cal: 'month', doc: '', focus: '', scroll: new Map() };
   import { listedSongs, spokenSongs, spokenParts, spokenKey, spokenStructure, standardLabel, parseSong, arrange, toSlides, transpose, keyDistance, prefersFlats, originalKey, chordLineToHtml, stripChords, sectionColor, KEYS, arrangementIndexes } from './core/song.js';
   import { fitWhole, unfit } from './core/fit.js';
   // 🎧 12 Dec 2026: the chart on the phone. „*cuvânt*” is only for the hall's moving words: here the word is plain.
@@ -880,10 +883,12 @@ Refren:
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
   import { dictate } from './dictate.js?v=2';   // ≋ a program said or typed in one go, checked against the library before anything is saved (22 Dec 2026)
+  import { LEAD_OPS, LEAD_SEEN } from './core/leadserver.js?v=2';   // 🌉 the leaders' part comes from the server, by role (29 Dec 2026)
   import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF } from './core/plan.js?v=16';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF, agendaView, nextMeetDay, AGENDA_WEIGHTS } from './core/plan.js?v=17';
+  import { PULSE_QUESTIONS, pulseCards } from './core/puls-core.js?v=1';   // 💬 the short feedback after a program (29 Dec 2026)
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   import { pick as pickChurch, recall as recallChurch, remember as rememberChurch, pin as holdChurch, queueOf, drain, coordOf, wipe as wipeChurches } from './core/church.js';   // 🔒 one chosen church; every save keeps the church it started for
   // 📱 29 Dec 2026: NATIVE = the page runs inside the phone app (Capacitor). Everything that is only for the app starts from
@@ -1067,11 +1072,20 @@ Refren:
   async function adminBox() {
     const { data: a } = await sb.from('reverb_admins').select('user_id').eq('user_id', me.id).maybeSingle();
     ADM.on = !!a; $('admBox').hidden = !ADM.on; if (!ADM.on) return;
-    const [{ data: cs }, { data: ns }] = await Promise.all([sb.from('churches').select('id, name, city, network_id').order('name'), sb.from('networks').select('id, name').order('name')]);
-    ADM.list = cs || [];
+    // 🏠 29 dec. 2026: o biserică se poate deschide singură, de pe calculatorul ei; proprietarul le vede aici, cele noi primele.
+    // (dacă tabela nu are încă însemnarea, lista vine ca înainte)
+    let [{ data: cs, error: ce }, { data: ns }] = await Promise.all([sb.from('churches').select('id, name, city, network_id, self_opened, created_at, closed_at').order('name'), sb.from('networks').select('id, name').order('name')]);
+    ADM.canClose = !ce;                                  // 🚪 închiderea are nevoie de însemnarea „closed_at” (migrarea ei)
+    if (ce) ({ data: cs, error: ce } = await sb.from('churches').select('id, name, city, network_id, self_opened, created_at').order('name'));
+    if (ce) ({ data: cs } = await sb.from('churches').select('id, name, city, network_id').order('name'));
+    // cele închise la coadă; cele deschise singure primele, cele mai noi sus
+    ADM.list = (cs || []).slice().sort((a, b) => (a.closed_at ? 1 : 0) - (b.closed_at ? 1 : 0) || (b.self_opened ? 1 : 0) - (a.self_opened ? 1 : 0) || (a.self_opened ? String(b.created_at).localeCompare(String(a.created_at)) : 0));
+    const selfN = ADM.list.filter(c => c.self_opened).length, day = t => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }); }, when = c => { const d = new Date(c.created_at); return isNaN(d) ? '' : d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }); };
     $('admNet').innerHTML = '<option value="">Fără rețea (doar cântările ei)</option>' + (ns || []).map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
-    $('admList').innerHTML = ADM.list.map(c => `<div class="person" data-adm="${esc(c.id)}"><div class="who"><b>${esc(c.name)}</b><small>${esc(c.city && !same(c.city, c.name) ? c.city : '')}${c.network_id ? (c.city && !same(c.city, c.name) ? ' · ' : '') + esc((ns || []).find(n => n.id === c.network_id)?.name || '') : ''}</small></div>
-      <button data-adm-link title="Un link nou de coordonator pentru această biserică">Link de coordonator</button></div>`).join('');
+    $('admList').innerHTML = (selfN ? `<p class="hint" style="margin:0 0 8px">${selfN} ${selfN === 1 ? 'biserică s-a deschis singură' : 'biserici s-au deschis singure'}, de pe calculatorul lor. Sunt primele în listă.</p>` : '')
+      + ADM.list.map(c => `<div class="person" data-adm="${esc(c.id)}"><div class="who"><b>${esc(c.name)}</b><small>${esc(c.city && !same(c.city, c.name) ? c.city : '')}${c.network_id ? (c.city && !same(c.city, c.name) ? ' · ' : '') + esc((ns || []).find(n => n.id === c.network_id)?.name || '') : ''}${c.self_opened ? `${c.city && !same(c.city, c.name) || c.network_id ? ' · ' : ''}deschisă singură${when(c) ? ', ' + esc(when(c)) : ''}` : ''}${c.closed_at ? `<span class="adm-closed">Închisă${day(c.closed_at) ? ' din ' + esc(day(c.closed_at)) : ''}</span>` : ''}</small></div>
+      ${c.closed_at ? '' : '<button data-adm-link title="Un link nou de coordonator pentru această biserică">Link de coordonator</button>'}
+      ${!ADM.canClose ? '' : c.closed_at ? '<button data-adm-reopen title="Calculatoarele, linkurile și oamenii ei revin exact cum erau">Redeschide</button>' : '<button data-adm-close title="Nimeni nu mai intră și nimic nu se mai sincronizează. Nu se șterge nimic: o poți redeschide.">Închide</button>'}</div>`).join('');
   }
   $('admGo').onclick = async () => {
     const name = $('admName').value.trim(), city = $('admCity').value.trim(), who = $('admWho').value.trim();
@@ -1086,6 +1100,25 @@ Refren:
       $('admName').value = $('admCity').value = $('admWho').value = ''; await adminBox();
     } catch (e) { alert('Biserica nu s-a deschis: ' + e.message); } finally { $('admGo').disabled = false; }
   };
+  // 🚪 29 dec. 2026: administratorul închide o biserică (nu se șterge nimic) și o poate redeschide. Cine e administrator se
+  // verifică pe server, din intrarea lui; numele bisericii se scrie din nou, ca să nu fie închisă alta din greșeală.
+  const openFn = async body => {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(SUPABASE_URL + '/functions/v1/reverb-open', { method: 'POST',
+      headers: { 'content-type': 'application/json', apikey: SUPABASE_KEY, ...(session ? { authorization: 'Bearer ' + session.access_token } : {}) }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j;
+  };
+  $('admList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-adm-close],[data-adm-reopen]'); if (!b) return;
+    const c = ADM.list.find(x => x.id === b.closest('[data-adm]').dataset.adm); if (!c) return;
+    const closing = b.hasAttribute('data-adm-close'); let name = '';
+    if (closing) { name = (prompt(`Închizi „${c.name}”?\n\nCalculatoarele și telefoanele ei nu se mai sincronizează și nimeni nu mai intră, până o redeschizi. Nu se șterge nimic.\n\nCa să confirmi, scrie numele bisericii:`) || '').trim(); if (!name) return; }
+    else if (!confirm(`Redeschizi „${c.name}”? Calculatoarele, linkurile și oamenii ei revin exact cum erau.`)) return;
+    b.disabled = true;
+    try { const r = await openFn({ action: closing ? 'close' : 'reopen', church_id: c.id, name });
+      alert(closing ? `„${c.name}” e închisă. Oprite: ${r.computers} ${r.computers === 1 ? 'calculator' : 'calculatoare'}, ${r.people} ${r.people === 1 ? 'om' : 'oameni'}.` : `„${c.name}” e deschisă din nou.`); await adminBox(); }
+    catch (err) { alert((closing ? 'Biserica nu s-a închis: ' : 'Biserica nu s-a redeschis: ') + err.message); b.disabled = false; }
+  });
   $('admList').onclick = async e => {
     const b = e.target.closest('[data-adm-link]'); if (!b) return;
     const c = ADM.list.find(x => x.id === b.closest('[data-adm]').dataset.adm); if (!c) return;
@@ -2004,11 +2037,12 @@ Refren:
     // 📴 etapa 7: no internet → the last copy kept on this phone (never an empty program), plus what still waits to be sent
     if (plan.error) { const kept = G.doc?.services && G.church === c.church_id ? G.doc : docKept(c.church_id); G.doc = kept || empty(); if (!navigator.onLine) saveState(qGet().length ? 'queued' : 'nonet'); }
     else { G.doc = plan.data?.doc?.services ? plan.data.doc : empty(); G.version = plan.data?.version || 0; docKeep(c.church_id, G.doc); }
-    G.church = c.church_id; G.doc = withQueue(G.doc, c.church_id);
+    G.church = c.church_id; G.doc = withQueue(withLead(G.doc, c.church_id), c.church_id);
     if (!ppl.error) G.people = ppl.data || []; if (!me.error) G.me = me.data || null; if (!ds.error) G.deps = (ds.data || []).map(d => d.name);
     drawProgram(); drawMyRep(c.church_id);
     dtabsDraw();   // 📱 29 dec. 2026: the five menus of the new shell replace, on the phone, the menu by domains (B1)
     if (!G.firstFlush) { G.firstFlush = 1; flush(); }   // 📴 what waited on this phone from last time goes now
+    leadLoad(c.church_id);                              // 🌉 viziunea, obiectivele, sarcinile: partea acestui om, de la server
     keepSoon();                                         // 📴 M2a (only in the app)
   }
   // 🎧 Repetițiile mele: the songs of the services I am on (from today, the next 45 days), the ones with audio marked 🎧.
@@ -2069,6 +2103,48 @@ Refren:
     for (const o of done) { const err = applyPlanOp(d, o); if (err) { alert(err); return false; } }
     qSet([...qGet(c), list], c); if (on) { G.doc = d; drawProgram(); saveState('queued'); } return done;
   }
+  // 🌉 29 dec. 2026: puntea telefon ↔ calculator. Viziunea, obiectivele, sarcinile, întâlnirile și grupurile nu stau în planul
+  // pe care îl citește oricine din biserică: le dă serverul (reverb-lead-view), fiecăruia partea lui, și tot el primește
+  // schimbările. Până când funcția e pusă pe server (sau fără internet) telefonul merge ca înainte: L.on rămâne fals.
+  const LEAD = {};                                                   // church → { on, version, lead }
+  const leadOf = c => (LEAD[c] ||= (() => { try { return { on: false, version: 0, lead: JSON.parse(localStorage.getItem('rv.lead.' + c) || 'null') }; } catch { return { on: false, version: 0, lead: null }; } })());
+  const withLead = (doc, c) => { const L = leadOf(c); if (!doc || !L.lead) return doc; const d = { ...doc }; for (const k of LEAD_SEEN) if (L.lead[k] !== undefined) d[k] = L.lead[k]; return d; };
+  const leadTake = (c, data) => { const L = leadOf(c); L.on = true; L.version = data.version || 0; L.lead = data.lead || {}; try { localStorage.setItem('rv.lead.' + c, JSON.stringify(L.lead)); } catch {} };
+  const leadDrop = c => { const L = leadOf(c); L.on = false; L.version = 0; L.lead = null; try { localStorage.removeItem('rv.lead.' + c); } catch {} };
+  async function leadCall(c, body) {                                 // → data, or { err } (said by the server), or throws 'net'
+    const { data, error } = await sb.functions.invoke('reverb-lead-view', { body: { church_id: c, ...body } });
+    if (error && /FetchError|RelayError/.test(error.name || '')) throw new Error('net');
+    const why = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || (error ? error.message : '');
+    return why || !data?.lead ? { err: why || 'Nu s-a putut citi.', gone: error?.context?.status === 404 } : data;
+  }
+  async function leadLoad(c) {                                       // after the program is drawn: bring this person's part and draw again if it changed
+    let r; try { r = await leadCall(c, { action: 'view' }); } catch { return; }
+    const L = leadOf(c); if (r.err) { if (r.gone) leadDrop(c); return; }
+    const was = JSON.stringify(L.lead || null); leadTake(c, r);
+    if (curId() === c && G.doc && JSON.stringify(L.lead) !== was) { G.doc = withLead(G.doc, c); drawProgram(); dtabsDraw(); }
+    pulseLoad(c);                                                    // 💬 the switch comes with this person's part: only now is it known
+  }
+  // 💬 29 dec. 2026: feedback scurt după program. Serverul (reverb-pulse) spune ce formulare îl așteaptă pe omul conectat și
+  // primește răspunsul sau „sar peste”; liderilor le dă răspunsurile adunate, fără nume. Cât timp funcția nu e pe server
+  // (sau biserica nu a pornit comutatorul) nu apare nimic: niciun card, niciun buton.
+  const PULSE = {};                                                  // church → { on, due, list, gone, thanks }
+  const pulseOf = c => (PULSE[c] ||= { on: false, due: [], list: [], gone: false, thanks: false });
+  async function pulseCall(c, body) {                                // → data, or { err, gone } (said by the server), or throws 'net'
+    const { data, error } = await sb.functions.invoke('reverb-pulse', { body: { church_id: c, ...body } });
+    if (error && /FetchError|RelayError/.test(error.name || '')) throw new Error('net');
+    const why = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || (error ? error.message : '');
+    return why ? { err: why, gone: error?.context?.status === 404 } : (data || { err: 'Nu s-a putut citi.' });
+  }
+  async function pulseLoad(c) {
+    const S = pulseOf(c), on = !S.gone && !!G.doc && curId() === c && churchProfile(G.doc).on.includes('puls');
+    if (!on) { if (S.on) { S.on = false; S.due = []; S.list = []; if (curId() === c) rvDraw(); } return; }
+    let r; try { r = await pulseCall(c, { action: 'mine' }); } catch { return; }
+    if (r.err) { S.gone = !!r.gone; S.on = false; S.due = []; if (curId() === c) rvDraw(); return; }
+    S.on = !!r.on; S.due = Array.isArray(r.due) ? r.due : [];
+    if (S.on && canPlan()) { try { const x = await pulseCall(c, { action: 'summary' }); if (!x.err) S.list = Array.isArray(x.list) ? x.list : []; } catch { /* the agenda works without them */ } }
+    if (curId() !== c) return; rvDraw();
+    if (RV.puls) { const want = S.due.find(x => x.service === RV.puls); RV.puls = ''; if (want) rvPulseSheet(want.service); }   // 🔔 opened from the notification
+  }
   async function change(op) {
     const list = withSeen(op), c = curId();            // 🔒 the church this change is for, whatever is chosen by the time it is saved
     if (qGet(c).length || !navigator.onLine) { const r = keepForLater(list, c); if (r && navigator.onLine) flush(false, c); return r; }   // behind what already waits, in order
@@ -2091,6 +2167,20 @@ Refren:
   }
   addEventListener('online', () => flush());
   async function changeNow(op, quiet, church) {               // leaders: apply one operation (or a list) and save, again on the newest copy if needed (quiet: the queue; an error is returned, not shown)
+    // 🌉 what belongs to the leaders' part goes through the bridge (the server checks who may), the rest as before
+    { const cid = church || curId(), L = leadOf(cid), all = [].concat(op), mine = all.filter(o => LEAD_OPS.includes(o.op));
+      // (L.lead: this phone has already received its part through the bridge, so what it shows is the server's — a change to it
+      // never goes into the plan everybody downloads, not even right after the app was opened without internet)
+      if (mine.length && (L.on || L.lead)) {
+        const r = await leadCall(cid, { action: 'ops', ops: mine });
+        if (r.err && r.gone) leadDrop(cid);                 // the function is not on the server (any more): the old way
+        else if (r.err) { if (quiet) return { err: r.err }; alert(r.err); leadLoad(cid); return false; }
+        else {
+          leadTake(cid, r); if (curId() === cid && G.doc) { G.doc = withLead(G.doc, cid); if (!quiet) drawProgram(); }
+          const rest = all.filter(o => !LEAD_OPS.includes(o.op)); if (!rest.length) return r.done || mine;
+          op = rest;
+        }
+      } }
     const c = churches.find(x => x.church_id === church) || cur(), list = [].concat(op), on = () => curId() === c.church_id;   // 🔒 saved for the church it started for; drawn only if that church is still on the screen
     // 🔐 etapa 2 (switched on only with localStorage „rv.planFn” = 1, until it is tried; the link ?planFn=1 / ?planFn=0 turns it on / off on this phone): the server checks and saves the operations
     if (localStorage.getItem('rv.planFn') === '1') {
@@ -2098,7 +2188,7 @@ Refren:
       if (error && /FetchError|RelayError/.test(error.name || '')) throw new Error('net');
       const why = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error) || (error ? error.message : '');
       if (why || !data?.doc) { if (quiet) return { err: why || 'Nu s-a putut salva.' }; alert(why || 'Nu s-a putut salva.'); program(); return false; }
-      docKeep(c.church_id, data.doc); if (on()) G.version = data.version; if (!quiet && on()) { G.doc = data.doc; drawProgram(); } if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return data.done || list;
+      docKeep(c.church_id, data.doc); if (on()) G.version = data.version; if (!quiet && on()) { G.doc = withLead(data.doc, c.church_id); drawProgram(); } if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return data.done || list;
     }
     for (let tries = 0; tries < 3; tries++) {
       const { data: row, error: rerr } = await sb.from('plans').select('doc, version').eq('church_id', c.church_id).maybeSingle();
@@ -2111,7 +2201,7 @@ Refren:
       const { data, error } = await q;
       if (error && /fetch|network|Failed/i.test(error.message || '')) throw new Error('net');
       if (!error && data?.length) {
-        docKeep(c.church_id, doc); if (on()) G.version = data[0].version; if (!quiet && on()) G.doc = doc;
+        docKeep(c.church_id, doc); if (on()) G.version = data[0].version; if (!quiet && on()) G.doc = withLead(doc, c.church_id);
         sb.from('plan_ops').insert(list.map(o => ({ church_id: c.church_id, op: o, user_id: me.id }))).then(() => {});
         if (!quiet && on()) drawProgram(); if (list.some(o => /^(assign|addSundays|addService|setItems|autoAssign)$/.test(o.op))) notifyScan(c.church_id); return done;
       }
@@ -3904,7 +3994,7 @@ Refren:
     $('rvActs').hidden = false; $('rvMe').textContent = SH.initials(G.name);
     $('rvBellDot').hidden = !rvPending().length;
     // identitatea bisericii: logoul ei și viziunea ei, din „Cum lucrăm noi”
-    const vis = String(churchProfile(doc).vision || '').trim();
+    const vis = String(churchProfile(doc).vision || doc.vision || '').trim();   // 🌉 doc.vision: viziunea bisericii, venită prin punte
     $('rvVis').hidden = !vis; $('rvVision').textContent = vis; $('church').hidden = !!c?.logo_url;
     const ev = SH.dayEvents(doc, me, W.lead);
     // următorul serviciu, cu cifrele echipei din locurile lui reale
@@ -3921,6 +4011,7 @@ Refren:
     $('rvTasks').hidden = !tasks.length && !fix;
     $('rvTasks').innerHTML = `<div class="rv-section-heading"><span>Sarcinile mele</span>${tasks.length ? `<small>${tasks.length}</small>` : ''}</div>${tasks.slice(0, 6).map(taskRow).join('')}${fix ? `<button class="rv-row" data-rv="azi"><span><b>De rezolvat săptămâna asta</b><small>Pentru lideri: locuri libere, răspunsuri care lipsesc</small></span><span class="rv-pill warn">${fix}</span>${ic('chevron-right')}</button>` : ''}`;
     $('gMineCard').classList.toggle('pend', !!rvPending().length);
+    rvOrdDraw(today); rvPulseDraw();
     // programul următor
     const up = doc.services.filter(s => !isOver(s)).slice().sort((x, y) => x.date.localeCompare(y.date));
     $('rvUp').innerHTML = `<div class="rv-section-heading" style="margin:6px 2px 10px"><span>Programul următor</span>${up.length ? '<button class="rv-link" data-rv="short:services">Toate serviciile</button>' : ''}</div>`
@@ -3932,6 +4023,89 @@ Refren:
     if (tab === 'vProg' && p === 'objectives') rvGoalsDraw(W, now);
     if (tab === 'vMore') rvMoreDraw(W);
     for (const b of $('rvThemeSeg').children) b.setAttribute('aria-selected', String(b.dataset.themeV === (localStorage.getItem('rv.theme') || 'auto')));
+  }
+
+  // 📋 Ordinea de zi, pe telefon: ce are echipa de discutat la întâlnirea care urmează, în ordinea importanței. Un lider adaugă
+  // un rând, spune „și eu”, bifează ce s-a discutat, deschide un rând ca să-i vadă lămurirea. Totul trece prin punte
+  // (`agendaItem`): serverul verifică cine are voie și scrie numele celui conectat. Apare doar când biserica a pornit
+  // comutatorul și puntea a răspuns; altfel pagina arată ca înainte.
+  const ordOn = () => { const L = leadOf(curId()); return canPlan() && !!(L.on || L.lead) && !!G.doc && churchProfile(G.doc).on.includes('ordinea'); };
+  const ordDay = () => nextMeetDay(G.doc, SH.isoDay(new Date()));
+  const WPILL = { 3: 'no', 2: 'warn' };
+  function rvOrdDraw(today) {
+    const box = $('rvOrd'); if (!ordOn()) { box.hidden = true; box.innerHTML = ''; return; }
+    if (box.contains(document.activeElement) && document.activeElement.matches('input:not([type=checkbox]), select, textarea')) return;   // never drawn again under someone writing
+    const day = nextMeetDay(G.doc, today), V = agendaView(G.doc, day), todo = V.lines.filter(a => !a.done).length, S = pulseOf(curId());
+    const row = a => `<div class="rv-task-row rv-ord-row${a.done ? ' done' : ''}"><input type="checkbox" data-rvord="${esc(a.id)}"${a.done ? ' checked' : ''} aria-label="Discutat: ${esc(a.text)}">
+      <button class="rv-ord-open" data-rv="ord:open" data-id="${esc(a.id)}"><span class="rv-task-title">${esc(a.text)}</span>${a.note ? `<small>${esc(a.note)}</small>` : ''}${WPILL[a.weight] && !a.done ? `<span class="rv-pill ${WPILL[a.weight]}">${AGENDA_WEIGHTS[a.weight]}</span>` : ''}</button>
+      <button class="rv-ord-plus${(a.plus || []).includes(G.me) ? ' on' : ''}" data-rv="ord:plus" data-id="${esc(a.id)}" aria-label="Și eu vreau să vorbim despre asta">+${a.plus?.length || ''}</button></div>`;
+    const cards = S.on ? pulseCards(G.doc, S.list, { day, today }).filter(c => c.answered || c.skipped) : [];
+    const onIt = (svc, t) => V.lines.some(a => a.from?.kind === 'puls' && a.from.service === svc && a.text === t.slice(0, 300));   // this answer is already a line of this meeting
+    const card = c => `<div class="rv-ord-pulse"><div class="rv-menu-label">${esc(c.title)} · ${esc(ro(c.date, { day: 'numeric', month: 'short' }))} · ${c.answered} ${c.answered === 1 ? 'răspuns' : 'răspunsuri'}${c.asked ? ' din ' + c.asked : ''}${c.skipped ? ` · ${c.skipped === 1 ? '1 a sărit' : c.skipped + ' au sărit'}` : ''}</div>
+      ${!c.enough ? '<p class="rv-caption">Prea puține răspunsuri ca să le arăt fără să se ghicească cine a scris. Apar de la 3 în sus.</p>'
+        : c.scales.map(q => `<div class="rv-pulse-bar${q.low ? ' low' : ''}"><span>${esc(q.name)}</span><i><b style="width:${Math.round(q.avg * 20)}%"></b></i><em>${String(q.avg).replace('.', ',')}</em></div>`).join('')
+          + c.texts.map(q => q.lines.map((t, i) => `<div class="rv-pulse-line"><span><small>${esc(q.name)}</small>${esc(t)}</span>${onIt(c.service, t) ? '<em>e pe ordinea de zi</em>' : `<button class="rv-link" data-rv="ord:from" data-svc="${esc(c.service)}" data-q="${esc(q.id)}" data-i="${i}">Pe ordinea de zi</button>`}</div>`).join('')).join('')}</div>`;
+    box.hidden = false;
+    box.innerHTML = `<div class="rv-section-heading"><span>Ordinea de zi</span><small>${esc(ro(day + 'T12:00', { weekday: 'long', day: 'numeric', month: 'long' }))}${day === today ? ' · azi' : ''}</small></div>
+      <form class="rv-ord-add" id="rvOrdAdd"><input id="rvOrdNew" maxlength="300" placeholder="Ce avem de discutat?" aria-label="Rând nou pe ordinea de zi" autocomplete="off" enterkeyhint="done">
+        <select id="rvOrdW" aria-label="Importanța">${[1, 2, 3].map(w => `<option value="${w}">${AGENDA_WEIGHTS[w]}</option>`).join('')}</select><button class="primary">Adaugă</button></form>
+      ${V.lines.length ? `<p class="rv-caption" style="margin:12px 0 2px">${todo} de discutat${V.lines.length > todo ? ` · ${V.lines.length - todo === 1 ? '1 discutat' : (V.lines.length - todo) + ' discutate'}` : ''}</p>${V.lines.map(row).join('')}` : '<p class="rv-caption" style="margin:12px 0 0">Nimic scris încă pentru această întâlnire.</p>'}
+      ${V.left.length ? `<div class="rv-row" style="min-height:0;padding:10px 0 2px;border:0"><span><small>${V.left.length} ${V.left.length === 1 ? 'rând rămas' : 'rânduri rămase'} de la întâlnirile dinainte</small></span><button class="rv-link" data-rv="ord:bring">Adu-le aici</button></div>` : ''}
+      ${cards.length ? `<div class="rv-section-heading" style="margin:18px 0 6px"><span>Ce au spus oamenii după program</span></div>${cards.map(card).join('')}` : ''}`;
+  }
+  function rvOrdAct(kind, el) {
+    const day = ordDay(), V = agendaView(G.doc, day), a = V.lines.find(x => x.id === el.dataset.id);
+    if (kind === 'plus' && a) change({ op: 'agendaItem', day, item: { id: a.id }, plus: G.me || 'eu' });   // the server writes who: the person signed in
+    else if (kind === 'bring') change(V.left.map(x => ({ op: 'agendaItem', day: x.day, item: { id: x.id }, to: day })));
+    else if (kind === 'open' && a) rvOrdSheet(a, day);
+    else if (kind === 'from') { const c = pulseCards(G.doc, pulseOf(curId()).list, { day, today: SH.isoDay(new Date()) }).find(x => x.service === el.dataset.svc), q = c?.texts.find(x => x.id === el.dataset.q), t = q?.lines[+el.dataset.i]; if (!t) return;
+      change({ op: 'agendaItem', day, item: { id: rid(), text: t.slice(0, 300), note: `${q.name} · ${c.title}, ${ro(c.date, { day: 'numeric', month: 'short' })}`, from: { kind: 'puls', service: c.service, q: q.id } } }); }
+  }
+  function rvOrdSheet(a, day) {
+    const by = a.by ? pname(a.by) : '';
+    rvSheet('Pe ordinea de zi', `<div class="rv-form"><label>Despre ce vorbim<input id="rvOdT" maxlength="300" value="${esc(a.text)}"></label>
+      <label>Lămurire (ce s-a întâmplat, cine a cerut)<textarea id="rvOdN" rows="4" maxlength="1000">${esc(a.note || '')}</textarea></label>
+      <label>Importanța<select id="rvOdW">${[1, 2, 3].map(w => `<option value="${w}"${w === (a.weight || 1) ? ' selected' : ''}>${AGENDA_WEIGHTS[w]}</option>`).join('')}</select></label>
+      <p class="rv-caption" style="color:var(--rv-muted)">${[by ? 'Scris de ' + esc(by) : '', a.at ? esc(ro(a.at, { day: 'numeric', month: 'long' })) : '', a.plus?.length ? `${a.plus.length} ${a.plus.length === 1 ? 'lider a spus' : 'lideri au spus'} „și eu”` : '', a.task ? 'are o sarcină' : '', a.goal ? 'are un obiectiv' : ''].filter(Boolean).join(' · ')}</p>
+      <p class="rv-caption" id="rvOdErr" hidden></p><button class="primary" data-od="save">Salvează</button><button class="rv-link" data-od="drop" style="color:var(--rv-danger)">Scoate de pe ordinea de zi</button></div>`, (e, close) => {
+      if (e.target.closest('[data-od="drop"]')) { if (confirm('Scoți rândul de pe ordinea de zi?')) { change({ op: 'agendaItem', day, item: { id: a.id }, drop: true }); close(); } return; }
+      if (!e.target.closest('[data-od="save"]')) return;
+      const text = $('rvOdT').value.trim(); if (!text) { $('rvOdErr').hidden = false; $('rvOdErr').textContent = 'Scrie despre ce e vorba.'; return; }
+      change({ op: 'agendaItem', day, item: { id: a.id, text, note: $('rvOdN').value, weight: +$('rvOdW').value } }); close();
+    });
+  }
+  // 💬 „Cum a fost programul?”: cardul celui care a slujit sau a fost acolo. Două butoane, amândouă adevărate: „Răspunde”
+  // deschide cele patru note și cele două rânduri scurte, „Sari peste” spune serverului că omul nu vrea să răspundă.
+  function rvPulseDraw() {
+    const box = $('rvPulse'), S = pulseOf(curId()), d = S.on ? S.due[0] : null;
+    if (!d && !S.thanks) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false;
+    box.innerHTML = d ? `<div class="rv-section-heading"><span>Cum a fost programul?</span><small>Un minut</small></div>
+        <p class="rv-pulse-what"><b>${esc(d.title)}</b> · ${esc(ro(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
+        <p class="rv-caption" style="margin:4px 0 12px">Liderii văd răspunsurile adunate, fără numele tău.</p>
+        <div class="rv-pulse-acts"><button class="primary" data-rv="puls:open" data-svc="${esc(d.service)}">Răspunde</button><button data-rv="puls:skip" data-svc="${esc(d.service)}">Sari peste</button></div>`
+      : `<div class="rv-section-heading"><span>Mulțumim</span><button class="rv-link" data-rv="puls:ok">Închide</button></div><p class="rv-caption" style="margin:0">Răspunsul tău a ajuns la lideri, fără numele tău.</p>`;
+  }
+  async function pulseSend(service, body) {                 // → true when the server took it
+    const c = curId(), S = pulseOf(c); let r;
+    try { r = await pulseCall(c, { action: 'answer', service, ...body }); } catch { alert('Fără internet: răspunsul nu a plecat. Încearcă din nou când ai semnal.'); return false; }
+    if (r.err) { alert(r.err); if (r.gone) { S.gone = true; S.on = false; } pulseLoad(c); return false; }
+    S.due = Array.isArray(r.due) ? r.due : S.due.filter(x => x.service !== service); S.thanks = !body.skip; if (curId() === c) rvDraw(); return true;
+  }
+  function rvPulseSheet(service) {
+    const d = pulseOf(curId()).due.find(x => x.service === service); if (!d) return; const got = {};
+    rvSheet('Cum a fost programul?', `<p class="rv-caption" style="margin:-6px 0 14px">${esc(d.title)} · ${esc(ro(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}. Răspunzi doar la ce vrei.</p><div class="rv-form">
+      ${PULSE_QUESTIONS.map(q => q.kind === 'scale' ? `<div class="rv-pulse-q" data-q="${q.id}"><span>${esc(q.ask)}</span><div role="group" aria-label="${esc(q.name)}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-pressed="false">${n}</button>`).join('')}</div><small><i>${esc(q.low)}</i><i>${esc(q.high)}</i></small></div>`
+        : `<label>${esc(q.ask)}<textarea data-qt="${q.id}" rows="2" maxlength="500" placeholder="Câteva cuvinte (dacă vrei)"></textarea></label>`).join('')}
+      <p class="rv-caption" id="rvPuErr" hidden></p><button class="primary" data-pu="send">Trimite</button><button class="rv-link" data-pu="skip">Sari peste</button></div>`, async (e, close) => {
+      const n = e.target.closest('[data-n]');
+      if (n) { const q = n.closest('[data-q]').dataset.q, v = +n.dataset.n; if (got[q] === v) delete got[q]; else got[q] = v; for (const b of n.parentElement.children) b.setAttribute('aria-pressed', String(got[q] === +b.dataset.n)); return; }
+      const b = e.target.closest('[data-pu]'); if (!b || b.disabled) return;
+      if (b.dataset.pu === 'skip') { b.disabled = true; if (await pulseSend(service, { skip: true })) close(); else b.disabled = false; return; }
+      const answers = { ...got }; for (const t of document.querySelectorAll('#rvSheetHost [data-qt]')) if (t.value.trim()) answers[t.dataset.qt] = t.value.trim();
+      if (!Object.keys(answers).length) { $('rvPuErr').hidden = false; $('rvPuErr').textContent = 'Alege măcar un răspuns sau apasă „Sari peste”.'; return; }
+      b.disabled = true; if (await pulseSend(service, { answers })) close(); else b.disabled = false;
+    });
   }
 
   function rvCalDraw(ev, W, today) {
@@ -4108,6 +4282,9 @@ Refren:
     const th = e.target.closest('[data-theme-v]'); if (th) { window.rvTheme(th.dataset.themeV); rvDraw(); return; }
     const t = e.target.closest('[data-rv]'); if (!t) return; const [act, x, y] = t.dataset.rv.split(':');
     if (act === 'short') rvGo('vProg', x);
+    else if (act === 'ord') rvOrdAct(x, t);
+    else if (act === 'puls') { const S = pulseOf(curId()); if (x === 'open') rvPulseSheet(t.dataset.svc); else if (x === 'ok') { S.thanks = false; rvDraw(); }
+      else if (x === 'skip' && !t.disabled) { t.disabled = true; if (!await pulseSend(t.dataset.svc, { skip: true })) t.disabled = false; } }
     else if (act === 'open') rvOpen(x, y);
     else if (act === 'azi') rvGo('vAzi');
     else if (act === 'day') { RV.day = x; const d = new Date(x + 'T12:00'); RV.week = d; if (document.body.dataset.p === 'calendar') RV.month = d; rvDraw(); }
@@ -4131,6 +4308,12 @@ Refren:
         RV.calSum = { key, hash }; change({ op: 'setCalHash', volunteer: G.me, hash }); } }
     else if (act === 'caldrop') { if (confirm('Oprești linkul de calendar? Calendarul telefonului nu mai primește nimic din Reverb.')) { try { localStorage.removeItem(calSlot()); } catch {} RV.calSum = null; change({ op: 'dropCalKey', volunteer: G.me }); } }
   });
+  // 📋 un rând nou pe ordinea de zi; un rând bifat = „am vorbit despre asta”
+  $('vHome').addEventListener('submit', async e => { if (e.target.id !== 'rvOrdAdd') return; e.preventDefault();
+    const inp = $('rvOrdNew'), text = inp.value.trim(), w = +$('rvOrdW').value; if (!text) return inp.focus();
+    inp.value = ''; inp.blur(); $('rvOrdW').blur();
+    const ok = await change({ op: 'agendaItem', day: ordDay(), item: { id: rid(), text, ...(w > 1 ? { weight: w } : {}) } }); if (!ok && $('rvOrdNew')) $('rvOrdNew').value = text; });
+  $('vHome').addEventListener('change', e => { const b = e.target.closest('[data-rvord]'); if (b) change({ op: 'agendaItem', day: ordDay(), item: { id: b.dataset.rvord, done: b.checked } }); });
   // o sarcină bifată: a mea sau una dintr-un document (serverul verifică cine are voie)
   $('vHome').addEventListener('change', e => { const b = e.target.closest('[data-rvtask]'); if (!b) return; const t = (G.doc.tasks || []).find(x => x.id === b.dataset.rvtask); if (!t) return;
     b.closest('.rv-task-row')?.setAttribute('data-completed', String(b.checked)); change({ op: 'saveTask', task: { ...t, done: b.checked } }); });

@@ -43,7 +43,7 @@ export const coordOf = churches => churches.filter(c => c.role === 'coordinator'
 export function wipe(store) {
   try {
     const gone = [];
-    for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k === KEY || /^rv\.(doc|queue)\./.test(k)) gone.push(k); }
+    for (let i = 0; i < store.length; i++) { const k = store.key(i); if (k === KEY || /^rv\.(doc|queue|lead)\./.test(k)) gone.push(k); }
     for (const k of gone) store.removeItem(k);
     return gone.length;
   } catch { return 0; }
