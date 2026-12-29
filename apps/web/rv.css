@@ -1,0 +1,238 @@
+/* =========================================
+   REVERB pe telefon: sistemul de design (29 dec. 2026)
+   Culorile, fonturile și carcasa (antet, selectorul bisericii, bara de jos, foi, rânduri de meniu).
+   Culorile vechi ale paginii (--bg, --text, --accent…) sunt legate de acestea în index.html, deci
+   există o singură sursă. Zi = implicit; noapte = [data-theme="dark"] pe <html>.
+   ========================================= */
+:root {
+  color-scheme: light;
+  --rv-bg: #F6F5FB;
+  --rv-surface: #FDFCFF;
+  --rv-surface-secondary: #F0EEF7;
+  --rv-text: #19172E;
+  --rv-muted: #777487;
+  --rv-faint: #9C99AB;
+  --rv-accent: #6441C5;
+  --rv-accent-soft: #EDE7FA;
+  --rv-border: #E3E0EB;
+  --rv-border-strong: #D2CEDF;
+  --rv-success: #29956A;
+  --rv-warning: #B88332;
+  --rv-danger: #C54C54;
+  --rv-ink: #202034;                 /* suprafețele de monitorizare rămân închise și pe zi */
+  --rv-on-accent: #FFFFFF;
+  --rv-fill: rgba(35,25,65,.05);
+  --rv-fill-2: rgba(35,25,65,.085);
+  --rv-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --rv-serif: "Instrument Serif", Georgia, serif;
+  --rv-radius-sm: 8px;
+  --rv-radius-md: 12px;
+  --rv-radius-lg: 18px;
+  --rv-radius-xl: 24px;
+  --rv-shadow: 0 2px 4px rgba(35,25,65,.025), 0 8px 24px rgba(35,25,65,.045);
+  --rv-nav-height: 66px;
+  --rv-page-padding: 16px;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --rv-bg: #111219;
+  --rv-surface: #1C1D27;
+  --rv-surface-secondary: #242532;
+  --rv-text: #F4F2FA;
+  --rv-muted: #ABA8BB;
+  --rv-faint: #7F7C90;
+  --rv-accent: #B39AFA;
+  --rv-accent-soft: #302642;
+  --rv-border: #343340;
+  --rv-border-strong: #454354;
+  --rv-success: #68C79B;
+  --rv-warning: #E4B66F;
+  --rv-danger: #E77980;
+  --rv-ink: #0B0B11;
+  --rv-on-accent: #17122B;
+  --rv-fill: rgba(255,255,255,.055);
+  --rv-fill-2: rgba(255,255,255,.095);
+  --rv-shadow: 0 2px 4px rgba(0,0,0,.18), 0 8px 24px rgba(0,0,0,.28);
+}
+
+/* ---------- antetul global ---------- */
+/* z-index 5: sub ecranele întregi ale paginii (cântarea, editorul, momentul = 6+), care trebuie să acopere antetul și bara */
+.rv-header { position: sticky; top: 0; z-index: 5; margin: 0 calc(-1 * var(--rv-page-padding)); padding: calc(8px + env(safe-area-inset-top, 0px)) 18px 10px; background: var(--rv-bg); }
+.rv-header-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+/* logoul original REVERB: fișierul wordmark.svg, colorat după temă (nu e redesenat și nu e scris cu alt font) */
+.rv-original-logo { display: block; width: 120px; aspect-ratio: 1683 / 325; background: var(--rv-text);
+  -webkit-mask: url(wordmark.svg) left center / contain no-repeat; mask: url(wordmark.svg) left center / contain no-repeat; }
+.rv-header-actions { display: flex; align-items: center; gap: 6px; }
+.rv-icon-button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; border-radius: 12px; color: var(--rv-text); }
+.rv-icon-button i[data-ic] { width: 21px; height: 21px; }
+.rv-icon-button .rv-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--rv-danger); box-shadow: 0 0 0 2px var(--rv-bg); }
+.rv-avatar { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--rv-accent-soft); color: var(--rv-accent); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.rv-church-selector { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--rv-border); border-radius: 12px; background: var(--rv-surface); font-weight: 500; }
+.rv-church-selector i[data-ic] { color: var(--rv-muted); flex: none; }
+.rv-church-selector select { flex: 1; min-width: 0; width: auto; height: 42px; padding: 0; border: 0; background: transparent; color: var(--rv-text); font: 500 14.5px var(--rv-font); -webkit-appearance: none; appearance: none; }
+.rv-church-selector select:focus { outline: none; }
+.rv-church-selector.one select { pointer-events: none; }
+.rv-church-selector.one .rv-chev { display: none; }
+.rv-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 2px 0 0 -8px; padding: 0 10px 0 4px; border: 0; background: transparent; color: var(--rv-accent); font: 500 14px var(--rv-font); border-radius: 10px; }
+
+/* ---------- identitatea bisericii ---------- */
+.rv-church-vision { position: relative; padding: 12px 4px 18px; isolation: isolate; }
+.rv-church-logo { display: block; width: 155px; max-width: 55%; max-height: 84px; height: auto; object-fit: contain; object-position: left center; margin-bottom: 12px; }
+.rv-church-name { font-family: var(--rv-serif); font-size: 30px; line-height: 1.08; font-weight: 400; margin: 0 0 12px; letter-spacing: 0; }
+.rv-vision-label { font-size: 10px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--rv-muted); margin-bottom: 6px; }
+.rv-vision-text { font-family: var(--rv-serif); font-style: italic; font-size: 22px; font-weight: 400; line-height: 1.18; margin: 0; color: var(--rv-text); }
+
+/* ---------- tipografie ---------- */
+.rv-page-title { font-family: var(--rv-serif); font-size: 34px; font-weight: 400; line-height: 1.1; letter-spacing: 0; margin: 4px 0 16px; }
+.rv-section-title { font-size: 15px; font-weight: 600; letter-spacing: -.015em; }
+.rv-caption { font-size: 11px; color: var(--rv-muted); }
+.rv-editorial-title { font-family: var(--rv-serif); font-size: 26px; font-weight: 400; line-height: 1.1; }
+
+/* ---------- suprafețe ---------- */
+.rv-card { background: var(--rv-surface); border: 1px solid var(--rv-border); border-radius: var(--rv-radius-lg); box-shadow: var(--rv-shadow); padding: 14px; margin-bottom: 12px; min-width: 0; }
+.rv-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+.rv-section-heading small { font-size: 12px; font-weight: 500; color: var(--rv-muted); }
+.rv-link { border: 0; background: transparent; padding: 6px 0; min-height: 0; color: var(--rv-accent); font: 500 13px var(--rv-font); }
+
+/* ---------- calendarul săptămânii și al lunii ---------- */
+.rv-week-calendar { padding: 12px; }
+.rv-calendar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.rv-calendar-header .rv-icon-button { width: 36px; height: 36px; color: var(--rv-muted); }
+.rv-week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.rv-calendar-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-height: 58px; padding: 6px 0 4px; background: transparent; border: 0; border-radius: 12px; color: var(--rv-text); }
+.rv-day-name { font-size: 11px; color: var(--rv-muted); text-transform: capitalize; }
+.rv-day-number { font-size: 15px; font-weight: 500; line-height: 1; }
+.rv-calendar-day[aria-selected="true"] { background: var(--rv-accent-soft); color: var(--rv-accent); }
+.rv-calendar-day[aria-selected="true"] .rv-day-name { color: var(--rv-accent); }
+.rv-calendar-day[aria-current="date"] .rv-day-number { font-weight: 700; }
+.rv-calendar-day.out .rv-day-number { color: var(--rv-faint); }
+.rv-event-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--rv-accent); }
+.rv-event-dot.own { width: 6px; height: 6px; }
+.rv-month-grid .rv-calendar-day { min-height: 46px; padding-top: 8px; }
+.rv-month-names { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-bottom: 2px; text-align: center; font-size: 11px; color: var(--rv-muted); text-transform: capitalize; }
+.rv-daylist { margin-top: 10px; padding-top: 4px; border-top: 1px solid var(--rv-border); }
+
+/* ---------- rânduri (servicii, sarcini, documente, obiective) ---------- */
+.rv-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--rv-border); border-radius: 0; background: transparent; color: var(--rv-text); text-align: left; justify-content: flex-start; font: 400 14px var(--rv-font); }
+.rv-row:last-child { border-bottom: 0; }
+.rv-row > span:not(.rv-pill):not(.rv-when):not(.rv-shortcut-icon) { flex: 1; min-width: 0; }
+.rv-row b { display: block; font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.rv-row small { display: block; font-size: 12px; color: var(--rv-muted); margin-top: 2px; }
+.rv-row > i[data-ic="chevron-right"] { color: var(--rv-faint); }
+.rv-row .rv-when { flex: none; width: 44px; text-align: center; }
+.rv-row .rv-when b { font-family: var(--rv-serif); font-size: 22px; line-height: 1; }
+.rv-row .rv-when small { margin: 0; text-transform: uppercase; font-size: 10px; letter-spacing: .08em; }
+.rv-pill { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--rv-fill); color: var(--rv-muted); }
+.rv-pill.ok { background: color-mix(in srgb, var(--rv-success) 14%, transparent); color: var(--rv-success); }
+.rv-pill.warn { background: color-mix(in srgb, var(--rv-warning) 16%, transparent); color: var(--rv-warning); }
+.rv-pill.no { background: color-mix(in srgb, var(--rv-danger) 14%, transparent); color: var(--rv-danger); }
+.rv-pill.acc { background: var(--rv-accent-soft); color: var(--rv-accent); }
+
+/* ---------- următorul serviciu ---------- */
+.rv-service-header { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; text-align: left; justify-content: flex-start; border: 0; background: transparent; color: var(--rv-text); }
+.rv-service-header > span:not(.rv-service-icon) { flex: 1; min-width: 0; }
+.rv-service-icon { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 13px; color: var(--rv-accent); background: var(--rv-accent-soft); }
+.rv-service-date { display: block; font-family: var(--rv-serif); font-size: 26px; line-height: 1.1; }
+.rv-service-meta { display: block; font-size: 12px; color: var(--rv-muted); margin-top: 4px; }
+.rv-service-stats { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rv-border); margin-top: 12px; padding-top: 12px; }
+.rv-service-stat { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 0; background: transparent; border: 0; border-radius: 0; text-align: left; color: var(--rv-text); }
+.rv-service-stat + .rv-service-stat { padding-left: 14px; border-left: 1px solid var(--rv-border); }
+.rv-stat-value { display: block; font-size: 28px; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+.rv-stat-label { display: block; font-size: 11px; color: var(--rv-muted); font-weight: 400; }
+.rv-progress-ring { flex: none; width: 42px; height: 42px; border-radius: 50%; background: conic-gradient(var(--rv-accent) var(--progress, 0%), var(--rv-border) 0); display: grid; place-items: center; }
+.rv-progress-ring::after { content: ""; width: 32px; height: 32px; background: var(--rv-surface); border-radius: 50%; }
+
+/* ---------- acces rapid ---------- */
+.rv-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+.rv-shortcut { display: flex; align-items: center; justify-content: flex-start; gap: 9px; min-height: 58px; padding: 10px; border: 1px solid var(--rv-border); border-radius: 14px; background: var(--rv-surface); box-shadow: var(--rv-shadow); text-align: left; font-size: 13px; font-weight: 500; color: var(--rv-text); }
+.rv-shortcut-icon { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; background: var(--rv-accent-soft); color: var(--rv-accent); }
+.rv-shortcut small { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--rv-accent); }
+
+/* ---------- sarcini ---------- */
+.rv-task-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 7px 0; border-bottom: 1px solid var(--rv-border); }
+.rv-task-row:last-child { border-bottom: 0; }
+.rv-task-row input[type="checkbox"] { flex: none; width: 20px; height: 20px; padding: 0; accent-color: var(--rv-accent); }
+.rv-task-row > span { flex: 1; min-width: 0; }
+.rv-task-title { display: block; font-size: 14px; }
+.rv-task-row small { display: block; font-size: 11.5px; color: var(--rv-muted); }
+.rv-task-row small.late { color: var(--rv-danger); }
+.rv-task-row[data-completed="true"] .rv-task-title { text-decoration: line-through; color: var(--rv-muted); }
+.rv-task-open { display: block; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.rv-form { display: grid; gap: 12px; }
+.rv-form label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; color: var(--rv-muted); }
+.rv-form input, .rv-form select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--rv-border); border-radius: 12px; background: var(--rv-surface-secondary); color: var(--rv-text); font: 400 16px var(--rv-font); }
+.rv-form .primary { min-height: 48px; border: 0; border-radius: 14px; background: var(--rv-accent); color: var(--rv-on-accent); font: 600 15px var(--rv-font); }
+.rv-form .rv-caption { color: var(--rv-danger); margin: 0; }
+.rv-bar { height: 4px; margin-top: 6px; border-radius: 4px; background: var(--rv-border); overflow: hidden; }
+.rv-bar i { display: block; height: 100%; border-radius: 4px; background: var(--rv-accent); }
+
+/* ---------- meniuri secundare ---------- */
+.rv-menu-label { margin: 18px 4px 8px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--rv-muted); }
+.rv-menu-group { background: var(--rv-surface); border: 1px solid var(--rv-border); border-radius: 16px; overflow: hidden; margin-bottom: 14px; }
+.rv-menu-row { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; background: transparent; border: 0; border-radius: 0; text-align: left; color: var(--rv-text); text-decoration: none; }
+.rv-menu-row + .rv-menu-row { border-top: 1px solid var(--rv-border); }
+.rv-menu-row > span:not(.rv-shortcut-icon) { flex: 1; min-width: 0; }
+.rv-menu-row > i[data-ic="chevron-right"], .rv-menu-row > i[data-ic="external-link"] { color: var(--rv-faint); }
+.rv-menu-title { display: block; font-weight: 500; font-size: 14px; }
+.rv-menu-description { display: block; font-size: 11.5px; color: var(--rv-muted); margin-top: 3px; font-weight: 400; line-height: 1.35; }
+.rv-menu-row.off { opacity: .5; pointer-events: none; }
+.rv-seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--rv-surface-secondary); margin-bottom: 12px; }
+.rv-seg button { flex: 1; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--rv-muted); font: 500 13px var(--rv-font); }
+.rv-seg button[aria-selected="true"] { background: var(--rv-surface); color: var(--rv-text); box-shadow: 0 1px 2px rgba(35,25,65,.12); }
+
+/* ---------- starea legăturii cu sala ---------- */
+.rv-status { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; background: var(--rv-ink); color: #F4F2FA; font-size: 13px; line-height: 1.35; }
+.rv-status b { display: block; font-weight: 600; font-size: 13.5px; }
+.rv-status small { display: block; color: #ABA8BB; font-size: 12px; }
+.rv-status::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #68C79B; }
+.rv-status.off::before { background: #E4B66F; }
+
+/* ---------- editorul de documente pe telefon ---------- */
+.rv-doc { background: var(--rv-surface); border: 1px solid var(--rv-border); border-radius: var(--rv-radius-lg); box-shadow: var(--rv-shadow); padding: 18px 16px 22px; margin-bottom: 12px; }
+.rv-doc-title { width: 100%; padding: 0; margin: 0 0 12px; border: 0; background: transparent; color: var(--rv-text); font: 400 30px/1.1 var(--rv-serif); }
+.rv-doc-row { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+.rv-doc-row [contenteditable] { flex: 1; min-width: 0; min-height: 24px; padding: 4px 0; outline: none; font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.rv-doc-row [contenteditable]:empty::before { content: attr(data-ph); color: var(--rv-faint); }
+.rv-doc-row.head [contenteditable] { font: 400 23px/1.2 var(--rv-serif); padding-top: 12px; }
+.rv-doc-row.idea [contenteditable], .rv-doc-row.feedback [contenteditable] { padding-left: 10px; border-left: 2px solid var(--rv-accent); }
+.rv-doc-row.b [contenteditable] { font-weight: 650; } .rv-doc-row.i [contenteditable] { font-style: italic; }
+.rv-doc-row.ref { align-items: center; padding: 6px 0; }
+.rv-doc-row.ref input { flex: none; width: 20px; height: 20px; padding: 0; accent-color: var(--rv-accent); }
+.rv-doc-row.ref.done span { text-decoration: line-through; color: var(--rv-muted); }
+.rv-doc-row .rv-kind { flex: none; margin-top: 7px; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--rv-accent); }
+.rv-docbar { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 101; display: flex; align-items: center; gap: 2px; padding: 5px; overflow-x: auto; scrollbar-width: none;
+  background: var(--rv-surface); background: color-mix(in srgb, var(--rv-surface) 92%, transparent); -webkit-backdrop-filter: blur(24px) saturate(130%); backdrop-filter: blur(24px) saturate(130%);
+  border: 1px solid var(--rv-border); border-radius: 18px; box-shadow: 0 8px 28px rgba(25,20,50,.12); }
+.rv-docbar::-webkit-scrollbar { display: none; }
+.rv-docbar button { flex: none; min-width: 40px; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--rv-text); font: 500 13px var(--rv-font); }
+.rv-docbar button[aria-pressed="true"] { background: var(--rv-accent-soft); color: var(--rv-accent); }
+.rv-docbar .sep { flex: none; width: 1px; height: 22px; background: var(--rv-border); margin: 0 3px; }
+
+/* ---------- bara de jos (singurul loc cu sticlă discretă) ---------- */
+.rv-bottom-nav { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 12px; right: 12px; z-index: 5; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 6px; margin: 0;
+  background: var(--rv-surface); background: color-mix(in srgb, var(--rv-surface) 90%, transparent); -webkit-backdrop-filter: blur(24px) saturate(130%); backdrop-filter: blur(24px) saturate(130%);
+  border: 1px solid var(--rv-border); border-radius: 24px; box-shadow: 0 8px 28px rgba(25,20,50,.09); }
+.rv-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 54px; padding: 6px 1px; border: 0; border-radius: 18px; background: transparent; color: var(--rv-muted); font: 500 10px var(--rv-font); white-space: nowrap; min-width: 0; }
+.rv-tab i[data-ic] { width: 23px; height: 23px; }
+.rv-tab b { font-weight: inherit; }
+.rv-tab[aria-current="page"] { background: var(--rv-accent-soft); color: var(--rv-accent); font-weight: 600; }
+
+/* ---------- foi contextuale ---------- */
+.rv-sheet-backdrop { position: fixed; inset: 0; z-index: 150; background: rgba(15,14,25,.35); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.rv-sheet { position: fixed; bottom: 0; left: 0; right: 0; z-index: 151; max-height: 88dvh; overflow-y: auto; background: var(--rv-surface); color: var(--rv-text); border-radius: 24px 24px 0 0; padding: 16px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 40px rgba(15,14,25,.18); }
+.rv-sheet-handle { width: 34px; height: 4px; margin: 0 auto 16px; background: var(--rv-border); border-radius: 4px; }
+.rv-sheet h2 { font: 400 26px/1.1 var(--rv-serif); letter-spacing: 0; margin: 0 0 12px; }
+.rv-sheet .rv-menu-group { background: var(--rv-surface-secondary); border-color: transparent; }
+
+/* ---------- stări ---------- */
+.rv-empty-state { text-align: center; padding: 28px 16px; color: var(--rv-muted); font-size: 14px; line-height: 1.45; }
+.rv-offline { display: flex; align-items: center; gap: 8px; padding: 9px 12px; margin-bottom: 12px; border-radius: 12px; font-size: 13px; background: color-mix(in srgb, var(--rv-warning) 14%, transparent); color: var(--rv-warning); }
+
+@media (min-width: 768px) {
+  .rv-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rv-bottom-nav { max-width: 680px; margin-inline: auto; }
+  .rv-sheet { max-width: 620px; margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-header *, .rv-bottom-nav *, .rv-sheet, .rv-sheet * { animation: none !important; transition: none !important; }
+}

@@ -14,7 +14,7 @@
   (function () { try {
     const q = new URLSearchParams(location.search); if (q.has('alege')) { localStorage.removeItem('m.who'); return; }
     // ?tab=… comes from the personal link (Reverb online → Proiectez / MD&TRACK): straight into the team app
-    if (/^t(Plan|Live|Md)$/.test(q.get('tab') || '')) { localStorage.setItem('m.who', '"app"'); localStorage.setItem('m.tab', JSON.stringify(q.get('tab'))); return; }
+    if (/^t(Plan|Live|Md|Lumi)$/.test(q.get('tab') || '')) { localStorage.setItem('m.who', '"app"'); localStorage.setItem('m.tab', JSON.stringify(q.get('tab'))); return; }
     let w = JSON.parse(localStorage.getItem('m.who') || 'null');
     if (w === 'preacher') { w = 'app'; localStorage.setItem('m.who', '"app"'); localStorage.setItem('m.tab', '"tLive"'); }   // the preacher now changes slides in Proiectez
     const to = { musician: '/live.html?v=chords', lyrics: '/live.html' }[w];

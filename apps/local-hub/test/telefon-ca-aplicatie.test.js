@@ -41,6 +41,6 @@ test('the behaviour file: every rule only under html.native, and it changes how 
 test('the small tap in the hand when the zone changes: only in the app, and it can never stop the tap', () => {
   const html = read('web', 'index.html');
   assert.match(html, /const tick = \(\) => \{ try \{ if \(NATIVE\) window\.Capacitor\.nativePromise\?\.\('Haptics', 'impact', \{ style: 'LIGHT' \}\)\?\.catch\?\.\(\(\) => \{\}\); \} catch \{\} \};/);
-  assert.match(html, /const same = b\.classList\.contains\('on'\); if \(!same\) tick\(\); tabTo\(b\.dataset\.tab\);/);
+  assert.match(html, /const same = b\.classList\.contains\('on'\); if \(!same\) tick\(\);\s+rvGo\(b\.dataset\.tab, same \? 'home' : RV\.page\[b\.dataset\.tab\] \|\| 'home'\);/, 'the tap comes before the menu changes (29 dec. 2026: the five menus)');
   assert.ok(Object.keys(JSON.parse(read('mobile', 'package.json')).dependencies).includes('@capacitor/haptics'));
 });

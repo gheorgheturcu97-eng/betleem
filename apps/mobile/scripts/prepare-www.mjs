@@ -43,8 +43,8 @@ export function inApp(to, mods = path.join(HERE, '..', 'node_modules')) {
   html = html.replace(cdn[0], "from './vendor/supabase.mjs'");
   if (!html.includes('<script type="module">')) throw new Error('prepare-www: nu găsesc codul paginii în index.html');
   html = html.replace('<script type="module">', '<script src="vendor/supabase.js"></script>\n<script type="module">');
-  // the fonts from Google never hold the page: they come when there is internet, the phone's own font shows until then
-  html = html.replace(/<link href="(https:\/\/fonts\.googleapis\.com\/[^"]+)" rel="stylesheet">/, '<link href="$1" rel="stylesheet" media="print" onload="this.media=\'all\'">');
+  // 29 dec. 2026: the fonts are files of the page itself (apps/web/fonts), copied with it; nothing comes from the internet
+  if (/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(html)) throw new Error('prepare-www: pagina cere fonturi de pe internet; ele trebuie să fie în apps/web/fonts');
   // 📱 The app copy is marked (class="native") and gets the file that says how an app behaves (core/native.css): no
   // stretching past the ends, no word selection on a long press, no zoom. In the app a pinch must not zoom the page.
   const swap = (from, to, what) => { if (!html.includes(from)) throw new Error('prepare-www: nu găsesc ' + what + ' în index.html'); html = html.replace(from, to); };

@@ -4,6 +4,14 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
+## 📱 Redesign, etapa 4: telefonul (2026-12-29) · făcut pe ramura `redesign-4-telefon`, nepublicat
+
+Cele cinci meniuri, antetul cu logoul original și biserica, zi și noapte, fonturi locale, sarcini pe om, documente și
+calendar pe telefon. Detalii în `docs/SCHIMBARI.md`. Rămâne: comenzile live și previzualizările reale pentru Proiecție,
+Lumini și MD & Track (în telecomanda sălii, `m.html`); Ucenicie, Evenimente, Analiză pe telefon; „Anul pe o pagină”;
+linkul de calendar făcut de membru (cere schimbare în `plan.js` ×3 și pe Supabase); aplicația instalată din Xcode trebuie
+reinstalată ca să primească aspectul nou.
+
 ## 🔒 Redesign Reverb (2026-12-29) · etapele 1 și 2 făcute, etapa 3 (aspectul) în lucru, nepublicat
 
 Planul proprietarului din 29 dec. (redesign integral, calculator și telefon), pe etape, fiecare pe ramură separată.

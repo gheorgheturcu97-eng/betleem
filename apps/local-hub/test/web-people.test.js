@@ -8,7 +8,7 @@ const html = fs.readFileSync(new URL('../../web/index.html', import.meta.url), '
 test('👥 phone: People stays in the bottom bar for coordinators and opens Azi', () => {
   assert.match(html, /pb\.hidden = !G\.coord;/, 'the tab is not hidden for leaders any more');
   assert.ok(html.indexOf('id="aziPeople"') < html.indexOf('id="aziList"'), 'the card is above the list of Azi');
-  assert.match(html, /<h2>Oameni și roluri<\/h2>/);
+  assert.match(html, /<h1 class="rv-page-title">Oameni și voluntari<\/h1>/, '29 dec. 2026: the page is opened from „Mai mult”');
 });
 
 // ⛪ 22 Dec 2026: the Reverb admin opens a new church from the page (no SQL by hand). Nothing new on the server: the rules

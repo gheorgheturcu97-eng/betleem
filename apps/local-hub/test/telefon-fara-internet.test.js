@@ -134,7 +134,9 @@ test('the copy inside the app opens with no signal; the page for the browser is 
     assert.match(html, /import \{ createClient \} from '\.\/vendor\/supabase\.mjs';/); assert.doesNotMatch(html, /cdn\.jsdelivr\.net\/npm\/@supabase/);
     assert.ok(fs.statSync(path.join(to, 'vendor', 'supabase.js')).size > 50000); assert.match(fs.readFileSync(path.join(to, 'vendor', 'supabase.mjs'), 'utf8'), /globalThis\.supabase\.createClient/);
     assert.ok(html.indexOf('<script src="vendor/supabase.js"></script>') > 0 && html.indexOf('<script src="vendor/supabase.js"></script>') < html.indexOf('<script type="module">'), 'the library comes as a plain script, before the page code (inside a module it stops the page in the app)');
-    assert.match(html, /fonts\.googleapis\.com[^>]+media="print" onload=/, 'the fonts never hold the page');
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com/, 'no font comes from the internet');
+    for (const f of ['inter.css', 'instrument-serif.css', 'inter-latin-ext-wght-normal.woff2', 'instrument-serif-latin-ext-400-normal.woff2']) assert.ok(fs.existsSync(path.join(to, 'fonts', f)), 'the font is inside the app: ' + f);
+    assert.doesNotMatch(fs.readFileSync(path.join(to, 'fonts', 'inter.css'), 'utf8'), /url\(\//, 'relative addresses: they open from inside the app too');
     assert.ok(fs.existsSync(path.join(to, 'core', 'offline.js')));
   } finally { fs.rmSync(to, { recursive: true, force: true }); }
   const web = fs.readFileSync(path.join(ROOT, 'web', 'index.html'), 'utf8');

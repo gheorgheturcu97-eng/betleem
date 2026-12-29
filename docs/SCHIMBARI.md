@@ -1,5 +1,49 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Redesign, etapa 4: telefonul (cele cinci meniuri, zi și noapte) · nepublicat
+
+Ramura `redesign-4-telefon` (pornită din `redesign-3-aspect`). Cerut de proprietar pe 29 dec. cu documentul „REVERB MOBILE —
+PREMIUM UI/UX IMPLEMENTATION”. Pagina e tot `apps/web/index.html` (nicio aplicație separată). Fișiere noi: `apps/web/rv.css`
+(culorile zi/noapte și piesele carcasei), `apps/web/core/shell.js` (funcții curate: meniuri pe roluri, săptămâna, cifrele
+echipei, sarcinile, drumurile), `apps/web/fonts/` (Inter și Instrument Serif, locale, cu licențele). `plan.js`, serverul,
+proiecția, luminile, MD&TRACK și Supabase nu sunt atinse. Singura schimbare în paginile calculatorului: `m.html` se deschide
+pe Lumini când e chemată cu `?tab=tLumi`.
+
+**Carcasa**
+- Înainte: aspect doar întunecat, fonturi luate de pe internet la fiecare deschidere, bara de jos cu Planificare, Proiecție,
+  Muzică și (pentru lideri) Azi și Oameni; „Ghid” și „Ieși” scrise sus.
+- Acum: un antet (logoul original `wordmark.svg`, notificări, profil, biserica aleasă) și o bară jos cu cinci meniuri:
+  Planificare, Proiecție, Lumini, MD & Track, Mai mult. Zi, Noapte sau Automat (Mai mult → Setări). Fonturile sunt în pagină.
+  Culorile vechi (`--bg`, `--text`…) arată spre `rv.css`: o singură sursă. Fără sticlă pe suprafețe; emoji-urile din
+  ecranele vechi au fost înlocuite cu iconițele aplicației.
+- Acum: fiecare meniu își ține pagina; „înapoi” al telefonului merge pagină cu pagină; linkuri `?go=planning/calendar`.
+  Linkurile vechi (`?tab=`, linkul personal) merg ca înainte. „Azi” e în Planificare („De rezolvat”), „Oameni” în Mai mult.
+
+**Planificare**
+- Înainte: numele bisericii, „Salut”, cardul „Ești programat”, zilele libere și lista serviciilor, una sub alta.
+- Acum: logoul și viziunea bisericii (din profilul ei), ce ai de confirmat, următorul serviciu (locuri libere și câți au
+  confirmat, din locurile lui reale; un loc liber nu se confundă cu o invitație fără răspuns), scurtături, „Sarcinile
+  mele”, „Programul următor”. Pagini: Calendar (Lună, Săptămână, Agenda, Pe duminici), Echipa mea, Disponibilitate,
+  Documente, Obiective, Servicii (lista de dinainte, neschimbată). Calendarul săptămânii NU e pe ecranul de acasă
+  (proprietarul, 29 dec.: „încarcă prea mult”).
+- Nou: „Sarcinile echipei” (Echipa mea): liderul dă o sarcină unui om, cu termen; omul o bifează la el; liderul vede ziua.
+  Se folosește regula existentă `saveTask` (omul poate schimba doar „făcut” la sarcina lui).
+- Nou: documentele liderilor se deschid și se scriu de pe telefon (`savePage`, `pageLine`, `pageItems`), cu o bară mică
+  doar cât scrii.
+
+**Proiecție, Lumini, MD & Track**
+- Înainte: Proiecție și Muzică aveau butoane spre calculatorul bisericii; Lumini nu exista pe telefon.
+- Acum: fiecare arată starea reală a legăturii cu calculatorul bisericii și ușile spre telecomanda din sală. Nu se
+  desenează nicio previzualizare inventată: comenzile live rămân în telecomanda sălii (`m.html`), care urmează.
+
+**Mai mult**
+- Acum: Comunitate (Oameni, Departamente, Grupuri), Organizare (Întâlniri, Obiective), Sistem (Setări, Dispozitive,
+  Calendarul telefonului, Profil, Ghid). Un rând apare numai dacă omul are ceva real în spatele lui. „Leagă calculatorul”
+  s-a mutat la Dispozitive; notificările și „pune pe ecran” la Setări.
+
+Verificat: 769/769 teste (11 noi în `telefon-carcasa.test.js`); în browser la 390 px pe date de probă, ca membru, lider și
+coordonator, zi și noapte, și la 1280 px. Neîncercat: pe iPhone, cu date reale, cu calculatorul bisericii legat.
+
 ## 2026-12-29 · Redesign, etapa 3: aspectul „premium Light Mode” (carcasa și documentele) · nepublicat
 
 Ramura `redesign-3-aspect` (pornită din `redesign-2-siguranta`). Cerut de proprietar pe 29 dec. cu o imagine de referință

@@ -4,39 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#F6F5FB">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="icons.css">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Reverb">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/inter.css">
+<link rel="stylesheet" href="fonts/instrument-serif.css">
+<link rel="stylesheet" href="rv.css">
+<script>
+  // Aspectul (zi / noapte / automat) se pune inainte de primul desen, ca pagina sa nu clipeasca. Ales din Profil.
+  (function () { var k = 'auto'; try { k = localStorage.getItem('rv.theme') || 'auto'; } catch (e) {}
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    window.rvTheme = function (v) { if (v) { k = v; try { localStorage.setItem('rv.theme', v); } catch (e) {} }
+      var dark = k === 'dark' || (k !== 'light' && mq.matches); document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#111219' : '#F6F5FB'; return k; };
+    window.rvTheme(); if (mq.addEventListener) mq.addEventListener('change', function () { window.rvTheme(); }); })();
+</script>
 <title>Reverb</title>
 <style>
   /* Reverb online — one quiet design system (2026-11-25).
      Graphite surfaces, one blue accent, type does the hierarchy; glass only where layers meet (sticky nav, overlays, the "you serve" panel). */
   :root{
-    --bg:#0b0b0c; --bg-raised:#121214; --surface:rgba(30,30,33,.62); --surface-solid:#17171a; --fill:rgba(255,255,255,.05); --fill-2:rgba(255,255,255,.08);
-    --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
-    --text:#f5f5f7; --text-2:#a1a1a6; --text-3:#6e6e73;
-    --accent:#4d7cff; --accent-soft:rgba(77,124,255,.14); --accent-text:#8fb0ff;
-    --ok:#32d074; --warn:#ffb340; --no:#ff453a;
-    --r-s:8px; --r-m:12px; --r-l:16px;
+    /* 29 dec. 2026: one source of colours — rv.css (day and night). The old names below only point to it. */
+    --bg:var(--rv-bg); --bg-raised:var(--rv-surface-secondary); --surface:var(--rv-surface); --surface-solid:var(--rv-surface); --fill:var(--rv-fill); --fill-2:var(--rv-fill-2);
+    --line:var(--rv-border); --line-2:var(--rv-border-strong);
+    --text:var(--rv-text); --text-2:var(--rv-muted); --text-3:var(--rv-faint);
+    --accent:var(--rv-accent); --accent-soft:var(--rv-accent-soft); --accent-text:var(--rv-accent);
+    --ok:var(--rv-success); --warn:var(--rv-warning); --no:var(--rv-danger);
+    --r-s:8px; --r-m:12px; --r-l:18px;
     --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
-    --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 8px 30px rgba(0,0,0,.35);
-    --blur:saturate(1.6) blur(20px);
+    --shadow:var(--rv-shadow);
+    --blur:none;
     --ease:cubic-bezier(.2,.7,.2,1);
-    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",Inter,system-ui,"Segoe UI",sans-serif;
+    --font:var(--rv-font);
     --mono:ui-monospace,"SF Mono",Menlo,monospace;
     /* old names still used by the script */
     --mute:var(--text-2); --fg:var(--text); --acc:var(--accent); --sand:var(--text-2); --bg2:var(--surface-solid);
   }
   *{box-sizing:border-box} html{-webkit-text-size-adjust:100%}
   html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
-  body{background:radial-gradient(1200px 600px at 20% -10%,rgba(77,124,255,.07),transparent 60%),var(--bg);background-attachment:fixed;min-height:100vh}
+  body{background:var(--bg);min-height:100vh}
   main{max-width:760px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) calc(48px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-right))}
   [hidden]{display:none!important}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-s)}
@@ -53,11 +64,11 @@
   /* controls */
   button,.btn{font:500 14px/1.2 var(--font);border:0;border-radius:var(--r-m);padding:10px 14px;cursor:pointer;background:var(--fill-2);color:var(--text);
     transition:background .15s var(--ease),opacity .15s,transform .1s;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;-webkit-tap-highlight-color:transparent}
-  button:hover,.btn:hover{background:rgba(255,255,255,.12)} button:active,.btn:active{transform:scale(.98)}
-  button.acc,.btn.acc{background:var(--accent);color:#fff} button.acc:hover,.btn.acc:hover{background:#5d89ff}
+  button:hover,.btn:hover{background:color-mix(in srgb,var(--text) 12%,transparent)} button:active,.btn:active{transform:scale(.98)}
+  button.acc,.btn.acc{background:var(--accent);color:var(--rv-on-accent)} button.acc:hover,.btn.acc:hover{background:var(--accent)}
   button.ghost{background:none;color:var(--text-2)} button.ghost:hover{background:var(--fill);color:var(--text)}
   button:disabled{opacity:.45;cursor:default}
-  input,select,textarea{font:15px var(--font);background:rgba(0,0,0,.35);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r-m);padding:10px 12px;width:100%;transition:border-color .15s}
+  input,select,textarea{font:15px var(--font);background:var(--rv-surface-secondary);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r-m);padding:10px 12px;width:100%;transition:border-color .15s}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
   input::placeholder,textarea::placeholder{color:var(--text-3)}
   .row{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center} .row>*{flex:1 1 140px}
@@ -66,15 +77,16 @@
   .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:var(--fill);margin:2px 4px 0 0;color:var(--text-2)} .tag.l{background:var(--accent-soft);color:var(--accent-text)}
 
   /* surfaces: plain by default; .card only where a group needs a boundary */
-  .card{background:var(--surface);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:var(--r-l);padding:var(--sp-4);margin-bottom:var(--sp-3);box-shadow:var(--shadow)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);padding:var(--sp-4);margin-bottom:var(--sp-3);box-shadow:var(--shadow)}
   .plain{background:none;box-shadow:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
   .sect{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);margin:var(--sp-5) 0 var(--sp-2)}
   .sect h2{margin:0} .sect small{color:var(--text-3)}
-  .linkbox{margin-top:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-m);background:rgba(0,0,0,.35);word-break:break-all;font-size:14px}
+  .linkbox{margin-top:var(--sp-3);padding:var(--sp-3);border-radius:var(--r-m);background:var(--rv-surface-secondary);word-break:break-all;font-size:14px}
 
   /* top bar */
   header{display:flex;align-items:center;gap:var(--sp-3);height:44px;margin-bottom:var(--sp-3)}
-  header .brand{height:12px;width:auto;opacity:.7} header .sp{flex:1}
+  header .sp{flex:1}
+  .rv-header{display:block;height:auto;margin-bottom:var(--sp-2)} .rv-header #help,.rv-header #out{display:none!important}   /* Ghidul și Ieși se deschid din Profil */
 
   /* the door (no account on this device yet) */
   .door{min-height:62vh;display:flex;flex-direction:column;justify-content:center;max-width:440px;margin:0 auto;padding:var(--sp-5) 0}
@@ -85,47 +97,42 @@
   .door li b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--fill-2);color:var(--text);font-size:12px;display:grid;place-items:center}
   #vWait{color:var(--text-3);padding:var(--sp-6) 0;text-align:center}
 
-  /* welcome: church first, Reverb small */
-  .welcome{display:flex;gap:var(--sp-3);align-items:center;padding:var(--sp-2) 0 var(--sp-4)}
-  .welcome img{width:52px;height:52px;border-radius:12px;object-fit:contain;background:#fff;flex:none}
-  .welcome small{display:block;color:var(--text-3);font-size:13px} .welcome h1{margin:1px 0 2px}
-  .welcome .hi{margin:0;color:var(--text-2);font-size:14px}
-  .ctx{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:var(--sp-2)}
-  .ctx .chips{gap:2px 10px} .ctx .chip{background:none;padding:0;border-radius:0;font-size:13px;color:var(--text-3);line-height:1.45}
-  .logoset{display:inline-flex;align-items:center;gap:6px;margin-top:var(--sp-2);font-size:12.5px;color:var(--text-3);cursor:pointer} .logoset:hover{color:var(--text-2)}
+  /* identitatea bisericii (logo + viziune): rv.css */
+  .welcome .hi{display:none}
+  .logoset{cursor:pointer}
 
   /* "Ești programat" — the most important thing for a volunteer */
-  .mineCard{background:linear-gradient(180deg,rgba(77,124,255,.12),rgba(77,124,255,.04)),var(--surface);box-shadow:inset 0 0 0 1px rgba(77,124,255,.28),var(--shadow)}
+  .mineCard{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 12%,transparent),color-mix(in srgb,var(--accent) 4%,transparent)),var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent),var(--shadow)}
   .mineHead{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-1)} .mineHead b{font-size:15px;font-weight:600} .mineHead small{margin-left:auto;color:var(--accent-text);font-size:12.5px;font-weight:500}
-  .pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(77,124,255,.6);animation:pulse 2.4s infinite}
-  @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(77,124,255,0)}100%{box-shadow:0 0 0 0 rgba(77,124,255,0)}}
+  .pulse{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent);animation:pulse 2.4s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
   .mine{display:grid;grid-template-columns:1fr auto;gap:var(--sp-3);align-items:center;padding:var(--sp-3) 0 var(--sp-1);border-top:1px solid var(--line)} .mine:first-of-type{border-top:0}
   .mine .x b{font-weight:600} .mine .x small{display:block;color:var(--text-2);font-size:13px;margin-top:1px} .mine .act{display:flex;gap:6px;align-items:center}
-  .mine button{padding:8px 12px;font-size:13px} .mine button.yes{background:rgba(50,208,116,.16);color:#7ee3a6} .mine button.no{background:var(--fill)}
+  .mine button{padding:8px 12px;font-size:13px} .mine button.yes{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)} .mine button.no{background:var(--fill)}
   /* 🔔 the closer Sunday is and still no answer, the louder: Thursday yellow, Friday orange, Saturday red (blinking) */
-  .mineCard.u1{background:linear-gradient(180deg,rgba(255,179,64,.16),rgba(255,179,64,.04)),var(--surface);box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.6),var(--shadow);animation:ring1 2.6s infinite}
-  .mineCard.u2{background:linear-gradient(180deg,rgba(255,179,64,.2),rgba(255,179,64,.05)),var(--surface);box-shadow:inset 0 0 0 2px rgba(255,179,64,.75),var(--shadow);animation:ring2 1.6s infinite}
-  .mineCard.u3{background:linear-gradient(180deg,rgba(255,69,58,.26),rgba(255,69,58,.07)),var(--surface);box-shadow:inset 0 0 0 2px #ff453a,var(--shadow);animation:blink3 .9s steps(2,jump-none) infinite}
-  @keyframes ring1{50%{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.25),0 0 0 6px rgba(255,179,64,.12)}}
-  @keyframes ring2{50%{box-shadow:inset 0 0 0 2px rgba(255,179,64,.3),0 0 0 8px rgba(255,179,64,.18)}}
-  @keyframes blink3{50%{box-shadow:inset 0 0 0 2px rgba(255,69,58,.2),0 0 0 10px rgba(255,69,58,.25)}}
-  .mineCard.u1 .pulse{background:#ffb340} .mineCard.u2 .pulse{background:#ffb340} .mineCard.u3 .pulse{background:#ff453a}
-  .preach{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px} .preach .got{color:#7ee3a6;font-size:13px;width:100%} .preach .mute{font-size:12.5px;width:100%}
+  .mineCard.u1{background:linear-gradient(180deg,color-mix(in srgb,var(--warn) 16%,transparent),color-mix(in srgb,var(--warn) 4%,transparent)),var(--surface);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 60%,transparent),var(--shadow);animation:ring1 2.6s infinite}
+  .mineCard.u2{background:linear-gradient(180deg,color-mix(in srgb,var(--warn) 20%,transparent),color-mix(in srgb,var(--warn) 5%,transparent)),var(--surface);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--warn) 75%,transparent),var(--shadow);animation:ring2 1.6s infinite}
+  .mineCard.u3{background:linear-gradient(180deg,color-mix(in srgb,var(--no) 26%,transparent),color-mix(in srgb,var(--no) 7%,transparent)),var(--surface);box-shadow:inset 0 0 0 2px var(--no),var(--shadow);animation:blink3 .9s steps(2,jump-none) infinite}
+  @keyframes ring1{50%{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 25%,transparent),0 0 0 6px color-mix(in srgb,var(--warn) 12%,transparent)}}
+  @keyframes ring2{50%{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--warn) 30%,transparent),0 0 0 8px color-mix(in srgb,var(--warn) 18%,transparent)}}
+  @keyframes blink3{50%{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--no) 20%,transparent),0 0 0 10px color-mix(in srgb,var(--no) 25%,transparent)}}
+  .mineCard.u1 .pulse{background:var(--warn)} .mineCard.u2 .pulse{background:var(--warn)} .mineCard.u3 .pulse{background:var(--no)}
+  .preach{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px} .preach .got{color:var(--ok);font-size:13px;width:100%} .preach .mute{font-size:12.5px;width:100%}
   .pbtn{display:inline-flex;align-items:center;padding:7px 11px;font-size:13px;border-radius:8px;background:var(--fill);color:var(--text);cursor:pointer}
   .mine .due{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600}
-  .mine .due.u1{background:rgba(255,179,64,.18);color:#ffb340} .mine .due.u2{background:rgba(255,179,64,.2);color:#ffb340} .mine .due.u3{background:#ff453a;color:#fff}
+  .mine .due.u1{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)} .mine .due.u2{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)} .mine .due.u3{background:var(--no);color:#fff}
   @media (prefers-reduced-motion:reduce){.mineCard.u1,.mineCard.u2,.mineCard.u3{animation:none}}
   /* ✕ / + the posts of one service */
   .slot .x{padding:4px 8px;font-size:13px;color:var(--text-3);background:none} .slot .x:hover{color:var(--no)}
   .slot.edit{grid-template-columns:minmax(84px,34%) 1fr auto auto}
   .addpos{display:flex;gap:6px;margin:4px 0 8px} .addpos select{flex:1;padding:6px 8px;font-size:13px;border-radius:8px;color:var(--text-2)}
   .dep .off{margin-left:6px;padding:2px 8px;font-size:12px;color:var(--text-3);background:none} .dep.zero{opacity:.55}
-  .st.pending.u1{color:#ffb340} .st.pending.u2{color:#ffb340} .st.pending.u3{color:#ff453a;font-weight:600}
-  .wa{padding:3px 8px;font-size:12px;background:rgba(50,208,116,.16);color:#7ee3a6;border-radius:6px;margin-left:4px}
+  .st.pending.u1{color:var(--warn)} .st.pending.u2{color:var(--warn)} .st.pending.u3{color:var(--no);font-weight:600}
+  .wa{padding:3px 8px;font-size:12px;background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok);border-radius:6px;margin-left:4px}
   .pinrow{padding:10px 0 14px;margin-bottom:10px;border-bottom:1px solid var(--line)} .pinrow small{display:block;color:var(--text-3);font-size:13px;margin:2px 0 8px}
   .it .t0{color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums} .it.timed{grid-template-columns:42px 1fr auto}
   .slot .w .wa{margin:4px 0 0}
-  .mine.new .x b:after{content:"nou";margin-left:8px;padding:1px 6px;border-radius:6px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:600;vertical-align:1px}
+  .mine.new .x b:after{content:"nou";margin-left:8px;padding:1px 6px;border-radius:6px;background:var(--accent);color:var(--rv-on-accent);font-size:10.5px;font-weight:600;vertical-align:1px}
 
   /* the notification hint: a quiet system hint, not a banner */
   .bell{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3) 0;margin-bottom:var(--sp-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -136,33 +143,18 @@
   .bell+.bell{border-top:0;margin-top:calc(-1 * var(--sp-2))}
   .paste{margin-top:var(--sp-4)} .paste label{display:block;font-size:13.5px;color:var(--text-2);margin-bottom:8px}
 
-  /* the three zones: a segmented control on a phone, a sidebar list on a laptop */
-  .tabs{display:flex;gap:2px;padding:3px;margin:var(--sp-2) 0 var(--sp-4);border-radius:var(--r-m);background:rgba(36,36,40,.72);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
-    position:sticky;top:max(8px,env(safe-area-inset-top));z-index:4;box-shadow:0 6px 24px rgba(0,0,0,.3)}
-  /* 📱 on a phone the zones stay on top all the time, thin; the full-screen chords (#vSong) cover them */
+  /* cele cinci meniuri: bară jos pe telefon (rv.css), listă în coloana din stânga pe ecran lat */
+  .tabs.rv-bottom-nav{display:flex} .tabs .rv-tab{flex:1} .tabs .rv-in{display:none!important} .tabs .rv-tab small{display:none}
+  .tabs .rv-tab span{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+  .side{display:flex;flex-direction:column} .side>*{flex:none} .side>.welcome{order:-2} .side>#gMineCard.pend{order:-1}
   @media (max-width:979px){
-    .tabs{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:auto;bottom:max(8px,env(safe-area-inset-bottom));margin:0;padding:4px;z-index:5;border-radius:20px;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);
-      background:rgba(24,24,28,.94);box-shadow:0 4px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.07)}
-    /* the page scrolls under the clock of the phone: a solid strip from the top of the screen down to the middle of the tabs */
-    body::before{content:"";position:fixed;z-index:5;pointer-events:none;left:0;right:0;top:0;height:calc(env(safe-area-inset-top) + 6px);background:linear-gradient(var(--bg) env(safe-area-inset-top),transparent)}
-    body.full::before{display:none}
-    .tabs button{flex-direction:column !important;gap:3px !important;padding:8px 2px 7px !important;font-size:11px !important;border-radius:16px;white-space:nowrap;min-width:0}
-    .tabs button svg{width:22px;height:22px;flex:none} .tabs button b{font-weight:600}
-    main{padding-top:calc(env(safe-area-inset-top) + 14px);padding-bottom:calc(env(safe-area-inset-bottom) + 96px)}
-    #snack{bottom:calc(env(safe-area-inset-bottom) + 84px)}
-    /* outside Planificare the greeting and the to-do row step aside: the zone starts at the top, like an app */
-    body[data-tab="vProj"] .welcome,body[data-tab="vMd"] .welcome,body[data-tab="vPeople"] .welcome,body[data-tab="vAzi"] .welcome,
-    body[data-tab="vProj"] #gTodo,body[data-tab="vMd"] #gTodo,body[data-tab="vPeople"] #gTodo,body[data-tab="vAzi"] #gTodo,
-    body[data-tab="vProj"] #logoSet,body[data-tab="vMd"] #logoSet,body[data-tab="vPeople"] #logoSet,body[data-tab="vAzi"] #logoSet,
-    body[data-tab="vProj"] .side>.card,body[data-tab="vMd"] .side>.card,body[data-tab="vPeople"] .side>.card,body[data-tab="vAzi"] .side>.card{display:none!important}
-    .zones>div>.sect:first-child h2{font-size:26px;font-weight:700}
-    body.full .tabs{display:none}
+    main{padding-top:0;padding-bottom:calc(env(safe-area-inset-bottom) + 112px)}
+    #snack{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+    /* în afara ecranului de acasă al Planificării, piesele lui se dau la o parte: pagina începe de sus, ca într-o aplicație */
+    body:not([data-tab="vProg"]) .side>:not(.tabs),body[data-tab="vProg"]:not([data-p="home"]) .side>:not(.tabs){display:none!important}
+    .zones>div>.sect:first-child h2,.zones>div>[data-page]>.sect:first-child h2{font:400 34px/1.1 var(--rv-serif);letter-spacing:0}
+    body.full .tabs,body.rv-editing .tabs,body.full .rv-header{display:none}
   }
-  .tabs button{flex:1;flex-direction:column;gap:3px;padding:8px 4px;background:none;border-radius:8px;color:var(--text-2);font-size:12px;font-weight:500}
-  .tabs button:hover{color:var(--text);background:var(--fill)}
-  .tabs button.on{background:var(--fill-2);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.3)}
-  .tabs button.on svg{color:var(--accent-text)}
-  .tabs button span{display:flex;flex-direction:column;align-items:center;line-height:1.15} .tabs button b{font-weight:500} .tabs button small{display:none}
 
   /* zones: open in the church app */
   .zone{display:flex;align-items:center;gap:var(--sp-4)} .zone p{margin:0;color:var(--text-2);font-size:14px;flex:1}
@@ -204,25 +196,25 @@
   .svcbar .sp{flex:1} .svcbar button{padding:7px 12px;font-size:13px}
   .warn{grid-column:1/-1;color:var(--warn);font-size:12.5px;margin:var(--sp-2) 0 0}
   body.viewonly #sEdit,body.viewonly #sNew,body.viewonly #gTools,body.viewonly .svcbar{display:none!important}
-  .person button[data-do="view"].on{background:rgba(255,179,64,.2);color:#ffb340}
-  body[data-tab]:not([data-tab="vProg"]) #gMineCard,body[data-tab]:not([data-tab="vProg"]) #bell,body[data-tab]:not([data-tab="vProg"]) #inst,body[data-tab="vProj"] #myChurches,body[data-tab="vAzi"] #myChurches,body[data-tab="vMd"] #myChurches,body[data-tab="vProj"] #logoSet,body[data-tab="vMd"] #logoSet{display:none!important}
+  .person button[data-do="view"].on{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+  body[data-tab]:not([data-tab="vProg"]) #gMineCard{display:none!important}
   .it:has(.ed){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  .it.drag{position:relative;z-index:3;background:var(--surface-2,#1e1e22);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:none!important}
+  .it.drag{position:relative;z-index:3;background:var(--surface-2,var(--surface));border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:none!important}
   .it{transition:transform .15s ease}
-  .propose{margin-top:12px;background:linear-gradient(180deg,rgba(50,208,116,.12),rgba(50,208,116,.03)),var(--surface);box-shadow:inset 0 0 0 1px rgba(50,208,116,.3),var(--shadow)}
+  .propose{margin-top:12px;background:linear-gradient(180deg,color-mix(in srgb,var(--ok) 12%,transparent),color-mix(in srgb,var(--ok) 3%,transparent)),var(--surface);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 30%,transparent),var(--shadow)}
   .propose .prop{display:flex;align-items:center;gap:12px} .propose .prop+.prop{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
   .propose .prop div{flex:1} .propose small{display:block;color:var(--text-2);font-size:13px;margin-top:2px}
   body[data-tab]:not([data-tab="vProg"]) #gPropose{display:none!important}
-  .azi{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:12px 14px} .azi>div{flex:1;min-width:0} .azi b{display:block;font-weight:600} .azi small{display:block;color:var(--mute,#9a9aa2);margin-top:3px}
+  .azi{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:12px 14px} .azi>div{flex:1;min-width:0} .azi b{display:block;font-weight:600} .azi small{display:block;color:var(--mute,var(--text-2));margin-top:3px}
   .dhome{padding:14px 16px} .dh-h{display:flex;align-items:center;gap:9px;margin-bottom:8px} .dh-h i{width:10px;height:10px;border-radius:50%;flex:none} .dh-h b{font-size:17px;font-weight:600} .dh-h small{color:var(--text-2);font-size:13px;margin-left:auto}
-  .dh-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line,rgba(255,255,255,.07));font-size:14px} .dh-d{color:var(--text-2);flex:none;min-width:92px;white-space:nowrap;font-variant-numeric:tabular-nums} .dh-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
-  .pill{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px} .pill.ok{color:var(--ok);background:rgba(50,208,116,.13)} .pill.warn{color:var(--warn);background:rgba(255,179,64,.14)} .pill.mid{color:var(--text-2);background:var(--fill-2,rgba(255,255,255,.08))}
+  .dh-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line,color-mix(in srgb,var(--text) 7%,transparent));font-size:14px} .dh-d{color:var(--text-2);flex:none;min-width:92px;white-space:nowrap;font-variant-numeric:tabular-nums} .dh-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+  .pill{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px} .pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent)} .pill.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)} .pill.mid{color:var(--text-2);background:var(--fill-2,color-mix(in srgb,var(--text) 8%,transparent))}
   .dh-n{display:block;color:var(--warn);font-size:13px;margin-top:8px} .dh-go{width:100%;margin-top:12px}
-  .azi button{flex:none} .azi.u3{box-shadow:inset 3px 0 0 #ff453a} .azi.u2{box-shadow:inset 3px 0 0 #ffb340} .azi.u1{box-shadow:inset 3px 0 0 #8e8e93}
+  .azi button{flex:none} .azi.u3{box-shadow:inset 3px 0 0 var(--no)} .azi.u2{box-shadow:inset 3px 0 0 var(--warn)} .azi.u1{box-shadow:inset 3px 0 0 var(--text-2)}
   .aziPeople{width:100%;margin:0 0 10px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;font-weight:600}
   .aziPeople small{font-weight:400;opacity:.7;font-size:12.5px}
-  .savest{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:30;padding:7px 14px;border-radius:999px;font-size:13px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:rgba(36,36,40,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);display:flex;gap:10px;align-items:center}
-  .savest[hidden]{display:none} .savest>span{display:flex;align-items:center;gap:7px;line-height:1.3;flex:1 1 auto;min-width:0} .savest.ok{color:var(--ok)} .savest.queued,.savest.nonet,.savest.fail{color:var(--warn)} .savest.lost{color:#ff9a8f} .savest button{font-size:12px;padding:4px 11px;white-space:nowrap;flex:none}
+  .savest{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:30;padding:7px 14px;border-radius:999px;font-size:13px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--surface);display:flex;gap:10px;align-items:center}
+  .savest[hidden]{display:none} .savest>span{display:flex;align-items:center;gap:7px;line-height:1.3;flex:1 1 auto;min-width:0} .savest.ok{color:var(--ok)} .savest.queued,.savest.nonet,.savest.fail{color:var(--warn)} .savest.lost{color:var(--no)} .savest button{font-size:12px;padding:4px 11px;white-space:nowrap;flex:none}
   .savest .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none;animation:svpulse 1.6s ease-in-out infinite} @keyframes svpulse{50%{opacity:.35}} @media (prefers-reduced-motion:reduce){.savest .dot{animation:none}}
   .archbtn{width:100%;margin-top:16px;color:var(--text-3)} .arch{opacity:.75}
   .props{margin-top:10px} .props .key{font-size:12px;padding:0 5px;border-radius:6px;background:var(--fill)}
@@ -231,9 +223,9 @@
   #songPick .voice{padding:10px 12px 0;margin:0} #songPick .vmsg{padding:0 14px}
   .aibtn{display:block;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;text-align:left;font-weight:700} .aibtn small{display:block;font-weight:400;color:var(--text-3);font-size:12.5px;margin-top:2px}
   #songPick .aiprov{display:flex;gap:6px;padding:8px 12px 0;align-items:center;font-size:13px;color:var(--text-3)} #songPick .aiprov select{flex:0 0 auto;font-size:14px;padding:6px 8px}
-  #songPick .aiout{flex:1;overflow:auto;padding:4px 14px 20px;-webkit-overflow-scrolling:touch} #songPick .aiout ul{padding-left:4px;list-style:none;margin:8px 0} #songPick .aiout li{padding:7px 0;border-bottom:1px solid var(--line, rgba(127,127,127,.2))}
+  #songPick .aiout{flex:1;overflow:auto;padding:4px 14px 20px;-webkit-overflow-scrolling:touch} #songPick .aiout ul{padding-left:4px;list-style:none;margin:8px 0} #songPick .aiout li{padding:7px 0;border-bottom:1px solid var(--line, var(--fill-2))}
   #songPick .aiout .acts{display:flex;gap:8px;margin-top:12px} #songPick .aiout .acts button{flex:1;padding:12px;font-size:16px}
-  .voice button.rec{background:#ff453a;color:#fff;animation:recp 1s ease-in-out infinite} @keyframes recp{50%{opacity:.6}}
+  .voice button.rec{background:var(--no);color:#fff;animation:recp 1s ease-in-out infinite} @keyframes recp{50%{opacity:.6}}
   .vmsg{margin:6px 0 0;font-size:13px;color:var(--text-2)}
   /* „Zile în care nu pot”, at the top of Planificare (2026-12-05): the days and the field on one line, wrapping on a phone */
   #gAwayBox{margin-bottom:18px} .awayrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center} .awayrow .chips{flex:1 1 100%} .awayrow .chips:empty{display:none}
@@ -243,30 +235,30 @@
   body[data-tab]:not([data-tab="vProg"]) #gLead,body[data-tab]:not([data-tab="vProg"]) #gOffer{display:none!important}
   .leadCard,.offerCard{margin-top:12px} .leadCard .lh{font-weight:600;margin:4px 0 6px;display:flex;gap:8px;align-items:center} .leadCard .lh small{color:var(--text-3);font-weight:500}
   .lrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)} .lrow>div{flex:1;min-width:0} .lrow small{display:block;color:var(--text-3);font-size:12.5px}
-  .lrow button{padding:7px 11px;font-size:13px} .lrow .yes{background:rgba(50,208,116,.16);color:#7ee3a6} .lrow .go{color:var(--accent-text);font-size:13px;white-space:nowrap}
-  .lrow[data-goto]{cursor:pointer} .lrow.u1 b{color:#ffb340} .lrow.u2 b{color:#ffb340} .lrow.u3 b{color:#ff453a}
-  .leadCard.u1{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.6),var(--shadow);animation:ring1 2.6s infinite}
-  .leadCard.u2{box-shadow:inset 0 0 0 2px rgba(255,179,64,.75),var(--shadow);animation:ring2 1.6s infinite}
-  .leadCard.u3{box-shadow:inset 0 0 0 2px #ff453a,var(--shadow);animation:blink3 .9s steps(2,jump-none) infinite;background:linear-gradient(180deg,rgba(255,69,58,.18),rgba(255,69,58,.04)),var(--surface)}
-  .offerCard.ask{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.6),var(--shadow);animation:ring1 2.6s infinite}
+  .lrow button{padding:7px 11px;font-size:13px} .lrow .yes{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)} .lrow .go{color:var(--accent-text);font-size:13px;white-space:nowrap}
+  .lrow[data-goto]{cursor:pointer} .lrow.u1 b{color:var(--warn)} .lrow.u2 b{color:var(--warn)} .lrow.u3 b{color:var(--no)}
+  .leadCard.u1{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 60%,transparent),var(--shadow);animation:ring1 2.6s infinite}
+  .leadCard.u2{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--warn) 75%,transparent),var(--shadow);animation:ring2 1.6s infinite}
+  .leadCard.u3{box-shadow:inset 0 0 0 2px var(--no),var(--shadow);animation:blink3 .9s steps(2,jump-none) infinite;background:linear-gradient(180deg,color-mix(in srgb,var(--no) 18%,transparent),color-mix(in srgb,var(--no) 4%,transparent)),var(--surface)}
+  .offerCard.ask{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 60%,transparent),var(--shadow);animation:ring1 2.6s infinite}
   .offerCard .oh{display:flex;align-items:center;gap:10px} .offerCard .oh div{flex:1} .offerCard .oh small{display:block;color:var(--text-2);font-size:13px;margin-top:2px}
   .orow{padding:10px 0;border-top:1px solid var(--line);margin-top:8px} .orow .od small{color:var(--text-3);font-size:12px;margin-left:6px}
   .ochips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .ochips button{padding:6px 10px;font-size:13px;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line-2)}
-  .ochips button.on{background:color-mix(in srgb,var(--lc,#4d7cff) 28%,transparent);box-shadow:inset 0 0 0 1.5px var(--lc,#4d7cff);color:#fff}
-  .ochips .nop.on{--lc:#ff453a}
-  .st.leave{color:#ffb340} .lrow.tired small{color:var(--text-2);font-size:13px;line-height:1.45;margin-top:4px}
+  .ochips button.on{background:color-mix(in srgb,var(--lc,var(--accent)) 28%,transparent);box-shadow:inset 0 0 0 1.5px var(--lc,var(--accent));color:var(--text)}
+  .ochips .nop.on{--lc:var(--no)}
+  .st.leave{color:var(--warn)} .lrow.tired small{color:var(--text-2);font-size:13px;line-height:1.45;margin-top:4px}
   .hintdrag{font-size:12.5px;margin:6px 0 0}
   .svc .it .ed{display:flex;align-items:center;gap:4px} .svc .it .ed .m{margin-right:2px}
-  .rolesel{padding:2px 6px;font-size:12.5px;border-radius:6px;width:auto;display:inline-block} .also{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px} .also button{padding:4px 9px;font-size:12px;background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1px rgba(77,124,255,.4);border-radius:8px}
+  .rolesel{padding:2px 6px;font-size:12.5px;border-radius:6px;width:auto;display:inline-block} .also{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px} .also button{padding:4px 9px;font-size:12px;background:none;color:var(--accent-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent);border-radius:8px}
   .dtog{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px} .dtog button{padding:5px 10px;font-size:12.5px;border-radius:8px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-3)}
   .dtog.ro button{cursor:default;opacity:1} .dtog.ro button:not(.on):not(.l){display:none}
-  .dtog button.on{background:rgba(77,124,255,.2);box-shadow:inset 0 0 0 1px rgba(77,124,255,.6);color:#fff} .dtog button.l{background:rgba(255,179,64,.2);box-shadow:inset 0 0 0 1px rgba(255,179,64,.6)}
+  .dtog button.on{background:color-mix(in srgb,var(--accent) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 60%,transparent);color:var(--text)} .dtog button.l{background:color-mix(in srgb,var(--warn) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 60%,transparent)}
   details.svc{position:relative} details.svc>summary{position:relative;z-index:1;background:var(--bg);touch-action:pan-y;transition:transform .2s ease}
   details.svc.swiping>summary{transition:none;background-color:var(--surface-solid);border-radius:12px}
   details.svc.swiping::before{position:absolute;left:0;right:0;top:0;height:var(--sh,76px);display:flex;align-items:center;padding:0 20px;border-radius:12px;font-weight:600;font-size:14px;z-index:0}
-  details.svc.to-r::before{content:attr(data-r);justify-content:flex-start;background:rgba(255,69,58,.22);color:#ff453a}
-  details.svc.to-l::before{content:attr(data-l);justify-content:flex-end;background:rgba(120,120,140,.25);color:#cfd3e0}
-  details.svc.armed.to-r::before{background:#ff453a;color:#fff} details.svc.armed.to-l::before{background:#5b5f72;color:#fff}
+  details.svc.to-r::before{content:attr(data-r);justify-content:flex-start;background:color-mix(in srgb,var(--no) 22%,transparent);color:var(--no)}
+  details.svc.to-l::before{content:attr(data-l);justify-content:flex-end;background:var(--fill-2);color:var(--text-2)}
+  details.svc.armed.to-r::before{background:var(--no);color:#fff} details.svc.armed.to-l::before{background:#5b5f72;color:#fff}
   /* 📋 the run sheet in the app's own colours; a title opens the song (or, for who writes the program, the moment) */
   .svc .rs{--rs-ink:var(--text);--rs-mute:var(--text-2);--rs-zebra:var(--fill);--rs-part-bg:var(--fill-2);--rs-part-ink:var(--text);--rs-line:var(--line);--rs-size:15px;border:0;margin:4px 0 8px}
   .svc .rs-part{border-radius:8px;margin-top:10px} .svc .rs-part:first-child{margin-top:0} .svc .rs-row{padding:.5em .5em;border-radius:8px;border-top:0} .svc .rs-l{width:4.6em}
@@ -278,8 +270,8 @@
   .pdfask button small{display:block;font-weight:400;color:var(--text-2);font-size:13px;margin-top:2px} .pdfask button.x{background:none;text-align:center;color:var(--text-2)}
   @media (min-width:700px){.pdfask{align-items:center} .pdfask .box{border-radius:18px}}
   .svc h3 .pdfbtn{margin-left:10px;padding:4px 10px;font-size:12.5px;border-radius:8px;background:var(--fill-2);color:var(--text);font-weight:600;letter-spacing:0;text-transform:none}
-  #snack{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:#2a2a30;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:92vw;font-size:14.5px}
-  #snack button{padding:7px 12px;border-radius:8px;background:rgba(77,124,255,.25);color:#9db8ff;font-weight:600}
+  #snack{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-radius:12px;background:var(--rv-ink);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:92vw;font-size:14.5px}
+  #snack button{padding:7px 12px;border-radius:8px;background:color-mix(in srgb,var(--accent) 25%,transparent);color:var(--accent);font-weight:600}
   .bigadd{width:100%;padding:14px;font-size:16px;margin-top:var(--sp-2);border-radius:var(--r-m)}
   #songPick{position:fixed;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
   #songPick .spq{padding:10px 12px} #songPick .spq input{width:100%;font-size:17px;padding:12px 14px}
@@ -287,8 +279,8 @@
   .spmore{display:block;width:100%;margin:10px 0 0;padding:14px;background:none;color:var(--text-3);font-size:14px}
   #songPick .sp{display:flex;width:100%;align-items:center;gap:8px;text-align:left;padding:10px 2px;border-bottom:1px solid var(--line)}
   #songPick .spk{width:auto;flex:none;padding:7px 6px;font-size:15px;border-radius:8px;font-weight:600}
-  #songPick .sp button{flex:none;min-width:46px;padding:8px 12px;border-radius:8px;background:var(--accent);color:#fff;font-weight:600;font-size:17px}
-  #songPick .sp.in button{background:rgba(50,208,116,.18);color:#7ee3a6}
+  #songPick .sp button{flex:none;min-width:46px;padding:8px 12px;border-radius:8px;background:var(--accent);color:var(--rv-on-accent);font-weight:600;font-size:17px}
+  #songPick .sp.in button{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
   #songPick .sp span{flex:1;min-width:0;display:flex;flex-direction:column} #songPick .sp b{font-weight:500;font-size:16px} #songPick .sp small{color:var(--text-3);font-size:13px}
 
   .addit{display:grid;grid-template-columns:auto 1fr auto;gap:6px;margin-top:var(--sp-2)} .addit select{width:auto}
@@ -319,53 +311,53 @@
      the mixer, speed and A–B open in a sheet above the bar (never on top of the song all the time) */
   #vSong .chart{order:1} #vSong .smap{order:2} #vSong #sPlay{order:3}
   #sPlay{position:relative;padding:8px max(12px,env(safe-area-inset-left)) 8px;display:flex;flex-direction:column;gap:6px;
-    background:rgba(28,28,30,.78);-webkit-backdrop-filter:saturate(1.6) blur(22px);backdrop-filter:saturate(1.6) blur(22px);border-top:1px solid rgba(255,255,255,.08)}
+    background:var(--surface);border-top:1px solid color-mix(in srgb,var(--text) 8%,transparent)}
   #sPlay audio{width:100%;height:36px} .p1{display:flex;gap:6px;align-items:center} .psrc{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none} .psrc::-webkit-scrollbar{display:none}
   .psrc:empty{display:none} #sPlay.mx .p1,#sPlay.mx audio{display:none}
-  .psrc button{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:var(--text);font:600 13px var(--font);white-space:nowrap}
-  .psrc button.on{background:var(--accent);border-color:var(--accent);color:#fff} .psrc button small{font-weight:500;opacity:.75;margin-left:4px}
-  #pMore,#pMixT{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:12px;background:rgba(255,255,255,.07);border:0;color:var(--text);font-size:17px}
+  .psrc button{flex:0 0 auto;padding:6px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--text) 10%,transparent);background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text);font:600 13px var(--font);white-space:nowrap}
+  .psrc button.on{background:var(--accent);border-color:var(--accent);color:var(--rv-on-accent)} .psrc button small{font-weight:500;opacity:.75;margin-left:4px}
+  #pMore,#pMixT{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:12px;background:color-mix(in srgb,var(--text) 7%,transparent);border:0;color:var(--text);font-size:17px}
   #pMore.on,#pMixT.on{background:var(--accent-soft);color:var(--text)}
   .psheet{position:absolute;left:8px;right:8px;bottom:calc(100% + 8px);z-index:9;max-height:62dvh;overflow:auto;padding:10px 14px 14px;border-radius:20px;
-    background:rgba(30,30,34,.985);-webkit-backdrop-filter:saturate(1.6) blur(26px);backdrop-filter:saturate(1.6) blur(26px);border:1px solid rgba(255,255,255,.1);
+    background:var(--surface);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);
     box-shadow:0 18px 50px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:10px;animation:sheetUp .22s cubic-bezier(.2,.8,.2,1)}
   .psheet[hidden]{display:none} @keyframes sheetUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
-  .shh{display:flex;align-items:center;justify-content:space-between} .shh b{font-size:15px} .shh button{width:34px;height:34px;padding:0;border-radius:50%;background:rgba(255,255,255,.08);border:0;color:var(--text)}
+  .shh{display:flex;align-items:center;justify-content:space-between} .shh b{font-size:15px} .shh button{width:34px;height:34px;padding:0;border-radius:50%;background:color-mix(in srgb,var(--text) 8%,transparent);border:0;color:var(--text)}
   #sPlay:not(.mx) .shh b{visibility:hidden}
-  .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding-top:4px;border-top:1px solid rgba(255,255,255,.07)} .pctl label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0} .pctl select{padding:6px 8px;width:auto!important} .pctl button{padding:8px 12px;border-radius:8px;font-size:13px}
-  .pctl button.on{background:var(--accent);color:#fff} .pctl small{color:var(--text-3)}
+  .pctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding-top:4px;border-top:1px solid color-mix(in srgb,var(--text) 7%,transparent)} .pctl label{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;margin:0} .pctl select{padding:6px 8px;width:auto!important} .pctl button{padding:8px 12px;border-radius:8px;font-size:13px}
+  .pctl button.on{background:var(--accent);color:var(--rv-on-accent)} .pctl small{color:var(--text-3)}
   .plink{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;flex:1 0 100%;font-size:13px;color:var(--text-2);margin:0} .plink input{width:20px;height:20px;margin:0}
   .pbpm{display:flex;align-items:center;gap:6px;flex:1 0 100%} .pbpm span{color:var(--text-2);font-size:13px;margin-right:2px}
   .pbpm button{width:44px;height:42px;flex:0 0 auto;padding:0;font-size:22px;border-radius:12px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-  .pbpm b{min-width:0;flex:1;text-align:center;font:700 19px var(--font);font-variant-numeric:tabular-nums} .pbpm b.chg{color:#ffb340}
+  .pbpm b{min-width:0;flex:1;text-align:center;font:700 19px var(--font);font-variant-numeric:tabular-nums} .pbpm b.chg{color:var(--warn)}
   .ptr{display:flex;align-items:center;gap:10px;font:500 12.5px var(--font);color:var(--text-2);font-variant-numeric:tabular-nums}
   .ptr input{flex:1;min-width:60px;margin:0;accent-color:var(--accent);height:28px} .ptr span{min-width:34px;text-align:center}
-  .ptr .pp{width:48px;height:48px;border-radius:50%;padding:0;font-size:19px;background:#fff;color:#111;border:0;flex:0 0 auto;transition:transform .12s}
+  .ptr .pp{width:48px;height:48px;border-radius:50%;padding:0;font-size:19px;background:var(--text);color:var(--bg);border:0;flex:0 0 auto;transition:transform .12s}
   .ptr .pp:active{transform:scale(.92)} .ptr .pp:disabled{opacity:.45}
   /* the top bar: back · title · key · ♯ · Aa · ⋯ ; the rest in a small menu */
   #vSong .stop{gap:6px} #vSong .stop .t{font-size:16px} #vSong .stop button{min-width:40px;height:38px;padding:0 10px;border-radius:12px}
   #vSong .stop select{height:38px;border-radius:12px;padding:0 8px;max-width:76px}
   .smenu{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:9;display:flex;flex-direction:column;min-width:240px;padding:6px;border-radius:16px;
-    background:rgba(36,36,40,.9);-webkit-backdrop-filter:saturate(1.6) blur(26px);backdrop-filter:saturate(1.6) blur(26px);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+    background:var(--surface);border:1px solid color-mix(in srgb,var(--text) 10%,transparent);box-shadow:0 18px 50px rgba(0,0,0,.55)}
   .smenu[hidden]{display:none} .smenu button{display:block;width:100%;text-align:left;padding:11px 12px;border-radius:8px;background:transparent;border:0;color:var(--text);font-size:15px}
-  .smenu button:active,.smenu button.on{background:rgba(255,255,255,.09)} .smenu button[hidden]{display:none}
+  .smenu button:active,.smenu button.on{background:color-mix(in srgb,var(--text) 9%,transparent)} .smenu button[hidden]{display:none}
   #sChart .smeta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 1em;color:var(--chord);font-size:.78em} #sChart .smeta small{color:var(--text-3)}
   .pmsg{font-size:12.5px;color:var(--text-3)} .pmix{display:flex;flex-direction:column;gap:4px}
   .pmix .fd{display:flex;align-items:center;gap:8px;padding:2px 0} .pmix .fd b{flex:0 0 76px;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--fc,var(--text))}
   .pmix .fd input{flex:1;min-width:60px;margin:0;height:30px;accent-color:var(--fc,var(--accent))}
   .pmix .fd button{flex:0 0 38px;height:32px;padding:0;border-radius:8px;font:700 12.5px var(--font);background:var(--fill-2);color:var(--text-2);border:0}
-  .pmix .fd button.m.on{background:#ff453a;color:#fff} .pmix .fd button.s.on{background:#ffb340;color:#111}
+  .pmix .fd button.m.on{background:var(--no);color:#fff} .pmix .fd button.s.on{background:var(--warn);color:#111}
   .pmix .fd.off b,.pmix .fd.off input{opacity:.35} .pmix.el .fd{opacity:.45;pointer-events:none}
   .rep .rsvc{margin-top:10px} .rep .rsvc>small{display:block;color:var(--text-3);font-size:12.5px;margin-bottom:4px}
   .rep .rsong{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--fill);border:0;margin-top:6px;color:var(--text);font-size:15px}
   .rep .rsong b{flex:1;font-weight:600} .rep .rsong small{color:var(--text-3);font-size:12.5px} .rep .rsong .h{font-size:16px}
   #vSong,#vEdit,#vItem{position:fixed;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-  .stop{display:flex;align-items:center;gap:var(--sp-2);padding:10px max(12px,env(safe-area-inset-left));background:rgba(18,18,20,.8);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--line)}
+  .stop{display:flex;align-items:center;gap:var(--sp-2);padding:10px max(12px,env(safe-area-inset-left));background:var(--bg);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-bottom:1px solid var(--line)}
   .stop .t{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .stop button,.stop select{padding:7px 11px;font-size:13.5px;width:auto} .stop button.on{background:var(--accent);color:#fff}
-  .chart{flex:1;min-height:0;overflow:auto;padding:var(--sp-4) var(--sp-4) var(--sp-6);font:16px/1.15 var(--mono);--chord:#ffb340}
+  .stop button,.stop select{padding:7px 11px;font-size:13.5px;width:auto} .stop button.on{background:var(--accent);color:var(--rv-on-accent)}
+  .chart{flex:1;min-height:0;overflow:auto;padding:var(--sp-4) var(--sp-4) var(--sp-6);font:16px/1.15 var(--mono);--chord:var(--warn)}
   /* 🎼 the song view (#sChart): header, a column with the section names, chords in blue above the syllables, the map below */
-  #sChart{font:19px/1.2 var(--font);--chord:#4da3ff;padding:var(--sp-4) max(16px,env(safe-area-inset-left)) var(--sp-6)}
+  #sChart{font:19px/1.2 var(--font);--chord:var(--accent);padding:var(--sp-4) max(16px,env(safe-area-inset-left)) var(--sp-6)}
   #sChart .shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;height:auto;margin:0 0 1.2em;padding-bottom:.9em;border-bottom:1px solid var(--line)}
   #sChart .shead h2{margin:0;font-size:1.35em;font-weight:600;line-height:1.15} #sChart .shead small{display:block;color:var(--text-2);font-size:.75em;margin-top:.2em}
   #sChart .meta{display:flex;flex-direction:column;align-items:flex-end;gap:.15em;color:var(--chord);font-size:.8em;white-space:nowrap}
@@ -377,11 +369,11 @@
   #sChart .sec.cont{margin-top:-.7em} #sChart .sec[hidden]{display:none}
   #sChart .sec.again{margin-bottom:.6em} #sChart .rep{color:var(--text-3);font-style:italic}
   #sChart .sec.again .sl{padding-top:0}
-  #sChart .sec.flash{animation:secFlash 1.2s ease-out} @keyframes secFlash{0%{background:rgba(77,163,255,.28)}100%{background:transparent}}
+  #sChart .sec.flash{animation:secFlash 1.2s ease-out} @keyframes secFlash{0%{background:color-mix(in srgb,var(--accent) 28%,transparent)}100%{background:transparent}}
   @media (max-width:560px){#sChart .sec{grid-template-columns:2.4em 1fr;gap:0 .5em} #sChart .sl .full{display:none} #sChart .sl .ab{display:inline;font-weight:600;color:var(--lc,var(--text-3))}}
-  .smap{display:flex;gap:4px;overflow-x:auto;padding:8px max(10px,env(safe-area-inset-left));background:rgba(18,18,20,.88);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--line);scrollbar-width:none}
-  .smap button{flex:1 0 auto;min-width:40px;padding:7px 8px;font-size:12.5px;font-weight:600;border-radius:6px;background:rgba(255,255,255,.07);color:var(--text-2);box-shadow:inset 0 -2px 0 var(--lc,transparent)}
-  .smap button.on{background:rgba(77,163,255,.22);color:#fff}
+  .smap{display:flex;gap:4px;overflow-x:auto;padding:8px max(10px,env(safe-area-inset-left));background:var(--bg);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--line);scrollbar-width:none}
+  .smap button{flex:1 0 auto;min-width:40px;padding:7px 8px;font-size:12.5px;font-weight:600;border-radius:6px;background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text-2);box-shadow:inset 0 -2px 0 var(--lc,transparent)}
+  .smap button.on{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}
   /* 🗺 with the song's map: the section playing now is coloured (its own colour, like on the screens) and the strip
      becomes the small MD: big pads; tap = go there (or again), hold = loop it; = now or at the end of the section */
   #sChart .sec{position:relative;isolation:isolate} #sChart .sec::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--lc);opacity:0;transition:opacity .25s;pointer-events:none}
@@ -390,10 +382,10 @@
   .smap.pads{gap:6px;padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom,0px))}
   .smap.pads button{position:relative;isolation:isolate;min-width:50px;min-height:44px;font-size:15px;border-radius:12px;box-shadow:inset 0 -3px 0 var(--lc,transparent);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
   .smap.pads button::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--lc);opacity:0;pointer-events:none}
-  .smap.pads button.on{color:#fff} .smap.pads button.on::before{opacity:.38}
+  .smap.pads button.on{color:var(--text)} .smap.pads button.on::before{opacity:.38}
   .smap.pads button.q::before{animation:padQ .5s ease-in-out infinite alternate} @keyframes padQ{from{opacity:.1}to{opacity:.5}}
   .smap.pads button.lp::after{content:" ↻";font-size:11px} .smap.pads button.nt{opacity:.45}
-  .smap .tm{flex:0 0 auto;min-width:0!important;padding:0 10px!important;font-size:12px!important;color:var(--text-2);box-shadow:none!important;background:rgba(255,255,255,.04)!important}
+  .smap .tm{flex:0 0 auto;min-width:0!important;padding:0 10px!important;font-size:12px!important;color:var(--text-2);box-shadow:none!important;background:color-mix(in srgb,var(--text) 4%,transparent)!important}
   .chart .lbl{font:600 .75em var(--font);letter-spacing:.06em;text-transform:uppercase;margin:1.1em 0 .3em} .chart>div:first-child .lbl{margin-top:0}
   .chart .ln{display:flex;flex-wrap:wrap;margin:0 0 .25em} .chart .seg{display:inline-flex;flex-direction:column;white-space:pre}
   .chart .seg b{color:var(--chord);font-weight:600;height:1.2em;line-height:1.2em} .chart .seg i{font-style:normal;line-height:1.2em}
@@ -406,28 +398,28 @@
   .pick{display:flex;gap:6px;overflow-x:auto;margin:0 0 var(--sp-3);padding-bottom:2px;scrollbar-width:none}
   .pick button{flex:none;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 12px;background:var(--fill);border-radius:var(--r-m);min-width:96px;max-width:180px}
   .pick button b{font-size:14px;font-weight:600} .pick button small{font-size:12px;color:var(--text-3);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .pick button.on{background:var(--accent-soft);box-shadow:inset 0 0 0 1px rgba(77,124,255,.4)} .pick button.on small{color:var(--text-2)}
+  .pick button.on{background:var(--accent-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)} .pick button.on small{color:var(--text-2)}
   .prepnote{margin:0 0 var(--sp-3);font-size:13.5px}
   .it.tap{cursor:pointer;border-radius:var(--r-s);transition:background .12s} .it.tap:hover{background:var(--fill)}
   .it .go{color:var(--text-3);width:14px;height:14px}
   .it .x small .bgn{color:var(--text-2)}
   .sacts{flex-basis:100%;display:flex;gap:8px;margin-top:10px} .sacts button{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--fill);color:var(--text)}
-  .shout{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid rgba(255,179,64,.45);background:rgba(255,179,64,.10)}
+  .shout{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent)}
   .shout .ic{font-size:28px} .shout b{display:block;font-size:16px} .shout small{color:var(--text-2)} .shout .x{background:none;border:0;color:var(--text-3);font-size:18px;padding:6px;cursor:pointer}
-  .shout .go{grid-column:1/-1} [data-tab="vMd"].dot::after{content:"";position:absolute;top:8px;right:14px;width:9px;height:9px;border-radius:50%;background:#ffb340} #tabs button{position:relative}
+  .shout .go{grid-column:1/-1} [data-tab="vMd"].dot::after{content:"";position:absolute;top:8px;right:14px;width:9px;height:9px;border-radius:50%;background:var(--warn)} #tabs button{position:relative}
   .news{margin-top:8px} .news>summary{cursor:pointer;color:var(--text-2);font-size:13px;list-style:none;padding:2px 0} .news>summary::-webkit-details-marker{display:none}
   .nw{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start;padding:9px 10px;margin-top:6px;border-radius:12px;background:var(--fill)}
   .nw .ni{font-size:19px;line-height:1.2;text-align:center} .nw b{font-weight:600;font-size:14.5px;line-height:1.3}
   .it .x .nw small,.nw small{display:block;color:var(--text-2);font-size:13px;margin-top:2px;line-height:1.35}
-  .nchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px} .nchip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,179,64,.16);color:#ffb340;white-space:nowrap}
-  .nchip.sl{margin-left:6px;background:rgba(10,132,255,.14);color:#0a84ff;vertical-align:1px}
+  .nchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px} .nchip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn);white-space:nowrap}
+  .nchip.sl{margin-left:6px;background:var(--accent-soft);color:var(--accent);vertical-align:1px}
   .nsub{list-style:none;margin:6px 0 0;padding:0 0 0 10px;border-left:2px solid var(--line)} .nsub li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:5px 0}
   .nsub b{font-size:14px;font-weight:500} .it .x b[data-news]{cursor:pointer} .it .x b[data-news]:hover{color:var(--accent-text)}
   .newsprev{margin-top:6px} .newsprev:empty{display:none}
   .fl{display:block;margin:0 0 var(--sp-3)} .fl>span,.fl label>span{display:block;font-size:12px;color:var(--text-3);margin:0 0 5px;letter-spacing:.02em}
   .fl2{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2)} .fl3{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:var(--sp-2)}
   @media (max-width:480px){.fl3{grid-template-columns:1fr 1fr 1fr}.fl3 label:first-child{grid-column:1/-1}}
-  .arr{display:flex;flex-wrap:wrap;gap:6px;min-height:48px;padding:8px;border-radius:var(--r-m);background:rgba(0,0,0,.3)}
+  .arr{display:flex;flex-wrap:wrap;gap:6px;min-height:48px;padding:8px;border-radius:var(--r-m);background:var(--fill)}
   .blk{position:relative;display:inline-flex;flex-direction:column;align-items:flex-start;min-width:54px;padding:6px 26px 6px 10px;border-radius:8px;background:var(--fill-2);box-shadow:inset 0 -3px 0 var(--lc);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
   .blk b{font-size:15px;font-weight:700;color:var(--lc)} .blk small{font-size:11px;color:var(--text-3);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .blk button{position:absolute;top:2px;right:2px;padding:2px 6px;font-size:12px;background:none;color:var(--text-3)}
@@ -444,40 +436,40 @@
 
   /* Reverb, quietly: a small mark at the end of the page */
   footer{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--text-3);font-size:11.5px;margin:var(--sp-6) 0 0}
-  footer img{height:8px;width:auto;opacity:.6}
+  footer .rv-original-logo{width:auto;height:8px;background:var(--text-3)}
 
 
   /* 🗓 Programare (2026-12-03): one list, compact. Filters, "tu: …" on my services, free places as a pill,
      a service opens on Program | Echipa (phone), leaders also get „Oameni pe duminici” (people × Sundays) */
-  .newbtn{padding:6px 12px;font-size:13px;font-weight:600;border-radius:8px;background:var(--accent);color:#fff;align-self:center}
+  .newbtn{padding:6px 12px;font-size:13px;font-weight:600;border-radius:8px;background:var(--accent);color:var(--rv-on-accent);align-self:center}
   #vProg>.sect .sp{flex:1} #vProg>.sect small{margin-left:8px}
-  #gTools:not(.open) .toolbar{display:none} #gTools:not(.open):has(#hubKeyBox[hidden]):has(#gAutoOut[hidden]){display:none}
+  #gTools:not(.open) .toolbar{display:none} #gTools:not(.open):has(#gAutoOut[hidden]){display:none} #gView{display:none!important}   /* „Oameni pe duminici” e acum în Calendar */
   .gfilt,.todo{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 var(--sp-2);padding:2px 0}
   .gfilt::-webkit-scrollbar,.todo::-webkit-scrollbar{display:none}
   .gfilt button{flex:none;padding:7px 13px;font-size:13.5px;font-weight:500;border-radius:999px;background:var(--fill);color:var(--text-2)}
-  .gfilt button.on{background:var(--accent);color:#fff} .gfilt button small{opacity:.75;margin-left:4px}
+  .gfilt button.on{background:var(--accent);color:var(--rv-on-accent)} .gfilt button small{opacity:.75;margin-left:4px}
   .pseg{display:flex;padding:3px;border-radius:12px;background:var(--fill);margin:0 0 var(--sp-3)}
   .pseg button{flex:1;padding:7px 0;border-radius:8px;background:none;font-size:13.5px;font-weight:600;color:var(--text-2)}
   .pseg button.on{background:var(--fill-2);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.3)}
   .pseg button em{font-style:normal;margin-left:5px;padding:0 6px;border-radius:8px;background:var(--warn);color:#111;font-size:11px}
-  .svc.my>summary{background:linear-gradient(90deg,rgba(77,124,255,.14),rgba(77,124,255,.04))} .svc.my>summary:hover{background:rgba(77,124,255,.18)}
+  .svc.my>summary{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),color-mix(in srgb,var(--accent) 4%,transparent))} .svc.my>summary:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}
   .svc.my .dt b,.svc.my .dt small{color:var(--accent-text)}
-  .tu{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;background:rgba(77,124,255,.18);color:var(--accent-text);font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
-  .tu.wait{background:rgba(255,179,64,.18);color:#ffb340}
+  .tu{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent-text);font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+  .tu.wait{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
   .ttl small{display:block}
-  .free{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,179,64,.14);color:#ffb340;white-space:nowrap} .free.ok{background:rgba(50,208,116,.14);color:#7ee3a6}
+  .free{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn);white-space:nowrap} .free.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
   .svc .in .pseg{margin:var(--sp-2) 0 0}
   @media (min-width:700px){.svc .in .pseg{display:none}} @media (max-width:699px){.svc .in{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:699px){.svc .in.show-p>.cteam,.svc .in.show-t>.cprog{display:none}}
   .slot .me{padding:4px 9px;font-size:12px;border-radius:6px;background:var(--fill-2);margin-right:6px} .mya{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 0}
   .svc{scroll-margin-top:calc(env(safe-area-inset-top) + 12px)}
-  .vseg{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:3;background:rgba(36,36,40,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  .vseg{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:3;background:var(--surface);}
   #myRep:not([hidden])+#myRepNone{display:none}
   .tapb{cursor:pointer} .zones p.mute a{color:var(--accent-text)}
   /* 👥 people × Sundays */
   .gdeps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 var(--sp-3)}
   .gdeps button{flex:none;padding:6px 12px;font-size:13px;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--line-2);color:var(--text-2)}
-  .gdeps button.on{background:color-mix(in srgb,var(--lc,#4d7cff) 26%,transparent);box-shadow:inset 0 0 0 1.5px var(--lc,#4d7cff);color:#fff}
+  .gdeps button.on{background:color-mix(in srgb,var(--lc,var(--accent)) 26%,transparent);box-shadow:inset 0 0 0 1.5px var(--lc,var(--accent));color:var(--text)}
   .grid{overflow-x:auto;border-radius:var(--r-l,14px);background:var(--surface-solid)}
   .grid table{border-collapse:collapse;width:100%;font-size:13.5px}
   .grid th,.grid td{padding:8px 4px;text-align:center;border-top:1px solid var(--line);white-space:nowrap}
@@ -485,30 +477,27 @@
   .grid th:first-child,.grid td:first-child{text-align:left;padding-left:12px;position:sticky;left:0;background:var(--surface-solid);z-index:1;max-width:120px;overflow:hidden;text-overflow:ellipsis}
   .grid td:first-child b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis} .grid td:first-child small{color:var(--text-3);font-size:11.5px}
   .grid .c{display:inline-grid;place-items:center;width:30px;height:24px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer}
-  .grid .c.confirmed{background:rgba(50,208,116,.18);color:#7ee3a6} .grid .c.pending{background:rgba(255,179,64,.18);color:#ffb340}
-  .grid .c.declined{background:rgba(255,69,58,.18);color:#ff453a} .grid .c.leave{background:rgba(255,179,64,.2);color:#ffb340}
-  .grid .c.can{color:#7ee3a6;font-weight:400} .grid .c.none{color:var(--text-3);font-weight:400}
-  .grid .c.no,.gperson .c.no{color:#ff6961;box-shadow:inset 0 0 0 1px rgba(255,69,58,.42)}      /* said no ahead of time: the same ✕, in outline */
-  .grid td.n{color:var(--text-3);font-size:12px} .grid tr.tired td.n{color:#ffb340;font-weight:700}
-  .grid td.n .x{display:block;color:#ff6961;font-weight:700;font-size:11px;margin-top:1px} .grid td[data-gp]{cursor:pointer} .grid tr.sel td:first-child b{color:var(--acc)}
+  .grid .c.confirmed{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)} .grid .c.pending{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+  .grid .c.declined{background:color-mix(in srgb,var(--no) 18%,transparent);color:var(--no)} .grid .c.leave{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+  .grid .c.can{color:var(--ok);font-weight:400} .grid .c.none{color:var(--text-3);font-weight:400}
+  .grid .c.no,.gperson .c.no{color:var(--no);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--no) 42%,transparent)}      /* said no ahead of time: the same ✕, in outline */
+  .grid td.n{color:var(--text-3);font-size:12px} .grid tr.tired td.n{color:var(--warn);font-weight:700}
+  .grid td.n .x{display:block;color:var(--no);font-weight:700;font-size:11px;margin-top:1px} .grid td[data-gp]{cursor:pointer} .grid tr.sel td:first-child b{color:var(--acc)}
   .gperson{margin-top:10px;padding:12px 14px;border-radius:var(--r-l,14px);background:var(--surface-solid);font-size:14px}
   .gperson .gph{display:flex;justify-content:space-between;align-items:center;font-size:16px} .gperson .gph button{padding:4px 10px;background:var(--fill);color:var(--text-2)}
-  .gperson p{margin:6px 0 0;line-height:1.45} .gperson p small{display:block;color:var(--text-3);font-size:12px} .gperson .ok{color:#7ee3a6} .gperson .wt{color:#ffb340} .gperson .nx{color:#ff6961} .gperson .aw{color:var(--text-2);font-size:13px}
+  .gperson p{margin:6px 0 0;line-height:1.45} .gperson p small{display:block;color:var(--text-3);font-size:12px} .gperson .ok{color:var(--ok)} .gperson .wt{color:var(--warn)} .gperson .nx{color:var(--no)} .gperson .aw{color:var(--text-2);font-size:13px}
   .gperson ul{list-style:none;margin:8px 0 0;padding:0} .gperson li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)} .gperson li small{flex-basis:100%;color:var(--text-3);font-size:12px;padding-left:38px;margin-top:-4px}
   .gperson .c{display:inline-grid;place-items:center;flex:none;width:30px;height:24px;border-radius:6px;font-size:13px;font-weight:700}
-  .gperson .c.confirmed{background:rgba(50,208,116,.18);color:#7ee3a6} .gperson .c.pending,.gperson .c.leave{background:rgba(255,179,64,.18);color:#ffb340} .gperson .c.declined{background:rgba(255,69,58,.18);color:#ff453a}
+  .gperson .c.confirmed{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)} .gperson .c.pending,.gperson .c.leave{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)} .gperson .c.declined{background:color-mix(in srgb,var(--no) 18%,transparent);color:var(--no)}
   .gleg{color:var(--text-3);font-size:12.5px;margin:var(--sp-2) 2px 0;line-height:1.5}
   /* 📱 the phone: the cards of the side become a row of small buttons above the list; one opens at a time */
   .todo button{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;font-size:13.5px;font-weight:600;background:var(--fill);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}
   .todo button small{font-weight:500;color:var(--text-2)} .todo button.on{background:var(--fill-2);box-shadow:inset 0 0 0 1.5px var(--accent)}
-  .todo button.ask{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.7);background:rgba(255,179,64,.1)} .todo button.ask small{color:#ffb340}
-  .todo button.u2{box-shadow:inset 0 0 0 1.5px rgba(255,179,64,.8);background:rgba(255,179,64,.12)} .todo button.u3{box-shadow:inset 0 0 0 2px #ff453a;background:rgba(255,69,58,.16)}
+  .todo button.ask{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 70%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent)} .todo button.ask small{color:var(--warn)}
+  .todo button.u2{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--warn) 80%,transparent);background:color-mix(in srgb,var(--warn) 12%,transparent)} .todo button.u3{box-shadow:inset 0 0 0 2px var(--no);background:color-mix(in srgb,var(--no) 16%,transparent)}
   @media (max-width:979px){
     #gTodo:not([hidden]){display:flex;margin:var(--sp-2) 0 0}
-    .side:not([data-todo="prop"]) #gPropose,.side:not([data-todo="offer"]) #gOffer,.side:not([data-todo="lead"]) #gLead{display:none!important}
-    .welcome{padding:0 0 var(--sp-2)} .welcome small{display:none} .welcome h1{font-size:24px} .welcome img{width:40px;height:40px;border-radius:12px}
-    .side>.ctx{display:none} .welcome+.ctx+#logoSet{margin:0 0 var(--sp-1)} body.haslogo #logoSet{display:none!important}
-    body[data-tab="vProg"] .zones>#vProg>.sect:first-child{margin-top:var(--sp-3)}
+    .side:not([data-todo="prop"]) #gPropose,.side:not([data-todo="lead"]) #gLead{display:none!important}
   }
   @media (min-width:980px){#gTodo{display:none!important}}
 
@@ -516,12 +505,10 @@
   @media (min-width:980px){
     main{max-width:1160px;padding-left:32px;padding-right:32px}
     #vHome:not([hidden]){display:grid;grid-template-columns:272px minmax(0,1fr);gap:48px;align-items:start}
-    .side{position:sticky;top:24px}
-    .welcome{flex-direction:column;align-items:flex-start;gap:var(--sp-2)} .welcome h1{font-size:28px}
-    .tabs{flex-direction:column;position:static;background:none;padding:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px;margin:var(--sp-4) 0}
-    .tabs button{flex-direction:row;justify-content:flex-start;gap:var(--sp-3);padding:9px 10px;font-size:14px}
-    .tabs button span{align-items:flex-start} .tabs button small{display:block;font-size:12px;color:var(--text-3);font-weight:400}
-    .tabs button.on{background:var(--fill-2);box-shadow:none}
+    .rv-header{position:static;margin:0 0 var(--sp-4);padding:12px 0 0} .rv-church-selector{max-width:272px}
+    .tabs.rv-bottom-nav{order:-3;flex-direction:column;position:static;background:none;border:0;padding:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:2px;margin:0 0 var(--sp-4);max-width:none}
+    .tabs .rv-tab{flex:none;flex-direction:row;justify-content:flex-start;gap:var(--sp-3);min-height:44px;padding:9px 10px;font-size:14px;border-radius:10px}
+    .tabs .rv-tab span{align-items:flex-start}
     .zones>div>.sect:first-child{margin-top:var(--sp-2)}
     .bell{border-bottom:0}
     .side .mine{grid-template-columns:1fr;gap:var(--sp-2)} .side .mine .act{justify-content:flex-start}
@@ -533,13 +520,13 @@
   body.on-meniu #tabs,body.on-meniu #gView,body.on-meniu #aziPeople,body.on-meniu .vseg [data-s="lib"]{display:none!important}
   body.dn-song #vMd>.sect:first-child,body.dn-song #vMd>.vseg,body.dn-song #mdShout{display:none!important}   /* Cântări is Închinare's, not Muzică's */
   body.on-meniu #dtabs{display:flex} body.full #dtabs{display:none!important} #dtabs button{position:relative}
-  #dtabs .dot::after{content:"";position:absolute;top:8px;right:14px;width:9px;height:9px;border-radius:50%;background:#ffb340}
+  #dtabs .dot::after{content:"";position:absolute;top:8px;right:14px;width:9px;height:9px;border-radius:50%;background:var(--warn)}
   body.on-meniu #dnote:not([hidden]){display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px;margin:0 0 var(--sp-3);border-radius:12px;background:var(--accent-soft);font-size:14px;line-height:1.4}
   #dnote span{flex:1} #dnote button{flex:none;background:none;padding:4px 8px;color:var(--text-2)}
   @media (min-width:980px){#dtabs button:not(.dgate)+.dgate{margin-top:var(--sp-3)}}
 .svc .cprog .rs{border:none;--rs-size:16px}
-.svc .cprog .rs-part,.rvAct{background:#668cff21;color:var(--accent-text);padding:9px 10px;font-size:14px;letter-spacing:0;text-transform:none;font-weight:650;border-radius:8px}
-.svc .cprog .rs-row{padding:10px 3px;gap:9px;border-radius:0;border-bottom:1px solid #8794ab33;background:none;min-height:44px}
+.svc .cprog .rs-part,.rvAct{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent-text);padding:9px 10px;font-size:14px;letter-spacing:0;text-transform:none;font-weight:650;border-radius:8px}
+.svc .cprog .rs-row{padding:10px 3px;gap:9px;border-radius:0;border-bottom:1px solid var(--line);background:none;min-height:44px}
 .svc .cprog .rs-l{display:none}
 .svc .cprog .rs-t{width:3em;font-size:13px}
 .svc .cprog .rs-x b{font-weight:550;overflow-wrap:anywhere}
@@ -549,16 +536,16 @@
 .svc .cprog .rs-x b[aria-expanded=true]::after{content:'⌃'}
 .svc .cprog .rs-x i{display:block;font-size:14px;margin:3px 0 0}
 .svc .cprog .rs-m{font-size:12px;min-width:0}
-.rvWords{background:#648afa13;padding:10px 12px 18px;border-radius:0 0 12px 12px;font-size:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.rvWords{background:color-mix(in srgb,var(--accent) 7%,transparent);padding:10px 12px 18px;border-radius:0 0 12px 12px;font-size:17px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 .rvWords strong{display:block;font-size:13px;color:var(--accent-text);margin-top:12px}
 .rvTools:not([hidden]){display:flex;flex-wrap:wrap;gap:4px}
-.svc .rvTools button,.svc .ed button[data-options]{font:600 13px system-ui;min-height:44px;min-width:44px;padding:4px 8px;color:var(--accent-text);background:#668cff19;border:0;border-radius:9px}
-.rvEditor{margin:auto auto max(10px,env(safe-area-inset-bottom));background:#18202e;color:#f5f7ff;max-height:85dvh;border:1px solid #7487a444;border-radius:22px;width:min(94vw,440px);padding:16px}
+.svc .rvTools button,.svc .ed button[data-options]{font:600 13px system-ui;min-height:44px;min-width:44px;padding:4px 8px;color:var(--accent-text);background:color-mix(in srgb,var(--accent) 10%,transparent);border:0;border-radius:9px}
+.rvEditor{margin:auto auto max(10px,env(safe-area-inset-bottom));background:var(--surface);color:var(--text);max-height:85dvh;border:1px solid var(--line);border-radius:22px;width:min(94vw,440px);padding:16px}
 .rvEditor::backdrop{background:#0008}
 .rvEditor h2{font-size:20px;overflow-wrap:anywhere}
-.rvEditor button,.rvEditor select,.rvEditor input{width:100%;text-align:left;background:#ffffff0b;margin:2px 0;border-radius:9px;min-height:46px;color:inherit;padding:10px;border:none;font:500 16px system-ui;color-scheme:dark}
-.rvEditor div>button:first-child{color:#a7c7ff;text-align:right;background:none}
-.rvEditor [data-action=remove]{color:#ffaaa3}
+.rvEditor button,.rvEditor select,.rvEditor input{width:100%;text-align:left;background:var(--fill);margin:2px 0;border-radius:9px;min-height:46px;color:inherit;padding:10px;border:none;font:500 16px system-ui}
+.rvEditor div>button:first-child{color:var(--accent);text-align:right;background:none}
+.rvEditor [data-action=remove]{color:var(--no)}
 .rvAct{margin-top:10px}
 .svc .cprog button.rs-part{display:flex;width:100%;min-height:44px;align-items:center;text-align:left;gap:6px;border:0}
 .svc .cprog button.rs-part span{margin-left:auto;white-space:nowrap;font-size:12px}
@@ -566,7 +553,7 @@
 .svc .cprog button.rs-part[aria-expanded=false]::after{content:"›"}
 .svc .cprog .rs [hidden]{display:none}
 .svc .cprog .rs-row.song{cursor:pointer}
-.svc .cprog .rs-row:has([aria-expanded=true]){background:#668cff14;border-radius:10px 10px 0 0}
+.svc .cprog .rs-row:has([aria-expanded=true]){background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:10px 10px 0 0}
 .svc .cprog h3{flex-wrap:wrap}
 .svc .cprog h3 button.pdfbtn{min-height:44px}
 .rvEditor select[hidden]{display:none}
@@ -575,7 +562,7 @@
 .svc .qBar button{padding:0 10px;background:var(--fill);font-size:13px;font-weight:600;border-radius:12px}
 .svc .qBar [data-follow]{margin-right:auto;color:var(--accent-text);background:none;padding:0 4px}
 .svc .qBar [data-add-direct]{background:var(--accent-text);color:var(--bg);font:500 26px system-ui;width:44px;flex:none}
-.svc .qBar [aria-pressed=true]{color:#39bc89}
+.svc .qBar [aria-pressed=true]{color:var(--ok)}
 .qRow{display:flex;align-items:center;min-height:60px;border-bottom:1px solid var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
 .qRow time{width:50px;flex:none;color:var(--text-2);font:500 13px system-ui;font-variant-numeric:tabular-nums}
 .svc .qFront button.qMain{display:block;flex:1;min-width:0;text-align:left;padding:9px 2px;overflow-wrap:anywhere;line-height:1.28}
@@ -583,22 +570,22 @@
 .qMain small{display:block;color:var(--text-2);margin-top:3px;font-size:13px}
 .qFront .qKey{color:var(--accent-text);width:44px;font-size:17px;font-weight:650;opacity:1}
 .qFront .qGrip{width:34px;touch-action:none;cursor:grab;color:var(--text-3);font-size:21px}
-.qFront .qMoving,.qFront .qLive,.qRow:has([aria-expanded=true]){background:#6389ff1a}
-.qFront .qLive time:after{content:"LIVE";color:#29b986;display:block;font:800 10px system-ui;letter-spacing:1px}
+.qFront .qMoving,.qFront .qLive,.qRow:has([aria-expanded=true]){background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.qFront .qLive time:after{content:"LIVE";color:var(--ok);display:block;font:800 10px system-ui;letter-spacing:1px}
 .qFront .qTarget{box-shadow:inset 0 2px var(--accent-text)}
-.qFront .qReveal{width:100%;background:#6699ff22;color:var(--accent-text);border-radius:8px}
-.qFront .danger{color:#f65b5b;background:#ff55551c}
+.qFront .qReveal{width:100%;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent-text);border-radius:8px}
+.qFront .danger{color:var(--no);background:color-mix(in srgb,var(--no) 11%,transparent)}
 .qNote{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--fill)}
 .qFront .rvWords{white-space:normal;padding:0 14px 12px}
 .qFront .rvWords strong{margin:0;padding:12px 0 4px}
 .rvWords .seg{display:inline-flex;flex-direction:column;vertical-align:bottom;max-width:100%;white-space:pre-wrap}
-.rvWords .seg b{color:#eda541;font-size:14px;min-height:20px}
+.rvWords .seg b{color:var(--warn);font-size:14px;min-height:20px}
 .rvWords .seg i{font-style:normal}
 .rvWords button{width:100%;text-align:left;color:var(--accent-text);font-size:13px;font-weight:600}
 .rvQuick{width:min(96vw,460px);max-height:90dvh;overflow:auto;margin:auto auto max(8px,env(safe-area-inset-bottom));border:1px solid var(--line);background:var(--bg);color:var(--text);padding:18px;border-radius:24px}
 .rvQuick::backdrop{background:#0009}
 .rvQuick .draftLine{padding:9px 0;border-bottom:1px solid var(--line);margin:0}.rvQuick .draftLine small{display:block;white-space:pre-line;margin:2px 0 0}.rvQuick .dWarn{color:var(--warn,#eeac6e)}.rvQuick h4{margin:14px 0 2px;color:var(--accent-text);font:600 14px system-ui}
-.rvQuick .qTiles [data-type=voice]{grid-column:1/-1;flex-direction:row;align-items:center;color:var(--accent-text)}.rvQuick #say.rec{background:#983146;color:#fff}.rvQuick .dTip{color:var(--text-2);font:400 13px/1.45 system-ui;margin:10px 0}
+.rvQuick .qTiles [data-type=voice]{grid-column:1/-1;flex-direction:row;align-items:center;color:var(--accent-text)}.rvQuick #say.rec{background:var(--no);color:#fff}.rvQuick .dTip{color:var(--text-2);font:400 13px/1.45 system-ui;margin:10px 0}
 .rvQuick header{display:flex;justify-content:space-between;align-items:center;font-size:21px}
 .rvQuick header button{width:44px;font-size:24px;color:var(--text-2)}
 .rvQuick main{display:block;padding:0;margin:0}
@@ -608,7 +595,7 @@
 .rvQuick .qTiles button{display:flex;flex-direction:column;align-items:start;gap:6px;padding:14px}
 .rvQuick .qTiles span{color:var(--accent-text);font-size:21px}
 .rvQuick .qKeys{grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0}
-.rvQuick main [aria-pressed=true],.rvQuick main .qSave{background:#3869dc;color:white}
+.rvQuick main [aria-pressed=true],.rvQuick main .qSave{background:var(--accent);color:var(--rv-on-accent)}
 .rvQuick .qFile{display:block;color:var(--accent-text);overflow-wrap:anywhere}
 .qPair{grid-template-columns:minmax(0,1fr) 92px}
 .svc .qBar{flex-wrap:wrap}
@@ -616,7 +603,19 @@
 </head>
 <body>
 <main>
-  <header><img class="brand" src="wordmark.svg" alt="Reverb"><span class="sp"></span><button id="help" class="ghost" hidden title="Ghidul aplicației: unde găsești totul">Ghid</button><button id="out" class="ghost" hidden>Ieși</button></header>
+  <!-- antetul global: logoul original REVERB, notificările, profilul și singurul selector al bisericii -->
+  <header class="rv-header" id="rvHead">
+    <div class="rv-header-row">
+      <span class="rv-original-logo brand" role="img" aria-label="Reverb"></span>
+      <div class="rv-header-actions" id="rvActs" hidden>
+        <button class="rv-icon-button" id="rvBell" aria-label="Notificări"><i data-ic="bell"></i><span class="rv-dot" id="rvBellDot" hidden></span></button>
+        <button class="rv-avatar" id="rvMe" aria-label="Profil"></button>
+      </div>
+      <button id="help" class="ghost" hidden title="Ghidul aplicației: unde găsești totul">Ghid</button><button id="out" class="ghost" hidden>Ieși</button>
+    </div>
+    <label class="rv-church-selector" id="gChurchRow" hidden><i data-ic="church"></i><select id="gChurch" aria-label="Biserica în care lucrezi"></select><i data-ic="chevron-down" class="rv-chev"></i></label>
+    <button class="rv-back" id="rvBack" hidden><i data-ic="chevron-left"></i><span></span></button>
+  </header>
 
   <section id="vWait">Se încarcă…</section>
 
@@ -635,10 +634,11 @@
 
   <section id="vHome" hidden>
    <aside class="side">
-    <div class="welcome"><img id="logo" alt="" hidden><div><small>Bine ai venit în biserica</small><h1 id="church">…</h1><p class="hi" id="hello"></p></div></div>
-    <div class="ctx"><div class="chips" id="myChurches"></div></div>
-    <label class="logoset" id="logoSet" hidden>Schimbă logoul bisericii<input type="file" accept="image/*" id="logoFile" hidden></label>
-    <div class="row" id="gChurchRow" hidden style="margin-top:12px"><select id="gChurch" aria-label="Biserica"></select></div>
+    <section class="welcome rv-church-vision"><img id="logo" class="rv-church-logo" alt="" hidden><h1 id="church" class="rv-church-name">…</h1><p class="hi" id="hello" hidden></p>
+      <div id="rvVis" hidden><div class="rv-vision-label">Viziunea bisericii</div><p class="rv-vision-text" id="rvVision"></p></div></section>
+    <div class="ctx" hidden><div class="chips" id="myChurches"></div></div>
+    <section class="rv-card" id="rvNext" hidden></section>
+    <section class="rv-shortcuts" id="rvShort"></section>
     <div class="todo" id="gTodo" hidden></div>
     <div class="card mineCard" id="gMineCard" hidden style="margin-top:16px">
       <div class="mineHead"><span class="pulse"></span><b>Ești programat</b><small id="gMineN"></small></div>
@@ -646,15 +646,18 @@
     </div>
     <div class="card leadCard" id="gLead" hidden></div>
     <div class="card propose" id="gPropose" hidden></div>
-    <div class="card offerCard" id="gOffer" hidden></div>
-    <div class="bell" id="bell" hidden><span class="bi"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><div><b>Notificări când ești programat</b><small id="bellHint">Afli imediat când un lider te pune pe program.</small></div><button id="bellOn" class="acc">Pornește</button></div>
-    <div class="bell" id="inst" hidden><span class="bi"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg></span><div><b>Reverb ca aplicație pe telefon</b><small id="instHint"></small></div><button id="instGo" class="acc" hidden>Instalează</button><button id="instX" class="ghost" title="Nu acum" style="padding:6px 8px">✕</button></div>
-    <nav class="tabs" id="tabs" aria-label="Zone">
-      <button data-tab="vProg" class="on"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span><b>Planificare</b><small>Programul și echipa</small></span></button>
-      <button data-tab="vProj"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M10.5 8.5v5l4-2.5z"/><path d="M8 20h8"/></svg><span><b>Proiecție</b><small>Pregătește și controlează</small></span></button>
-      <button data-tab="vMd"><svg class="i" viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="4" y="13" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="11" width="4" height="3" rx="1"/></svg><span><b>Muzică</b><small>Repetiții, cântări, studio</small></span></button>
-      <button data-tab="vAzi" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span><b>Azi</b><small>Ce ai de rezolvat</small></span></button>
-      <button data-tab="vPeople" hidden><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.7-3.2 3-5 5.5-5s4.8 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.2.1 4 1.6 4.6 4.3"/></svg><span><b>Oameni</b><small>Linkurile echipei</small></span></button>
+    
+    <section class="rv-card" id="rvTasks" hidden></section>
+    
+    
+    <nav class="tabs rv-bottom-nav" id="tabs" aria-label="Meniul principal">
+      <button class="rv-tab on" data-tab="vProg" aria-current="page"><i data-ic="calendar-days"></i><span><b>Planificare</b><small>Programul și echipa</small></span></button>
+      <button class="rv-tab" data-tab="vProj"><i data-ic="monitor-play"></i><span><b>Proiecție</b><small>Pregătește și controlează</small></span></button>
+      <button class="rv-tab" data-tab="vLum"><i data-ic="sliders-horizontal"></i><span><b>Lumini</b><small>Scenele din sală</small></span></button>
+      <button class="rv-tab" data-tab="vMd"><i data-ic="audio-lines"></i><span><b>MD &amp; Track</b><small>Repetiții, cântări, studio</small></span></button>
+      <button class="rv-tab" data-tab="vMore"><i data-ic="ellipsis"></i><span><b>Mai mult</b><small>Comunitate și setări</small></span></button>
+      <button class="rv-in" data-tab="vAzi" hidden><i data-ic="clock"></i><span><b>Azi</b><small>Ce ai de rezolvat</small></span></button>
+      <button class="rv-in" data-tab="vPeople" hidden><i data-ic="users"></i><span><b>Oameni</b><small>Linkurile echipei</small></span></button>
     </nav>
     <nav class="tabs" id="dtabs" aria-label="Domenii"></nav><!-- 🧭 B1: the menu by domains (only with body.on-meniu) -->
    </aside>
@@ -662,34 +665,39 @@
     <div id="dnote" hidden><span>Meniul e acum pe domenii: programul, calendarul și cântările sunt la <b>Închinare</b>. Proiecția și Muzica au rămas în meniu.</span><button aria-label="Am înțeles">✕</button></div>
     <div class="pseg" id="dsubs"></div>
     <div id="vProg">
+     <div data-page="home"><section id="rvUp"></section></div>
+     <div data-page="calendar" hidden><h1 class="rv-page-title">Calendar</h1><div class="rv-seg" id="rvCalSeg"></div><div id="rvCal"></div><div id="rvGridHome"><div id="gGrid" hidden></div></div></div>
+     <div data-page="availability" hidden><h1 class="rv-page-title">Disponibilitate</h1>
       <div id="gAwayBox"><div class="sect"><h2>Zile în care nu pot</h2><small>Liderii nu te pun în ele</small></div>
         <div class="awayrow"><span class="chips" id="gAway"></span><input id="gAwayDay" type="date" aria-label="Ziua"><button id="gAwayAdd">Adaugă ziua</button></div></div>
-      <div class="sect"><h2>Programare</h2><small id="gCount"></small><span class="sp"></span><button id="gNew" class="newbtn" hidden>＋ Serviciu</button></div>
+      <div id="rvOfferHome"><div class="card offerCard" id="gOffer" hidden></div></div></div>
+     <div data-page="team" hidden><h1 class="rv-page-title">Echipa mea</h1><div id="rvTeamTasks"></div><div id="rvTeam"></div></div>
+     <div data-page="documents" hidden><div id="rvDocs"></div></div>
+     <div data-page="objectives" hidden><h1 class="rv-page-title">Obiective</h1><div id="rvGoals"></div></div>
+     <div data-page="services" hidden>
+      <div class="sect"><h2>Servicii</h2><small id="gCount"></small><span class="sp"></span><button id="gNew" class="newbtn" hidden>＋ Serviciu</button></div>
       <div class="composer" id="gTools" hidden>
         <div class="toolbar"><input id="gDate" type="datetime-local" aria-label="Data și ora"><input id="gTitle" placeholder="Numele serviciului" maxlength="80"><button id="gAdd" class="acc">Adaugă</button><button id="gSundays" title="Adaugă următoarele 8 duminici">8 duminici</button><button id="gAuto" title="Pune oamenii pe locurile libere din următoarele 5 săptămâni"><i data-ic="sparkles"></i> Programează echipa</button><button id="gAi" class="acc" title="Spune sau scrie ce să fac: „programul de pe 6 decembrie: pune Întoarce-te, de 2 ori refrenul, pe Eddie la bas”"><i data-ic="mic"></i> Spune ce să fac</button></div>
         <p id="gAutoOut" class="autoout" hidden></p>
-        <div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculator sunt unul singur. Leagă calculatorul o dată, cu un cod scurt.</span><button id="hubKey">Leagă calculatorul</button></div>
-          <div id="hubList" class="mute" style="font-size:13px;margin:6px 0"></div>
-          <div id="hubKeyOut" class="linkbox" style="word-break:normal;overflow-wrap:anywhere" hidden></div></div>
+        
       </div>
       <div class="pseg" id="gView" hidden><button data-v="list" class="on">Servicii</button><button data-v="grid">Oameni pe duminici</button></div>
       <div class="gfilt" id="gFilt"></div>
-      <datalist id="songTitles"></datalist><div id="gList"><p class="empty">Se încarcă programul…</p></div><div id="gGrid" hidden></div>
+      <datalist id="songTitles"></datalist><div id="gList"><p class="empty">Se încarcă programul…</p></div>
+     </div>
     </div>
 
     <div id="vProj" hidden>
-      <div class="sect"><h2>Proiecție</h2></div>
+      <h1 class="rv-page-title">Proiecție</h1>
       <div>
-      <div class="card zone"><p>În timpul programului: muți slide-urile de pe telefon (versuri, prezentări, predica). Merge pe Wi-Fi-ul bisericii.</p>
-        <a id="goLive" class="btn acc big">Mută slide-urile</a></div>
-      <div class="card zone" style="margin-top:12px"><p>Doar te uiți: vezi pe telefon slide-ul care e acum pe ecran, fără să poți schimba ceva. Merge pe Wi-Fi-ul bisericii.</p>
-        <a id="goSee" class="btn big">Vezi slide-urile</a></div>
-      <div class="card zone" style="margin-top:12px"><p>Pentru cine cântă: acordurile și versurile cântării de pe ecran, care se schimbă singure odată cu slide-urile. Merge pe Wi-Fi-ul bisericii.</p>
-        <a id="goChords" class="btn big">Acorduri live</a></div>
-      <p class="mute hubhint" style="margin:0 0 4px"></p>
-      <div id="hubRow" hidden style="margin-top:24px"><p class="mute" style="margin:0 0 8px;font-size:13px">Adresa calculatorului bisericii (o trimite singur când e legat; aici doar dacă vrei s-o schimbi)</p>
-        <div class="row" style="max-width:520px"><input id="hubUrl" placeholder="http://192.168.0.199:4545" inputmode="url"><button id="hubSave" style="flex:0 0 auto">Salvează</button></div></div>
-      <p class="mute" style="margin:18px 0 0;font-size:13.5px">Programul îl pregătești din <a href="#" id="pjToPlan2">Planificare</a>: atingi un moment și îi pui versetele sau anunțurile. Fundalurile le alege omul de la proiecție, pe calculator.</p>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-menu-group">
+        <a id="goLive" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="monitor-play"></i></span><span><span class="rv-menu-title">Mută slide-urile</span><span class="rv-menu-description">Versuri, prezentări, predica: treci la slide-ul următor de pe telefon.</span></span><i data-ic="external-link"></i></a>
+        <a id="goSee" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="eye"></i></span><span><span class="rv-menu-title">Vezi slide-urile</span><span class="rv-menu-description">Ce e acum pe ecran, fără să poți schimba ceva.</span></span><i data-ic="external-link"></i></a>
+        <a id="goChords" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="guitar"></i></span><span><span class="rv-menu-title">Acorduri live</span><span class="rv-menu-description">Acordurile și versurile cântării de pe ecran, odată cu slide-urile.</span></span><i data-ic="external-link"></i></a>
+      </div>
+      <p class="mute hubhint" style="margin:0 0 4px" hidden></p>
+      <p class="mute" style="margin:14px 4px 0;font-size:13px">Programul îl pregătești din <a href="#" id="pjToPlan2">Planificare</a>: atingi un moment și îi pui versetele sau anunțurile.</p>
       </div>
       <div hidden><small id="pjWhen"></small>
       <p class="mute prepnote" id="pjNote">Ce pui aici ajunge singur în aplicația de la biserică, în cel mult un minut: ordinea, versetele, tonurile, fundalurile.</p>
@@ -699,8 +707,15 @@
       <div id="pjAdd"></div>
       </div>
     </div>
+    <div id="vLum" hidden>
+      <h1 class="rv-page-title">Lumini</h1>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-menu-group">
+        <a id="goLum" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="sliders-horizontal"></i></span><span><span class="rv-menu-title">Deschide luminile</span><span class="rv-menu-description">Scenele și culorile din sală, de pe calculatorul bisericii. Cere codul de lider.</span></span><i data-ic="external-link"></i></a>
+      </div>
+    </div>
     <div id="vMd" hidden>
-      <div class="sect"><h2>Muzică</h2></div>
+      <h1 class="rv-page-title">MD &amp; Track</h1>
       <div id="mdShout" class="card shout" hidden></div>
       <div class="pseg vseg" data-seg="vMd"><button data-s="rep" class="on">Repetiții</button><button data-s="lib">Bibliotecă</button><button data-s="studio">Studio</button></div>
       <div data-p="rep">
@@ -708,9 +723,11 @@
       <p class="empty" id="myRepNone">Nicio cântare cu track-uri în programele tale din perioada următoare.<br>Orice cântare o găsești în Bibliotecă, cu acorduri.</p>
       </div>
       <div data-p="studio" hidden>
-      <div class="card zone"><p>În timpul programului: pupitrul cu acorduri, track-urile, click-ul și pad-ul. Merge pe Wi-Fi-ul bisericii.</p>
-        <a id="goMd" class="btn acc big">Deschide MD &amp; Track</a></div>
-      <p class="mute hubhint" style="margin:0 0 4px"></p>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-menu-group">
+        <a id="goMd" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="audio-lines"></i></span><span><span class="rv-menu-title">Deschide MD &amp; Track</span><span class="rv-menu-description">Pupitrul cu acorduri, track-urile, click-ul și pad-ul din sală.</span></span><i data-ic="external-link"></i></a>
+      </div>
+      <p class="mute hubhint" style="margin:0 0 4px" hidden></p>
       <div class="sect"><h2>Pregătește trupa</h2><small id="mdWhen"></small></div>
       <p class="mute prepnote">Tonul și ordinea strofelor pentru fiecare cântare din program. Ajung la pupitru și pe ecrane la biserică.</p>
       <div class="pick" id="mdPick"></div>
@@ -726,13 +743,37 @@
     </div>
 <div id="saveSt" class="savest" hidden role="status" aria-live="polite"></div>
     <div id="vAzi" hidden>
-      <div class="sect"><h2>Azi</h2><small id="aziWhen">Ce ai de rezolvat săptămâna asta</small></div>
-      <button id="aziPeople" class="aziPeople" hidden>👥 Oameni și roluri <small>cine ce face, departamente, lideri, linkuri</small></button>
+      <h1 class="rv-page-title">De rezolvat</h1><p class="rv-caption" id="aziWhen" style="margin:-10px 0 12px">Ce ai de rezolvat săptămâna asta</p>
+      <button id="aziPeople" class="aziPeople" hidden><i data-ic="users"></i> Oameni și roluri <small>cine ce face, departamente, lideri, linkuri</small></button>
       <div id="aziDep"></div>
       <div id="aziList"></div>
     </div>
+    <div id="vMore" hidden>
+     <div data-page="home"><h1 class="rv-page-title">Mai mult</h1><div id="rvMore"></div></div>
+     <div data-page="settings" hidden><h1 class="rv-page-title">Setări</h1>
+      <div class="rv-menu-label">Aspect</div>
+      <div class="rv-seg" id="rvThemeSeg"><button data-theme-v="light">Zi</button><button data-theme-v="dark">Noapte</button><button data-theme-v="auto">Automat</button></div>
+      <div class="rv-menu-label">Notificări și aplicație</div>
+      <div id="rvNotifHome"><div class="bell" id="bell" hidden><span class="bi"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span><div><b>Notificări când ești programat</b><small id="bellHint">Afli imediat când un lider te pune pe program.</small></div><button id="bellOn" class="acc">Pornește</button></div><div class="bell" id="inst" hidden><span class="bi"><svg class="i" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg></span><div><b>Reverb ca aplicație pe telefon</b><small id="instHint"></small></div><button id="instGo" class="acc" hidden>Instalează</button><button id="instX" class="ghost" title="Nu acum" style="padding:6px 8px">✕</button></div></div>
+      <p class="rv-caption" id="rvNotifOn" hidden style="margin:0 4px 12px">Notificările sunt pornite pe acest telefon.</p>
+      <div id="rvIdent" hidden><div class="rv-menu-label">Identitatea bisericii</div>
+       <div class="rv-menu-group"><label class="rv-menu-row logoset" id="logoSet" hidden><span class="rv-shortcut-icon"><i data-ic="image"></i></span><span><span class="rv-menu-title">Schimbă logoul bisericii</span><span class="rv-menu-description">Apare pe ecranul Planificare, deasupra viziunii.</span></span><input type="file" accept="image/*" id="logoFile" hidden></label></div></div>
+      <div class="rv-menu-label">Cont</div>
+      <div class="rv-menu-group"><button class="rv-menu-row" id="rvOut"><span class="rv-shortcut-icon"><i data-ic="log-out"></i></span><span><span class="rv-menu-title">Deconectare</span><span class="rv-menu-description">Ieși din Reverb pe acest telefon.</span></span></button></div>
+     </div>
+     <div data-page="devices" hidden><h1 class="rv-page-title">Dispozitive</h1><div id="rvDevHome"><div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculator sunt unul singur. Leagă calculatorul o dată, cu un cod scurt.</span><button id="hubKey">Leagă calculatorul</button></div>
+          <div id="hubList" class="mute" style="font-size:13px;margin:6px 0"></div>
+          <div id="hubKeyOut" class="linkbox" style="word-break:normal;overflow-wrap:anywhere" hidden></div></div></div>
+      <div id="hubRow" hidden><div class="rv-menu-label">Adresa calculatorului bisericii</div>
+        <p class="rv-caption" style="margin:0 4px 8px">O trimite singur când e legat. Scrie-o aici doar dacă vrei s-o schimbi.</p>
+        <div class="row"><input id="hubUrl" placeholder="http://192.168.0.199:4545" inputmode="url"><button id="hubSave" style="flex:0 0 auto">Salvează</button></div></div></div>
+     <div data-page="calendar-sync" hidden><h1 class="rv-page-title">Calendarul telefonului</h1><div id="rvCalSync"></div></div>
+     <div data-page="departments" hidden><h1 class="rv-page-title">Departamente</h1><div id="rvDeps"></div></div>
+     <div data-page="groups" hidden><h1 class="rv-page-title">Grupuri</h1><div id="rvGroups"></div></div>
+     <div data-page="meetings" hidden><h1 class="rv-page-title">Întâlniri</h1><div id="rvMeets"></div></div>
+    </div>
     <div id="vPeople" hidden>
-      <div class="sect"><h2>Oameni și roluri</h2><small>cine ce face în biserică</small></div>
+      <h1 class="rv-page-title">Oameni și voluntari</h1>
       <p class="mute" style="margin:0 0 12px;font-size:14px">Fiecare om primește un link personal. „Link nou” oprește linkul vechi și îl scoate de pe toate dispozitivele (telefon pierdut). „Scoate” îl scoate din biserică.</p>
       <div class="card">
       <p id="pWhere" class="mute" style="margin:0 0 10px;font-size:14px" hidden></p><div id="pBody">
@@ -763,6 +804,7 @@
     </div>
    </div>
   </section>
+  <div id="rvSheetHost"></div>
   <section id="vSong" hidden>
     <div class="stop"><button id="sBack" aria-label="Înapoi">←</button><span class="t" id="sTitle"></span>
       <select id="sKey" title="Tonul"></select><button id="sChords" class="on" title="Acorduri da / nu" aria-label="Acorduri">♯</button><button id="sSize" title="Mărimea textului" aria-label="Mărimea textului">Aa</button><button id="sMore" title="Mai mult: toată piesa pe ecran, structura, corectează, PDF, trimite echipei" aria-label="Mai mult">⋯</button></div>
@@ -812,13 +854,16 @@ Refren:
     <div class="stop"><button id="iBack" title="Renunță">✕</button><span class="t" id="iHead"></span><button id="iSave" class="on">Salvează</button></div>
     <div class="ed2"><div class="edf" id="iForm"></div><div class="chart" id="iPrev"></div></div>
   </section>
-  <footer>powered by <img src="wordmark.svg" alt="Reverb"></footer>
+  <footer>powered by <span class="rv-original-logo" role="img" aria-label="Reverb"></span></footer>
 </main>
 
 <script type="module">
   { const q = new URLSearchParams(location.search).get('planFn'); if (q === '1' || q === '0') { q === '1' ? localStorage.setItem('rv.planFn', '1') : localStorage.removeItem('rv.planFn'); const u = new URL(location.href); u.searchParams.delete('planFn'); history.replaceState(null, '', u.pathname + u.search + u.hash); } }   // 🔐 etapa 2: try the server path on this phone only
   import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
   import { SUPABASE_URL, SUPABASE_KEY } from './reverb-config.js';
+  import * as SH from './core/shell.js';
+  // 📱 the new shell's own state: which page each menu is on, the day and month looked at, the open document
+  const RV = { page: { vProg: 'home', vMore: 'home' }, day: SH.isoDay(new Date()), week: new Date(), month: new Date(), cal: 'month', doc: '', focus: '', scroll: new Map() };
   import { listedSongs, spokenSongs, spokenParts, spokenKey, spokenStructure, standardLabel, parseSong, arrange, toSlides, transpose, keyDistance, prefersFlats, originalKey, chordLineToHtml, stripChords, sectionColor, KEYS, arrangementIndexes } from './core/song.js';
   import { fitWhole, unfit } from './core/fit.js';
   // 🎧 12 Dec 2026: the chart on the phone. „*cuvânt*” is only for the hall's moving words: here the word is plain.
@@ -838,7 +883,7 @@ Refren:
   import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile } from './core/plan.js?v=14';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF } from './core/plan.js?v=15';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   import { pick as pickChurch, recall as recallChurch, remember as rememberChurch, pin as holdChurch, queueOf, drain, coordOf, wipe as wipeChurches } from './core/church.js';   // 🔒 one chosen church; every save keeps the church it started for
   // 📱 29 Dec 2026: NATIVE = the page runs inside the phone app (Capacitor). Everything that is only for the app starts from
@@ -918,16 +963,16 @@ Refren:
     churches = (ms || []).map(m => { const c = (cs || []).find(x => x.id === m.church_id) || {}, lc = (ns || []).find(n => n.id === c.network_id)?.library_church;
       return { ...m, ...c, mother: lc && lc !== m.church_id ? lc : null }; });
     const name = churches.find(c => c.display_name)?.display_name || me.user_metadata?.name || '';
-    G.first = name ? name.split(' ')[0] : '';
+    G.first = name ? name.split(' ')[0] : ''; G.name = name;
     $('hello').textContent = G.first ? `Salut, ${G.first}!` : '';
     $('myChurches').innerHTML = churches.map(c => `<span class="chip">${esc(c.name)}${c.city && c.city !== c.name ? ' · ' + esc(c.city) : ''} — ${ROLE[c.role]}${c.leads?.length ? ' ' + esc(c.leads.join(', ')) : ''}${c.departments?.length ? ' · ' + esc(c.departments.join(', ')) : ''}</span>`).join('')
       || '<span class="mute">Nu ești încă în nicio biserică.</span>';
     const coord = churches.filter(c => c.role === 'coordinator');
     $('tabs').querySelector('[data-tab="vPeople"]').hidden = !coord.length; G.coord = coord.length > 0;
     $('gChurch').innerHTML = churches.map(c => `<option value="${c.church_id}">${esc(c.name)}</option>`).join('');
-    $('gChurchRow').hidden = churches.length < 2;
+    $('gChurchRow').hidden = !churches.length; $('gChurchRow').classList.toggle('one', churches.length < 2);
     $('gChurch').value = pickChurch(churches, recallChurch(localStorage));   // 🔒 the church chosen last time on this phone (it used to fall back to the first one at every reload)
-    show('vHome'); tabTo(['vProg', 'vProj', 'vMd'].includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'vProg'); bell(); instShow(); if (coord.length) people(); adminBox().then(() => { if (ADM.on) $('tabs').querySelector('[data-tab="vPeople"]').hidden = false; }).catch(() => {}); songs(); if (churches.length) program();
+    show('vHome'); { const r0 = SH.routeOf(location.search); rvGo(r0.view, r0.page, { replace: true }); } bell(); instShow(); if (coord.length) people(); adminBox().then(() => { if (ADM.on) $('tabs').querySelector('[data-tab="vPeople"]').hidden = false; }).catch(() => {}); songs(); if (churches.length) program();
     { const k = sessionStorage.getItem('rv.leaga'); if (k) { sessionStorage.removeItem('rv.leaga'); hubPair(k); } }
   }
 
@@ -1120,14 +1165,16 @@ Refren:
 
   // 3b) tabs and the three parts of the app
   function tabTo(t) {
-    for (const b of $('tabs').querySelectorAll('button')) b.classList.toggle('on', b.dataset.tab === t);
-    for (const v of ['vProg', 'vProj', 'vMd', 'vPeople', 'vAzi']) $(v).hidden = v !== t;
+    const at = { vAzi: 'vProg', vPeople: 'vMore' }[t] || t;      // „De rezolvat” ține de Planificare, „Oameni” de „Mai mult”
+    for (const b of $('tabs').querySelectorAll('button')) { const on = b.dataset.tab === at; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+    for (const v of ['vProg', 'vProj', 'vLum', 'vMd', 'vMore', 'vPeople', 'vAzi']) $(v).hidden = v !== t;
     document.body.dataset.tab = t;                    // „Ești programat” and the notification cards belong to Planific only
-    dtabsDraw();
+    dtabsDraw(); rvShow();
   }
   // 📱 in the app, changing the zone gives the small tap in the hand that phone apps give (nothing in a browser)
   const tick = () => { try { if (NATIVE) window.Capacitor.nativePromise?.('Haptics', 'impact', { style: 'LIGHT' })?.catch?.(() => {}); } catch {} };
-  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const same = b.classList.contains('on'); if (!same) tick(); tabTo(b.dataset.tab); if (innerWidth < 980) scrollTo({ top: 0, behavior: same ? 'smooth' : 'instant' }); };
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const same = b.classList.contains('on'); if (!same) tick();
+    rvGo(b.dataset.tab, same ? 'home' : RV.page[b.dataset.tab] || 'home'); };   // each menu keeps the page it was on; a second tap goes to its start
   // each zone has its spaces (Repetiții | Bibliotecă | Studio; Pregătește | Controlează): one on screen at a time, remembered
   function seg(view, s) {
     const bar = document.querySelector(`.vseg[data-seg="${view}"]`); if (!bar) return;
@@ -1142,7 +1189,7 @@ Refren:
     let last = ''; try { last = localStorage.getItem('rv.seg.' + bar.dataset.seg) || ''; } catch {}
     seg(bar.dataset.seg, last);
   }
-  $('pjToPlan2').onclick = e => { e.preventDefault(); tabTo('vProg'); scrollTo(0, 0); };
+  $('pjToPlan2').onclick = e => { e.preventDefault(); rvGo('vProg', 'services'); };
   // 🧭 B1 (BISERICA.md): the menu by domains, when the church switched it on („Cum lucrăm noi” → Funcții noi). The same zones
   // under it, so nothing is copied. A domain shows only if it has something here for this person (Evenimente and Plan are on
   // the computer for now); Proiecție and Muzică stay as the app's other doors, after the domains.
@@ -1160,7 +1207,7 @@ Refren:
       { k: 'oam', b: 'Oameni', s: 'Voluntarii și linkurile lor', t: 'vPeople', show: !!G.coord },
       { k: 'proj', b: 'Proiecție', s: 'Pregătește și controlează', t: 'vProj', show: !T('vProj').hidden, door: 1 },
       { k: 'md', b: 'Muzică', s: 'Repetiții și studio', t: 'vMd', show: !T('vMd').hidden, door: 1 }];
-    nav.innerHTML = D.filter(d => d.show).map(d => `<button data-dom="${d.k}" class="${[g === d.k && 'on', d.door && 'dgate', T(d.t).classList.contains('dot') && 'dot'].filter(Boolean).join(' ')}">${T(d.t).querySelector('svg').outerHTML}<span><b>${d.b}</b><small>${d.s}</small></span></button>`).join('');
+    nav.innerHTML = D.filter(d => d.show).map(d => `<button data-dom="${d.k}" class="${[g === d.k && 'on', d.door && 'dgate', T(d.t).classList.contains('dot') && 'dot'].filter(Boolean).join(' ')}">${(T(d.t).querySelector('svg,i')?.outerHTML || '')}<span><b>${d.b}</b><small>${d.s}</small></span></button>`).join('');
     const open = D.find(d => d.k === g && d.subs);
     subs.innerHTML = open ? open.subs.map(([k, l]) => `<button data-sub="${g}:${k}" class="${at === g + ':' + k ? 'on' : ''}">${l}</button>`).join('') : '';
     let seen = ''; try { seen = localStorage.getItem('rv.dnavSeen') || ''; } catch {}
@@ -1179,12 +1226,13 @@ Refren:
   $('dnote').querySelector('button').onclick = () => { try { localStorage.setItem('rv.dnavSeen', '1'); } catch {} $('dnote').hidden = true; };
   function launcher(c) {           // Proiectez / MD&TRACK live on the church computer: only on the church Wi-Fi
     const hub = c?.hub_url || '';
-    for (const [id, tab] of [['goLive', 'tLive'], ['goMd', 'tMd']]) { $(id).classList.toggle('off', !hub); if (hub) $(id).href = hub + '/m.html?tab=' + tab; else $(id).removeAttribute('href'); }
+    for (const [id, tab] of [['goLive', 'tLive'], ['goMd', 'tMd'], ['goLum', 'tLumi']]) { $(id).classList.toggle('off', !hub); if (hub) $(id).href = hub + '/m.html?tab=' + tab; else $(id).removeAttribute('href'); }
     $('goChords').classList.toggle('off', !hub); if (hub) $('goChords').href = hub + '/live.html?v=chords'; else $('goChords').removeAttribute('href'); $('goSee').classList.toggle('off', !hub); if (hub) $('goSee').href = hub + '/live.html'; else $('goSee').removeAttribute('href');   // 🎸 17 Dec 2026: the live chords, next to the slides
     const hint = hub ? 'Se deschide doar pe Wi-Fi-ul bisericii, unde e calculatorul.'
-      : (c?.role === 'coordinator' ? 'Încă nu știu unde e calculatorul bisericii: leagă-l din Planificare → „Leagă calculatorul” (își trimite singur adresa).'
+      : (c?.role === 'coordinator' ? 'Încă nu știu unde e calculatorul bisericii: leagă-l din Mai mult, Dispozitive (își trimite singur adresa).'
         : 'Coordonatorul trebuie să lege întâi calculatorul bisericii.');
     document.querySelectorAll('.hubhint').forEach(x => x.textContent = hint);
+    document.querySelectorAll('.rvhub').forEach(x => { x.classList.toggle('off', !hub); x.querySelector('b').textContent = hub ? 'Calculatorul bisericii e legat' : 'Calculatorul bisericii nu e legat'; x.querySelector('small').textContent = hint; });
     $('hubRow').hidden = c?.role !== 'coordinator'; $('hubUrl').value = hub;
     $('hubKeyBox').hidden = c?.role !== 'coordinator';
   }
@@ -1216,7 +1264,7 @@ Refren:
     const church = curId();                             // 🔒 the list, and „scoate", belong to the church that was on the screen when it was asked for
     try { const { devices = [] } = await fn({ action: 'hubList', church_id: church }); if (curId() !== church) return;
       const ago = t => { if (!t) return 'încă nelegat'; const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 2 ? 'acum' : m < 60 ? `acum ${m} min` : m < 1440 ? `acum ${Math.round(m / 60)} h` : `acum ${Math.round(m / 1440)} zile`; };
-      $('hubList').innerHTML = devices.length ? 'Calculatoare legate: ' + devices.map(d => `<span style="white-space:nowrap">${d.main ? '⛪' : '💻'} <b>${esc(d.name)}</b> (${ago(d.last_seen)})${d.main && d.last_seen ? '' : ` <a href="#" data-rv="${esc(d.id)}">scoate</a>`}</span>`).join(' · ') : '';
+      $('hubList').innerHTML = devices.length ? 'Calculatoare legate: ' + devices.map(d => `<span style="white-space:nowrap">${d.main ? '<i data-ic="church"></i>' : '<i data-ic="monitor"></i>'} <b>${esc(d.name)}</b> (${ago(d.last_seen)})${d.main && d.last_seen ? '' : ` <a href="#" data-rv="${esc(d.id)}">scoate</a>`}</span>`).join(' · ') : '';
       $('hubList').querySelectorAll('[data-rv]').forEach(a => a.onclick = async e => { e.preventDefault(); if (!confirm('Scot acest calculator? Nu se mai sincronizează până nu-l legi din nou.')) return;
         try { await fn({ action: 'hubRevoke', church_id: church, id: a.dataset.rv }); hubList(); } catch (er) { alert(er.message); } });
     } catch {}
@@ -1235,7 +1283,7 @@ Refren:
       const r = await fn({ action: 'hubCode', church_id: church, ...(main == null ? {} : { main }) });
       if (curId() !== church) return;                   // 🔒 a code made for one church is never shown under another church's name
       $('hubKeyOut').hidden = false;
-      $('hubKeyOut').innerHTML = `<span class="mute">Scrie codul în Reverb, pe calculator: ⚙ Setări → Reverb online. Merge o singură dată, în următoarele ${r.minutes} minute.</span>
+      $('hubKeyOut').innerHTML = `<span class="mute">Scrie codul în Reverb, pe calculator: Setări → Reverb online. Merge o singură dată, în următoarele ${r.minutes} minute.</span>
         <b id="hk" class="hubcode">${esc(r.code)}</b>
         <span class="mute">${r.main ? 'Va fi calculatorul bisericii, cel din sală.' : 'Se adaugă pe lângă calculatorul bisericii, ca laptop.'} <a href="#" id="hkFlip">${r.main ? 'E doar un laptop' : 'E noul calculator din sală'}</a></span>`;
       $('hkFlip').onclick = e => { e.preventDefault(); hubCode(!r.main); };
@@ -1288,7 +1336,7 @@ Refren:
   function newsHtml(text, open = true) {
     const n = parseNews(text); if (!n.length) return '';
     const chips = w => w.map(x => `<span class="nchip"><i data-ic="${/\d:\d/.test(x) ? 'clock' : 'calendar'}"></i> ${esc(x)}</span>`).join('');
-    const one = x => `<div class="nw"><span class="ni">${x.icon || '📣'}</span><div><b>${esc(x.title)}</b>${x.slide ? '<span class="nchip sl"><i data-ic="image"></i> slide</span>' : ''}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}${x.when.length ? `<div class="nchips">${chips(x.when)}</div>` : ''}
+    const one = x => `<div class="nw"><span class="ni"><i data-ic="megaphone"></i></span><div><b>${esc(x.title)}</b>${x.slide ? '<span class="nchip sl"><i data-ic="image"></i> slide</span>' : ''}${x.detail ? `<small>${esc(x.detail)}</small>` : ''}${x.when.length ? `<div class="nchips">${chips(x.when)}</div>` : ''}
       ${x.sub?.length ? `<ul class="nsub">${x.sub.map(y => `<li><span>${y.icon || '•'}</span><div><b>${esc(y.title)}</b>${y.detail ? `<small>${esc(y.detail)}</small>` : ''}${y.when.length ? `<div class="nchips">${chips(y.when)}</div>` : ''}</div></li>`).join('')}</ul>` : ''}</div></div>`;
     return `<details class="news"${open ? ' open' : ''}><summary><i data-ic="megaphone"></i>${n.length} ${n.length === 1 ? 'anunț' : 'anunțuri'}</summary>${n.map(one).join('')}</details>`;
   }
@@ -1368,7 +1416,7 @@ Refren:
   }
   $('pjList').onclick = prepClick; $('mdList').onclick = prepClick;
   $('pjAdd').onclick = async e => {
-    if (e.target.closest('#pjToPlan')) { e.preventDefault(); const s = prepSvc(); tabTo('vProg'); if (s) { G.open.add(s.id); drawProgram(); document.querySelector(`[data-svc="${s.id}"]`)?.scrollIntoView({ behavior: 'smooth' }); } return; }
+    if (e.target.closest('#pjToPlan')) { e.preventDefault(); const s = prepSvc(); rvGo('vProg', 'services'); if (s) { G.open.add(s.id); drawProgram(); document.querySelector(`[data-svc="${s.id}"]`)?.scrollIntoView({ behavior: 'smooth' }); } return; }
     if (e.target.closest('#pjSongs')) return songSheet();
     if (!e.target.closest('#pjGo')) return;
     const s = prepSvc(), kind = $('pjK').value, title = $('pjT').value.trim(); if (!s) return;
@@ -1738,7 +1786,7 @@ Refren:
     const r = spokenStructure(text, I.secs); $('iMsg').hidden = false;
     if (!r.order.length) { $('iMsg').textContent = 'N-am recunoscut părțile. Spune: strofa 1, refren, strofa 2, bridge, final.'; return; }
     I.arr = r.order; I.custom = true; drawArr(); itemPrev();
-    $('iMsg').textContent = '✓ ' + r.order.map(t => ABBR(secName(+t.slice(1)))).join(' · ') + (r.missed.length ? '   ⚠ n-am găsit: ' + r.missed.join(', ') : '') + '  (apasă Salvează)';
+    $('iMsg').textContent = '✓ ' + r.order.map(t => ABBR(secName(+t.slice(1)))).join(' · ') + (r.missed.length ? '   · n-am găsit: ' + r.missed.join(', ') : '') + '  (apasă Salvează)';
     $('iV').value = '';
   }
   const closeItem = () => { $('vItem').hidden = true; I = null; if (!$('vSong').hidden && cur_) drawSong(); else document.body.style.overflow = ''; };
@@ -1919,7 +1967,7 @@ Refren:
   //    Everyone reads it (no phones in it). Leaders change it (the whole document, with a version check: if someone else
   //    saved meanwhile, the change is applied again on the newest one). Members answer their places and block days
   //    through two database functions that only touch their own places.
-  const KIND = { song: '🎵', sermon: '🎤', prayer: '🙏', announcement: '📣', reading: '📖', bible: '📖', media: '🎬', other: '•' };
+  
   const KNAME = { song: 'Cântare', sermon: 'Predică', prayer: 'Rugăciune', announcement: 'Anunțuri', reading: 'Citire', bible: 'Biblie', other: 'Alt moment' };
   // the department presets (POS, COLORS) and the base of the plan now live in core/plan.js, shared with the server
   let G = { doc: null, version: 0, people: [], me: null, deps: [], open: new Set(), edit: new Set(), pedit: new Set(), seg: {}, mineBy: {}, filt: (() => { try { return localStorage.getItem('rv.gfilt') || 'all'; } catch { return 'all'; } })() };
@@ -1943,7 +1991,7 @@ Refren:
   async function program() {
     const c = cur(); if (!c) return;
     $('church').textContent = c.name; document.title = c.name;
-    $('logo').hidden = !c.logo_url; if (c.logo_url) $('logo').src = c.logo_url; document.body.classList.toggle('haslogo', !!c.logo_url && innerWidth < 980);
+    $('logo').hidden = !c.logo_url; if (c.logo_url) $('logo').src = c.logo_url; 
     $('logoSet').hidden = c.role !== 'coordinator';
     launcher(c);
     // 🔒 another church than the one drawn: its last copy from this phone (or nothing) is shown at once, never the old church's list under the new name
@@ -1959,7 +2007,7 @@ Refren:
     G.church = c.church_id; G.doc = withQueue(G.doc, c.church_id);
     if (!ppl.error) G.people = ppl.data || []; if (!me.error) G.me = me.data || null; if (!ds.error) G.deps = (ds.data || []).map(d => d.name);
     drawProgram(); drawMyRep(c.church_id);
-    document.body.classList.toggle('on-meniu', churchProfile(G.doc).on.includes('meniu')); dtabsDraw();   // 🧭 B1: the church's switch
+    dtabsDraw();   // 📱 29 dec. 2026: the five menus of the new shell replace, on the phone, the menu by domains (B1)
     if (!G.firstFlush) { G.firstFlush = 1; flush(); }   // 📴 what waited on this phone from last time goes now
     keepSoon();                                         // 📴 M2a (only in the app)
   }
@@ -2095,7 +2143,7 @@ Refren:
     // the services
     $('gCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'serviciu' : 'servicii'}` : '';
     $('gNew').hidden = !lead; $('gNew').textContent = G.compose ? '✕ Închide' : '＋ Serviciu'; $('gTools').classList.toggle('open', !!G.compose);
-    $('hubKeyBox').hidden = cur()?.role !== 'coordinator' || (!!cur()?.hub_url && !G.compose);
+    $('hubKeyBox').hidden = cur()?.role !== 'coordinator';
     if (!$('hubKeyBox').hidden && G.hubListed !== cur()?.church_id) { G.hubListed = cur()?.church_id; window.rvHubList?.(); }
     const freeOf = s => placesOf(doc, s).filter(x => !s.assignments?.[x.k] || s.assignments[x.k].status === 'declined').length;
     const nMine = list.filter(s => G.mineBy[s.id]).length, nFree = list.filter(s => freeOf(s)).length;
@@ -2112,7 +2160,7 @@ Refren:
       const head = mo !== lastMonth ? `<div class="month">${esc(mo)}</div>` : ''; lastMonth = mo; return head + serviceCard(s, lead); }).join('')
       || `<p class="empty">Încă nu e niciun serviciu planificat.${lead ? ' Adaugă unul mai sus sau apasă „8 duminici”.' : ''}</p>`;
     // 🗄 the archive: the programs that are over, out of the way; one tap shows them (newest first)
-    if (past.length) $('gList').insertAdjacentHTML('beforeend', `<button class="ghost archbtn" id="gArch">🗄 Arhivă · ${past.length} ${past.length === 1 ? 'program trecut' : 'programe trecute'} ${G.arch ? '▴' : '▾'}</button>`
+    if (past.length) $('gList').insertAdjacentHTML('beforeend', `<button class="ghost archbtn" id="gArch"><i data-ic="folder"></i> Arhivă · ${past.length} ${past.length === 1 ? 'program trecut' : 'programe trecute'} ${G.arch ? '▴' : '▾'}</button>`
       + (G.arch ? `<div class="arch">${past.slice(0, 30).map(s => serviceCard(s, false)).join('')}</div>` : ''));
     paintFollow(false);
     drawPropose();
@@ -2120,7 +2168,7 @@ Refren:
     const v = doc.volunteers.find(x => x.id === G.me), away = (v?.away || []).filter(d => d >= today.slice(0, 10));
     $('gAway').innerHTML = away.map(d => `<span class="chip">${esc(new Date(d + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }))} <a href="#" data-unaway="${d}" style="color:var(--no);text-decoration:none">✕</a></span>`).join('') || '<span class="mute">Nicio zi blocată.</span>';
     $('gAwayBox').hidden = !G.me;
-    drawToday(); pinShow(); viewOnly(); drawLead(); drawAzi(); drawOffer(); drawTodo();
+    drawToday(); pinShow(); viewOnly(); drawLead(); drawAzi(); drawOffer(); drawTodo(); rvDraw();
   }
   // 📱 the side cards (propose a song, when I can serve, the leader's warnings) as one row of small buttons on a phone
   function drawTodo() {
@@ -2128,7 +2176,7 @@ Refren:
     if (!$('gPropose').hidden) t.push(['prop', 'Propune o cântare', $('gPropose').querySelectorAll('.prop').length > 1 ? `${$('gPropose').querySelectorAll('.prop').length} servicii` : '', '']);
     if (!$('gOffer').hidden) { const ask = $('gOffer').classList.contains('ask'); t.push(['offer', 'Când pot sluji', ask ? 'completează' : '✓', ask ? 'ask' : '']); }
     if (!$('gLead').hidden) { const L = G.leadInfo || {};
-      t.push(['lead', L.asks ? '↩ Cer să iasă' : L.empty ? '⚠ Locuri libere' : 'Fără pauză', [L.asks, L.empty, L.tired].filter(Boolean).join(' · '), L.top ? 'u' + Math.max(2, L.top) : '']); }
+      t.push(['lead', L.asks ? 'Cer să iasă' : L.empty ? 'Locuri libere' : 'Fără pauză', [L.asks, L.empty, L.tired].filter(Boolean).join(' · '), L.top ? 'u' + Math.max(2, L.top) : '']); }
     // 🗓 the first week of the month: a leader asks the team when they can serve this month (on the 1st the server also sends
     // him „Început de lună”, reverb-notify). One tap opens the phone's share sheet with the message ready; then the chip goes.
     if (canPlan() && new Date().getDate() <= 7 && (() => { try { return localStorage.getItem('rv.month') !== new Date().toISOString().slice(0, 7); } catch { return true; } })())
@@ -2150,6 +2198,7 @@ Refren:
   }
   $('gTodo').onclick = e => { const b = e.target.closest('[data-todo]'); if (!b) return;
     if (b.dataset.todo === 'month') return askMonth();
+    if (b.dataset.todo === 'offer') return rvGo('vProg', 'availability');
     G.todo = G.todo === b.dataset.todo ? '' : b.dataset.todo;
     if (G.todo === 'offer' && !G.offerOpen) { G.offerOpen = true; drawOffer(); }
     drawTodo(); };
@@ -2181,7 +2230,7 @@ Refren:
       posn: [...new Set(cells.map(c => c.pos).filter(Boolean))].join(', ') }; }).sort((a, b) => b.n - a.n || pname(a.id).localeCompare(pname(b.id), 'ro'));
     const same = d => svcs.filter(x => x.date.slice(0, 10) === d.slice(0, 10)).length > 1;
     const head = s => `<th data-gs="${s.id}" title="${esc(s.title)}"><b>${day(s.date).getDate()}</b>${same(s.date) ? fmtTime(s.date) : esc(day(s.date).toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</th>`;
-    const SYM = { confirmed: '✓', pending: '?', declined: '✕', leave: '↩', can: '•', no: '✕', none: '·' };
+    const SYM = { confirmed: '✓', pending: '?', declined: '✕', leave: '↩\uFE0E', can: '•', no: '✕', none: '·' };
     const TIP = { confirmed: 'confirmat', pending: 'așteaptă răspuns', declined: 'a zis că nu poate', leave: 'cere să iasă', can: 's-a oferit', no: 'a zis că nu poate', none: '' };
     // 👤 one person, in words (a tap on the name): how often he was asked, what he answered, the days he blocked
     const dm = iso => day(iso).toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }).replace('.', '');
@@ -2226,7 +2275,7 @@ Refren:
     const more = findings(doc).filter(f => ['long', 'emptyRun', 'declines'].includes(f.kind));   // 🧭 etapa 8b: the same list as on the church computer
     box.hidden = !asks.length && !empty.length && !tired.length && !more.length; box.className = 'card leadCard' + (top ? ' u' + top : '');
     const when = s => `${day(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmtTime(s.date)}`;
-    box.innerHTML = (asks.length ? `<div class="lh">↩ Cer să fie scoși <small>${asks.length}</small></div>` + asks.map(({ s, k, a }) => `<div class="lrow"><div><b>${esc(pname(a.volunteer))}</b> · ${esc(posName(k.split('#')[0]))}<small>${esc(s.title)}, ${esc(when(s))}</small></div>
+    box.innerHTML = (asks.length ? `<div class="lh">Cer să fie scoși <small>${asks.length}</small></div>` + asks.map(({ s, k, a }) => `<div class="lrow"><div><b>${esc(pname(a.volunteer))}</b> · ${esc(posName(k.split('#')[0]))}<small>${esc(s.title)}, ${esc(when(s))}</small></div>
         <button class="yes" data-leave="ok" data-s="${s.id}" data-k="${esc(k)}">Aprob</button><button data-leave="no" data-s="${s.id}" data-k="${esc(k)}">Refuz</button></div>`).join('') : '')
       + (tired.length ? `<div class="lh"><i data-ic="activity"></i> Fără nicio duminică liberă</div>` + tired.map(x => { const mo = new Date(x.m + '-15').toLocaleDateString('ro-RO', { month: 'long' }), first = (x.name || '').split(' ')[0];
         return `<div class="lrow tired"><div><b>${esc(x.name)}</b> · toate cele ${x.sundays} duminici din ${esc(mo)}<small>${esc(TIRED[(x.name.length + x.sundays) % TIRED.length](first, mo))}</small></div></div>`; }).join('') : '')
@@ -2253,17 +2302,18 @@ Refren:
         ${x.services.map(s => `<div class="dh-row"><span class="dh-d">${esc(sd(s.date))}</span><span class="dh-t">${esc(s.title)}</span>${s.empty.length ? `<span class="pill warn" title="${esc(s.empty.join(', '))}">${s.empty.length} ${s.empty.length === 1 ? 'loc liber' : 'locuri libere'}</span>` : s.wait ? `<span class="pill mid">${s.wait} ${s.wait === 1 ? 'neconfirmat' : 'neconfirmați'}</span>` : '<span class="pill ok">complet</span>'}</div>`).join('') || '<div class="dh-row"><span class="dh-t mute">Niciun program în următoarele 3 săptămâni</span></div>'}
         ${t}${x.noBackup.length ? `<small class="dh-n">Fără înlocuitor: ${esc(x.noBackup.join(', '))}</small>` : ''}
         <button class="dh-go" data-dh="${x.services.find(s => s.empty.length || s.wait)?.id || x.services[0]?.id || ''}">${x.services.some(s => s.empty.length) ? 'Completează echipa' : 'Vezi echipa pe program'}</button></div>`; }).join('');
-    $('aziDep').onclick = e => { const b = e.target.closest('[data-dh]'); if (!b) return; tabTo('vProg'); const id = b.dataset.dh; if (!id) return;
+    $('aziDep').onclick = e => { const b = e.target.closest('[data-dh]'); if (!b) return; rvGo('vProg', 'services'); const id = b.dataset.dh; if (!id) return;
       G.open.add(id); G.edit.add(id); drawProgram(); document.querySelector(`[data-svc="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    G.aziN = list.length;
     bt.classList.toggle('dot', list.some(f => f.level >= 2));
     $('aziWhen').textContent = all.length > 7 ? `Cele mai grabnice 7 din ${all.length}` : 'Ce ai de rezolvat săptămâna asta';
     $('aziList').innerHTML = list.map((f, i) => { const fx = fixesFor(f).find(x => x.act !== 'open'), s = svc(f.serviceId);
       return `<div class="card azi u${f.level}"><div><b>${esc(f.text)}</b><small>${esc(f.why || '')}${s ? ' · ' + esc(s.title) + ', ' + day(s.date).toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' }) : ''}</small></div>
         ${fx ? `<button class="yes" data-azi="${i}">${fx.label}</button>` : s ? `<button data-azo="${f.serviceId}">Deschide</button>` : ''}</div>`; }).join('')
-      || '<div class="card azi u0"><div><b>Nimic de rezolvat săptămâna asta. 🙌</b><small>Când apare ceva (cineva n-a răspuns, un loc liber), îl vezi aici.</small></div></div>';
+      || '<div class="card azi u0"><div><b>Nimic de rezolvat săptămâna asta.</b><small>Când apare ceva (cineva n-a răspuns, un loc liber), îl vezi aici.</small></div></div>';
     $('aziList').onclick = async e => {
       const b = e.target.closest('[data-azi]'), o = e.target.closest('[data-azo]');
-      if (o) { tabTo('vProg'); G.open.add(o.dataset.azo); G.edit.add(o.dataset.azo); drawProgram(); document.querySelector(`[data-svc="${o.dataset.azo}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (o) { rvGo('vProg', 'services'); G.open.add(o.dataset.azo); G.edit.add(o.dataset.azo); drawProgram(); document.querySelector(`[data-svc="${o.dataset.azo}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (!b) return;
       const f = list[+b.dataset.azi], fx = fixesFor(f).find(x => x.act !== 'open');
       if (fx.act === 'remind') { const s = svc(f.serviceId), a = s?.assignments?.[f.key], pos = G.doc.departments.flatMap(d => d.positions).find(p => p.id === f.key.split('#')[0])?.name || '';
@@ -2275,10 +2325,10 @@ Refren:
   $('aziPeople').onclick = () => { tabTo('vPeople'); scrollTo({ top: 0 }); };
   // 🔋 the word for the leader when someone has no Sunday off (a smile, and a real reason to give him one)
   const TIRED = [
-    (n, m) => `Chiar și Ilie a avut nevoie de un somn sub ienupăr și de turte calde (1 Împărați 19). Dă-i lui ${n} o duminică în ${m} în care doar să stea în sală, să cânte din toată inima și să se încarce. Un voluntar odihnit sună mai bine decât unul pe baterie de rezervă. 🔋`,
-    (n, m) => `${n} e pe program în fiecare duminică din ${m}. Admirabil, dar și telefonul cere priză din când în când. 😄 Caută-i un înlocuitor pentru o duminică, ca să se poată închina fără căști și fără listă de cântări.`,
-    (n, m) => `Până și Domnul S-a odihnit în ziua a șaptea. 🙂 ${n} slujește în toate duminicile din ${m}; programează-i o pauză, ca să vină cu bucurie, nu din obișnuință.`,
-    (n, m) => `Alertă de entuziasm: ${n} n-are nicio duminică liberă în ${m}. 🙌 Ca lider, cel mai frumos cadou e o duminică în care el doar primește. Găsește-i un coleg care să-i țină locul.`,
+    (n, m) => `Chiar și Ilie a avut nevoie de un somn sub ienupăr și de turte calde (1 Împărați 19). Dă-i lui ${n} o duminică în ${m} în care doar să stea în sală, să cânte din toată inima și să se încarce. Un voluntar odihnit sună mai bine decât unul pe baterie de rezervă.`,
+    (n, m) => `${n} e pe program în fiecare duminică din ${m}. Admirabil, dar și telefonul cere priză din când în când. Caută-i un înlocuitor pentru o duminică, ca să se poată închina fără căști și fără listă de cântări.`,
+    (n, m) => `Până și Domnul S-a odihnit în ziua a șaptea. ${n} slujește în toate duminicile din ${m}; programează-i o pauză, ca să vină cu bucurie, nu din obișnuință.`,
+    (n, m) => `Alertă de entuziasm: ${n} n-are nicio duminică liberă în ${m}. Ca lider, cel mai frumos cadou e o duminică în care el doar primește. Găsește-i un coleg care să-i țină locul.`,
   ];
   $('gLead').onclick = async e => {
     const b = e.target.closest('[data-leave]'), g = e.target.closest('[data-goto]');
@@ -2334,8 +2384,8 @@ Refren:
   // 👁 on the phone of someone who only looks: the program and his own Pot / Nu pot stay; Proiectez, MD & Track and editing go
   function viewOnly() {
     const only = (G.doc?.viewOnly || []).includes(me?.id) && !['leader', 'coordinator'].includes(cur()?.role);
-    for (const t of ['vProj', 'vMd']) $('tabs').querySelector(`[data-tab="${t}"]`).hidden = only;
-    if (only && !$('vProj').hidden || only && !$('vMd').hidden) tabTo('vProg');
+    for (const t of ['vProj', 'vLum', 'vMd']) $('tabs').querySelector(`[data-tab="${t}"]`).hidden = only;
+    if (only && (!$('vProj').hidden || !$('vMd').hidden || !$('vLum').hidden)) tabTo('vProg');
     document.body.classList.toggle('viewonly', only);
   }
   // Planificare: one tap reads, two taps edit. No calls to the live controls.
@@ -2753,7 +2803,7 @@ Refren:
       const n = slots.filter(x => asg[x.k]).length; if (!edit && !n && !(lead && slots.length)) return '';
       const rows = slots.map(({ p, k, last }) => {
         const a = asg[k], u = a?.status === 'pending' ? urgency(s.date) : 0;
-        if (!edit) return a ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w">${esc(pname(a.volunteer))}${lead && a.status === 'pending' && u ? `<br><button class="wa" data-wa="${esc(a.volunteer)}" data-s="${s.id}" data-pos="${esc(p.name)}" title="Trimite-i pe WhatsApp un mesaj că n-a răspuns">📲 Amintește-i</button>` : ''}</span><span class="mya">${a.volunteer === G.me && G.me && !isOver(s) ? (a.status === 'confirmed' ? `<button class="me" data-ans="declined" data-ask="1" data-s="${s.id}" data-k="${esc(k)}">Cer să ies</button>` : a.status === 'pending' ? `<button class="me" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}">Pot</button><button class="me" data-ans="declined" data-s="${s.id}" data-k="${esc(k)}">Nu pot</button>` : '') : ''}${stat(a, u)}</span></div>`
+        if (!edit) return a ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w">${esc(pname(a.volunteer))}${lead && a.status === 'pending' && u ? `<br><button class="wa" data-wa="${esc(a.volunteer)}" data-s="${s.id}" data-pos="${esc(p.name)}" title="Trimite-i pe WhatsApp un mesaj că n-a răspuns"><i data-ic="send"></i> Amintește-i</button>` : ''}</span><span class="mya">${a.volunteer === G.me && G.me && !isOver(s) ? (a.status === 'confirmed' ? `<button class="me" data-ans="declined" data-ask="1" data-s="${s.id}" data-k="${esc(k)}">Cer să ies</button>` : a.status === 'pending' ? `<button class="me" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}">Pot</button><button class="me" data-ans="declined" data-s="${s.id}" data-k="${esc(k)}">Nu pot</button>` : '') : ''}${stat(a, u)}</span></div>`
           : lead ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w mute">liber</span><span></span></div>` : '';
         const day0 = s.date.slice(0, 10), off = x => offerFor(doc.volunteers.find(v => v.id === x.person_id), day0, dep.id, s.id), rk = x => ({ yes: 0, '': 1, other: 2, no: 3 }[off(x)]);
         const ppl = G.people.slice().sort((x, y) => rk(x) - rk(y) || ((y.departments || []).includes(dep.name) - (x.departments || []).includes(dep.name)) || (x.name || '').localeCompare(y.name || '', 'ro'));
@@ -2774,7 +2824,7 @@ Refren:
     const isToday = d.toDateString() === new Date().toDateString();
     const my = G.mineBy?.[s.id] || [], free = slotsAll.filter(k => !asg[k] || asg[k].status === 'declined').length, seg = G.seg[s.id] || 'p';
     const tu = my.length ? `<span class="tu${my.some(x => x.a.status !== 'confirmed') ? ' wait' : ''}">tu: ${esc([...new Set(my.map(x => x.what.toLowerCase()))].join(', '))}${my.some(x => x.a.status === 'pending') ? ' · răspunde' : ''}</span>` : '';
-    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="Șterge" data-l="${s.archived ? '↩ Scoate din arhivă' : '🗄 Arhivează'}"><summary>
+    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="Șterge" data-l="${s.archived ? 'Scoate din arhivă' : 'Arhivează'}"><summary>
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
       <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta || 'fără program încă')}</small>${tu}</span>
       <span class="fill">${slotsAll.length ? `<span class="free${free ? '' : ' ok'}">${free ? `${free} ${free === 1 ? 'liber' : 'libere'}` : 'complet'}</span><span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
@@ -2818,7 +2868,7 @@ Refren:
   });
   $('gMine').addEventListener('click', e => {
     const c = e.target.closest('[data-canva]'), u = e.target.closest('[data-unattach]');
-    if (c) { const link = (prompt('Lipește linkul Canva al prezentării (în Canva: Distribuie → Copiază linkul).\nSfat: dacă poți, descarcă din Canva ca PDF și pune-l cu 📎; așa arată exact la fel pe ecran.') || '').trim();
+    if (c) { const link = (prompt('Lipește linkul Canva al prezentării (în Canva: Distribuie → Copiază linkul).\nSfat: dacă poți, descarcă din Canva ca PDF și pune-l cu agrafa; așa arată exact la fel pe ecran.') || '').trim();
       if (link) attach(c.dataset.canva, { canva: link }); }
     if (u && confirm('Scoți prezentarea de la predică?')) attach(u.dataset.unattach, { url: '', name: '', canva: '' });
   });
@@ -2850,7 +2900,7 @@ Refren:
       } else if (s.archived) {
         if (confirm(`Scoți „${s.title}” (${when}) din arhivă, înapoi în listă?`)) change({ op: 'archiveService', id: s.id, on: false });
       } else {
-        if (!confirm(`Arhivezi „${s.title}” (${when})? Nu-l mai vezi în listă; îl găsești jos, în 🗄 Arhivă.`)) return;
+        if (!confirm(`Arhivezi „${s.title}” (${when})? Nu-l mai vezi în listă; îl găsești jos, în Arhivă.`)) return;
         if (await change({ op: 'archiveService', id: s.id, on: true })) snack(`„${s.title}” e în arhivă`, 'Anulează', () => change({ op: 'archiveService', id: s.id, on: false }));
       }
     };
@@ -3455,7 +3505,7 @@ Refren:
       if (gen !== M.gen) return;
       M.st.forEach(s => s.g.disconnect()); M.st = []; $('sPlay').classList.remove('mx'); $('pTr').hidden = $('sMix').hidden = true;
       $('sSrc').innerHTML = pAud.map((a, k) => `<button data-k="${k}">${esc(KLABEL[a.kind] || a.name)}</button>`).join('');
-      pSay('⚠ Mixerul nu a putut porni pe acest telefon (' + (e.message || 'memorie') + '). Ascultă câte un track.'); pick(pAud.indexOf(M.el), false); return;
+      pSay('Mixerul nu a putut porni pe acest telefon (' + (e.message || 'memorie') + '). Ascultă câte un track.'); pick(pAud.indexOf(M.el), false); return;
     }
     if (gen !== M.gen) return;
     M.dur = Math.max(...M.st.map(s => s.buf?.duration || 0), 1);
@@ -3754,11 +3804,309 @@ Refren:
   $('out').onclick = async () => { await sb.auth.signOut(); try { await OFF?.clear(); } catch {} wipeChurches(localStorage); location.reload(); };   // 📴 signing out also empties what was kept on this phone
   sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') {stopFollow();show('vDoor');} });
   load();
+
+  // ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+  // 📱 Carcasa nouă (29 dec. 2026): antetul, cele cinci meniuri, paginile Planificării și „Mai mult”.
+  // Nimic de aici nu ține date proprii: totul se desenează din planul bisericii alese (G.doc) și fiecare buton
+  // cheamă o funcție care exista deja (deschide un serviciu, bifează o sarcină, salvează un rând de document).
+  // ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+  const PAGES = { vProg: ['home', 'calendar', 'availability', 'team', 'documents', 'objectives', 'services'], vMore: ['home', 'settings', 'devices', 'calendar-sync', 'departments', 'groups', 'meetings'] };
+  const WIDE = () => innerWidth >= 980, ic = SH.ic;
+  const who = () => ({ lead: canPlan(), coord: cur()?.role === 'coordinator', has: { groups: (G.doc?.groups || []).length > 0, meetings: (G.doc?.meetings || []).length > 0 } });
+  const ro = (d, o) => { const t = new Date(d).toLocaleDateString('ro-RO', o); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const rid = () => 'r' + (crypto.randomUUID?.() || String(Math.random()).slice(2) + Date.now()).replace(/-/g, '').slice(0, 14);
+
+  // ── drumul: ce meniu și ce pagină sunt pe ecran; „înapoi” al telefonului și al browserului merg
+  function rvShow() {
+    const tab = document.body.dataset.tab || 'vProg';
+    for (const [v, list] of Object.entries(PAGES)) { let p = RV.page[v]; if (!list.includes(p)) p = RV.page[v] = 'home';
+      if (v === 'vProg' && p === 'home' && WIDE()) p = 'services';      // pe ecran lat, piesele de acasă stau în coloana din stânga
+      for (const el of $(v).querySelectorAll(':scope > [data-page]')) el.hidden = el.dataset.page !== p; }
+    const p = PAGES[tab] ? RV.page[tab] : 'home';
+    document.body.dataset.p = p;
+    const back = tab === 'vAzi' ? 'Planificare' : tab === 'vPeople' ? 'Mai mult' : PAGES[tab] && p !== 'home' ? (p === 'documents' && RV.doc ? 'Documente' : tab === 'vProg' ? 'Planificare' : 'Mai mult') : '';
+    $('rvBack').hidden = !back || (WIDE() && tab === 'vProg' && !RV.doc); $('rvBack').querySelector('span').textContent = back;
+  }
+  const rvKey = () => [document.body.dataset.tab || 'vProg', document.body.dataset.p || 'home', RV.doc || ''].join('/');
+  function rvGo(view, page = 'home', o = {}) {
+    RV.scroll.set(rvKey(), scrollY);
+    if (PAGES[view]) RV.page[view] = PAGES[view].includes(page) ? page : 'home';
+    RV.doc = view === 'vProg' && page === 'documents' ? (o.doc || '') : '';
+    tabTo(view);
+    try { history[o.replace ? 'replaceState' : 'pushState']({ rv: 1, view, page: PAGES[view] ? RV.page[view] : 'home', doc: RV.doc }, ''); } catch {}
+    rvEnter(); scrollTo(0, 0);
+  }
+  window.rvGo = rvGo;
+  addEventListener('popstate', e => { const st = e.state; if (!st?.rv || !$('vSong').hidden) return;
+    if (PAGES[st.view]) RV.page[st.view] = st.page; RV.doc = st.doc || ''; tabTo(st.view); rvEnter();
+    const y = RV.scroll.get(rvKey()) || 0; requestAnimationFrame(() => scrollTo(0, y)); });
+  $('rvBack').onclick = () => { if (history.state?.rv && history.length > 1) history.back(); else { const tab = document.body.dataset.tab; rvGo(tab === 'vPeople' ? 'vMore' : tab === 'vAzi' ? 'vProg' : tab, RV.doc ? 'documents' : 'home', { replace: true }); } };
+  function rvEnter() {                               // ce trebuie pregătit când se deschide o pagină
+    if (!G.doc) return; const tab = document.body.dataset.tab, p = document.body.dataset.p;
+    if (tab === 'vProg') {
+      const view = p === 'calendar' && RV.cal === 'people' && canPlan() ? 'grid' : 'list';
+      if (p === 'availability' && !G.offerOpen) { G.offerOpen = true; }
+      if ((G.view || 'list') !== view || p === 'services' || p === 'availability') { G.view = view; drawProgram(); return; }
+    }
+    rvDraw();
+  }
+  function rvOpen(kind, id) {                        // un rând de calendar sau din „Programul următor” duce la lucrul adevărat
+    if (kind === 'meeting') return rvGo('vMore', 'meetings');
+    const s = G.doc.services.find(x => x.id === id); if (!s) return;
+    G.open.add(id); G.filt = 'all'; if (isOver(s)) G.arch = true;
+    rvGo('vProg', 'services');
+    setTimeout(() => document.querySelector(`[data-svc="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
+
+  // ── foile de jos (notificări, profil)
+  function rvSheet(title, html, on) {
+    const host = $('rvSheetHost'); host.innerHTML = `<div class="rv-sheet-backdrop"></div><div class="rv-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="rv-sheet-handle"></div><h2>${esc(title)}</h2>${html}</div>`;
+    const close = () => { host.innerHTML = ''; };
+    host.querySelector('.rv-sheet-backdrop').onclick = close; host.querySelector('.rv-sheet').onclick = e => on?.(e, close); return close;
+  }
+  const rvPending = () => { const out = []; if (!G.me || !G.doc) return out;
+    for (const s of G.doc.services) if (!isOver(s)) for (const [k, a] of Object.entries(s.assignments || {})) if (a?.volunteer === G.me && a.status === 'pending') {
+      const p = G.doc.departments.flatMap(d => d.positions).find(x => x.id === k.split('#')[0]); out.push({ s, post: p?.name || 'Slujești' }); }
+    return out; };
+  const mrow = (act, icon, title, note, end = 'chevron-right') => `<button class="rv-menu-row" data-rv="${act}"><span class="rv-shortcut-icon">${ic(icon)}</span><span><span class="rv-menu-title">${esc(title)}</span>${note ? `<span class="rv-menu-description">${esc(note)}</span>` : ''}</span>${end ? ic(end) : ''}</button>`;
+  $('rvBell').onclick = () => {
+    const pend = rvPending(), fix = canPlan() ? (G.aziN || 0) : 0, canOn = !$('bell').hidden && !$('bellOn').hidden;
+    const rows = pend.map(x => mrow('mine', 'calendar-check', `De confirmat: ${x.post}`, `${ro(x.s.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${x.s.title || ''}`)).join('')
+      + (fix ? mrow('azi', 'triangle-alert', 'De rezolvat săptămâna asta', `${fix} ${fix === 1 ? 'lucru' : 'lucruri'} pentru lideri`) : '')
+      + (canOn ? mrow('bellon', 'bell', 'Pornește notificările', 'Afli imediat când un lider te pune pe program.', '') : '');
+    rvSheet('Notificări', rows ? `<div class="rv-menu-group">${rows}</div>` : '<p class="rv-empty-state">Nu ai nimic de confirmat și nimic de rezolvat.</p>', (e, close) => {
+      const b = e.target.closest('[data-rv]'); if (!b) return; close();
+      if (b.dataset.rv === 'mine') { rvGo('vProg', 'home'); setTimeout(() => $('gMineCard').scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }
+      else if (b.dataset.rv === 'azi') rvGo('vAzi'); else if (b.dataset.rv === 'bellon') $('bellOn').click(); });
+  };
+  function rvProfile() {
+    const chips = [...$('myChurches').querySelectorAll('.chip')].map(x => `<div class="rv-row" style="min-height:0;padding:10px 0"><span>${esc(x.textContent)}</span></div>`).join('');
+    rvSheet(G.name || 'Profil', `${chips ? `<div class="rv-card" style="box-shadow:none;padding:2px 14px">${chips}</div>` : ''}<div class="rv-menu-group">${mrow('settings', 'settings', 'Setări', 'Aspect, notificări, identitatea bisericii')}${mrow('help', 'circle-help', 'Ghid și ajutor', 'Ghidul aplicației, pe secțiuni')}${mrow('out', 'log-out', 'Deconectare', 'Ieși din Reverb pe acest telefon', '')}</div>`,
+      (e, close) => { const b = e.target.closest('[data-rv]'); if (!b) return; close();
+        if (b.dataset.rv === 'settings') rvGo('vMore', 'settings'); else if (b.dataset.rv === 'help') $('help').click(); else if (b.dataset.rv === 'out') rvOut(); });
+  }
+  const rvOut = () => { if (confirm('Ieși din Reverb pe acest telefon? Linkul tău personal te aduce înapoi.')) $('out').click(); };
+  $('rvMe').onclick = rvProfile; $('rvOut').onclick = rvOut;
+
+  // ── desenul: tot ce e nou, din planul bisericii alese
+  const dayBtn = (d, ev, today) => `<button class="rv-calendar-day${d.out ? ' out' : ''}" data-rv="day:${d.iso}" role="option" aria-selected="${d.iso === RV.day}"${d.iso === today ? ' aria-current="date"' : ''} aria-label="${esc(ro(d.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${ev[d.iso] ? ', ' + ev[d.iso].length + (ev[d.iso].length === 1 ? ' program' : ' programe') : ''}">${d.dayLabel ? `<span class="rv-day-name">${d.dayLabel}</span>` : ''}<span class="rv-day-number">${d.dayNumber}</span>${ev[d.iso] ? `<span class="rv-event-dot${ev[d.iso].some(x => x.mine) ? ' own' : ''}"></span>` : ''}</button>`;
+  const evRow = e => `<button class="rv-row" data-rv="open:${e.kind}:${esc(e.id)}"><span class="rv-when"><b>${fmtTime(e.date)}</b></span><span><b>${esc(e.title)}</b><small>${e.kind === 'meeting' ? 'Întâlnire' : e.mine ? 'Slujești' : 'Serviciu'}</small></span>${ic('chevron-right')}</button>`;
+  const taskRow = t => `<label class="rv-task-row"><input type="checkbox" data-rvtask="${esc(t.id)}"><span><span class="rv-task-title">${esc(t.text)}</span>${t.due ? `<small class="${t.late ? 'late' : ''}">${t.late ? 'Întârziată · ' : ''}${esc(ro(t.due + 'T12:00', { weekday: 'short', day: 'numeric', month: 'short' }))}</small>` : ''}</span></label>`;
+  const svcRow = (s, W) => { const d = new Date(s.date), my = (G.mineBy[s.id] || [])[0], free = W.lead ? SH.teamStatus(placesOf(G.doc, s), s).vacant : 0;
+    return `<button class="rv-row" data-rv="open:service:${esc(s.id)}"><span class="rv-when"><b>${d.getDate()}</b><small>${esc(ro(d, { month: 'short' }).replace('.', ''))}</small></span><span><b>${esc(s.title || 'Serviciu')}</b><small>${esc(ro(d, { weekday: 'long' }))}, ${fmtTime(s.date)}</small></span>${my ? `<span class="rv-pill acc">${esc(my.what)}</span>` : free ? `<span class="rv-pill warn">${free} ${free === 1 ? 'liber' : 'libere'}</span>` : ''}${ic('chevron-right')}</button>`; };
+  const STAT = { confirmed: ['ok', 'Confirmat'], pending: ['warn', 'Așteaptă'], leave: ['warn', 'Cere să iasă'], free: ['', 'Liber'] };
+
+  function rvDraw() {
+    if (!G.doc) return; const doc = G.doc, c = cur(), W = who(), me = G.me, now = new Date(), today = SH.isoDay(now);
+    const tab = document.body.dataset.tab || 'vProg', p = document.body.dataset.p || 'home';
+    rvShow();
+    // antetul
+    $('rvActs').hidden = false; $('rvMe').textContent = SH.initials(G.name);
+    $('rvBellDot').hidden = !rvPending().length;
+    // identitatea bisericii: logoul ei și viziunea ei, din „Cum lucrăm noi”
+    const vis = String(churchProfile(doc).vision || '').trim();
+    $('rvVis').hidden = !vis; $('rvVision').textContent = vis; $('church').hidden = !!c?.logo_url;
+    const ev = SH.dayEvents(doc, me, W.lead);
+    // următorul serviciu, cu cifrele echipei din locurile lui reale
+    const nx = SH.nextService(doc, now); $('rvNext').hidden = !nx;
+    if (nx) { const st = SH.teamStatus(placesOf(doc, nx), nx), left = W.lead ? [st.vacant, st.vacant === 1 ? 'Loc liber' : 'Locuri libere'] : [st.total - st.vacant, 'În echipă'];
+      $('rvNext').innerHTML = `<div class="rv-section-heading"><span>Următorul serviciu</span>${st.pending ? `<small>${st.pending} ${st.pending === 1 ? 'așteaptă răspuns' : 'așteaptă răspuns'}</small>` : ''}</div>
+        <button class="rv-service-header" data-rv="open:service:${esc(nx.id)}"><span class="rv-service-icon">${ic('calendar-clock')}</span><span><span class="rv-service-date">${esc(ro(nx.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><span class="rv-service-meta">${fmtTime(nx.date)} · ${esc(nx.title || '')}</span></span>${ic('chevron-right')}</button>
+        <div class="rv-service-stats"><button class="rv-service-stat" data-rv="open:service:${esc(nx.id)}"><span><span class="rv-stat-value">${left[0]}</span><span class="rv-stat-label">${left[1]}</span></span></button>
+          <button class="rv-service-stat" data-rv="short:team"><span class="rv-progress-ring" style="--progress:${st.completion}%"></span><span><span class="rv-stat-value">${st.confirmed}<small style="font-size:14px;font-weight:500;color:var(--rv-muted);letter-spacing:0"> din ${st.total}</small></span><span class="rv-stat-label">Echipă confirmată</span></span></button></div>`; }
+    // scurtăturile: doar cele care au ceva real pentru omul acesta
+    $('rvShort').innerHTML = SH.PLANNING_SHORTCUTS.filter(x => SH.allowed(x, W)).map(x => `<button class="rv-shortcut" data-rv="short:${x.id}"><span class="rv-shortcut-icon">${ic(x.icon)}</span>${x.label}</button>`).join('');
+    // sarcinile mele
+    const tasks = SH.myTasks(doc, me, now), fix = W.lead ? (G.aziN || 0) : 0;
+    $('rvTasks').hidden = !tasks.length && !fix;
+    $('rvTasks').innerHTML = `<div class="rv-section-heading"><span>Sarcinile mele</span>${tasks.length ? `<small>${tasks.length}</small>` : ''}</div>${tasks.slice(0, 6).map(taskRow).join('')}${fix ? `<button class="rv-row" data-rv="azi"><span><b>De rezolvat săptămâna asta</b><small>Pentru lideri: locuri libere, răspunsuri care lipsesc</small></span><span class="rv-pill warn">${fix}</span>${ic('chevron-right')}</button>` : ''}`;
+    $('gMineCard').classList.toggle('pend', !!rvPending().length);
+    // programul următor
+    const up = doc.services.filter(s => !isOver(s)).slice().sort((x, y) => x.date.localeCompare(y.date));
+    $('rvUp').innerHTML = `<div class="rv-section-heading" style="margin:6px 2px 10px"><span>Programul următor</span>${up.length ? '<button class="rv-link" data-rv="short:services">Toate serviciile</button>' : ''}</div>`
+      + (up.length ? `<div class="rv-card" style="padding:4px 14px">${up.slice(0, 4).map(s => svcRow(s, W)).join('')}</div>` : `<p class="rv-empty-state">Încă nu e niciun serviciu planificat.</p>`);
+    // paginile
+    if (tab === 'vProg' && p === 'calendar') rvCalDraw(ev, W, today);
+    if (tab === 'vProg' && p === 'team') { rvTeamTasksDraw(W, now); rvTeamDraw(W, now); }
+    if (tab === 'vProg' && p === 'documents') rvDocsDraw();
+    if (tab === 'vProg' && p === 'objectives') rvGoalsDraw(W, now);
+    if (tab === 'vMore') rvMoreDraw(W);
+    for (const b of $('rvThemeSeg').children) b.setAttribute('aria-selected', String(b.dataset.themeV === (localStorage.getItem('rv.theme') || 'auto')));
+  }
+
+  function rvCalDraw(ev, W, today) {
+    if (RV.cal === 'people' && !W.lead) RV.cal = 'month';
+    $('rvCalSeg').innerHTML = [['month', 'Lună'], ['week', 'Săptămână'], ['agenda', 'Agenda'], ...(W.lead ? [['people', 'Pe duminici']] : [])].map(([k, n]) => `<button data-rv="cal:${k}" aria-selected="${RV.cal === k}">${n}</button>`).join('');
+    $('rvGridHome').hidden = RV.cal !== 'people';
+    if (RV.cal === 'people') { $('rvCal').innerHTML = ''; return; }
+    if (RV.cal === 'agenda') { const list = SH.agenda(G.doc, G.me, W.lead); let last = '';
+      $('rvCal').innerHTML = list.length ? `<div class="rv-card" style="padding:4px 14px">${list.map(x => { const head = x.day !== last ? `<div class="rv-menu-label" style="margin:12px 0 2px">${esc(ro(x.day + 'T12:00', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>` : ''; last = x.day;
+        return head + (x.kind === 'task' ? taskRow({ id: x.id, text: x.title, due: '', late: x.late }) : evRow({ ...x, mine: true })); }).join('')}</div>` : '<p class="rv-empty-state">Nu ai nimic programat în următoarele două luni.</p>';
+      return; }
+    const dayList = `<div class="rv-section-heading" style="margin:14px 2px 8px"><span>${esc(ro(RV.day + 'T12:00', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></div>
+      ${ev[RV.day] ? `<div class="rv-card" style="padding:4px 14px">${ev[RV.day].map(evRow).join('')}</div>` : '<p class="rv-empty-state" style="padding:14px">Nimic în această zi.</p>'}`;
+    if (RV.cal === 'week') { const wd = SH.getWeekDays(RV.week), a = wd[0].date, b = wd[6].date;
+      const label = a.getMonth() === b.getMonth() ? ro(a, { month: 'long', year: 'numeric' }) : `${ro(a, { month: 'short' })} – ${ro(b, { month: 'short', year: 'numeric' })}`;
+      $('rvCal').innerHTML = `<div class="rv-card rv-week-calendar"><div class="rv-calendar-header"><span>${esc(label)}</span><span style="display:flex"><button class="rv-icon-button" data-rv="week:-1" aria-label="Săptămâna dinainte">${ic('chevron-left')}</button><button class="rv-icon-button" data-rv="week:1" aria-label="Săptămâna următoare">${ic('chevron-right')}</button></span></div>
+        <div class="rv-week-grid" role="listbox" aria-label="Zilele săptămânii">${wd.map(d => dayBtn(d, ev, today)).join('')}</div></div>${dayList}`;
+      return; }
+    const days = SH.getMonthDays(RV.month), names = SH.getWeekDays(RV.month).map(d => d.dayLabel);
+    $('rvCal').innerHTML = `<div class="rv-card rv-week-calendar"><div class="rv-calendar-header"><span>${esc(ro(RV.month, { month: 'long', year: 'numeric' }))}</span><span style="display:flex"><button class="rv-icon-button" data-rv="month:-1" aria-label="Luna dinainte">${ic('chevron-left')}</button><button class="rv-icon-button" data-rv="month:1" aria-label="Luna următoare">${ic('chevron-right')}</button></span></div>
+      <div class="rv-month-names">${names.map(n => `<span>${n}</span>`).join('')}</div><div class="rv-week-grid rv-month-grid" role="listbox" aria-label="Zilele lunii">${days.map(d => dayBtn(d, ev, today)).join('')}</div></div>
+      ${dayList}`;
+  }
+  function rvTeamDraw(W, now) {
+    const up = G.doc.services.filter(s => !isOver(s)).slice().sort((x, y) => x.date.localeCompare(y.date));
+    const list = (W.lead ? up : up.filter(s => G.mineBy[s.id])).slice(0, 3);
+    $('rvTeam').innerHTML = list.length ? list.map(s => { const groups = SH.teamOf(placesOf(G.doc, s), s, pname).map(g => ({ ...g, rows: W.lead ? g.rows : g.rows.filter(r => r.status !== 'free') })).filter(g => g.rows.length);
+      return `<div class="rv-card"><button class="rv-service-header" data-rv="open:service:${esc(s.id)}"><span><span class="rv-editorial-title rv-service-date">${esc(ro(s.date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><span class="rv-service-meta">${fmtTime(s.date)} · ${esc(s.title || '')}</span></span>${ic('chevron-right')}</button>
+        ${groups.map(g => `<div class="rv-menu-label" style="margin:14px 0 2px">${esc(g.dept)}</div>${g.rows.map(r => `<div class="rv-row" style="min-height:40px;padding:6px 0"><span><b>${esc(r.who || r.post)}</b>${r.who ? `<small>${esc(r.post)}</small>` : ''}</span><span class="rv-pill ${STAT[r.status]?.[0] || ''}">${STAT[r.status]?.[1] || ''}</span></div>`).join('')}`).join('') || '<p class="rv-empty-state" style="padding:14px">Încă nu e nimeni pus în echipă.</p>'}</div>`; }).join('')
+      : `<p class="rv-empty-state">${W.lead ? 'Încă nu e niciun serviciu planificat.' : 'Nu ești pus în niciun serviciu din perioada următoare.'}</p>`;
+  }
+  // Sarcinile echipei: liderul dă o sarcină unui om, cu termen; omul o vede la „Sarcinile mele” și o bifează (ziua bifării o ține planul).
+  const ledDeps = () => { const c = cur(); if (c?.role !== 'leader') return null; const L = (c.leads || []).map(fold); return G.doc.departments.filter(d => L.includes(fold(d.name))); };
+  function rvTeamTasksDraw(W, now) {
+    const box = $('rvTeamTasks'); if (!W.lead) { box.innerHTML = ''; return; }
+    const { open, done } = SH.teamTasks(G.doc, ledDeps()?.map(d => d.id) || null, now);
+    const row = t => `<div class="rv-task-row" data-completed="${t.done}"><input type="checkbox" data-rvtask="${esc(t.id)}"${t.done ? ' checked' : ''} aria-label="Făcută"><button class="rv-task-open" data-rv="task:${esc(t.id)}"><span class="rv-task-title">${esc(t.text)}</span><small class="${t.late ? 'late' : ''}">${esc(pname(t.who) || 'Fără om')}${t.done ? (t.doneAt ? ' · făcută ' + esc(ro(t.doneAt, { day: 'numeric', month: 'short' })) : ' · făcută') : t.due ? ' · ' + (t.late ? 'întârziată, ' : 'până ') + esc(ro(t.due + 'T12:00', { weekday: 'short', day: 'numeric', month: 'short' })) : ''}</small></button></div>`;
+    box.innerHTML = `<div class="rv-section-heading" style="margin:0 2px 8px"><h2>Sarcinile echipei</h2><button class="rv-link" data-rv="task:new">${ic('plus')} Sarcină nouă</button></div>
+      ${open.length || done.length ? `<div class="rv-card" style="padding:4px 14px;margin-bottom:18px">${open.map(row).join('')}${done.map(row).join('')}</div>` : '<p class="rv-empty-state" style="padding:14px 14px 22px">Nicio sarcină dată echipei. Apasă „Sarcină nouă”, alege omul și termenul.</p>'}`;
+  }
+  function rvTaskSheet(tid) {
+    const t = (G.doc.tasks || []).find(x => x.id === tid) || null, led = ledDeps();
+    const pos = led ? new Set(led.flatMap(d => (d.positions || []).map(p => p.id))) : null;
+    let people = G.doc.volunteers.filter(v => !pos || (v.positions || []).some(p => pos.has(p))); if (!people.length) people = G.doc.volunteers;
+    people = people.slice().sort((a, b) => pname(a.id).localeCompare(pname(b.id), 'ro'));
+    rvSheet(t ? 'Sarcina' : 'Sarcină nouă', `<div class="rv-form"><label>Ce e de făcut<input id="rvTkText" maxlength="300" value="${esc(t?.text || '')}" placeholder="De exemplu: trimite lista de cântări"></label>
+      <label>Pentru cine<select id="rvTkWho"><option value="">Alege omul</option>${people.map(v => `<option value="${esc(v.id)}"${t?.who === v.id ? ' selected' : ''}>${esc(pname(v.id))}</option>`).join('')}</select></label>
+      <label>Până când<input id="rvTkDue" type="date" value="${esc(t?.due || '')}"></label>
+      <p class="rv-caption" id="rvTkErr" hidden></p><button class="primary" data-tk="save">Salvează</button></div>`, (e, close) => {
+      if (!e.target.closest('[data-tk="save"]')) return;
+      const text = $('rvTkText').value.trim(), who = $('rvTkWho').value, due = $('rvTkDue').value, err = $('rvTkErr');
+      if (!text || !who) { err.hidden = false; err.textContent = !text ? 'Scrie ce e de făcut.' : 'Alege omul care o primește.'; return; }
+      const dept = t ? t.dept : led?.find(d => (d.positions || []).some(p => (G.doc.volunteers.find(v => v.id === who)?.positions || []).includes(p.id)))?.id || '';
+      change({ op: 'saveTask', task: { ...(t || {}), text, who, due, ...(dept ? { dept } : {}) } }); close();
+    });
+  }
+  function rvGoalsDraw(W, now) {
+    const { period, goals } = SH.goalsNow(G.doc, now);
+    $('rvGoals').innerHTML = goals.length ? `${period ? `<p class="rv-caption" style="margin:-10px 2px 12px">${esc(period)}</p>` : ''}<div class="rv-card">${goals.map(g => `<div class="rv-task-row" style="align-items:flex-start"><span><span class="rv-task-title">${esc(g.text)}</span><small>${g.target ? `${g.done} din ${g.target} ${esc(g.unit)}` : g.reached ? 'Realizat' : 'Fără țintă în cifre'}</small>${g.target ? `<div class="rv-bar"><i style="width:${g.pct}%"></i></div>` : ''}</span>
+        ${g.target ? `<span style="display:flex;gap:4px;flex:none"><button class="rv-icon-button" data-rv="goal:${esc(g.id)}:-1" aria-label="Scade unu" style="background:var(--rv-fill)">${ic('minus')}</button><button class="rv-icon-button" data-rv="goal:${esc(g.id)}:1" aria-label="Adaugă unu" style="background:var(--rv-accent-soft);color:var(--rv-accent)">${ic('plus')}</button></span>` : g.reached ? '<span class="rv-pill ok">Realizat</span>' : ''}</div>`).join('')}</div>`
+      : '<p class="rv-empty-state">Niciun obiectiv pentru perioada aceasta. Obiectivele se scriu pe calculator, în Planificare, sau dintr-un document.</p>';
+  }
+  function rvMoreDraw(W) {
+    const p = document.body.dataset.p;
+    $('rvMore').innerHTML = SH.MORE_GROUPS.map(g => { const items = g.items.filter(x => SH.allowed(x, W)); return items.length ? `<div class="rv-menu-label">${g.title}</div><div class="rv-menu-group">${items.map(x => SH.rowHTML(x, 'data-rvmore')).join('')}</div>` : ''; }).join('');
+    $('rvIdent').hidden = $('logoSet').hidden;
+    $('rvNotifOn').hidden = !($('bell').hidden && 'Notification' in window && Notification.permission === 'granted');
+    if (p === 'departments') { const vols = G.doc.volunteers || [];
+      $('rvDeps').innerHTML = (W.lead && G.aziN ? `<div class="rv-menu-group">${mrow('azi', 'triangle-alert', 'De rezolvat săptămâna asta', `${G.aziN} ${G.aziN === 1 ? 'lucru' : 'lucruri'}`)}</div>` : '')
+        + (G.doc.departments.length ? `<div class="rv-card" style="padding:4px 14px">${G.doc.departments.map(d => { const ids = new Set(d.positions.map(x => x.id)), n = vols.filter(v => (v.positions || []).some(x => ids.has(x))).length;
+          return `<div class="rv-row"><i style="flex:none;width:10px;height:10px;border-radius:50%;background:${esc(d.color || 'var(--rv-accent)')}"></i><span><b>${esc(d.name)}</b><small>${d.positions.map(x => esc(x.name)).join(', ') || 'Fără posturi'}</small></span><span class="rv-pill">${n} ${n === 1 ? 'om' : 'oameni'}</span></div>`; }).join('')}</div>` : '<p class="rv-empty-state">Niciun departament încă.</p>'); }
+    if (p === 'groups') { const gs = groupsOf(G.doc).filter(g => !g.deleted && !g.archived);
+      $('rvGroups').innerHTML = gs.length ? `<div class="rv-card" style="padding:4px 14px">${gs.map(g => `<div class="rv-row"><span><b>${esc(g.name || 'Grup')}</b><small>${[g.leaderName, g.when].filter(Boolean).map(esc).join(' · ') || 'Fără lider încă'}</small></span><span class="rv-pill">${g.size} ${g.size === 1 ? 'om' : 'oameni'}</span></div>`).join('')}</div>` : '<p class="rv-empty-state">Niciun grup încă.</p>'; }
+    if (p === 'meetings') { const ms = (G.doc.meetings || []).slice().sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 30);
+      $('rvMeets').innerHTML = ms.length ? `<div class="rv-card" style="padding:4px 14px">${ms.map(m => { const open = (m.decisions || []).filter(x => !x.closed).length, d = new Date(m.date);
+        return `<div class="rv-row"><span class="rv-when"><b>${isNaN(d) ? '' : d.getDate()}</b><small>${isNaN(d) ? '' : esc(ro(d, { month: 'short' }).replace('.', ''))}</small></span><span><b>${esc(m.title || 'Întâlnire')}</b><small>${isNaN(d) ? '' : fmtTime(m.date)}</small></span>${open ? `<span class="rv-pill warn">${open} ${open === 1 ? 'decizie deschisă' : 'decizii deschise'}</span>` : ''}</div>`; }).join('')}</div>` : '<p class="rv-empty-state">Nicio întâlnire încă.</p>'; }
+    if (p === 'calendar-sync') rvCalSyncDraw(W);
+  }
+  // 📅 abonamentul de calendar: linkul personal e o cheie; nu se arată pe ecran, doar se deschide sau se copiază
+  function rvCalSyncDraw(W) {
+    const v = (G.doc.volunteers || []).find(x => x.id === G.me), box = $('rvCalSync');
+    if (!v) { box.innerHTML = '<p class="rv-empty-state">Calendarul telefonului merge după ce un lider te-a pus în echipă.</p>'; return; }
+    const has = !!v.calKey;
+    box.innerHTML = `<p class="rv-caption" style="margin:-8px 2px 14px;font-size:12.5px;line-height:1.45">Serviciile în care slujești${W.lead ? ', întâlnirile liderilor' : ''} și sarcinile tale cu termen apar în calendarul telefonului. Calendarul le reîmprospătează singur, de obicei din oră în oră; ce schimbi în calendar nu ajunge înapoi în Reverb.</p>`
+      + (has ? `<div class="rv-menu-group">${mrow('calsub', 'calendar-check', 'Adaugă în calendarul telefonului', 'Se deschide aplicația Calendar și te întreabă dacă te abonezi.', 'external-link')}${mrow('calcopy', 'copy', 'Copiază linkul', 'Pentru Google Calendar sau alt calendar: îl lipești la „Abonare prin URL”.', '')}${W.lead ? mrow('calnew', 'refresh-cw', 'Link nou', 'Linkul vechi se oprește pe toate dispozitivele.', '') + mrow('caldrop', 'power', 'Oprește linkul', 'Calendarul nu mai primește nimic.', '') : ''}</div>`
+        : W.lead ? `<div class="rv-menu-group">${mrow('calnew', 'calendar-check', 'Fă linkul meu de calendar', 'Un link personal, pe care îl poți opri oricând.', '')}</div>`
+          : '<p class="rv-empty-state">Încă nu ai un link de calendar. Cere-l liderului tău: îl face din fișa ta, pe calculator.</p>');
+  }
+  const calUrl = () => { const v = (G.doc.volunteers || []).find(x => x.id === G.me); return v?.calKey ? `${SUPABASE_URL}/functions/v1/reverb-cal?c=${encodeURIComponent(curId())}&k=${encodeURIComponent(v.calKey)}` : ''; };
+
+  // ── 📄 documentele: aceleași pagini ca pe calculator, scrise rând cu rând (salvate singure)
+  const docText = pg => [pg.title, '', ...pg.items.map(r => { if (r.type === 'task') { const t = (G.doc.tasks || []).find(x => x.id === r.id); return t ? `${t.done ? '[x]' : '[ ]'} ${t.text}` : ''; }
+    if (r.type === 'goal') return '• ' + ((G.doc.goals || []).find(x => x.id === r.id)?.text || ''); if (r.type === 'event') return '• ' + ((G.doc.meetings || []).find(x => x.id === r.id)?.title || '');
+    return r.type === 'head' ? '\n' + String(r.text || '').toUpperCase() : r.text || ''; })].join('\n');
+  function rvDocsDraw() {
+    const box = $('rvDocs'), pages = G.doc.pages || [], pg = RV.doc && pages.find(x => x.id === RV.doc);
+    if (!pg) { RV.doc = ''; box.dataset.sig = '';
+      box.innerHTML = `<h1 class="rv-page-title">Documente</h1><div class="rv-menu-group"><div class="rv-menu-row" style="gap:8px"><input id="rvDocNew" placeholder="Titlul unui document nou" maxlength="95" style="flex:1;border:0;background:transparent;padding:6px 0"><button class="acc" data-rv="docnew" style="flex:none;min-height:40px">Creează</button></div></div>`
+        + (pages.length ? `<div class="rv-card" style="padding:4px 14px">${pages.map(x => `<button class="rv-row" data-rv="doc:${esc(x.id)}"><span class="rv-shortcut-icon">${ic('file-text')}</span><span><b>${esc(x.title)}</b><small>${[x.tag, `${x.items.length} ${x.items.length === 1 ? 'rând' : 'rânduri'}`].filter(Boolean).map(esc).join(' · ')}</small></span>${ic('chevron-right')}</button>`).join('')}</div>` : '<p class="rv-empty-state">Niciun document încă. Scrie un titlu mai sus și apasă „Creează”.</p>');
+      return; }
+    const refOf = r => r.type === 'task' ? (G.doc.tasks || []).find(x => x.id === r.id) : r.type === 'goal' ? (G.doc.goals || []).find(x => x.id === r.id) : (G.doc.meetings || []).find(x => x.id === r.id);
+    const sig = JSON.stringify([pg.id, pg.title, pg.items.map(r => [r.id, r.type, r.bold ? 1 : 0, r.italic ? 1 : 0, r.text ?? (refOf(r) ? [refOf(r).text || refOf(r).title, refOf(r).done] : 0)])]);
+    if (box.dataset.sig === sig) return;
+    // dacă scrii chiar acum într-un rând, rândul și locul cursorului rămân cum le-ai lăsat
+    const act = document.activeElement?.closest?.('#rvDocs [data-row]'), keep = act ? { id: act.dataset.row, text: act.innerText, at: getSelection().focusOffset } : null;
+    box.dataset.sig = sig;
+    box.innerHTML = `<div class="rv-doc"><div style="display:flex;align-items:flex-start;gap:6px"><input class="rv-doc-title" id="rvDocTitle" value="${esc(pg.title)}" maxlength="95" aria-label="Titlul documentului"><button class="rv-icon-button" data-rv="docshare" aria-label="Trimite documentul">${ic('share-2')}</button></div>
+      ${pg.items.map(r => { if (PAGE_REF[r.type]) { const x = refOf(r); if (!x) return '';
+          return r.type === 'task' ? `<label class="rv-doc-row ref${x.done ? ' done' : ''}"><input type="checkbox" data-rvtask="${esc(x.id)}"${x.done ? ' checked' : ''}><span>${esc(x.text)}</span></label>` : `<div class="rv-doc-row ref"><span class="rv-kind" style="margin:0">${r.type === 'goal' ? 'Obiectiv' : 'Întâlnire'}</span><span>${esc(x.text || x.title || '')}</span></div>`; }
+        return `<div class="rv-doc-row ${r.type}${r.bold ? ' b' : ''}${r.italic ? ' i' : ''}">${r.type === 'idea' || r.type === 'feedback' ? `<span class="rv-kind">${r.type === 'idea' ? 'Idee' : 'Feedback'}</span>` : ''}<div contenteditable="plaintext-only" data-row="${esc(r.id)}" data-ph="${r.type === 'head' ? 'Titlu' : 'Scrie aici'}" spellcheck="true">${esc(r.text || '')}</div></div>`; }).join('')}
+      <button class="rv-link" data-rv="docrow" style="margin-top:8px">${ic('plus')} Rând nou</button></div>
+      <div class="rv-docbar" id="rvDocBar" hidden>${[['type:head', 'Titlu'], ['type:note', 'Text'], ['type:idea', 'Idee']].map(([k, n]) => `<button data-docdo="${k}">${n}</button>`).join('')}<span class="sep"></span><button data-docdo="bold" style="font-weight:700">B</button><button data-docdo="italic" style="font-style:italic">I</button><span class="sep"></span><button data-docdo="drop" aria-label="Șterge rândul">${ic('trash-2')}</button><button data-docdo="done" style="margin-left:auto;color:var(--rv-accent)">Gata</button></div>`;
+    const want = RV.focus || keep?.id; RV.focus = '';
+    if (want) { const el = box.querySelector(`[data-row="${CSS.escape(want)}"]`); if (el) { if (keep && keep.id === want && el.innerText !== keep.text) el.textContent = keep.text;
+      el.focus(); try { const n = el.firstChild, s = getSelection(); if (n) { s.collapse(n, Math.min(keep && keep.id === want ? keep.at : n.length, n.length)); } } catch {} } }
+  }
+  const docPage = () => (G.doc.pages || []).find(x => x.id === RV.doc);
+  const docItems = pg => pg.items.map(r => { const el = $('rvDocs').querySelector(`[data-row="${CSS.escape(r.id)}"]`); return el && !PAGE_REF[r.type] ? { ...r, text: el.innerText.replace(/\n$/, '') } : { ...r }; });   // ce e scris acum pe ecran, nesalvat încă, nu se pierde
+  const docSave = (pg, items, focus) => { RV.focus = focus || ''; return change({ op: 'pageItems', id: pg.id, was: pg.items.map(r => r.id), items }); };
+  $('rvDocs').addEventListener('focusin', e => { const row = e.target.closest('[data-row]'); if (!row) return; const pg = docPage(), r = pg?.items.find(x => x.id === row.dataset.row); if (!r) return;
+    const bar = $('rvDocBar'); bar.hidden = false; document.body.classList.add('rv-editing');
+    for (const b of bar.querySelectorAll('[data-docdo]')) b.setAttribute('aria-pressed', String(b.dataset.docdo === 'type:' + r.type || (b.dataset.docdo === 'bold' && !!r.bold) || (b.dataset.docdo === 'italic' && !!r.italic))); });
+  $('rvDocs').addEventListener('focusout', e => { const row = e.target.closest('[data-row]');
+    if (e.target.id === 'rvDocTitle') { const pg = docPage(), t = e.target.value.trim(); if (pg && t && t !== pg.title) change({ op: 'savePage', page: { id: pg.id, title: t, tag: pg.tag || '' } }); else if (pg) e.target.value = pg.title; return; }
+    if (!row) return; const pg = docPage(), r = pg?.items.find(x => x.id === row.dataset.row), text = row.innerText.replace(/\n$/, '');
+    setTimeout(() => { if (!document.activeElement?.closest?.('#rvDocs [data-row]')) { const bar = $('rvDocBar'); if (bar) bar.hidden = true; document.body.classList.remove('rv-editing'); } }, 80);
+    if (r && text !== (r.text || '')) change({ op: 'pageLine', page: pg.id, item: { id: r.id, text } }); });
+  $('rvDocs').addEventListener('keydown', e => { const row = e.target.closest('[data-row]'); if (!row) return; const pg = docPage(); if (!pg) return;
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); const items = docItems(pg), i = items.findIndex(x => x.id === row.dataset.row), id = rid();
+      items.splice(i + 1, 0, { id, type: 'note', text: '' }); docSave(pg, items, id); }
+    else if (e.key === 'Backspace' && !row.innerText.replace(/\n$/, '')) { e.preventDefault(); const items = docItems(pg), i = items.findIndex(x => x.id === row.dataset.row); items.splice(i, 1);
+      docSave(pg, items, items.slice(0, i).reverse().find(x => !PAGE_REF[x.type])?.id || ''); } });
+  // bara de scris: apare doar cât scrii într-un rând; nu ia cursorul din rând
+  $('rvDocs').addEventListener('pointerdown', e => { if (e.target.closest('#rvDocBar')) e.preventDefault(); });
+  $('rvDocs').addEventListener('click', e => { const b = e.target.closest('[data-docdo]'); if (!b) return; const row = document.activeElement?.closest?.('#rvDocs [data-row]'), pg = docPage();
+    if (b.dataset.docdo === 'done') { row?.blur(); return; } if (!row || !pg) return; const r = pg.items.find(x => x.id === row.dataset.row); if (!r) return;
+    const text = row.innerText.replace(/\n$/, ''), [k, v] = b.dataset.docdo.split(':');
+    if (k === 'drop') { const items = docItems(pg).filter(x => x.id !== r.id); row.blur(); docSave(pg, items, ''); return; }
+    RV.focus = r.id;
+    change({ op: 'pageLine', page: pg.id, item: k === 'type' ? { id: r.id, text, type: v } : { id: r.id, text, [k]: !r[k] } }); });
+
+  // ── apăsările
+  $('vHome').addEventListener('click', async e => {
+    const m = e.target.closest('[data-rvmore]');
+    if (m) { const id = m.dataset.rvmore; if (id === 'people') rvGo('vPeople'); else if (id === 'objectives') rvGo('vProg', 'objectives'); else if (id === 'profile') rvProfile(); else if (id === 'help') $('help').click(); else rvGo('vMore', id); return; }
+    const th = e.target.closest('[data-theme-v]'); if (th) { window.rvTheme(th.dataset.themeV); rvDraw(); return; }
+    const t = e.target.closest('[data-rv]'); if (!t) return; const [act, x, y] = t.dataset.rv.split(':');
+    if (act === 'short') rvGo('vProg', x);
+    else if (act === 'open') rvOpen(x, y);
+    else if (act === 'azi') rvGo('vAzi');
+    else if (act === 'day') { RV.day = x; const d = new Date(x + 'T12:00'); RV.week = d; if (document.body.dataset.p === 'calendar') RV.month = d; rvDraw(); }
+    else if (act === 'week') { const d = new Date(RV.week); d.setDate(d.getDate() + 7 * Number(x)); RV.week = d; rvDraw(); }
+    else if (act === 'month') { const d = new Date(RV.month); d.setDate(1); d.setMonth(d.getMonth() + Number(x)); RV.month = d; rvDraw(); }
+    else if (act === 'cal') { RV.cal = x; rvEnter(); }
+    else if (act === 'task') rvTaskSheet(x === 'new' ? '' : x);
+    else if (act === 'goal') { const g = (G.doc.goals || []).find(q => q.id === x); if (g) change({ op: 'saveGoal', goal: { ...g, done: Math.max(0, (Number(g.done) || 0) + Number(y)) } }); }
+    else if (act === 'doc') rvGo('vProg', 'documents', { doc: x });
+    else if (act === 'docnew') { const t0 = $('rvDocNew').value.trim(); if (!t0) return $('rvDocNew').focus(); const id = 'p' + rid(); const ok = await change({ op: 'savePage', page: { id, title: t0, items: [{ id: rid(), type: 'note', text: '' }] } }); if (ok) rvGo('vProg', 'documents', { doc: id }); }
+    else if (act === 'docrow') { const pg = docPage(); if (pg) { const id = rid(); docSave(pg, [...docItems(pg), { id, type: 'note', text: '' }], id); } }
+    else if (act === 'docshare') { const pg = docPage(); if (!pg) return; const text = docText({ ...pg, items: docItems(pg) });
+      if (navigator.share) { try { await navigator.share({ title: pg.title, text }); } catch {} } else { try { await navigator.clipboard.writeText(text); alert('Am copiat documentul. Lipește-l unde vrei.'); } catch { alert('Telefonul acesta nu poate trimite documentul.'); } } }
+    else if (act === 'calsub') { const u = calUrl(); if (u) location.href = u.replace(/^https:/, 'webcal:'); }
+    else if (act === 'calcopy') { const u = calUrl(); if (!u) return; try { await navigator.clipboard.writeText(u); alert('Am copiat linkul. E personal: nu-l trimite altcuiva.'); } catch { alert('Nu am putut copia linkul.'); } }
+    else if (act === 'calnew') { if (!(G.doc.volunteers || []).find(v => v.id === G.me)?.calKey || confirm('Faci un link nou? Cel vechi nu mai merge în niciun calendar.')) change({ op: 'newCalKey', volunteer: G.me }); }
+    else if (act === 'caldrop') { if (confirm('Oprești linkul de calendar? Calendarul telefonului nu mai primește nimic din Reverb.')) change({ op: 'dropCalKey', volunteer: G.me }); }
+  });
+  // o sarcină bifată: a mea sau una dintr-un document (serverul verifică cine are voie)
+  $('vHome').addEventListener('change', e => { const b = e.target.closest('[data-rvtask]'); if (!b) return; const t = (G.doc.tasks || []).find(x => x.id === b.dataset.rvtask); if (!t) return;
+    b.closest('.rv-task-row')?.setAttribute('data-completed', String(b.checked)); change({ op: 'saveTask', task: { ...t, done: b.checked } }); });
+  addEventListener('resize', () => { if (G.doc) rvShow(); });
 </script>
 <script src="tour.js"></script>
 <script src="guide-book.js"></script>
 <script type="module">
-// 📖 Ghidul complet (22 Dec 2026): the same book as on the computer; here the phone chapter comes second and
+// Ghidul complet (22 Dec 2026): the same book as on the computer; here the phone chapter comes second and
 // „Arată-mi în aplicație” opens the tab and lights up the place on the phone.
 import { MANUAL } from './core/manual.js';
 import { bookWith } from './core/guide-book-data.js';
@@ -3770,48 +4118,62 @@ window.rvBook = at => RvBook.open({ book: bookWith(MANUAL, 'phone'), at,
 // 🧭 Ghidul pe telefon: ce e Reverb online și unde găsești totul. Se deschide singur la prima intrare; oricând din „Ghid”.
 // 22 Dec 2026: „Ghid” opens a chooser: the full guide (guide-book.js) and one tour for every tab. A step first opens its
 // tab and brings its place on screen; a place this person does not have (a leader's card, an empty list) is skipped.
-const rvTab = t => { const b = document.querySelector(`#tabs [data-tab="${t}"]`); if (b && !b.classList.contains('on')) b.click(); };
-const rvAt = (t, sel, seg) => () => { rvTab(t); if (seg) document.querySelector(`.vseg[data-seg="${t}"] [data-s="${seg}"]`)?.click();
+// 29 Dec 2026: with the five menus a step names its menu and, when needed, its page („vProg:availability”).
+const rvTab = t => { const [v, p] = t.split(':'); if (window.rvGo) window.rvGo(v, p || 'home'); else document.querySelector(`#tabs [data-tab="${v}"]`)?.click(); };
+const rvAt = (t, sel, seg) => () => { rvTab(t); if (seg) document.querySelector(`.vseg[data-seg="${t.split(':')[0]}"] [data-s="${seg}"]`)?.click();
   return new Promise(r => setTimeout(() => { const e = sel && document.querySelector(sel); if (e) e.scrollIntoView({ block: 'center' }); else scrollTo(0, 0); r(); }, 250)); };
 const rvStep = (t, sel, title, text, seg) => ({ before: rvAt(t, sel, seg), sel, title, text, tab: t, seg });
-// the tab opens first and only the places this person has are walked: no dark screen waiting for a card they do not have
+// only the places this person has are walked: a place on the screen now must be visible; a place on another page must
+// exist and not be switched off (its page is closed until the step opens it)
 const rvVis = sel => { const e = document.querySelector(sel); return !!e && e.getClientRects().length > 0; };
-const rvRun = (key, steps) => { rvTab(steps[0].tab); setTimeout(() => RvTour.start({ key, steps: steps.filter(s => s.seg || rvVis(s.sel)) }), 300); };
+const rvHas = sel => { let e = document.querySelector(sel); if (!e) return false; for (; e && e !== document.body; e = e.parentElement) if (e.hidden && !e.hasAttribute('data-page') && !e.parentElement?.classList.contains('zones')) return false; return true; };
+const rvKeep = (s, first) => s.seg || (s.tab === first ? rvVis(s.sel) : rvHas(s.sel));
+const rvRun = (key, steps) => { rvTab(steps[0].tab); setTimeout(() => RvTour.start({ key, steps: steps.filter(s => rvKeep(s, steps[0].tab)) }), 300); };
 const rvGeneral = () => [
-    rvStep('vProg', '#myChurches:not(:empty)', 'Biserica ta', 'Dacă slujești în mai multe biserici, aici o alegi pe cea la care lucrezi.'),
+    rvStep('vProg', '#gChurchRow', 'Biserica ta', 'Biserica în care lucrezi acum. Dacă slujești în mai multe, de aici o schimbi.'),
     rvStep('vProg', '#gMineCard', 'Unde slujești', 'Serviciile în care ești pus. Apeși „Pot” sau „Nu pot”, ca liderul să știe din timp.'),
-    rvStep('vProg', '#gAwayBox', 'Zile în care nu poți', 'Pune o zi aici și liderii nu te mai pun în ea.'),
-    rvStep('vProg', '#gList', 'Programul serviciilor', 'Toate serviciile, în ordine. Apeși unul ca să vezi momentele, cântările și echipa.'),
+    rvStep('vProg', '#rvNext', 'Următorul serviciu', 'Data, ora și cât din echipă a confirmat. Apeși ca să îl deschizi.'),
+    rvStep('vProg', '#rvShort', 'Scurtăturile', 'Calendar, Echipa mea, Disponibilitate și Servicii. Liderii au și Documente și Obiective.'),
+    rvStep('vProg', '#rvTasks', 'Sarcinile mele', 'Ce ai primit de făcut, cu termen. Bifezi când e gata și liderul vede ziua în care ai bifat.'),
     rvStep('vProg', '#tabs [data-tab="vProj"]', 'Proiecție', 'În biserică, de aici muți slide-urile de pe telefon și vezi acordurile cântării de pe ecran.'),
-    rvStep('vProg', '#tabs [data-tab="vMd"]', 'Muzică', 'Biblioteca de cântări cu acorduri, tonul fiecăreia și repetițiile cu track-uri.'),
-    rvStep('vProg', '#tabs [data-tab="vAzi"]:not([hidden])', 'Azi', 'Pentru lideri: ce e de rezolvat săptămâna asta, fiecare lucru cu un singur buton.'),
-    rvStep('vProg', '#tabs [data-tab="vPeople"]:not([hidden])', 'Oameni', 'Pentru coordonatori: echipa bisericii, linkurile personale și rolurile.'),
-    rvStep('vProg', '#help', 'Ghidul, oricând', 'Apeși „Ghid”: ghidul complet, pe secțiuni, și câte un tur pentru fiecare filă.'),
+    rvStep('vProg', '#tabs [data-tab="vLum"]', 'Lumini', 'Scenele și culorile din sală, de pe calculatorul bisericii.'),
+    rvStep('vProg', '#tabs [data-tab="vMd"]', 'MD & Track', 'Biblioteca de cântări cu acorduri, tonul fiecăreia și repetițiile cu track-uri.'),
+    rvStep('vProg', '#tabs [data-tab="vMore"]', 'Mai mult', 'Oamenii, departamentele, setările, calendarul telefonului, profilul și ghidul.'),
+    rvStep('vProg', '#rvMe', 'Profilul și ghidul', 'Apeși pe inițiale: setări, ghidul complet cu tururile lui și deconectare.'),
 ];
 const rvTours = {
   general: () => rvRun('rv.tour.phone', rvGeneral()),
   planificare: () => rvRun('rv.tour.phone.plan', [
     rvStep('vProg', '#gMineCard', 'Ești programat', 'Serviciile în care ești pus. „Pot” sau „Nu pot”; după ce ai confirmat, „Cer să ies” îi cere liderului să te scoată. Eticheta arată cât mai ai până la termen.'),
     rvStep('vProg', '#gPropose', 'Propune o cântare', 'După ce ai spus „Pot”, poți propune o cântare pentru acel serviciu. Liderul alege.'),
-    rvStep('vProg', '#gOffer', 'Când pot sluji', 'La început de lună spui în ce duminici poți și la ce departament, apoi „Trimite liderilor”.'),
     rvStep('vProg', '#gLead', 'Ce cere atenție', 'Pentru lideri: cine cere să fie scos, cine n-are nicio duminică liberă, ce locuri sunt libere în curând.'),
-    rvStep('vProg', '#bell', 'Notificări', 'Primești o notificare când ești programat. Pe iPhone, întâi pui Reverb pe ecranul principal.'),
-    rvStep('vProg', '#inst', 'Reverb ca aplicație', 'Pune Reverb pe ecranul telefonului, ca o aplicație.'),
-    rvStep('vProg', '#gAwayBox', 'Zile în care nu pot', 'Pui o zi și liderii nu te mai pun în ea. ✕ scoate ziua.'),
-    rvStep('vProg', '#gNew', 'Serviciu nou', 'Pentru lideri: adaugi un serviciu, faci 8 duminici dintr-o apăsare, „Programează echipa” sau îi spui asistentului ce să facă.'),
-    rvStep('vProg', '#gView', 'Servicii sau Oameni pe duminici', 'Pentru lideri: lista serviciilor sau tabelul cu cine slujește în fiecare duminică.'),
-    rvStep('vProg', '#gFilt', 'Filtrele', '„Toate”, „Doar unde slujesc” sau „Cu locuri libere”.'),
-    rvStep('vProg', '#gList', 'Serviciile', 'Apeși un serviciu și se deschide. „Program” arată momentele și cântările (o cântare se deschide cu acorduri); „Echipa” arată cine slujește. Liderii au jos „Completează echipa” și „Editează”.'),
+    rvStep('vProg:calendar', '#rvCalSeg', 'Calendarul', 'Luna, săptămâna sau agenda ta. Liderii au și „Pe duminici”: cine slujește în fiecare duminică.'),
+    rvStep('vProg:team', '#rvTeamTasks', 'Sarcinile echipei', 'Pentru lideri: „Sarcină nouă”, alegi omul și termenul. Omul o vede la el și o bifează; aici apare ziua în care a bifat.'),
+    rvStep('vProg:team', '#rvTeam', 'Echipa mea', 'Cine e pus în serviciile care urmează și cine a confirmat, cine încă n-a răspuns, ce locuri sunt libere.'),
+    rvStep('vProg:availability', '#gAwayBox', 'Zile în care nu pot', 'Pui o zi și liderii nu te mai pun în ea. ✕ scoate ziua.'),
+    rvStep('vProg:availability', '#gOffer', 'Când pot sluji', 'La început de lună spui în ce duminici poți și la ce departament, apoi „Trimite liderilor”.'),
+    rvStep('vProg:documents', '#rvDocs', 'Documente', 'Pentru lideri: paginile de lucru scrise pe calculator. Le deschizi și scrii în ele și de pe telefon.'),
+    rvStep('vProg:objectives', '#rvGoals', 'Obiective', 'Pentru lideri: obiectivele perioadei și cât s-a făcut. Plus și minus schimbă cifra.'),
+    rvStep('vProg:services', '#gNew', 'Serviciu nou', 'Pentru lideri: adaugi un serviciu, faci 8 duminici dintr-o apăsare, „Programează echipa” sau îi spui asistentului ce să facă.'),
+    rvStep('vProg:services', '#gFilt', 'Filtrele', '„Toate”, „Doar unde slujesc” sau „Cu locuri libere”.'),
+    rvStep('vProg:services', '#gList', 'Serviciile', 'Apeși un serviciu și se deschide. „Program” arată momentele și cântările (o cântare se deschide cu acorduri); „Echipa” arată cine slujește. Liderii au jos „Completează echipa” și „Editează”.'),
+    rvStep('vMore:settings', '#bell', 'Notificări', 'Primești o notificare când ești programat. Pe iPhone, întâi pui Reverb pe ecranul principal.'),
+    rvStep('vMore:settings', '#inst', 'Reverb ca aplicație', 'Pune Reverb pe ecranul telefonului, ca o aplicație.'),
+    rvStep('vMore:calendar-sync', '#rvCalSync', 'Calendarul telefonului', 'Serviciile în care slujești apar singure în calendarul telefonului. Linkul se poate opri oricând.'),
   ]),
   proiectie: () => rvRun('rv.tour.phone.proj', [
     rvStep('vProj', '#goLive', 'Mută slide-urile', 'Treci la slide-ul următor sau alegi alt moment, de pe telefon. Merge doar pe Wi-Fi-ul bisericii.'),
     rvStep('vProj', '#goSee', 'Vezi slide-urile', 'Vezi ce e acum pe ecran, fără să poți schimba ceva.'),
     rvStep('vProj', '#goChords', 'Acorduri live', 'Versurile cu acorduri ale cântării de pe ecran, care se schimbă odată cu slide-urile.'),
-    rvStep('vProj', '.hubhint', 'De ce sunt gri?', 'Butoanele merg după ce calculatorul bisericii a fost legat de Reverb online și doar când ești pe Wi-Fi-ul bisericii.'),
+    rvStep('vProj', '#vProj .rvhub', 'Starea legăturii', 'Butoanele merg după ce calculatorul bisericii a fost legat de Reverb online și doar când ești pe Wi-Fi-ul bisericii.'),
+  ]),
+  lumini: () => rvRun('rv.tour.phone.lum', [
+    rvStep('vLum', '#vLum .rvhub', 'Starea legăturii', 'Luminile se schimbă de pe calculatorul bisericii. Aici vezi dacă e legat; merge doar pe Wi-Fi-ul bisericii.'),
+    rvStep('vLum', '#goLum', 'Deschide luminile', 'Scenele și culorile din sală, pe telefon. Cere codul de lider.'),
   ]),
   muzica: () => rvRun('rv.tour.phone.md', [
     rvStep('vMd', '.vseg[data-seg="vMd"]', 'Trei părți', 'Repetiții: ce ai de învățat. Bibliotecă: toate cântările. Studio: pregătirea trupei.', 'rep'),
-    rvStep('vMd', '#myRep', 'Repetițiile mele', 'Cântările serviciilor în care slujești, pe următoarele 45 de zile. 🎧 = are track-uri de ascultat. Apeși una: acorduri, ton, mixer cu un fader pe grupă, tempo și buclă.', 'rep'),
+    rvStep('vMd', '#myRep', 'Repetițiile mele', 'Cântările serviciilor în care slujești, pe următoarele 45 de zile. Căștile arată că are track-uri de ascultat. Apeși una: acorduri, ton, mixer cu un fader pe grupă, tempo și buclă.', 'rep'),
     rvStep('vMd', '#sFind', 'Biblioteca', 'Cauți după titlu sau vers. Apeși o cântare ca să o vezi cu acorduri și să-i schimbi tonul.', 'lib'),
     rvStep('vMd', '#sNew', 'Cântare nouă', 'Adaugi o cântare în biblioteca bisericii. Ajunge și pe calculatorul din sală.', 'lib'),
     rvStep('vMd', '#mdPick', 'Pregătește trupa', 'Alegi serviciul și, la fiecare cântare, tonul și structura: ce secțiuni, în ce ordine.', 'studio'),
@@ -3834,22 +4196,23 @@ window.rvGuide = fromMenu => {
   const tour = { title: 'Bun venit în Reverb', go: 'Arată-mi unde e totul', skip: 'Sar peste', before: rvAt('vProg'),
     html: `<p class="sub">Aplicația echipei de slujire a bisericii: programul, cântările, repetițiile și echipa, pe telefon.</p>
     <p>Tot ce faci aici ajunge singur pe calculatorul bisericii: un serviciu pregătit acasă e gata duminică.</p>
-    <div class="z"><div><b>🗓 Planificare</b><small>serviciile, unde slujești, zilele în care nu poți</small></div>
-    <div><b>▶ Proiecție</b><small>în biserică muți slide-urile și vezi acordurile</small></div>
-    <div><b>🎛 Muzică</b><small>cântările, tonul, repetițiile cu track-uri</small></div>
-    <div><b>👥 Oameni</b><small>echipa și linkurile (coordonatorii)</small></div></div>
-    <p class="sub" style="margin:0">Explicațiile pe larg, pe secțiuni, sunt în <b>Ghid → Ghidul complet</b>.</p>` };
+    <div class="z"><div><b>Planificare</b><small>serviciile, unde slujești, zilele în care nu poți</small></div>
+    <div><b>Proiecție și Lumini</b><small>în biserică muți slide-urile, vezi acordurile, schimbi luminile</small></div>
+    <div><b>MD & Track</b><small>cântările, tonul, repetițiile cu track-uri</small></div>
+    <div><b>Mai mult</b><small>oamenii, setările, calendarul telefonului, ghidul</small></div></div>
+    <p class="sub" style="margin:0">Explicațiile pe larg, pe secțiuni, sunt în <b>Mai mult, Ghid și ajutor</b>.</p>` };
   if (!fromMenu) return RvTour.start({ key: 'rv.tour.phone', welcome: tour, steps: rvGeneral().filter(x => rvVis(x.sel)) });
   RvTour.start({ key: 'rv.tour.phone.menu', welcome: { title: 'Ghidul Reverb', skip: 'Închide', go: 'Ghidul complet', before: () => { window.rvBook?.(); },
     html: '<p class="sub">Ghidul complet explică fiecare filă pe secțiuni și se poate căuta. Tururile îți arată locurile chiar pe ecran.</p>',
     choices: [
-      { label: '📖 Ghidul complet', sub: 'fiecare zonă: la ce ajută și cum faci', run: () => window.rvBook?.() },
-      { label: '🧭 Turul general', sub: 'unde e fiecare lucru', run: () => rvTours.general() },
-      { label: '🗓 Planificare', sub: 'programarea ta, zilele libere, serviciile', run: () => rvTours.planificare() },
-      ...(rvCan('vProj') ? [{ label: '▶ Proiecție', sub: 'telefonul ca telecomandă, în biserică', run: () => rvTours.proiectie() }] : []),
-      ...(rvCan('vMd') ? [{ label: '🎛 Muzică', sub: 'repetiții, bibliotecă, studio', run: () => rvTours.muzica() }] : []),
-      ...(rvCan('vAzi') ? [{ label: '☀ Azi', sub: 'ce are liderul de rezolvat', run: () => rvTours.azi() }] : []),
-      ...(rvCan('vPeople') ? [{ label: '👥 Oameni', sub: 'linkurile și rolurile echipei', run: () => rvTours.oameni() }] : []),
+      { label: 'Ghidul complet', sub: 'fiecare zonă: la ce ajută și cum faci', run: () => window.rvBook?.() },
+      { label: 'Turul general', sub: 'unde e fiecare lucru', run: () => rvTours.general() },
+      { label: 'Planificare', sub: 'programarea ta, zilele libere, serviciile', run: () => rvTours.planificare() },
+      ...(rvCan('vProj') ? [{ label: 'Proiecție', sub: 'telefonul ca telecomandă, în biserică', run: () => rvTours.proiectie() }] : []),
+      ...(rvCan('vLum') ? [{ label: 'Lumini', sub: 'scenele și culorile din sală', run: () => rvTours.lumini() }] : []),
+      ...(rvCan('vMd') ? [{ label: 'MD & Track', sub: 'repetiții, bibliotecă, studio', run: () => rvTours.muzica() }] : []),
+      ...(rvCan('vAzi') ? [{ label: 'De rezolvat', sub: 'ce are liderul de rezolvat', run: () => rvTours.azi() }] : []),
+      ...(rvCan('vPeople') ? [{ label: 'Oameni', sub: 'linkurile și rolurile echipei', run: () => rvTours.oameni() }] : []),
     ] }, steps: [] });
 };
 document.getElementById('help').onclick = () => rvGuide(true);
