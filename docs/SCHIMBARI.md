@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-29 · Dictarea programului înțelege momentele și omul; programele trecute spun că sunt doar de citit · telefon
+## 2026-12-29 · Dictarea programului înțelege momentele și omul; programele trecute spun că sunt doar de citit · telefon · publicat pe app.reverbw.com
 
 Cerut de proprietar de pe telefon, cu o captură („Îndemn …” căutat ca o cântare, un titlu spus aproape la fel negăsit,
 „… la anunțuri” tăiat în două, nimic de adăugat cât timp un titlu lipsea).
@@ -16,7 +16,7 @@ Cerut de proprietar de pe telefon, cu o captură („Îndemn …” căutat ca o
 - Verificat: 773/773 teste (unul nou); propoziția lui pe biblioteca adevărată (toate cele șase momente recunoscute); în
   browser pe date de probă (dictare, „Adaugă doar ce am găsit”, programul trecut). Neverificat: cu microfonul iPhone-ului.
 
-## 2026-12-29 · Linkul de calendar făcut pe telefon merge din prima clipă · nepublicat (ramura `redesign-4-telefon`)
+## 2026-12-29 · Linkul de calendar făcut pe telefon merge din prima clipă · publicat în 2026.12.29.2 și pe app.reverbw.com
 
 Găsit de proprietar pe iPhone, la o oră după publicare: „Validare eșuată” în Calendar.
 - Înainte: telefonul punea cheia întreagă în plan (`newCalKey`). `reverb-cal` caută însă amprenta ei (`calHash`), pe care o
