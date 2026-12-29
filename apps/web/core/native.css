@@ -1,0 +1,20 @@
+/* 📱 Reverb în aplicația de telefon: cum se POARTĂ, nu cum arată (29 Dec 2026).
+   Linked ONLY in the copy that goes inside the app (apps/mobile/scripts/prepare-www.mjs puts class="native" on <html>
+   and the link to this file). The browser page never loads it. No colour, size or place of anything is changed here:
+   the look comes from the owner's design packages. */
+
+/* the page does not stretch past its ends like a web page (the black gap above the header when you pull down) */
+html.native, html.native body { overscroll-behavior: none; }
+
+/* a long press does not start selecting words or open the „Copiază / Caută” bubble; a double tap does not zoom */
+html.native body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+html.native * { -webkit-tap-highlight-color: transparent; }
+html.native img, html.native a { -webkit-user-drag: none; -webkit-touch-callout: none; }
+/* …but where you write, and where a code is shown to be copied, the text can still be selected */
+html.native input, html.native textarea, html.native select, html.native [contenteditable], html.native [contenteditable] * { -webkit-user-select: text; user-select: text; }
+html.native .hubcode { -webkit-user-select: all; user-select: all; }
+
+/* the start: the same sign as the phone's start screen, in the same place, instead of the words „Se încarcă…”,
+   so the app does not show a half-drawn page while it finds out who you are */
+html.native #vWait:not([hidden]) { position: fixed; inset: 0; z-index: 40; padding: 0; font-size: 0; color: transparent;
+  background: #0b0b0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-24 0 422 320'%3E%3Cpath fill='none' stroke='%23F2EEE8' stroke-width='44.2' d='M0 231.24C24.35 231.24 38.33 215.73 42.59 199.26L84.66 36.68C89.75 17.04 110.29 17.08 115.3 36.75L178.58 285.56C182.73 301.88 207.32 303.57 213.67 287.98L260.23 173.64C266.21 158.95 277.06 149.36 293.76 149.36C317.63 149.36 347.2 186.96 374 186.96'/%3E%3C/svg%3E") center / 22.5vh auto no-repeat; }

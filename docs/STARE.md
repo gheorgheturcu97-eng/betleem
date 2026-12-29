@@ -18,6 +18,9 @@ Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în 
 - **M2d (linkul deschide aplicația):** aplicația primește adresa (`core/applink.js`, `@capacitor/app`), iPhone și Android
   sunt anunțate de `app.reverbw.com`. **Nu merge încă pe telefoane:** lipsesc cele două fișiere de pe site
   (`scripts/make-links.mjs`, cer numărul echipei Apple și amprenta Android) și publicarea paginii.
+- **Se poartă ca o aplicație:** `apps/web/core/native.css`, legat doar în copia din aplicație (fără întindere peste
+  capete, fără selectare la apăsare lungă, fără mărire, semnul Reverb la pornire, atingere scurtă la schimbarea zonei).
+  Aspectul nu e schimbat: redesignul vine din pachetul de design al proprietarului.
 - `apps/ios` (aplicația veche „Betleem”) a fost scos.
 
 ## 🎚 Atmosferă + schița scenei (2026-12-28) · publicat 2026.12.28.1

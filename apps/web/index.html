@@ -1119,7 +1119,9 @@ Refren:
     document.body.dataset.tab = t;                    // „Ești programat” and the notification cards belong to Planific only
     dtabsDraw();
   }
-  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const same = b.classList.contains('on'); tabTo(b.dataset.tab); if (innerWidth < 980) scrollTo({ top: 0, behavior: same ? 'smooth' : 'instant' }); };
+  // 📱 in the app, changing the zone gives the small tap in the hand that phone apps give (nothing in a browser)
+  const tick = () => { try { if (NATIVE) window.Capacitor.nativePromise?.('Haptics', 'impact', { style: 'LIGHT' })?.catch?.(() => {}); } catch {} };
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; const same = b.classList.contains('on'); if (!same) tick(); tabTo(b.dataset.tab); if (innerWidth < 980) scrollTo({ top: 0, behavior: same ? 'smooth' : 'instant' }); };
   // each zone has its spaces (Repetiții | Bibliotecă | Studio; Pregătește | Controlează): one on screen at a time, remembered
   function seg(view, s) {
     const bar = document.querySelector(`.vseg[data-seg="${view}"]`); if (!bar) return;

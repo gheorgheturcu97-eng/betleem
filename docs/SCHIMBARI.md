@@ -1,5 +1,26 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Aplicația de telefon se poartă ca o aplicație (nu ca o pagină web) · nepublicat
+
+Ramura `aplicatie-telefon`. Proprietarul, după ce a văzut-o în simulator: „pare că e pagină web... un redizain putem face?”.
+Aici e doar **cum se poartă**; aspectul nou vine din pachetul lui de design (ChatGPT), nu se ghicește. Totul e doar în
+copia care intră în aplicație: `prepare-www.mjs` pune `class="native"` pe `<html>`, leagă `apps/web/core/native.css`
+și oprește mărirea paginii. Pagina din browser nu primește nimic din astea. Teste: `test/telefon-ca-aplicatie.test.js`.
+
+- Înainte: pagina se întindea peste capete când trăgeai de ea; o apăsare lungă selecta cuvinte și deschidea balonul
+  „Copiază / Caută”; două degete sau două atingeri măreau pagina; la pornire apăreau antetul și „Se încarcă…”.
+- Acum, în aplicație: pagina nu se mai întinde peste capete; apăsarea lungă nu mai selectează text (în căsuțele în care
+  scrii se poate în continuare); pagina nu se mai mărește; la pornire rămâne semnul Reverb, în același loc ca pe ecranul
+  de pornire al telefonului, până știe cine ești; la schimbarea zonei (Planificare, Muzică…) telefonul dă o atingere
+  scurtă în mână (`@capacitor/haptics`).
+- Neschimbat: culori, mărimi, așezare, texte. „Ghid” și „Ieși” sus, lista lungă de pe prima pagină și bara de jos cu
+  efect de sticlă țin de aspect: rămân pentru redesign.
+- Pentru proba pe telefonul proprietarului: cererea „Associated Domains” (linkul deschide aplicația) e doar în
+  varianta de magazin (Release), ca varianta de probă (Debug) să se instaleze cu orice cont Apple.
+- Încercat: în browser, pe copia din aplicație (regulile sunt aplicate; căsuțele rămân selectabile); în simulator:
+  pornirea cu semnul, apoi programul; atingerea e cerută telefonului la schimbarea zonei (în jurnalul aplicației).
+- **Neverificat:** pe un telefon adevărat (atingerea în mână, întinderea paginii, apăsarea lungă nu se pot simți în simulator).
+
 ## 2026-12-29 · Aplicația de telefon, pasul M2d: linkul apăsat deschide aplicația · nepublicat, încă nelegat de site
 
 Ramura `aplicatie-telefon`. Cerut de proprietar ca „intrare mai simplă în aplicație”. Doar în aplicație (`NATIVE`).

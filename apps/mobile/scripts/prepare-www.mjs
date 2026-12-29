@@ -45,6 +45,12 @@ export function inApp(to, mods = path.join(HERE, '..', 'node_modules')) {
   html = html.replace('<script type="module">', '<script src="vendor/supabase.js"></script>\n<script type="module">');
   // the fonts from Google never hold the page: they come when there is internet, the phone's own font shows until then
   html = html.replace(/<link href="(https:\/\/fonts\.googleapis\.com\/[^"]+)" rel="stylesheet">/, '<link href="$1" rel="stylesheet" media="print" onload="this.media=\'all\'">');
+  // 📱 The app copy is marked (class="native") and gets the file that says how an app behaves (core/native.css): no
+  // stretching past the ends, no word selection on a long press, no zoom. In the app a pinch must not zoom the page.
+  const swap = (from, to, what) => { if (!html.includes(from)) throw new Error('prepare-www: nu găsesc ' + what + ' în index.html'); html = html.replace(from, to); };
+  swap('<html lang="ro">', '<html lang="ro" class="native">', 'eticheta <html>');
+  swap('content="width=device-width,initial-scale=1,viewport-fit=cover"', 'content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"', 'meta viewport');
+  swap('</head>', '<link rel="stylesheet" href="core/native.css">\n</head>', '</head>');
   fs.writeFileSync(file, html);
 }
 
