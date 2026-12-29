@@ -121,6 +121,8 @@ test('the hall doors are honest: real links to the church computer, no drawn pre
   for (const id of ['goLive', 'goSee', 'goChords', 'goLum', 'goMd']) assert.match(html, new RegExp(`<a id="${id}" class="rv-menu-row"`), id);
   assert.match(html, /\['goLum', 'tLumi'\]/);
   assert.match(fs.readFileSync(path.join(WEB, '..', 'local-hub', 'public', 'm.html'), 'utf8'), /\^t\(Plan\|Live\|Md\|Lumi\)\$/, 'the remote opens on Lumini when asked');
+  // found on 29 Dec before publishing: the link was accepted, then the start-up list threw „tLumi” away and opened Proiectez
+  assert.match(fs.readFileSync(path.join(WEB, '..', 'local-hub', 'public', 'm.html'), 'utf8'), /\['tPlan', 'tLive', 'tMd', 'tLumi', 'tAi'\]\.includes\(tab\)/, 'and the start-up keeps Lumini');
   assert.doesNotMatch(html, /Lorem|placeholder-preview|demo-waveform/i);
 });
 

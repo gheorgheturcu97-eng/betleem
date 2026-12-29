@@ -219,7 +219,7 @@
   import { chordLineToHtml, sectionColor, originalKey, keyDistance, toSlides, arrange, parseSong, transpose, prefersFlats, stripChords } from '/core/song.js';
   const $ = id => document.getElementById(id);
   const store = { get: (k, d) => { try { const v = localStorage.getItem('m.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('m.' + k, JSON.stringify(v)); } catch {} } };
-  let S = null, tab = store.get('tab', 'tLive'); if (!['tPlan', 'tLive', 'tMd', 'tAi'].includes(tab)) tab = 'tLive';
+  let S = null, tab = store.get('tab', 'tLive'); if (!['tPlan', 'tLive', 'tMd', 'tLumi', 'tAi'].includes(tab)) tab = 'tLive';   // 💡 29 dec.: Lumini too (the phone's „Lumini” menu opens it with ?tab=tLumi)
   stayAwake();
 
   // ---------------- 🚪 who are you (one QR for everyone)
