@@ -1068,10 +1068,15 @@ Refren:
   async function adminBox() {
     const { data: a } = await sb.from('reverb_admins').select('user_id').eq('user_id', me.id).maybeSingle();
     ADM.on = !!a; $('admBox').hidden = !ADM.on; if (!ADM.on) return;
-    const [{ data: cs }, { data: ns }] = await Promise.all([sb.from('churches').select('id, name, city, network_id').order('name'), sb.from('networks').select('id, name').order('name')]);
-    ADM.list = cs || [];
+    // 🏠 29 dec. 2026: o biserică se poate deschide singură, de pe calculatorul ei; proprietarul le vede aici, cele noi primele.
+    // (dacă tabela nu are încă însemnarea, lista vine ca înainte)
+    let [{ data: cs, error: ce }, { data: ns }] = await Promise.all([sb.from('churches').select('id, name, city, network_id, self_opened, created_at').order('name'), sb.from('networks').select('id, name').order('name')]);
+    if (ce) ({ data: cs } = await sb.from('churches').select('id, name, city, network_id').order('name'));
+    ADM.list = (cs || []).slice().sort((a, b) => (b.self_opened ? 1 : 0) - (a.self_opened ? 1 : 0) || (a.self_opened ? String(b.created_at).localeCompare(String(a.created_at)) : 0));
+    const selfN = ADM.list.filter(c => c.self_opened).length, when = c => { const d = new Date(c.created_at); return isNaN(d) ? '' : d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }); };
     $('admNet').innerHTML = '<option value="">Fără rețea (doar cântările ei)</option>' + (ns || []).map(n => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join('');
-    $('admList').innerHTML = ADM.list.map(c => `<div class="person" data-adm="${esc(c.id)}"><div class="who"><b>${esc(c.name)}</b><small>${esc(c.city && !same(c.city, c.name) ? c.city : '')}${c.network_id ? (c.city && !same(c.city, c.name) ? ' · ' : '') + esc((ns || []).find(n => n.id === c.network_id)?.name || '') : ''}</small></div>
+    $('admList').innerHTML = (selfN ? `<p class="hint" style="margin:0 0 8px">${selfN} ${selfN === 1 ? 'biserică s-a deschis singură' : 'biserici s-au deschis singure'}, de pe calculatorul lor. Sunt primele în listă.</p>` : '')
+      + ADM.list.map(c => `<div class="person" data-adm="${esc(c.id)}"><div class="who"><b>${esc(c.name)}</b><small>${esc(c.city && !same(c.city, c.name) ? c.city : '')}${c.network_id ? (c.city && !same(c.city, c.name) ? ' · ' : '') + esc((ns || []).find(n => n.id === c.network_id)?.name || '') : ''}${c.self_opened ? `${c.city && !same(c.city, c.name) || c.network_id ? ' · ' : ''}deschisă singură${when(c) ? ', ' + esc(when(c)) : ''}` : ''}</small></div>
       <button data-adm-link title="Un link nou de coordonator pentru această biserică">Link de coordonator</button></div>`).join('');
   }
   $('admGo').onclick = async () => {

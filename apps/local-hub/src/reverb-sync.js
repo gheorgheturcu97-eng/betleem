@@ -331,7 +331,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   }
   function start() { clearInterval(timer); if (st.key) { timer = setInterval(syncNow, every); timer.unref?.(); setTimeout(syncNow, 1500); } }
   return {
-    status: () => ({ ...status, linked: !!st.key, local: st.local || null, ...(pair ? { pair: { state: pair.state, why: pair.why || null, church: pair.church || null, error: pair.error || '' } } : {}) }),
+    status: () => ({ ...status, linked: !!st.key, local: st.local || null, ...(st.self ? { self: true } : {}), ...(pair ? { pair: { state: pair.state, why: pair.why || null, church: pair.church || null, error: pair.error || '' } } : {}) }),
     // 🔑 17 Dec 2026: the short code. makeCode: this (linked) computer asks for one, to read to a coordinator.
     // useCode: this computer gives a code it was told and is linked with a key of its own, which nobody sees.
     async makeCode() { if (!st.key) throw new Error('Calculatorul acesta nu e legat încă.'); return call('make', {}, 'reverb-code'); },
@@ -378,6 +378,23 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       try { await this.codeLink(p.code, p.local, p.name, { sure: true }); p.state = 'done'; } catch (e) { p.state = 'error'; p.error = e.message; }
     },
     pairStop() { if (pair) clearInterval(pair.timer); pair = null; held = null; },
+    // 🏠 29 Dec 2026: the church is not in Reverb online yet → this computer opens it itself (no account, nobody's help): it
+    // gets its own key (kept like any other, seen by nobody) and a coordinator link, given back ONLY to be shown as a QR to
+    // the person sitting here (never written to disk, never logged). self: this computer may later ask for a new such
+    // code (new or lost phone): adminLink.
+    async openChurch({ name, city, admin, device, local } = {}) {
+      if (st.key) throw new Error('Calculatorul acesta e deja legat la Reverb online.');
+      const r = await call('open', { name, city, admin, device }, 'reverb-open', '');
+      if (!r.key || !r.token) throw new Error('Reverb online n-a putut deschide biserica. Mai încearcă.');
+      st = { key: String(r.key), local, self: true, church: r.church || null }; status.state = 'linked'; status.church = r.church || null; saidHello = ''; keep(); start();
+      syncNow().catch(() => {});                          // what is on this computer goes up now; a failure shows in the status line
+      return { church: r.church, link: `${APP_URL}/#t=${r.token}`, minutes: r.minutes || 60 };
+    },
+    async adminLink(lost = false) {
+      if (!st.key) throw new Error('Calculatorul acesta nu e legat încă.');
+      const r = await call('adminLink', { lost: !!lost }, 'reverb-open');
+      return { link: `${APP_URL}/#t=${r.token}`, minutes: r.minutes || 60 };
+    },
     async link(key, local) { st = { key: String(key || '').trim(), local }; status.state = 'linked'; saidHello = ''; keep(); start(); return syncNow(); },
     unlink() { st = {}; keep(); clearInterval(timer); Object.assign(status, { state: 'off', church: null, lastSync: null, error: '' }); return status; },
     changed() { if (!st.key) return; clearTimeout(soon); soon = setTimeout(syncNow, 3000); soon.unref?.(); },

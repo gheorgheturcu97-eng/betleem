@@ -1,5 +1,30 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · O biserică se deschide singură în Reverb online, de pe calculatorul ei · nepublicat (funcția și migrarea nu sunt pe Supabase)
+
+Cerut de proprietar („fiecare să poată să-și deschidă propria biserică în Reverb… fără intervenția mea… dar eu să văd ce
+biserici s-au deschis”; a ales varianta „hibrid”: baza merge local, serviciul comun e pornit de biserică dintr-un buton).
+Înainte: doar administratorul Reverb putea deschide o biserică (formularul din Reverb online) și trimitea el linkul
+coordonatorului.
+- `supabase/functions/_shared/openserver.js` (reguli curate, testate): `openChurch` verifică numele, numără deschiderile
+  (3 pe zi de pe aceeași conexiune, 40 pe zi în total; se ține doar amprenta adresei, trei zile), face biserica însemnată
+  `self_opened`, cheia calculatorului (principal) și primul link de coordonator (o oră); dacă ceva se rupe, biserica
+  făcută pe jumătate se șterge. `adminLink`: calculatorul principal al unei biserici deschise singure cere un link nou
+  pentru ACELAȘI coordonator (telefon nou; cu `lost` îi închide și sesiunile vechi). La bisericile deschise de
+  administrator nu merge.
+- `supabase/functions/reverb-open/index.ts` (NOUĂ, nepusă) + migrarea `20261229200000_reverb_self_open.sql` (NEaplicată):
+  `churches.self_opened`, `invites.by_hub`, tabela `church_opens` (fără reguli pentru oameni).
+- `apps/local-hub/src/reverb-sync.js`: `openChurch`, `adminLink`, `status().self`. Linkul de coordonator e dat doar ca să
+  fie desenat ca QR; nu se scrie pe disc și nu ajunge în jurnal. `src/server.js` (`/api/reverb`): `open`, `adminLink`,
+  doar pentru lider, la calculatorul bisericii, și doar când calculatorul nu e deja legat.
+- `apps/local-hub/public/control.html`: în „Reverb online”, pe un calculator nelegat, butonul „Deschide biserica online”
+  (numele bisericii, localitatea, numele tău) → cod QR pentru telefonul coordonatorului; pe calculatorul care a deschis
+  biserica, bifa „Arată un cod QR pentru telefonul coordonatorului (telefon nou sau pierdut)”. Indicația veche pentru
+  codul scurt („Planificare → ＋ Serviciu”) e corectată: „Mai mult → Dispozitive”.
+- `apps/web/index.html` (lista administratorului): bisericile deschise singure sunt primele, cu data.
+- Rămas: QR-ul unic de echipă; contorul de spațiu și locul copiei de siguranță; fișierele grele scoase din serviciul
+  comun; ecranul „Pornește cu ce ai deja”; închiderea unei biserici de către proprietar (azi doar din Supabase).
+
 ## 2026-12-29 · Puntea telefon ↔ calculator pentru partea liderilor (viziune, obiective, sarcini, întâlniri, grupuri) · nepublicat (funcția nu e pe Supabase)
 
 Cerut de proprietar („toate zonele trebuie să răspundă una cu alta”; „viziunea poate ajunge la toți, obiectivele doar la

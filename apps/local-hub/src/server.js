@@ -4426,6 +4426,14 @@ async function handle(req, res) {
         // 📷 23 Dec 2026: a QR on this screen (the coordinator scans it with the phone and agrees there), and a warning before
         //   this computer is tied to a church other than the one whose data it holds. sure: the person read it and said yes.
         const host = os.hostname().replace(/\.local$/, '');
+        // 🏠 29 Dec 2026: the church is not in Reverb online yet → this computer opens it itself and shows the coordinator's QR.
+        //   The link is given to this page only (to be drawn as a QR); it is not kept, not logged, not sent to the operators.
+        if (m.open) { if (R.status().linked) return json(res, 400, { error: 'Calculatorul acesta e deja legat la Reverb online.' });
+          try { const o = m.open === true ? {} : m.open, c = activeChurch();
+            const opened = await R.openChurch({ name: String(o.name || c.name || '').slice(0, 80), city: String(o.city ?? c.city ?? '').slice(0, 80), admin: String(o.admin || '').slice(0, 80), device: host, local: here });
+            pics(); return json(res, 200, { ...reverbView(), opened }); }
+          catch (e) { return json(res, 400, { error: e.message }); } }
+        if (m.adminLink) { try { return json(res, 200, { ...reverbView(), opened: await R.adminLink(m.adminLink === 'lost') }); } catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.pair === true) return json(res, 200, R.pairStart({ local: here, name: host, guard: linkGuard }));
         if (m.pair === false) { R.pairStop(); return json(res, 200, reverbView()); }
         if (m.pairYes) { await R.pairYes(); if (R.status().pair?.state === 'done') pics(); return json(res, 200, reverbView()); }

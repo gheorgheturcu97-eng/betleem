@@ -200,6 +200,18 @@ Ramura `acorduri-asezate` (un commit peste master). Așezare nouă a cântărilo
   de coloană sunt cele cunoscute; omul le poate schimba pe ecran), un .xlsx făcut de Excel (testat cu XML scris de mână),
   asistentul cu voce și poză.
 
+## 🏠 Biserica se deschide singură, de pe calculatorul ei (2026-12-29) — NEPUBLICAT: funcția `reverb-open` nu e pe Supabase, migrarea `20261229200000_reverb_self_open.sql` nu e aplicată
+- Reguli: `supabase/functions/_shared/openserver.js` (`openChurch`, `adminLink`, `OPEN_LIMITS`); funcția `supabase/functions/reverb-open/index.ts`;
+  calculator: `reverb-sync.js` (`openChurch`, `adminLink`, `status().self`), `server.js` `/api/reverb` (`open`, `adminLink`),
+  `control.html` (`openChurchOnline`, `showAdminQr`, `adminQrAgain`, butonul `#rvOpen`); lista administratorului în `apps/web/index.html` (`adminBox`).
+- Verificat: `test/openserver.test.js` (11 teste; toată suita 793/793); în browser, pe un hub de probă cu date goale (port 4612) și
+  un „Reverb online” fals în memorie care rulează regulile adevărate: deschidere din buton → cod QR → stare „legat”, programul urcat,
+  cheia în fișierul 0600, linkul de coordonator în niciun fișier și în niciun jurnal; cod nou cu „telefon pierdut” → cel vechi oprit;
+  lista administratorului pe 375 px cu biserici inventate. Coloanele și `reverb_kill_sessions(uid)` verificate pe baza reală (doar citire).
+- NEVERIFICAT: funcția pe Supabase adevărat; scanarea codului QR cu un telefon adevărat (drumul `#t=` → `redeem` e cel vechi, neschimbat);
+  numărarea pe conexiune depinde de antetul `x-forwarded-for` pus de Supabase.
+- Știut: proprietarul nu poate încă închide o biserică din aplicație; o biserică deschisă singură n-are rețea (`network_id` gol).
+
 ## ⛪ Biserică nouă din Reverb online (2026-12-22) — verificat în browser cu date false (`fakeweb`, fără server); publicat pe gh-pages 6d16600 (22 dec.), neîncercat cu contul real al administratorului
 - `apps/web/index.html`: `#admBox` (doar dacă omul e în `reverb_admins`), `adminBox()`, `admLink()`. Folosește ce exista:
   politica `churches_admin` (insert) și `reverb-link` → `create` (canManage acceptă administratorul). Nicio migrare, nicio funcție nouă.
