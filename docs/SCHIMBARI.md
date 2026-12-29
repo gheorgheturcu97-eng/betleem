@@ -22,6 +22,9 @@ coordonatorului.
   biserica, bifa „Arată un cod QR pentru telefonul coordonatorului (telefon nou sau pierdut)”. Indicația veche pentru
   codul scurt („Planificare → ＋ Serviciu”) e corectată: „Mai mult → Dispozitive”.
 - `apps/web/index.html` (lista administratorului): bisericile deschise singure sunt primele, cu data.
+- Doar din aplicația de pe calculatorul însuși (cerut de proprietar: „nu aș vrea ca voluntarii să se joace cu deschisul
+  bisericilor”): `open` și `adminLink` cer `localReq(req)`; de pe un telefon sau alt calculator din Wi-Fi răspunsul e 403,
+  iar butonul nici nu apare (`atPc` în răspunsul `/api/reverb`). Pagina de telefon și aplicația de telefon nu au acest buton.
 - Rămas: QR-ul unic de echipă; contorul de spațiu și locul copiei de siguranță; fișierele grele scoase din serviciul
   comun; ecranul „Pornește cu ce ai deja”; închiderea unei biserici de către proprietar (azi doar din Supabase).
 

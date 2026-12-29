@@ -146,6 +146,10 @@ test('🖥 calculatorul: ruta și dialogul „Reverb online” au deschiderea ș
   const rd = f => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), srv = rd('../src/server.js'), ui = rd('../public/control.html');
   assert.match(srv, /if \(m\.open\) \{ if \(R\.status\(\)\.linked\) return json\(res, 400/, 'un calculator deja legat nu deschide altă biserică');
   assert.match(srv, /if \(req\.viaDoor \|\| !checkLeader\(req\)\) return json\(res, 403, \{ error: 'Doar liderul, pe calculatorul bisericii\.' \}\);\n      if \(req\.method === 'POST'\) \{\n        const m = JSON\.parse\(await body\(req, 2000\)/, 'doar liderul, la calculatorul bisericii');
+  assert.match(srv, /if \(\(m\.open \|\| m\.adminLink\) && !localReq\(req\)\) return json\(res, 403/, 'doar din aplicația de pe calculatorul însuși, nu de pe un telefon din Wi-Fi');
+  assert.ok(srv.indexOf('(m.open || m.adminLink) && !localReq(req)') < srv.indexOf('R.openChurch('), 'piedica e înaintea deschiderii');
+  assert.match(ui, /\$\{r0\.atPc \? `<b>Biserica nu e încă în Reverb online\?/, 'butonul apare doar în aplicația de pe calculator');
+  assert.match(ui, /r\.self && r\.atPc \?/);
   assert.match(ui, /id="rvOpen"/); assert.match(ui, /async function openChurchOnline/); assert.match(ui, /async function adminQrAgain/);
   assert.match(ui, /Mai mult → Dispozitive → „Leagă calculatorul”/, 'indicația veche (Planificare → ＋ Serviciu) e corectată');
   assert.doesNotMatch(ui, /Planificare → „＋ Serviciu” → „Leagă calculatorul”/);

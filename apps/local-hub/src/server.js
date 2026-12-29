@@ -4428,6 +4428,9 @@ async function handle(req, res) {
         const host = os.hostname().replace(/\.local$/, '');
         // 🏠 29 Dec 2026: the church is not in Reverb online yet → this computer opens it itself and shows the coordinator's QR.
         //   The link is given to this page only (to be drawn as a QR); it is not kept, not logged, not sent to the operators.
+        //   Only from the Reverb app on this very computer (not from a phone or another computer on the Wi-Fi that opened this page):
+        //   the owner does not want volunteers to open churches (29 Dec 2026).
+        if ((m.open || m.adminLink) && !localReq(req)) return json(res, 403, { error: 'Asta se face doar din aplicația Reverb, la calculatorul bisericii.' });
         if (m.open) { if (R.status().linked) return json(res, 400, { error: 'Calculatorul acesta e deja legat la Reverb online.' });
           try { const o = m.open === true ? {} : m.open, c = activeChurch();
             const opened = await R.openChurch({ name: String(o.name || c.name || '').slice(0, 80), city: String(o.city ?? c.city ?? '').slice(0, 80), admin: String(o.admin || '').slice(0, 80), device: host, local: here });
@@ -4446,7 +4449,7 @@ async function handle(req, res) {
           await R.link(k, here); pics(); }
         else await R.syncNow();
       }
-      return json(res, 200, reverbView());
+      return json(res, 200, { ...reverbView(), ...(localReq(req) ? { atPc: true } : {}) });   // atPc: this page is the app on the computer itself
     }
     if (p === '/api/shares') {                              // the leader, on this computer: the links and the package
       if (req.viaDoor || !checkLeader(req)) return json(res, 403, { error: 'Doar liderul, pe calculatorul bisericii.' });
