@@ -3,15 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pagini de lucru · Reverb</title>
+<title>Documente · Reverb</title>
+<script>
+// the look chosen on this computer in Planificare (zi / noapte / automat), before the first paint
+(function () { var v = 'zi'; try { v = localStorage.getItem('rv.plan.look') || 'zi'; } catch (e) {}
+  var d = window.matchMedia('(prefers-color-scheme: dark)'), set = function () { document.documentElement.dataset.theme = v === 'noapte' || (v === 'auto' && d.matches) ? 'dark' : 'light'; };
+  window.rvTheme = function (x) { if (x) { v = x; try { localStorage.setItem('rv.plan.look', x); } catch (e) {} } set(); return v; }; set(); if (d.addEventListener) d.addEventListener('change', set); })();
+</script>
+<link rel="stylesheet" href="/fonts/inter.css">
+<link rel="stylesheet" href="/fonts/instrument-serif.css">
+<link rel="stylesheet" href="/rv.css">
 <link rel="stylesheet" href="/pagini.css">
 </head>
 <body>
-<nav id="rail" aria-label="Pagini și liste"></nav>
-<main>
-  <header id="bar"></header>
-  <div id="body"></div>
-</main>
+<header id="top" class="rv-top"></header>
+<div id="work">
+  <nav id="rail" class="rv-side" aria-label="Planificare"></nav>
+  <aside id="lib" class="rv-panel rv-lib" aria-label="Documente"></aside>
+  <main class="rv-panel">
+    <header id="bar"></header>
+    <div id="body"></div>
+  </main>
+</div>
 <dialog id="modal"></dialog>
 <div id="toast" role="status" hidden></div>
 <script type="module" src="/pagini.js"></script>

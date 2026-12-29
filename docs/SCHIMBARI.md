@@ -1,5 +1,45 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Redesign, etapa 3: aspectul „premium Light Mode” (carcasa și documentele) · nepublicat
+
+Ramura `redesign-3-aspect` (pornită din `redesign-2-siguranta`). Cerut de proprietar pe 29 dec. cu o imagine de referință
+și documentul „REVERB — Implementare design premium Light Mode”. Fișiere noi: `public/rv.css` (culorile, fonturile și
+piesele carcasei, zi și noapte), `public/rv-shell.js` (antetul, cele opt locuri, biblioteca, meniul bisericii și al
+profilului), `public/fonts/instrument-serif*` (font local, licență OFL alături). Niciun strat de stil în plus peste
+Planificare: `atelier.css` își ia acum culorile din `rv.css`, iar așezarea nouă e secțiunea 20 din același fișier.
+Serverul, proiecția, luminile, MD&TRACK și telefonul nu sunt atinse.
+
+**Antetul și meniul Planificării** (aspectul Zi / Noapte, fereastră lată)
+- Înainte: în stânga, o bară cu „reverb” scris cu alt font lângă un semn cu bare audio, cartonașul bisericii, căutarea și
+  16 intrări pe cinci grupe. Sus, un rând cu Asistent, Ghid, Planning Center și aspectul. Biserica se schimba doar din Live.
+- Acum: un antet pe toată lățimea cu logoul original REVERB (`wordmark.svg`, neschimbat), biserica în care lucrezi
+  (se poate schimba de aici, cu aceeași întrebare când un program e pe ecran), modulele Planificare / Proiecție / Lumini /
+  MD & Track, starea reală (LIVE, PREGĂTIRE sau FĂRĂ LEGĂTURĂ), Asistentul, căutarea, ce cere atenție și profilul. La
+  profil s-au mutat Ghidul, Planning Center, „Viziunea echipei și logo-ul” și aspectul (cu „Ca înainte”).
+- Acum: în stânga sunt opt locuri (Acasă, Documente, Calendar, Servicii, Comunitate, Evenimente, Cântări, Analiză).
+  Fiecare adună intrările de dinainte; ele apar în coloana de lângă („biblioteca” locului). Un loc cu o singură intrare
+  nu are coloană. Nicio intrare nu a dispărut și niciuna nu și-a schimbat adresa (`rv.dnav` ține aceleași chei).
+- Jos în bară scrie adevărul despre Reverb online: „Sincronizat”, „Nesincronizat” sau „Doar pe acest calculator”.
+
+**Documentele** (`pagini.html`, fostele „Pagini de lucru”)
+- Înainte: o pagină separată, cu altă bară, doar pe zi, cu aceeași imagine cu munți deasupra fiecărei pagini și cu
+  panoul din dreapta mereu deschis.
+- Acum: aceeași carcasă ca Planificarea, zi și noapte (aspectul ales acolo). Biblioteca ține documentele pe dosare
+  (eticheta paginii), apoi listele de dinainte (Privire de ansamblu, Calendar, Sarcini, Obiective, Idei, Feedback,
+  Analiză). Titlurile sunt în Instrument Serif, textul în Inter. Imaginea de sus e a fiecărui document: se schimbă sau
+  se scoate din butonul din colțul ei (alegerea se ține deocamdată pe acest calculator). Panoul din dreapta e ascuns
+  până îl ceri.
+- Nou: documentul „Viziunea”, făcut din datele bisericii (viziunea, misiunea, valorile din „Cum lucrăm noi”; pașii
+  drumului cu obiectivele lor). Viziunea și misiunea se scriu pe loc; o direcție deschide obiectivele ei. Nu ține nimic
+  în dublu și nu are niciun text de probă.
+
+**Ce NU e făcut în această etapă** (spus și proprietarului)
+- Editorul scrie tot pe rânduri: aldin și cursiv pe rând, fără font, mărime, culoare, evidențiere, aliniere, tabele,
+  imagini în text, comentarii sau istoric. Bara de sus arată doar ce merge. Pentru rest trebuie un editor rich-text
+  (de evaluat Tiptap / ProseMirror), cu schimbare în felul în care se păstrează un rând.
+- Proiecția, Luminile, MD & Track și telefonul arată ca înainte. Panourile nu se trag încă de margine.
+- În Planificare, rândul de file din „Planul” are încă emoji; cardurile din Comunitate sunt cele de dinainte.
+
 ## 2026-12-29 · Redesign, etapa 2: siguranța bisericii (o biserică nu se mai poate amesteca cu alta) · nepublicat
 
 Ramura `redesign-2-siguranta` (pornită din `aplicatie-telefon`). Cerut de proprietar în planul de redesign din 29 dec.:

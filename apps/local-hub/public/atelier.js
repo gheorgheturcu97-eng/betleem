@@ -27,3 +27,19 @@ export function landscape() {
   return `<svg class="land" viewBox="0 0 800 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${sky}" x2="0" y2="1"><stop class="sky-a" stop-color="#cedaf7"/><stop class="sky-b" offset="1" stop-color="#ffe4d5"/></linearGradient><linearGradient id="${fog}"><stop class="fog" stop-color="#eef2ff"/><stop class="fog" offset=".48" stop-color="#eef2ff" stop-opacity=".96"/><stop class="fog" offset=".88" stop-color="#eef2ff" stop-opacity="0"/></linearGradient></defs><path fill="url(#${sky})" d="M0 0H800V180H0Z"/><g class="stars" fill="#fff" opacity="0">${stars}</g><circle class="sun" cx="665" cy="58" r="26" fill="#fff5df"/><g class="hills"><path fill="#abbce6" d="M250 145L540 75 577 83 630 62 691 91 742 66 800 74V180H250Z"/><path fill="#889bd0" d="M330 170L542 100 610 117 690 87 732 97 800 65V180H330Z"/><path fill="#5c74ac" d="M400 175L570 130 646 149 742 109 800 92V180H400Z"/><path fill="#384e89" d="M530 180L662 162 762 131 800 128V180Z"/>${Array.from({ length: 42 }, (_, i) => { const x = 601 + i * 5, h = 6 + (i * 17) % 19 + i * .29, y = 181 - i * 1.3; return '<path fill="#384e89" d="M' + x + ' ' + y + 'l5 -' + h + ' 5 ' + h + 'Z"/>'; }).join('')}</g><path fill="url(#${fog})" d="M0 0H800V180H0Z"/></svg>`;
 }
 
+/** 🏔 Coperta unui document (29 dec. 2026): creste în ceață, cu lumină caldă în spate; se pierde spre stânga în culoarea paginii.
+ *  `kind`: 'munti' (violet, dimineață) sau 'zori' (cald). Culorile vin din temă (--cv-*), deci are și varianta de noapte. */
+let coverN = 0;
+export function cover(kind = 'munti') {
+  const n = ++coverN, id = k => 'cv' + k + n;
+  const ridge = (y, a, f, ph) => { let d = 'M0 260'; for (let x = 0; x <= 800; x += 20) d += ' L' + x + ' ' + (y - a * Math.sin(x / f + ph) - a * .45 * Math.sin(x / (f * .37) + ph * 2.3) - a * .22 * Math.sin(x / (f * .17) + ph * 5.1)).toFixed(1); return d + ' L800 260Z'; };
+  const L = [[112, 34, 150, 1.1, .3], [136, 36, 118, 2.6, .42], [162, 30, 96, 4.4, .56], [190, 24, 82, .4, .74], [216, 16, 64, 3.2, .92]];
+  return `<svg class="cover ${kind}" viewBox="0 0 800 260" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <radialGradient id="${id('s')}" cx="66%" cy="24%" r="50%"><stop offset="0" class="cv-sun" stop-opacity=".95"/><stop offset=".22" class="cv-glow" stop-opacity=".55"/><stop offset="1" class="cv-glow" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id('f')}" x1="0" x2="1"><stop offset=".06" class="cv-page" stop-opacity="1"/><stop offset=".5" class="cv-page" stop-opacity=".82"/><stop offset=".86" class="cv-page" stop-opacity="0"/></linearGradient>
+    <linearGradient id="${id('b')}" x1="0" x2="0" y1="0" y2="1"><stop offset=".55" class="cv-page" stop-opacity="0"/><stop offset="1" class="cv-page" stop-opacity="1"/></linearGradient>
+    <filter id="${id('m')}" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="1.1"/></filter></defs>
+    <rect width="800" height="260" fill="url(#${id('s')})"/>
+    ${L.map(([y, a, f, ph, o], i) => `<path class="cv-r cv-r${i}" d="${ridge(y, a, f, ph)}" fill-opacity="${o}" ${i < 3 ? `filter="url(#${id('m')})"` : ''}/>`).join('')}
+    <rect width="800" height="260" fill="url(#${id('b')})"/><rect width="800" height="260" fill="url(#${id('f')})"/></svg>`;
+}

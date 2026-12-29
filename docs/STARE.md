@@ -4,7 +4,7 @@ Totul de mai jos e în cod și publicat. Unde scrie **„neverificat”**, merge
 aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
-## 🔒 Redesign Reverb (2026-12-29) · etapa 1 făcută, etapa 2 (siguranța bisericii) în lucru, nepublicat
+## 🔒 Redesign Reverb (2026-12-29) · etapele 1 și 2 făcute, etapa 3 (aspectul) în lucru, nepublicat
 
 Planul proprietarului din 29 dec. (redesign integral, calculator și telefon), pe etape, fiecare pe ramură separată.
 - **Etapa 1 (audit, inventar, harta nouă de navigare):** făcută, fără cod. Documentele sunt la proprietar
@@ -16,9 +16,12 @@ Planul proprietarului din 29 dec. (redesign integral, calculator și telefon), p
   Regulile din baza de date: citite și încercate, nimic schimbat. Detalii în `docs/SCHIMBARI.md`.
   **Rămas:** biserica de lucru separată de biserica producției LIVE (schimbare mai adâncă în server, de hotărât cu
   proprietarul); **neverificat** pe telefon adevărat și cu două biserici reale.
-- **Aspectul:** suspendat de proprietar până aprobă noi prototipuri. Procesul cerut: capturi ale aplicației de azi, ce
-  merită păstrat, trei direcții artistice pornite de la interfața reală, comparate cu originalul. Fonturi hotărâte:
-  Instrument Serif + Inter.
+- **Etapa 3 (aspectul „premium Light Mode”, după imaginea de referință a proprietarului):** ramura
+  `redesign-3-aspect`. Făcut: culorile și fonturile într-un singur loc (`rv.css`; Inter + Instrument Serif, locale),
+  antetul global cu logoul original, cele opt locuri și biblioteca locului în Planificare, documentele (`pagini.html`)
+  în aceeași carcasă, zi și noapte, cu documentul „Viziunea” din datele bisericii. **Rămas:** editor rich-text
+  (font, culoare, tabele, imagini, comentarii, istoric), Proiecție / Lumini / MD & Track, telefonul, panouri care se trag
+  de margine. **Neverificat** pe datele reale ale bisericii (doar pe o copie de probă cu date inventate).
 
 ## 📱 Aplicația de telefon pentru magazine (2026-12-29) · M1, M2a și M2d (parțial) făcute, nepublicat
 

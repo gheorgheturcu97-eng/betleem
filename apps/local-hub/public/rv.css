@@ -1,0 +1,151 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════
+   REVERB · SISTEMUL DE DESIGN (29 dec. 2026): un singur loc pentru culori, fonturi, raze, umbre și carcasă.
+   Nu e un strat nou peste cele vechi: aici sunt doar variabilele (--rv-*) și piesele carcasei (.rv-*), care nu
+   existau înainte. atelier.css (Planificarea) și pagini.css (Documentele) își iau culorile de aici.
+     ziua     implicit
+     noaptea  html.at:not(.light)  sau  [data-theme="dark"]
+   Fonturile stau în /fonts (Inter, Instrument Serif), niciodată de pe internet.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --rv-bg: #F5F5F8;  --rv-surface: #FFFFFF;  --rv-surface-secondary: #F8F8FB;  --rv-surface-hover: #F0EFF6;
+  --rv-text: #202034;  --rv-text-secondary: #656575;  --rv-text-muted: #858594;
+  --rv-accent: #6955CE;  --rv-accent-soft: #EAE6FC;  --rv-accent-border: #D5CCF6;  --rv-accent-ink: #FFFFFF;
+  --rv-border: #E3E3EB;  --rv-divider: #EBEBF0;
+  --rv-success: #27865D;  --rv-warning: #B88332;  --rv-danger: #C54C54;
+  --rv-success-soft: #E6F3EC;  --rv-warning-soft: #FBF1DF;  --rv-danger-soft: #FBE9EA;
+  --rv-ink-panel: #25253A;                      /* ce plutește închis și ziua: mesajul de jos, bara de pe textul ales */
+  --rv-font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --rv-font-editorial: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --rv-radius-sm: 6px;  --rv-radius-md: 10px;  --rv-radius-lg: 16px;  --rv-radius-xl: 22px;
+  --rv-shadow-sm: 0 2px 8px rgba(30, 25, 55, .035);
+  --rv-shadow-panel: 0 8px 32px rgba(30, 25, 55, .045);
+  --rv-shadow-pop: 0 18px 48px rgba(30, 25, 55, .16), 0 2px 6px rgba(30, 25, 55, .06);
+  --rv-focus: 0 0 0 2px var(--rv-surface), 0 0 0 4px color-mix(in srgb, var(--rv-accent) 55%, transparent);
+  --rv-header-height: 64px;  --rv-sidebar-width: 210px;  --rv-library-width: 248px;  --rv-inspector-width: 280px;
+  --rv-gap: 12px;
+}
+html.at:not(.light), [data-theme="dark"] {
+  --rv-bg: #111218;  --rv-surface: #191B23;  --rv-surface-secondary: #20222C;  --rv-surface-hover: #292B37;
+  --rv-text: #F1F0F6;  --rv-text-secondary: #B4B4C3;  --rv-text-muted: #9293A4;
+  --rv-accent: #B1A2F5;  --rv-accent-soft: #302A48;  --rv-accent-border: #494064;  --rv-accent-ink: #17142A;
+  --rv-border: #30323D;  --rv-divider: #282A34;
+  --rv-success: #69C49B;  --rv-warning: #E4B66F;  --rv-danger: #E77980;
+  --rv-success-soft: #1D3229;  --rv-warning-soft: #372D1C;  --rv-danger-soft: #3A2226;
+  --rv-ink-panel: #2C2E3B;
+  --rv-shadow-sm: 0 2px 8px rgba(0, 0, 0, .25);
+  --rv-shadow-panel: 0 8px 32px rgba(0, 0, 0, .3);
+  --rv-shadow-pop: 0 18px 48px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .3);
+}
+
+/* ───────────────────────────── antetul global (același în Planificare și în Documente) */
+.rv-top { display: flex; align-items: center; gap: 10px; height: var(--rv-header-height); padding: 0 18px 0 22px; position: relative; z-index: 30;
+  background: color-mix(in srgb, var(--rv-surface) 86%, transparent); backdrop-filter: blur(20px) saturate(115%); -webkit-backdrop-filter: blur(20px) saturate(115%);
+  border-bottom: 1px solid var(--rv-border); font: 500 13px/1.4 var(--rv-font-ui); color: var(--rv-text); }
+/* logoul original REVERB (wordmark.svg), neschimbat: doar culoarea se potrivește cu fundalul */
+.rv-logo { display: block; flex: none; width: 118px; aspect-ratio: 1683 / 325; margin-right: 16px; background: var(--rv-text);
+  -webkit-mask: url(/wordmark.svg) left center / contain no-repeat; mask: url(/wordmark.svg) left center / contain no-repeat; }
+.rv-top button { font: inherit; color: inherit; cursor: pointer; }
+.rv-church { display: inline-flex; align-items: center; gap: 10px; height: 40px; min-width: 0; max-width: 250px; padding: 0 12px 0 14px; border: 1px solid var(--rv-border); border-radius: 12px;
+  background: var(--rv-surface); box-shadow: var(--rv-shadow-sm); font-size: 14px; font-weight: 500; }
+.rv-church span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-church svg { width: 15px; height: 15px; flex: none; color: var(--rv-text-muted); margin-left: 6px; }
+.rv-church:hover { background: var(--rv-surface-hover); }
+.rv-modules { display: flex; align-items: center; gap: 4px; margin: 0 auto 0 26px; min-width: 0; }
+.rv-modules button { height: 38px; padding: 0 17px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--rv-text-secondary); font-size: 14.5px; font-weight: 500; white-space: nowrap; }
+.rv-modules button:hover { background: var(--rv-surface-hover); color: var(--rv-text); }
+.rv-modules button[aria-current="page"] { background: var(--rv-accent-soft); border-color: var(--rv-accent-border); color: var(--rv-accent); font-weight: 600; }
+.rv-modules button[hidden] { display: none; }
+.rv-live { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 650; letter-spacing: .4px;
+  background: var(--rv-surface-secondary); color: var(--rv-text-muted); white-space: nowrap; }
+.rv-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; }
+.rv-live.on { background: var(--rv-success-soft); color: var(--rv-success); }
+.rv-live.on::before { opacity: 1; }
+.rv-live.off { background: var(--rv-danger-soft); color: var(--rv-danger); }
+.rv-ibtn { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--rv-text-secondary); flex: none; }
+.rv-ibtn:hover { background: var(--rv-surface-hover); color: var(--rv-text); }
+.rv-ibtn svg { width: 20px; height: 20px; }
+.rv-ibtn .rv-dot { position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--rv-accent); border: 2px solid var(--rv-surface); box-sizing: content-box; }
+.rv-ibtn .rv-dot[hidden] { display: none; }
+.rv-me { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--rv-accent); color: var(--rv-accent-ink); font-size: 13px; font-weight: 650; letter-spacing: .3px; flex: none; margin-left: 6px; }
+.rv-me:hover { filter: brightness(1.07); }
+
+/* ce se deschide din antet: bisericile, profilul și setările */
+.rv-pop { position: absolute; top: calc(var(--rv-header-height) - 6px); z-index: 80; min-width: 240px; max-width: 320px; padding: 8px; border: 1px solid var(--rv-border); border-radius: 14px;
+  background: var(--rv-surface); box-shadow: var(--rv-shadow-pop); font: 500 13px/1.4 var(--rv-font-ui); color: var(--rv-text); display: flex; flex-direction: column; gap: 2px; }
+.rv-pop[hidden] { display: none; }
+.rv-pop .rv-pop-h { padding: 8px 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: .3px; color: var(--rv-text-muted); }
+.rv-pop button, .rv-pop select { font: inherit; color: inherit; }
+.rv-pop > button, .rv-pop .rv-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 38px; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; text-align: left; cursor: pointer; }
+.rv-pop > button:hover { background: var(--rv-surface-hover); }
+.rv-pop > button[aria-current="true"] { background: var(--rv-accent-soft); color: var(--rv-accent); font-weight: 600; }
+.rv-pop > button small { margin-left: auto; color: var(--rv-text-muted); font-weight: 400; }
+.rv-pop svg { width: 17px; height: 17px; flex: none; color: var(--rv-text-secondary); }
+.rv-pop hr { border: 0; border-top: 1px solid var(--rv-divider); margin: 6px 4px; }
+.rv-pop .rv-form { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; }
+.rv-pop .rv-form p { margin: 0; color: var(--rv-text-secondary); }
+.rv-pop .rv-form input[type=password], .rv-pop .rv-form input[type=text] { height: 36px; padding: 0 10px; border: 1px solid var(--rv-border); border-radius: 9px; background: var(--rv-surface); color: var(--rv-text); font: inherit; min-width: 0; }
+.rv-pop .rv-form label { display: flex; gap: 8px; align-items: flex-start; color: var(--rv-text); }
+.rv-pop .rv-form .rv-btns { display: flex; justify-content: flex-end; gap: 6px; }
+.rv-pop .rv-form .rv-btns button { height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--rv-border); background: var(--rv-surface); cursor: pointer; }
+.rv-pop .rv-form .rv-btns button.rv-go { background: var(--rv-accent); border-color: transparent; color: var(--rv-accent-ink); font-weight: 600; }
+.rv-pop .rv-err { color: var(--rv-danger); }
+
+/* ───────────────────────────── bara din stânga: cele opt locuri ale Planificării */
+.rv-side { display: flex; flex-direction: column; gap: 4px; padding: 14px 8px 12px 12px; min-height: 0; overflow: auto; scrollbar-width: thin; font: 500 14px/1.3 var(--rv-font-ui); }
+.rv-nav-item { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 44px; padding: 9px 14px; border: 0; border-radius: var(--rv-radius-md); background: transparent;
+  color: var(--rv-text-secondary); font: inherit; text-align: left; justify-content: flex-start; text-decoration: none; cursor: pointer; transition: background .16s ease, color .16s ease; flex: none; }
+.rv-nav-item svg { width: 21px; height: 21px; flex: none; }
+.rv-nav-item:hover { background: var(--rv-surface-hover); color: var(--rv-text); }
+.rv-nav-item[aria-current="page"] { background: var(--rv-accent-soft); color: var(--rv-accent); font-weight: 600; }
+.rv-nav-item .rv-count { margin-left: auto; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--rv-accent); color: var(--rv-accent-ink); font-size: 11px; font-weight: 650; text-align: center; }
+.rv-side .rv-grow { flex: 1; min-height: 12px; }
+.rv-sync { display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: var(--rv-text-secondary); font-size: 13px; flex: none; }
+.rv-sync::before { content: ""; width: 18px; height: 18px; border-radius: 50%; flex: none; background: var(--rv-success)
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.6 3.6 7.4-8'/%3E%3C/svg%3E") center / 13px no-repeat; }
+.rv-sync.off::before { background-color: var(--rv-text-muted); background-image: none; }
+
+/* ───────────────────────────── panourile: biblioteca din stânga, documentul, inspectorul */
+.rv-panel { background: var(--rv-surface); border: 1px solid var(--rv-border); border-radius: var(--rv-radius-lg); box-shadow: var(--rv-shadow-sm); min-width: 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.rv-lib { display: flex; flex-direction: column; padding: 16px 12px 14px; font: 500 14px/1.3 var(--rv-font-ui); color: var(--rv-text); }
+.rv-lib-head { display: flex; align-items: center; gap: 4px; padding: 6px 4px 14px 10px; border-bottom: 1px solid var(--rv-divider); margin-bottom: 6px; }
+.rv-lib-head h2 { flex: 1; margin: 0; font: 400 25px/1.15 var(--rv-font-editorial); letter-spacing: -.2px; color: var(--rv-text); text-transform: none; }
+.rv-lib button { font: inherit; color: inherit; cursor: pointer; }
+.rv-lib-head button { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--rv-text-secondary); }
+.rv-lib-head button:hover { background: var(--rv-surface-hover); color: var(--rv-text); }
+.rv-lib-head svg { width: 18px; height: 18px; }
+.rv-folder { border-bottom: 1px solid var(--rv-divider); padding: 4px 0; }
+.rv-folder:last-of-type { border-bottom: 0; }
+.rv-folder > button { display: flex; align-items: center; justify-content: flex-start; gap: 11px; width: 100%; min-height: 44px; padding: 8px 8px 8px 8px; border: 0; border-radius: 9px; background: transparent; text-align: left; font-weight: 550; }
+.rv-folder > button:hover { background: var(--rv-surface-hover); }
+.rv-folder > button svg { width: 19px; height: 19px; flex: none; color: var(--rv-text-secondary); }
+.rv-folder > button svg.rv-chev { width: 15px; height: 15px; margin-left: auto; color: var(--rv-text-muted); transition: transform .16s ease; }
+.rv-folder > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rv-folder.open > button svg.rv-chev { transform: rotate(180deg); }
+.rv-folder > div { display: none; flex-direction: column; gap: 2px; padding: 0 0 8px 20px; }
+.rv-folder.open > div { display: flex; }
+.rv-lib-item { display: flex; align-items: center; justify-content: flex-start; gap: 11px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; text-align: left; color: var(--rv-text); font-weight: 450; text-decoration: none; }
+.rv-lib-item:hover { background: var(--rv-surface-hover); }
+.rv-lib-item[aria-current="page"] { background: var(--rv-accent-soft); color: var(--rv-accent); font-weight: 600; }
+.rv-lib-item svg { width: 18px; height: 18px; flex: none; color: var(--rv-text-secondary); }
+.rv-lib-item[aria-current="page"] svg { color: var(--rv-accent); }
+.rv-lib-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rv-lib-item small { margin-left: auto; color: var(--rv-text-muted); font-size: 12px; }
+.rv-lib-cap { padding: 14px 10px 6px; font-size: 11px; font-weight: 600; letter-spacing: .3px; color: var(--rv-text-muted); }
+.rv-lib-empty { padding: 10px; color: var(--rv-text-muted); font-size: 13px; line-height: 1.45; }
+
+/* ───────────────────────────── rândurile editoriale: direcțiile strategice, din obiectivele bisericii */
+.rv-strategy-row { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 22px; padding: 13px 0; border-bottom: 1px solid var(--rv-divider); width: 100%; background: transparent; border-left: 0; border-right: 0; border-top: 0; border-radius: 0; text-align: left; color: inherit; cursor: pointer; }
+.rv-strategy-row:hover { background: color-mix(in srgb, var(--rv-surface-hover) 55%, transparent); }
+.rv-strategy-index { display: grid; place-items: center; min-height: 50px; border-radius: 10px; border-left: 3px solid var(--strategy-color, var(--rv-accent)); background: var(--rv-surface-secondary); box-shadow: inset 0 0 0 1px var(--rv-divider);
+  font: 400 27px/1 var(--rv-font-editorial); color: var(--rv-text); }
+.rv-strategy-title { display: block; font: 400 25px/1.2 var(--rv-font-editorial); color: var(--rv-text); }
+.rv-strategy-description { display: block; margin-top: 1px; font: 400 13.5px/1.45 var(--rv-font-ui); color: var(--rv-text-secondary); }
+.rv-strategy-meta { font: 500 12px/1.3 var(--rv-font-ui); color: var(--rv-text-muted); white-space: nowrap; text-align: right; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-top *, .rv-side *, .rv-lib *, .rv-pop * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+@media print { .rv-top, .rv-side, .rv-lib, .rv-pop { display: none !important; } }
+/* modulele pe care biserica nu le folosește nu apar în carcasă (aceeași regulă ca în glass.css) */
+html.no-md [data-mod~=md], html.no-lumini [data-mod~=lumini], html.no-lideri [data-mod~=lideri], html.no-asistent [data-mod~=asistent] { display: none !important; }
+.rv-top[hidden], .rv-lib[hidden] { display: none !important; }

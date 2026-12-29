@@ -47,9 +47,9 @@ test('atelier: only Planificare loads it, last; the choice is kept per computer 
 test('atelier: the rail shows the work pages only to a leader of a church that switched them on, and no names live in the code', () => {
   assert.match(plan, /const pages = feats\.includes\('pagini'\) && Array\.isArray\(P\?\.log\) \? \(Array\.isArray\(P\?\.pages\) \? P\.pages : \[\]\) : null;/);   // the log reaches leaders only (server.js)
   assert.match(pub('../src/server.js'), /if \(lead\) shared\.log = /);
-  assert.match(pub('pagini.js'), /import \{ paths, icon, landscape \} from '\/atelier\.js';/);
+  assert.match(pub('pagini.js'), /import \{ paths, icon, cover \} from '\/atelier\.js';/);   // 29 Dec 2026: a document has its own cover
   const art = pub('atelier.js');
-  assert.match(art, /export const paths = /); assert.match(art, /export const icon = /); assert.match(art, /export function landscape\(\)/);
+  assert.match(art, /export const paths = /); assert.match(art, /export const icon = /); assert.match(art, /export function landscape\(\)/); assert.match(art, /export function cover\(kind = 'munti'\)/);
   assert.ok(!/Betleem|Medgidia/.test(css + art), 'no church name in the public look');
 });
 
@@ -94,6 +94,10 @@ test('program as a page: everything the old row could do is still within reach',
 });
 
 test('🚪 „Pagini” are ușa în meniu și înainte de prima pagină (funcția pornită, nicio pagină scrisă)', () => {
-  assert.match(plan, /\(pages \? `<div class="dn-g at-pg">Pagini<button id="atNewPage"/);
-  assert.match(plan, /<button data-page="">\$\{atIcon\('all'\)\}<span>Toate paginile de lucru<\/span><\/button>/);
+  // 29 Dec 2026 (the new shell): „Documente” opens the documents' own workspace for a leader of a church that switched the pages on,
+  // whether a page was written or not; the library offers „Document nou” and „Viziunea” even over an empty list (`[]` is a list).
+  assert.match(plan, /const rvPagesOn = \(\) => !!P && churchProfile\(P\)\.on\.includes\('pagini'\) && Array\.isArray\(P\.log\);/);
+  assert.match(plan, /if \(k === 'doc' && rvPagesOn\(\)\) \{ location\.href = '\/pagini\.html'; return; \}/);
+  assert.match(plan, /const docs = place === 'doc' && pages;/);
+  assert.match(plan, /data-rv="newpage" title="Document nou"/);
 });
