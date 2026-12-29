@@ -256,7 +256,7 @@ test('📄 funcția: închiderea cere intrarea administratorului verificată pe 
 });
 
 test('paza semnelor: întreabă „e administrator?” doar pentru un om intrat care schimbă un semn (reparația din 29 dec.)', () => {
-  const fix = rd('../../../supabase/migrations/20261229213000_reverb_church_guard_fix.sql');
+  const fix = fs.readFileSync(new URL('../../../supabase/migrations/20261229213000_reverb_church_guard_fix.sql', import.meta.url), 'utf8');
   assert.match(fix, /security definer set search_path to ''/);
   // the three checks are nested, never one condition: a server role must not reach is_reverb_admin() at all
   assert.match(fix, /if new\.self_opened is distinct from old\.self_opened or new\.closed_at is distinct from old\.closed_at then\s+if coalesce\(\(select auth\.role\(\)\), ''\) = 'authenticated' then\s+if not private\.is_reverb_admin\(\) then/);
