@@ -169,7 +169,7 @@
   .svc>summary:hover{background:var(--fill)} .svc>summary::-webkit-details-marker{display:none}
   .svc>summary .chev{color:var(--text-3);transition:transform .2s var(--ease)} .svc[open]>summary .chev{transform:rotate(90deg)}
   .dt{text-align:center;line-height:1} .dt small{display:block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
-  .dt b{display:block;font-size:22px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.02em} .dt small+b+small{display:none}
+  .dt b{display:block;font-size:22px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.02em} .dt small+b+small{display:none} .svc.past .dt small+b+small{display:block;margin-top:2px} .svc .pastNote{margin:4px 0 10px;font-size:13px;line-height:1.4}
   .svc.today .dt small,.svc.today .dt b{color:var(--accent-text)}
   .ttl{min-width:0} .ttl b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ttl small{color:var(--text-2);font-size:13px}
   .fill{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
@@ -584,7 +584,7 @@
 .rvWords button{width:100%;text-align:left;color:var(--accent-text);font-size:13px;font-weight:600}
 .rvQuick{width:min(96vw,460px);max-height:90dvh;overflow:auto;margin:auto auto max(8px,env(safe-area-inset-bottom));border:1px solid var(--line);background:var(--bg);color:var(--text);padding:18px;border-radius:24px}
 .rvQuick::backdrop{background:#0009}
-.rvQuick .draftLine{padding:9px 0;border-bottom:1px solid var(--line);margin:0}.rvQuick .draftLine small{display:block;white-space:pre-line;margin:2px 0 0}.rvQuick .dWarn{color:var(--warn,#eeac6e)}.rvQuick h4{margin:14px 0 2px;color:var(--accent-text);font:600 14px system-ui}
+.rvQuick .qPlain{width:100%;min-height:46px;margin:2px 0 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:600}.rvQuick .dMaybe{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.rvQuick .dMaybe button{text-align:left;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit}.rvQuick .draftLine{padding:9px 0;border-bottom:1px solid var(--line);margin:0}.rvQuick .draftLine small{display:block;white-space:pre-line;margin:2px 0 0}.rvQuick .dWarn{color:var(--warn,#eeac6e)}.rvQuick h4{margin:14px 0 2px;color:var(--accent-text);font:600 14px system-ui}
 .rvQuick .qTiles [data-type=voice]{grid-column:1/-1;flex-direction:row;align-items:center;color:var(--accent-text)}.rvQuick #say.rec{background:var(--no);color:#fff}.rvQuick .dTip{color:var(--text-2);font:400 13px/1.45 system-ui;margin:10px 0}
 .rvQuick header{display:flex;justify-content:space-between;align-items:center;font-size:21px}
 .rvQuick header button{width:44px;font-size:24px;color:var(--text-2)}
@@ -879,7 +879,7 @@ Refren:
       .map((f, i, a) => { const same = i > 0 && !!secs[i].label && secs[i - 1].label === secs[i].label;
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
-  import { dictate } from './dictate.js';   // ≋ a program said or typed in one go, checked against the library before anything is saved (22 Dec 2026)
+  import { dictate } from './dictate.js?v=2';   // ≋ a program said or typed in one go, checked against the library before anything is saved (22 Dec 2026)
   import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
@@ -2455,7 +2455,7 @@ Refren:
       const b=e.target.closest('[data-type]');if(!b)return;
       const pos=+area.querySelector('select').value,k=b.dataset.type;
       d.close();
-      if(k==='voice')return dictate({service:s,pos,lib,voice,saveDirect,directPanel,esc});
+      if(k==='voice')return dictate({service:s,pos,lib,people:(G.doc.volunteers||[]).map(v=>v.name).filter(Boolean),voice,saveDirect,directPanel,esc});
       if(k==='song')return pickDirect(s,pos,false,act);
       if(k==='act'){
         const name=prompt('Titlul actului')?.trim().slice(0,60);if(!name)return;
@@ -2824,7 +2824,7 @@ Refren:
     const isToday = d.toDateString() === new Date().toDateString();
     const my = G.mineBy?.[s.id] || [], free = slotsAll.filter(k => !asg[k] || asg[k].status === 'declined').length, seg = G.seg[s.id] || 'p';
     const tu = my.length ? `<span class="tu${my.some(x => x.a.status !== 'confirmed') ? ' wait' : ''}">tu: ${esc([...new Set(my.map(x => x.what.toLowerCase()))].join(', '))}${my.some(x => x.a.status === 'pending') ? ' · răspunde' : ''}</span>` : '';
-    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="Șterge" data-l="${s.archived ? 'Scoate din arhivă' : 'Arhivează'}"><summary>
+    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}${isOver(s) ? ' past' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="Șterge" data-l="${s.archived ? 'Scoate din arhivă' : 'Arhivează'}"><summary>
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
       <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta || 'fără program încă')}</small>${tu}</span>
       <span class="fill">${slotsAll.length ? `<span class="free${free ? '' : ' ok'}">${free ? `${free} ${free === 1 ? 'liber' : 'libere'}` : 'complet'}</span><span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
@@ -2833,7 +2833,7 @@ Refren:
        ${pe?`<button data-pedit="${s.id}">${pedit?'Gata':'Editează'}</button>`:''}
        <button data-pdf="${s.id}">PDF</button>
        ${pe?'<button data-add-direct aria-label="Adaugă în program">+</button>':''}
-       </div>${pedit ? prog + add : sheet}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
+       </div>${isOver(s) && canProgram() ? '<p class="mute pastNote">Program încheiat (' + esc(d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })) + '): e în Arhivă și se poate doar citi. Programele care urmează sunt mai sus, în aceeași pagină.</p>' : ''}${pedit ? prog + add : sheet}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
       ${warn.length ? `<p class="warn">${warn.map(esc).join('<br>')}</p>` : ''}
       ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span style="margin-right:auto"></span>'}
         ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere"><i data-ic="sparkles"></i> Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;

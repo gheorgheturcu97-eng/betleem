@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyPlanOp } from '../src/plan.js';
-import { outline, draftRows } from '../../web/dictate.js';
+import { outline, draftRows, whoAndNote } from '../../web/dictate.js';
 
 // 📱 The program on the phone (Reverb Mobil v3, 22 Dec 2026). Made-up data only.
 const URL_OK = 'https://exemplu.supabase.co/storage/v1/object/public/prezentari/c1/s/f-predica.pptx';
@@ -40,6 +40,28 @@ test('≋ a dictated program: titles come only from the library; an unknown or d
   const doubt = outline('cântarea Mii de, cântarea Nu există, cântarea Lumină', lib);
   assert.deepEqual(doubt.map(x => x.unknown || x.title), ['Mii de', 'Nu există', 'Lumină în noapte']); assert.equal(doubt[0].many, 2); assert.equal(draftRows(doubt), null, 'nothing is added while a title is not settled');
   assert.deepEqual(outline('', lib), []); assert.deepEqual(draftRows(outline('Închinare', lib)), [{ kind: 'other', title: 'Închinare', minutes: 0 }]);
+});
+
+test('≋ dictation, 29 Dec: moments known by name, the person put on the moment, a close title marked, and adding with a title not found', () => {
+  const lib = [{ title: 'Mii de laude', key: 'G', local_id: 's1' }, { title: 'Tată, Te laud și-Ți cânt mereu.', key: '', local_id: 's2' }, { title: 'Fii onorat / Lumină în noapte', key: 'Am', local_id: 's3' },
+    { title: 'Rugăciune de seară', key: 'D', local_id: 's4' }, { title: 'Mii de mulțumiri (Cântăm cu toții)', key: 'C', local_id: 's9' }];
+  const people = ['Probă Ana', 'Om de Probă'];
+  const r = outline('mii de laude. Îndemn Ion Test. Tată te laud și îți cânt mereu. Predică ana probă. Încheiere Ion Test câteva lucruri despre viziune la anunțuri', lib, { people });
+  assert.deepEqual(r.map(x => [x.kind, x.title, x.leader || '', x.notes || '']), [['song', 'Mii de laude', '', ''], ['other', 'Îndemn', 'Ion Test', ''], ['song', 'Tată, Te laud și-Ți cânt mereu.', '', ''],
+    ['sermon', 'Predică', 'Probă Ana', ''], ['other', 'Încheiere', 'Ion Test', 'câteva lucruri despre viziune la anunțuri']]);
+  assert.equal(r[2].said, 'Tată te laud și îți cânt mereu', 'a close title says what was heard'); assert.equal(draftRows(r)[2].said, undefined, 'the mark does not go into the program');
+  assert.deepEqual(outline('cântarea Tată, Te laud și-Ți cânt mereu, cântarea lumină în noapte, cântarea cântăm cu toții, rugăciune de seară, rugăciune', lib).map(x => x.songId || x.title), ['s2', 's3', 's9', 's4', 'Rugăciune'], 'a comma inside a title, the other names of a song, a song that begins like a moment');
+  assert.deepEqual(outline('cântarea mii de laude îndemn Ion Test poezie Ana Test anunțuri Ion Test', lib).map(x => [x.title, x.leader || '']), [['Mii de laude', ''], ['Îndemn', 'Ion Test'], ['Poezie', 'Ana Test'], ['Anunțuri', 'Ion Test']], 'without points');
+  assert.deepEqual(whoAndNote('cu Om de Probă despre har', people), { leader: 'Om de Probă', notes: 'despre har' }); assert.deepEqual(whoAndNote('ana test', []), { leader: 'ana test', notes: '' });
+  assert.deepEqual(whoAndNote('despre cum ne rugăm unii pentru alții', []), { leader: '', notes: 'despre cum ne rugăm unii pentru alții' });
+  const u = outline('Închinare, cântarea Mii de laude, cântarea Mii de multe, cântarea Nu există deloc, predică', lib);
+  assert.ok(u[2].maybe.some(c => c.id === 's9'), 'the closest titles are offered');
+  assert.equal(outline('cântarea Mii de multumire', lib)[0].songId, 's9', 'one letter away from a single title: taken, and marked');
+  assert.equal(draftRows(u), null, 'nothing is added by itself');
+  assert.deepEqual(draftRows(u, { unknown: 'skip' }).map(x => x.title), ['Mii de laude', 'Predică']);
+  const plain = draftRows(u, { unknown: 'plain' }); assert.deepEqual(plain.map(x => [x.kind, x.title]), [['song', 'Mii de laude'], ['other', 'Mii de multe'], ['other', 'Nu există deloc'], ['sermon', 'Predică']]);
+  assert.match(plain[1].notes, /negăsită/); assert.equal(plain[3].act, 'Mesaj');
+  const picked = outline('cântarea Mii de multe', lib, { picks: new Map([['mii de multe', 's9']]) }); assert.equal(picked[0].songId, 's9', 'the song the leader chose from the suggestions');
 });
 
 test('📱 the page: real data only; what waits for the server is hidden, not simulated', () => {

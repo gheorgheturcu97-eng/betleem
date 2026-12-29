@@ -1,5 +1,21 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Dictarea programului înțelege momentele și omul; programele trecute spun că sunt doar de citit · telefon
+
+Cerut de proprietar de pe telefon, cu o captură („Îndemn …” căutat ca o cântare, un titlu spus aproape la fel negăsit,
+„… la anunțuri” tăiat în două, nimic de adăugat cât timp un titlu lipsea).
+- `apps/web/dictate.js`: momente cunoscute după nume (îndemn, predică, mesaj, rugăciune, deschidere, încheiere, poezie,
+  mărturie, colectă, binecuvântare, Cina Domnului, bun venit); omul spus după moment merge la „Cine conduce” (scris ca în
+  echipă când numele e acolo), restul propoziției la nota momentului; un cuvânt după „la / de / despre…” nu mai începe un
+  moment; titlul cu virgulă se reface; celălalt nume al cântării („A / B”, „A (B)”) e recunoscut; un titlu la una-două
+  litere de un singur titlu din bibliotecă e luat și marcat „≈ ai spus …”; la negăsit apar până la trei propuneri de atins.
+- Cu un titlu negăsit: „Adaugă tot” (intră ca moment simplu cu titlul spus și o notă) sau „Adaugă doar ce am găsit”.
+  Nimic nu se adaugă singur.
+- Planificare: un program trecut (din Arhivă) arată luna pe dată și rândul „Program încheiat (…): se poate doar citi”.
+  Înainte lipsea pur și simplu butonul „+”, fără nicio explicație.
+- Verificat: 773/773 teste (unul nou); propoziția lui pe biblioteca adevărată (toate cele șase momente recunoscute); în
+  browser pe date de probă (dictare, „Adaugă doar ce am găsit”, programul trecut). Neverificat: cu microfonul iPhone-ului.
+
 ## 2026-12-29 · Linkul de calendar făcut pe telefon merge din prima clipă · nepublicat (ramura `redesign-4-telefon`)
 
 Găsit de proprietar pe iPhone, la o oră după publicare: „Validare eșuată” în Calendar.
