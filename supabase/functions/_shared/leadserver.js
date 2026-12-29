@@ -10,7 +10,7 @@
 import { applyPlanOp, mayDo } from './plan.js';
 
 /** the operations a phone may send through this door (each changes only the leaders' part) */
-export const LEAD_OPS = ['saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveMeeting', 'deleteMeeting', 'agendaItem', 'closeDecision', 'saveGroup', 'deleteGroup', 'restoreGroup', 'groupMeet'];
+export const LEAD_OPS = ['saveTask', 'deleteTask', 'saveGoal', 'deleteGoal', 'saveMeeting', 'deleteMeeting', 'agendaItem', 'decision', 'closeDecision', 'saveGroup', 'deleteGroup', 'restoreGroup', 'groupMeet'];
 /** what a phone receives at most, and what it may change */
 export const LEAD_SEEN = ['vision', 'year', 'profile', 'goals', 'tasks', 'meetings', 'groups'];
 const WRITTEN = ['goals', 'tasks', 'meetings', 'groups'], PROGRAM = ['services', 'departments', 'volunteers'];

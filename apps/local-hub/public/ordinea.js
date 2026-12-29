@@ -5,7 +5,7 @@
 // It only draws and sends operations: the rules are in plan.js (`agendaItem`, `agendaView`, `nextMeetDay`) and, for the
 // feedback, in puls-core.js. No name lives in this file: every name comes from the plan.
 import { icon, landscape } from '/atelier.js';
-import { agendaView, nextMeetDay, meetDayOf, AGENDA_WEIGHTS, MEET_DAYS } from '/core/plan.js';
+import { agendaView, decisionsView, nextMeetDay, meetDayOf, AGENDA_WEIGHTS, MEET_DAYS } from '/core/plan.js';
 import { pulseCards } from '/puls-core.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -20,16 +20,27 @@ const newId = () => crypto.randomUUID();
 export const odTyping = root => { const a = document.activeElement; return !!(a && root.contains(a) && a.matches('input:not([type=checkbox]), textarea, select')); };
 
 const WCLS = { 3: 'w3', 2: 'w2', 1: 'w1' };
+/** 🗳 a decision still open: what, who answers, until when, where it was taken, what became of its task */
+function decision(d) {
+  const meta = [d.who ? esc(d.who) : 'fără om', d.due ? (d.late ? 'termenul a trecut: ' : 'până la ') + esc(short(d.due)) : 'fără termen', `hotărâtă la „${esc(d.title)}”, ${esc(short(d.date))}`,
+    d.task ? (d.taskDone ? 'sarcina ei e făcută' : 'are sarcină în lucru') : ''].filter(Boolean).join(' · ');
+  return `<div class="od-l od-d${d.late ? ' late' : ''}" data-dec="${esc(d.id)}" data-meet="${esc(d.meeting)}">
+    <button class="od-tick" data-act="decClose" title="Închide decizia: s-a făcut" aria-label="Închide decizia: ${esc(d.text)}">${icon('check')}</button>
+    <div class="od-b"><b>${esc(d.text)}</b><small>${meta}</small>
+      <div class="od-acts">${d.task ? '<button data-act="openTask">Vezi sarcina</button>' : '<button data-act="decTask">Fă o sarcină</button>'}<button data-act="decEdit">Schimbă</button><button data-act="decDrop">Scoate</button></div></div>
+    ${d.late ? '<span class="od-chip late">Termen trecut</span>' : ''}</div>`;
+}
 function line(P, a, o = {}) {
   const w = a.weight || 1, who = P.volunteers?.find(v => v.id === a.by)?.name || a.by || '';
   const task = a.task && (P.tasks || []).find(t => t.id === a.task), goal = a.goal && (P.goals || []).find(g => g.id === a.goal);
-  const made = [task ? `<button class="od-made" data-act="openTask" title="Deschide sarcinile">sarcină${task.done ? ' făcută' : task.who ? ' · ' + esc(P.volunteers?.find(v => v.id === task.who)?.name || task.who) : ''}</button>` : '', goal ? `<button class="od-made" data-act="openGoal" title="Deschide obiectivele">obiectiv</button>` : ''].filter(Boolean).join('');
+  const made = [task ? `<button class="od-made" data-act="openTask" title="Deschide sarcinile">sarcină${task.done ? ' făcută' : task.who ? ' · ' + esc(P.volunteers?.find(v => v.id === task.who)?.name || task.who) : ''}</button>` : '', goal ? `<button class="od-made" data-act="openGoal" title="Deschide obiectivele">obiectiv</button>` : '',
+    (P.meetings || []).some(m => (m.decisions || []).some(d => d.line === a.id)) ? '<span class="od-took">decizie luată</span>' : ''].filter(Boolean).join('');
   const meta = [who ? esc(who) : '', a.at ? esc(short(a.at)) : '', a.from?.kind === 'puls' ? 'din feedbackul unui program' : '', o.day ? 'de la ' + esc(short(o.day)) : ''].filter(Boolean).join(' · ');
   return `<div class="od-l ${WCLS[w]}${a.done ? ' done' : ''}" data-id="${esc(a.id)}"${o.day ? ` data-day="${o.day}"` : ''}>
     ${o.day ? '' : `<button class="od-tick" data-act="done" aria-pressed="${a.done ? 'true' : 'false'}" title="${a.done ? 'Am vorbit despre asta (apasă ca să o deschizi iar)' : 'Bifează când ați vorbit despre asta'}" aria-label="Discutat: ${esc(a.text)}">${icon('check')}</button>`}
     <div class="od-b"><b>${esc(a.text)}</b>${a.note ? `<p>${esc(a.note)}</p>` : ''}<small>${meta}${made ? (meta ? ' · ' : '') + made : ''}</small>
       <div class="od-acts">${o.day ? `<button data-act="bring">Adu la întâlnirea asta</button><button data-act="drop">Scoate</button>`
-        : `<button data-act="task">${a.task && task ? 'Altă sarcină' : 'Fă o sarcină'}</button><button data-act="goal">Fă un obiectiv</button><button data-act="edit">Schimbă</button><button data-act="later" title="Mută rândul la întâlnirea de săptămâna viitoare">Amână</button><button data-act="drop">Scoate</button>`}</div></div>
+        : `<button data-act="task">${a.task && task ? 'Altă sarcină' : 'Fă o sarcină'}</button><button data-act="goal">Fă un obiectiv</button><button data-act="decide" title="Scrie ce ați hotărât, cine răspunde și până când">Decizie</button><button data-act="edit">Schimbă</button><button data-act="later" title="Mută rândul la întâlnirea de săptămâna viitoare">Amână</button><button data-act="drop">Scoate</button>`}</div></div>
     ${o.day ? '' : `<button class="od-w" data-act="weight" title="Schimbă importanța">${esc(AGENDA_WEIGHTS[w])}</button>
     <button class="od-p${a.plus?.length ? ' on' : ''}" data-act="plus" title="Și eu vreau să vorbim despre asta">+${a.plus?.length || ''}</button>`}</div>`;
 }
@@ -47,7 +58,7 @@ function pulse(card, lines = []) {
 /** Draws the page of the meeting day `c.day`. Everything it does goes through `c`. */
 export function drawAgenda(root, c) {
   const P = c.P, today = c.today || localDay(), next = nextMeetDay(P, today), day = c.day || next, V = agendaView(P, day);
-  const open = V.lines.filter(a => !a.done), past = day < today, cards = pulseCards(P, c.pulse || [], { day, today });
+  const open = V.lines.filter(a => !a.done), past = day < today, DV = decisionsView(P, today), cards = pulseCards(P, c.pulse || [], { day, today });
   const sc = root.querySelector('.od-scroll'), keep = root.dataset.at === day && sc ? sc.scrollTop : 0, typed = root.dataset.at === day ? root.querySelector('#odNew')?.value || '' : '';
   root.dataset.at = day;
   root.innerHTML = `<div class="od-scroll"><div class="od-top"><div class="od-hero"><div class="od-land" aria-hidden="true">${landscape()}</div><small>${esc(c.church)}</small><h1>Ordinea de zi</h1>
@@ -63,6 +74,8 @@ export function drawAgenda(root, c) {
       <h2 class="od-h">${V.lines.length ? `${open.length} ${open.length === 1 ? 'lucru' : 'lucruri'} de discutat${V.lines.length > open.length ? ` · ${V.lines.length - open.length === 1 ? '1 discutat' : (V.lines.length - open.length) + ' discutate'}` : ''}` : 'Nimic pe ordinea de zi încă'}</h2>
       ${V.lines.length ? `<div class="od-list">${V.lines.map(a => line(P, a)).join('')}</div>` : `<p class="od-hint">${past ? 'La această întâlnire nu a fost scris nimic.' : 'Scrie mai sus primul lucru. Liderii pot adăuga și de pe telefon, din Planificare.'}</p>`}
       ${V.left.length && !past ? `<h2 class="od-h">Rămase de la întâlnirile dinainte<button data-act="bringAll">Adu-le pe toate</button></h2><div class="od-list left">${V.left.map(a => line(P, a, { day: a.day })).join('')}</div>` : ''}
+      ${DV.open.length && !past ? `<h2 class="od-h">${DV.open.length === 1 ? '1 decizie încă deschisă' : DV.open.length + ' decizii încă deschise'}${DV.late ? ` · ${DV.late} cu termenul trecut` : ''}${DV.closed ? `<span class="od-hn">${DV.closed === 1 ? '1 închisă' : DV.closed + ' închise'} în ultimele 5 săptămâni</span>` : ''}</h2><div class="od-list dec">${DV.open.map(decision).join('')}</div>`
+        : DV.closed && !past ? `<h2 class="od-h">Decizii</h2><p class="od-hint">Nicio decizie deschisă. ${DV.closed === 1 ? '1 a fost închisă' : DV.closed + ' au fost închise'} în ultimele 5 săptămâni.</p>` : ''}
       ${c.pulseOn ? `<h2 class="od-h">Ce au spus oamenii după program</h2>${c.pulseNote ? `<p class="od-hint">${esc(c.pulseNote)}</p>` : cards.length ? cards.map(x => pulse(x, V.lines)).join('') : '<p class="od-hint">Niciun program de la întâlnirea trecută încoace.</p>'}` : ''}
     </div></div>`;
   root.querySelector('.od-scroll').scrollTop = keep;
@@ -72,6 +85,12 @@ export function drawAgenda(root, c) {
   const ask = (title, html, ok, okText) => c.act.dialog(title, html, ok, okText);
   const people = (P.volunteers || []).filter(v => v.name).sort((a, b) => a.name.localeCompare(b.name, 'ro'));   // a task and an objective keep the person's id, as everywhere in Planificare
   const whoSel = `<select id="odP"><option value="">Alege omul (se poate și mai târziu)</option>${people.map(v => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('')}</select>`;
+  const nameOf = pid => people.find(v => v.id === pid)?.name || '', idOf = name => { const m = people.filter(v => v.name === name); return m.length === 1 ? m[0].id : ''; };   // two people with one name: never guessed
+  const whoFor = pid => whoSel.replace(`value="${esc(pid)}"`, `value="${esc(pid)}" selected`), decOf = el => DV.open.find(x => x.id === el.closest('[data-dec]').dataset.dec);
+  const decForm = (d, hint) => `<label>Ce am hotărât<input id="odT" maxlength="400" value="${esc(d.text)}"></label>
+        <div class="row"><label class="grow">Cine răspunde${d.who && !idOf(d.who) ? whoSel.replace('<option value="">', `<option value="=" selected>${esc(d.who)}</option><option value="">`) : whoFor(idOf(d.who || ''))}</label><label class="grow">Până când<input id="odD" type="date" value="${esc(d.due || '')}"></label></div>
+        <p class="hint">${hint}</p>`;
+  const decRead = (D, d) => { const pid = D.getElementById('odP').value; return { text: D.getElementById('odT').value.trim(), who: pid === '=' ? d.who : nameOf(pid), due: D.getElementById('odD').value }; };
   async function add(text, extra = {}) { const t = text.trim(); if (!t) return false; return send({ op: 'agendaItem', day, item: { id: newId(), text: t, by: c.by || '', ...extra } }); }
 
   const A = {
@@ -103,6 +122,23 @@ export function drawAgenda(root, c) {
       async () => { const gid = newId(), text = D.getElementById('odT').value.trim(); if (!text) { c.toast('Scrie obiectivul.'); return false; }
         if (!await send({ op: 'saveGoal', goal: { id: gid, text, target: null, done: 0, unit: '', focus: '', owner: D.getElementById('odP').value, due: D.getElementById('odD').value } })) return false;
         await send({ op: 'agendaItem', day, item: { id: a.id, goal: gid } }); c.toast('Obiectivul a fost făcut.'); }, 'Fă obiectivul'); },
+    decide: el => { const { a } = item(el), D = root.ownerDocument;
+      ask('Decizie', decForm({ text: a.text }, 'Decizia rămâne pe ordinea de zi a fiecărei întâlniri până o închideți. Rândul se bifează ca discutat.'),
+      async () => { const x = decRead(D, {}); if (!x.text) { c.toast('Scrie ce s-a hotărât.'); return false; }
+        if (!await send({ op: 'decision', day, item: { id: newId(), ...x, line: a.id } })) return false;
+        if (!a.done) await send({ op: 'agendaItem', day, item: { id: a.id, done: true } }); c.toast('Decizia a fost scrisă.'); }, 'Scrie decizia'); },
+    decClose: el => { const d = decOf(el); send({ op: 'closeDecision', meeting: d.meeting, decision: d.id, day: today }).then(ok => { if (ok) c.toast('Decizia a fost închisă. Rămâne scrisă la întâlnirea ei.'); }); },
+    decDrop: el => { const d = decOf(el); send({ op: 'decision', meeting: d.meeting, item: { id: d.id }, drop: true }).then(ok => { if (ok) c.toast('Decizia a fost scoasă. O poți aduce înapoi din istoric.'); }); },
+    decEdit: el => { const d = decOf(el), D = root.ownerDocument;
+      ask('Decizie', decForm(d, `Hotărâtă la „${esc(d.title)}”, ${esc(short(d.date))}.`), async () => { const x = decRead(D, d); if (!x.text) { c.toast('Scrie ce s-a hotărât.'); return false; }
+        return (await send({ op: 'decision', meeting: d.meeting, item: { id: d.id, ...x } })) || false; }); },
+    decTask: el => { const d = decOf(el), D = root.ownerDocument;
+      ask('Sarcină din decizie', `<label>Ce e de făcut<input id="odT" maxlength="300" value="${esc(d.text.slice(0, 300))}"></label>
+        <div class="row"><label class="grow">Cine o face${whoFor(idOf(d.who))}</label><label class="grow">Până când<input id="odD" type="date" value="${esc(d.due || '')}"></label></div>
+        <p class="hint">Când sarcina e făcută, decizia arată asta aici și o puteți închide.</p>`,
+      async () => { const tid = newId(), text = D.getElementById('odT').value.trim(); if (!text) { c.toast('Scrie ce e de făcut.'); return false; }
+        if (!await send({ op: 'saveTask', task: { id: tid, text, who: D.getElementById('odP').value, due: D.getElementById('odD').value, meeting: d.meeting } })) return false;
+        await send({ op: 'decision', meeting: d.meeting, item: { id: d.id, task: tid } }); c.toast('Sarcina a fost făcută.'); }, 'Fă sarcina'); },
     openTask: () => c.act.tasks(), openGoal: () => c.act.goals(),
     fromPulse: el => { const card = cards.find(x => x.service === el.closest('.od-pc').dataset.svc), q = card?.texts.find(x => x.id === el.dataset.q), t = q?.lines[+el.dataset.i]; if (!t) return;
       add(t.slice(0, 300), { note: `${q.name} · ${card.title}, ${short(card.date)}`, from: { kind: 'puls', service: card.service, q: q.id } }).then(ok => { if (ok) c.toast('E pe ordinea de zi.'); }); },

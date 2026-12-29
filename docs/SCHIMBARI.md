@@ -1,5 +1,26 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-29 · Deciziile care nu se pierd (etapa 2 din „Ecosistemul de planificare”) · NEPUBLICAT; nimic pe Supabase
+
+Proprietarul a aprobat direcția din analiza celor două documente ale bisericii („Da, aprob direcția”). Prima nevoie
+găsită acolo: o decizie luată la un retreat era copiată de mână în următorul, fără să se vadă ce s-a ales de ea.
+Înainte: o decizie era un text cu un nume, bifat în fișa întâlnirii; salvarea trimitea toată întâlnirea.
+Acum:
+- `plan.js` (și copiile): o decizie ține și termenul (`due`), sarcina făcută din ea (`task`), rândul de pe ordinea de
+  zi de la care a plecat (`line`) și ziua în care a fost închisă (`closedAt`). Operație nouă `decision` (o decizie scrisă
+  singură, la întâlnirea zilei sau la o întâlnire numită; schimbată; scoasă), ca doi lideri să nu-și strice unul altuia.
+  `saveMeeting` de pe o pagină veche păstrează ce nu trimite. `closeDecision` ține ziua închiderii. `decisionsView`:
+  deciziile deschise din toate întâlnirile de până azi (întâi cele cu termenul trecut, apoi după termen, apoi cele mai
+  vechi), cu starea sarcinii, și câte s-au închis în ultimele 5 săptămâni. Se pot da înapoi din istoric.
+- `ordinea.js` / `ordinea.css`: pe fiecare rând din ordinea de zi, „Decizie” (ce am hotărât, cine răspunde, până când;
+  rândul se bifează). Sub rânduri, „Decizii încă deschise”: bifa închide, „Fă o sarcină” / „Vezi sarcina”, „Schimbă”,
+  „Scoate”. Omul se alege din listă; două persoane cu același nume nu se ghicesc.
+- Puntea liderilor (`leadserver.js`, ambele copii): primește și `decision` de la telefon. Telefonul NU arată încă
+  deciziile (doar ordinea de zi).
+- „Anul pe o pagină”: o celulă ține 2000 de semne (era 400; un anunț lung din tabelul bisericii intrase tăiat).
+- Teste: `test/decizii.test.js` (7). Încercat în browser pe o copie cu date inventate (portul 4621): decizie de pe rând,
+  sarcină din decizie, închidere, schimbare, scoatere. Neverificat: cu datele adevărate; de pe telefon.
+
 ## 2026-12-29 · Ordinea de zi a întâlnirii de echipă + Feedback scurt după program · NEPUBLICAT; pe Supabase NIMIC pus (o migrare și trei funcții așteaptă acordul proprietarului)
 
 Cerut de proprietar: Planificarea să înceapă cu ordinea de zi, în care liderii pun de pe telefon sau laptop lucrurile

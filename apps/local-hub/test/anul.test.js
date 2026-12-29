@@ -77,7 +77,7 @@ test('anul: o căsuță se salvează singură, pe zi; nu pe program, deci rămâ
   assert.equal(applyPlanOp(P, { op: 'yearCell', day: '2027-03-07', row: 'seria', text: '' }), null); assert.ok(!('seria' in P.yearGrid['2027-03-07']), 'golită = ștearsă');
   assert.match(applyPlanOp(P, { op: 'yearCell', day: '2027-3-7', row: 'seria', text: 'x' }), /Zi invalidă/);
   assert.match(applyPlanOp(P, { op: 'yearCell', day: '2027-03-07', row: 'nu-exista', text: 'x' }), /Rândul nu există/);
-  assert.equal(applyPlanOp(P, { op: 'yearCell', day: '2027-03-07', row: 'anunturi', text: 'x'.repeat(900) }), null); assert.equal(P.yearGrid['2027-03-07'].anunturi.length, 400);
+  assert.equal(applyPlanOp(P, { op: 'yearCell', day: '2027-03-07', row: 'anunturi', text: 'x'.repeat(2900) }), null); assert.equal(P.yearGrid['2027-03-07'].anunturi.length, 2000);
   // a day added by hand, and taken out
   assert.equal(applyPlanOp(P, { op: 'yearCell', day: '2027-12-25', pin: true }), null); assert.deepEqual(P.yearGrid['2027-12-25'], {});
   applyPlanOp(P, { op: 'yearCell', day: '2027-12-25', row: 'special', text: 'Crăciun' });

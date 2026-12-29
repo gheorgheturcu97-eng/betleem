@@ -83,6 +83,29 @@ const teamMeetingsOn = (plan, day) => (plan?.meetings || []).filter(m => !m.dept
 export const teamMeetingOn = (plan, day) => teamMeetingsOn(plan, day)[0] || null;
 export const teamLinesOn = (plan, day) => teamMeetingsOn(plan, day).flatMap(m => m.agenda || []);
 /** the meeting an agenda line makes for its day: the same id wherever it is made, so a phone and the computer making it at once make ONE */
+/** 🗳 One decision of a meeting, cleaned: what was decided, who answers for it, until when (`due`), the task made from it, the
+ *  agenda line it was taken on, the day it was closed. A page that knows only text / who / closed saves the meeting without the
+ *  rest: what it does not send stays as it was (`was`). Sending '' empties a field. */
+function decisionOf(x, was = {}) {
+  const d = { id: x.id ? str(x.id, 40) : id(), text: str(x.text, 400) }, ref = v => /^[\w-]{4,40}$/.test(v || '');
+  if (x.closed) d.closed = true;
+  const who = str(x.who ?? was.who, 60); if (who) d.who = who;
+  const due = str(x.due ?? was.due, 10); if (dayOk(due)) d.due = due;
+  for (const k of ['task', 'line']) { const v = x[k] ?? was[k]; if (ref(v)) d[k] = v; }
+  const at = str(x.closedAt ?? was.closedAt, 10); if (d.closed && dayOk(at)) d.closedAt = at;
+  return d;
+}
+/** 🗳 „Deciziile care nu se pierd”: every decision still open, from any meeting up to `today`, for the agenda: the late ones
+ *  first, then those with a deadline (the nearest first), then the oldest. With the state of the task made from it.
+ *  `closed` = how many were closed in the 35 days before (so the team sees what became of what it decided). */
+export function decisionsView(plan, today) {
+  const tasks = new Map((plan?.tasks || []).map(t => [t.id, t])), since = new Date(Date.parse(today + 'T12:00:00Z') - 35 * 864e5).toISOString().slice(0, 10);
+  const all = (plan?.meetings || []).filter(m => String(m.date || '').slice(0, 10) <= today).flatMap(m => (m.decisions || []).map(d => ({ m, d })));
+  const open = all.filter(x => !x.d.closed).map(({ m, d }) => { const k = d.task && tasks.get(d.task);
+    return { meeting: m.id, title: m.title, date: m.date, id: d.id, text: d.text, who: d.who || '', due: d.due || '', late: !!d.due && d.due < today, ...(d.line ? { line: d.line } : {}), ...(k ? { task: k.id, taskDone: !!k.done } : {}) }; })
+    .sort((a, b) => (b.late - a.late) || (!a.due - !b.due) || a.due.localeCompare(b.due) || String(a.date).localeCompare(String(b.date)));
+  return { open, late: open.filter(x => x.late).length, closed: all.filter(x => x.d.closed && x.d.closedAt && x.d.closedAt >= since && x.d.closedAt <= today).length };
+}
 const weeklyMeeting = (plan, day) => ({ id: (plan.meetings || []).some(m => m.id === 'echipa-' + day) ? id() : 'echipa-' + day, title: 'Întâlnirea de echipă', date: day + 'T12:00:00.000Z', notes: '', agenda: [], weekly: true });
 /** the lines as the meeting takes them: what is still to talk about first; then by importance, by how many leaders asked for it, the oldest first */
 export const agendaOrder = list => [...(Array.isArray(list) ? list : [])].sort((a, b) => (!!a.done - !!b.done) || ((b.weight || 1) - (a.weight || 1))
@@ -394,7 +417,7 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
       if (op.pin === true) { G[day] ||= {}; break; }     // a day that is not a Sunday (a feast, an evening): it gets its column
       if (op.pin === false) { if (Object.keys(G[day] || {}).length) return 'Șterge întâi ce e scris în ziua asta.'; delete G[day]; break; }
       const row = yearRowsOf(plan).find(r => r.id === op.row); if (!row) return 'Rândul nu există';
-      const text = String(op.text ?? '').replace(/\r/g, '').trim().slice(0, 400), was = G[day]?.[row.id] || '';
+      const text = String(op.text ?? '').replace(/\r/g, '').trim().slice(0, 2000), was = G[day]?.[row.id] || '';
       if (typeof op.was === 'string' && was !== op.was && was !== text) return 'Căsuța a fost schimbată între timp de altcineva. Uită-te din nou.';
       if (text) (G[day] ||= {})[row.id] = text; else if (G[day]) delete G[day][row.id];
       // the sermon's title reaches the day's program too, where the program has ONE sermon still without a title of its own (never over one written there)
@@ -544,7 +567,7 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
       keep('dept', v => str(v, 40));
       keep('place', v => str(v, 80)); keep('who', v => str(v, 60));   // 📄 pagini: where it is held and who answers for it
       keep('people', v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 60)).filter(Boolean).slice(0, 40));
-      keep('decisions', v => (Array.isArray(v) ? v : []).slice(0, 60).map(x => ({ id: x.id || id(), text: str(x.text, 400), ...(x.closed ? { closed: true } : {}), ...(x.who ? { who: str(x.who, 60) } : {}) })).filter(x => x.text));
+      keep('decisions', v => (Array.isArray(v) ? v : []).slice(0, 60).map(x => decisionOf(x || {}, (was.decisions || []).find(o => o.id === x?.id))).filter(x => x.text));
       const i = plan.meetings.findIndex(x => x.id === clean.id);
       if (i >= 0) plan.meetings[i] = clean; else plan.meetings.push(clean);
       plan.meetings.sort((a, b) => a.date.localeCompare(b.date));
@@ -669,9 +692,24 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
       for (const y of plan.sessions || []) { if (y.next === op.id) delete y.next; if (y.follows === op.id) delete y.follows; }
       plan.sessions = (plan.sessions || []).filter(y => y !== z); break; }
     case 'deleteMeeting': plan.meetings = plan.meetings.filter(m => m.id !== op.id); break;
+    case 'decision': {                                    // 🗳 one decision, written on its own (as agendaItem): at a named meeting, or at the team meeting of a day
+      plan.meetings ||= []; const it = op.item && typeof op.item === 'object' ? op.item : {};
+      let m = plan.meetings.find(x => (x.decisions || []).some(d => d.id === it.id)) || (op.meeting ? plan.meetings.find(x => x.id === op.meeting) : null);
+      if (!m && op.meeting) return 'Întâlnirea nu există';
+      if (!m) { const day = str(op.day, 10); if (!dayOk(day)) return 'Zi invalidă'; if (op.drop) return 'Decizia nu mai există';
+        m = teamMeetingOn(plan, day); if (!m) { m = weeklyMeeting(plan, day); plan.meetings.push(m); plan.meetings.sort((a, b) => a.date.localeCompare(b.date)); } }
+      const old = (m.decisions || []).find(d => d.id === it.id);
+      if (op.drop) { if (!old) return 'Decizia nu mai există'; m.decisions = m.decisions.filter(d => d !== old); break; }
+      if (!old) {
+        if (!str(it.text, 400)) return 'Scrie ce s-a hotărât'; if ((m.decisions ||= []).length >= 60) return 'Prea multe decizii la o întâlnire (60).';
+        m.decisions.push(decisionOf({ ...it, closed: false })); break;
+      }
+      if (it.text !== undefined && !str(it.text, 400)) return 'Scrie ce s-a hotărât';
+      m.decisions[m.decisions.indexOf(old)] = decisionOf({ ...old, ...Object.fromEntries(Object.entries(it).filter(([, v]) => v !== undefined)), id: old.id, closed: old.closed, closedAt: old.closedAt }, old); break;
+    }
     case 'closeDecision': {                               // 🗳 a decision from an earlier meeting, done: closed where it was taken
       const m = (plan.meetings || []).find(x => x.id === op.meeting), dcs = m?.decisions?.find(x => x.id === op.decision);
-      if (!dcs) return 'Nu găsesc decizia'; if (op.open) delete dcs.closed; else dcs.closed = true; break;
+      if (!dcs) return 'Nu găsesc decizia'; if (op.open) { delete dcs.closed; delete dcs.closedAt; } else { dcs.closed = true; dcs.closedAt = dayOk(op.day) ? op.day : new Date().toISOString().slice(0, 10); } break;
     }
     // 📄 Paginile de lucru ale liderilor (22 dec. 2026): a page is a document of rows. A text row (notiță, subtitlu, idee, feedback)
     // lives in the page; a row „sarcină / obiectiv / eveniment” only points (by id) to the church's own task, goal or meeting, so there
@@ -1385,6 +1423,10 @@ function undoFor(plan, op) {
     case 'agendaItem': {                                   // 📋 a line taken out comes back as it was; a changed line gets its old words and importance
       const o = teamLinesOn(plan, String(op.day || '')).find(x => x.id === op.item?.id); if (!o || op.to !== undefined || op.plus) return null;
       return op.drop ? [{ op: 'agendaItem', day: op.day, item: structuredClone(o) }] : [{ op: 'agendaItem', day: op.day, item: { id: o.id, text: o.text, note: o.note || '', weight: o.weight || 1, done: !!o.done } }]; }
+    case 'decision': {                                     // 🗳 a decision taken out comes back at its meeting; a changed one gets its old words, person and deadline
+      const m = (plan.meetings || []).find(x => (x.decisions || []).some(d => d.id === op.item?.id)), o = m?.decisions.find(d => d.id === op.item.id); if (!o) return null;
+      return op.drop ? [{ op: 'decision', meeting: m.id, item: structuredClone(o) }] : [{ op: 'decision', meeting: m.id, item: { id: o.id, text: o.text, who: o.who || '', due: o.due || '', task: o.task || '' } }]; }
+    case 'closeDecision': return [{ op: 'closeDecision', meeting: op.meeting, decision: op.decision, open: !op.open }];
     case 'deleteGroup': { const g = (plan.groups || []).find(x => x.id === op.id); return g ? [{ op: 'restoreGroup', group: structuredClone(g) }] : null; }
     case 'grantAccess': case 'dropAccess': { const had = accessOf(plan, op.person).some(a => a.zone === op.zone && a.dept === (op.zone === 'oameni' ? '' : op.dept || ''));
       return had === (op.op === 'grantAccess') ? null : [{ op: op.op === 'grantAccess' ? 'dropAccess' : 'grantAccess', person: op.person, zone: op.zone, dept: op.dept || '' }]; }
@@ -1396,7 +1438,7 @@ function undoFor(plan, op) {
 const OP_WORDS = { grantAccess: 'a dat acces unui om', dropAccess: 'a luat înapoi un acces', setAutomation: 'a pornit sau a oprit o automatizare', autoDone: 'a răspuns la o propunere a unei automatizări', saveSession: 'a schimbat o sesiune de lucru', sessionNotes: 'a scris în notițele sesiunii', sessionLine: 'a scris în sesiune', sessionVote: 'a dat o notă în termometru', sessionFile: 'a atașat la sesiune', deleteSession: 'a șters o sesiune de lucru', sessionSwot: 'a scris în SWOT-ul sesiunii', sessionDirection: 'a scris direcția (Încotro)', sessionGoal: 'a făcut obiectiv dintr-o prioritate', sessionIssue: 'a scris la „Ce rezolvăm acum”', issueTask: 'a dat o sarcină dintr-o problemă', sessionFollow: 'a pus revederea la 90 de zile', saveReview: 'a completat fișa departamentului', deleteReview: 'a șters o fișă de departament', newCalKey: 'a făcut un link de calendar', dropCalKey: 'a oprit un link de calendar', saveProfile: 'a schimbat „Cum lucrăm noi”', saveTemplate: 'a schimbat un șablon', deleteTemplate: 'a șters un șablon', importTemplates: 'a adus șabloane', saveResource: 'a pus un material', deleteResource: 'a scos un material', resourceDone: 'a bifat un material parcurs', taskFile: 'a pus un fișier la o sarcină', startPath: 'a pornit un parcurs de integrare', savePath: 'a schimbat un parcurs de integrare', pathStep: 'a bifat un pas din integrare', pathEnd: 'a încheiat sau a reluat un parcurs de integrare', deletePath: 'a șters un parcurs de integrare', yearCell: 'a scris în „Anul pe o pagină”', yearRows: 'a schimbat rândurile din „Anul pe o pagină”', addService: 'a adăugat un program', addSundays: 'a adăugat duminici', updateService: 'a schimbat programul', deleteService: 'a șters un program',
   archiveService: 'a arhivat / scos din arhivă un program', restoreService: 'a adus înapoi un program', setItems: 'a schimbat momentele programului', copyItems: 'a copiat momentele',
   assign: 'a schimbat un loc din echipă', autoAssign: 'a completat echipa', saveVolunteer: 'a salvat un voluntar', deleteVolunteer: 'a scos un voluntar',
-  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', agendaItem: 'a scris în ordinea de zi', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup',
+  saveDepartment: 'a salvat un departament', deleteDepartment: 'a șters un departament', saveTask: 'a salvat o sarcină', saveMeeting: 'a salvat o întâlnire', agendaItem: 'a scris în ordinea de zi', decision: 'a scris o decizie', closeDecision: 'a închis sau a redeschis o decizie', saveGoal: 'a salvat un obiectiv', saveGroup: 'a salvat un grup', deleteGroup: 'a șters un grup', groupMeet: 'a bifat prezența la un grup',
   savePage: 'a salvat o pagină de lucru', pageItems: 'a schimbat rândurile unei pagini de lucru', pageLine: 'a scris într-o pagină de lucru', deletePage: 'a șters o pagină de lucru', restorePage: 'a adus înapoi o pagină de lucru' };
 /** What happened, in words, for the log (read AFTER the op, so names are known). */
 function describe(plan, op, extra) {
@@ -1506,7 +1548,7 @@ export function alignBase(doc, deps = [], people = []) {
 //   member (volunteer)                                                         : nothing here: his answers and blocked days have their own doors
 // Returns '' when allowed, else the reason in Romanian.
 const PROGRAM_OPS = ['addService', 'addSundays', 'updateService', 'yearCell', 'setItems', 'copyItems', 'archiveService', 'restoreService', 'teamSong', 'setLyricsPin', 'setViewOnly'];
-const LEADING_OPS = ['saveStageCard', 'yearRows', 'setAutomation', 'autoDone', 'agendaItem', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath', 'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'];
+const LEADING_OPS = ['saveStageCard', 'yearRows', 'setAutomation', 'autoDone', 'agendaItem', 'decision', 'saveMeeting', 'deleteMeeting', 'closeDecision', 'saveTask', 'deleteTask', 'taskFile', 'saveGoal', 'deleteGoal', 'saveSwot', 'healthRound', 'healthVote', 'saveSession', 'sessionNotes', 'sessionLine', 'sessionVote', 'sessionFile', 'sessionSwot', 'sessionDirection', 'sessionGoal', 'sessionIssue', 'issueTask', 'sessionFollow', 'deleteSession', 'saveReview', 'deleteReview', 'startPath', 'savePath', 'pathStep', 'pathEnd', 'deletePath', 'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'];
 export function mayDo(actor, op, plan) {
   const role = actor?.admin ? 'coordinator' : actor?.role;
   if (role === 'coordinator') return '';
