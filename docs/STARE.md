@@ -5,6 +5,12 @@ aparatura reală. Asta e primul lucru de verificat (vezi PLAN.md, Pasul 0).
 
 
 ## 📱 Redesign, etapa 4: telefonul (2026-12-29) · ramura `redesign-4-telefon`; pagina de telefon publicată pe gh-pages 2f3c89d (revenire: eticheta `mobil-inainte-de-carcasa`); restul nepublicat
+- ⚠️ **Gol găsit pe 29 dec. seara, pe telefonul proprietarului (date adevărate):** telefoanele primesc din plan doar
+  `services`, `departments`, `volunteers`. Partea liderilor (`LEAD_KEYS` din `server.js`: viziunea, planul anului, obiectivele,
+  sarcinile, întâlnirile, profilul) merge numai între calculatoare, prin `reverb-lead` („never to the links”, 16 dec.). De
+  aceea, pe date adevărate, „Viziunea bisericii”, Obiective, Documente și sarcinile făcute pe calculator sunt GOALE pe
+  telefon. Le verificasem doar pe date de probă, în care le pusesem eu în document. De hotărât cu proprietarul: ce ajunge pe
+  telefon și la cine (pe roluri, verificat de server, nu pus în documentul pe care îl descarcă toți membrii).
 
 Cele cinci meniuri, antetul cu logoul original și biserica, zi și noapte, fonturi locale, sarcini pe om, documente și
 calendar pe telefon. Detalii în `docs/SCHIMBARI.md`. Rămâne: comenzile live și previzualizările reale pentru Proiecție,
