@@ -169,7 +169,7 @@
   .svc>summary:hover{background:var(--fill)} .svc>summary::-webkit-details-marker{display:none}
   .svc>summary .chev{color:var(--text-3);transition:transform .2s var(--ease)} .svc[open]>summary .chev{transform:rotate(90deg)}
   .dt{text-align:center;line-height:1} .dt small{display:block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-3)}
-  .dt b{display:block;font-size:22px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.02em} .dt small+b+small{display:none}
+  .dt b{display:block;font-size:22px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:-.02em} .dt small+b+small{display:none} .svc.past .dt small+b+small{display:block;margin-top:2px} .svc .pastNote{margin:4px 0 10px;font-size:13px;line-height:1.4}
   .svc.today .dt small,.svc.today .dt b{color:var(--accent-text)}
   .ttl{min-width:0} .ttl b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ttl small{color:var(--text-2);font-size:13px}
   .fill{display:flex;flex-direction:column;align-items:flex-end;gap:5px;font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums}
@@ -584,7 +584,7 @@
 .rvWords button{width:100%;text-align:left;color:var(--accent-text);font-size:13px;font-weight:600}
 .rvQuick{width:min(96vw,460px);max-height:90dvh;overflow:auto;margin:auto auto max(8px,env(safe-area-inset-bottom));border:1px solid var(--line);background:var(--bg);color:var(--text);padding:18px;border-radius:24px}
 .rvQuick::backdrop{background:#0009}
-.rvQuick .draftLine{padding:9px 0;border-bottom:1px solid var(--line);margin:0}.rvQuick .draftLine small{display:block;white-space:pre-line;margin:2px 0 0}.rvQuick .dWarn{color:var(--warn,#eeac6e)}.rvQuick h4{margin:14px 0 2px;color:var(--accent-text);font:600 14px system-ui}
+.rvQuick .qPlain{width:100%;min-height:46px;margin:2px 0 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:600}.rvQuick .dMaybe{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.rvQuick .dMaybe button{text-align:left;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit}.rvQuick .draftLine{padding:9px 0;border-bottom:1px solid var(--line);margin:0}.rvQuick .draftLine small{display:block;white-space:pre-line;margin:2px 0 0}.rvQuick .dWarn{color:var(--warn,#eeac6e)}.rvQuick h4{margin:14px 0 2px;color:var(--accent-text);font:600 14px system-ui}
 .rvQuick .qTiles [data-type=voice]{grid-column:1/-1;flex-direction:row;align-items:center;color:var(--accent-text)}.rvQuick #say.rec{background:var(--no);color:#fff}.rvQuick .dTip{color:var(--text-2);font:400 13px/1.45 system-ui;margin:10px 0}
 .rvQuick header{display:flex;justify-content:space-between;align-items:center;font-size:21px}
 .rvQuick header button{width:44px;font-size:24px;color:var(--text-2)}
@@ -879,11 +879,11 @@ Refren:
       .map((f, i, a) => { const same = i > 0 && !!secs[i].label && secs[i - 1].label === secs[i].label;
         return { again: f.again, cont: same && !f.again && !a[i - 1].again, hide: same && f.again && a[i - 1].again }; });
   }
-  import { dictate } from './dictate.js';   // ≋ a program said or typed in one go, checked against the library before anything is saved (22 Dec 2026)
+  import { dictate } from './dictate.js?v=2';   // ≋ a program said or typed in one go, checked against the library before anything is saved (22 Dec 2026)
   import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF } from './core/plan.js?v=15';
+  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF } from './core/plan.js?v=16';
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
   import { pick as pickChurch, recall as recallChurch, remember as rememberChurch, pin as holdChurch, queueOf, drain, coordOf, wipe as wipeChurches } from './core/church.js';   // 🔒 one chosen church; every save keeps the church it started for
   // 📱 29 Dec 2026: NATIVE = the page runs inside the phone app (Capacitor). Everything that is only for the app starts from
@@ -2455,7 +2455,7 @@ Refren:
       const b=e.target.closest('[data-type]');if(!b)return;
       const pos=+area.querySelector('select').value,k=b.dataset.type;
       d.close();
-      if(k==='voice')return dictate({service:s,pos,lib,voice,saveDirect,directPanel,esc});
+      if(k==='voice')return dictate({service:s,pos,lib,people:(G.doc.volunteers||[]).map(v=>v.name).filter(Boolean),voice,saveDirect,directPanel,esc});
       if(k==='song')return pickDirect(s,pos,false,act);
       if(k==='act'){
         const name=prompt('Titlul actului')?.trim().slice(0,60);if(!name)return;
@@ -2824,7 +2824,7 @@ Refren:
     const isToday = d.toDateString() === new Date().toDateString();
     const my = G.mineBy?.[s.id] || [], free = slotsAll.filter(k => !asg[k] || asg[k].status === 'declined').length, seg = G.seg[s.id] || 'p';
     const tu = my.length ? `<span class="tu${my.some(x => x.a.status !== 'confirmed') ? ' wait' : ''}">tu: ${esc([...new Set(my.map(x => x.what.toLowerCase()))].join(', '))}${my.some(x => x.a.status === 'pending') ? ' · răspunde' : ''}</span>` : '';
-    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="Șterge" data-l="${s.archived ? 'Scoate din arhivă' : 'Arhivează'}"><summary>
+    return `<details class="svc${isToday ? ' today' : ''}${my.length ? ' my' : ''}${isOver(s) ? ' past' : ''}" data-svc="${s.id}"${open ? ' open' : ''} data-r="Șterge" data-l="${s.archived ? 'Scoate din arhivă' : 'Arhivează'}"><summary>
       <span class="dt"><small>${esc(d.toLocaleDateString('ro-RO', { weekday: 'short' }).replace('.', ''))}</small><b>${d.getDate()}</b><small>${esc(d.toLocaleDateString('ro-RO', { month: 'short' }).replace('.', ''))}</small></span>
       <span class="ttl"><b>${esc(s.title)}</b><small>${esc(meta || 'fără program încă')}</small>${tu}</span>
       <span class="fill">${slotsAll.length ? `<span class="free${free ? '' : ' ok'}">${free ? `${free} ${free === 1 ? 'liber' : 'libere'}` : 'complet'}</span><span class="bar"><i style="width:${Math.round(100 * ok / slotsAll.length)}%"></i></span>` : ''}</span><svg class="i chev" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M9 6l6 6-6 6"/></svg></summary>
@@ -2833,7 +2833,7 @@ Refren:
        ${pe?`<button data-pedit="${s.id}">${pedit?'Gata':'Editează'}</button>`:''}
        <button data-pdf="${s.id}">PDF</button>
        ${pe?'<button data-add-direct aria-label="Adaugă în program">+</button>':''}
-       </div>${pedit ? prog + add : sheet}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
+       </div>${isOver(s) && canProgram() ? '<p class="mute pastNote">Program încheiat (' + esc(d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' })) + '): e în Arhivă și se poate doar citi. Programele care urmează sunt mai sus, în aceeași pagină.</p>' : ''}${pedit ? prog + add : sheet}</div><div class="cteam"><h3>Echipa${slotsAll.length ? `<small>${ok} confirmați din ${slotsAll.length}</small>` : ''}</h3>${team}${newDep}${propHtml}</div>
       ${warn.length ? `<p class="warn">${warn.map(esc).join('<br>')}</p>` : ''}
       ${lead ? `<div class="svcbar">${edit ? `<input id="n_${s.id}" value="${esc(s.title)}" maxlength="80" style="flex:1 1 160px"><button data-rename="${s.id}">Salvează numele</button><button class="ghost" data-del="${s.id}" style="color:var(--no)">Șterge</button><span class="sp"></span>` : '<span style="margin-right:auto"></span>'}
         ${slotsAll.length > filled ? `<button data-auto="${s.id}" title="Pune oamenii pe locurile libere"><i data-ic="sparkles"></i> Completează echipa</button>` : ''}<button data-edit="${s.id}" class="${edit ? 'acc' : ''}">${edit ? 'Gata' : 'Editează'}</button></div>` : ''}</div></details>`;
@@ -4014,13 +4014,41 @@ Refren:
   function rvCalSyncDraw(W) {
     const v = (G.doc.volunteers || []).find(x => x.id === G.me), box = $('rvCalSync');
     if (!v) { box.innerHTML = '<p class="rv-empty-state">Calendarul telefonului merge după ce un lider te-a pus în echipă.</p>'; return; }
-    const has = !!v.calKey;
+    // 📱 29 dec.: cheia stă doar pe acest telefon; în plan e numai amprenta ei (calHash), pe care o verifică reverb-cal
+    const key = calKeyHere(), mine = !!key && RV.calSum?.key === key && RV.calSum.hash === v.calHash, other = !mine && !!(v.calHash || v.calKey);
+    if (key && RV.calSum?.key !== key) { sha256Hex(key).then(h => { RV.calSum = { key, hash: h }; if ($('rvCalSync')) rvCalSyncDraw(W); }); }
+    const has = mine;
     box.innerHTML = `<p class="rv-caption" style="margin:-8px 2px 14px;font-size:12.5px;line-height:1.45">Serviciile în care slujești${W.lead ? ', întâlnirile liderilor' : ''} și sarcinile tale cu termen apar în calendarul telefonului. Calendarul le reîmprospătează singur, de obicei din oră în oră; ce schimbi în calendar nu ajunge înapoi în Reverb.</p>`
       + (has ? `<div class="rv-menu-label">Alege calendarul tău</div><div class="rv-menu-group">${mrow('calsub', 'calendar-check', 'Calendarul iPhone (Apple)', 'Se deschide aplicația Calendar și te întreabă dacă te abonezi.', 'external-link')}${mrow('calgoogle', 'calendar-days', 'Google Calendar', 'Se deschide Google Calendar și te întreabă dacă adaugi calendarul.', 'external-link')}${mrow('calcopy', 'copy', 'Alt calendar: copiază linkul', 'Îl lipești acolo unde calendarul tău cere „Abonare prin URL”.', '')}</div>
           <div class="rv-menu-label">Linkul tău</div><div class="rv-menu-group">${mrow('calnew', 'refresh-cw', 'Link nou', 'Linkul vechi se oprește în toate calendarele.', '')}${mrow('caldrop', 'power', 'Oprește linkul', 'Calendarul nu mai primește nimic din Reverb.', '')}</div>`
+        : other ? `<p class="rv-caption" style="margin:0 2px 12px;font-size:12.5px;line-height:1.45">Ai deja un link de calendar, făcut pe alt telefon sau pe calculatorul bisericii. Pe acest telefon îl poți înlocui cu unul nou sau îl poți opri.</p>
+          <div class="rv-menu-group">${mrow('calnew', 'refresh-cw', 'Fă un link nou pe acest telefon', 'Linkul vechi se oprește în toate calendarele.', '')}${mrow('caldrop', 'power', 'Oprește linkul', 'Calendarul nu mai primește nimic din Reverb.', '')}</div>`
         : `<div class="rv-menu-group">${mrow('calnew', 'calendar-check', 'Fă linkul meu de calendar', 'Un link personal, doar al tău. Îl poți opri oricând.', '')}</div>`);
   }
-  const calUrl = () => { const v = (G.doc.volunteers || []).find(x => x.id === G.me); return v?.calKey ? `${SUPABASE_URL}/functions/v1/reverb-cal?c=${encodeURIComponent(curId())}&k=${encodeURIComponent(v.calKey)}` : ''; };
+  const calSlot = () => 'rv.cal.' + curId() + '.' + G.me;
+  const calKeyHere = () => { try { return localStorage.getItem(calSlot()) || ''; } catch { return ''; } };
+  const calUrl = () => { const k = calKeyHere(); return k && RV.calSum?.key === k ? `${SUPABASE_URL}/functions/v1/reverb-cal?c=${encodeURIComponent(curId())}&k=${encodeURIComponent(k)}` : ''; };
+  // SHA-256 în hexa: cu ce are browserul; pe o pagină fără crypto.subtle, aceeași socoteală făcută aici
+  async function sha256Hex(text) {
+    const d = new TextEncoder().encode(text);
+    if (globalThis.crypto?.subtle) { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', d))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch {} }
+    const K = [], H = [], rr = (x, n) => (x >>> n) | (x << (32 - n)); let n = 2, c = 0;
+    while (c < 64) { let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; }
+      if (p) { if (c < 8) H[c] = (Math.sqrt(n) * 2 ** 32) >>> 0; K[c++] = (Math.cbrt(n) * 2 ** 32) >>> 0; } n++; }
+    const L = d.length, m = new Uint8Array(((L + 9 + 63) >> 6) << 6); m.set(d); m[L] = 0x80; const dv = new DataView(m.buffer);
+    dv.setUint32(m.length - 8, Math.floor(L / 2 ** 29)); dv.setUint32(m.length - 4, (L << 3) >>> 0);
+    const w = new Uint32Array(64);
+    for (let o = 0; o < m.length; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) { const a = w[i - 15], b = w[i - 2]; w[i] = (w[i - 16] + (rr(a, 7) ^ rr(a, 18) ^ (a >>> 3)) + w[i - 7] + (rr(b, 17) ^ rr(b, 19) ^ (b >>> 10))) >>> 0; }
+      let [a, b, cc, dd, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) { const t1 = (h + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0, t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & cc) ^ (b & cc))) >>> 0;
+        h = g; g = f; f = e; e = (dd + t1) >>> 0; dd = cc; cc = b; b = a; a = (t1 + t2) >>> 0; }
+      [a, b, cc, dd, e, f, g, h].forEach((x, i) => { H[i] = (H[i] + x) >>> 0; });
+    }
+    return H.map(x => x.toString(16).padStart(8, '0')).join('');
+  }
+  const calNewKey = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; return [...crypto.getRandomValues(new Uint8Array(24))].map(b => A[b % A.length]).join(''); };
 
   // ── 📄 documentele: aceleași pagini ca pe calculator, scrise rând cu rând (salvate singure)
   const docText = pg => [pg.title, '', ...pg.items.map(r => { if (r.type === 'task') { const t = (G.doc.tasks || []).find(x => x.id === r.id); return t ? `${t.done ? '[x]' : '[ ]'} ${t.text}` : ''; }
@@ -4093,11 +4121,15 @@ Refren:
     else if (act === 'docrow') { const pg = docPage(); if (pg) { const id = rid(); docSave(pg, [...docItems(pg), { id, type: 'note', text: '' }], id); } }
     else if (act === 'docshare') { const pg = docPage(); if (!pg) return; const text = docText({ ...pg, items: docItems(pg) });
       if (navigator.share) { try { await navigator.share({ title: pg.title, text }); } catch {} } else { try { await navigator.clipboard.writeText(text); alert('Am copiat documentul. Lipește-l unde vrei.'); } catch { alert('Telefonul acesta nu poate trimite documentul.'); } } }
-    else if (act === 'calsub') { const u = calUrl(); if (u) location.href = u.replace(/^https:/, 'webcal:'); }
-    else if (act === 'calgoogle') { const u = calUrl(); if (u) window.open('https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(u.replace(/^https:/, 'webcal:')), '_blank', 'noopener'); }
+    else if (act === 'calsub') { const u = calUrl(); if (u) location.href = u.replace(/^https:/, 'webcals:'); }   // webcals = abonare prin https (cu „webcal” iPhone-ul întreabă de „conexiune nesecurizată”)
+    else if (act === 'calgoogle') { const u = calUrl(); if (u) window.open('https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(u), '_blank', 'noopener'); }
     else if (act === 'calcopy') { const u = calUrl(); if (!u) return; try { await navigator.clipboard.writeText(u); alert('Am copiat linkul. E personal: nu-l trimite altcuiva.'); } catch { alert('Nu am putut copia linkul.'); } }
-    else if (act === 'calnew') { if (!(G.doc.volunteers || []).find(v => v.id === G.me)?.calKey || confirm('Faci un link nou? Cel vechi nu mai merge în niciun calendar.')) change({ op: 'newCalKey', volunteer: G.me }); }
-    else if (act === 'caldrop') { if (confirm('Oprești linkul de calendar? Calendarul telefonului nu mai primește nimic din Reverb.')) change({ op: 'dropCalKey', volunteer: G.me }); }
+    else if (act === 'calnew') { const v = (G.doc.volunteers || []).find(x => x.id === G.me);
+      if (!(v?.calHash || v?.calKey) || confirm('Faci un link nou? Cel vechi nu mai merge în niciun calendar.')) {
+        const key = calNewKey(), hash = await sha256Hex(key);
+        try { localStorage.setItem(calSlot(), key); } catch { alert('Telefonul nu a putut păstra linkul. Încearcă din nou.'); return; }
+        RV.calSum = { key, hash }; change({ op: 'setCalHash', volunteer: G.me, hash }); } }
+    else if (act === 'caldrop') { if (confirm('Oprești linkul de calendar? Calendarul telefonului nu mai primește nimic din Reverb.')) { try { localStorage.removeItem(calSlot()); } catch {} RV.calSum = null; change({ op: 'dropCalKey', volunteer: G.me }); } }
   });
   // o sarcină bifată: a mea sau una dintr-un document (serverul verifică cine are voie)
   $('vHome').addEventListener('change', e => { const b = e.target.closest('[data-rvtask]'); if (!b) return; const t = (G.doc.tasks || []).find(x => x.id === b.dataset.rvtask); if (!t) return;
