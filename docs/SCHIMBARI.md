@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-30 (noaptea) · Un link pentru coordonatori, intrarea cu codul și ghidul cu poze · NEPUBLICAT, așteaptă acordul proprietarului
+## 2026-12-30 (noaptea) · Un link pentru coordonatori, intrarea cu codul și ghidul cu poze · PUBLICAT: 2026.12.30.3 și pagina publică, cu acordul proprietarului („Da, publică și Windows”)
 
 - **Înainte:** aplicația abia instalată întreba cum se numește biserica. **Acum:** `bun-venit.html` cere codul bisericii și numele,
   așteaptă „Permite” de la un coordonator și intră; „Nu am cod” pornește o biserică nouă. Regula acceptului a rămas.
