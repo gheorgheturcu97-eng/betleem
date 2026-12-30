@@ -283,3 +283,23 @@
 @media (prefers-reduced-motion: reduce) {
   .rv-header *, .rv-bottom-nav *, .rv-sheet, .rv-sheet * { animation: none !important; transition: none !important; }
 }
+
+/* 🚪 30 dec. 2026: codul bisericii: intrarea de pe ecranul de bun venit și cererile din fața coordonatorilor */
+.joinform { display: grid; gap: 10px; margin: 4px 0 6px; }
+.joinform input, .joinform button { min-height: 48px; font-size: 16px; }
+#joinCode { font-family: var(--mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; }
+#doorWait button { min-height: 44px; }
+.doorlink { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; }
+.doorlink > summary { cursor: pointer; font-weight: 600; font-size: 14.5px; color: var(--accent-text); list-style: none; }
+.doorlink > summary::-webkit-details-marker { display: none; }
+.doorlink[open] > summary { margin-bottom: 10px; }
+.joinhead { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+.joinhead b { display: block; font-size: 15px; } .joinhead small { display: block; color: var(--text-2); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.joincode { flex: none; font: 600 24px/1.1 var(--mono, ui-monospace, monospace); letter-spacing: .08em; user-select: all; -webkit-user-select: all; }
+.joinreq { display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.joinreq .who b { display: block; font-size: 15px; overflow-wrap: anywhere; } .joinreq .who small { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+.joinreq select { width: 100%; min-height: 44px; }
+.joinreq .row button { flex: 1; min-height: 44px; }
+#hubJoin .joinreq { padding: 12px 4px; }
+.joinsect { margin-top: 18px; padding-bottom: 10px; } .joinsect b { display: block; font-size: 15px; } .joinsect small { display: block; color: var(--text-2); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+#joinCode::placeholder { font-family: Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }

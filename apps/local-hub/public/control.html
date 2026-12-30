@@ -5348,22 +5348,23 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     const lite = r0.lite ? `<p class="hint" style="margin:0 0 10px">Calculatorul rămâne legat la „${esc(r0.home || 'biserica lui')}”. Aici legi doar programul bisericii „${esc(r0.here)}”: serviciile, oamenii programați, planificarea liderilor și cântările din programele ei. Codul îl iei din Reverb online, de la biserica „${esc(r0.here)}”.</p>` : '';
     $('mFields').innerHTML = `${lite}<div class="rvlink"><div class="rvqr">${svg || '<p class="hint">Fără internet: codul QR nu se poate face acum.</p>'}</div>
       <div class="rvsteps"><b>Cu telefonul</b><span>Îndreaptă camera telefonului spre cod și apasă pe linkul care apare. În Reverb online apeși „Leagă”. Atât.</span>
-        <b>Sau cu un cod</b><span>În Reverb online, pe telefon: Mai mult → Dispozitive → „Leagă calculatorul”. Scrie aici codul de 8 semne.</span>
-        <input id="rvCode" placeholder="ABCD-2345" autocomplete="off" spellcheck="false" maxlength="60" aria-label="Codul de pe telefon">
+        <b>Sau cu un cod</b><span>Scrie aici <u>codul bisericii</u> (6 semne, îl știe coordonatorul): un coordonator apasă „Permite” pe telefon și calculatorul se leagă. Merge și codul de 8 semne făcut pe telefon: Mai mult → Dispozitive → „Leagă calculatorul”.</span>
+        <input id="rvCode" placeholder="ABC-234" autocomplete="off" spellcheck="false" maxlength="60" aria-label="Codul bisericii sau codul de pe telefon">
         <small id="rvSay" role="status"></small>
         ${r0.atPc ? `<b>Biserica nu e încă în Reverb online?</b><span>O deschizi chiar de aici, fără cont și fără parolă.</span>
         <button type="button" id="rvOpen" class="rvopen">Deschide biserica online</button>` : ''}</div></div>`;
     $('modal').classList.add('show'); setTimeout(() => $('rvCode').focus(), 30);
     let asked = false;
     const say = (t, bad) => { $('rvSay').textContent = t; $('rvSay').classList.toggle('bad', !!bad); };
-    const close = (stop = true) => { clearInterval(tick); $('modal').classList.remove('show'); $('mOk').onclick = $('mCancel').onclick = $('modal').onkeydown = null; if (stop) post({ pair: false }).catch(() => {}); reverbState(); };
+    const close = (stop = true) => { clearInterval(tick); $('mOk').disabled = false; $('modal').classList.remove('show'); $('mOk').onclick = $('mCancel').onclick = $('modal').onkeydown = null; if (stop) post({ pair: false }).catch(() => {}); reverbState(); };
     const done = x => { close(false); post({ pair: false }).catch(() => {}); toast(`✓ Legat la ${x.church?.name || 'Reverb online'}`); };
     if ($('rvOpen')) $('rvOpen').onclick = () => { close(); openChurchOnline(r0); };   // only in the app on the computer itself (atPc)
     const tick = setInterval(async () => {
       if (asked) return;
       const r = await api('/api/reverb').catch(() => null), s = r?.pair; if (!s) return;
       if (s.state === 'done') return done(r);
-      if (s.state === 'expired') return say('Codul QR a expirat. Închide și deschide din nou „Reverb online”.', true);
+      if (s.state === 'expired') return say(s.asked ? 'Cererea a expirat fără răspuns. Închide și scrie din nou codul bisericii.' : 'Codul QR a expirat. Închide și deschide din nou „Reverb online”.', true);
+      if (s.state === 'refused') return say('Coordonatorul a refuzat cererea. Nu am legat nimic.', true);
       if (s.state === 'error') return say(s.error || 'N-a mers. Mai încearcă.', true);
       if (s.state === 'ask') { asked = true; close(false);
         const ok = await ask(linkWhy(s.why), [], `Leagă la „${s.why.there}”`);
@@ -5374,8 +5375,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
     $('mCancel').onclick = () => close();
     $('modal').onkeydown = e => { if (e.key === 'Enter') $('mOk').click(); if (e.key === 'Escape') { e.preventDefault(); close(); } };
     $('mOk').onclick = async () => {
-      const t = $('rvCode').value.trim(); if (!t) return say('Scanează codul cu telefonul sau scrie codul de 8 semne.', true);
+      const t = $('rvCode').value.trim(); if (!t) return say('Scanează codul cu telefonul sau scrie codul bisericii.', true);
       const isCode = t.replace(/[^A-Za-z0-9]/g, '').length === 8;
+      if (t.replace(/[^A-Za-z0-9]/g, '').length === 6) {        // 🚪 the church's code: a request; this window waits for a coordinator's answer
+        say('Trimit cererea…'); const a = await post({ church: t }).catch(e => ({ error: e.message }));
+        if (a.error) return say(a.error, true);
+        $('rvCode').disabled = true; $('mOk').disabled = true;
+        return say(`Am trimis cererea la „${a.asked?.church?.name || 'biserică'}”. Un coordonator apasă „Permite” în Reverb, pe telefon. Lasă fereastra deschisă: se leagă singur.`); }
       say('Leg…'); let x = await post(isCode ? { code: t } : { key: t });
       if (x.ask) { asked = true; close(); const ok = await ask(linkWhy(x.ask), [], `Leagă la „${x.ask.there}”`); if (!ok) return toast('Nu am legat nimic');
         x = await post({ code: t, sure: true }); toast(x.error ? '⚠ ' + x.error : `✓ Legat la ${x.church?.name || 'Reverb online'}`); return reverbState(); }

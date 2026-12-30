@@ -4451,6 +4451,8 @@ async function handle(req, res) {
         if (m.adminLink) { try { return json(res, 200, { ...reverbView(), opened: await R.adminLink(m.adminLink === 'lost') }); } catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.pair === true) return json(res, 200, R.pairStart({ local: here, name: host, guard: linkGuard }));
         if (m.pair === false) { R.pairStop(); return json(res, 200, reverbView()); }
+        // 🚪 the church's fixed code (6 characters): a request to its coordinators; the computer is linked when one of them agrees
+        if (m.church) { try { return json(res, 200, { asked: await R.pairAsk(m.church) }); } catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.pairYes) { await R.pairYes(); if (R.status().pair?.state === 'done') pics(); return json(res, 200, reverbView()); }
         if (m.code) { try { const r = await R.codeLink(m.code, here, host, { guard: linkGuard, sure: m.sure === true });
             if (r.ask) return json(res, 200, { ask: r.ask });

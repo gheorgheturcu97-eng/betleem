@@ -1,5 +1,41 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-30 (după-amiază) · Codul bisericii: un cod fix + acceptul unui coordonator · NEPUBLICAT, NEPUS pe Supabase
+
+Cerut de proprietar („nu se poate lega mai simplu aplicația de calculator. un cod per biserică”; apoi: echipa de coordonatori să
+accepte sau nu o persoană; „da e mai bine așa”). Un cod singur care ar deschide totul ar fi o cheie care nu expiră, așa că
+codul doar pune o cerere pe o listă, iar un coordonator al bisericii răspunde.
+
+- **Reguli** (`supabase/functions/_shared/join-server.js`, încercate cu teste): `ask` / `wait` / `cancel` fără cont; `list` /
+  `newCode` / `accept` / `refuse` doar pentru coordonatorii acelei biserici. Codul are 6 semne (fără I, L, O, 0, 1). Secretul
+  cererii se face pe dispozitiv; pe server ajunge doar amprenta lui. Codurile greșite se numără la un loc cu cele de
+  calculator (30 în zece minute → ușa așteaptă). Cel mult 20 de cereri în așteptare pe biserică. O cerere de om ține 7 zile,
+  una de calculator o oră. Hotărârea se scrie o singură dată (doi coordonatori nu răspund de două ori).
+- **Om acceptat**: intră ca membru, ca un om nou la „Oameni” sau ca unul deja trecut acolo (ales de coordonator); primește
+  intrarea pe aceiași pași ca la un link personal. Linkurile personale rămân.
+- **Calculator acceptat**: primește voie exact pe drumul codului QR (`hub_codes` cu amprenta codului lui lung); cheia și-o ia
+  singur prin `reverb-code`, care NU se schimbă.
+- **Tabele noi** (`supabase/migrations/20261230120000_reverb_join.sql`, NEAPLICATĂ): `church_codes`, `join_requests`. RLS
+  pornit, fără nicio regulă, drepturile pentru anon și authenticated scoase: doar funcția ajunge la ele.
+- **Funcție nouă** `reverb-join` (NEPUSĂ; verify_jwt = false, își verifică singură coordonatorii) și o adăugire la
+  `reverb-notify` (acțiunea `join`, doar pentru funcții): coordonatorii primesc „Cineva vrea să intre în biserică” / „Un
+  calculator vrea să se lege”, FĂRĂ numele scris de cel care cere (ar ajunge pe ecranul blocat).
+- **Telefon** (`apps/web/index.html`, `core/join.js`, `rv.css`): ecranul „Bine ai venit” începe cu codul bisericii și numele
+  (linkul personal e dedesubt, la „Am primit un link personal”); `#b=COD` în adresă completează codul. Coordonatorul are la
+  Oameni cardul „Codul bisericii” (copiază invitația, schimbă codul) și „Cereri de intrare”; pe prima pagină apare „N cereri
+  de intrare”; la Dispozitive apar cererile calculatoarelor. Un membru nu vede nimic și nu face niciun apel.
+- **Calculator** (`reverb-sync.js` `pairAsk`, `server.js` `{ church }`, `control.html`): în fereastra „Reverb online”, 6 semne
+  = codul bisericii → cerere și așteptare (cel mult o oră); refuzul e spus pe loc; închiderea ferestrei retrage cererea.
+- **Verificat**: `intrare-cu-cod.test.js` 10/10, suita 842/842. În browser, pe pagina de probă cu date inventate: cod greșit,
+  fără nume, așteptare, acceptat → intră singur, refuzat → mesaj, renunțare, codul completat din adresă; coordonatorul: anunțul
+  de pe prima pagină, acceptă un om, permite un calculator, schimbă codul; un membru nu vede cardul și nu face apeluri.
+- **Neverificat**: funcția și tabelele pe Supabase (nu sunt puse), notificarea adevărată către coordonatori, fereastra de pe
+  calculator într-o rulare adevărată (doar teste), un telefon adevărat.
+- **De știut**: cât `reverb-join` nu e pusă, cardul coordonatorului nu apare, iar „Cere intrarea” dă o eroare. Pagina de
+  telefon se publică doar DUPĂ funcție. Nu am rulat `npm run sync` în `apps/mobile`, ca aplicația instalată din Xcode să nu
+  primească ecranul înaintea funcției. Limită cunoscută, veche: numărătoarea de coduri greșite e una pentru toți.
+- Capturi (date inventate): `~/Documents/Betleem/Redesign Reverb/Etapa 6 - codul bisericii (capturi)/`.
+
 ## 2026-12-30 (prânz) · `reverb-notify` v5 PUSĂ cu acordul proprietarului („da pune-o”)
 
 - Codul urcat pe master (0b144e0). Funcția e o linie care încarcă `index.ts` din depozitul public la versiunea

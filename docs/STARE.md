@@ -82,6 +82,9 @@ Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în 
 - **M2c (notificări pe iPhone, 30 dec., nepublicat):** aplicația își salvează semnul Apple în `push_subs`
   (`core/nativepush.js`); serverul e PUS (`reverb-notify` v5, 30 dec.: `_shared/apns.js`), dar fără cheia Apple
   (secretele `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`). Drepturile (`App.entitlements`) sunt active doar la Release.
+- **Codul bisericii (30 dec., NEPUBLICAT, NEPUS pe Supabase):** un cod fix pe biserică; cine îl scrie (om sau calculator)
+  așteaptă acceptul unui coordonator. Migrarea `20261230120000_reverb_join.sql`, funcția `reverb-join` și acțiunea `join` din
+  `reverb-notify` așteaptă acordul proprietarului; pagina de telefon se publică doar după ele. Vezi SCHIMBARI.md.
 - **M2d (linkul deschide aplicația):** aplicația primește adresa (`core/applink.js`, `@capacitor/app`), iPhone și Android
   sunt anunțate de `app.reverbw.com`. **Nu merge încă pe telefoane:** lipsesc cele două fișiere de pe site
   (`scripts/make-links.mjs`, cer numărul echipei Apple și amprenta Android) și publicarea paginii.

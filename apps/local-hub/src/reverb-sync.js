@@ -355,7 +355,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   return {
     pulse: () => ({ on: pulseGot.on, list: structuredClone(pulseGot.list), error: pulseGot.error }),
     feedbackRounds: async () => { const g = await feedbackRounds(); return { list: structuredClone(g.list), error: g.error }; },
-    status: () => ({ ...status, linked: !!st.key, local: st.local || null, ...(st.self ? { self: true } : {}), ...(pair ? { pair: { state: pair.state, why: pair.why || null, church: pair.church || null, error: pair.error || '' } } : {}) }),
+    status: () => ({ ...status, linked: !!st.key, local: st.local || null, ...(st.self ? { self: true } : {}), ...(pair ? { pair: { state: pair.state, why: pair.why || null, church: pair.church || null, error: pair.error || '', ...(pair.asked ? { asked: true } : {}) } } : {}) }),
     // 🔑 17 Dec 2026: the short code. makeCode: this (linked) computer asks for one, to read to a coordinator.
     // useCode: this computer gives a code it was told and is linked with a key of its own, which nobody sees.
     async makeCode() { if (!st.key) throw new Error('Calculatorul acesta nu e legat încă.'); return call('make', {}, 'reverb-code'); },
@@ -388,8 +388,13 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
     async pairStep() {
       const p = pair; if (!p || p.state !== 'waiting' || p.busy) return;
       if (Date.now() > p.until) { p.state = 'expired'; clearInterval(p.timer); return; }
+      if (p.asked && ++p.n % 2) return;                   // waiting for a coordinator: asked half as often (it may take a while)
       p.busy = true;
       try {
+        // 🚪 the church's code was written here: until a coordinator answers, only the request is watched (refused → said at once)
+        if (p.asked && p.n % 6 === 0) { const w = await call('wait', { secret: p.code }, 'reverb-join', '').catch(() => null);
+          if (pair !== p) return;
+          if (w?.state === 'refused' || w?.state === 'gone') { p.state = w.state === 'refused' ? 'refused' : 'expired'; clearInterval(p.timer); return; } }
         const r = await this.codeLink(p.code, p.local, p.name, { guard: p.guard });
         if (pair !== p || r.waiting) return;
         clearInterval(p.timer);
@@ -401,7 +406,18 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       const p = pair; if (!p || p.state !== 'ask') return;
       try { await this.codeLink(p.code, p.local, p.name, { sure: true }); p.state = 'done'; } catch (e) { p.state = 'error'; p.error = e.message; }
     },
-    pairStop() { if (pair) clearInterval(pair.timer); pair = null; held = null; },
+    // 🚪 30 Dec 2026: the church's fixed code, written on this computer. Nothing is linked by it: a request goes to the church's
+    // coordinators, and this computer waits (an hour at most) with the same long code it would have shown as a QR. When one
+    // of them agrees, the key comes on the usual road (codeLink). → { church }
+    async pairAsk(churchCode) {
+      const p = pair; if (!p || p.state !== 'waiting') throw new Error('Închide și deschide din nou „Reverb online”.');
+      const r = await call('ask', { code: String(churchCode || '').slice(0, 20), kind: 'hub', name: String(p.name || 'Calculator').slice(0, 60), device: process.platform === 'darwin' ? 'Mac' : process.platform === 'win32' ? 'Calculator Windows' : 'Calculator', secret: p.code }, 'reverb-join', '');
+      if (pair !== p) throw new Error('Închide și deschide din nou „Reverb online”.');
+      Object.assign(p, { asked: true, n: 0, until: Date.now() + 60 * 60000, church: r.church || null });
+      return { church: r.church || null };
+    },
+    pairStop() { if (pair && pair.asked && pair.state === 'waiting') call('cancel', { secret: pair.code }, 'reverb-join', '').catch(() => {});
+      if (pair) clearInterval(pair.timer); pair = null; held = null; },
     // 🏠 29 Dec 2026: the church is not in Reverb online yet → this computer opens it itself (no account, nobody's help): it
     // gets its own key (kept like any other, seen by nobody) and a coordinator link, given back ONLY to be shown as a QR to
     // the person sitting here (never written to disk, never logged). self: this computer may later ask for a new such

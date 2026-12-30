@@ -170,6 +170,17 @@ Deno.serve(async req => {
       await admin.from('push_nag').delete().lt('at', new Date(Date.now() - 3 * 864e5).toISOString());
       return out(200, { churches: plans?.length || 0, placed, reminded, monthly, asked });
     }
+    // 🚪 30 Dec 2026: someone asked to enter a church with its code (reverb-join): its coordinators are told. Only the functions
+    // themselves may ask for this. The name typed by a stranger is NOT put in the notification (it would land on lock screens).
+    if (m.action === 'join') {
+      if ((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '') !== SECRET) return out(401, { error: 'Nu' });
+      const church = String(m.church_id || '');
+      const { data: co } = await admin.from('members').select('person_id').eq('church_id', church).eq('role', 'coordinator');
+      const persons = [...new Set((co || []).map(x => x.person_id).filter(Boolean))] as string[];
+      const title = m.kind === 'hub' ? 'Un calculator vrea să se lege' : 'Cineva vrea să intre în biserică';
+      const sent = await deliver(church, persons.map(p => ({ person: p, service: 'join', place: 'join', tag: 'rv-join', ttl: 3600, url: './?go=more/people', title, body: 'Deschide Reverb ca să accepți sau să refuzi.' })), async () => {});
+      return out(200, { sent });
+    }
     if (m.action !== 'scan') return out(400, { error: 'Acțiune necunoscută' });
     const church = String(m.church_id || '');
     // who may ask: the functions themselves, or a member of that church
