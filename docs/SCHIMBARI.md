@@ -1,6 +1,6 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-30 (noaptea) · Acasă, Documentele și „Anul pe o pagină” pe toate calculatoarele bisericii · NEPUBLICAT
+## 2026-12-30 (noaptea) · Acasă, Documentele și „Anul pe o pagină” pe toate calculatoarele bisericii · PUBLICAT: 2026.12.30.4 (acordul proprietarului: „Da, publică”)
 
 - **Înainte:** `pages`, `stageCards`, `yearGrid`, `yearRows` rămâneau pe calculatorul pe care erau scrise. **Acum:** merg cu partea
   liderilor (`LEAD_KEYS`, `reverb-lead`, fără schimbare pe server). Pe telefon nu ajung (`leadView`).
