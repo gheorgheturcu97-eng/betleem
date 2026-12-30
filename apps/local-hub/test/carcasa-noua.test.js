@@ -49,8 +49,8 @@ test('eight places hold every entry of before: nothing lost, nothing twice', () 
   assert.deepEqual(places.map(p => p.n), ['Acasă', 'Documente', 'Calendar', 'Servicii', 'Comunitate', 'Evenimente', 'Cântări', 'Analiză']);
   const dnav = plan.slice(plan.indexOf('const DNAV = ['), plan.indexOf('const AT_IC'));
   const old = dnav.split(/\{ k: '/).slice(1).flatMap(g => { const k = g.slice(0, g.indexOf("'")), subs = g.includes('subs: [') ? [...g.slice(g.indexOf('subs: [')).matchAll(/\['(\w+)', '/g)].map(m => k + ':' + m[1]) : [k]; return subs; });
-  assert.equal(old.length, 17, 'the sixteen entries of before and „Ordinea de zi” (29 Dec 2026, in Acasă): ' + old.join(' '));
-  assert.equal(places[0].dn[0], 'ord', 'Acasă starts with the agenda (shown only once the church switched it on)');
+  assert.equal(old.length, 18, 'the sixteen entries of before, „Ordinea de zi” (29 Dec 2026) and the home document (30 Dec 2026), both in Acasă: ' + old.join(' '));
+  assert.deepEqual(places[0].dn.slice(0, 2), ['casa', 'ord'], 'Acasă starts with the home document, then the agenda (each shown only where it is switched on)');
   const held = places.flatMap(p => p.dn);
   assert.deepEqual([...held].sort(), [...old].sort());
   assert.equal(new Set(held).size, held.length);
@@ -76,7 +76,7 @@ test('documents: the editor of before in the new shell; the vision comes from th
   for (const sample of ['Câștigare', 'Consolidare', 'Echipare', 'Trimitere', 'Viziunea 2027', 'Plan strategic']) assert.ok(!(pg + shell + pgHtml).includes(sample), sample + ' is not in the code');
   assert.match(pg, /const COVERS = \['munti', 'zori', 'none'\];/, 'the picture belongs to the document and can be taken off');
   assert.match(pg, /let sync = null, folds = \{\}, inspOn = false;/, 'the side panel is closed until asked for');
-  for (const a of ['format:bold', 'format:italic', 'type:head', "'task', 'event', 'goal', 'idea', 'feedback'", "btn('print'", "data-act=\"' + a", 'undoLast']) assert.ok(pg.includes(a) || a.startsWith('data-act'), a);
+  for (const a of ['format:bold', 'format:italic', "['head', 'Titlu']", "'task', 'event', 'goal', 'idea', 'feedback'", "btn('print'", "data-act=\"' + a", 'undoLast']) assert.ok(pg.includes(a) || a.startsWith('data-act'), a);
   const hex = pub('pagini.css').match(/#[0-9a-f]{6}\b/gi) || [];
   assert.ok(hex.length < 60, 'the documents take their colours from the tokens (' + hex.length + ' fixed colours left, the cover drawing)');
 });

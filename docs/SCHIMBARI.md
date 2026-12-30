@@ -1,5 +1,15 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-30 (seara) · Acasă ca un document Word și „Retrospectiva anilor” · NEPUBLICAT
+
+- **Înainte:** Acasă era o pagină cu cartonașe. **Acum:** e un document pe care se scrie (`pagini.html#acasa`, pagina
+  `acasa-document`), cu bara de scris pe primul rând (stil, font, mărime, B I U, culoare, pe rând întreg), viziunea dedesubt, iar
+  sub text ordinea de zi, sarcinile și programele care vin (`homeLists`). Un rând selectat devine sarcină, obiectiv, idee, SWOT sau
+  rând pe ordinea de zi. `PAGE_FONTS` / `PAGE_SIZES` în `plan.js` spun ce stil se păstrează. „Ordinea de zi” și „Azi” rămân.
+- **Înainte:** anii trecuți stăteau împrăștiați (tabel, documente). **Acum:** Documente → Arhivă → „Retrospectiva anilor”
+  (`retro-core.js`, vederea `retro`): doar citește ce există deja. Cerut de proprietar: fără programe create, doar pe laptop.
+- Predicile din 2022–2024 sunt doar în documente, nu și ca zile: tabelul „Anul pe o pagină” începe cu 2025.
+
 ## 2026-12-30 (seara) · Acasă: viziunea sus, ordinea de zi, apoi ce e de lucrat · NEPUBLICAT
 
 Cerut de proprietar: când intră pe Acasă să vadă sus viziunea bisericii (și misiunea), apoi ordinea de zi a întâlnirii care
@@ -9,8 +19,9 @@ vine, în ordinea urgenței, iar mai jos sarcinile și programarea, cu galben ș
   și `below`); cu „Ordinea de zi” pornită, intrarea „Azi” din meniu nu mai apare (pagina de acasă e una). Sarcini: `.azr.late`
   roșu, `.azr.soon` (termen până poimâine) galben.
 - Încercat pe un hub de probă cu date inventate; 842 de teste, 0 picate. Neîncercat pe datele adevărate.
-- Documentul Word al bisericii: unealta de aducere e doar în scratch (ține date ale bisericii); încercată pe hubul de probă
-  (11 pagini, fișele celor patru pași, tema fiecărui an). În Reverb-ul adevărat NU e adus încă: era deschisă altă biserică.
+- Documentul Word al bisericii: adus în Reverb-ul adevărat (11 pagini, fișele celor patru pași, tema fiecărui an). Unealta de
+  aducere a stat doar în scratch (ține date ale bisericii). Aducerea pierduse Tab-urile dintre coloane: puse la loc pe 282 de
+  rânduri; restul textului verificat, neschimbat.
 
 ## 2026-12-30 (seara) · Codul bisericii PUBLICAT cu acordul proprietarului („publică”)
 

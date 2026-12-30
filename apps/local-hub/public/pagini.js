@@ -5,7 +5,8 @@
 // the work sessions. The pure part is in /pagini-core.js.
 import { connect } from '/client.js';
 import { TYPES as types, VIEWS as views, REF, TEMPLATES, modelOf, rowsOf, itemsFor, saveOp, deleteOp, rawOp, canon, whoId, statsOf, datedOf, upcomingOf, boardOf, bornOf, originOf, roadOf, isoDay as iso } from '/pagini-core.js';
-import { STAGE_CARD, churchProfile } from '/core/plan.js';   // what the card of a stage holds: the same list the computer keeps by
+import { retroYears, retroYear, retroFind } from '/retro-core.js';   // 🗄 the years that passed, read from what the plan already holds
+import { STAGE_CARD, churchProfile, PAGE_FONTS, PAGE_SIZES, nextMeetDay, teamLinesOn, AGENDA_WEIGHTS, yearRowsOf } from '/core/plan.js';   // what the card of a stage holds: the same list the computer keeps by
 import { stagesOf, smartCheck, SWOT, swotHints, goalReview } from '/analyze-core.js';   // the church's road of discipleship and the SMART check, the same ones Planificare uses
 import { paths, icon, cover } from '/atelier.js';   // the same icons as Planificare, and the cover of a document
 import { NAV, topHTML, sideHTML, libraryDocs, syncState, churchMenu, churchAnswer, meMenu, wire, MODULE_URL } from '/rv-shell.js';   // 🧭 the shell: the same header and places as Planificare
@@ -82,10 +83,11 @@ const late = () => rows().filter(t => t.type === 'task' && !t.done && t.due && t
 function top() { $('#top').innerHTML = btn('burger', '', 'menu', 'burger rv-ibtn', 'Meniu') + topHTML({ church, module: 'plan', live: liveOn(), online, due: late() }); }
 function sidebar() {
   top();
-  $('#rail').innerHTML = sideHTML('doc', { sync });
+  $('#rail').innerHTML = sideHTML(railOn(), { sync });
   const li = (attr, label, ic, on, extra = '') => '<button type="button" class="rv-lib-item" ' + attr + (on ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span>' + extra + '</button>';
   $('#lib').innerHTML = '<div class="rv-lib-head"><h2>Documente</h2>' + btn('new', '', 'plus', '', 'Document nou') + btn('help', '', 'more', '', 'Cum se lucrează aici') + '</div>'
-    + li('data-act="v:vision"', 'Viziunea', 'goal', view === 'vision') + libraryDocs(M.pages, view === 'doc' ? cur()?.id || '' : '-', folds)
+    + li('data-act="v:vision"', 'Viziunea', 'goal', view === 'vision') + libraryDocs(M.pages.filter(p => p.id !== HOME), view === 'doc' ? cur()?.id || '' : '-', folds)
+    + '<div class="rv-lib-cap">Arhivă</div>' + li('data-act="v:retro"', 'Retrospectiva anilor', 'year', view === 'retro')
     + '<div class="rv-lib-cap">Liste din documente</div>' + Object.entries(views).map(([v, n]) => li('data-act="v:' + v + '"', n, v, view === v, v === 'task' ? '<small>' + rows().filter(t => t.type === 'task' && !t.done).length + '</small>' : '')).join('')
     + '<div class="rv-lib-cap">În Planificare</div>' + li('data-rv="dn:plan:planul"', 'Planul anului', 'year') + li('data-rv="dn:plan:meet"', 'Întâlniri', 'feedback');
 }
@@ -97,7 +99,7 @@ wire($('#top'), { mod: k => k === 'plan' ? toPlan('') : leave(MODULE_URL[k]), ch
     { html: '<span style="flex:1">Aspect</span><select aria-label="Aspectul">' + options([['zi', 'Zi'], ['noapte', 'Noapte'], ['auto', 'Automat']], (v => v === 'noapte' || v === 'auto' ? v : 'zi')(window.rvTheme())) + '</select>', wire: el => { el.querySelector('select').onchange = e => window.rvTheme(e.target.value); } },
     '-', { n: 'Cum se lucrează aici', ic: 'book', run: () => document.querySelector('[data-act="help"]')?.click() }, { n: 'Tipărește sau salvează PDF', ic: 'print', run: () => window.print() },
     { n: 'Setări', ic: 'gear', run: () => leave('/control.html#setari') }] }) });
-wire($('#rail'), { go: k => k === 'doc' ? go('doc') : toPlan(NAV.find(x => x.k === k).dn[0]) });
+wire($('#rail'), { go: k => k === 'acasa' ? openHome() : k === 'doc' ? go('doc', cur()?.id === HOME ? M.pages.find(p => p.id !== HOME) || cur() : cur()) : toPlan(NAV.find(x => x.k === k).dn[0]) });
 wire($('#lib'), { page: id => go('doc', M.pages.find(p => p.id === id)), dn: k => toPlan(k),
   fold: (name, b) => { folds[name] = b.getAttribute('aria-expanded') !== 'true'; sidebar(); } });
 // 🛤 idee → obiectiv → viziune: the steps of the church's road a goal serves, and what grew out of an idea or a feedback
@@ -110,12 +112,14 @@ function grown(x) {
 }
 const goalTag = x => x.target ? x.value + ' din ' + x.target + ' ' + (x.unit || '') : x.value + ' ' + (x.unit || '');
 function line(x) {
-  const meta = (x.who ? avatar(x.who) + '<span class="who">' + esc(x.who.split(' ')[0]) + '</span>' : '') + '<span class="due ' + (!x.done && x.due && x.due < today ? 'flag' : '') + '">' + (fmt(x.due) || '') + '</span>';
-  const text = '<div contenteditable="plaintext-only" role="textbox" aria-label="' + types[x.type] + '" data-placeholder="Scrie sau apasă / pentru opțiuni" class="edit ' + (x.bold ? 'bold ' : '') + (x.italic ? 'italic' : '') + '">' + esc(x.text) + '</div>';
+  const meta = (x.who ? avatar(x.who) + '<span class="who">' + esc(x.who.split(' ')[0]) + '</span>' : '') + '<span class="due ' + (!x.done && x.due && x.due < today ? 'flag' : !x.done && x.due && x.due <= soonDay ? 'soon' : '') + '">' + (fmt(x.due) || '') + '</span>';
+  const text = '<div contenteditable="plaintext-only" role="textbox" aria-label="' + types[x.type] + '" data-placeholder="Scrie sau apasă / pentru opțiuni" class="edit ' + (x.bold ? 'bold ' : '') + (x.italic ? 'italic ' : '') + (x.under ? 'under ' : '') + (x.font ? 'f-' + x.font : '') + '"' + (x.size || x.color ? ' style="' + (x.size ? 'font-size:' + x.size + 'px;' : '') + (x.color ? 'color:' + x.color : '') + '"' : '') + '>' + esc(x.text) + '</div>';
   const tag = x.type === 'event' ? [fmt(x.due, true), x.time, x.place].filter(Boolean).join(' · ') : x.type === 'goal' ? [goalTag(x), ...stgNames(x)].join(' · ') : types[x.type] + (grown(x) ? ' → ' + grown(x) : '');
   return '<div class="line ' + x.type + '" data-id="' + x.id + '">' + btn('move:' + x.id, icon('drag'), '', 'handle', 'Mută sau schimbă tipul') + (x.type === 'task' ? btn('tick:' + x.id, '', x.done ? 'check' : '', 'tick ' + (x.done ? 'done' : ''), x.done ? 'Redeschide' : 'Marchează gata') + text + btn('edit:' + x.id, meta, '', 'meta', 'Responsabil și termen') : ['head', 'note'].includes(x.type) ? text : btn('edit:' + x.id, '', x.type, 'typeicon', types[x.type]) + '<div class="info"><small>' + esc(tag) + '</small>' + text + '</div>' + (x.who ? btn('edit:' + x.id, avatar(x.who), '', 'meta', x.who) : '')) + btn('edit:' + x.id, '', 'more', 'more', 'Detalii') + '</div>';
 }
 // 🏔 the picture of a document is the document's own choice: soft ranges, a warm dawn, or none. Kept on this computer for now.
+const FONTS = [['', 'Inter'], ['serif', 'Instrument Serif'], ['georgia', 'Georgia'], ['mono', 'Mono']], COLORS = [['', 'Culoarea obișnuită'], ['#e5484d', 'Roșu'], ['#d9822b', 'Portocaliu'], ['#b7891f', 'Galben'], ['#2f9e63', 'Verde'], ['#3f7fbf', 'Albastru'], ['#6b57d6', 'Violet'], ['#6b7280', 'Gri']];
+const soonDay = iso(new Date(now.getTime() + 2 * 864e5)), HOME = 'acasa-document';   // 🏠 the leaders' home document: one page, opened from Acasă
 const COVERS = ['munti', 'zori', 'none'];
 const coverOf = id => { let v = ''; try { v = localStorage.getItem('rv.doc.cover.' + id) || ''; } catch { /* fine */ } return COVERS.includes(v) ? v : 'munti'; };
 const TINT = ['#7C8CE0', '#5DBB8A', '#E6B25A', '#A77BDE'];
@@ -131,11 +135,25 @@ function visionDoc() {
     + '<h2 class="sec">Direcții strategice</h2>' + (dirs ? '<div class="dirs">' + dirs + '</div>' : '<p class="quiet">Pașii drumului se aleg în Planificare, la „Cum lucrăm noi”.</p>')
     + (pr.values.length ? '<h2 class="sec">Valori</h2><p class="vals">' + pr.values.map(v => '<span>' + esc(v) + '</span>').join('') + '</p>' : '') + '</div></div>';
 }
+/** 🏠 under the text of the home page: what waits, the most urgent first. The same lines, tasks and programs as in Planificare. */
+function homeLists() {
+  const c = cur(), day = churchProfile(P).on.includes('ordinea') ? nextMeetDay(P, today) : '', far = iso(new Date(now.getTime() + 28 * 864e5));
+  const lines = day ? teamLinesOn(P, day).filter(a => !a.done).sort((a, b) => (b.weight || 1) - (a.weight || 1)) : [], tone = d => !d ? '' : d < today ? 'late' : d <= soonDay ? 'soon' : '';
+  const tasks = rows().filter(x => x.type === 'task' && !x.done && x.page !== c.id).sort((a, b) => (a.due || '9').localeCompare(b.due || '9')), svc = M.extra.filter(x => x.type === 'service' && x.due >= today && x.due <= far).sort((a, b) => a.due.localeCompare(b.due)).slice(0, 5);
+  const row = (act, text, side, cl) => '<button type="button" class="hrow ' + cl + '" data-act="' + act + '"><span>' + esc(text) + '</span><small>' + esc(side) + '</small></button>', none = t => '<p class="quiet">' + t + '</p>';
+  return '<div class="hlists">' + (day ? '<h2>Ordinea de zi, ' + fmt(day, true) + '</h2>' + (lines.map(a => row('plan:ord', a.text, AGENDA_WEIGHTS[a.weight || 1], (a.weight || 1) === 3 ? 'late' : a.weight === 2 ? 'soon' : '')).join('') || none('Nimic încă. Selectează un rând de mai sus și alege „Ordinea de zi”.')) : '')
+    + '<h2>De făcut</h2>' + (tasks.slice(0, 12).map(x => row('edit:' + x.id, x.text, [x.who.split(' ')[0], x.due && fmt(x.due)].filter(Boolean).join(' · '), tone(x.due))).join('') || none('Nicio altă sarcină deschisă.')) + (tasks.length > 12 ? btn('v:task', 'Toate sarcinile (' + tasks.length + ')', '', 'end') : '')
+    + '<h2>Programele care vin</h2>' + (svc.map(x => row('open:' + x.id, x.text, [fmt(x.due), x.time].filter(Boolean).join(' · '), '')).join('') || none('Niciun program în următoarele patru săptămâni.')) + '</div>';
+}
 function paper() {
   const c = cur();
   if (!c) { $('#body').innerHTML = '<div class="gate"><h1>Prima pagină</h1><p>O pagină e ca un document: scrii, iar în text pui sarcini, întâlniri, obiective, idei și feedback. Reverb le adună singur în liste și în calendar.</p>' + btn('new', 'Pagină nouă', 'plus', 'primary') + '</div>'; return; }
-  const cv = coverOf(c.id);
-  $('#body').innerHTML = '<div class="layout' + (inspOn ? ' insp' : '') + '"><div class="paper"><div class="hero' + (cv === 'none' ? ' plain' : '') + '">' + (cv === 'none' ? '' : cover(cv)) + '<small>' + esc([church, c.tag].filter(Boolean).join(' · ')) + '</small><h1 data-act="rename" tabindex="0" title="Redenumește documentul">' + esc(c.title) + '</h1>' + btn('cover', '', 'image', 'covbtn', 'Imaginea documentului: schimbă sau scoate') + '</div><div class="tools">' + btn('format:bold', '<b>B</b>', '', '', 'Aldin') + btn('format:italic', '<i>I</i>', '', '', 'Cursiv') + btn('type:head', 'H₂', '', '', 'Subtitlu') + '<i class="divider"></i>' + ['task', 'event', 'goal', 'idea', 'feedback'].map(t => btn('type:' + t, t === 'event' ? 'Calendar' : types[t], t)).join('') + '</div><div class="rows">' + c.items.map(line).join('') + '</div>' + btn('write', 'Scrie un rând sau tastează /', 'plus', 'end') + '</div><section class="inspect"></section></div>';
+  const home = c.id === HOME, cv = home ? 'none' : coverOf(c.id);
+  const pr = churchProfile(P), Y = P.year || {}, vis = pr.vision || Y.vision || '', mis = pr.mission || Y.mission || '';
+  const strip = !home ? '' : '<button type="button" class="homevis" data-act="v:vision" title="Deschide viziunea ca s-o scrii sau s-o schimbi"><small>Viziunea bisericii' + (Y.theme ? ' · ' + esc(Y.year || '') : '') + '</small>' + (Y.theme ? '<b>' + esc(Y.theme) + '</b>' : '') + '<span>' + esc(vis || 'Scrie viziunea bisericii') + '</span>' + (mis ? '<em>Misiunea: ' + esc(mis) + '</em>' : '') + (ST().length ? '<i>' + ST().map(s => esc(s.name)).join(' → ') + '</i>' : '') + '</button>';
+  const bar = '<div class="tools">' + '<select id="fmStyle" aria-label="Stilul rândului" title="Stilul rândului">' + options([['note', 'Text'], ['head', 'Titlu']], 'note') + '</select><select id="fmFont" aria-label="Fontul" title="Fontul">' + options(FONTS, '') + '</select><select id="fmSize" aria-label="Mărimea" title="Mărimea literei">' + options([['', 'Mărime'], ...PAGE_SIZES.map(n => [String(n), String(n)])], '') + '</select>'
+    + btn('format:bold', '<b>B</b>', '', '', 'Aldin') + btn('format:italic', '<i>I</i>', '', '', 'Cursiv') + btn('format:under', '<u>U</u>', '', '', 'Subliniat') + '<span class="swatches" role="group" aria-label="Culoarea textului">' + COLORS.map(([c, n]) => '<button type="button" data-act="format:color:' + c + '" title="' + n + '" aria-label="Culoare: ' + n + '"' + (c ? ' style="--sw:' + c + '"' : ' class="none"') + '></button>').join('') + '</span><i class="divider"></i>' + ['task', 'event', 'goal', 'idea', 'feedback'].map(t => btn('type:' + t, t === 'event' ? 'Calendar' : types[t], t)).join('') + '</div>';
+  $('#body').innerHTML = '<div class="layout' + (inspOn ? ' insp' : '') + '"><div class="paper' + (home ? ' home' : '') + '">' + (home ? bar + strip : '') + '<div class="hero' + (cv === 'none' ? ' plain' : '') + '">' + (cv === 'none' ? '' : cover(cv)) + '<small>' + esc([church, c.tag].filter(Boolean).join(' · ')) + '</small><h1 data-act="rename" tabindex="0" title="Redenumește documentul">' + esc(c.title) + '</h1>' + (home ? '' : btn('cover', '', 'image', 'covbtn', 'Imaginea documentului: schimbă sau scoate')) + '</div>' + (home ? '' : bar) + '<div class="rows">' + c.items.map(line).join('') + '</div>' + btn('write', 'Scrie un rând sau tastează /', 'plus', 'end') + (home ? homeLists() : '') + '</div><section class="inspect"></section></div>';
   for (const el of document.querySelectorAll('.handle')) el.draggable = true;
   inspect();
 }
@@ -191,15 +209,50 @@ function stageWin(id) {
       : '<label>' + label + '<textarea name="' + k + '" rows="2" maxlength="400" placeholder="' + esc(hint) + '">' + esc(c[k] || '') + '</textarea></label>').join(''),
     v => { send({ op: 'saveStageCard', id, card: Object.fromEntries(STAGE_CARD.map(([k]) => [k, v[k] || ''])) }).then(draw); });
 }
+// 🗄 „Retrospectiva anilor” (30 Dec 2026): an archive to look into, on this computer only. Each past year with its theme, its days
+// as they were planned, its documents word for word and its meetings. Nothing is written from here and no program is made.
+let retroY = 0, retroQ = '';
+const longDay = d => toD(d).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, x => x.toUpperCase());
+const many = (n, one, more) => n === 1 ? '1 ' + one : n + (n % 100 > 19 || (n && n % 100 === 0) ? ' de ' : ' ') + more;
+function retroDays(Y) {
+  const list = retroFind(Y.days, retroQ), months = [...new Set(list.map(d => d.day.slice(0, 7)))], of = (d, id) => d.cells.find(c => c.id === id)?.text || '';
+  return list.length ? months.map(m => '<h3 class="rmonth">' + toD(m + '-01').toLocaleDateString('ro-RO', { month: 'long' }) + '</h3>' + list.filter(d => d.day.startsWith(m)).map(d => '<details class="rday"' + (retroQ ? ' open' : '') + '><summary><time>' + fmt(d.day) + '</time><span>' + esc(of(d, 'predica') || of(d, 'seria') || d.services[0]?.title || of(d, 'special') || 'Fără titlu scris') + '</span><small>' + esc(of(d, 'predicator')) + '</small></summary><div><b class="rdate">' + longDay(d.day) + '</b><dl>'
+    + d.cells.map(c => '<dt>' + esc(c.name) + '</dt><dd>' + esc(c.text) + '</dd>').join('') + (d.services.length ? '<dt>În Reverb</dt><dd>' + d.services.map(s => esc(s.title)).join(', ') + '</dd>' : '') + '</dl></div></details>').join('')).join('')
+    : '<p class="empty">' + (retroQ ? 'Nicio zi cu acest cuvânt.' : 'Pentru anul acesta nu e scrisă nicio zi în „Anul pe o pagină”.' + (Y.docs.length ? ' Ce s-a planificat e în documentele de mai jos.' : '')) + '</p>';
+}
+function retro() {
+  const ys = retroYears(P, today); if (!ys.length) { $('#body').innerHTML = '<div class="gate"><h1>Retrospectiva anilor</h1><p>Aici se adună singuri anii care au trecut: ce ați scris în „Anul pe o pagină”, documentele fiecărui an și întâlnirile. Deocamdată nu e scris nimic.</p></div>'; return; }
+  if (!ys.includes(retroY)) retroY = ys.find(y => y < now.getFullYear()) || ys[0];
+  const Y = retroYear(P, yearRowsOf(P), retroY, today), top5 = l => l.slice(0, 8).map(x => esc(x.name) + (x.n > 1 ? ' <small>' + x.n + '</small>' : '')).join(', '), fact = (n, v) => v ? '<dt>' + n + '</dt><dd>' + v + '</dd>' : '';
+  $('#body').innerHTML = '<div class="wide retro"><nav class="ryears" aria-label="Anul">' + ys.map(y => '<button type="button" data-act="ryear:' + y + '"' + (y === retroY ? ' aria-current="true"' : '') + '>' + y + '</button>').join('') + '</nav>'
+    + '<h1>' + retroY + '</h1>' + (Y.theme ? '<p class="rtheme">' + esc(Y.theme) + '</p>' : '')
+    + '<dl class="rfacts">' + fact('Scris', [Y.days.length && many(Y.days.length, 'zi', 'zile'), Y.docs.length && many(Y.docs.length, 'document', 'documente'), Y.meetings.length && many(Y.meetings.length, 'întâlnire', 'întâlniri')].filter(Boolean).join(', ')) + fact('Serii', top5(Y.series)) + fact('Au predicat', top5(Y.preachers)) + '</dl>'
+    + '<div class="flex rhead"><h2>Zilele anului</h2>' + gap + '<input id="retroQ" type="search" value="' + esc(retroQ) + '" placeholder="Caută în zilele anului" aria-label="Caută în zilele anului"></div><div id="rdays">' + retroDays(Y) + '</div>'
+    + (Y.meetings.length ? '<h2>Întâlnirile</h2>' + Y.meetings.map(m => '<details class="rday"><summary><time>' + fmt(m.day) + '</time><span>' + esc(m.title) + '</span></summary><div>' + (m.decisions.length ? '<b class="rdate">Ce s-a hotărât</b><ul>' + m.decisions.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' : '') + (m.agenda.length ? '<b class="rdate">Ordinea de zi</b><ul>' + m.agenda.map(d => '<li>' + esc(d) + '</li>').join('') + '</ul>' : '') + (m.notes ? '<p class="rtext">' + esc(m.notes) + '</p>' : '') + '</div></details>').join('') : '')
+    + (Y.docs.length ? '<h2>Ce ați scris în anul acesta</h2>' + Y.docs.map(d => '<details class="rday rdoc" data-doc="' + d.id + '"><summary><span>' + esc(d.title) + '</span><small>' + many(d.rows, 'rând', 'rânduri') + '</small></summary><div></div></details>').join('') : '') + '</div>';
+}
+/** a document of the archive is drawn when it is opened: word for word, only to read */
+document.addEventListener('toggle', e => { const el = e.target; if (!el.open || !el.dataset?.doc) return; const p = M.pages.find(x => x.id === el.dataset.doc), box = el.lastElementChild; if (!p || box.firstChild) return;
+  box.innerHTML = btn('doc:' + p.id, 'Deschide documentul ca să scrii în el', 'note', 'outline') + p.items.map(r => r.type === 'head' ? '<h4>' + esc(r.text) + '</h4>' : '<p class="rtext' + (r.bold ? ' b' : '') + (r.italic ? ' i' : '') + '">' + esc(r.text) + '</p>').join(''); }, true);
+document.addEventListener('input', e => { if (e.target.id !== 'retroQ') return; retroQ = e.target.value; $('#rdays').innerHTML = retroDays(retroYear(P, yearRowsOf(P), retroY, today)); });
 function draw() {
   active = '';
   if (!leader) { top(); $('#rail').innerHTML = sideHTML('doc'); $('#lib').innerHTML = ''; $('#bar').innerHTML = ''; $('#body').innerHTML = '<div class="gate"><h1>Doar pentru lideri</h1><p>Paginile de lucru le văd și le scriu doar liderii. Intră în Planificare cu PIN-ul de lider, apoi deschide din nou pagina aceasta.</p>' + btn('back', 'Înapoi la Planificare', 'left', 'outline') + '</div>'; return; }
   sidebar();
-  $('#bar').innerHTML = '<span class="crumb">' + esc(view === 'doc' ? cur()?.tag || 'Documente' : view === 'vision' ? 'Viziune și strategie' : 'Documente') + '</span>' + icon('right') + '<strong class="truncate">' + esc(view === 'doc' ? cur()?.title || 'Documente' : view === 'vision' ? 'Viziunea' : views[view]) + '</strong>' + gap + '<span class="saved">' + icon('check') + '<span>Salvat</span></span>' + btn('print', '', 'print', 'ghost', 'Tipărește sau salvează PDF') + (view === 'doc' && cur() ? btn('insp', '', 'side', 'ghost' + (inspOn ? ' active' : ''), 'Panoul din dreapta: progres, calendar, ce urmează') : '') + btn('create', 'Adaugă', 'plus', 'primary');
-  if (view === 'doc') paper(); else if (view === 'vision') visionDoc(); else board();
+  $('#bar').innerHTML = '<span class="crumb">' + esc(view === 'doc' ? cur()?.tag || 'Documente' : view === 'vision' ? 'Viziune și strategie' : view === 'retro' ? 'Arhivă' : 'Documente') + '</span>' + icon('right') + '<strong class="truncate">' + esc(view === 'doc' ? cur()?.title || 'Documente' : view === 'vision' ? 'Viziunea' : view === 'retro' ? 'Retrospectiva anilor' : views[view]) + '</strong>' + gap + '<span class="saved">' + icon('check') + '<span>Salvat</span></span>' + btn('print', '', 'print', 'ghost', 'Tipărește sau salvează PDF') + (view === 'doc' && cur() ? btn('insp', '', 'side', 'ghost' + (inspOn ? ' active' : ''), 'Panoul din dreapta: progres, calendar, ce urmează') : '') + btn('create', 'Adaugă', 'plus', 'primary');
+  if (view === 'doc') paper(); else if (view === 'vision') visionDoc(); else if (view === 'retro') retro(); else board();
   saved();
 }
 function go(v, p = cur()) { flushAll(); currentId = p?.id || ''; try { localStorage.setItem('rv-pagini-cur', currentId); } catch { /* fine */ } view = v; who = ''; pageF = ''; status = ''; $('#work').classList.remove('menu'); draw(); $('main').scrollTo(0, 0); }
+
+/** 🏠 the home document is made the first time somebody opens Acasă; after that it is a page like the others */
+function homePage() {
+  if (M.pages.some(x => x.id === HOME)) return;
+  const page = { id: HOME, title: 'Acasă', tag: 'Acasă', items: [{ id: uid(), type: 'head', text: 'De rezolvat săptămâna asta' }, { id: uid(), type: 'note', text: '' }] };
+  M.pages.unshift({ ...page, items: page.items.map(r => ({ ...r, page: HOME })) }); believed[HOME] = page.items.map(r => r.id); send({ op: 'savePage', page });
+}
+const openHome = () => { homePage(); go('doc', M.pages.find(p => p.id === HOME)); };
+const railOn = () => view === 'doc' && cur()?.id === HOME ? 'acasa' : 'doc';
 
 // ---- windows ------------------------------------------------------------------------------------------------------------------
 const modal = $('#modal');
@@ -334,7 +387,7 @@ document.addEventListener('selectionchange', () => {
   const text = el && el.contains(sel.focusNode) ? sel.toString().replace(/\s+/g, ' ').trim() : '';
   if (!text || modal.open) { selbar.hidden = true; return; }
   picked = { text: text.slice(0, 200), row: el.closest('.line').dataset.id };
-  if (selbar.hidden) selbar.innerHTML = '<span>Fă din asta</span>' + [['task', 'Sarcină'], ['goal', 'Obiectiv'], ['idea', 'Idee']].map(([t, n]) => btn('pick:' + t, n, t)).join('') + btn('pick:swot', 'SWOT', 'analysis');
+  if (selbar.hidden) selbar.innerHTML = '<span>Fă din asta</span>' + [['task', 'Sarcină'], ['goal', 'Obiectiv'], ['idea', 'Idee']].map(([t, n]) => btn('pick:' + t, n, t)).join('') + btn('pick:swot', 'SWOT', 'analysis') + (churchProfile(P).on.includes('ordinea') ? btn('pick:agenda', 'Ordinea de zi', 'check') : '');
   const r = sel.getRangeAt(0).getBoundingClientRect(); selbar.hidden = false;
   selbar.style.top = Math.max(8, r.top + scrollY - 48) + 'px'; selbar.style.left = Math.max(8, Math.min(innerWidth - selbar.offsetWidth - 8, r.left + scrollX)) + 'px';
 });
@@ -349,7 +402,7 @@ function apply(x, type, v, from) {
   const row = fresh ? { id: REF[type] || (x && REF[x.type]) || !x ? uid() : x.id, type, page: '' } : x;
   for (const k of ['who', 'due', 'time', 'place', 'unit', 'goal', 'notes', 'dept']) if (v[k] !== undefined) row[k] = String(v[k]).trim();
   row.text = v.text.trim(); if (type === 'goal') { row.value = Number(v.value) || 0; row.target = Number(v.target) || 0; if (v.stages !== undefined) row.stages = v.stages.split(',').filter(Boolean).slice(0, 4); } if (type === 'task') row.done = fresh ? false : !!x.done;
-  if (fresh && x) for (const k of ['bold', 'italic']) if (x[k] && !REF[type]) row[k] = true;
+  if (fresh && x) for (const k of ['bold', 'italic', 'under', 'font', 'size', 'color']) if (x[k] && !REF[type]) row[k] = x[k];
   if (from) { row.source = from; if (find(from)?.type === 'goal' && type === 'task' && !row.goal) row.goal = from; }
   // its place: the same spot when it only changed kind, the end of the page it was sent to otherwise
   if (convert) { if (was) was.items[was.items.indexOf(x)] = row; else M.loose = M.loose.filter(r => r !== x); row.page = was?.id || ''; }
@@ -430,11 +483,13 @@ document.addEventListener('click', e => {
   if (a === 'insp') { inspOn = !inspOn; try { localStorage.setItem('rv.doc.insp', inspOn ? '1' : '0'); } catch { /* fine */ } return draw(); }
   if (a === 'cover') { const c = cur(); if (!c) return; try { localStorage.setItem('rv.doc.cover.' + c.id, COVERS[(COVERS.indexOf(coverOf(c.id)) + 1) % COVERS.length]); } catch { /* fine */ } return draw(); }
   if (a === 'vstage') { stageF = k; return go('goal'); }
+  if (a === 'plan') return toPlan(k);
   if (a === 'back' || a === 'open') { flushAll(); return void chain.then(() => { location.href = '/planning.html'; }); }
   if (a === 'new' || a === 'rename') return newPage(a === 'rename');
   if (a === 'dropPage') return dropPage();
   if (a === 'search') return search();
   if (a === 'print') return window.print();
+  if (a === 'ryear') { retroY = Number(k); retroQ = ''; retro(); return $('main').scrollTo(0, 0); }
   if (a === 'v') return go(k);
   if (a === 'doc') { modal.close(); return go('doc', M.pages.find(p => p.id === k)); }
   if (a === 'create') return choose('', true);
@@ -442,7 +497,9 @@ document.addEventListener('click', e => {
   if (a === 'undo') return undoLast();
   if (a === 'write') return insert();
   if (a === 'edit' && x) return details(x);
-  if (a === 'pick') { const p = picked; selbar.hidden = true; if (!p) return; getSelection().removeAllRanges(); flushAll(); return k === 'swot' ? swotPick(p.text) : details(null, k, '', p.row, p.text); }
+  if (a === 'pick') { const p = picked; selbar.hidden = true; if (!p) return; getSelection().removeAllRanges(); flushAll();
+    if (k === 'agenda') { const day = nextMeetDay(P, today); send({ op: 'agendaItem', day, item: { id: uid(), text: p.text } }); return notify('Pus pe ordinea de zi a întâlnirii din ' + fmt(day, true) + '.'); }
+    return k === 'swot' ? swotPick(p.text) : details(null, k, '', p.row, p.text); }
   if (a === 'swadd') { modal.close(); const t = swText; swotSave(w => { if (w[k].length >= 14) { notify('Sunt deja 14 rânduri acolo.'); return false; } w[k].push({ text: t }); }); return notify('Pus în SWOT-ul bisericii, la „' + SWOT.find(x => x[0] === k)[1] + '”.'); }
   if (a === 'gsx') return goalSwot(k, sw => { sw[id[0]].splice(Number(id.slice(1)), 1); });
   if (a === 'gsh') { const g = ent('goal', k), t = g && swotHints(P, g)[id[0]][Number(id.slice(1))]; return t ? goalSwot(k, sw => { if (sw[id[0]].length < 6) sw[id[0]].push(t); }) : undefined; }
@@ -460,11 +517,7 @@ document.addEventListener('click', e => {
   if (a === 'filter') { status = k; draw(); return; }
   if (a === 'remove') return remove(k);
   if (a === 'up' || a === 'down') { modal.close(); const o = pageOf(k); if (!o) return; return relocate(k, o.items.indexOf(x) + (a === 'up' ? -1 : 1)); }
-  if (a === 'format') {
-    const r = find(active); if (!r) return notify('Alege mai întâi un rând.');
-    if (REF[r.type]) return notify('Aldin și cursiv se pun pe notițe, subtitluri, idei și feedback.');
-    change(pageOf(r.id), () => { r[k] = !r[k]; }); draw(); return focus(r.id);
-  }
+  if (a === 'format') return setFmt(k, id);
   if (a === 'type' || a === 'convert') {
     const r = find(a === 'type' ? active : id);
     if (a === 'type' && r && ['idea', 'feedback', 'goal'].includes(r.type) && k === 'task') return details(null, 'task', '', r.id);
@@ -476,17 +529,31 @@ document.addEventListener('click', e => {
     return details(r, k);
   }
   if (a === 'tick' && x) return tick(x);
-  if (a === 'month') { month = new Date(month.getFullYear(), month.getMonth() + Number(k), 1); if (view === 'doc') inspect(); else board(); return; }
+  if (a === 'month') { month = new Date(month.getFullYear(), month.getMonth() + Number(k), 1); if (view === 'doc') inspect(); else draw(); return; }
   if (a === 'day') {
     const items = dated().filter(r => r.due === k);
     return dialog(fmt(k, true), items.map(entry).join('') + '<div class="flex">' + btn('add:event:' + k, 'Eveniment', 'plus', 'outline') + btn('add:task:' + k, 'Sarcină', 'plus', 'outline') + '</div>');
   }
   if (a === 'help') return dialog('Spațiul de lucru', '<p>Scrie în pagină. Enter adaugă un rând, Shift + Enter continuă paragraful. Apasă / pentru tipul rândului sau alege o comandă de deasupra paginii. Trage de mânerul din stânga pentru a muta rândul.</p><p>Sarcinile, obiectivele și întâlnirile puse aici sunt chiar cele din Planificare: le vezi și acolo. Programele și sesiunile de lucru apar singure în calendar. Paginile rămân pe acest calculator și le văd doar liderii.</p>' + btn('undo', 'Anulează ultima schimbare'));
 });
-document.addEventListener('change', e => { if (e.target.id === 'who') { who = e.target.value; board(); } if (e.target.id === 'pageF') { pageF = e.target.value; board(); } });
+// ✍️ the writing bar shows the row the cursor is in, and a choice in it changes that row
+function setFmt(k, v) {
+  const r = find(active); if (!r) return notify('Alege mai întâi un rând.');
+  if (REF[r.type]) { toolsShow(); return notify('Fontul, mărimea și culoarea se pun pe text, titluri, idei și feedback.'); }
+  change(pageOf(r.id), () => { if (k === 'color') r.color = v || ''; else if (k === 'font') r.font = PAGE_FONTS.includes(v) ? v : ''; else if (k === 'size') r.size = PAGE_SIZES.includes(Number(v)) ? Number(v) : 0; else r[k] = !r[k]; }); draw(); focus(r.id);
+}
+function toolsShow() { const r = find(active), T = $('.tools'); if (!r || !T) return; const txt = !REF[r.type];
+  if ($('#fmStyle')) $('#fmStyle').value = r.type === 'head' ? 'head' : 'note'; if ($('#fmFont')) $('#fmFont').value = r.font || ''; if ($('#fmSize')) $('#fmSize').value = r.size ? String(r.size) : '';
+  for (const k of ['bold', 'italic', 'under']) T.querySelector('[data-act="format:' + k + '"]')?.classList.toggle('active', txt && !!r[k]);
+  for (const b of T.querySelectorAll('.swatches button')) b.classList.toggle('active', txt && (b.dataset.act.split(':')[2] || '') === (r.color || '')); }
+document.addEventListener('change', e => { const t = e.target;
+  if (t.id === 'fmFont' || t.id === 'fmSize') return setFmt(t.id === 'fmFont' ? 'font' : 'size', t.value);
+  if (t.id === 'fmStyle') { const r = find(active); if (!r) return notify('Alege mai întâi un rând.'); if (!['note', 'head'].includes(r.type)) { toolsShow(); return notify('Titlu sau text se alege pe rândurile scrise, nu pe sarcini sau obiective.'); }
+    if (r.type !== t.value) { change(pageOf(r.id), () => { r.type = t.value; }); draw(); focus(r.id); } return; }
+  if (e.target.id === 'who') { who = e.target.value; board(); } if (e.target.id === 'pageF') { pageF = e.target.value; board(); } });
 document.addEventListener('focusin', e => {
   const el = e.target; if (!el.matches('.edit')) return;
-  $('.line.focus')?.classList.remove('focus'); el.parentElement.closest('.line').classList.add('focus'); active = el.closest('.line').dataset.id;
+  $('.line.focus')?.classList.remove('focus'); el.parentElement.closest('.line').classList.add('focus'); active = el.closest('.line').dataset.id; toolsShow();
 });
 document.addEventListener('focusout', e => { const el = e.target;
   if (el.matches?.('.vedit')) { const k = el.dataset.prof, t = el.innerText.replace(/\s+/g, ' ').trim().slice(0, 600), pr = churchProfile(P); if (t === (pr[k] || '') || (k === 'vision' && !pr.vision && t === (hub.state?.church?.vision || ''))) return;
@@ -535,6 +602,8 @@ document.addEventListener('drop', e => { if (!drag) return; e.preventDefault(); 
 document.addEventListener('dragend', () => { drag = null; $('.over')?.classList.remove('over'); });
 window.addEventListener('beforeunload', () => flushAll());
 
-api().then(p => { take(p); if (!M.pages.length) view = leader ? 'doc' : view; if (leader && location.hash === '#viziune') { history.replaceState(null, '', location.pathname); view = 'vision'; } draw();
-  if (leader) syncState(hub.pin()).then(x => { sync = x; if (x) $('#rail').innerHTML = sideHTML('doc', { sync }); });
+api().then(p => { take(p); if (!M.pages.length) view = leader ? 'doc' : view; if (leader && location.hash === '#acasa') { history.replaceState(null, '', location.pathname); homePage(); currentId = HOME; view = 'doc'; try { localStorage.setItem('rv-pagini-cur', HOME); } catch { /* fine */ } }
+  if (leader && location.hash === '#retrospectiva') { history.replaceState(null, '', location.pathname); view = 'retro'; }
+  if (leader && location.hash === '#viziune') { history.replaceState(null, '', location.pathname); view = 'vision'; } draw();
+  if (leader) syncState(hub.pin()).then(x => { sync = x; if (x) $('#rail').innerHTML = sideHTML(railOn(), { sync }); });
   if (leader && location.hash === '#nou') { history.replaceState(null, '', location.pathname); newPage(); }   /* „+” in the rail of Planificare */ }, e => { $('#body').innerHTML = '<div class="gate"><h1>Nu pot deschide</h1><p>' + esc(e.message) + '</p>' + btn('back', 'Înapoi la Planificare', 'left', 'outline') + '</div>'; });

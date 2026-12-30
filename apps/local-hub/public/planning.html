@@ -888,6 +888,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   // in Plan, the leaders' desk file). The old tabs stay as they are and come back when the church switches the menu off
   // (Lideri → Cum lucrăm noi → Funcții noi). On a phone it is a bar at the bottom: the domains, with the open domain's places above.
   const DNAV = [
+    { k: 'casa', n: 'Documentul de acasă', ic: '📝', go: { v: 'azi', href: '/pagini.html#acasa' }, feat: 'pagini', lead: 1 },   // 🏠 the leaders' own page, written like a document (pagini.html)
     { k: 'ord', n: 'Ordinea de zi', ic: '📋', go: { v: 'ord' }, feat: 'ordinea', lead: 1 },   // 📋 first, and only once the church switched it on; the leaders' page
     { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'azi' }, off: 'ordinea' },   // 🏠 with the agenda on, the home page is one: the agenda page holds the cards of Azi too
     { k: 'inch', n: 'Închinare', ic: '🎵', subs: [['svc', 'Servicii', { v: 'services' }], ['cal', 'Calendarul lunii', { v: 'grid' }], ['an', 'Anul pe o pagină', { v: 'an', atOnly: 1 }], ['song', 'Cântări', { v: 'songs' }]] },
@@ -897,7 +898,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     { k: 'plan', n: 'Plan', ic: '🧭', mod: 'lideri', subs: [['viz', 'Viziune', { v: 'leaders', desk: 'viz' }], ['planul', 'Planul', { v: 'leaders', desk: 'doc' }],
       ['meet', 'Întâlniri', { v: 'leaders', meet: 1 }, 'intalniri'], ['tools', 'Unelte de analiză', { v: 'leaders', desk: 'tools' }]] },
   ];
-  const AT_IC = { ord: 'check', azi: 'sun', svc: 'event', cal: 'month', an: 'year', song: 'music', dep: 'dept', uce: 'mentor', vol: 'heart', ppl: 'person', grp: 'home', evs: 'star', inv: 'mail', viz: 'goal', planul: 'note', meet: 'feedback', tools: 'bars' };
+  const AT_IC = { casa: 'note', ord: 'check', azi: 'sun', svc: 'event', cal: 'month', an: 'year', song: 'music', dep: 'dept', uce: 'mentor', vol: 'heart', ppl: 'person', grp: 'home', evs: 'star', inv: 'mail', viz: 'goal', planul: 'note', meet: 'feedback', tools: 'bars' };
   const grpPl = w => /^grup\b/i.test(w) ? w.replace(/^grup/i, m => m[0] === 'G' ? 'Grupuri' : 'grupuri') : /^celul[ăa]\b/i.test(w) ? w.replace(/^celul[ăa]/i, 'Celule') : w;   // „Grup de ucenicie” → „Grupuri de ucenicie”
   let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
   /** is this entry of the menu there for this church and this person? (a switch of „Funcții noi”, the leaders' part) */
@@ -953,7 +954,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   rvWire($('dnav'), { go: k => { const pl = RV_NAV.find(x => x.k === k); if (!pl) return;
     if (k === 'doc' && rvPagesOn()) { location.href = '/pagini.html'; return; }   // the documents have their own workspace
     const dn = pl.dn.filter(key => dnOn(DNAV.find(x => x.k === key.split(':')[0])));   // an entry switched off is not a place to land on
-    const open = dn.find(d => d === dnSel) ? dn[0] : (rvLast[k] && dn.includes(rvLast[k]) ? rvLast[k] : dn[0]); if (open) dnavGo(open); } });
+    const open = dn[0] === 'casa' || dn.find(d => d === dnSel) ? dn[0] : (rvLast[k] && dn.includes(rvLast[k]) ? rvLast[k] : dn[0]); if (open) dnavGo(open); } });
   rvWire($('rvLib'), { go: k => dnavGo(k), viz: () => { location.href = '/pagini.html#viziune'; }, newpage: () => { location.href = '/pagini.html#nou'; },
     page: id => { try { localStorage.setItem('rv-pagini-cur', id); } catch { /* fine */ } location.href = '/pagini.html'; },
     fold: (name, b) => { rvFolds[name] = b.getAttribute('aria-expanded') !== 'true'; dnavDraw(); } });
@@ -974,8 +975,9 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   }
   function dnavGo(key, quiet) {
     const [g, s] = key.split(':'), d = DNAV.find(x => x.k === g); if (!d) return;
-    if (!dnOn(d)) return dnavGo('azi', quiet);   // the place was switched off (or is the leaders'): Azi instead
+    if (!dnOn(d)) return g === 'azi' ? dnavGo('ord', quiet) : dnavGo('azi', quiet);   // the place was switched off (or is the leaders'): Azi instead
     const sub0 = d.subs ? (d.subs.find(x => x[0] === s) || d.subs[0]) : null, sub = sub0?.[2].v === 'an' && !AT() ? d.subs[0] : sub0, go = sub ? sub[2] : d.go;   // „Anul pe o pagină” exists only in the owner's chosen look
+    if (go.href) { if (!quiet) location.href = go.href; return; }   // a place that lives on its own page (a stored choice never jumps there by itself)
     dnSel = sub ? g + ':' + sub[0] : g; localStorage.setItem('rv.dnav', dnSel);
     if (go.desk || go.meet) { leadView = go.meet ? 'meet' : 'vision'; if (go.desk) deskTab = go.desk; }
     const com = go.com && AT() ? go.com : '';   // 🧑‍🤝‍🧑 in the owner's chosen look these places are lists of cards; pressing the place again goes back to its cards

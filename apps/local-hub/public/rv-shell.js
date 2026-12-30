@@ -23,7 +23,7 @@ const esc = s => String(s ?? '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '
 /** Cele opt locuri ale Planificării (harta aprobată pe 29 dec.). `dn` = intrările meniului pe domenii care țin de loc
  *  (aceleași chei ca până acum: nicio funcție nu și-a schimbat adresa, doar s-a așezat sub alt nume). */
 export const NAV = [
-  { k: 'acasa', n: 'Acasă', ic: 'home', dn: ['ord', 'azi', 'plan:viz'] },   // 'ord' (Ordinea de zi) is there only once the church switched it on
+  { k: 'acasa', n: 'Acasă', ic: 'home', dn: ['casa', 'ord', 'azi', 'plan:viz'] },   // 'casa' = the leaders' home document (pagini.html#acasa); 'ord' (Ordinea de zi) is there only once the church switched it on
   { k: 'doc', n: 'Documente', ic: 'note', dn: ['plan:planul', 'plan:meet'], pages: true },
   { k: 'cal', n: 'Calendar', ic: 'cal', dn: ['inch:cal', 'inch:an'] },
   { k: 'svc', n: 'Servicii', ic: 'svc', dn: ['inch:svc'] },

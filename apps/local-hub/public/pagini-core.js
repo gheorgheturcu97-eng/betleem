@@ -56,7 +56,7 @@ export const rowsOf = m => [...m.pages.flatMap(p => p.items), ...m.loose];
 
 /** a page's rows, as the op „pageItems” wants them */
 export const itemsFor = rows => rows.map(r => REF[r.type] ? { id: r.id, type: r.type, ...(r.source ? { source: r.source } : {}) }
-  : { id: r.id, type: r.type, text: r.text || '', ...(r.bold ? { bold: true } : {}), ...(r.italic ? { italic: true } : {}), ...(r.who ? { who: r.who } : {}), ...(r.notes ? { notes: r.notes } : {}), ...(r.source ? { source: r.source } : {}) });
+  : { id: r.id, type: r.type, text: r.text || '', ...(r.bold ? { bold: true } : {}), ...(r.italic ? { italic: true } : {}), ...(r.under ? { under: true } : {}), ...(r.font ? { font: r.font } : {}), ...(r.size ? { size: r.size } : {}), ...(r.color ? { color: r.color } : {}), ...(r.who ? { who: r.who } : {}), ...(r.notes ? { notes: r.notes } : {}), ...(r.source ? { source: r.source } : {}) });
 
 /** The op that saves a row's task / goal / meeting. `old` is the church's own record (or null for a new one): everything the page
  *  does not show (files, comments, code, period, department…) goes back exactly as it was. */
