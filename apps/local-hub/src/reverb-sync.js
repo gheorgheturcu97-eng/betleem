@@ -152,7 +152,11 @@ export function mergeDoc(l, b, c) {
   }
   if (idList(l) && idList(c)) {
     const bm = new Map((idList(b) ? b : []).map(x => [x.id, x])), lm = new Map(l.map(x => [x.id, x])), cm = new Map(c.map(x => [x.id, x]));
-    const ids = [...c.map(x => x.id), ...l.map(x => x.id).filter(id => !cm.has(id))], out = [];
+    // the order: the side that moved things decides (both did → the online one); what only the other side has goes right after the
+    // line it followed there, so a paragraph added in the middle of a page stays in the middle
+    const names = a => a.map(x => x.id), kept = (a, m) => names(a).filter(id => bm.has(id) && m.has(id)).join(), still = kept(idList(b) ? b : [], cm) === kept(c, cm) && bm.size;
+    const [lead, other] = still ? [l, c] : [c, l], ids = names(lead), have = new Set(ids), out = [];
+    names(other).forEach((id, i, all) => { if (have.has(id)) return; have.add(id); const at = i ? ids.indexOf(all[i - 1]) : -1; if (!i && !bm.size) ids.push(id); else ids.splice(at + 1, 0, id); });
     for (const id of ids) {
       const x = lm.get(id), y = cm.get(id), z = bm.get(id);
       if (!x) { if (z && eqv(y, z)) continue; out.push(structuredClone(y)); continue; }
@@ -162,6 +166,36 @@ export function mergeDoc(l, b, c) {
     return out;
   }
   return structuredClone(c);
+}
+
+/** 📄 30 Dec 2026: whole parts that one computer may not know (an older version, or one that never had them). A part missing on one
+ *  side is „not known there”, never „deleted”: a deletion leaves an empty list. Without this, an older computer wiped the church's pages. */
+export function unknownParts(mine, base, cloud, keys) {
+  const m = { ...mine }, b = { ...base }, c = { ...cloud };
+  for (const k of new Set([...Object.keys(b), ...Object.keys(c)])) if (!keys.all.includes(k) && !(k in m)) { if (k in c) m[k] = c[k]; delete b[k]; }   // from a newer Reverb: carried on untouched
+  for (const k of keys.keep) {
+    if (!(k in m)) delete b[k];                              // new here: take the church's
+    else if (!(k in c) && k in b) c[k] = b[k];                // dropped by an older computer: put back
+  }
+  // the first meeting: a page here that says nothing the church's own does not (the empty „Acasă” each computer starts, the same document brought in twice) gives way
+  if (m.pages && !b.pages && c.pages) m.pages = m.pages.filter(p => { const t = c.pages.find(x => x.id === p.id) || c.pages.find(x => x.title === p.title); if (!t) return true;
+    const has = new Set(t.items.map(r => r.text || r.id)); return !p.items.every(r => ('text' in r ? !r.text.trim() || has.has(r.text) : has.has(r.id))); });
+  return [m, b, c];
+}
+
+/** 📄 The merge of the leaders' part between computers of different ages. `rev` counts each computer's changes to the travelling parts
+ *  ({ computer: n }). An older computer drops them online and another puts back the copy IT knew, which may miss a third one's last
+ *  lines: the third one sees its own count gone back, so nothing there means „deleted” — both are kept, its own words first. */
+export function mergeLead(mine, base, cloud, keys, pc, trusted = true) {
+  const { rev: _m, ...m0 } = mine, { rev: br, ...b0 } = base || {}, { rev: cr, ...c0 } = cloud, travel = keys.travel || [];
+  if (!trusted) for (const k of travel) delete b0[k];            // the last agreed copy was written by a version that did not know these parts
+  const [m, b, c] = unknownParts(m0, b0, c0, keys), was = (trusted && br) || {}, is = cr || was;
+  if (Object.keys(was).some(k => (is[k] || 0) < was[k])) for (const k of travel) if (k in m && k in c) { m[k] = c[k] = mergeDoc(c[k], undefined, m[k]); delete b[k]; }
+  const agreed = mergeDoc(m, b, c), some = travel.some(k => k in agreed);
+  if (!some) return cr ? { ...agreed, rev: cr } : agreed;
+  const top = {}; for (const r of [was, is]) for (const [k, n] of Object.entries(r)) top[k] = Math.max(top[k] || 0, n);
+  if (cr && travel.every(k => eqv(agreed[k], c0[k]))) return { ...agreed, rev: eqv(top, cr) ? cr : top };
+  return { ...agreed, rev: { ...top, [pc]: (top[pc] || 0) + 1 } };
 }
 
 /** 👥 The first time two computers meet, the same plan or the same list of guests may have been brought in on both, each with
@@ -201,7 +235,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
     if (!r.ok) throw Object.assign(new Error(j.error || `Reverb online a răspuns ${r.status}`), { status: r.status });
     return j;
   }
-  async function syncNow() {
+  async function syncNow(now = false) {
     if (!st.key) return status;
     if (running) { again = true; return status; }
     running = true;
@@ -226,7 +260,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       if (songs) await syncSongs();
       if (settings && settings.ready(st.local)) await syncSettings();
       if (tracks) await syncTracks().catch(e => { if (e.status === 400) { if (!oldFn++) log('reverb: track-urile încă nu se pot sincroniza (funcția online e veche)'); } else throw e; });
-      if (lead) await syncLead().catch(e => { if (e.status === 400 || e.status === 404) { if (!oldLead++) log('reverb: zona liderilor încă nu se poate sincroniza (funcția online e veche)'); } else throw e; });
+      if (lead) await syncLead(now === true).catch(e => { if (e.status === 400 || e.status === 404) { if (!oldLead++) log('reverb: zona liderilor încă nu se poate sincroniza (funcția online e veche)'); } else throw e; });
       if (pulse) await syncPulse();
       if (aiRun && aiSeen) await aiJobs();
       st.lastSync = new Date().toISOString(); Object.assign(status, { state: 'linked', lastSync: st.lastSync, error: '' });
@@ -259,20 +293,27 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   // how the church works, and the guests with their invitations) between the linked computers, the same three-way merge.
   // It lives in its own table that only this function reads (no person's link, no phone): a computer has it only if a
   // coordinator gave it the church's key.
-  async function syncLead() {
+  // Checked every minute; once the pages made it large, a round in which nothing changed here asks only every 3 minutes (internet).
+  let leadGot = { at: 0, big: false, mine: '' };
+  async function syncLead(now) {
+    if (!now && leadGot.big && Date.now() - leadGot.at < 170e3 && leadGot.mine === JSON.stringify(lead.get(st.local))) return;
+    const n = await leadRounds(); leadGot = { at: Date.now(), big: n > 60000, mine: JSON.stringify(lead.get(st.local)) };
+  }
+  async function leadRounds() {
     for (let round = 0; round < 3; round++) {
-      const r = await call('leadPull', {}, 'reverb-lead'); let mine = lead.get(st.local); if (!mine) return;
+      const r = await call('leadPull', {}, 'reverb-lead'), size = JSON.stringify(r.doc || '').length; let mine = lead.get(st.local); if (!mine) return 0;
       // 🔒 B7: the people list online is sealed; it is opened (with this computer's key) and merged here, plain, then sealed again.
       // A computer that cannot open it leaves it alone: the list is taken out of all three copies, so nothing reads as „deleted”.
       const o = r.doc && lead.open ? lead.open(st.local, r.doc) : { doc: r.doc || null, blind: false };
       const strip = d => { if (!o.blind || !d) return d; const { contacts: _c, ...x } = d; return x; };
       const cloud = o.doc; mine = strip(mine); if (cloud && !st.leadBase) mine = firstMeet(mine, cloud);
-      const agreed = cloud ? mergeDoc(mine, strip(st.leadBase) || {}, cloud) : mine;
-      if (!eqv(agreed, strip(lead.get(st.local)))) lead.apply(st.local, agreed);
-      if (cloud && eqv(agreed, cloud)) { st.leadBase = structuredClone(agreed); return; }
+      const agreed = !cloud ? mine : lead.keys ? mergeLead(mine, strip(st.leadBase), cloud, lead.keys, st.pc ||= Math.random().toString(36).slice(2, 8), !st.leadBase || st.parts === 1) : mergeDoc(mine, strip(st.leadBase) || {}, cloud);
+      const seen = lead.keys ? Object.fromEntries(Object.entries(agreed).filter(([k]) => lead.keys.all.includes(k))) : agreed;
+      if (!eqv(seen, strip(lead.get(st.local)))) lead.apply(st.local, agreed);
+      if (cloud && eqv(agreed, cloud)) { st.leadBase = structuredClone(agreed); if (lead.keys) st.parts = 1; return size; }
       const p = await call('leadPush', { doc: lead.seal ? lead.seal(st.local, agreed) : agreed, version: r.version || 0 }, 'reverb-lead');
       if (p.conflict) continue;
-      st.leadBase = structuredClone(agreed); return;
+      st.leadBase = structuredClone(agreed); if (lead.keys) st.parts = 1; return size;
     }
   }
   // 💬 29 Dec 2026: the short feedback after a program. Only where the church switched it on (pulse.on), at most once in 5

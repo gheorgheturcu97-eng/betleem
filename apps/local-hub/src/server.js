@@ -4462,7 +4462,7 @@ async function handle(req, res) {
           catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.key) { const k = String(m.key).trim(); if (!/^[A-Za-z0-9_-]{24,80}$/.test(k)) return json(res, 400, { error: 'Cheia nu arată bine. Copiaz-o din nou din Reverb online.' });
           await R.link(k, here); pics(); }
-        else await R.syncNow();
+        else await R.syncNow(true);
       }
       return json(res, 200, { ...reverbView(), ...(localReq(req) ? { atPc: true } : {}) });   // atPc: this page is the app on the computer itself
     }
@@ -5299,7 +5299,9 @@ setInterval(() => {                                     // once a night, quietly
 }, 20 * 60000).unref?.();
 
 // the leaders' side of a church's plan: it travels only between computers that hold the church's key (never to the links)
-const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions', 'reviews', 'paths', 'automations', 'autoDone', 'health', 'groups'];
+const LEAD_KEYS = ['year', 'goals', 'tasks', 'meetings', 'swot', 'messages', 'resources', 'templates', 'profile', 'sessions', 'reviews', 'paths', 'automations', 'autoDone', 'health', 'groups', 'pages', 'stageCards', 'yearGrid', 'yearRows'];
+// a computer that does not have one of these yet does not wipe it for the others (30 Dec 2026: with the pages and the year's table)
+const LEAD_KEEP = ['reviews', 'paths', 'automations', 'autoDone', 'health', 'groups', 'pages', 'stageCards', 'yearGrid', 'yearRows'];
 function reverbChanged() { reverb?.changed(); if (reverbMore) for (const r of reverbMore.values()) r.changed(); }
 // 🛡 One computer holds one church online: at the first sync its programs, songs, backgrounds and light scenes go up. So before
 // a code links it, say plainly when this computer already belongs to another church. null = nothing to ask.
@@ -5353,6 +5355,7 @@ const reverbParts = {
   // this computer stays here: which monitor, the projector colour, the stage layout chosen for this stage screen.
   // 🧭 what the coordinators plan with, shared between their computers (the church's key = a coordinator gave it)
   lead: {
+    keys: { all: ['vision', 'contacts', ...LEAD_KEYS], keep: LEAD_KEEP, travel: ['pages', 'stageCards', 'yearGrid', 'yearRows'] },
     // 🔒 B7: with the church's people key on this computer, the list goes online sealed (src/peoplekey.js)
     open(id, doc) { const r = openDoc(doc, peopleKeys().get(id)); peopleKeyBad[id] = r.bad; return r; },
     seal(id, doc) { return sealDoc(doc, peopleKeys().get(id)); },
@@ -5362,7 +5365,7 @@ const reverbParts = {
       for (const k of LEAD_KEYS) if (plan[k] != null) d[k] = plan[k];
       return structuredClone(d); },
     apply(id, d) { const plan = (activeChurch().id === id ? db.plan : db.churchData?.[id]?.plan), c = db.churches.find(x => x.id === id); if (!plan || !c) return;
-      for (const k of LEAD_KEYS) { if (d[k] != null) plan[k] = structuredClone(d[k]); else if (!['reviews', 'paths', 'automations', 'autoDone', 'health', 'groups'].includes(k)) delete plan[k]; }   // 📝🌱 a computer that does not know the sheets or the paths yet does not wipe them
+      for (const k of LEAD_KEYS) { if (d[k] != null) plan[k] = structuredClone(d[k]); else if (!LEAD_KEEP.includes(k)) delete plan[k]; }
       if (d.vision != null) c.vision = String(d.vision).slice(0, 600);
       contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json')); if (d.contacts) contactsDb.importChurch(id, d.contacts);
       reverbQuiet = true; save(); reverbQuiet = false; broadcast();

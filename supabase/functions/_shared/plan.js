@@ -716,7 +716,7 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
     }
     // 📄 Paginile de lucru ale liderilor (22 dec. 2026): a page is a document of rows. A text row (notiță, subtitlu, idee, feedback)
     // lives in the page; a row „sarcină / obiectiv / eveniment” only points (by id) to the church's own task, goal or meeting, so there
-    // is one task system. A task, goal or meeting sits in one page at most. Pages stay on this computer (not in LEAD_KEYS yet).
+    // is one task system. A task, goal or meeting sits in one page at most. Pages travel between the church's computers (LEAD_KEYS), never to a phone.
     case 'savePage': {
       plan.pages ||= []; const p = op.page || {}, t = str(p.title, 95); if (!t) return 'Scrie titlul paginii';
       const was = plan.pages.find(x => x.id === p.id);
@@ -987,8 +987,8 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
       break;
     }
     // 🪜 the card of a stage of discipleship (the owner's vision document, 22 Dec 2026): for whom the stage is, where it happens,
-    // with what, how long it takes, who coordinates. Kept by the stage's id; an empty card is taken out. Stays on this computer
-    // (not in LEAD_KEYS yet, like the work pages).
+    // with what, how long it takes, who coordinates. Kept by the stage's id; an empty card is taken out. Travels between the
+    // church's computers, like the work pages.
     case 'saveStageCard': {
       const sid = String(op.id ?? ''); if (!/^[\w-]{1,8}$/.test(sid)) return 'Alege pasul';
       const c = Object.fromEntries(STAGE_CARD.map(([k]) => [k, str(op.card?.[k], 400)]).filter(([, v]) => v));

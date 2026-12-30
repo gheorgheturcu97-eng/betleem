@@ -102,7 +102,7 @@ test('pagini: funcția e oprită până o pornește biserica, liderii le scriu, 
   const server = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
   assert.match(server, /if \(!lead\) delete shared\.pages/);
   assert.match(server, /'savePage', 'pageItems', 'pageLine', 'deletePage', 'restorePage'\]\.includes\(op\.op\) && !checkLeader\(req\)/);
-  assert.doesNotMatch(server, /LEAD_KEYS = \[[^\]]*'pages'/);   // paginile rămân pe calculator până are sincronizarea o pază pentru versiuni vechi
+  assert.match(server, /LEAD_KEYS = \[[^\]]*'pages'/); assert.match(server, /LEAD_KEEP = \[[^\]]*'pages'/); assert.match(server, /travel: \['pages', 'stageCards', 'yearGrid', 'yearRows'\]/);   // paginile merg între calculatoare, cu paza pentru versiuni vechi (pagini-sincron.test.js)
   const js = fs.readFileSync(new URL('../public/pagini.js', import.meta.url), 'utf8');
   assert.doesNotMatch(js, /Exemplu local|localStorage\.setItem\(key|seed\(\)/);
   assert.match(fs.readFileSync(new URL('../public/planning.html', import.meta.url), 'utf8'), /k !== 'pag' \|\| churchProfile\(P\)\.on\.includes\('pagini'\)/);
@@ -163,7 +163,7 @@ test('fișa pasului: pentru cine, unde, cu ce, cât ține, cine coordonează', (
   assert.match(mayDo({ role: 'leader', leads: ['Tineret'] }, { op: 'saveStageCard' }, p), /întregii biserici/); assert.notEqual(mayDo({ role: 'member' }, { op: 'saveStageCard' }, p), '');
   const js = fs.readFileSync(new URL('../public/pagini.js', import.meta.url), 'utf8'), srv = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
   assert.match(js, /data-act="stage:/); assert.ok(js.includes("btn('card:' + s.id") && js.includes("op: 'saveStageCard'"), 'fișa se vede și se scrie sub „Drumul viziunii”');
-  assert.ok(!/LEAD_KEYS = \[[^\]]*stageCards/.test(srv), 'fișele rămân deocamdată pe acest calculator');
+  assert.ok(/LEAD_KEEP = \[[^\]]*'stageCards'/.test(srv), 'fișele merg între calculatoare, cu paza pentru versiuni vechi');
 });
 
 test('🔎 fiecare obiectiv trece singur prin SMART și SWOT; un lider hotărăște ce devine sarcină, iar ce a hotărât nu se mai întoarce', async () => {

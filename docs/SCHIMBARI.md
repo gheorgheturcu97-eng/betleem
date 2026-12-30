@@ -1,5 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-30 (noaptea) · Acasă, Documentele și „Anul pe o pagină” pe toate calculatoarele bisericii · NEPUBLICAT
+
+- **Înainte:** `pages`, `stageCards`, `yearGrid`, `yearRows` rămâneau pe calculatorul pe care erau scrise. **Acum:** merg cu partea
+  liderilor (`LEAD_KEYS`, `reverb-lead`, fără schimbare pe server). Pe telefon nu ajung (`leadView`).
+- Un calculator cu versiune veche nu le șterge: `unknownParts` + `mergeLead` (`rev`, numărătoarea schimbărilor pe calculator).
+  Găsit la probă cu trei calculatoare: fără `rev`, un rând nou se putea pierde. 40 de jocuri la întâmplare în `pagini-sincron.test.js`.
+- `mergeDoc`: un rând adăugat la mijloc rămâne la mijloc. Documentul mare se cere la 3 minute cât timp aici nu s-a schimbat nimic.
+- Limită: doi oameni pe același rând în același timp → rămâne o singură variantă.
+
 ## 2026-12-30 (noaptea) · Un link pentru coordonatori, intrarea cu codul și ghidul cu poze · PUBLICAT: 2026.12.30.3 și pagina publică, cu acordul proprietarului („Da, publică și Windows”)
 
 - **Înainte:** aplicația abia instalată întreba cum se numește biserica. **Acum:** `bun-venit.html` cere codul bisericii și numele,
