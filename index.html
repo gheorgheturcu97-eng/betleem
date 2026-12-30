@@ -623,20 +623,32 @@
   <section id="vDoor" class="door" hidden>
     <div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></div>
     <h1>Bine ai venit</h1>
-    <p>Reverb se deschide cu <b>linkul tău personal</b>, primit de la coordonatorul bisericii (de obicei pe WhatsApp).
+    <div id="doorJoin">
+      <p>Ai <b>codul bisericii</b>? Scrie-l aici, cu numele tău. Un coordonator te acceptă și intri direct.</p>
+      <div class="joinform"><input id="joinCode" placeholder="Codul bisericii (ex. ABC-234)" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Codul bisericii">
+        <input id="joinName" placeholder="Numele tău (ex. Andrei Popescu)" maxlength="60" autocomplete="name" aria-label="Numele tău">
+        <button id="joinGo" class="acc">Cere intrarea</button></div>
+    </div>
+    <div id="doorWait" hidden><p id="doorWaitText"></p>
+      <p class="mute" style="font-size:13.5px">Poți închide aplicația. Când o deschizi din nou, verifică singură răspunsul.</p>
+      <button id="joinStop">Renunț la cerere</button></div>
+    <p id="doorErr" class="err" hidden></p>
+    <details class="doorlink"><summary>Am primit un link personal</summary>
+    <p>Reverb se deschide și cu <b>linkul tău personal</b>, primit de la coordonatorul bisericii (de obicei pe WhatsApp).
       Deschide-l o dată pe acest telefon sau calculator și rămâi conectat.</p>
     <ol><li><b>1</b><span>Caută mesajul de la coordonator, de obicei pe WhatsApp.</span></li>
       <li><b>2</b><span>Apasă linkul o singură dată, pe dispozitivul pe care vrei să folosești Reverb.</span></li>
       <li><b>3</b><span>Data viitoare deschizi direct pagina: rămâi conectat.</span></li></ol>
-    <p id="doorErr" class="err" hidden></p>
     <div class="paste"><label for="doorLink">Ai deschis Reverb din iconița de pe ecran? Lipește aici linkul primit:</label>
       <div class="row"><input id="doorLink" placeholder="https://…#t=…" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="doorGo" class="acc" style="flex:0 0 auto">Intră</button></div></div>
+    </details>
   </section>
 
   <section id="vHome" hidden>
    <aside class="side">
     <section class="welcome rv-church-vision"><img id="logo" class="rv-church-logo" alt="" hidden><h1 id="church" class="rv-church-name">…</h1><p class="hi" id="hello" hidden></p>
       <div id="rvVis" hidden><div class="rv-vision-label">Viziunea bisericii</div><p class="rv-vision-text" id="rvVision"></p></div></section>
+    <div id="rvJoinNote" class="rv-status off" hidden><span><b></b><small>Cineva a scris codul bisericii și așteaptă răspunsul unui coordonator.</small></span><button type="button" class="rvhub-scan" id="rvJoinOpen">Vezi</button></div>
     <div class="ctx" hidden><div class="chips" id="myChurches"></div></div>
     <section class="rv-card" id="rvOrd" hidden></section>     <!-- 📋 Ordinea de zi: for coordinators and leaders the home starts with it (once the church switched it on) -->
     <section class="rv-card" id="rvPulse" hidden></section>   <!-- 💬 „Cum a fost programul?”: the short feedback after a program, for everyone; it can be skipped -->
@@ -693,7 +705,7 @@
     <div id="vProj" hidden>
       <h1 class="rv-page-title">Proiecție</h1>
       <div>
-      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span><button type="button" class="rvhub-scan" data-rvscan hidden>Scanează codul</button></div>
       <div class="rv-menu-group">
         <a id="goLive" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="monitor-play"></i></span><span><span class="rv-menu-title">Mută slide-urile</span><span class="rv-menu-description">Versuri, prezentări, predica: treci la slide-ul următor de pe telefon.</span></span><i data-ic="external-link"></i></a>
         <a id="goSee" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="eye"></i></span><span><span class="rv-menu-title">Vezi slide-urile</span><span class="rv-menu-description">Ce e acum pe ecran, fără să poți schimba ceva.</span></span><i data-ic="external-link"></i></a>
@@ -712,7 +724,7 @@
     </div>
     <div id="vLum" hidden>
       <h1 class="rv-page-title">Lumini</h1>
-      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span><button type="button" class="rvhub-scan" data-rvscan hidden>Scanează codul</button></div>
       <div class="rv-menu-group">
         <a id="goLum" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="sliders-horizontal"></i></span><span><span class="rv-menu-title">Deschide luminile</span><span class="rv-menu-description">Scenele și culorile din sală, de pe calculatorul bisericii. Cere codul de lider.</span></span><i data-ic="external-link"></i></a>
       </div>
@@ -726,7 +738,7 @@
       <p class="empty" id="myRepNone">Nicio cântare cu track-uri în programele tale din perioada următoare.<br>Orice cântare o găsești în Bibliotecă, cu acorduri.</p>
       </div>
       <div data-p="studio" hidden>
-      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span><button type="button" class="rvhub-scan" data-rvscan hidden>Scanează codul</button></div>
       <div class="rv-menu-group">
         <a id="goMd" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="audio-lines"></i></span><span><span class="rv-menu-title">Deschide MD &amp; Track</span><span class="rv-menu-description">Pupitrul cu acorduri, track-urile, click-ul și pad-ul din sală.</span></span><i data-ic="external-link"></i></a>
       </div>
@@ -764,9 +776,9 @@
       <div class="rv-menu-label">Cont</div>
       <div class="rv-menu-group"><button class="rv-menu-row" id="rvOut"><span class="rv-shortcut-icon"><i data-ic="log-out"></i></span><span><span class="rv-menu-title">Deconectare</span><span class="rv-menu-description">Ieși din Reverb pe acest telefon.</span></span></button></div>
      </div>
-     <div data-page="devices" hidden><h1 class="rv-page-title">Dispozitive</h1><div id="rvDevHome"><div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculator sunt unul singur. Leagă calculatorul o dată, cu un cod scurt.</span><button id="hubKey">Leagă calculatorul</button></div>
+     <div data-page="devices" hidden><h1 class="rv-page-title">Dispozitive</h1><div id="rvDevHome"><div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculator sunt unul singur. Leagă calculatorul o dată, cu un cod scurt.</span><button id="hubKey">Leagă calculatorul</button><button type="button" id="hubScan" data-rvscan hidden>Scanează codul QR</button></div>
           <div id="hubList" class="mute" style="font-size:13px;margin:6px 0"></div>
-          <div id="hubKeyOut" class="linkbox" style="word-break:normal;overflow-wrap:anywhere" hidden></div></div></div>
+          <div id="hubKeyOut" class="linkbox" style="word-break:normal;overflow-wrap:anywhere" hidden></div><div id="hubJoin" hidden></div></div></div>
       <div id="hubRow" hidden><div class="rv-menu-label">Adresa calculatorului bisericii</div>
         <p class="rv-caption" style="margin:0 4px 8px">O trimite singur când e legat. Scrie-o aici doar dacă vrei s-o schimbi.</p>
         <div class="row"><input id="hubUrl" placeholder="http://192.168.0.199:4545" inputmode="url"><button id="hubSave" style="flex:0 0 auto">Salvează</button></div></div></div>
@@ -778,6 +790,11 @@
     <div id="vPeople" hidden>
       <h1 class="rv-page-title">Oameni și voluntari</h1>
       <p class="mute" style="margin:0 0 12px;font-size:14px">Fiecare om primește un link personal. „Link nou” oprește linkul vechi și îl scoate de pe toate dispozitivele (telefon pierdut). „Scoate” îl scoate din biserică.</p>
+      <div class="card" id="joinBox" hidden>
+        <div class="joinhead"><div><b>Codul bisericii</b><small>Cine îl scrie în Reverb cere să intre. Nimeni nu intră până nu acceptă un coordonator.</small></div><span id="joinCodeOut" class="joincode"></span></div>
+        <div class="row"><button id="joinCopy">Copiază invitația</button><button id="joinNew">Schimbă codul</button></div>
+        <div id="joinList"></div>
+      </div>
       <div class="card">
       <p id="pWhere" class="mute" style="margin:0 0 10px;font-size:14px" hidden></p><div id="pBody">
       <div class="pinrow"><b><i data-ic="lock"></i> Codul pentru versuri</b><small id="pinState"></small>
@@ -915,13 +932,14 @@ Refren:
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ROLE = { coordinator: 'Coordonator', leader: 'Lider', member: 'Membru' };
   const show = v => ['vWait', 'vDoor', 'vHome'].forEach(x => $(x).hidden = x !== v);
-  const fn = async (body) => {
+  const fnAt = name => async (body) => {
     const { data: { session } } = await sb.auth.getSession();
-    const r = await fetch(SUPABASE_URL + '/functions/v1/reverb-link', { method: 'POST',
+    const r = await fetch(SUPABASE_URL + '/functions/v1/' + name, { method: 'POST',
       headers: { 'content-type': 'application/json', apikey: SUPABASE_KEY, ...(session ? { authorization: 'Bearer ' + session.access_token } : {}) },
       body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'N-a mers'); return j;
   };
+  const fn = fnAt('reverb-link'), joinFn = fnAt('reverb-join');
   // 📱 29 Dec 2026 (M1): inside the phone app (Capacitor) the page's own address is the app's (capacitor://localhost), so a link
   // sent to someone must be the public one. In a browser nothing changes: HOME is the address the page was opened from.
   const HOME = NATIVE ? 'https://app.reverbw.com/' : location.origin + location.pathname;
@@ -937,14 +955,70 @@ Refren:
     history.replaceState(null, '', location.pathname); if (churches.length) hubPair(k); else sessionStorage.setItem('rv.leaga', k); });
   // 🔗 M2d (only in the app): a Reverb link tapped in WhatsApp opens the app; the phone hands the address over here and the
   // page does with it what it does in a browser. The same listener also gets the link the app was started with.
-  if (NATIVE) import('./core/applink.js').then(m => window.Capacitor.addListener?.('App', 'appUrlOpen', e => {
-    const l = m.appLink(e?.url); if (!l) return;
-    if (l.t) { location.hash = 't=' + l.t; location.reload(); } else if (l.leaga) location.hash = 'leaga=' + l.leaga;
-  })).catch(() => {});
+  let LINKS = null;
+  const openLink = l => { if (l.t) { location.hash = 't=' + l.t; location.reload(); } else if (l.leaga) location.hash = 'leaga=' + l.leaga; };
+  if (NATIVE) import('./core/applink.js').then(m => { LINKS = m; window.Capacitor.addListener?.('App', 'appUrlOpen', e => { const l = m.appLink(e?.url); if (l) openLink(l); }); }).catch(() => {});
+  // 📷 M2b (only in the app, 30 Dec 2026): the camera reads the QR code from the screen of a computer with Reverb, and the
+  // page does with it what it does when that code is opened as a link (the coordinator picks the church and agrees). Only
+  // Reverb codes are taken; the picture never leaves the phone and nothing is kept from it.
+  async function rvScan() {
+    if (!NATIVE || !LINKS) return;
+    let r;
+    try { r = await window.Capacitor.nativePromise('CapacitorBarcodeScanner', 'scanBarcode', { hint: 0, scanInstructions: 'Îndreaptă camera spre codul QR de pe calculatorul cu Reverb', scanButton: false, scanText: ' ', cameraDirection: 1, scanOrientation: 1, vibrateOnScan: true, cancelButtonAccessibilityLabel: 'Închide', torchButtonOnAccessibilityLabel: 'Stinge lanterna', torchButtonOffAccessibilityLabel: 'Aprinde lanterna' }); }
+    catch (e) { const why = LINKS.scanFail(e); if (why) alert(why === 'camera' ? 'Reverb nu are voie la cameră. Dă-i voie din Setările telefonului → Reverb → Cameră, apoi încearcă din nou.' : 'Camera nu a putut citi codul. Mai încearcă o dată.'); return; }
+    const l = LINKS.scanLink(r?.ScanResult);
+    if (!l) return alert('Acesta nu e un cod Reverb. Codul se află pe calculatorul bisericii, în Setări → Reverb online.');
+    if (l.t && me && !confirm('Codul acesta e linkul personal al cuiva. Intri cu el pe acest telefon, în locul contului de acum?')) return;
+    openLink(l);
+  }
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-rvscan]')) rvScan(); });
   // 📲 the icon on the home screen keeps its own memory on iPhone: there the person pastes the link once
   $('doorGo').onclick = () => { const v = $('doorLink').value.trim(), k = (v.match(/[#?&]t=([A-Za-z0-9_-]{20,})/) || v.match(/^([A-Za-z0-9_-]{20,})$/) || [])[1];
     if (!k) { $('doorErr').textContent = 'Asta nu pare linkul tău. Copiază-l întreg din mesaj (ține apăsat pe link → Copiază).'; $('doorErr').hidden = false; return; }
     location.hash = 't=' + k; location.reload(); };
+  // 🚪 30 Dec 2026: the church's code. Whoever writes it does NOT get in: the request waits until a coordinator of that church
+  // accepts it. The secret is made here and kept only on this phone; with it (and only with it) the phone learns the answer.
+  const JOIN_KEY = 'rv.join'; let JOIN = null, joinTimer = 0;
+  const joinHeld = () => JOIN?.held((() => { try { return localStorage.getItem(JOIN_KEY); } catch { return ''; } })()) || null;
+  const joinDrop = () => { try { localStorage.removeItem(JOIN_KEY); } catch {} };
+  const doorSay = text => { $('doorErr').textContent = text || ''; $('doorErr').hidden = !text; };
+  function joinDraw() {
+    const j = joinHeld(); $('doorJoin').hidden = !!j; $('doorWait').hidden = !j;
+    if (j) $('doorWaitText').innerHTML = `Cererea ta, <b>${esc(j.name)}</b>, a ajuns la coordonatorii de la <b>${esc(j.church || 'biserică')}</b>. Când unul dintre ei o acceptă, intri singur aici.`;
+  }
+  async function joinCheck() {
+    const j = joinHeld(); if (!j) return clearInterval(joinTimer);
+    let r; try { r = await joinFn({ action: 'wait', secret: j.s }); } catch { return; }      // no internet: asked again in a few seconds
+    if (r.state === 'waiting') return;
+    clearInterval(joinTimer);
+    if (r.state === 'accepted' && r.token_hash) {
+      const { error } = await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'magiclink' });
+      if (error) { doorSay('Ai fost acceptat, dar intrarea nu a mers. Încerc din nou în câteva secunde.'); return joinWatch(15000); }
+      joinDrop(); doorSay(''); return load();
+    }
+    joinDrop(); joinDraw();
+    doorSay(r.state === 'refused' ? 'Coordonatorii nu au acceptat cererea. Vorbește cu coordonatorul bisericii.' : 'Cererea a expirat. Scrie din nou codul bisericii.');
+  }
+  function joinWatch(every = 5000) { clearInterval(joinTimer); if (!joinHeld()) return; joinTimer = setInterval(() => { if (!document.hidden) joinCheck(); }, every); }
+  async function joinDoor() {                             // the door is shown: is a request of this phone still waiting?
+    JOIN ||= await import('./core/join.js');
+    const b = (location.hash.match(/[#&]b=([A-Za-z0-9-]{6,7})\b/) || [])[1]; if (b && JOIN.codeOf(b)) $('joinCode').value = JOIN.fmtCode(b);
+    joinDraw(); if (joinHeld()) { joinCheck(); joinWatch(); }
+  }
+  $('joinGo').onclick = async () => {
+    JOIN ||= await import('./core/join.js');
+    const code = JOIN.codeOf($('joinCode').value), name = JOIN.cleanName($('joinName').value);
+    if (!code) return doorSay('Codul bisericii are 6 semne (de exemplu ABC-234). Cere-l coordonatorului.');
+    if (name.length < 2) return doorSay('Scrie-ți numele, ca să știe coordonatorul cine ești.');
+    const s = JOIN.newSecret(); $('joinGo').disabled = true;
+    try {
+      const r = await joinFn({ action: 'ask', code, kind: 'person', name, device: JOIN.deviceName(navigator.userAgent, NATIVE), secret: s });
+      try { localStorage.setItem(JOIN_KEY, JSON.stringify({ s, church: r.church?.name || '', name })); } catch {}
+      doorSay(''); joinDraw(); joinWatch();
+    } catch (e) { doorSay(e.message); }
+    $('joinGo').disabled = false;
+  };
+  $('joinStop').onclick = () => { const j = joinHeld(); clearInterval(joinTimer); joinDrop(); doorSay(''); joinDraw(); if (j) joinFn({ action: 'cancel', secret: j.s }).catch(() => {}); };
   if (t) {
     history.replaceState(null, '', location.pathname);
     try {
@@ -958,7 +1032,8 @@ Refren:
   let me = null, churches = [];
   async function load() {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) return show('vDoor');
+    if (!session) { joinDoor(); return show('vDoor'); }
+    clearInterval(joinTimer); joinDrop();
     me = session.user; $('out').hidden = false; $('help').hidden = false;
     setTimeout(() => { if (window.RvTour && !RvTour.done('rv.tour.phone')) rvGuide(false); }, 2500);
     const { data: ms } = await sb.from('members').select('church_id, role, display_name, departments, leads').eq('user_id', me.id);
@@ -978,7 +1053,7 @@ Refren:
     $('gChurch').innerHTML = churches.map(c => `<option value="${c.church_id}">${esc(c.name)}</option>`).join('');
     $('gChurchRow').hidden = !churches.length; $('gChurchRow').classList.toggle('one', churches.length < 2);
     $('gChurch').value = pickChurch(churches, recallChurch(localStorage));   // 🔒 the church chosen last time on this phone (it used to fall back to the first one at every reload)
-    show('vHome'); { const r0 = SH.routeOf(location.search); rvGo(r0.view, r0.page, { replace: true }); } bell(); instShow(); if (coord.length) people(); adminBox().then(() => { if (ADM.on) $('tabs').querySelector('[data-tab="vPeople"]').hidden = false; }).catch(() => {}); songs(); if (churches.length) program();
+    show('vHome'); { const r0 = SH.routeOf(location.search); rvGo(r0.view, r0.page, { replace: true }); } if (/[?&]go=more\/people\b/.test(location.search) && coord.length) tabTo('vPeople'); bell(); instShow(); if (coord.length) people(); adminBox().then(() => { if (ADM.on) $('tabs').querySelector('[data-tab="vPeople"]').hidden = false; }).catch(() => {}); songs(); if (churches.length) program();
     { const k = sessionStorage.getItem('rv.leaga'); if (k) { sessionStorage.removeItem('rv.leaga'); hubPair(k); } }
   }
 
@@ -988,6 +1063,55 @@ Refren:
   const depBoxes = (id, sel = [], lead = false) => `<small>${lead ? 'Conduce:' : 'Departamente:'}</small>` + deps.map(d =>
     `<label><input type="checkbox" data-g="${id}" value="${esc(d)}"${sel.includes(d) ? ' checked' : ''}>${esc(d)}</label>`).join('');
   const picked = id => [...document.querySelectorAll(`input[data-g="${id}"]:checked`)].map(x => x.value);
+  // 🚪 30 Dec 2026: the coordinators' side of the church's code: the code itself and who is waiting. Any coordinator of the
+  // church answers, once. A person gets in as a member (the role is given separately, below, as before).
+  let joinSeen = { church: '', code: '', requests: [], sig: '' };
+  function joinNote(n) { $('rvJoinNote').hidden = !n; if (n) $('rvJoinNote').querySelector('b').textContent = n === 1 ? 'O cerere de intrare' : `${n} cereri de intrare`; }
+  const joinRow = (q, opts) => `<div class="joinreq" data-id="${esc(q.id)}" data-kind="${q.kind === 'hub' ? 'hub' : 'person'}"><div class="who"><b>${esc(q.name)}</b><small>${esc(JOIN.line(q))}</small></div>
+      ${q.kind === 'hub' ? '' : `<select data-as aria-label="Cine este"><option value="">Om nou, cu acest nume</option>${opts}</select>`}
+      <div class="row"><button class="acc" data-jdo="accept">${q.kind === 'hub' ? 'Permite' : 'Acceptă'}</button><button data-jdo="refuse">Refuză</button></div></div>`;
+  async function joinBox(church = curId(), force = false) {
+    if (!me || cur()?.role !== 'coordinator' || cur()?.church_id !== church) { $('joinBox').hidden = true; $('hubJoin').hidden = true; joinNote(0); return; }
+    JOIN ||= await import('./core/join.js');
+    let r; try { r = await joinFn({ action: 'list', church_id: church }); } catch { return; }      // no internet, or the function is not there yet: nothing is shown
+    if (curId() !== church) return;                    // 🔒 the church was changed meanwhile: its own call draws it
+    const sig = (r.code || '') + '|' + (r.requests || []).map(q => q.id).join(',') + '|' + invList.length;
+    if (!force && sig === joinSeen.sig && joinSeen.church === church) return;     // nothing new: a choice being made in a row is not wiped
+    joinSeen = { church, code: r.code || '', requests: r.requests || [], sig };
+    const opts = invList.map(i => `<option value="${esc(i.id)}" data-role="${esc(i.role || 'member')}" data-name="${esc(i.display_name || 'Omul ales')}">Este deja în listă: ${esc(i.display_name || 'fără nume')}</option>`).join('');
+    const hubs = joinSeen.requests.filter(q => q.kind === 'hub');
+    $('joinBox').hidden = false; $('joinCodeOut').textContent = joinSeen.code;
+    $('joinList').innerHTML = joinSeen.requests.length ? `<div class="joinsect"><b>Cereri de intrare</b><small>Acceptă doar pe cine cunoști: numele îl scrie cel care cere.</small></div>` + joinSeen.requests.map(q => joinRow(q, opts)).join('')
+      : '<p class="mute" style="margin:10px 0 0;font-size:13.5px">Nicio cerere în așteptare.</p>';
+    $('hubJoin').hidden = false;
+    $('hubJoin').innerHTML = `<p class="rv-caption" style="margin:10px 4px 6px">Și mai simplu: pe calculator, în Reverb, la „Reverb online”, scrie codul bisericii <b>${esc(joinSeen.code)}</b>. Cererea apare aici și apeși „Permite”.</p>` + hubs.map(q => joinRow(q, '')).join('');
+    joinNote(joinSeen.requests.length);
+  }
+  async function joinAnswer(e) {
+    const b = e.target.closest('[data-jdo]'), box = b?.closest('.joinreq'); if (!box) return;
+    const hub = box.dataset.kind === 'hub', yes = b.dataset.jdo === 'accept';
+    if (!yes && !confirm(`Refuzi cererea „${box.querySelector('b').textContent}”?`)) return;
+    // 🛡 „he is X” where X leads or coordinates: the phone that asked gets all of X's rights; asked once more, in plain words
+    const as = yes && !hub ? box.querySelector('[data-as]').selectedOptions[0] : null;
+    if (as?.value && as.dataset.role !== 'member' && !confirm(`${as.dataset.name} este ${as.dataset.role === 'coordinator' ? 'coordonator' : 'lider'}. Telefonul care a cerut intrarea va avea toate drepturile lui. Ești sigur că e chiar el?`)) return;
+    b.disabled = true;
+    try {
+      await joinFn({ action: yes ? 'accept' : 'refuse', church_id: joinSeen.church, id: box.dataset.id, ...(yes && !hub && box.querySelector('[data-as]').value ? { as: box.querySelector('[data-as]').value } : {}) });
+      if (yes && hub) setTimeout(() => window.rvHubList?.(), 6000);          // the computer takes its key within a few seconds
+      if (yes && !hub) people(); else joinBox(joinSeen.church, true);
+    } catch (err) { alert(err.message); joinBox(joinSeen.church, true); }
+  }
+  $('joinList').onclick = joinAnswer; $('hubJoin').onclick = joinAnswer;
+  $('joinNew').onclick = async () => {
+    if (!confirm('Schimbi codul bisericii? Cel vechi nu mai merge. Oamenii și calculatoarele deja intrate rămân.')) return;
+    try { await joinFn({ action: 'newCode', church_id: curId() }); joinBox(curId(), true); } catch (e) { alert(e.message); }
+  };
+  $('joinCopy').onclick = async () => {
+    const text = JOIN.inviteText(joinSeen.code, cur()?.name || 'biserica noastră', HOME.replace(/^https?:\/\//, '').replace(/\/$/, ''));
+    try { await navigator.clipboard.writeText(text); $('joinCopy').textContent = 'Copiat'; setTimeout(() => { $('joinCopy').textContent = 'Copiază invitația'; }, 2500); } catch { prompt('Copiază invitația și trimite-o echipei:', text); }
+  };
+  $('rvJoinOpen').onclick = () => tabTo('vPeople');
+  setInterval(() => { try { if (!document.hidden && me && G.coord) joinBox(); } catch {} }, 30000);
   async function people() {
     // 🔒 Oameni works in the church chosen at the top, like every other zone (it had its own selector, which did not follow)
     const at = holdChurch(curId), church = at.id, here = cur()?.role === 'coordinator', mineC = coordOf(churches);
@@ -995,14 +1119,14 @@ Refren:
     $('pWhere').innerHTML = here ? `Oamenii de la <b>${esc(cur().name)}</b>` + (mineC.length > 1 ? ' · altă biserică: ' + mineC.filter(c => c.church_id !== church).map(c => `<a href="#" data-pc="${c.church_id}">${esc(c.name)}</a>`).join(', ') : '')
       : mineC.length ? `La <b>${esc(cur()?.name || '')}</b> nu ești coordonator. Oamenii îi administrezi la: ` + mineC.map(c => `<a href="#" data-pc="${c.church_id}">${esc(c.name)}</a>`).join(', ') : '';
     $('pWhere').querySelectorAll('[data-pc]').forEach(a => a.onclick = e => { e.preventDefault(); $('gChurch').value = a.dataset.pc; churchChanged(); });
-    if (!here) { invList = []; guestList = []; return; }
+    if (!here) { invList = []; guestList = []; joinBox(church); return; }
     const { data: ds } = await sb.from('departments').select('name').eq('church_id', church).order('sort');
     deps = (ds || []).map(d => d.name);
     $('nDeps').innerHTML = depBoxes('n'); $('nLeads').innerHTML = depBoxes('nl', [], true); $('nLeads').classList.add('lead');
     $('nLeads').hidden = $('nRole').value !== 'leader';
     const { data: inv } = await sb.from('invites').select('id, display_name, role, departments, leads, expires_at, revoked_at, last_used_at, user_id, created_at, person_id')
       .eq('church_id', church).is('revoked_at', null).order('display_name');
-    invList = inv || []; await viewOnlyLoad();
+    invList = inv || []; await viewOnlyLoad(); joinBox(church, true);
     // people of this church whose link was made in another church (they serve in both): shown, managed from there
     const { data: mem } = await sb.from('members').select('user_id, display_name, role, departments, leads, person_id').eq('church_id', church);
     guestList = mem || [];
@@ -1266,7 +1390,8 @@ Refren:
       : (c?.role === 'coordinator' ? 'Încă nu știu unde e calculatorul bisericii: leagă-l din Mai mult, Dispozitive (își trimite singur adresa).'
         : 'Coordonatorul trebuie să lege întâi calculatorul bisericii.');
     document.querySelectorAll('.hubhint').forEach(x => x.textContent = hint);
-    document.querySelectorAll('.rvhub').forEach(x => { x.classList.toggle('off', !hub); x.querySelector('b').textContent = hub ? 'Calculatorul bisericii e legat' : 'Calculatorul bisericii nu e legat'; x.querySelector('small').textContent = hint; });
+    document.querySelectorAll('.rvhub').forEach(x => { x.classList.toggle('off', !hub); x.querySelector('b').textContent = hub ? 'Calculatorul bisericii e legat' : 'Calculatorul bisericii nu e legat'; x.querySelector('small').textContent = hint; x.querySelector('[data-rvscan]').hidden = !(NATIVE && !hub && c?.role === 'coordinator'); });
+    $('hubScan').hidden = !NATIVE;
     $('hubRow').hidden = c?.role !== 'coordinator'; $('hubUrl').value = hub;
     $('hubKeyBox').hidden = c?.role !== 'coordinator';
   }
@@ -1869,7 +1994,34 @@ Refren:
     setInterval(check, 15 * 60000);
   })();
   let swReg = null;
+  // 🔔 M2c (only in the app, 30 Dec 2026): on iPhone the app gets its notifications from Apple, not through the browser.
+  // The phone is asked only after „Pornește”; the token it gives is saved for this account, next to the browser's ones.
+  let PUSH = null, pushHeard = false, pushOk = false;
+  const pushDo = (m, o) => window.Capacitor.nativePromise('PushNotifications', m, o);
+  async function nativeBell() {
+    if (!window.Capacitor.isPluginAvailable?.('PushNotifications')) return;
+    try { PUSH ||= await import('./core/nativepush.js'); } catch { return; }
+    if (!pushHeard) { pushHeard = true;
+      window.Capacitor.addListener('PushNotifications', 'registration', async tk => {
+        const row = PUSH.apnsRow(tk?.value, me?.id); if (!row) return;
+        const { error } = await sb.from('push_subs').upsert(row); if (error) return;
+        if (!pushOk) for (const c of churches) notifyScan(c.church_id);   // places you already have: told now, once
+        pushOk = true; $('bell').hidden = true; $('rvNotifOn').hidden = false; });
+      window.Capacitor.addListener('PushNotifications', 'registrationError', () => { $('bell').hidden = false; $('bellOn').disabled = false; $('bellHint').textContent = 'Telefonul nu a putut porni notificările. Mai încearcă o dată.'; });
+      window.Capacitor.addListener('PushNotifications', 'pushNotificationActionPerformed', e => { location.href = PUSH.pushUrl(e?.notification?.data); });
+    }
+    const p = await pushDo('checkPermissions').catch(() => null); if (!p) return;
+    if (p.receive === 'granted') { pushDo('register').catch(() => {}); return; }   // already on: the token is saved again with this account
+    $('bell').hidden = false;
+    if (p.receive === 'denied') { $('bellHint').textContent = 'Notificările sunt oprite pentru Reverb. Le pornești din Setările telefonului → Reverb → Notificări.'; $('bellOn').hidden = true; }
+  }
+  async function nativeBellOn() {
+    $('bellOn').disabled = true;
+    try { const p = await pushDo('requestPermissions'); if (p?.receive !== 'granted') throw new Error('Nu ai permis notificările.'); await pushDo('register'); }
+    catch (e) { alert(e.message || 'N-a mers.'); $('bellOn').disabled = false; }
+  }
   async function bell() {
+    if (NATIVE) return nativeBell();
     if (!('serviceWorker' in navigator)) return;
     try { swReg = await navigator.serviceWorker.register('sw.js'); } catch { return; }
     const can = 'PushManager' in window && 'Notification' in window;
@@ -1885,6 +2037,7 @@ Refren:
     await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: me.id, keys: j.keys });
   }
   $('bellOn').onclick = async () => {
+    if (NATIVE) return nativeBellOn();
     $('bellOn').disabled = true;
     try {
       if (await Notification.requestPermission() !== 'granted') throw new Error('Nu ai permis notificările.');
@@ -4223,7 +4376,7 @@ Refren:
     const p = document.body.dataset.p;
     $('rvMore').innerHTML = SH.MORE_GROUPS.map(g => { const items = g.items.filter(x => SH.allowed(x, W)); return items.length ? `<div class="rv-menu-label">${g.title}</div><div class="rv-menu-group">${items.map(x => SH.rowHTML(x, 'data-rvmore')).join('')}</div>` : ''; }).join('');
     $('rvIdent').hidden = $('logoSet').hidden;
-    $('rvNotifOn').hidden = !($('bell').hidden && 'Notification' in window && Notification.permission === 'granted');
+    $('rvNotifOn').hidden = !($('bell').hidden && (NATIVE ? pushOk : 'Notification' in window && Notification.permission === 'granted'));
     if (p === 'departments') { const vols = G.doc.volunteers || [];
       $('rvDeps').innerHTML = (W.lead && G.aziN ? `<div class="rv-menu-group">${mrow('azi', 'triangle-alert', 'De rezolvat săptămâna asta', `${G.aziN} ${G.aziN === 1 ? 'lucru' : 'lucruri'}`)}</div>` : '')
         + (G.doc.departments.length ? `<div class="rv-card" style="padding:4px 14px">${G.doc.departments.map(d => { const ids = new Set(d.positions.map(x => x.id)), n = vols.filter(v => (v.positions || []).some(x => ids.has(x))).length;

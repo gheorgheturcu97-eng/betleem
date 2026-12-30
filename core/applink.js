@@ -16,6 +16,15 @@ export function appLink(url, hosts = HOSTS) {
   return {};
 }
 
+// 📷 M2b (30 Dec 2026): what the camera read from a QR code. Only a Reverb code that DOES something is taken: a computer's
+// code ({ leaga }) or a personal link ({ t }). Anything else (another site, plain text, a Reverb address with nothing in it) → null.
+export function scanLink(text, hosts = HOSTS) {
+  const l = appLink(String(text ?? '').trim(), hosts);
+  return l && (l.t || l.leaga) ? l : null;
+}
+// what the scanner said when it gave no code: '' = the person closed it (say nothing) · 'camera' = no permission · 'error'
+export const scanFail = e => { const c = String(e?.code || e?.message || ''); return /0006|cancel/i.test(c) ? '' : /0007|camera access|permission/i.test(c) ? 'camera' : 'error'; };
+
 // the two small files app.reverbw.com must hold so the phones trust the app with its links (made by scripts/make-links.mjs)
 export function appleFile(teamId, appId = 'com.reverbw.app') {
   if (!/^[A-Z0-9]{10}$/.test(String(teamId))) throw new Error('Numărul echipei Apple are 10 caractere (litere mari și cifre).');
