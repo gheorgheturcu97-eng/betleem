@@ -42,8 +42,9 @@ test('the two files for the site: made only from good values, with exactly the p
 
 test('the page: only in the app, and it does with the link what the browser does', () => {
   const html = read('web', 'index.html');
-  assert.match(html, /if \(NATIVE\) import\('\.\/core\/applink\.js'\)\.then\(m => window\.Capacitor\.addListener\?\.\('App', 'appUrlOpen', e => \{/);
-  assert.match(html, /const l = m\.appLink\(e\?\.url\); if \(!l\) return;\s*\n\s*if \(l\.t\) \{ location\.hash = 't=' \+ l\.t; location\.reload\(\); \} else if \(l\.leaga\) location\.hash = 'leaga=' \+ l\.leaga;/);
+  // 30 Dec 2026: a tapped link and a scanned code go the same way in (openLink)
+  assert.match(html, /const openLink = l => \{ if \(l\.t\) \{ location\.hash = 't=' \+ l\.t; location\.reload\(\); \} else if \(l\.leaga\) location\.hash = 'leaga=' \+ l\.leaga; \};/);
+  assert.match(html, /if \(NATIVE\) import\('\.\/core\/applink\.js'\)\.then\(m => \{ LINKS = m; window\.Capacitor\.addListener\?\.\('App', 'appUrlOpen', e => \{ const l = m\.appLink\(e\?\.url\); if \(l\) openLink\(l\); \}\); \}\)/);
   assert.equal((html.match(/applink\.js/g) || []).length, 1); assert.doesNotMatch(read('web', 'sw.js'), /applink\.js/);
 });
 

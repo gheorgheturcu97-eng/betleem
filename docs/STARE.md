@@ -77,6 +77,11 @@ Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în 
 - **M2a (fără internet):** în aplicație, programul, oamenii, lista cântărilor și versurile cu acorduri ale serviciilor
   care urmează se păstrează pe telefon (`apps/web/core/offline.js`); rămâi conectat fără internet. Biblioteca Supabase
   e pusă în aplicație. **Neverificat** fără internet pe un telefon adevărat.
+- **M2b (camera, 30 dec., nepublicat):** în aplicație, coordonatorul scanează codul QR al calculatorului
+  (`@capacitor/barcode-scanner`, `scanLink` în `core/applink.js`). **Neverificat** pe un telefon adevărat.
+- **M2c (notificări pe iPhone, 30 dec., nepublicat):** aplicația își salvează semnul Apple în `push_subs`
+  (`core/nativepush.js`); serverul e pregătit (`_shared/apns.js`, `reverb-notify`), dar NEPUS și fără cheia Apple
+  (secretele `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`). Drepturile (`App.entitlements`) sunt active doar la Release.
 - **M2d (linkul deschide aplicația):** aplicația primește adresa (`core/applink.js`, `@capacitor/app`), iPhone și Android
   sunt anunțate de `app.reverbw.com`. **Nu merge încă pe telefoane:** lipsesc cele două fișiere de pe site
   (`scripts/make-links.mjs`, cer numărul echipei Apple și amprenta Android) și publicarea paginii.

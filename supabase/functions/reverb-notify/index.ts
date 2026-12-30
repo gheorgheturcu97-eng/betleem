@@ -10,9 +10,12 @@
 //          gets „Cum a fost programul?” once (it opens the short form; it can be skipped).
 //          Only callable with the `x-reverb-cron` secret, which lives in app_secrets and is read by the database itself.
 // Only people who said "yes" on their phone get anything; nobody else's data is read or sent.
+// 30 Dec 2026: a phone with the Reverb APP (iPhone) is a row whose address is Apple's; it gets the same messages through Apple
+// (_shared/apns.js), only when the owner has put the three APNS_* secrets on the function. Without them those rows are skipped.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { nagsFor, monthStartSlot, monthName, pulseAsksFor } from './nag.ts';
+import { isApns, apnsConfig, apnsPass, apnsSend } from '../_shared/apns.js';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SECRET = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
@@ -51,12 +54,19 @@ async function deliver(church: string, list: Msg[], mark: (m: Msg) => PromiseLik
   const { data: subs } = users.length ? await admin.from('push_subs').select('endpoint, user_id, keys').in('user_id', users) : { data: [] };
   const k = await keys();
   webpush.setVapidDetails('mailto:contact@reverbw.com', k.vapid_public, k.vapid_private);
+  const ap = apnsConfig({ key: Deno.env.get('APNS_KEY'), keyId: Deno.env.get('APNS_KEY_ID'), teamId: Deno.env.get('APNS_TEAM_ID') });
   let sent = 0;
   for (const f of list) {
     const uids = (mems || []).filter(x => x.person_id === f.person).map(x => x.user_id);
-    const mine = (subs || []).filter(s => uids.includes(s.user_id));
+    const mine = (subs || []).filter(s => uids.includes(s.user_id) && (ap || !isApns(s)));   // the app's phones count only when Apple's key is here
     if (!mine.length) continue;                      // no phone said yes yet: he is told when he turns notifications on
     for (const s of mine) {
+      if (isApns(s)) {                               // the phone app: through Apple
+        const tag = f.tag || (f.slot ? 'rv-nag' : f.service + f.place);
+        const r = await apnsSend({ fetch, jwt: await apnsPass(ap!), sub: s, msg: { title: f.title, body: f.body, url: f.url || './?tab=vProg', tag }, ttl: f.ttl || (f.slot ? 6 * 3600 : 86400) });
+        if (r === 'sent') sent++; else if (r === 'gone') await admin.from('push_subs').delete().eq('endpoint', s.endpoint); else console.error('apns', r);
+        continue;
+      }
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
           JSON.stringify({ title: f.title, body: f.body, url: f.url || './?tab=vProg', tag: f.tag || (f.slot ? 'rv-nag' : f.service + f.place) }), { TTL: f.ttl || (f.slot ? 6 * 3600 : 86400) });

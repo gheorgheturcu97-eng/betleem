@@ -4,6 +4,9 @@
 <dict>
 	<!-- M2d: a Reverb link (https://app.reverbw.com/#…) tapped on the phone opens the app. The iPhone checks
 	     https://app.reverbw.com/.well-known/apple-app-site-association first (scripts/make-links.mjs writes it). -->
+	<!-- M2c: notifications in the app. Xcode writes „production” by itself in the build sent to TestFlight / App Store. -->
+	<key>aps-environment</key>
+	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:app.reverbw.com</string>

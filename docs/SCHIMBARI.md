@@ -1,5 +1,28 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-30 · Aplicația de telefon: M2b (camera citește codul QR) și M2c (notificări pe iPhone) · NEPUBLICAT, `reverb-notify` v5 NEPUSĂ
+
+Proprietarul și-a făcut contul Apple Developer și a spus „da” la descărcarea a două module oficiale Capacitor (din npm, în
+`apps/mobile`): `@capacitor/barcode-scanner` 4.1.0 și `@capacitor/push-notifications` 9.0.3. Primul aduce cu el, la build,
+biblioteca nativă OutSystems `OSBarcodeLib-iOS` (o ia Xcode de pe GitHub).
+- **M2b.** Înainte: codul QR al calculatorului se scana cu aplicația Cameră a telefonului, care deschidea browserul.
+  Acum, doar în aplicație: „Scanează codul QR” (Mai mult → Dispozitive) și „Scanează codul” pe cartonașul „Calculatorul
+  bisericii nu e legat” (coordonator). `core/applink.js` · `scanLink` ia doar coduri Reverb care fac ceva (`leaga`, `t`);
+  apoi pagina face ce făcea cu linkul (`openLink` → `hubPair`). `Info.plist` are explicația camerei.
+- **M2c.** Înainte: în aplicația de iPhone cartonașul de notificări nu apărea deloc (acolo nu există Web Push).
+  Acum: „Pornește” cere voie telefonului, iar semnul primit de la Apple se salvează în `push_subs`, ca adresa
+  `https://api.push.apple.com/3/device/<semn>` cu `keys = { apns: 'com.reverbw.app' }` (fără migrare: încape în regula
+  tabelului). `core/nativepush.js`; `AppDelegate.swift` (două funcții cerute de modul); `App.entitlements`
+  (`aps-environment`, activ doar la Release: build-ul de Debug din Xcode rămâne fără drepturi speciale, ca să meargă și
+  cu echipa personală, deci în el notificările NU pornesc).
+- Server (PREGĂTIT, NEPUS): `_shared/apns.js` (permis ES256 din cheia .p8, trimitere, lumea de probă a Apple când cea
+  adevărată nu cunoaște telefonul, rând uitat la 410) și `reverb-notify/index.ts`, care trimite prin Apple doar dacă
+  funcția are secretele `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` (le pune proprietarul). Fără ele, telefoanele cu aplicația
+  sunt sărite și NU sunt bifate ca anunțate.
+- Android: modulul de notificări cere Firebase (`google-services.json`); neatins, Android nu a fost construit niciodată.
+- Teste: `test/telefon-camera-notificari.test.js` (5); toată suita 832. Neverificat: camera pe un telefon adevărat (simulatorul
+  nu are cameră), o notificare adevărată de la Apple (lipsește cheia), build-ul de Release cu echipa nouă.
+
 ## 2026-12-29 (noaptea târziu) · PUBLICAT cu acordul proprietarului („Da, pune și publică”)
 
 - Supabase: `reverb-feedback` **v2** (verify_jwt = false, ca înainte), pusă ca o linie care încarcă `index.ts` din depozitul

@@ -229,6 +229,10 @@
 .rv-status small { display: block; color: #ABA8BB; font-size: 12px; }
 .rv-status::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #68C79B; }
 .rv-status.off::before { background: #E4B66F; }
+.rv-status > span { flex: 1; min-width: 0; }
+.rv-status .rvhub-scan { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid rgba(255,255,255,.22); border-radius: 10px; background: transparent; color: #F4F2FA; font: 600 13px Inter, system-ui, sans-serif; }
+.rv-status .rvhub-scan[hidden], #hubScan[hidden] { display: none; }
+.hubline { flex-wrap: wrap; } .hubline span { min-width: 180px; }
 
 /* ---------- editorul de documente pe telefon ---------- */
 .rv-doc { background: var(--rv-surface); border: 1px solid var(--rv-border); border-radius: var(--rv-radius-lg); box-shadow: var(--rv-shadow); padding: 18px 16px 22px; margin-bottom: 12px; }

@@ -693,7 +693,7 @@
     <div id="vProj" hidden>
       <h1 class="rv-page-title">Proiecție</h1>
       <div>
-      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span><button type="button" class="rvhub-scan" data-rvscan hidden>Scanează codul</button></div>
       <div class="rv-menu-group">
         <a id="goLive" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="monitor-play"></i></span><span><span class="rv-menu-title">Mută slide-urile</span><span class="rv-menu-description">Versuri, prezentări, predica: treci la slide-ul următor de pe telefon.</span></span><i data-ic="external-link"></i></a>
         <a id="goSee" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="eye"></i></span><span><span class="rv-menu-title">Vezi slide-urile</span><span class="rv-menu-description">Ce e acum pe ecran, fără să poți schimba ceva.</span></span><i data-ic="external-link"></i></a>
@@ -712,7 +712,7 @@
     </div>
     <div id="vLum" hidden>
       <h1 class="rv-page-title">Lumini</h1>
-      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span><button type="button" class="rvhub-scan" data-rvscan hidden>Scanează codul</button></div>
       <div class="rv-menu-group">
         <a id="goLum" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="sliders-horizontal"></i></span><span><span class="rv-menu-title">Deschide luminile</span><span class="rv-menu-description">Scenele și culorile din sală, de pe calculatorul bisericii. Cere codul de lider.</span></span><i data-ic="external-link"></i></a>
       </div>
@@ -726,7 +726,7 @@
       <p class="empty" id="myRepNone">Nicio cântare cu track-uri în programele tale din perioada următoare.<br>Orice cântare o găsești în Bibliotecă, cu acorduri.</p>
       </div>
       <div data-p="studio" hidden>
-      <div class="rv-status rvhub off"><span><b></b><small></small></span></div>
+      <div class="rv-status rvhub off"><span><b></b><small></small></span><button type="button" class="rvhub-scan" data-rvscan hidden>Scanează codul</button></div>
       <div class="rv-menu-group">
         <a id="goMd" class="rv-menu-row"><span class="rv-shortcut-icon"><i data-ic="audio-lines"></i></span><span><span class="rv-menu-title">Deschide MD &amp; Track</span><span class="rv-menu-description">Pupitrul cu acorduri, track-urile, click-ul și pad-ul din sală.</span></span><i data-ic="external-link"></i></a>
       </div>
@@ -764,7 +764,7 @@
       <div class="rv-menu-label">Cont</div>
       <div class="rv-menu-group"><button class="rv-menu-row" id="rvOut"><span class="rv-shortcut-icon"><i data-ic="log-out"></i></span><span><span class="rv-menu-title">Deconectare</span><span class="rv-menu-description">Ieși din Reverb pe acest telefon.</span></span></button></div>
      </div>
-     <div data-page="devices" hidden><h1 class="rv-page-title">Dispozitive</h1><div id="rvDevHome"><div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculator sunt unul singur. Leagă calculatorul o dată, cu un cod scurt.</span><button id="hubKey">Leagă calculatorul</button></div>
+     <div data-page="devices" hidden><h1 class="rv-page-title">Dispozitive</h1><div id="rvDevHome"><div id="hubKeyBox" hidden><div class="hubline"><svg class="i" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Programul de aici și Planificarea de pe calculator sunt unul singur. Leagă calculatorul o dată, cu un cod scurt.</span><button id="hubKey">Leagă calculatorul</button><button type="button" id="hubScan" data-rvscan hidden>Scanează codul QR</button></div>
           <div id="hubList" class="mute" style="font-size:13px;margin:6px 0"></div>
           <div id="hubKeyOut" class="linkbox" style="word-break:normal;overflow-wrap:anywhere" hidden></div></div></div>
       <div id="hubRow" hidden><div class="rv-menu-label">Adresa calculatorului bisericii</div>
@@ -937,10 +937,23 @@ Refren:
     history.replaceState(null, '', location.pathname); if (churches.length) hubPair(k); else sessionStorage.setItem('rv.leaga', k); });
   // 🔗 M2d (only in the app): a Reverb link tapped in WhatsApp opens the app; the phone hands the address over here and the
   // page does with it what it does in a browser. The same listener also gets the link the app was started with.
-  if (NATIVE) import('./core/applink.js').then(m => window.Capacitor.addListener?.('App', 'appUrlOpen', e => {
-    const l = m.appLink(e?.url); if (!l) return;
-    if (l.t) { location.hash = 't=' + l.t; location.reload(); } else if (l.leaga) location.hash = 'leaga=' + l.leaga;
-  })).catch(() => {});
+  let LINKS = null;
+  const openLink = l => { if (l.t) { location.hash = 't=' + l.t; location.reload(); } else if (l.leaga) location.hash = 'leaga=' + l.leaga; };
+  if (NATIVE) import('./core/applink.js').then(m => { LINKS = m; window.Capacitor.addListener?.('App', 'appUrlOpen', e => { const l = m.appLink(e?.url); if (l) openLink(l); }); }).catch(() => {});
+  // 📷 M2b (only in the app, 30 Dec 2026): the camera reads the QR code from the screen of a computer with Reverb, and the
+  // page does with it what it does when that code is opened as a link (the coordinator picks the church and agrees). Only
+  // Reverb codes are taken; the picture never leaves the phone and nothing is kept from it.
+  async function rvScan() {
+    if (!NATIVE || !LINKS) return;
+    let r;
+    try { r = await window.Capacitor.nativePromise('CapacitorBarcodeScanner', 'scanBarcode', { hint: 0, scanInstructions: 'Îndreaptă camera spre codul QR de pe calculatorul cu Reverb', scanButton: false, scanText: ' ', cameraDirection: 1, scanOrientation: 1, vibrateOnScan: true, cancelButtonAccessibilityLabel: 'Închide', torchButtonOnAccessibilityLabel: 'Stinge lanterna', torchButtonOffAccessibilityLabel: 'Aprinde lanterna' }); }
+    catch (e) { const why = LINKS.scanFail(e); if (why) alert(why === 'camera' ? 'Reverb nu are voie la cameră. Dă-i voie din Setările telefonului → Reverb → Cameră, apoi încearcă din nou.' : 'Camera nu a putut citi codul. Mai încearcă o dată.'); return; }
+    const l = LINKS.scanLink(r?.ScanResult);
+    if (!l) return alert('Acesta nu e un cod Reverb. Codul se află pe calculatorul bisericii, în Setări → Reverb online.');
+    if (l.t && me && !confirm('Codul acesta e linkul personal al cuiva. Intri cu el pe acest telefon, în locul contului de acum?')) return;
+    openLink(l);
+  }
+  document.addEventListener('click', e => { if (e.target.closest?.('[data-rvscan]')) rvScan(); });
   // 📲 the icon on the home screen keeps its own memory on iPhone: there the person pastes the link once
   $('doorGo').onclick = () => { const v = $('doorLink').value.trim(), k = (v.match(/[#?&]t=([A-Za-z0-9_-]{20,})/) || v.match(/^([A-Za-z0-9_-]{20,})$/) || [])[1];
     if (!k) { $('doorErr').textContent = 'Asta nu pare linkul tău. Copiază-l întreg din mesaj (ține apăsat pe link → Copiază).'; $('doorErr').hidden = false; return; }
@@ -1266,7 +1279,8 @@ Refren:
       : (c?.role === 'coordinator' ? 'Încă nu știu unde e calculatorul bisericii: leagă-l din Mai mult, Dispozitive (își trimite singur adresa).'
         : 'Coordonatorul trebuie să lege întâi calculatorul bisericii.');
     document.querySelectorAll('.hubhint').forEach(x => x.textContent = hint);
-    document.querySelectorAll('.rvhub').forEach(x => { x.classList.toggle('off', !hub); x.querySelector('b').textContent = hub ? 'Calculatorul bisericii e legat' : 'Calculatorul bisericii nu e legat'; x.querySelector('small').textContent = hint; });
+    document.querySelectorAll('.rvhub').forEach(x => { x.classList.toggle('off', !hub); x.querySelector('b').textContent = hub ? 'Calculatorul bisericii e legat' : 'Calculatorul bisericii nu e legat'; x.querySelector('small').textContent = hint; x.querySelector('[data-rvscan]').hidden = !(NATIVE && !hub && c?.role === 'coordinator'); });
+    $('hubScan').hidden = !NATIVE;
     $('hubRow').hidden = c?.role !== 'coordinator'; $('hubUrl').value = hub;
     $('hubKeyBox').hidden = c?.role !== 'coordinator';
   }
@@ -1869,7 +1883,34 @@ Refren:
     setInterval(check, 15 * 60000);
   })();
   let swReg = null;
+  // 🔔 M2c (only in the app, 30 Dec 2026): on iPhone the app gets its notifications from Apple, not through the browser.
+  // The phone is asked only after „Pornește”; the token it gives is saved for this account, next to the browser's ones.
+  let PUSH = null, pushHeard = false, pushOk = false;
+  const pushDo = (m, o) => window.Capacitor.nativePromise('PushNotifications', m, o);
+  async function nativeBell() {
+    if (!window.Capacitor.isPluginAvailable?.('PushNotifications')) return;
+    try { PUSH ||= await import('./core/nativepush.js'); } catch { return; }
+    if (!pushHeard) { pushHeard = true;
+      window.Capacitor.addListener('PushNotifications', 'registration', async tk => {
+        const row = PUSH.apnsRow(tk?.value, me?.id); if (!row) return;
+        const { error } = await sb.from('push_subs').upsert(row); if (error) return;
+        if (!pushOk) for (const c of churches) notifyScan(c.church_id);   // places you already have: told now, once
+        pushOk = true; $('bell').hidden = true; $('rvNotifOn').hidden = false; });
+      window.Capacitor.addListener('PushNotifications', 'registrationError', () => { $('bell').hidden = false; $('bellOn').disabled = false; $('bellHint').textContent = 'Telefonul nu a putut porni notificările. Mai încearcă o dată.'; });
+      window.Capacitor.addListener('PushNotifications', 'pushNotificationActionPerformed', e => { location.href = PUSH.pushUrl(e?.notification?.data); });
+    }
+    const p = await pushDo('checkPermissions').catch(() => null); if (!p) return;
+    if (p.receive === 'granted') { pushDo('register').catch(() => {}); return; }   // already on: the token is saved again with this account
+    $('bell').hidden = false;
+    if (p.receive === 'denied') { $('bellHint').textContent = 'Notificările sunt oprite pentru Reverb. Le pornești din Setările telefonului → Reverb → Notificări.'; $('bellOn').hidden = true; }
+  }
+  async function nativeBellOn() {
+    $('bellOn').disabled = true;
+    try { const p = await pushDo('requestPermissions'); if (p?.receive !== 'granted') throw new Error('Nu ai permis notificările.'); await pushDo('register'); }
+    catch (e) { alert(e.message || 'N-a mers.'); $('bellOn').disabled = false; }
+  }
   async function bell() {
+    if (NATIVE) return nativeBell();
     if (!('serviceWorker' in navigator)) return;
     try { swReg = await navigator.serviceWorker.register('sw.js'); } catch { return; }
     const can = 'PushManager' in window && 'Notification' in window;
@@ -1885,6 +1926,7 @@ Refren:
     await sb.from('push_subs').upsert({ endpoint: j.endpoint, user_id: me.id, keys: j.keys });
   }
   $('bellOn').onclick = async () => {
+    if (NATIVE) return nativeBellOn();
     $('bellOn').disabled = true;
     try {
       if (await Notification.requestPermission() !== 'granted') throw new Error('Nu ai permis notificările.');
@@ -4223,7 +4265,7 @@ Refren:
     const p = document.body.dataset.p;
     $('rvMore').innerHTML = SH.MORE_GROUPS.map(g => { const items = g.items.filter(x => SH.allowed(x, W)); return items.length ? `<div class="rv-menu-label">${g.title}</div><div class="rv-menu-group">${items.map(x => SH.rowHTML(x, 'data-rvmore')).join('')}</div>` : ''; }).join('');
     $('rvIdent').hidden = $('logoSet').hidden;
-    $('rvNotifOn').hidden = !($('bell').hidden && 'Notification' in window && Notification.permission === 'granted');
+    $('rvNotifOn').hidden = !($('bell').hidden && (NATIVE ? pushOk : 'Notification' in window && Notification.permission === 'granted'));
     if (p === 'departments') { const vols = G.doc.volunteers || [];
       $('rvDeps').innerHTML = (W.lead && G.aziN ? `<div class="rv-menu-group">${mrow('azi', 'triangle-alert', 'De rezolvat săptămâna asta', `${G.aziN} ${G.aziN === 1 ? 'lucru' : 'lucruri'}`)}</div>` : '')
         + (G.doc.departments.length ? `<div class="rv-card" style="padding:4px 14px">${G.doc.departments.map(d => { const ids = new Set(d.positions.map(x => x.id)), n = vols.filter(v => (v.positions || []).some(x => ids.has(x))).length;

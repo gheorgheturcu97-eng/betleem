@@ -1,0 +1,15 @@
+{
+  "originHash" : "879894c85d1eaec0b7f2ccc8eaff701775e021baae3f5a628f96f13f0ce03f84",
+  "pins" : [
+    {
+      "identity" : "osbarcodelib-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/OutSystems/OSBarcodeLib-iOS.git",
+      "state" : {
+        "revision" : "e842717f8dc0080c47e95f0558c9b3c699f1086b",
+        "version" : "3.1.0"
+      }
+    }
+  ],
+  "version" : 3
+}
