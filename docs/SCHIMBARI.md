@@ -1,5 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-30 (seara) · Codul bisericii PUBLICAT cu acordul proprietarului („publică”)
+
+- Pagina de telefon: `gh-pages` `3d5ff50` → `7aec452` (întoarcere: se publică din nou arborele de la `3d5ff50`).
+- Calculatoare: actualizarea **2026.12.30.1** (înainte 2026.12.29.4), 842 de teste, 0 picate.
+
 ## 2026-12-30 (seara) · Codul bisericii PUS pe Supabase cu acordul proprietarului („da pune-le”) · pagina de telefon și calculatorul NEPUBLICATE
 
 - **Depozit:** `master` = `aabee3a`.
