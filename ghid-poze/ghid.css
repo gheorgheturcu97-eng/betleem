@@ -1,0 +1,19 @@
+/* 📖 Ghidul coordonatorului și pagina de descărcare (30 dec. 2026): același fișier pe calculator și pe app.reverbw.com. */
+:root{--bg:#F5F5F8;--card:#fff;--ink:#202034;--ink2:#5d5d6d;--mute:#737382;--acc:#6955CE;--soft:#EAE6FC;--line:#E3E3EB;--ui:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--ed:"Instrument Serif",Georgia,serif}
+*{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:24px} body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--ui);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:36px 24px 90px}
+.logo{display:block;width:140px;aspect-ratio:1683/325;background:var(--ink);-webkit-mask:url(../wordmark.svg) left/contain no-repeat;mask:url(../wordmark.svg) left/contain no-repeat}
+h1{font:400 clamp(42px,6vw,68px)/1.04 var(--ed);margin:52px 0 14px;max-width:15ch;text-wrap:balance} .lead{font-size:19px;color:var(--ink2);max-width:58ch;margin:0 0 30px}
+h2{font:400 36px/1.12 var(--ed);margin:0 0 10px;text-wrap:balance} p{margin:0 0 14px;max-width:64ch} b{font-weight:650}
+a{color:var(--acc)} a:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;text-decoration:none}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#fff} .btns{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 14px} .small{font-size:14px;color:var(--mute)} [hidden]{display:none!important}
+.cols{display:grid;grid-template-columns:210px minmax(0,1fr);gap:56px;margin-top:56px} .idx{position:sticky;top:28px;align-self:start;display:flex;flex-direction:column;gap:1px;font-size:14.5px}
+.idx a{color:var(--ink2);text-decoration:none;padding:7px 0} .idx a:hover{color:var(--acc)}
+section.f{padding:0 0 68px} section.f img{display:block;max-width:100%;height:auto;margin:22px 0;border:1px solid var(--line);border-radius:14px;background:var(--card)} section.f img.mic{max-width:min(420px,100%)}
+ul.do{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)} ul.do li{display:grid;grid-template-columns:minmax(120px,190px) 1fr;gap:4px 24px;padding:12px 0;border-bottom:1px solid var(--line)} ul.do li span{color:var(--ink2)}
+.try{margin:18px 0 0;padding:16px 20px;border-radius:12px;background:var(--soft)} .try b{color:var(--acc)}
+ol.steps{list-style:none;counter-reset:s;margin:44px 0 0;padding:0;border-top:1px solid var(--line)} ol.steps>li{counter-increment:s;display:grid;grid-template-columns:64px minmax(0,1fr);padding:30px 0;border-bottom:1px solid var(--line)} ol.steps>li::before{content:counter(s);font:400 44px/1 var(--ed);color:var(--acc)}
+ol.steps h2{font-size:28px;margin-bottom:6px} ol.steps img{display:block;max-width:min(380px,100%);height:auto;margin-top:18px;border:1px solid var(--line);border-radius:14px}
+@media (max-width:820px){.cols{grid-template-columns:1fr;gap:28px} .idx{position:static;flex-flow:row wrap;gap:0 18px} ul.do li{grid-template-columns:1fr} ol.steps>li{grid-template-columns:44px minmax(0,1fr)} h1{margin-top:36px}}
+@media print{.idx,.btns{display:none} .cols{display:block} section.f{break-inside:avoid;padding-bottom:28px}}

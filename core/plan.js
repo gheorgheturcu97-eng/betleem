@@ -275,6 +275,8 @@ export const STAGE_CARD = [['group', 'Grup țintă', 'Pentru cine e acest pas'],
 
 // 📄 the rows of a leaders' page, cleaned. A row that points to a task, goal or meeting stays only while that one exists and no
 // other page holds it; a text row keeps its text (line breaks too), who said it and its notes.
+// ✍️ 30 Dec 2026 (asked by the owner: „ca în Word”): how a text row is written. Fixed lists, so a page looks the same on every screen and prints the same.
+export const PAGE_FONTS = ['serif', 'georgia', 'mono'], PAGE_SIZES = [12, 14, 16, 18, 22, 28, 36];
 export const PAGE_TEXT = ['note', 'head', 'idea', 'feedback'], PAGE_REF = { task: 'tasks', goal: 'goals', event: 'meetings' };
 function cleanRows(plan, items, pageId, others = true) {
   const seen = new Set(), taken = new Set(others ? (plan.pages || []).filter(p => p.id !== pageId).flatMap(p => p.items).filter(r => PAGE_REF[r.type]).map(r => r.id) : []);
@@ -286,7 +288,8 @@ function cleanRows(plan, items, pageId, others = true) {
     if (PAGE_REF[r.type]) return (plan[PAGE_REF[r.type]] || []).some(x => x.id === rid) && !taken.has(rid) ? { id: rid, type: r.type, ...(/^[\w-]{4,40}$/.test(r.source || '') && r.source !== rid ? { source: r.source } : {}) } : null;
     if (!PAGE_TEXT.includes(r.type)) return null;
     const c = { id: rid, type: r.type, text: txt(r.text, 4000) };
-    if (r.bold) c.bold = true; if (r.italic) c.italic = true;
+    if (r.bold) c.bold = true; if (r.italic) c.italic = true; if (r.under) c.under = true;
+    if (PAGE_FONTS.includes(r.font)) c.font = r.font; if (PAGE_SIZES.includes(Number(r.size))) c.size = Number(r.size); if (/^#[0-9a-f]{6}$/i.test(r.color || '')) c.color = r.color.toLowerCase();
     if (r.type === 'idea' || r.type === 'feedback') { if (str(r.who, 60)) c.who = str(r.who, 60); if (txt(r.notes, 2000).trim()) c.notes = txt(r.notes, 2000); if (/^[\w-]{4,40}$/.test(r.source || '')) c.source = r.source; }
     return c;
   }).filter(Boolean);
