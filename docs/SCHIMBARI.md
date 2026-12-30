@@ -1,6 +1,33 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-30 (după-amiază) · Codul bisericii: un cod fix + acceptul unui coordonator · NEPUBLICAT, NEPUS pe Supabase
+## 2026-12-30 (seara) · Codul bisericii PUS pe Supabase cu acordul proprietarului („da pune-le”) · pagina de telefon și calculatorul NEPUBLICATE
+
+- **Depozit:** `master` = `aabee3a`.
+- **Migrarea** `20261230120000_reverb_join.sql` aplicată: tabelele `church_codes` și `join_requests`. Verificat: RLS pornit, nicio
+  regulă, `anon` și `authenticated` fără niciun drept, `service_role` cu drepturi (încercat cu rolul lui, prin funcție).
+- **`reverb-join` v1** (nouă, verify_jwt = false) și **`reverb-notify` v6** (acțiunea `join`), amândouă cu o linie care arată spre
+  `aabee3afd151ac74964ed6fad7697ffe8385dd63`; fișierele de pe GitHub erau identice cu cele încercate (md5). Întoarcere: la
+  `reverb-notify` aceeași linie cu `0b144e0555a0e5de99a7a13906febc298d7288f4` (v5); `reverb-join` nu e chemată de nimic publicat.
+- **Ca un străin, înainte și după:** `reverb-notify` la fel (cheia publică aceeași amprentă, cron fără secret 401, scan fără cont
+  401); `join` fără secret sau cu secret inventat 401. `reverb-join`: cod inventat 404, secret prost 400, listă / cod nou / accept /
+  refuz fără cont sau cu cont inventat 401, GET 405, text stricat 400.
+- **Drumul întreg pe serverul adevărat**, pe biserica de probă, cu un cod de probă pus și șters de mine și cu nume inventate: o
+  cerere de om și una de calculator au rămas „în așteptare” (în tabel doar amprenta secretului; omul 7 zile, calculatorul o oră),
+  drumul codului QR a răspuns „așteaptă” pentru calculator (nicio voie dată), „renunț” le-a șters. La sfârșit: 0 cereri, 0 coduri.
+- **Neîncercat pe serverul adevărat:** acceptul și refuzul date de un coordonator (cer un cont adevărat) și notificarea către
+  coordonatori; sunt încercate doar în teste și pe înlocuitorul de telefon.
+- `npm run sync` în `apps/mobile`: proiectul de iPhone are acum pagina de azi (codul bisericii, linkul de calendar făcut pe telefon).
+
+## 2026-12-30 (seara) · Calendarul: „pe Apple nu merge, doar pe Google” · cauza găsită, nimic de schimbat pe server
+
+Din jurnalul Supabase (fără chei): aplicația instalată din Xcode pe iPhone are o copie veche a paginii și face linkul pe drumul
+vechi (`newCalKey`), unde linkul merge abia după ce îl preia calculatorul bisericii (până la un minut). Calendarul iPhone-ului îl
+cere în câteva secunde, primește 404 și renunță. Linkul care a mers la Google a fost făcut trei minute mai târziu din Safari, unde
+pagina publicată îl face pe drumul nou (`setCalHash`, merge pe loc). Nu ține de Apple: fișierul de calendar trece regulile (CRLF,
+UID, DTSTAMP, rânduri sub 75 de octeți), iar iPhone-ul cere cu GET, ca Google. Leac: aplicația reinstalată din Xcode (pagina de
+azi e deja în proiect) sau linkul adăugat din Safari.
+
+## 2026-12-30 (după-amiază) · Codul bisericii: un cod fix + acceptul unui coordonator · scris; pus pe Supabase seara, vezi mai sus
 
 Cerut de proprietar („nu se poate lega mai simplu aplicația de calculator. un cod per biserică”; apoi: echipa de coordonatori să
 accepte sau nu o persoană; „da e mai bine așa”). Un cod singur care ar deschide totul ar fi o cheie care nu expiră, așa că
