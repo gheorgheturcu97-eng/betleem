@@ -1,5 +1,17 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-30 (seara) · Acasă: viziunea sus, ordinea de zi, apoi ce e de lucrat · NEPUBLICAT
+
+Cerut de proprietar: când intră pe Acasă să vadă sus viziunea bisericii (și misiunea), apoi ordinea de zi a întâlnirii care
+vine, în ordinea urgenței, iar mai jos sarcinile și programarea, cu galben și roșu după urgență.
+- `planning.html`: `visionH()` / `visionWire()` (tema anului, viziunea, misiunea, pașii drumului; un clic deschide scrierea lor,
+  salvată cu `saveProfile`); `renderAzi(into)` dă aceleași cartonașe și paginii „Ordinea de zi” (`drawAgenda` primește `above`
+  și `below`); cu „Ordinea de zi” pornită, intrarea „Azi” din meniu nu mai apare (pagina de acasă e una). Sarcini: `.azr.late`
+  roșu, `.azr.soon` (termen până poimâine) galben.
+- Încercat pe un hub de probă cu date inventate; 842 de teste, 0 picate. Neîncercat pe datele adevărate.
+- Documentul Word al bisericii: unealta de aducere e doar în scratch (ține date ale bisericii); încercată pe hubul de probă
+  (11 pagini, fișele celor patru pași, tema fiecărui an). În Reverb-ul adevărat NU e adus încă: era deschisă altă biserică.
+
 ## 2026-12-30 (seara) · Codul bisericii PUBLICAT cu acordul proprietarului („publică”)
 
 - Pagina de telefon: `gh-pages` `3d5ff50` → `7aec452` (întoarcere: se publică din nou arborele de la `3d5ff50`).

@@ -81,7 +81,7 @@ export function drawAgenda(root, c) {
   const open = V.lines.filter(a => !a.done), past = day < today, DV = decisionsView(P, today), cards = pulseCards(P, c.pulse || [], { day, today }), rounds = roundsFor(c.rounds || [], day).map(agendaCard);
   const sc = root.querySelector('.od-scroll'), keep = root.dataset.at === day && sc ? sc.scrollTop : 0, typed = root.dataset.at === day ? root.querySelector('#odNew')?.value || '' : '';
   root.dataset.at = day;
-  root.innerHTML = `<div class="od-scroll"><div class="od-top"><div class="od-hero"><div class="od-land" aria-hidden="true">${landscape()}</div><small>${esc(c.church)}</small><h1>Ordinea de zi</h1>
+  root.innerHTML = `<div class="od-scroll"><div class="od-top">${c.above || ''}<div class="od-hero"><div class="od-land" aria-hidden="true">${landscape()}</div><small>${esc(c.church)}</small><h1>Ordinea de zi</h1>
       <p>Întâlnirea de echipă · ${esc(long(day))}${day === today ? ' · azi' : ''}</p></div>
     <div class="od-tools"><button data-act="prev" title="Întâlnirea dinainte" aria-label="Întâlnirea dinainte">${icon('left')}</button>
       <button data-act="now"${day === next ? ' disabled' : ''}>Întâlnirea care urmează</button>
@@ -98,6 +98,7 @@ export function drawAgenda(root, c) {
         : DV.closed && !past ? `<h2 class="od-h">Decizii</h2><p class="od-hint">Nicio decizie deschisă. ${DV.closed === 1 ? '1 a fost închisă' : DV.closed + ' au fost închise'} în ultimele 5 săptămâni.</p>` : ''}
       ${c.pulseOn ? `<h2 class="od-h">Ce au spus oamenii după program</h2>${c.pulseNote ? `<p class="od-hint">${esc(c.pulseNote)}</p>` : cards.length ? cards.map(x => pulse(x, V.lines)).join('') : '<p class="od-hint">Niciun program de la întâlnirea trecută încoace.</p>'}` : ''}
       ${rounds.length || c.roundsNote ? `<h2 class="od-h">Feedbackul după program</h2>${c.roundsNote ? `<p class="od-hint">${esc(c.roundsNote)}</p>` : ''}${rounds.map(x => fbCard(x, V.lines)).join('')}` : ''}
+      ${c.below || ''}
     </div></div>`;
   root.querySelector('.od-scroll').scrollTop = keep;
 

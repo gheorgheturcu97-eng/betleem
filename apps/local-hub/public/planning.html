@@ -150,6 +150,17 @@
   .azr[data-task],.azr[data-meet]{cursor:pointer} .azr[data-task]:hover,.azr[data-meet]:hover{background:rgba(255,255,255,.07)} .azr.late small{color:#ff8a7a}
   .azr button{font-size:12px;padding:3px 10px} .azgo{align-self:flex-start} .finds .fdom{display:inline-block;font-size:10.5px;padding:0 6px;margin-right:6px;border-radius:6px;background:rgba(255,255,255,.08);color:var(--mute)}
   @media (max-width: 900px){.azgrid{grid-template-columns:minmax(0,1fr)}}
+  /* 🏠 the church's vision on the home page; 🚦 a late task is red, one due by the day after tomorrow is yellow */
+  .azvis{margin:0 0 16px;padding:18px 22px;border-radius:16px;background:var(--rv-accent-soft,rgba(255,255,255,.05));border:1px solid var(--line,rgba(255,255,255,.08))}
+  .azvis>small{display:block;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--mute)}
+  .azvis-theme{font-family:var(--at-serif,Georgia,serif);font-size:clamp(26px,2.4vw,36px);line-height:1.15;letter-spacing:-.6px;margin:4px 0 6px}
+  .azvis-text{margin:0 0 6px;font-size:16px;line-height:1.5;max-width:70ch} .azvis-mis{margin:0 0 6px;font-size:14px;color:var(--mute);max-width:70ch} .azvis-mis b{color:var(--fg);font-weight:600;margin-right:6px}
+  .azvis [data-vis]{cursor:pointer} p.azvis-text[data-vis]:hover,p.azvis-mis[data-vis]:hover{text-decoration:underline dotted;text-underline-offset:4px}
+  .azvis-road{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px} .azvis-road span{width:18px;height:1px;background:var(--mute);opacity:.5}
+  .azvis-road button{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:999px;font-size:13px;font-weight:500;background:var(--bg,transparent);border:1px solid var(--line,rgba(255,255,255,.12));box-shadow:none;color:var(--fg)}
+  .azvis-road i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-style:normal;font-size:12px;font-weight:700}
+  .azr.late{box-shadow:inset 3px 0 0 var(--og-err,#e5484d)} .azr.soon{box-shadow:inset 3px 0 0 var(--og-warn,#d9a441)} .azr.soon small{color:var(--og-warn,#b7791f)}
+  .od-azi .azgrid{margin-top:8px}
 
   /* service editor */
   .ed-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -878,7 +889,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   // (Lideri → Cum lucrăm noi → Funcții noi). On a phone it is a bar at the bottom: the domains, with the open domain's places above.
   const DNAV = [
     { k: 'ord', n: 'Ordinea de zi', ic: '📋', go: { v: 'ord' }, feat: 'ordinea', lead: 1 },   // 📋 first, and only once the church switched it on; the leaders' page
-    { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'azi' } },
+    { k: 'azi', n: 'Azi', ic: '☀️', go: { v: 'azi' }, off: 'ordinea' },   // 🏠 with the agenda on, the home page is one: the agenda page holds the cards of Azi too
     { k: 'inch', n: 'Închinare', ic: '🎵', subs: [['svc', 'Servicii', { v: 'services' }], ['cal', 'Calendarul lunii', { v: 'grid' }], ['an', 'Anul pe o pagină', { v: 'an', atOnly: 1 }], ['song', 'Cântări', { v: 'songs' }]] },
     { k: 'oam', n: 'Oameni', at: 'Comunitate', ic: '👥', subs: [['dep', 'Departamente și echipe', { v: 'teams', com: 'dep' }], ['vol', 'Voluntari', { v: 'teams', to: 'vols' }], ['ppl', 'Toți oamenii', { v: 'teams', to: 'ppl' }, '', 'oameni'],
       ['uce', 'Ucenicie', { v: 'teams', com: 'uce', atOnly: 1 }, 'integrare'], ['grp', 'Grupuri', { v: 'teams', to: 'grp', com: 'grp' }, '', 'grupuri']] },   // `com`: in the owner's chosen look the place is a list of cards (comunitate.js); `atOnly`: it exists only there
@@ -890,7 +901,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   const grpPl = w => /^grup\b/i.test(w) ? w.replace(/^grup/i, m => m[0] === 'G' ? 'Grupuri' : 'grupuri') : /^celul[ăa]\b/i.test(w) ? w.replace(/^celul[ăa]/i, 'Celule') : w;   // „Grup de ucenicie” → „Grupuri de ucenicie”
   let dnSel = localStorage.getItem('rv.dnav') || 'inch:svc';
   /** is this entry of the menu there for this church and this person? (a switch of „Funcții noi”, the leaders' part) */
-  const dnOn = d => !!d && (!d.feat || (!!P && churchProfile(P).on.includes(d.feat))) && (!d.lead || Array.isArray(P?.log));
+  const dnOn = d => !!d && (!d.feat || (!!P && churchProfile(P).on.includes(d.feat))) && (!d.lead || Array.isArray(P?.log)) && (!d.off || !P || !churchProfile(P).on.includes(d.off) || !Array.isArray(P.log));
   const ordOn = () => dnOn(DNAV[0]);
   let comSel = (m => ({ kind: m?.[1] || 'dep', id: m?.[2] || '' }))(/^(dep|uce|grp):(.*)$/.exec(localStorage.getItem('rv.com') || ''));   // 🧑‍🤝‍🧑 Comunitate: the place and the page opened last
   function dnavDraw() {
@@ -1128,8 +1139,26 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   // ☀️ B2 (docs/BISERICA.md): „Azi”, the home page. Four cards: the next service, what is to do this week, „Ce cere atenție”
   // (the same rows as Azi on the phone: findings, each with its domain) and where we are in the plan. Everything comes from
   // src/plan.js todayOf + findings; each row opens its own home (Servicii, the task, Întâlniri, Planul), nothing is copied.
-  function renderAzi() {
-    const box = $('v-azi'), A = todayOf(P), vn = id => P.volunteers.find(v => v.id === id)?.name || '?', mods = churchProfile(P).modules;
+  // 🏠 the church's vision, on top of the home page: the theme of the year, the vision and the mission (a press opens them to be
+  // written: saved in „Cum lucrăm noi”, the one place they live) and the steps of the road of discipleship. Nothing is copied.
+  function visionH() {
+    const pr = churchProfile(P), Y = P.year || {}, vis = (P.profile?.vision || Y.vision || '').trim(), mis = (P.profile?.mission || Y.mission || '').trim(), lead = Array.isArray(P.log);
+    if (!AZ) import('/analyze-core.js').then(z => { AZ ||= z; const v = document.querySelector('#views .sel')?.dataset.v; if (v === 'azi') renderAzi(); else if (v === 'ord') renderOrd(); }).catch(() => {});
+    const st = AZ ? AZ.stagesOf(P) : [];
+    return `<section class="azvis${vis ? '' : ' empty'}"><small>Viziunea bisericii${Y.theme ? ' · ' + esc(Y.year || '') : ''}</small>
+      ${Y.theme ? `<div class="azvis-theme">${esc(Y.theme)}</div>` : ''}
+      ${vis ? `<p class="azvis-text"${lead ? ' data-vis title="Apasă ca să schimbi"' : ''}>${esc(vis)}</p>` : lead ? '<button class="ghost" data-vis>Scrie viziunea bisericii</button>' : ''}
+      ${mis ? `<p class="azvis-mis"${lead ? ' data-vis title="Apasă ca să schimbi"' : ''}><b>Misiunea</b> ${esc(mis)}</p>` : ''}
+      ${st.length ? `<div class="azvis-road">${st.map((e, i) => `<button data-road title="${esc([e.desc, e.card?.lead && 'Coordonează: ' + e.card.lead].filter(Boolean).join(' · '))}"><i style="background:${e.color}">${i + 1}</i>${esc(e.name)}</button>`).join('<span></span>')}</div>` : ''}</section>`;
+  }
+  function visionWire(box) {
+    box.querySelectorAll('[data-vis]').forEach(el => el.onclick = () => dialog('Viziunea bisericii', `<label>Viziunea<textarea id="avV" rows="4" maxlength="600" placeholder="Ce vedem că face Dumnezeu prin biserica noastră">${esc(P.profile?.vision || P.year?.vision || '')}</textarea></label>
+      <label>Misiunea<textarea id="avM" rows="3" maxlength="600" placeholder="Ce facem noi, zi de zi, ca să ajungem acolo">${esc(P.profile?.mission || P.year?.mission || '')}</textarea></label>`,
+      () => op({ op: 'saveProfile', profile: { ...churchProfile(P), ...(P.profile || {}), vision: $('avV').value, mission: $('avM').value } })));
+    box.querySelectorAll('[data-road]').forEach(el => el.onclick = () => dnavGo('plan:viz'));
+  }
+  function renderAzi(into) {
+    const box = into && into !== 'html' ? into : $('v-azi'), A = todayOf(P), vn = id => P.volunteers.find(v => v.id === id)?.name || '?', mods = churchProfile(P).modules;
     const dd = iso => new Date(iso.length > 10 ? iso : iso + 'T12:00').toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' });
     const n = A.next, sv = n && P.services.find(x => x.id === n.id);
     const nextH = n ? `<div class="azh"><b>${esc(n.title)}</b><small>${esc(dd(n.date))} · ${hhmm(new Date(n.date))}</small></div>
@@ -1138,8 +1167,8 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       ${n.free.length ? `<div class="azr"><span><b>${n.free.length} ${n.free.length === 1 ? 'loc liber' : 'locuri libere'}</b><small>${esc((g => g.slice(0, 4).map(([k, c]) => c > 1 ? `${k} ×${c}` : k).join(', ') + (g.length > 4 ? '…' : ''))(Object.entries(n.free.reduce((m, k) => (m[k] = (m[k] || 0) + 1, m), {}))))}</small></span><button class="ghost" data-fill>Completează</button></div>` : ''}
       ${!n.waiting.length && !n.free.length ? '<p class="hint">Toată echipa e pusă și a răspuns.</p>' : ''}
       <button class="ghost azgo" data-open>Deschide programul</button>` : '<p class="hint">Niciun serviciu planificat. Îl adaugi din Închinare · Servicii.</p>';
-    const tk = A.tasks.filter(t => mods.sarcini !== false);
-    const tasksH = tk.length ? `<div class="azl">${tk.slice(0, 8).map(t => `<div class="azr${t.late ? ' late' : ''}" data-task="${t.id}"><span><b>${esc(t.text)}</b><small>${t.late ? 'întârziată · ' : ''}${esc(dd(t.due))}${t.who ? ' · ' + esc(t.who) : ''}</small></span><button class="ghost" data-done="${t.id}" title="Gata">✓</button></div>`).join('')}</div>`
+    const tk = A.tasks.filter(t => mods.sarcini !== false), soon = isoDay(new Date(Date.now() + 2 * 864e5));   // 🚦 late = red, due by the day after tomorrow = yellow
+    const tasksH = tk.length ? `<div class="azl">${tk.slice(0, 8).map(t => `<div class="azr${t.late ? ' late' : t.due <= soon ? ' soon' : ''}" data-task="${t.id}"><span><b>${esc(t.text)}</b><small>${t.late ? 'întârziată · ' : t.due <= soon ? 'urgent · ' : ''}${esc(dd(t.due))}${t.who ? ' · ' + esc(t.who) : ''}</small></span><button class="ghost" data-done="${t.id}" title="Gata">✓</button></div>`).join('')}</div>`
         + (tk.length > 8 ? `<small class="hint">și încă ${tk.length - 8}</small>` : '')
       : '<p class="hint">Nimic cu termen săptămâna asta.</p>';
     const dec = mods.intalniri !== false ? A.decisions.slice(0, 4) : [];
@@ -1148,15 +1177,19 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
         : pl.theme ? `<div class="azh"><b>${esc(pl.theme)}</b></div>` : '')
       + (pl.total ? `<small class="hint">${pl.reached} din ${pl.total} obiective atinse${per ? ' în perioada asta' : ' anul acesta'}</small>
         <div class="azl">${pl.goals.filter(g => !g.reached).slice(0, 4).map(g => `<div class="azr"><span>${esc(g.text)}${g.target ? `<small>${g.done} din ${g.target}${g.unit ? ' ' + esc(g.unit) : ''}</small>` : ''}</span></div>`).join('')}</div>`
-        : `<p class="hint">${per ? 'Nu are încă obiective.' : 'Planul anului nu e pus încă.'}</p>`)
+        : `<p class="hint">${per ? 'Nu are încă obiective.' : pl.theme ? 'Obiectivele anului nu sunt scrise încă.' : 'Planul anului nu e pus încă.'}</p>`)
       + (dec.length ? `<div class="azsub">Decizii încă deschise</div><div class="azl">${dec.map(x => `<div class="azr" data-meet><span>${esc(x.text)}<small>${esc(x.title)}</small></span></div>`).join('')}</div>` : '')
       + (mods.obiective !== false && document.documentElement.classList.contains('on-meniu') ? '<button class="ghost azgo" data-plan>Deschide Planul</button>' : '');
-    box.innerHTML = `<div class="azgrid">
-      <section class="panel glass"><h3>Serviciul care urmează</h3>${nextH}</section>
+    const grid = `<div class="azgrid">
       <section class="panel glass"><h3>De făcut săptămâna asta</h3>${tasksH}</section>
+      <section class="panel glass"><h3>Serviciul care urmează</h3>${nextH}</section>
       <section class="panel glass"><div id="aziFinds" class="finds"></div></section>
       <section class="panel glass"><h3>Unde suntem în plan</h3>${planH}</section></div>`;
-    drawFinds($('aziFinds'), P.findings || [], 8, true);
+    // 🏠 30 dec. 2026: the same cards sit under the agenda on the home page (`into`: drawn there, wired by the same code)
+    if (into === 'html') return grid;
+    if (!into) box.innerHTML = visionH() + grid;
+    visionWire(box);
+    drawFinds(box.querySelector('#aziFinds'), P.findings || [], 8, true);
     box.querySelectorAll('[data-remind]').forEach(b => b.onclick = async () => { const r = await serveText(sv, b.dataset.remind); wa(r.v.phone, r.text); });
     box.querySelector('[data-fill]')?.addEventListener('click', e => { e.target.disabled = true; op({ op: 'autoAssign', id: n.id }); });
     box.querySelector('[data-open]')?.addEventListener('click', () => openSvc(n.id));
@@ -3204,7 +3237,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     const root = $('v-ord'); if (!force && odTyping(root)) { ordLater = true; return; }   // never pull the page from under someone writing
     pulseLoad(); roundsLoad();
     const pulseOn = churchProfile(P).on.includes('puls');
-    drawAgenda(root, { P, day: ordDay, today: odToday(), church: (hub.state?.church?.name || $('tChurch').textContent || 'Biserica').trim(), by: '', toast, go: ordGo,
+    drawAgenda(root, { P, above: visionH(), below: `<h2 class="od-h">De lucrat săptămâna asta</h2><div class="od-azi">${renderAzi('html')}</div>`, day: ordDay, today: odToday(), church: (hub.state?.church?.name || $('tChurch').textContent || 'Biserica').trim(), by: '', toast, go: ordGo,
       rounds: ROUNDS.list, roundsNote: ROUNDS.list.length && ROUNDS.error ? 'Feedbackul de pe internet nu a putut fi adus acum; văd ce era aici. Încerc din nou peste un minut.' : '',
       pulseOn, pulse: PULSE.list, pulseNote: !pulseOn ? '' : !PULSE.linked ? 'Calculatorul bisericii nu e legat la Reverb online, așa că răspunsurile de pe telefoane nu ajung aici. Legătura se face din Echipe → Reverb online.' : PULSE.error ? 'Răspunsurile nu au putut fi aduse acum de pe internet. Încerc din nou peste câteva minute.' : '',
       op: async o => { try { P = await api(o); render(); if (ordShown()) renderOrd(true); return true; } catch (e) { toast(e.message); return false; } },
@@ -3212,6 +3245,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
         tasks: () => toLead(() => { leadView = 'meet'; if (menuOn()) { dnSel = 'plan:meet'; localStorage.setItem('rv.dnav', dnSel); } }),
         goals: () => (menuOn() ? dnavGo('plan:planul') : toLead(() => { leadView = 'vision'; deskTab = 'obj'; })),
         meetDay: async n => { try { P = await api({ op: 'saveProfile', profile: { ...(P.profile || {}), meetDay: n } }); ordDay = ''; render(); if (ordShown()) renderOrd(true); toast('Ordinea de zi se strânge de acum pentru ' + ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'][n] + '.'); } catch (e) { toast(e.message); renderOrd(true); } } } });
+    visionWire(root.querySelector('.od-top')); renderAzi(root.querySelector('.od-azi'));   // 🏠 the vision above and the cards of Azi below answer as on their own page
   }
   $('v-ord').addEventListener('focusout', () => setTimeout(() => { if (ordLater && !odTyping($('v-ord'))) { ordLater = false; if (ordShown()) renderOrd(); } }, 200));
   function renderTeams() {
