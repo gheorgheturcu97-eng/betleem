@@ -1,6 +1,8 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-30 (seara) · Acasă ca un document Word și „Retrospectiva anilor” · NEPUBLICAT
+## 2026-12-30 (seara) · Acasă ca un document Word și „Retrospectiva anilor” · PUBLICAT pentru calculatoare: 2026.12.30.2
+
+Publicat cu acordul proprietarului („Da, publică”), 846 de teste, 0 picate; înainte era 2026.12.30.1. Pagina de telefon neschimbată.
 
 - **Înainte:** Acasă era o pagină cu cartonașe. **Acum:** e un document pe care se scrie (`pagini.html#acasa`, pagina
   `acasa-document`), cu bara de scris pe primul rând (stil, font, mărime, B I U, culoare, pe rând întreg), viziunea dedesubt, iar
@@ -10,7 +12,7 @@
   (`retro-core.js`, vederea `retro`): doar citește ce există deja. Cerut de proprietar: fără programe create, doar pe laptop.
 - Predicile din 2022–2024 sunt doar în documente, nu și ca zile: tabelul „Anul pe o pagină” începe cu 2025.
 
-## 2026-12-30 (seara) · Acasă: viziunea sus, ordinea de zi, apoi ce e de lucrat · NEPUBLICAT
+## 2026-12-30 (seara) · Acasă: viziunea sus, ordinea de zi, apoi ce e de lucrat · PUBLICAT în 2026.12.30.2
 
 Cerut de proprietar: când intră pe Acasă să vadă sus viziunea bisericii (și misiunea), apoi ordinea de zi a întâlnirii care
 vine, în ordinea urgenței, iar mai jos sarcinile și programarea, cu galben și roșu după urgență.

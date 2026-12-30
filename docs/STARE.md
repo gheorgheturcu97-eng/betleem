@@ -82,6 +82,7 @@ Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în 
 - **M2c (notificări pe iPhone, 30 dec., nepublicat):** aplicația își salvează semnul Apple în `push_subs`
   (`core/nativepush.js`); serverul e PUS (`reverb-notify` v5, 30 dec.: `_shared/apns.js`), dar fără cheia Apple
   (secretele `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`). Drepturile (`App.entitlements`) sunt active doar la Release.
+- **Acasă ca un document Word + „Retrospectiva anilor” (30 dec.; PUBLICATE pentru calculatoare, 2026.12.30.2):** `pagini.html#acasa`, `retro-core.js`; arhiva doar citește, nu face programe și nu ajunge pe telefon
 - **Codul bisericii (30 dec.; PUS pe Supabase seara: tabelele, `reverb-join` v1, `reverb-notify` v6; pagina de telefon și actualizarea de calculator 2026.12.30.1 PUBLICATE tot atunci):** un cod fix pe biserică; cine îl scrie (om sau calculator)
   așteaptă acceptul unui coordonator. Migrarea `20261230120000_reverb_join.sql`, funcția `reverb-join` și acțiunea `join` din
   `reverb-notify` așteaptă acordul proprietarului; pagina de telefon se publică doar după ele. Vezi SCHIMBARI.md.
