@@ -1,6 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2026-12-30 · Aplicația de telefon: M2b (camera citește codul QR) și M2c (notificări pe iPhone) · NEPUBLICAT, `reverb-notify` v5 NEPUSĂ
+## 2026-12-30 (prânz) · `reverb-notify` v5 PUSĂ cu acordul proprietarului („da pune-o”)
+
+- Codul urcat pe master (0b144e0). Funcția e o linie care încarcă `index.ts` din depozitul public la versiunea
+  `0b144e0555a0e5de99a7a13906febc298d7288f4` (verify_jwt = false, ca înainte). Întoarcere la v4: aceeași linie cu
+  `f2743f203b043e033619d965bac13793055a7cd9`.
+- Încercată ca un străin, înainte și după, cu aceleași răspunsuri: cheia publică (aceeași amprentă) 200, cron fără secret /
+  cu secret inventat 401, scan fără cont 401, acțiune necunoscută 400.
+- Prima rulare automată a v4 (30 dec., 05:00 UTC) s-a terminat cu 200, în 7,3 s.
+- Secretele `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID` NU sunt puse (le pune proprietarul): până atunci telefoanele cu
+  aplicația sunt sărite. Neverificat: o rulare automată a v5 (următoarea: 11:00 UTC) și o notificare adevărată prin Apple.
+- Pagina de telefon și actualizarea de calculator NU au fost publicate cu această schimbare.
+
+## 2026-12-30 · Aplicația de telefon: M2b (camera citește codul QR) și M2c (notificări pe iPhone) · nepublicat pe telefon; `reverb-notify` v5 pusă, vezi mai sus
 
 Proprietarul și-a făcut contul Apple Developer și a spus „da” la descărcarea a două module oficiale Capacitor (din npm, în
 `apps/mobile`): `@capacitor/barcode-scanner` 4.1.0 și `@capacitor/push-notifications` 9.0.3. Primul aduce cu el, la build,

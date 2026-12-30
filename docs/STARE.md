@@ -80,7 +80,7 @@ Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în 
 - **M2b (camera, 30 dec., nepublicat):** în aplicație, coordonatorul scanează codul QR al calculatorului
   (`@capacitor/barcode-scanner`, `scanLink` în `core/applink.js`). **Neverificat** pe un telefon adevărat.
 - **M2c (notificări pe iPhone, 30 dec., nepublicat):** aplicația își salvează semnul Apple în `push_subs`
-  (`core/nativepush.js`); serverul e pregătit (`_shared/apns.js`, `reverb-notify`), dar NEPUS și fără cheia Apple
+  (`core/nativepush.js`); serverul e PUS (`reverb-notify` v5, 30 dec.: `_shared/apns.js`), dar fără cheia Apple
   (secretele `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`). Drepturile (`App.entitlements`) sunt active doar la Release.
 - **M2d (linkul deschide aplicația):** aplicația primește adresa (`core/applink.js`, `@capacitor/app`), iPhone și Android
   sunt anunțate de `app.reverbw.com`. **Nu merge încă pe telefoane:** lipsesc cele două fișiere de pe site
