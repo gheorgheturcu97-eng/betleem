@@ -357,6 +357,12 @@ html.at.ui2.og .it.pg .pg-more { display: grid; place-items: center; width: 26px
 html.at.ui2.og .it.pg:hover .pg-more, html.at.ui2.og .it.pg:focus-within .pg-more { opacity: 1; }
 html.at.ui2.og .it.pg .pg-more:hover { background: var(--at-hover) !important; color: var(--og-fg) !important; }
 
+/* 📣 the announcements: the heading written larger, the list under it, in the program */
+html.at.ui2.og .it.pg[data-k="announcement"] .t .ti { font-size: calc(18px * var(--itz, 1)) !important; font-weight: 650; }
+html.at.ui2.og .it.pg[data-k="announcement"] .pg-h { top: 24px; }
+html.at.ui2.og .it.pg > .pg-news { grid-column: 3 / -1; width: 100%; min-height: 0; margin: -6px 0 8px; padding: 2px 4px !important; border: 0 !important; border-radius: 6px; background: transparent !important; box-shadow: none !important; outline: 0; resize: none; overflow: hidden; font: 400 calc(15.5px * var(--itz, 1))/1.75 var(--og-font); color: var(--og-fg) !important; }
+html.at.ui2.og .it.pg > .pg-news::placeholder { color: var(--og-fg-3); }
+
 html.at.ui2.og .it.pg.pg-new { grid-template-columns: 44px 20px minmax(0, 1fr); background: var(--og-s2) !important; border-radius: 9px !important; border-bottom-color: transparent !important; padding: 4px 8px 4px 0 !important; margin: 4px 0; }
 html.at.ui2.og .it.pg.pg-new .pg-ic { color: var(--og-fg-3); }
 html.at.ui2.og .it.pg.pg-new .ti, html.at.ui2.og .it.pg.pg-new .ti:focus { font-weight: 500 !important; outline: 0 !important; border: 0 !important; box-shadow: none !important; }

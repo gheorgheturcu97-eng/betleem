@@ -88,7 +88,7 @@ test('program as a page: everything the old row could do is still within reach',
   const more = plan.slice(plan.indexOf('function pgMore('), plan.indexOf('function pgTools()'));
   for (const f of ['cueDialog(s, i)', 'attachShow(s, i)', 'newsDialog(s, i)', 'pgKinds(s, i', 'IT.move(i, -1)', 'IT.move(i, 1)', 'IT.copy(i)', 'IT.cut(i)', 'IT.paste(i)', 'IT.dup(i)', 'IT.del(i)', 'pgPart(s, i)']) assert.ok(more.includes(f), f);
   const rows = plan.slice(plan.indexOf('function pgRows('), plan.indexOf('function pgKeep()'));
-  for (const f of ['data-f="title"', 'data-f="leader"', 'data-f="key"', 'data-f="minutes"', 'data-cue="1"', 'data-att="1"', 'data-news="1"', 'it.incoming', 'draggable="true"', 'data-acti=']) assert.ok(rows.includes(f), f);
+  for (const f of ['data-f="title"', 'data-f="leader"', 'data-f="key"', 'data-f="minutes"', 'data-cue="1"', 'data-att="1"', 'data-f="news"', 'it.incoming', 'draggable="true"', 'data-acti=']) assert.ok(rows.includes(f), f);
   assert.match(plan, /const PG_KINDS = \[\['sermon', 'Predică', 35\], \['prayer', 'Rugăciune', 5\], \['reading', 'Citire', 5\], \['announcement', 'Anunțuri', 5\], \['media', 'Prezentare', 5\], \['other', 'Altceva', 5\]\];/);
   assert.match(plan, /Caută „\$\{esc\(txt\)\}” pe internet/);   // a song that is not in the library is still one step away
 });

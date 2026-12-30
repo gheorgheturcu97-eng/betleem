@@ -688,6 +688,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
 <div class="modal" id="modal"><div class="glass" id="mBox"></div></div>
 
 <script type="module">
+  import { newsHead, cleanNews, newsEnter } from '/anunturi-core.js';   // 📣 the announcements, written under their row
   import { backdrop } from '/glass.js';
   import { icon as atIcon, landscape as atLandscape } from '/atelier.js';
   import { NAV as RV_NAV, placeOf as rvPlaceOf, LABEL as RV_LABEL, topHTML as rvTopHTML, sideHTML as rvSideHTML, libraryDocs as rvLibraryDocs, syncState as rvSyncState, churchMenu as rvChurchMenu, churchAnswer as rvChurchAnswer, meMenu as rvMeMenu, wire as rvWire } from '/rv-shell.js';   // 🧭 the shell: header, the eight places, the library
@@ -1534,12 +1535,12 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
         <span class="t"><input class="ti" data-f="title" value="${esc(it.title || '')}" placeholder="${esc(KIND[it.kind])}" title="${song ? 'Schimbă numele cântării (și în Bibliotecă)' : 'Scrie numele momentului'}"></span>
         <span class="pg-meta">${it.incoming ? `<span class="att" title="Trimisă de ${esc(it.incoming.from)} pe linkul lui; e în Primite, în Proiectez"><i data-ic="paperclip"></i> de la ${esc(it.incoming.from)}</span>` : ''}
           ${it.cues?.length ? `<button class="att has" data-cue="1" title="Indicații pentru echipe (le văd coordonatorii pe telefon, la Regie)"><i data-ic="film"></i> ${it.cues.length}</button>` : ''}
-          ${it.kind === 'announcement' ? `<button class="att ${it.news ? 'has' : ''}" data-news="1" title="Scrie anunțurile (pe telefon și în PDF apar frumos, pe carduri)">${it.news ? (it.news.match(/^\s*[•●▪*]|^\S/gm) || []).length + ' anunțuri' : 'scrie anunțurile'}</button>` : ''}
           ${canAttach && n ? `<button class="att has" data-att="1" title="Schimbă prezentarea">${n} slide-uri</button>` : ''}
           <input data-f="leader" value="${esc(it.leader || '')}" placeholder="cine" aria-label="Cine">
           ${song ? `<input data-f="key" value="${esc(it.key || '')}" placeholder="ton" aria-label="Ton">` : ''}
           <label class="pg-min"><input data-f="minutes" type="number" min="0" value="${it.minutes || 0}" aria-label="Minute">min</label></span>
-        <button class="pg-more" data-more="1" title="Indicații, prezentare, mutat, șters">${atIcon('more')}</button></div>`;
+        <button class="pg-more" data-more="1" title="Indicații, prezentare, mutat, șters">${atIcon('more')}</button>
+        ${it.kind === 'announcement' ? `<textarea class="pg-news" data-f="news" rows="1" maxlength="4000" placeholder="Scrie anunțurile, câte unul pe rând" aria-label="Anunțurile">${esc(it.news || '')}</textarea>` : ''}</div>`;
     });
     if (pg) rows.splice(Math.min(pg.at, rows.length), 0, `<div class="it pg pg-new"><time></time><span class="pg-ic">${atIcon('plus')}</span>
         <span class="t"><input class="ti" id="pgQ" value="${esc(pg.q || '')}" placeholder="Scrie un moment sau titlul unei cântări · / pentru feluri" autocomplete="off" aria-label="Rând nou"></span>
@@ -1558,17 +1559,46 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     return id && a.dataset.f ? { sel: `.it[data-id="${id}"] [data-f="${a.dataset.f}"]`, v: a.value, at } : null;
   }
   const pgHas = it => it.leader || it.cues?.length || it.slides?.length || it.news || it.act || it.incoming || it.light;
+  /** 📣 the row says „Anunțuri:” (or already holds announcements): it becomes their heading and the cursor goes to the list under it.
+   *  What was written after the colon is the first announcement. */
+  function pgNewsRow(s, i, text) {
+    const it = s.items[i], h = newsHead(text); if (it.kind === 'song' || it.kind === 'bible' || (!h && it.kind !== 'announcement')) return false;
+    if (h) { it.kind = 'announcement'; it.title = h.title; it.news = cleanNews([it.news, h.rest && '• ' + h.rest].filter(Boolean).join('\n')); if (!it.news) delete it.news; }
+    pgFocus = `.it[data-i="${i}"] .pg-news`; renderItems(s); if (h) pgSave(s); return true;
+  }
+  function pgNewsBind(s, i, nw) {
+    const it = s.items[i], grow = () => { nw.style.height = 'auto'; nw.style.height = nw.scrollHeight + 'px'; };
+    nw.draggable = false; nw.onmousedown = e => e.stopPropagation(); grow();
+    const keepText = () => { const v = cleanNews(nw.value); if (v === (it.news || '')) return; if (v) it.news = v; else delete it.news; clearTimeout(saveT); saveT = setTimeout(() => op({ op: 'setItems', id: s.id, items: s.items }), 600); };
+    nw.onfocus = () => { if (!nw.value) nw.value = '• '; };
+    nw.oninput = () => { grow(); keepText(); };
+    nw.onblur = () => { if (!cleanNews(nw.value)) { nw.value = ''; grow(); } };
+    nw.onkeydown = e => {
+      if (e.isComposing) return;
+      const at = nw.selectionStart, one = at === nw.selectionEnd;
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!one) nw.setRangeText('', at, nw.selectionEnd, 'start');
+        const r = newsEnter(nw.value, at);
+        if (r.out) { nw.value = r.text; keepText(); pg = { s: s.id, at: i + 1, q: '' }; pgFocus = '#pgQ'; return renderItems(s); }   // an empty line: back to the program
+        nw.value = r.text; nw.setSelectionRange(r.at, r.at); grow(); keepText(); }
+      else if (e.key === 'Backspace' && one && !cleanNews(nw.value)) { e.preventDefault(); nw.value = ''; keepText(); nw.closest('.it').querySelector('.ti').focus(); }
+      else if (e.key === 'ArrowUp' && one && !nw.value.slice(0, at).includes('\n')) { e.preventDefault(); nw.closest('.it').querySelector('.ti').focus(); }
+      else if (e.key === 'ArrowDown' && one && !nw.value.slice(at).includes('\n')) { const all = [...$('items').querySelectorAll('.ti, .pg-news')], to = all[all.indexOf(nw) + 1] || $('pgEnd'); if (to) { e.preventDefault(); to.focus(); } }
+    };
+  }
   function pgBind(s, keep) {
     const rowOf = i => document.querySelector(`#items .it[data-i="${i}"]`);
     document.querySelectorAll('#items .it[data-i]').forEach(el => {
       const i = +el.dataset.i, it = s.items[i], ti = el.querySelector('.ti');
       ti.onkeydown = e => {
         if (e.isComposing) return;
-        if (e.key === 'Enter') { e.preventDefault(); pg = { s: s.id, at: i + 1, q: '' }; pgFocus = '#pgQ'; renderItems(s); }   // a pending save of the title goes on by itself
+        if (e.key === 'Enter' && pgNewsRow(s, i, ti.value)) e.preventDefault();   // „Anunțuri:” → the list under it
+        else if (e.key === 'Enter') { e.preventDefault(); pg = { s: s.id, at: i + 1, q: '' }; pgFocus = '#pgQ'; renderItems(s); }   // a pending save of the title goes on by itself
         else if (e.key === '/' && !ti.value && it.kind !== 'song' && it.kind !== 'bible') { e.preventDefault(); pgKinds(s, i, el); }
         else if (e.key === 'Backspace' && !ti.value && it.kind !== 'song' && it.kind !== 'bible' && !pgHas(it)) { e.preventDefault(); s.items.splice(i, 1); pgFocus = i ? `.it[data-i="${i - 1}"] .ti` : null; pgSave(s); }
-        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { const all = [...$('items').querySelectorAll('.ti')], to = all[all.indexOf(ti) + (e.key === 'ArrowUp' ? -1 : 1)] || (e.key === 'ArrowDown' ? $('pgEnd') : null); if (to) { e.preventDefault(); to.focus(); } }
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { const all = [...$('items').querySelectorAll('.ti, .pg-news')], to = all[all.indexOf(ti) + (e.key === 'ArrowUp' ? -1 : 1)] || (e.key === 'ArrowDown' ? $('pgEnd') : null); if (to) { e.preventDefault(); to.focus(); } }
       };
+      ti.addEventListener('input', e => { if (e.data === ':' && newsHead(ti.value)) pgNewsRow(s, i, ti.value); });   // the colon is enough
+      const nw = el.querySelector('.pg-news'); if (nw) pgNewsBind(s, i, nw);
       el.querySelector('[data-h]').onclick = () => (it.kind === 'song' || it.kind === 'bible' ? pgMore(s, i, el.querySelector('[data-h]')) : pgKinds(s, i, el));
       el.querySelector('[data-more]').onclick = e => pgMore(s, i, e.currentTarget);
     });
@@ -1586,7 +1616,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     if (same) {   // what was typed while the save was on its way is not lost
       if (el.value !== keep.v) { el.value = keep.v; el.dispatchEvent(new Event('input', { bubbles: true })); }
       try { if (keep.at != null) el.setSelectionRange(keep.at, keep.at); } catch {}
-    } else { el.select?.(); el.scrollIntoView({ block: el.id === 'pgQ' ? 'center' : 'nearest' }); }
+    } else { if (el.matches('.pg-news')) el.setSelectionRange(el.value.length, el.value.length); else el.select?.(); el.scrollIntoView({ block: el.id === 'pgQ' ? 'center' : 'nearest' }); }
   }
   /** The row being written: plain text makes a moment; a title from the library makes a song. */
   function pgDraft(s) {
@@ -1623,7 +1653,11 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       } catch (e) { if (box.isConnected) box.innerHTML = `<small>Nu pot căuta pe internet acum: ${esc(e.message)}</small>`; }
     }
     box.onmousedown = e => e.preventDefault();   // a click on a suggestion does not take the cursor out of the row
-    q.oninput = () => { pg.q = q.value; web = null; hi = -1; clearTimeout(tm); const txt = q.value.trim(), n = ++asked;
+    const news = again => { const h = newsHead(q.value); if (!h) return false;   // 📣 „Anunțuri:” → a heading with its list, at once
+      const at = Math.min(pg.at, s.items.length); s.items.splice(at, 0, { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10), kind: 'announcement', title: h.title, minutes: 5, ...(h.rest ? { news: '• ' + h.rest } : {}) });
+      pg = null; pgFocus = `.it[data-i="${at}"] ${again ? '.pg-news' : '.ti'}`; renderItems(s); pgSave(s); return true; };
+    q.oninput = e => { if (e?.data === ':' && news(true)) return;
+      pg.q = q.value; web = null; hi = -1; clearTimeout(tm); const txt = q.value.trim(), n = ++asked;
       if (txt.length < 2) { list = []; return draw(); }
       tm = setTimeout(async () => { const r = await fetch('/api/songs?q=' + encodeURIComponent(txt)).then(x => x.json()).catch(() => []); if (n !== asked || !box.isConnected) return; list = r.slice(0, 6); draw(); }, 220); };
     q.onkeydown = e => {
@@ -1631,14 +1665,14 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       const txt = q.value.trim(), rows = web || list, max = rows.length + (!web && txt.length >= 3 ? 1 : 0);
       if (e.key === 'ArrowDown' && max) { e.preventDefault(); hi = Math.min(max - 1, hi + 1); draw(); }
       else if (e.key === 'ArrowUp' && hi >= 0) { e.preventDefault(); hi--; draw(); }
-      else if (e.key === 'Enter') { e.preventDefault(); if (hi >= 0 && hi < rows.length) pick(hi); else if (hi === rows.length && max > rows.length) goWeb(); else if (txt) put({ kind: 'other', title: txt, minutes: 5 }, true); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (hi >= 0 && hi < rows.length) pick(hi); else if (hi === rows.length && max > rows.length) goWeb(); else if (news(true)) return; else if (txt) put({ kind: 'other', title: txt, minutes: 5 }, true); }
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(pg.at ? `.it[data-i="${pg.at - 1}"] .ti` : null); }
       else if (e.key === 'Backspace' && !q.value) { e.preventDefault(); shut(pg.at ? `.it[data-i="${pg.at - 1}"] .ti` : null); }
       else if (e.key === '/' && !q.value) { e.preventDefault(); pgKinds(s, -1, q.closest('.it')); }
     };
     q.onblur = () => setTimeout(() => {   // left the row: what was written stays as a moment; an empty row goes away
       if (!pg || !q.isConnected || document.activeElement === q || cm.style.display === 'flex') return;
-      const txt = q.value.trim(); if (txt && !box.querySelector('.on')) put({ kind: 'other', title: txt, minutes: 5 }, false); else if (!txt) shut();
+      const txt = q.value.trim(); if (news(false)) return; if (txt && !box.querySelector('.on')) put({ kind: 'other', title: txt, minutes: 5 }, false); else if (!txt) shut();
     }, 180);
     if (pg.q) q.oninput();
   }
@@ -1688,7 +1722,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       if (k === 'part') return pickI >= 0 && s.items[pickI] ? pgPart(s, pickI) : toast('Apasă întâi pe momentul cu care începe partea.');
       if (k === 'song') { pg = { s: s.id, at, q: '' }; pgFocus = '#pgQ'; return renderItems(s); }
       const [, name, min] = PG_KINDS.find(x => x[0] === k);
-      s.items.splice(at, 0, { kind: k, title: name, minutes: min }); pg = null; pickI = at; pgFocus = `.it[data-i="${at}"] .ti`; pgSave(s);
+      s.items.splice(at, 0, { kind: k, title: k === 'announcement' ? name + ':' : name, minutes: min }); pg = null; pickI = at; pgFocus = `.it[data-i="${at}"] ${k === 'announcement' ? '.pg-news' : '.ti'}`; pgSave(s);
     });
   }
   pgTools();
