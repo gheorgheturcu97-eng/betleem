@@ -182,7 +182,7 @@ export function firstMeet(mine, cloud) {
   return m;
 }
 
-export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, settings = null, tracks = null, lead = null, pulse = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
+export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken, hubUrl, songs = null, fresh = null, settings = null, tracks = null, lead = null, pulse = null, aiRun = null, log = () => {}, fetchImpl = fetch, every = 60000 }) {
   let st = {}; try { st = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
   let timer = null, soon = null, running = false, oldFn = 0, oldLead = 0, again = false, saidHello = '', aiSeen = 0, hurry = null;
   let pulseGot = { at: 0, on: false, list: [], error: '' };   // 💬 the short feedback, gathered (no names): kept in memory only
@@ -211,6 +211,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
         const r = await call('pull'); aiSeen = r.ai_jobs || 0;
         st.church = r.church; status.church = r.church;
         const plan = getPlan(st.local); if (!plan) throw new Error('Biserica legată nu mai e pe acest calculator.');
+        if (st.base && !st.version && !r.doc?.departments?.length) st.base = null;      // nothing online yet: what is here is the beginning
         if (!st.base && r.doc) alignDepartments(plan, r.doc);
         const peopleChanged = adoptPeople(plan, r.people, newToken);
         const agreed = mergePlan(plan, st.base, r.doc || { services: [], departments: [], volunteers: [] }, { liveId: liveId(st.local), newToken });
@@ -435,7 +436,12 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       const r = await call('adminLink', { lost: !!lost }, 'reverb-open');
       return { link: `${APP_URL}/#t=${r.token}`, minutes: r.minutes || 60 };
     },
-    async link(key, local) { st = { key: String(key || '').trim(), local }; status.state = 'linked'; saidHello = ''; keep(); start(); return syncNow(); },
+    async link(key, local) { st = { key: String(key || '').trim(), local };
+      // 🚪 30 Dec 2026: an app just installed holds only what every new Reverb starts with (seven departments, the first look). It is taken
+      // as „already agreed”, so the church's own replaces it. Before, a coordinator's empty Mac wrote its starting departments and look over the church's.
+      const f = fresh?.(local); if (f?.plan) st.base = { services: [], departments: structuredClone(getPlan(local)?.departments || []), volunteers: [] };
+      if (f?.look && settings?.ready(local)) st.setBase = structuredClone(settings.get());
+      status.state = 'linked'; saidHello = ''; keep(); start(); return syncNow(); },
     unlink() { st = {}; keep(); clearInterval(timer); Object.assign(status, { state: 'off', church: null, lastSync: null, error: '' }); return status; },
     changed() { if (!st.key) return; clearTimeout(soon); soon = setTimeout(syncNow, 3000); soon.unref?.(); },
     syncNow, start,

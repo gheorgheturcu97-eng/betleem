@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bun venit în Reverb</title>
+<!-- 30 Dec 2026: the first screen of an app just installed. Before, it asked „what is your church called?”, so a coordinator who
+     only had the church's code ended up in an empty church. Now the code comes first; a church that starts from nothing is one click away.
+     The code links the computer the usual way (/api/reverb · church): a coordinator of that church still says yes. -->
+<link rel="stylesheet" href="/fonts/inter.css">
+<link rel="stylesheet" href="/fonts/instrument-serif.css">
+<link rel="stylesheet" href="/rv.css">
+<style>
+  *{box-sizing:border-box} body{margin:0;min-height:100vh;display:grid;place-items:center;padding:32px 20px;background:var(--rv-bg);color:var(--rv-text);font:15px/1.6 var(--rv-font-ui)}
+  main{width:min(520px,100%)} .rv-logo{width:150px;margin:0 0 34px}
+  h1{font:400 44px/1.15 var(--rv-font-editorial);margin:0 0 18px} p{margin:0 0 22px;color:var(--rv-text-secondary)}
+  form,.card{background:var(--rv-surface);border:1px solid var(--rv-border);border-radius:var(--rv-radius-lg);padding:24px}
+  label{display:block;font-weight:600;font-size:14px;margin:0 0 16px} input{display:block;width:100%;margin-top:7px;height:48px;padding:0 14px;border:1px solid var(--rv-border);border-radius:var(--rv-radius-md);background:var(--rv-surface-secondary);color:var(--rv-text);font:500 16px var(--rv-font-ui)}
+  #code{font-size:24px;letter-spacing:.14em;text-transform:uppercase;height:58px} #code::placeholder{color:var(--rv-text-muted);opacity:.5}
+  input:focus-visible,button:focus-visible,a:focus-visible{outline:0;box-shadow:var(--rv-focus)}
+  button,.go{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border:1px solid var(--rv-border);border-radius:var(--rv-radius-md);background:var(--rv-surface);color:var(--rv-text);font:600 15px var(--rv-font-ui);cursor:pointer;text-decoration:none}
+  .go{background:var(--rv-accent);border-color:var(--rv-accent);color:var(--rv-accent-ink)} button:disabled{opacity:.55;cursor:default} form .go{width:100%}
+  .quiet{height:auto;padding:6px 2px;border:0;background:none;color:var(--rv-accent);font-weight:500} .foot{margin-top:20px;display:flex;flex-wrap:wrap;gap:4px 22px}
+  .say{margin:14px 0 0;color:var(--rv-text)} .say:empty{display:none} .say.bad{color:var(--rv-danger)} .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px} [hidden]{display:none!important}
+  .wait{display:flex;gap:12px;align-items:flex-start} .wait i{flex:none;width:12px;height:12px;margin-top:6px;border-radius:50%;background:var(--rv-warning);animation:p 1.6s ease-in-out infinite} @keyframes p{50%{opacity:.25}} @media (prefers-reduced-motion:reduce){.wait i{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="rv-logo" role="img" aria-label="Reverb"></div>
+  <section id="sCode">
+    <h1>Bun venit</h1>
+    <p>Scrie codul primit de la biserica ta. Programele, cântările și echipele ei apar aici singure.</p>
+    <form id="f">
+      <label>Codul bisericii<input id="code" placeholder="ABC-234" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+      <label>Numele tău<input id="name" placeholder="ca să știe coordonatorul cine cere" maxlength="40" autocomplete="off" required></label>
+      <button class="go" id="send">Intră în biserica mea</button>
+      <p class="say" id="say" role="status"></p>
+    </form>
+    <div class="foot"><button type="button" class="quiet" id="toNew">Nu am cod, pornesc o biserică nouă</button><a class="quiet" href="/ghid-coordonator.html">Vezi întâi cum arată Reverb</a></div>
+  </section>
+  <section id="sWait" hidden>
+    <h1>Aștept răspunsul</h1>
+    <div class="card"><div class="wait"><i></i><div><b id="wName"></b><p style="margin:4px 0 0">Un coordonator a primit cererea pe telefon și apasă „Permite”. Ești deja coordonator în Reverb pe telefonul tău? Deschide-l și apasă tu.</p></div></div>
+      <div class="btns"><a class="go" href="/ghid-coordonator.html" target="_self" id="wGuide">Citește ghidul până atunci</a><button type="button" id="stop">Renunță</button></div></div>
+  </section>
+  <section id="sNew" hidden>
+    <h1>O biserică nouă</h1>
+    <p>Numele apare pe ecrane și în programe. Îl poți schimba oricând.</p>
+    <form id="fn"><label>Numele bisericii<input id="cn" maxlength="80" autocomplete="off" required></label><label>Localitatea<input id="cc" maxlength="80" autocomplete="off"></label>
+      <button class="go">Mai departe</button><p class="say bad" id="sayN" role="status"></p></form>
+    <div class="foot"><button type="button" class="quiet" id="toCode">Am totuși un cod</button></div>
+  </section>
+  <section id="sDone" hidden>
+    <h1>Ai intrat</h1>
+    <p id="dText"></p>
+    <div class="btns"><a class="go" href="/ghid-coordonator.html">Arată-mi ce pot face</a><a class="go" style="background:var(--rv-surface);color:var(--rv-text);border-color:var(--rv-border)" href="/planning.html">Deschide Planificarea</a></div>
+  </section>
+</main>
+<script type="module">
+import { connect } from '/client.js';
+const $ = id => document.getElementById(id), show = s => ['sCode', 'sWait', 'sNew', 'sDone'].forEach(x => { $(x).hidden = x !== s; });
+const hub = connect(() => {});
+const post = b => fetch('/api/reverb', { method: 'POST', headers: { 'x-pin': hub.pin(), 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
+const look = () => fetch('/api/reverb', { headers: { 'x-pin': hub.pin() } }).then(r => r.json());
+const named = () => { try { localStorage.setItem('rv.named', '1'); } catch { /* fine */ } };
+let tick = 0;
+const back = (t, bad = true) => { clearInterval(tick); $('send').disabled = false; $('say').textContent = t; $('say').classList.toggle('bad', bad); show('sCode'); };
+const done = r => { clearInterval(tick); named(); try { localStorage.setItem('betleem.mode', 'pregatesc'); } catch { /* fine */ }   // a coordinator's computer opens in Planificare
+  $('dText').textContent = `Calculatorul e legat la „${r.church?.name || 'biserica ta'}”. Programele vin acum; cântările, în câteva minute. Ce schimbi aici se vede și pe telefoanele echipei.`; show('sDone'); };
+const watch = () => { clearInterval(tick); tick = setInterval(async () => { const r = await look().catch(() => null), s = r?.pair; if (!r) return;
+  if (r.linked && (!s || s.state === 'done')) { post({ pair: false }).catch(() => {}); return done(r); }
+  if (!s) return back('Cererea s-a oprit. Trimite-o din nou.');
+  if (s.state === 'refused') return back('Coordonatorul nu a acceptat cererea. Vorbește cu el și încearcă din nou.');
+  if (s.state === 'expired') return back('Nu a răspuns nimeni. Anunță coordonatorul și trimite din nou.');
+  if (s.state === 'error') return back(s.error || 'Nu a mers. Mai încearcă o dată.');
+  if (s.state === 'ask') return post({ pairYes: true });                         // an empty app: nothing here could be mixed with the church's data
+}, 1500); };
+$('code').oninput = e => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); e.target.value = v.length > 3 ? v.slice(0, 3) + '-' + v.slice(3) : v; };
+$('f').onsubmit = async e => { e.preventDefault(); const code = $('code').value, name = $('name').value.trim();
+  if (code.replace('-', '').length !== 6) return back('Codul are 6 semne, de exemplu ABC-234.');
+  $('send').disabled = true; $('say').classList.remove('bad'); $('say').textContent = 'Trimit cererea…';
+  try { const p = await post({ pair: true, name }); if (p.error) return back(p.error);
+    const a = await post({ church: code }); if (a.error) { post({ pair: false }).catch(() => {}); return back(a.error); }
+    $('wName').textContent = `Cererea a ajuns la „${a.asked?.church?.name || 'biserica ta'}”.`; show('sWait'); watch();
+  } catch { back('Nu am internet acum. Verifică legătura și încearcă din nou.'); } };
+$('stop').onclick = () => { post({ pair: false }).catch(() => {}); back('', false); };
+$('toNew').onclick = () => { show('sNew'); $('cn').focus(); }; $('toCode').onclick = () => { show('sCode'); $('code').focus(); };
+$('fn').onsubmit = e => { e.preventDefault(); const c = hub.state?.church, name = $('cn').value.trim(); if (!name) return;
+  if (!c) { $('sayN').textContent = 'Reverb încă pornește. Mai apasă o dată peste câteva secunde.'; return; }
+  named(); hub.send({ type: 'editChurch', id: c.id, name, city: $('cc').value.trim() }); setTimeout(() => { location.href = '/control.html'; }, 400); };
+// came back from the guide while the request was waiting, or this computer is already linked
+look().then(r => { if (r.linked) return done(r); if (r.pair?.asked && r.pair.state === 'waiting') { $('wName').textContent = 'Cererea e trimisă.'; show('sWait'); watch(); } else $('code').focus(); }).catch(() => {});
+</script>
+</body>
+</html>

@@ -220,3 +220,29 @@ test('💻 calculatorul: codul bisericii trimite o cerere și așteaptă; se lea
   assert.match(ui, /length === 6\) \{[^\n]+\n\s+say\('Trimit cererea…'\); const a = await post\(\{ church: t \}\)/, 'șase semne = codul bisericii');
   assert.match(rd('../src/server.js'), /if \(m\.church\) \{ try \{ return json\(res, 200, \{ asked: await R\.pairAsk\(m\.church\) \}\)/);
 });
+
+test('🚪 un calculator abia instalat primește ce are biserica și nu trimite departamentele lui de început', async () => {
+  const start = { services: [], departments: [{ id: 'l1', name: 'Închinare', positions: [{ id: 'x1', name: 'Tobe' }] }, { id: 'l2', name: 'Media', positions: [] }], volunteers: [] };
+  const church = { services: [], departments: [{ id: 'd1', name: 'Închinare', positions: [{ id: 'p1', name: 'Voce' }] }], volunteers: [] };
+  const run = async (doc, isFresh) => { const files = {}, plan = structuredClone(start), pushed = []; let look = { looks: [{ id: 'gol' }] };
+    const s = createReverbSync({ file: '/z', fs: { readFileSync: f => { if (!files[f]) throw new Error('x'); return files[f]; }, writeFileSync: (f, d) => { files[f] = d; } }, getPlan: () => plan, liveId: () => null, applied: () => {}, newToken, hubUrl: () => '', every: 1e9,
+      fresh: () => ({ plan: isFresh, look: isFresh }), settings: { ready: () => true, get: () => structuredClone(look), apply: d => { look = d; return true; } },
+      fetchImpl: async (u, o) => { const m = JSON.parse(o.body); if (/Push$|^push$/.test(m.action)) pushed.push([m.action, m.doc]);
+        return { ok: true, status: 200, json: async () => m.action === 'pull' ? { church: { id: 'c1', name: 'B' }, doc, version: doc ? 4 : 0, people: [] } : m.action === 'settingsPull' ? { doc: doc ? { looks: [{ id: 'al-bisericii' }] } : null, version: 1 } : { version: 5 } }; } });
+    await s.link('k'.repeat(32), 'loc'); s.unlink(); return { plan, pushed, look }; };
+  const a = await run(church, true);
+  assert.deepEqual(a.plan.departments, church.departments); assert.deepEqual(a.look, { looks: [{ id: 'al-bisericii' }] }); assert.deepEqual(a.pushed, [], 'nimic nu urcă peste ce are biserica');
+  const b = await run(null, true);                               // biserica nu are încă nimic online: ce e aici e începutul
+  assert.equal(b.plan.departments.length, 2); assert.equal(b.pushed.find(x => x[0] === 'push')[1].departments.length, 2);
+  const srv = rd('../src/server.js'); assert.match(srv, /fresh: id => \{/); assert.match(srv, /here\.name === 'Biserica mea'/);
+});
+
+test('🚪 primul ecran cere codul; ghidul și pozele lui sunt aceleași pe calculator și pe internet', () => {
+  const w = rd('../public/bun-venit.html'), c = rd('../public/control.html');
+  assert.match(c, /if \(rvFresh\(\)\) \{ clearInterval\(t\); location\.replace\('\/bun-venit\.html'\)/);
+  assert.match(w, /post\(\{ church: code \}\)/); assert.match(w, /editChurch/); assert.doesNotMatch(w, /localStorage\.setItem\([^)]*code/);
+  assert.equal(rd('../public/ghid-coordonator.html'), rd('../../web/ghid-coordonator.html'));
+  const g = rd('../public/ghid-coordonator.html'), d = rd('../../web/descarca.html');
+  for (const src of new Set([...(g + d).matchAll(/ghid-poze\/[\w.-]+/g)].map(m => m[0]))) assert.deepEqual(fs.readFileSync(new URL('../public/' + src, import.meta.url)), fs.readFileSync(new URL('../../web/' + src, import.meta.url)), src);
+  for (const t of [w, g, d]) assert.doesNotMatch(t, /fonts\.googleapis|[\u{1F000}-\u{1FAFF}]/u);
+});

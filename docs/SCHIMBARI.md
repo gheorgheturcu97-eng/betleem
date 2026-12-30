@@ -1,5 +1,19 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-30 (noaptea) · Un link pentru coordonatori, intrarea cu codul și ghidul cu poze · NEPUBLICAT, așteaptă acordul proprietarului
+
+- **Înainte:** aplicația abia instalată întreba cum se numește biserica. **Acum:** `bun-venit.html` cere codul bisericii și numele,
+  așteaptă „Permite” de la un coordonator și intră; „Nu am cod” pornește o biserică nouă. Regula acceptului a rămas.
+- **Greșeală găsită la probă și reparată:** un calculator gol, la prima legare, trimitea departamentele și aspectul lui de început
+  peste ale bisericii. Acum (`fresh` în `reverb-sync.js`) ce e de început se ia drept „deja potrivit” și câștigă biserica.
+- **Înainte:** `descarca.html` era doar pentru Mac, cu fonturi de pe internet. **Acum:** e linkul de trimis: Mac, Windows (butonul apare
+  doar când fișierul există în release), telefon, cei patru pași.
+- **Ghid nou** `ghid-coordonator.html` + `ghid-poze/` (biserică inventată), aceleași fișiere pe calculator și pe pagina publică; în
+  Planificare, „Ghid” jos în meniu. Ghidul complet a rămas.
+- `scripts/windows-package.mjs`: scris, NERULAT (cere arhiva oficială Electron, 144 MB) și neîncercat pe Windows.
+- Încercat pe un hub gol cu un server online fals: cod greșit, cod bun, așteptare, acceptat, redeschis. Neîncercat: serverul adevărat, un Mac curat.
+- Anunțurile: scrise direct sub rândul „Anunțuri:” din program (`anunturi-core.js`).
+
 ## 2026-12-30 (seara) · Acasă ca un document Word și „Retrospectiva anilor” · PUBLICAT pentru calculatoare: 2026.12.30.2
 
 Publicat cu acordul proprietarului („Da, publică”), 846 de teste, 0 picate; înainte era 2026.12.30.1. Pagina de telefon neschimbată.

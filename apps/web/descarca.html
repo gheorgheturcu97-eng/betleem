@@ -2,69 +2,48 @@
 <html lang="ro">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instalează Reverb</title>
+<meta name="description" content="Descarci Reverb pe calculator, scrii codul bisericii și intri în programele ei.">
 <link rel="icon" href="icon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="reverb-mark.css">
-<title>Descarcă Reverb</title>
-<style>
-  /* The public download of Reverb (9 Dec 2026): the app WITHOUT songs, from GitHub Releases; every church gets its own
-     app, standalone. Same look as Reverb online (graphite, one blue accent). */
-  :root{--bg:#0b0b0c;--surface:#17171a;--fill:rgba(255,255,255,.05);--line:rgba(255,255,255,.08);--text:#f5f5f7;--text-2:#a1a1a6;--accent:#4d7cff;--accent-soft:rgba(77,124,255,.14);color-scheme:dark}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-  main{max-width:680px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 64px max(20px,env(safe-area-inset-left))}
-  .logo{width:56px;height:56px;border-radius:14px;display:block;margin-bottom:20px}
-  h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 10px}
-  .lead{color:var(--text-2);font-size:17px;margin:0 0 28px}
-  .dl{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:14px 22px;border-radius:14px}
-  .dl:hover{filter:brightness(1.08)}
-  .meta{color:var(--text-2);font-size:13px;margin:10px 0 36px}
-  ol{list-style:none;counter-reset:s;padding:0;margin:0}
-  ol li{counter-increment:s;position:relative;padding:16px 18px 16px 58px;margin-bottom:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
-  ol li::before{content:counter(s);position:absolute;left:18px;top:15px;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:#8fb0ff;font-weight:700;font-size:13px;display:grid;place-items:center}
-  ol b{display:block;margin-bottom:2px}
-  ol small{color:var(--text-2);font-size:14px;display:block}
-  .box{margin-top:28px;padding:16px 18px;border-radius:14px;background:var(--fill);color:var(--text-2);font-size:14px}
-  .box b{color:var(--text)}
-  footer{margin-top:40px;color:#6e6e73;font-size:13px}
-  footer a,li small a{color:#8fb0ff}
-</style>
+<link rel="stylesheet" href="fonts/inter.css"><link rel="stylesheet" href="fonts/instrument-serif.css"><link rel="stylesheet" href="ghid-poze/ghid.css">
 </head>
 <body>
-<div class="rv-mark" aria-hidden="true"></div>
-<main>
-  <img class="logo" src="icon.svg" alt="">
-  <h1>Reverb pentru biserica ta</h1>
-  <p class="lead">Programul serviciului, versurile pe ecrane, track-urile și luminile, într-o singură aplicație gratuită.
-    Merge și fără internet. Aplicația e a bisericii tale: oamenii, programul și cântările tale rămân la voi.</p>
+<!-- The link the owner sends to his coordinators (30 Dec 2026): download → open → the church's code → the guide. The public app has NO songs
+     and no church in it; the church's data comes only after a coordinator says yes to the request. -->
+<div class="wrap" style="max-width:860px">
+  <a class="logo" href="./" aria-label="Reverb"></a>
+  <h1>Instalează Reverb</h1>
+  <p class="lead">Aplicația în care biserica ta își pregătește programele. Ai nevoie de câteva minute și de codul bisericii, primit de la coordonator.</p>
 
-  <a class="dl" id="dl" href="https://github.com/gheorgheturcu97-eng/betleem/releases/latest/download/Reverb.dmg">⬇ Descarcă pentru Mac</a>
-  <p class="box" id="soon" hidden><b>Aplicația pentru descărcare se pregătește.</b> Până e gata, cere-i fișierul Reverb.dmg celui care ți-a dat
-    această adresă (îl poate trimite prin AirDrop, WeTransfer sau Google Drive). Pașii de mai jos sunt aceiași.</p>
-  <p class="meta">Pentru Mac cu procesor Apple (M1 sau mai nou) · gratuit</p>
+  <div id="mac"><div class="btns"><a class="btn go" id="dl" href="https://github.com/gheorgheturcu97-eng/betleem/releases/latest/download/Reverb.dmg">Descarcă pentru Mac</a></div>
+    <p class="small">Mac cu procesor Apple (M1 sau mai nou). Fișierul are aproximativ 160 MB. Gratuit.</p></div>
+  <div id="win" hidden><div class="btns"><a class="btn go" id="dlw" href="https://github.com/gheorgheturcu97-eng/betleem/releases/latest/download/Reverb-Windows.zip" hidden>Descarcă pentru Windows</a><a class="btn go" id="soon" href="./">Intră din browser</a></div>
+    <p class="small" id="wnote">Aplicația pentru Windows se pregătește. Până atunci intri din browser, cu același cod, și ai programul și echipa.</p></div>
+  <div id="tel" hidden><div class="btns"><a class="btn go" href="./">Intră de pe telefon</a></div><p class="small">Pe telefon nu instalezi nimic: scrii codul și intri. Pentru calculator, deschide pagina aceasta pe el.</p></div>
+  <p class="small" id="other"><button type="button" class="btn" id="sw" style="min-height:40px;padding:0 16px;font:600 14px var(--ui);cursor:pointer">Am alt calculator</button></p>
+  <p class="small" id="err" hidden>Descărcarea nu răspunde acum. Mai încearcă peste câteva minute.</p>
 
-  <ol>
-    <li><b>Deschide fișierul Reverb.dmg</b><small>Trage Reverb în dosarul Aplicații.</small></li>
-    <li><b>Prima deschidere, o singură dată</b><small>macOS poate spune că nu poate verifica aplicația. Deschide Setări sistem → Confidențialitate și securitate,
-      coboară până jos și apasă „Deschide oricum”. De acum se deschide normal.</small></li>
-    <li><b>Scrie numele bisericii</b><small>Ghidul îți arată pe rând locurile principale. Îl găsești oricând la Ajutor → Ghidul complet. Îl poți citi și de aici, înainte să instalezi: <a href="ghid.html#nou">pașii pentru o biserică nouă</a> și <a href="ghid.html">tot ghidul</a>.</small></li>
-    <li><b>Cântările</b><small>Ai primit un fișier cu cântări de la o altă biserică? În Reverb: Cântări → Unelte → „Adaugă cântările altui Reverb…”.
-      Sau îți scrii, lipești ori imporți cântările tale (PowerPoint, ProPresenter, FreeShow).</small></li>
+  <ol class="steps">
+    <li class="pc"><div><h2>Pune aplicația pe calculator</h2><p class="m">Deschide fișierul <b>Reverb.dmg</b> și trage Reverb în dosarul Aplicații.</p><p class="w" hidden>Clic dreapta pe <b>Reverb-Windows.zip</b>, „Extragere totală”, apoi deschide <b>Reverb.exe</b> din dosarul nou.</p></div></li>
+    <li class="pc"><div><h2>Prima deschidere</h2><p class="m">Prima dată, macOS poate spune că nu verifică aplicația. Deschide <b>Setări sistem → Confidențialitate și securitate</b>, coboară până jos și apasă „Deschide oricum”. Se întâmplă o singură dată.</p><p class="w" hidden>Prima dată, Windows poate arăta un ecran albastru. Apasă „Mai multe informații”, apoi „Executare oricum”. Dacă întreabă de rețea, permite rețelele private.</p></div></li>
+    <li><div><h2>Scrie codul bisericii</h2><p>Scrii codul și numele tău. Coordonatorul bisericii primește cererea pe telefon și apasă „Permite”. Ești deja coordonator în Reverb pe telefon? Atunci apeși chiar tu.</p><img class="pc" src="ghid-poze/cod.webp" width="870" height="990" alt="Primul ecran al aplicației: codul bisericii și numele tău"></div></li>
+    <li><div><h2>Vezi ce poți face</h2><p>Programele, cântările și echipele bisericii apar singure. Ghidul îți arată cu poze cum pregătești o duminică.</p><div class="btns" style="margin-top:14px"><a class="btn" href="ghid-coordonator.html">Deschide ghidul</a></div></div></li>
   </ol>
-
-  <div class="box"><b>Actualizările vin singure.</b> Reverb le caută pe internet și le instalează doar dacă sunt semnate, la următoarea pornire.
-    Duminica nu depinde de internet.</div>
-
-  <footer>Reverb · făcut în Biserica Betleem · <a href="./">Reverb online</a></footer>
-</main>
+  <p class="small" style="margin-top:36px">Pornești o biserică nouă, fără cod? Pe primul ecran apeși „Nu am cod, pornesc o biserică nouă”. Pașii ei sunt în <a href="ghid.html#nou">ghidul complet</a>. Actualizările vin singure și se instalează la următoarea pornire.</p>
+</div>
 <script>
-// 9 Dec 2026: before the first app is on GitHub, the button gave a 404 page; now it says the app is coming
-fetch('https://api.github.com/repos/gheorgheturcu97-eng/betleem/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-  var ok = j && (j.assets || []).some(function (a) { return a.name === 'Reverb.dmg'; });
-  if (!ok) { document.getElementById('dl').hidden = true; document.getElementById('soon').hidden = false; }
+var $ = function (i) { return document.getElementById(i); }, ua = navigator.userAgent, kind = /iPhone|iPad|Android/i.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'tel' : /Windows/i.test(ua) ? 'win' : 'mac';
+function show(k) { kind = k; ['mac', 'win', 'tel'].forEach(function (x) { $(x).hidden = x !== k; });
+  document.querySelectorAll('.m').forEach(function (e) { e.hidden = k === 'win'; }); document.querySelectorAll('.w').forEach(function (e) { e.hidden = k !== 'win'; });
+  document.querySelectorAll('.pc').forEach(function (e) { e.hidden = k === 'tel'; });
+  $('sw').textContent = k === 'win' ? 'Am Mac' : k === 'mac' ? 'Am Windows' : 'Vreau pe calculator'; }
+$('sw').onclick = function () { show(kind === 'mac' ? 'win' : 'mac'); }; show(kind);
+// what is really there to download: a button never leads to a missing file
+fetch('https://api.github.com/repos/gheorgheturcu97-eng/betleem/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j) return;
+  var has = function (n) { return (j.assets || []).some(function (a) { return a.name === n; }); };
+  if (!has('Reverb.dmg')) { $('dl').hidden = true; $('err').hidden = false; }
+  if (has('Reverb-Windows.zip')) { $('dlw').hidden = false; $('soon').hidden = true; $('wnote').textContent = 'Windows 10 sau 11, pe 64 de biți. Gratuit.'; }
 }).catch(function () {});
 </script>
 </body>

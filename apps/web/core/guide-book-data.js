@@ -48,7 +48,7 @@ export const BOOK = [
           'Descarci Reverb.dmg de la app.reverbw.com/descarca.html, sau îl primești ca fișier de la cel care ți-a recomandat Reverb.',
           'Deschizi Reverb.dmg și tragi Reverb în dosarul Aplicații.',
           'Prima deschidere, o singură dată: macOS spune că nu poate verifica aplicația. Deschizi Setări sistem → Confidențialitate și securitate, cobori până jos și apeși „Deschide oricum”.',
-          'Scrii numele bisericii și localitatea, apoi „Mai departe”.',
+          'Pe primul ecran apeși „Nu am cod, pornesc o biserică nouă”, apoi scrii numele bisericii și localitatea. Dacă biserica ta folosește deja Reverb, scrii în schimb codul ei și numele tău, iar un coordonator apasă „Permite” pe telefon.',
           'Ghidul pornește singur și îți arată pe rând locurile principale.',
         ],
         items: [

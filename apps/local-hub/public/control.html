@@ -10646,17 +10646,14 @@ function rvShareGuide() {
   RvTour.start({ key: 'rv.tour.share', welcome: { title: 'Dă Reverb cuiva', skip: 'Închide', go: 'Am înțeles',
     choices: [{ label: '⛪ Dă Reverb altei biserici', sub: 'adresa aplicației + cântările într-un fișier', run: () => window.rvOpenShare?.() }],
     html: `<div class="z"><div><b>👤 Un om din biserica ta</b><small>Planificare → Voluntari → omul → „Linkul lui personal” → WhatsApp. Din link intră pe telefon în Reverb online (app.reverbw.com): își vede programarea, cântările, repetițiile, și răspunde dacă poate. Nu instalează nimic.</small></div>
-      <div><b>💻 Un al doilea calculator al bisericii</b><small>Pe celălalt calculator: ⚙ Setări → Reverb online → scanezi codul QR cu telefonul (sau scrii codul de 8 semne din Reverb online → „Leagă calculatorul”). Programul, cântările, aspectul și pozele se potrivesc singure.</small></div>
-      <div><b>⛪ Altă biserică</b><small>Primește aplicația ei, de sine stătătoare: o descarcă de pe app.reverbw.com/descarca.html și își face biserica ei. Nu vede nimic de la voi. Dacă vrei, îi dai și cântările într-un fișier (butonul de mai jos). Când deschide Reverb prima dată, îl întâmpină ghidul.</small></div></div>
+      <div><b>💻 Un al doilea calculator al bisericii</b><small>Trimite-i linkul app.reverbw.com/descarca.html și codul bisericii. La prima deschidere scrie codul și numele, iar un coordonator apasă „Permite” pe telefon. Programul, cântările și aspectul vin singure.</small></div>
+      <div><b>⛪ Altă biserică</b><small>Primește aplicația ei, de sine stătătoare: o descarcă de pe app.reverbw.com/descarca.html și își face biserica ei. Nu vede nimic de la voi. Dacă vrei, îi dai și cântările într-un fișier (butonul de mai jos). La prima deschidere apasă „Nu am cod, pornesc o biserică nouă”.</small></div></div>
       <p class="sub" style="margin:0">Linkurile sunt personale: cine are linkul intră ca acel om. Dacă se pierde un telefon, „Link nou” (cel vechi nu mai merge).</p>` }, steps: [] });
 }
-// a church that downloaded Reverb from reverbw.com starts as „Biserica mea”: first its own name, then the guide
-setTimeout(async () => { try { const S = window.rvS; if (!S) return;
-  if (S.church?.name === 'Biserica mea' && !localStorage.getItem('rv.named')) {
-    const v = await window.rvAsk?.('Bun venit în Reverb! Cum se numește biserica voastră?', [{ label: 'Numele bisericii', value: '' }, { label: 'Localitatea', value: '' }], 'Mai departe');
-    localStorage.setItem('rv.named', '1');
-    if (v && v[0]?.trim()) window.send?.({ type: 'editChurch', id: S.church.id, name: v[0].trim(), city: (v[1] || '').trim() });
-  }
+// an app just installed starts as „Biserica mea”: its first screen asks for the church's code (or the name of a new church)
+const rvFresh = () => { const S = window.rvS; return S?.church?.name === 'Biserica mea' && !localStorage.getItem('rv.named') && !(S.setlist || []).length && !(S.plan?.services || []).length; };
+{ let n = 0; const t = setInterval(() => { try { if (rvFresh()) { clearInterval(t); location.replace('/bun-venit.html'); } else if (window.rvS || ++n > 40) clearInterval(t); } catch { clearInterval(t); } }, 150); }
+setTimeout(async () => { try { const S = window.rvS; if (!S || rvFresh()) return;
   if (!RvTour.done('rv.tour.desktop') && !(S.setlist || []).length && !(S.plan?.services || []).length) rvGuide(false);
 } catch {} }, 2500);
 </script>

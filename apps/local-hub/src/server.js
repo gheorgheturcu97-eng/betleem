@@ -4449,7 +4449,8 @@ async function handle(req, res) {
             pics(); return json(res, 200, { ...reverbView(), opened }); }
           catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.adminLink) { try { return json(res, 200, { ...reverbView(), opened: await R.adminLink(m.adminLink === 'lost') }); } catch (e) { return json(res, 400, { error: e.message }); } }
-        if (m.pair === true) return json(res, 200, R.pairStart({ local: here, name: host, guard: linkGuard }));
+        if (m.pair === true) { const who = String(m.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);   // the person who asks: „Ana · MacBook”, so the coordinator knows whose computer it is
+          return json(res, 200, R.pairStart({ local: here, name: who ? `${who} · ${host}`.slice(0, 60) : host, guard: linkGuard })); }
         if (m.pair === false) { R.pairStop(); return json(res, 200, reverbView()); }
         // 🚪 the church's fixed code (6 characters): a request to its coordinators; the computer is linked when one of them agrees
         if (m.church) { try { return json(res, 200, { asked: await R.pairAsk(m.church) }); } catch (e) { return json(res, 400, { error: e.message }); } }
@@ -5328,6 +5329,9 @@ const reverbParts = {
     reverbQuiet = true; save(); reverbQuiet = false; broadcast();
     const msg = JSON.stringify({ type: 'planChanged' }); for (const ws of wss.clients) if (ws.readyState === 1) ws.send(msg);
   },
+  // an app just installed: nobody and no program in it, and the departments every new Reverb starts with
+  fresh: id => { const plan = reverbParts.getPlan(id), names = p => JSON.stringify((p.departments || []).map(d => [d.name, (d.positions || []).map(x => x.name)]));
+    const empty = !!plan && !plan.services.length && !plan.volunteers.length && names(plan) === names(defaultPlan()); return { plan: empty, look: empty && !db.songs.length }; },
   newToken, hubUrl: () => { const ip = lanIPs()[0]?.address; return ip ? `http://${ip}:${PORT}` : ''; },
   // ✦ a phone plans with the local AI: Ollama here, on the program as it is online, with this computer's song library
   aiRun: (job, doc) => planWithOllama(job, doc, { settings: aiSettings, songs: db.songs.map(s => ({ id: s.id, title: s.title || '', key: s.key || '', body: s.body || '' })) }),
@@ -5424,7 +5428,9 @@ function reverbOf(id) {
 function reverbFor(id) { return reverbOf(id) || (!reverb.status().linked ? reverb : reverbLite(id)); }
 /** what Setări → Reverb online shows for the church open now. lite: a link for the program only; home: the computer's church */
 function reverbView() {
-  const here = activeChurch(), r = reverbFor(here.id), lite = r !== reverb;
+  const here = activeChurch(), r = reverbFor(here.id), lite = r !== reverb, there = r.status();
+  // an app just installed (still „Biserica mea”), now linked: it takes the name of the church it belongs to
+  if (there.linked && there.church?.name && here.name === 'Biserica mea') { here.name = String(there.church.name).slice(0, 80); save(); broadcast(); }
   return { ...r.status(), here: here.name || '', ...(lite ? { lite: true, home: reverb.status().church?.name || '' } : {}) };
 }
 if (process.env.REVERB_SYNC !== '0') {

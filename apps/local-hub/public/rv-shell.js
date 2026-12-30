@@ -55,7 +55,7 @@ export function topHTML({ church = '', module = 'plan', live = false, online = t
 /** bara din stânga: cele opt locuri; jos, dacă lucrul ajunge și în Reverb online */
 export function sideHTML(sel, { sync = null, counts = {} } = {}) {
   const s = sync == null ? '' : `<div class="rv-sync ${sync.ok ? '' : 'off'}" title="${esc(sync.title || '')}">${esc(sync.text)}</div>`;
-  return NAV.map(x => `<button type="button" class="rv-nav-item" data-rv="go:${x.k}" ${x.k === 'doc' || x.k === 'an' ? 'data-mod="lideri"' : ''} ${x.k === sel ? 'aria-current="page"' : ''}>${icon(x.ic)}<span>${x.n}</span>${counts[x.k] ? `<i class="rv-count">${counts[x.k]}</i>` : ''}</button>`).join('') + '<span class="rv-grow"></span>' + s;
+  return NAV.map(x => `<button type="button" class="rv-nav-item" data-rv="go:${x.k}" ${x.k === 'doc' || x.k === 'an' ? 'data-mod="lideri"' : ''} ${x.k === sel ? 'aria-current="page"' : ''}>${icon(x.ic)}<span>${x.n}</span>${counts[x.k] ? `<i class="rv-count">${counts[x.k]}</i>` : ''}</button>`).join('') + `<span class="rv-grow"></span><a class="rv-guide" href="/ghid-coordonator.html" title="Ghidul, cu poze din aplicație">${icon('book')}<span>Ghid</span></a>` + s;
 }
 
 /** documentele bisericii, pe dosare (eticheta paginii); `cur` = pagina deschisă */
