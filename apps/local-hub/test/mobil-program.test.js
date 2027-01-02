@@ -95,3 +95,8 @@ test('🎤 the voices of one song: kept on the song only, a few clean names per 
   for (const w of ['data-voices', 'function chooseVoices(s,i)', "saveDirect(s,list,'Voci salvate')"]) assert.ok(pg.includes(w), w);
 });
 
+test('📱 an open program is alone on the phone screen, with the other dates as tabs', () => {
+  const pg = fs.readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
+  for (const w of ['const oneProgram = last =>', '#gList.one>:not(details[open]):not(.svcTabs){display:none}', 'data-tab=""', "G.open.delete(d.dataset.svc)"]) assert.ok(pg.includes(w), w);
+});
+

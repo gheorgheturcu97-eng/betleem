@@ -587,6 +587,10 @@
 .qFront .qRow{min-height:44px}.svc .qFront button.qMain{padding:5px 2px;min-height:40px}.qFront .qMain strong{font-size:15.5px}.qFront .qMain small{margin-top:1px;font-size:12.5px}
 .qFront .qKey{min-height:40px;width:38px;font-size:16px}.qFront .qGrip{min-height:40px;width:30px}
 .svc .qFront button.qV0{min-height:40px;padding:0 8px;font:600 11.5px Inter,system-ui;color:var(--text-3)}
+#gList.one>:not(details[open]):not(.svcTabs){display:none}
+.svcTabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.svcTabs::-webkit-scrollbar{display:none}
+.svcTabs button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;color:var(--text-2);font:600 14px Inter,system-ui;white-space:nowrap}
+.svcTabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .qRow.qTalk{background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:inset 3px 0 var(--accent-text)}
 .qRow.qTalk time{padding-left:8px;width:58px}
 .qRow.qTalk .qMain strong{font-weight:500;font-style:italic}
@@ -3465,6 +3469,25 @@ Refren:
   }
 
   $('gList').addEventListener('toggle', e => { const d = e.target.closest('[data-svc]'); if (d) d.open ? G.open.add(d.dataset.svc) : G.open.delete(d.dataset.svc); }, true);
+  // 2 Jan 2027: an open program is alone on the screen, with the dates of the other programs as tabs above it (no scrolling into the next one).
+  const oneProgram = last => {
+    const L = $('gList'), all = [...L.querySelectorAll(':scope > details[data-svc]')], open = all.filter(d => d.open), keep = open.includes(last) ? last : open[0];
+    for (const d of open) if (d !== keep) { d.open = false; G.open.delete(d.dataset.svc); }
+    const want = keep ? all.map(d => d.dataset.svc + (d === keep ? '*' : '')).join() : '';
+    let bar = L.querySelector(':scope > .svcTabs');
+    L.classList.toggle('one', !!keep);
+    if (!keep) return bar?.remove();
+    if (bar?.dataset.k === want) return;
+    bar?.remove(); bar = document.createElement('div'); bar.className = 'svcTabs'; bar.dataset.k = want; bar.setAttribute('role', 'tablist');
+    bar.innerHTML = '<button data-tab="">Toate</button>' + all.map(d => { const s = d.querySelectorAll(':scope > summary .dt small');
+      return `<button role="tab" data-tab="${esc(d.dataset.svc)}" aria-selected="${d === keep}">${esc(d.querySelector(':scope > summary .dt b')?.textContent || '')} ${esc(s[s.length - 1]?.textContent || '')}</button>`; }).join('');
+    L.prepend(bar); bar.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); scrollTo(0, 0);
+  };
+  $('gList').addEventListener('toggle', e => { if (e.target.matches('#gList > details[data-svc]')) oneProgram(e.target.open ? e.target : null); }, true);
+  new MutationObserver(() => oneProgram()).observe($('gList'), { childList: true });
+  $('gList').addEventListener('click', e => { const b = e.target.closest('.svcTabs button'); if (!b) return;
+    for (const d of $('gList').querySelectorAll(':scope > details[data-svc]')) { const on = d.dataset.svc === b.dataset.tab; if (d.open !== on) d.open = on; on ? G.open.add(d.dataset.svc) : G.open.delete(d.dataset.svc); }
+    oneProgram(); });
   $('gList').addEventListener('change', e => {
     const nd = e.target.closest('[data-adddep]');
     if (nd) { let name = nd.value; nd.value = ''; if (name === '*') name = (prompt('Numele departamentului:') || '').trim(); if (!name) return;

@@ -1,5 +1,10 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2027-01-02 · Telefon: un program deschis stă singur, cu taburi de date · NEPUBLICAT
+
+- **Înainte:** programul se deschidea în listă și sub el veneau celelalte programe. **Acum** (`oneProgram` în `apps/web/index.html`):
+  un singur program deschis, restul listei ascuns (`#gList.one`), sus taburi cu datele și „Toate”. Probat în Chrome, nu pe telefon.
+
 ## 2027-01-02 · Vocile unei cântări (Solist, Alto, Tenor, Susținere) · NEPUBLICAT (Supabase: nepus)
 
 - **Înainte:** o cântare din program nu știa cine cântă ce. **Acum:** `item.voices = { solist, alto, tenor, sustinere }` (nume, cel mult 8
