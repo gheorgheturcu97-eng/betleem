@@ -1902,6 +1902,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
    <section><h4>Calculatoare și acces</h4><div class="set-grid">
     <button data-s="pcs"><i><i data-ic="monitor-smartphone"></i></i><b>Mai multe calculatoare</b><span>Versuri pe unul, track-uri pe altul</span></button>
     <button data-s="phones"><i><i data-ic="smartphone"></i></i><b>Telefoane</b><span>Codul QR pentru muzicieni și echipă</span></button>
+    <button data-s="planlock"><i><i data-ic="lock"></i></i><b>Planificarea cu cod</b><span id="planLockState">Pe acest calculator, programarea și documentele se deschid doar cu un cod</span></button>
     <button data-s="nopin"><i><i data-ic="lock-open"></i></i><b>Fără PIN</b><span id="noPinState">Oricine e pe Wi-Fi-ul bisericii intră fără PIN (Planificare, Proiectez, MD&amp;TRACK)</span></button>
     <button data-s="sec"><i><i data-ic="shield-check"></i></i><b>Acces de acasă și backup</b><span>Voluntarii își văd programarea de acasă; copii zilnice pe NAS</span></button>
     <button data-s="share"><i><i data-ic="package"></i></i><b>Dă aplicația altor biserici</b><span>Linkuri personale pentru liderii din zonă: aplicația de Mac cu toate cântările, de pe acest Mac</span></button>
@@ -5280,6 +5281,23 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       : `Legat la ${r.church?.name || 'Reverb online'}${r.lite ? ' · doar programul' : ''} · ${r.lastSync ? 'sincronizat ' + ago(r.lastSync) : 'se sincronizează…'}${r.error ? ' · ' + r.error : ''}`;
     return r;
   }
+  // 🔐 Planificarea with a code on this computer: the projection, the lights and the tracks never ask for it
+  const lockApi = b => fetch('/api/plan-lock', b ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) } : undefined).then(r => r.json()).catch(() => ({ error: 'Aplicația nu răspunde' }));
+  const lockSay = s => { $('planLockState').textContent = s?.on ? 'Pornit: programarea și documentele cer codul pe acest calculator' : 'Pe acest calculator, programarea și documentele se deschid doar cu un cod'; };
+  lockApi().then(lockSay);
+  async function planLockAsk(intro = '') {
+    const s = await lockApi(); if (s.error) return toast('⚠ ' + s.error);
+    if (!s.on) {
+      const v = await ask((intro || 'Planificarea cu cod') + '\n\nPe acest calculator, programarea, oamenii și documentele se vor deschide doar cu codul ales aici. Proiecția, luminile și track-urile merg fără cod. Se încuie singură după 15 minute fără lucru. Ține minte codul: nu se poate vedea după aceea.',
+        [{ label: 'Codul (cel puțin 4 semne)', type: 'password' }, { label: 'Încă o dată', type: 'password' }], 'Încuie Planificarea');
+      if (!v || (!v[0] && !v[1])) return false; if (v[0].trim() !== v[1].trim()) { toast('Codurile nu sunt la fel. Mai încearcă.'); return planLockAsk(intro); }
+      const r = await lockApi({ set: v[0].trim() }); toast(r.error ? '⚠ ' + r.error : '✓ Planificarea cere cod pe acest calculator'); if (r.error) return planLockAsk(intro); lockSay(r); return true;
+    }
+    const v = await ask('Planificarea cu cod\n\nE pornită pe acest calculator. Scrie codul de acum, apoi unul nou dacă vrei să-l schimbi.',
+      [{ label: 'Codul de acum', type: 'password' }, { label: 'Codul nou (gol = rămâne același)', type: 'password' }, { label: 'Scoate codul: Planificarea se deschide liber pe acest calculator', type: 'checkbox', value: false }], 'Salvează');
+    if (!v || (!v[1].trim() && !v[2])) return;
+    const r = await lockApi(v[2] ? { off: v[0].trim() } : { set: v[1].trim(), was: v[0].trim() }); toast(r.error ? '⚠ ' + r.error : v[2] ? '✓ Codul a fost scos' : '✓ Codul e schimbat'); if (!r.error) lockSay(r);
+  }
   async function openReverb() {
     const r = await reverbState(); if (!r) return toast('Nu pot vorbi cu aplicația');
     if (r.linked && r.state !== 'bad-key') {
@@ -5287,8 +5305,13 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const v = await ask(r.lite ? `„${r.here}” e legată la ${r.church?.name || 'Reverb online'}, doar cu programul: serviciile, oamenii programați, planificarea liderilor și cântările din programele ei. Fundalurile, luminile și track-urile rămân ale bisericii „${r.home || 'calculatorului'}”.`
         : `Legat la ${r.church?.name || 'Reverb online'}. Programul de aici și cel din linkuri sunt unul singur: ce schimbi aici apare pe telefoane în câteva secunde, ce se planifică pe telefoane apare aici în cel mult un minut. Telefoanele voluntarilor nu pleacă de pe acest calculator.`,
         [{ type: 'checkbox', label: 'Fă un cod pentru calculatorul altui coordonator', value: false }, { type: 'checkbox', label: r.lite ? `Dezleagă „${r.here}” de pe acest calculator (programul rămâne aici)` : 'Dezleagă acest calculator (programul rămâne aici)', value: false },
-          ...(r.self && r.atPc ? [{ type: 'checkbox', label: 'Arată un cod QR pentru telefonul coordonatorului (telefon nou sau pierdut)', value: false }] : [])], 'Sincronizează acum');
+          ...(r.self && r.atPc ? [{ type: 'checkbox', label: 'Arată un cod QR pentru telefonul coordonatorului (telefon nou sau pierdut)', value: false }] : []),
+          ...(r.lite ? [] : [{ type: 'checkbox', label: 'Acest calculator are ecranele și luminile lui: aspectul versurilor, scena, scenele de lumini nu vin de pe alt calculator și nu pleacă', value: !!r.ownLook }])], 'Sincronizează acum');
       if (!v) return;
+      if (!r.lite) { const own = v.pop() === true;
+        if (own !== !!r.ownLook) {
+          if (!own && !confirm('Ecranele și luminile vor fi aceleași pe toate calculatoarele bisericii. Unde diferă, rămân cele de pe celelalte calculatoare. Continui?')) return;
+          await api('/api/reverb', { method: 'POST', body: JSON.stringify({ ownLook: own }) }); toast(own ? '✓ Calculatorul își păstrează ecranele și luminile' : '✓ Ecranele și luminile sunt acum comune'); return reverbState(); } }
       if (r.self && r.atPc && v[2]) return adminQrAgain();
       if (v[0]) { const k = await api('/api/reverb', { method: 'POST', body: JSON.stringify({ makeCode: true }) });
         if (k.error) return toast('⚠ ' + k.error);
@@ -5297,6 +5320,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
       const x = await api('/api/reverb', { method: 'POST', body: JSON.stringify(v[0] ? { off: true } : {}) });
       toast(v[0] ? (r.lite ? `„${r.here}” nu mai e legată` : 'Calculatorul nu mai e legat') : x.error ? '⚠ ' + x.error : '✓ Sincronizat'); return reverbState();
     }
+    if (r.keepsLook && !(await lockApi()).on) await planLockAsk('Înainte de legare: un cod pentru Planificare?');   // the computer in the hall: the documents come only after this
     return linkDialog(r);
   }
   // 📷 23 Dec 2026: link this computer without copying a long key. A QR on this screen: the coordinator scans it with the
@@ -5351,6 +5375,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         <b>Sau cu un cod</b><span>Scrie aici <u>codul bisericii</u> (6 semne, îl știe coordonatorul): un coordonator apasă „Permite” pe telefon și calculatorul se leagă. Merge și codul de 8 semne făcut pe telefon: Mai mult → Dispozitive → „Leagă calculatorul”.</span>
         <input id="rvCode" placeholder="ABC-234" autocomplete="off" spellcheck="false" maxlength="60" aria-label="Codul bisericii sau codul de pe telefon">
         <small id="rvSay" role="status"></small>
+        ${r0.keepsLook ? '<b>Ecranele rămân cum sunt</b><span>Aspectul versurilor, scena și scenele de lumini de pe acest calculator nu se schimbă. Vin programul, cântările și planificarea.</span>' : ''}
         ${r0.atPc ? `<b>Biserica nu e încă în Reverb online?</b><span>O deschizi chiar de aici, fără cont și fără parolă.</span>
         <button type="button" id="rvOpen" class="rvopen">Deschide biserica online</button>` : ''}</div></div>`;
     $('modal').classList.add('show'); setTimeout(() => $('rvCode').focus(), 30);
@@ -5463,6 +5488,7 @@ Poți lipi și acorduri deasupra versurilor."></textarea>
         [{ label: 'Pornit', type: 'checkbox', value: !!S?.proApi?.on }, { label: 'Portul', value: String(S?.proApi?.port || 50001) }], 'Salvează');
       if (r) send({ type: 'proApi', on: r[0] === true, port: +r[1] || 50001 });
     })();
+    else if (x === 'planlock') planLockAsk();
     else if (x === 'nopin') { const on = !S?.noPin;
       (async () => {
         if (on && !(await ask('Scot PIN-urile? Oricine e pe Wi-Fi-ul bisericii va putea schimba ecranele și track-urile și va vedea Planificarea (cu telefoanele voluntarilor). De pe internet tot nu se poate intra. Le pui la loc tot de aici.', [], 'Scoate PIN-urile'))) return;

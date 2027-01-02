@@ -13,6 +13,7 @@ Object.assign(paths, {
   sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z',
   share: 'M8.6 13.5l6.8 4 M15.4 6.5l-6.8 4 M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   side: 'M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z M15 4v16',
+  lock: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   book: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z M5 19.5A1.5 1.5 0 0 0 6.5 21H19 M9 7h6',
   swap: 'M7 7h13l-3.5-3.5 M17 17H4l3.5 3.5', gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.4a7 7 0 0 0-2.2 1.3l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.6l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.4a7 7 0 0 0 2.2-1.3l2.3.9 2-3.4-2-1.5A7 7 0 0 0 19 12z',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z', pencil: 'M4 20l4-1L19 8l-3-3L5 16z M14 7l3 3',
@@ -55,7 +56,7 @@ export function topHTML({ church = '', module = 'plan', live = false, online = t
 /** bara din stânga: cele opt locuri; jos, dacă lucrul ajunge și în Reverb online */
 export function sideHTML(sel, { sync = null, counts = {} } = {}) {
   const s = sync == null ? '' : `<div class="rv-sync ${sync.ok ? '' : 'off'}" title="${esc(sync.title || '')}">${esc(sync.text)}</div>`;
-  return NAV.map(x => `<button type="button" class="rv-nav-item" data-rv="go:${x.k}" ${x.k === 'doc' || x.k === 'an' ? 'data-mod="lideri"' : ''} ${x.k === sel ? 'aria-current="page"' : ''}>${icon(x.ic)}<span>${x.n}</span>${counts[x.k] ? `<i class="rv-count">${counts[x.k]}</i>` : ''}</button>`).join('') + `<span class="rv-grow"></span><a class="rv-guide" href="/ghid-coordonator.html" title="Ghidul, cu poze din aplicație">${icon('book')}<span>Ghid</span></a>` + s;
+  return NAV.map(x => `<button type="button" class="rv-nav-item" data-rv="go:${x.k}" ${x.k === 'doc' || x.k === 'an' ? 'data-mod="lideri"' : ''} ${x.k === sel ? 'aria-current="page"' : ''}>${icon(x.ic)}<span>${x.n}</span>${counts[x.k] ? `<i class="rv-count">${counts[x.k]}</i>` : ''}</button>`).join('') + `<span class="rv-grow"></span><a class="rv-guide" href="/ghid-coordonator.html" title="Ghidul, cu poze din aplicație">${icon('book')}<span>Ghid</span></a><button type="button" class="rv-guide rv-lock" title="Închide Planificarea pe acest calculator, până se scrie codul">${icon('lock')}<span>Încuie</span></button>` + s;
 }
 
 /** documentele bisericii, pe dosare (eticheta paginii); `cur` = pagina deschisă */
@@ -137,3 +138,13 @@ export const MODULE_URL = { plan: '/planning.html', live: '/control.html?mode=co
 // modulele pe care biserica nu le folosește (stratul ei, citit și de glass.js): butoanele lor nu apar nici în carcasă
 try { const off = JSON.parse(localStorage.getItem('betleem.brand') || 'null')?.off || []; for (const m of ['md', 'lumini', 'lideri', 'asistent']) if (off.includes(m)) document.documentElement.classList.add('no-' + m); } catch { /* fine */ }
 export function themeNow() { let v = 'zi'; try { v = localStorage.getItem('rv.plan.look') || 'zi'; } catch { /* fine */ } return v === 'noapte' || (v === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'noapte' : 'zi'; }
+
+// 🔐 Planificarea with a code on this computer (src/planlock.js): while somebody works it stays open; after 15 quiet minutes, or „Încuie”, the page
+// goes to the code. The data itself is kept behind the code by the computer; this only takes the open page off the screen.
+if (typeof document !== 'undefined' && typeof location !== 'undefined' && /^\/(planning|pagini)\.html$/.test(location.pathname)) {
+  let used = Date.now(); const shut = () => location.replace('/incuiat.html?la=' + location.pathname + location.hash);
+  for (const e of ['pointerdown', 'keydown', 'wheel']) addEventListener(e, () => { used = Date.now(); }, { passive: true, capture: true });
+  const look = async () => { try { const s = await fetch('/api/plan-lock' + (Date.now() - used < 60000 ? '?activ=1' : '')).then(r => r.json()); document.documentElement.classList.toggle('rv-has-lock', !!s.on); if (s.on && !s.open) shut(); } catch { /* the computer does not answer */ } };
+  look(); setInterval(look, 30000); addEventListener('pageshow', e => { if (e.persisted) look(); }); addEventListener('focus', look);
+  addEventListener('click', async e => { if (!e.target.closest?.('.rv-lock')) return; document.activeElement?.blur?.(); await new Promise(r => setTimeout(r, 900)); await fetch('/api/plan-lock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"close":true}' }).catch(() => {}); shut(); });
+}

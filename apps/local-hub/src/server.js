@@ -5,6 +5,7 @@
 //
 //   PIN=1234 PORT=4545 npm start
 
+import { createPlanLock, isPlanPage, isPlanPart } from './planlock.js';
 import { cleanFolder, sortMotion, renameFolder } from './mediasort.js';
 import { planWithOllama } from './planai-hub.js';
 import { analyzePptx, pdfPageCount, fontFamilyName, pptxText } from './showcheck.js';
@@ -3449,6 +3450,10 @@ async function prepareShow(file) {
   return rep;
 }
 
+// 🔐 Planificarea with a code, on this computer only (src/planlock.js)
+const planLock = createPlanLock({ get: () => db.planLock || null, set: v => { if (v) db.planLock = v; else delete db.planLock; save(); } });
+/** may this request see the leaders' part? The code typed here, or the leader's PIN sent by another computer. */
+const planOpen = req => !planLock.on() || planLock.isOpen(req) || (!req.viaDoor && !!LEADER_PIN && !!req.headers['x-pin'] && pinCheck(req, x => safeEq(x, LEADER_PIN)));
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
@@ -3457,6 +3462,23 @@ async function handle(req, res) {
       res.setHeader('x-church', db.activeChurch || '');
       const from = req.headers['x-church'];
       if (from && from !== db.activeChurch && req.method !== 'GET') return json(res, 409, { error: MOVED, moved: true, church: db.activeChurch });
+    }
+    if (p === '/api/plan-lock') {
+      if (req.viaDoor) return json(res, 403, { error: 'Doar în biserică.' });
+      const mine = TRUST_LOCALHOST && localReq(req), view = (extra = {}) => ({ on: planLock.on(), open: planLock.isOpen(req, url.searchParams.has('activ')), ...extra });
+      if (req.method !== 'POST') return json(res, 200, view());
+      const m = JSON.parse(await body(req, 2000) || '{}'), o = req.headers.origin;
+      if (o && new URL(o).host !== req.headers.host) return json(res, 403, { error: 'Doar din Reverb.' });
+      if (typeof m.open === 'string') { const r = planLock.enter(m.open); if (r.error) return json(res, 401, { error: r.error, on: true, open: false });
+        res.setHeader('set-cookie', `rvplan=${r.token}; HttpOnly; SameSite=Strict; Path=/`); return json(res, 200, { on: planLock.on(), open: true }); }
+      if (m.close) { planLock.close(req); return json(res, 200, { on: planLock.on(), open: false }); }
+      if (!mine) return json(res, 403, { error: 'Codul se alege doar pe calculatorul respectiv.' });
+      const e = typeof m.set === 'string' ? planLock.set(m.set, m.was) : typeof m.off === 'string' ? planLock.off(m.off) : 'Cerere greșită';
+      return e ? json(res, 400, { error: e }) : json(res, 200, view());
+    }
+    if (planLock.on() && !req.viaDoor && (isPlanPage(p) || isPlanPart(p)) && !planOpen(req)) {
+      if (isPlanPage(p)) { res.writeHead(302, { location: '/incuiat.html?la=' + p, 'cache-control': 'no-store' }); return res.end(); }
+      return json(res, 401, { error: 'Planificarea e încuiată pe acest calculator.', locked: true });
     }
     if (p === '/core/song.js') return send(res, 200, CORE_JS, TYPES['.js']);
     if (p === '/core/plan.js') return send(res, 200, PLAN_JS, TYPES['.js']);   // 🗳 the same rules in the page (minutes, open decisions)
@@ -3969,9 +3991,9 @@ async function handle(req, res) {
     if (p === '/api/ai/chat' && req.method === 'POST') {
       if (!checkPin(req)) return json(res, 401, { error: 'PIN greșit' });
       const { history, images, serviceId, confirm } = JSON.parse(await body(req, 25_000_000));
-      const hub0 = serviceId && db.plan.services.some(x => x.id === serviceId) ? planHub(serviceId) : aiHub;
+      const shut = !planOpen(req), hub0 = shut ? { ...aiHub, plan() { throw new Error('Planificarea e încuiată pe acest calculator.'); } } : serviceId && db.plan.services.some(x => x.id === serviceId) ? planHub(serviceId) : aiHub;
       // 📇 the guests list is the leaders' (names and phones): the assistant can add to it only for a leader, on the church network
-      const hubFor = !req.viaDoor && checkLeader(req) ? { ...hub0, addGuests(people, source, consent, members) {
+      const hubFor = !shut && !req.viaDoor && checkLeader(req) ? { ...hub0, addGuests(people, source, consent, members) {
         contactsDb ||= openContacts(path.join(DATA_DIR, 'contacte.json'));
         const n0 = contactsDb.list(activeChurch().id, db.plan.volunteers).people.length;
         const err = contactsDb.apply(activeChurch().id, { op: 'addPeople', people, source: source || 'Asistent', consent: !!consent, category: members ? 'membru' : 'vizitator' }, db.plan.volunteers);
@@ -4237,7 +4259,7 @@ async function handle(req, res) {
     }
     if (p === '/api/this' && req.method === 'GET') {         // only on this computer: its addresses and PINs, to join from another one
       if (!(TRUST_LOCALHOST && localReq(req))) return json(res, 403, { error: 'Doar pe acest calculator' });
-      return json(res, 200, { name: os.hostname().replace(/\.local$/, ''), urls: lanIPs().map(i => `http://${i.address}:${PORT}`), pin: PIN, leaderPin: LEADER_PIN, preacherPin: db.preacherPin, publicUrl: db.security?.door && db.security.publicUrl || '' });
+      return json(res, 200, { name: os.hostname().replace(/\.local$/, ''), urls: lanIPs().map(i => `http://${i.address}:${PORT}`), pin: PIN, leaderPin: planOpen(req) ? LEADER_PIN : '', preacherPin: db.preacherPin, publicUrl: db.security?.door && db.security.publicUrl || '' });
     }
     if (p === '/api/preacher/pin' && req.method === 'POST') {   // ↻ a new preacher PIN: the old QR stops working
       if (!checkLeader(req)) return json(res, 401, { error: 'Doar liderul (PIN de lider).' });
@@ -4432,6 +4454,7 @@ async function handle(req, res) {
       if (req.method === 'POST') {
         const m = JSON.parse(await body(req, 2000) || '{}');
         const here = activeChurch().id, R = reverbFor(here), lite = R !== reverb, pics = () => { if (!lite) setTimeout(mediaSyncNow, 20e3).unref?.(); };   // 🖼 the pictures soon after linking (the computer's own church only)
+        if ((m.makeCode || m.adminLink || m.off || typeof m.ownLook === 'boolean') && !planOpen(req)) return json(res, 401, { error: 'Planificarea e încuiată pe acest calculator: deschide-o întâi cu codul.', locked: true });
         if (m.off) { R.unlink(); if (lite) { reverbMore.delete(here); try { fs.rmSync(reverbMoreFile(here)); } catch {} } return json(res, 200, reverbView()); }
         // 🔑 a short code instead of the long key: made here for another coordinator's computer, or typed here to link this one
         if (m.makeCode) { try { return json(res, 200, await R.makeCode()); } catch (e) { return json(res, 400, { error: e.message }); } }
@@ -4449,6 +4472,7 @@ async function handle(req, res) {
             pics(); return json(res, 200, { ...reverbView(), opened }); }
           catch (e) { return json(res, 400, { error: e.message }); } }
         if (m.adminLink) { try { return json(res, 200, { ...reverbView(), opened: await R.adminLink(m.adminLink === 'lost') }); } catch (e) { return json(res, 400, { error: e.message }); } }
+        if (typeof m.ownLook === 'boolean') { R.ownLook(m.ownLook); R.syncNow(true).catch(() => {}); return json(res, 200, reverbView()); }   // 🖥
         if (m.pair === true) { const who = String(m.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);   // the person who asks: „Ana · MacBook”, so the coordinator knows whose computer it is
           return json(res, 200, R.pairStart({ local: here, name: who ? `${who} · ${host}`.slice(0, 60) : host, guard: linkGuard })); }
         if (m.pair === false) { R.pairStop(); return json(res, 200, reverbView()); }
@@ -5333,7 +5357,7 @@ const reverbParts = {
   },
   // an app just installed: nobody and no program in it, and the departments every new Reverb starts with
   fresh: id => { const plan = reverbParts.getPlan(id), names = p => JSON.stringify((p.departments || []).map(d => [d.name, (d.positions || []).map(x => x.name)]));
-    const empty = !!plan && !plan.services.length && !plan.volunteers.length && names(plan) === names(defaultPlan()); return { plan: empty, look: empty && !db.songs.length }; },
+    const empty = !!plan && !plan.services.length && !plan.volunteers.length && names(plan) === names(defaultPlan()); return { plan: empty, look: empty && !db.songs.length, own: activeChurch().id === id && (db.songs.length > 0 || !!plan?.services.length) }; },
   newToken, hubUrl: () => { const ip = lanIPs()[0]?.address; return ip ? `http://${ip}:${PORT}` : ''; },
   // ✦ a phone plans with the local AI: Ollama here, on the program as it is online, with this computer's song library
   aiRun: (job, doc) => planWithOllama(job, doc, { settings: aiSettings, songs: db.songs.map(s => ({ id: s.id, title: s.title || '', key: s.key || '', body: s.body || '' })) }),
@@ -5434,7 +5458,7 @@ function reverbView() {
   const here = activeChurch(), r = reverbFor(here.id), lite = r !== reverb, there = r.status();
   // an app just installed (still „Biserica mea”), now linked: it takes the name of the church it belongs to
   if (there.linked && there.church?.name && here.name === 'Biserica mea') { here.name = String(there.church.name).slice(0, 80); save(); broadcast(); }
-  return { ...r.status(), here: here.name || '', ...(lite ? { lite: true, home: reverb.status().church?.name || '' } : {}) };
+  return { ...r.status(), ownLook: r.ownLook(), keepsLook: !lite && !r.status().linked && !!reverbParts.fresh(here.id).own, here: here.name || '', ...(lite ? { lite: true, home: reverb.status().church?.name || '' } : {}) };
 }
 if (process.env.REVERB_SYNC !== '0') {
   reverb.start();

@@ -246,3 +246,18 @@ test('🚪 primul ecran cere codul; ghidul și pozele lui sunt aceleași pe calc
   for (const src of new Set([...(g + d).matchAll(/ghid-poze\/[\w.-]+/g)].map(m => m[0]))) assert.deepEqual(fs.readFileSync(new URL('../public/' + src, import.meta.url)), fs.readFileSync(new URL('../../web/' + src, import.meta.url)), src);
   for (const t of [w, g, d]) assert.doesNotMatch(t, /fonts\.googleapis|[\u{1F000}-\u{1FAFF}]/u);
 });
+
+test('🖥 calculatorul din sală își păstrează ecranele și luminile la legare; planificarea vine', async () => {
+  const mk = (own, cloudLook) => { const files = {}, plan = { services: [{ id: 'x', date: '2027-01-03T08:00:00Z', title: 'Al meu', items: [] }], departments: [], volunteers: [] }, asked = []; const box = { look: { display: { main: { size: 9 } } } };
+    const s = createReverbSync({ file: '/z', fs: { readFileSync: f => { if (!files[f]) throw new Error('x'); return files[f]; }, writeFileSync: (f, d) => { files[f] = d; } }, getPlan: () => plan, liveId: () => null, applied: () => {}, newToken, hubUrl: () => '', every: 1e9,
+      fresh: () => ({ plan: false, look: false, own }), settings: { ready: () => true, get: () => structuredClone(box.look), apply: d => { box.look = d; return true; } },
+      fetchImpl: async (u, o) => { const m = JSON.parse(o.body); asked.push(m.action);
+        return { ok: true, status: 200, json: async () => m.action === 'pull' ? { church: { id: 'c1', name: 'B' }, doc: { services: [{ id: 'y', date: '2027-01-10T08:00:00Z', title: 'Al bisericii', items: [] }], departments: [], volunteers: [] }, version: 4, people: [] } : m.action === 'settingsPull' ? { doc: cloudLook, version: 1 } : { version: 5 } }; } });
+    return { s, plan, asked, box }; };
+  const a = mk(true, { display: { main: { size: 4 } } }); await a.s.link('k'.repeat(32), 'loc');
+  assert.deepEqual(a.box.look, { display: { main: { size: 9 } } }); assert.ok(!a.asked.includes('settingsPush'), 'nici nu vine, nici nu pleacă'); assert.deepEqual(a.plan.services.map(x => x.title), ['Al meu', 'Al bisericii']);
+  const n = a.asked.filter(x => /^settings/.test(x)).length; await a.s.syncNow(); assert.equal(a.asked.filter(x => /^settings/.test(x)).length, n);
+  assert.equal(a.s.ownLook(), true); a.s.ownLook(false); await a.s.syncNow(); assert.equal(a.box.look.display.main.size, 4, 'doar la cerere devine comun'); a.s.unlink(); assert.equal(a.s.ownLook(), false);
+  const first = mk(true, null); await first.s.link('k'.repeat(32), 'loc'); assert.equal(first.s.ownLook(), false); assert.ok(first.asked.includes('settingsPush'), 'primul calculator al bisericii își trimite aspectul'); first.s.unlink();
+  const b = mk(false, { display: { main: { size: 4 } } }); await b.s.link('k'.repeat(32), 'loc'); assert.equal(b.box.look.display.main.size, 4); b.s.unlink();
+});

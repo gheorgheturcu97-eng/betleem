@@ -82,6 +82,7 @@ Pe ramura `aplicatie-telefon`. Pașii M0–M5 sunt în `docs/SCRIPT.md` și în 
 - **M2c (notificări pe iPhone, 30 dec., nepublicat):** aplicația își salvează semnul Apple în `push_subs`
   (`core/nativepush.js`); serverul e PUS (`reverb-notify` v5, 30 dec.: `_shared/apns.js`), dar fără cheia Apple
   (secretele `APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`). Drepturile (`App.entitlements`) sunt active doar la Release.
+- **Calculatorul din sală (30 dec.; NEPUBLICAT):** „Planificarea cu cod” (`src/planlock.js`, pe calculator, nu se sincronizează) și `ownLook` (își păstrează ecranele și luminile la legare).
 - **Linkul pentru coordonatori (30 dec.; PUBLICAT: calculatoare 2026.12.30.3 și app.reverbw.com; `Reverb.dmg` nou încă nu):** `descarca.html` → `bun-venit.html` (codul bisericii) → `ghid-coordonator.html`. Ordinea la publicare: actualizarea și pagina → proprietarul repornește aplicația → ea face `Reverb.dmg` fără cântări → se urcă în release-ul GitHub.
   „Anul pe o pagină” și paginile Acasă/Documente se sincronizează între calculatoare (PUBLICAT 30 dec., 2026.12.30.4; vezi SCHIMBARI).
 - **Acasă ca un document Word + „Retrospectiva anilor” (30 dec.; PUBLICATE pentru calculatoare, 2026.12.30.2):** `pagini.html#acasa`, `retro-core.js`; arhiva doar citește, nu face programe și nu ajunge pe telefon

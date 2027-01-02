@@ -258,7 +258,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
         st.base = structuredClone(agreed); st.version = p.version; break;
       }
       if (songs) await syncSongs();
-      if (settings && settings.ready(st.local)) await syncSettings();
+      if (settings && !st.ownLook && settings.ready(st.local)) await syncSettings();
       if (tracks) await syncTracks().catch(e => { if (e.status === 400) { if (!oldFn++) log('reverb: track-urile încă nu se pot sincroniza (funcția online e veche)'); } else throw e; });
       if (lead) await syncLead(now === true).catch(e => { if (e.status === 400 || e.status === 404) { if (!oldLead++) log('reverb: zona liderilor încă nu se poate sincroniza (funcția online e veche)'); } else throw e; });
       if (pulse) await syncPulse();
@@ -280,6 +280,7 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
   async function syncSettings() {
     for (let round = 0; round < 3; round++) {
       const r = await call('settingsPull'), mine = settings.get();
+      if (st.askLook) { delete st.askLook; if (r.doc && !eqv(r.doc, mine)) { st.ownLook = true; return; } }
       const cloud = r.doc || {}, agreed = r.doc ? mergeDoc(mine, st.setBase || {}, cloud) : mine;
       const done = eqv(agreed, mine) ? true : settings.apply(agreed);          // false = waits (live), true = applied
       if (done === false) return;
@@ -482,7 +483,13 @@ export function createReverbSync({ file, fs, getPlan, applied, liveId, newToken,
       // as „already agreed”, so the church's own replaces it. Before, a coordinator's empty Mac wrote its starting departments and look over the church's.
       const f = fresh?.(local); if (f?.plan) st.base = { services: [], departments: structuredClone(getPlan(local)?.departments || []), volunteers: [] };
       if (f?.look && settings?.ready(local)) st.setBase = structuredClone(settings.get());
+      // 🖥 30 Dec 2026 (the Mac mini in the hall): a computer that already works (songs, programs) keeps its own screens and lights when it is
+      // linked; the program, the songs and the leaders' part come as usual. Its look neither comes from the others nor goes to them.
+      // (decided at the first sync: the first computer of a church, with no look online yet, sends its own)
+      if (f?.own && settings) st.askLook = true;
       status.state = 'linked'; saidHello = ''; keep(); start(); return syncNow(); },
+    /** 🖥 its own screens and lights (true) or the same on every computer of the church (false: where they differ, the church's win) */
+    ownLook(on) { if (on === undefined) return !!st.ownLook; if (!st.key || !settings) return false; if (on) st.ownLook = true; else delete st.ownLook; delete st.askLook; delete st.setBase; delete st.setVersion; keep(); return !!st.ownLook; },
     unlink() { st = {}; keep(); clearInterval(timer); Object.assign(status, { state: 'off', church: null, lastSync: null, error: '' }); return status; },
     changed() { if (!st.key) return; clearTimeout(soon); soon = setTimeout(syncNow, 3000); soon.unref?.(); },
     syncNow, start,

@@ -1,5 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2026-12-30 (noaptea) · Planificarea cu cod pe calculatorul din sală · NEPUBLICAT
+
+- **Înainte:** cine stătea la calculator deschidea Planificarea și documentele. **Acum:** ⚙ Setări → „Planificarea cu cod” (`src/planlock.js`,
+  `incuiat.html`), oprit până îl alege cineva; la legarea unui calculator cu date, Reverb îl propune întâi. Verificarea e pe server: paginile,
+  `/api/plan*`, `/api/contacts`, feedbackul, PIN-ul de lider din `/api/this`, codurile de legare și asistentul. Proiecția nu cere nimic.
+- Se încuie după 15 minute fără lucru. Păzește aplicația, nu fișierele din Documente/Betleem. Cod uitat: se scoate `planLock` din `library.json`, cu aplicația închisă.
+
+## 2026-12-30 (noaptea) · Calculatorul din sală își păstrează ecranele și luminile la legare · NEPUBLICAT
+
+- **Înainte:** la prima legare aspectul se amesteca, iar unde diferea câștiga cel de online. **Acum:** un calculator care are deja cântări
+  sau programe primește `ownLook`: `syncSettings` nu rulează (nici nu vine, nici nu pleacă). Se schimbă din ⚙ Setări → Reverb online.
+- Calculatoarele deja legate nu se schimbă. Programul, cântările, MD & Track și partea liderilor merg ca înainte.
+
 ## 2026-12-30 (noaptea) · Acasă, Documentele și „Anul pe o pagină” pe toate calculatoarele bisericii · PUBLICAT: 2026.12.30.4 (acordul proprietarului: „Da, publică”)
 
 - **Înainte:** `pages`, `stageCards`, `yearGrid`, `yearRows` rămâneau pe calculatorul pe care erau scrise. **Acum:** merg cu partea
