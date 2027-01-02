@@ -332,7 +332,9 @@ export function rebaseItems(now = [], base = [], mine = []) {
 // not wipe it from the whole program: every moment that stays takes these fields from the moment with the same id as it was HERE
 // (never from what the page sent). ITEM_KEYS = the fields cleanItems itself decides; a test keeps the list complete.
 export const ITEM_KEYS = new Set(['id', 'kind', 'songId', 'title', 'key', 'leader', 'notes', 'news', 'minutes', 'act', 'tl', 'light', 'lightOut', 'slideWords', 'slideText',
-  'countdown', 'slideLights', 'cues', 'arrangement', 'stages', 'maxLines', 'background', 'ref', 'versions', 'autoAdvance', 'loop', 'slides', 'transitions', 'advance', 'incoming']);
+  'countdown', 'slideLights', 'cues', 'arrangement', 'stages', 'maxLines', 'background', 'ref', 'versions', 'autoAdvance', 'loop', 'slides', 'transitions', 'advance', 'incoming', 'voices']);
+/** 🎤 The voices of ONE song (2 Jan 2027): who sings what in this song. Names as written on the program, a few per part. */
+export const VOICE_PARTS = [['solist', 'Solist'], ['alto', 'Alto'], ['tenor', 'Tenor'], ['sustinere', 'Susținere']];
 export function keepLook(clean, ...lists) {
   const was = new Map(); for (const list of lists) for (const it of Array.isArray(list) ? list : []) if (it?.id && !was.has(it.id)) was.set(it.id, it);
   for (const row of clean) {
@@ -352,6 +354,8 @@ export function cleanItems(items) {
     ...(it.kind === 'announcement' && it.news ? { news: str(it.news, 4000) } : {}),
     minutes: Math.min(240, Math.max(0, Number(it.minutes) || 0)),
     ...(it.act ? { act: str(it.act, 60) } : {}),
+    ...(it.kind === 'song' && it.voices && typeof it.voices === 'object' ? (o => Object.keys(o).length ? { voices: o } : {})(Object.fromEntries(VOICE_PARTS.map(([k]) =>
+      [k, [...new Set((Array.isArray(it.voices[k]) ? it.voices[k] : []).map(x => str(x, 40)).filter(Boolean))].slice(0, 8)]).filter(([, v]) => v.length))) : {}),
     // 🧭 the timeline settings (program-timeline.js cleanTl checks them where they are set; here only numbers and known words pass)
     ...(it.tl && typeof it.tl === 'object' ? (o => Object.keys(o).length ? { tl: o } : {})(Object.fromEntries(Object.entries(it.tl)
       .filter(([k, v]) => ['gap', 'trimA', 'trimB', 'fadeIn', 'fadeOut'].includes(k) ? Number.isFinite(v) && Math.abs(v) <= 3600 : k === 'vamp' ? Number.isFinite(v?.a) && Number.isFinite(v?.b) && v.b > v.a && v.b <= 3600

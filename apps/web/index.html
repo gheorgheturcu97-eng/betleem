@@ -578,6 +578,13 @@
 .qFront .danger{color:var(--no);background:color-mix(in srgb,var(--no) 11%,transparent)}
 .svc .cprog .qFront button.rs-part{background:none;color:var(--text);padding:18px 2px 6px;margin-top:6px;border-radius:0;border-bottom:2px solid var(--text);font:400 26px/1.1 'Instrument Serif',Georgia,serif;min-height:52px}
 .svc .cprog .qFront button.rs-part span{font:500 12px Inter,system-ui;color:var(--text-2)}
+.svc .qFront button.qVoices{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:4px 14px;width:100%;min-height:36px;text-align:left;padding:2px 2px 10px 50px;margin-top:-6px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--text);opacity:1}
+.qRow:has(+.qVoices){border-bottom:0}.qVoices b{font:650 10.5px Inter,system-ui;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);margin-right:6px}
+.svc .qFront button.qVoices.qEmpty{color:var(--text-3);font-size:13px;min-height:32px;padding-bottom:8px}.qFront .qVoices.qEmpty[disabled]{display:none}
+.qVH{margin:14px 0 6px;font:650 11px Inter,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
+.qVNames{display:flex;flex-wrap:wrap;gap:6px}.rvQuick .qVNames button{min-height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--text);font:500 14.5px Inter,system-ui}
+.rvQuick .qVNames button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.rvQuick .qVDone{width:100%;min-height:48px;margin-top:18px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:600 16px Inter,system-ui}
 .qRow.qTalk{background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:inset 3px 0 var(--accent-text)}
 .qRow.qTalk time{padding-left:8px;width:58px}
 .qRow.qTalk .qMain strong{font-weight:500;font-style:italic}
@@ -2792,6 +2799,11 @@ Refren:
         <button class="qMain" aria-expanded="false">${kindTag?'<em>'+esc(kindTag)+'</em>':''}<strong>${esc(title)}</strong>${text?'<small>'+text+'</small>':''}</button>
         ${song?`<button class="qKey" aria-label="Gamă ${esc(it.key)}" ${pe?'':'disabled'}>${esc(it.key||'♩')}</button>`:''}
         ${pe?`<button class="qGrip" aria-label="Mută sau editează ${esc(title)}">⠿</button>`:''}</div>`;
+      // 🎤 Who sings what in this song: one quiet line under it; a leader taps it and ticks names.
+      if(song){
+        const vs=VOICE_PARTS.filter(([k])=>it.voices?.[k]?.length);
+        if(vs.length||pe)html+=`<button class="qVoices${vs.length?'':' qEmpty'}" data-voices data-pos="${i}" ${pe?'':'disabled'}>${vs.map(([k,n])=>`<span><b>${n}</b>${it.voices[k].map(esc).join(', ')}</span>`).join('')||'Voci'}</button>`;
+      }
       // The announcements are always in sight, one point per line; a leader taps a point and writes in place.
       if(it.kind==='announcement'){
         const pts=String(it.news||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -2801,6 +2813,25 @@ Refren:
       t+=Number(it.minutes||0);
     }
     return '<div class="qFront">'+(html||'<p class="mute">Începe cu o cântare sau un moment.</p>')+'</div>';
+  }
+  const VOICE_PARTS=[['solist','Solist'],['alto','Alto'],['tenor','Tenor'],['sustinere','Susținere']];
+  /** The voices of one song: four rows, the people of this program as names to tick. The people on a voice place come first. */
+  function chooseVoices(s,i){
+    const row=s.items[i], d=directPanel('Voci'), area=d.querySelector('main');
+    const pick=Object.fromEntries(VOICE_PARTS.map(([k])=>[k,[...(row.voices?.[k]||[])]]));
+    const vocal=new Set((G.doc.departments||[]).flatMap(x=>x.positions||[]).filter(p=>/voc|voce|solist|alto|tenor|sopran|bas\b/i.test((p.sub||'')+' '+p.name)).map(p=>p.id));
+    const on=Object.entries(s.assignments||{}).filter(([,a])=>a?.volunteer&&a.status!=='declined').map(([k,a])=>({name:pname(a.volunteer),v:vocal.has(k.split('#')[0])}));
+    const names=[...new Set([...on.filter(x=>x.v),...on.filter(x=>!x.v)].map(x=>x.name).filter(x=>x&&x!=='—').concat(Object.values(pick).flat()))];
+    const render=()=>{
+      area.innerHTML='<p>'+esc(row.title)+'</p>'+(names.length?VOICE_PARTS.map(([k,n])=>'<h4 class="qVH">'+n+'</h4><div class="qVNames">'+names.map(x=>'<button data-k="'+k+'" data-n="'+esc(x)+'" aria-pressed="'+pick[k].includes(x)+'">'+esc(x)+'</button>').join('')+'</div>').join(''):'<p class="mute">Pune întâi oamenii în echipa programului; de aici îi alegi pe voci.</p>')+'<button class="qVDone">Gata</button>';
+      area.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const l=pick[b.dataset.k],x=b.dataset.n,j=l.indexOf(x);if(j<0)l.push(x);else l.splice(j,1);b.setAttribute('aria-pressed',String(j<0));});
+      area.querySelector('.qVDone').onclick=()=>{
+        d.close();const voices=Object.fromEntries(Object.entries(pick).filter(([,v])=>v.length));
+        if(JSON.stringify(voices)===JSON.stringify(row.voices||{}))return;
+        const list=s.items.slice();list[i]={...row,voices};if(!Object.keys(voices).length)delete list[i].voices;
+        saveDirect(s,list,'Voci salvate');
+      };
+    };render();
   }
   /** One announcement, written in place: Enter or leaving the line saves it, an empty line takes the point out, Escape leaves it as it was. */
   function editPoint(s,b){
@@ -2897,6 +2928,7 @@ Refren:
     if(!s)return;
     const b=e.target.closest('button');
     if(b?.hasAttribute('data-pt')&&writable(s))return editPoint(s,b);
+    if(b?.hasAttribute('data-voices')&&writable(s))return chooseVoices(s,Number(b.dataset.pos));
     if(b?.hasAttribute('data-deck')&&writable(s))return quickEdit(s,Number(b.closest('[data-pos]').dataset.pos));
     if(b?.hasAttribute('data-follow'))return toggleFollow(s);
     if(writable(s)&&b?.hasAttribute('data-add-direct'))return addDirect(s);

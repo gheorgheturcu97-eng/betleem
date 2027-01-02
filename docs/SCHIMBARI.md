@@ -1,5 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2027-01-02 · Vocile unei cântări (Solist, Alto, Tenor, Susținere) · NEPUBLICAT (Supabase: nepus)
+
+- **Înainte:** o cântare din program nu știa cine cântă ce. **Acum:** `item.voices = { solist, alto, tenor, sustinere }` (nume, cel mult 8
+  pe parte; `cleanItems` + `ITEM_KEYS` + `VOICE_PARTS` în `plan.js`, cele trei copii). Pe telefon: un rând sub cântare și o fereastră cu
+  nume de bifat (`chooseVoices`), oamenii din echipa programului, vocile întâi.
+- **Atenție:** telefonul salvează prin funcția `reverb-plan` de pe Supabase. Până nu e pusă copia nouă a `plan.js` acolo (acordul
+  proprietarului), vocile scrise de pe telefon sunt șterse la salvare. Pe calculator încă nu se afișează.
+
 ## 2027-01-02 · Programul pe telefon: părți mari, momente vorbite diferite, anunțuri scrise pe loc · NEPUBLICAT
 
 - **Înainte:** titlul unei părți era o bandă mică; îndemnul arăta ca o cântare; anunțurile se vedeau doar după o atingere și se schimbau

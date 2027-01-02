@@ -83,3 +83,15 @@ test('📱 the program on the phone: big part titles, spoken moments look differ
   assert.ok(!/Adaugă un anunț[^<]*[\u{1F300}-\u{1FAFF}]/u.test(pg));
 });
 
+test('🎤 the voices of one song: kept on the song only, a few clean names per part, shown on the phone', () => {
+  const P = plan(), items = structuredClone(P.services[0].items);
+  items[1].voices = { solist: ['Ana', 'Ana', ''], alto: ['Ioana'], tenor: [], sustinere: Array.from({ length: 12 }, (_, i) => 'Om ' + i), altceva: ['x'] };
+  items[0].voices = { solist: ['Ana'] };                                                // a sermon has no voices
+  assert.equal(applyPlanOp(P, { op: 'setItems', id: 's', items }), null);
+  const by = Object.fromEntries(P.services[0].items.map(x => [x.id, x]));
+  assert.deepEqual(Object.keys(by.b.voices), ['solist', 'alto', 'sustinere']); assert.deepEqual(by.b.voices.solist, ['Ana']); assert.equal(by.b.voices.sustinere.length, 8);
+  assert.ok(!('voices' in by.a));
+  const pg = fs.readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
+  for (const w of ['data-voices', 'function chooseVoices(s,i)', "saveDirect(s,list,'Voci salvate')"]) assert.ok(pg.includes(w), w);
+});
+
