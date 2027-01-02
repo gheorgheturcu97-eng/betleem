@@ -5,6 +5,7 @@
 // lives here (they are in plan.js and comunitate-core.js) and no name: every name comes from the plan.
 import { icon, landscape } from '/atelier.js';
 import { deptCards, deptTasks, pathCards, groupCards } from '/comunitate-core.js';
+import { bySub } from '/core/plan.js';   // 🧩 the teams inside a department (Band, Voci, Media in Închinare)
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || '?';
@@ -98,13 +99,13 @@ function depPage(c, d) {
     + (m.obiective === false ? '' : head('Obiective') + (x?.goals || []).map(g => `<div class="co-line goal"><span class="co-ti">${icon('goal')}</span><button class="co-info" data-act="goal" data-id="${esc(g.id)}"><small>${g.target ? `${g.done} din ${g.target} ${esc(g.unit || '')}` : 'ținta: de stabilit'}${g.due ? ' · până pe ' + esc(day(g.due)) : ''}</small><b>${esc(g.text)}</b></button></div>`).join('')
       + (x?.goals.length ? '' : empty('Niciun obiectiv al departamentului încă.')))
     + (m.intalniri !== false && x?.decisions.length ? head('Decizii încă deschise') + x.decisions.map(q => `<div class="co-line idea"><span class="co-ti">${icon('idea')}</span><span class="co-info"><small>${esc(q.title + ' · ' + dm(q.date))}</small><b>${esc(q.text)}</b></span>${q.id ? link('decision', 'Făcută', ` data-id="${esc(q.meeting + '|' + q.id)}"`) : ''}</div>`).join('') : '');
-  const lead = (x?.leaders || []).filter(r => r.role);
+  const lead = (x?.leaders || []).filter(r => r.role), G = bySub(d);
   const aside = part('Progres', ring(T.pct, `<b>${T.done.length} din ${T.total} sarcini</b><small>făcute în ultimele 30 de zile</small>${T.late.length ? `<small class="flag">${nr(T.late.length, 'întârziată', 'întârziate')}</small>` : ''}`))
     + part('Lider', (K.lead ? person(K.lead, (d.helpers || []).length ? 'Responsabili: ' + d.helpers.join(', ') : '') : empty('Liderul nu e scris încă.'))
       + lead.map(r => `<div class="co-role${r.backup ? '' : ' flag'}"><b>${esc(r.role)}</b><small>${esc(c.name(r.who) || '—')} · ${r.backup ? 'înlocuitor: ' + esc(c.name(r.backup)) : 'fără înlocuitor'}${r.trains ? ' · formează: ' + esc(c.name(r.trains)) : ''}</small></div>`).join(''), link('edit', 'Modifică'))
     + part('Echipa · ' + members.length, members.slice(0, 10).map(v => person(v.name, v.positions.map(p => d.positions.find(q => q.id === p)?.name).filter(Boolean).join(', '))).join('')
       + (members.length > 10 ? `<p class="co-more">și încă ${members.length - 10}</p>` : '') + (members.length ? '' : empty('Nimeni în echipă încă.')) + (x?.noBackup.length ? `<p class="co-more flag">Un singur om la: ${esc(x.noBackup.join(', '))}</p>` : ''), link('members', 'Membri și roluri'))
-    + part('Poziții', `<p class="co-chips">${d.positions.map(p => `<span>${esc(p.name)}${p.needed > 1 ? ' ×' + p.needed : ''}${p.optional ? ' (opțional)' : ''}</span>`).join('') || 'fără poziții'}</p>`)
+    + part(G.some(g => g.sub) ? 'Echipe și roluri' : 'Poziții', G.map(g => `${g.sub ? `<p class="co-sub">${esc(g.sub)}</p>` : ''}<p class="co-chips">${g.positions.map(p => `<span>${esc(p.name)}${p.needed > 1 ? ' ×' + p.needed : ''}${p.optional ? ' (opțional)' : ''}</span>`).join('')}</p>`).join('') || '<p class="co-chips">fără poziții</p>')
     + (m.integrare === false ? '' : part('În formare', (x?.paths || []).map(q => `<button class="co-entry" data-act="path" data-id="${esc(q.id)}">${av(c.name(q.person))}<span><b>${esc(c.name(q.person) || 'om scos')}</b><small>${q.done} din ${q.total} pași${q.idle >= 30 ? ' · stă pe loc' : ''}</small></span></button>`).join('') || empty('Nimeni în formare acum.'), link('paths', 'Parcurs nou')))
     + (m.materiale === false ? '' : part('Materiale', `<p class="co-more">${x.resources.count} ${x.resources.count === 1 ? 'material' : 'materiale'}${x.resources.given ? ` · ${x.resources.done} din ${x.resources.given} date au fost parcurse` : ''}</p>`, link('res', 'Deschide')))
     + (m.statistici === false ? '' : part('Fișa lunii', `<p class="co-more${x.sheet.done ? '' : ' flag'}">${esc(x.sheet.per.label)}: ${x.sheet.done ? 'completată' : 'încă necompletată'}</p>`, link('review', x.sheet.done ? 'Vezi' : 'Completează')))

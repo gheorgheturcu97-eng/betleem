@@ -61,3 +61,13 @@ test('🔗 un om salvat din nou își păstrează linkul de calendar și legătu
   const w = plan.volunteers[0]; assert.equal(w.calHash, 'a'.repeat(64)); assert.equal(w.pcoPersonId, '77'); assert.equal(w.token, token); assert.equal(w.positions.length, 1);
 });
 
+test('🧩 echipele din departament: Band, Voci, Media rămân pe roluri și se văd grupate', async () => {
+  const { applyPlanOp, defaultPlan, bySub } = await import('../src/plan.js'), plan = defaultPlan(), d = plan.departments[0];
+  const pos = [['Pian', 'Band'], ['Voce', 'Voci'], ['Tobe', 'band'], ['Sunet', 'Media'], ['Ajutor', '']].map(([name, sub]) => ({ name, sub, needed: 1 }));
+  assert.equal(applyPlanOp(plan, { op: 'saveDepartment', department: { ...d, positions: pos, subteams: ['Voci', 'Band'] } }) || '', '');
+  const g = bySub(plan.departments[0]); assert.deepEqual(g.map(x => [x.sub, x.positions.map(p => p.name).join('+')]), [['Voci', 'Voce'], ['Band', 'Pian+Tobe'], ['Media', 'Sunet'], ['', 'Ajutor']]);
+  assert.ok(!('sub' in plan.departments[0].positions.find(p => p.name === 'Ajutor')), 'a place with no team carries nothing extra');
+  assert.deepEqual(bySub({ positions: [{ id: 'a', name: 'x' }] }).map(x => x.sub), [''], 'a department with no teams is one group, as before');
+  const pg = rd('../public/planning.html'); for (const w of ['bySub(d).flatMap(g => [g.sub', 'class="ps"', 'tr class="subs"']) assert.ok(pg.includes(w), w);
+});
+

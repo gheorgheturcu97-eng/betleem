@@ -12,6 +12,14 @@ export const newToken = () => btoa(String.fromCharCode(...globalThis.crypto.getR
   .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const ym = iso => String(iso).slice(0, 7);
 /** Why this person cannot serve in this service (blocked day, monthly limit), or '' if they can. */
+/** 🧩 The places of a department, by the teams inside it: [{ sub, positions }], in the order of the department's „Subechipe”, then the
+ *  teams met on the places, then the places with no team (sub ''). A department with no teams gives one group. */
+export function bySub(d) {
+  const fold = x => String(x || '').trim().toLowerCase(), order = [...(d.subteams || []), ...(d.positions || []).map(p => p.sub || '')].filter((x, i, all) => fold(x) && all.findIndex(y => fold(y) === fold(x)) === i);
+  const groups = order.map(sub => ({ sub, positions: (d.positions || []).filter(p => fold(p.sub) === fold(sub)) })).filter(g => g.positions.length);
+  const rest = (d.positions || []).filter(p => !groups.some(g => g.positions.includes(p)));
+  return rest.length ? [...groups, { sub: '', positions: rest }] : groups;
+}
 export function cannotServe(plan, s, volunteerId, exceptKey) {
   const v = plan.volunteers.find(x => x.id === volunteerId); if (!v) return '';
   if ((v.away || []).includes(s.date.slice(0, 10))) return `${v.name} a blocat ziua asta`;
@@ -475,7 +483,8 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
     case 'saveDepartment': {
       const d = op.department || {};
       const clean = { id: d.id || id(), name: str(d.name) || 'Departament', color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#8c929a',
-        positions: (d.positions || []).slice(0, 30).map(p => ({ id: p.id || id(), name: str(p.name) || 'Poziție', needed: Math.min(10, Math.max(1, Number(p.needed) || 1)), ...(p.optional ? { optional: true } : {}) })) };
+        positions: (d.positions || []).slice(0, 30).map(p => ({ id: p.id || id(), name: str(p.name) || 'Poziție', needed: Math.min(10, Math.max(1, Number(p.needed) || 1)), ...(p.optional ? { optional: true } : {}),
+          ...(str(p.sub, 40) ? { sub: str(p.sub, 40) } : {}) })) };   // 🧩 2 Jan 2027: the team inside the department this place belongs to (Band, Voci, Media in Închinare)
       // 🏠 etapa 4: the department's own space (purpose, leader, helpers, sub-teams, written roles, procedures). A page that
       // does not know these fields (an older phone) sends the department without them: the old values are kept.
       const was = plan.departments.find(x => x.id === clean.id) || {};

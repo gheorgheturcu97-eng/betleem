@@ -1,5 +1,13 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2027-01-02 · Echipele din interiorul unui departament (Band, Voci, Media la Închinare) · NEPUBLICAT (Supabase: nepus)
+
+- **Înainte:** un departament avea o singură listă de roluri; „Subechipe” era doar un text. **Acum:** fiecare rol poate purta echipa lui
+  (`position.sub`, păstrat de `saveDepartment`; `bySub(d)` în `plan.js`, cele trei copii). Rolurile apar grupate pe program (`renderTeamFor`),
+  în fișa omului, în „Membri și roluri” și pe pagina departamentului. Un departament fără echipe arată ca înainte.
+- Structura bisericii Betleem (2 ian.): Închinare (Band, Voci, Media), Coordonare, Copii, Femei, Tineret, Asimilare și ospitalitate,
+  Follow-up, Ucenicie, Decor. Până la publicare, versiunea veche șterge `sub` la salvare: echipele se pun pe roluri după actualizare.
+
 ## 2027-01-02 · Un om salvat din nou își păstrează linkul de calendar · NEPUBLICAT (funcția de pe Supabase: nepusă)
 
 - **Înainte:** `saveVolunteer` refăcea omul fără `calKey`, `calHash` și `pcoPersonId`: o bifă nouă la roluri îi tăia calendarul abonat pe

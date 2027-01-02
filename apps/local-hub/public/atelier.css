@@ -709,6 +709,7 @@ html.at.ui2.og #v-com .co-member small, html.at.ui2.og #v-com .co-role small { c
 html.at.ui2.og #v-com .co-role { padding: 6px 0; }
 html.at.ui2.og #v-com .co-role b { font-size: 13px; font-weight: 600; }
 html.at.ui2.og #v-com .co-role.flag small { color: var(--og-err); }
+html.at.ui2.og #v-com .co-sub { margin: 10px 0 5px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--og-fg-2); } html.at.ui2.og #v-com .co-sub:first-child { margin-top: 0; }
 html.at.ui2.og #v-com .co-more { margin: 6px 0 0; font-size: 12.5px; color: var(--og-fg-2); }
 html.at.ui2.og #v-com .co-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 12.5px; }
 html.at.ui2.og #v-com .co-chips span { background: var(--og-fill-2); border-radius: 7px; padding: 3px 8px; }
