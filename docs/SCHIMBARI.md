@@ -1,5 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2027-01-02 · Planul din Planning Center se unește cu programul făcut în Reverb · NEPUBLICAT
+
+- **Înainte:** un plan venit din Planning Center făcea un al doilea program în aceeași dimineață cu cel făcut în Reverb. **Acum:** dacă există
+  un singur program nelegat la cel mult două ore de ora planului, acela primește legătura (`mergePcoPlans`): oamenii și numele lui rămân;
+  momentele rămân cât timp planul din Planning Center e gol. Un plan fără titlu („January 3, 2027”) nu mai schimbă numele programului.
+- De făcut: sensul Reverb → Planning Center (nu există încă); trebuie probat pe contul bisericii, cu acordul proprietarului.
+
 ## 2026-12-30 (noaptea) · Planificarea cu cod pe calculatorul din sală · NEPUBLICAT
 
 - **Înainte:** cine stătea la calculator deschidea Planificarea și documentele. **Acum:** ⚙ Setări → „Planificarea cu cod” (`src/planlock.js`,

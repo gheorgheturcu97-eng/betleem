@@ -2755,9 +2755,18 @@ export function mergePcoPlans(plans) {
   let added = 0, updated = 0;
   for (const p of plans) {
     if (!p.date) continue;
-    let svc = db.plan.services.find(s => s.pcoId === p.pcoId);
-    if (!svc) { svc = { id: crypto.randomUUID(), status: 'draft', items: [], assignments: {}, pcoId: p.pcoId }; db.plan.services.push(svc); added++; } else updated++;
-    svc.title = String(p.title).slice(0, 80); svc.date = new Date(p.date).toISOString();
+    let svc = db.plan.services.find(s => s.pcoId === p.pcoId), joined = false;
+    // 🔗 2 Jan 2027: the program of that day already made in Reverb (same start, give or take two hours, and only one such) IS this
+    //   plan: it takes the link instead of a second program appearing beside it. Its people, its title and, when Planning Center
+    //   has no moments yet, its moments stay.
+    if (!svc) { const at = Date.parse(p.date), near = db.plan.services.filter(s => !s.pcoId && !s.archived && Math.abs(Date.parse(s.date) - at) <= 2 * 3600e3);
+      if (near.length === 1) { svc = near[0]; svc.pcoId = p.pcoId; joined = true; updated++; } }
+    else updated++;
+    if (!svc) { svc = { id: crypto.randomUUID(), status: 'draft', items: [], assignments: {}, pcoId: p.pcoId }; db.plan.services.push(svc); added++; }
+    const bare = /^[A-Z][a-z]+ \d{1,2}, \d{4}$/.test(String(p.title).trim());                 // Planning Center's own name for a plan with no title
+    if (!(bare && svc.title)) svc.title = String(p.title).slice(0, 80);
+    svc.date = new Date(p.date).toISOString();
+    if (joined && !p.items.length) continue;
     // the moments already here keep their id and what Reverb added to them (background, arrangement, notes…);
     // only what Planning Center says changes: order, key, length (8 Dec: the sync now runs by itself, often)
     const was = [...(svc.items || [])], take = pred => { const i = was.findIndex(pred); return i < 0 ? null : was.splice(i, 1)[0]; };

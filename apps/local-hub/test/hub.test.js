@@ -685,6 +685,14 @@ test('Planning Center songs and plans go into the library and the programs', asy
     items: [{ type: 'song', songId: 's1', key: 'A', seconds: 300, title: '' }, { type: 'item', title: 'Predică', seconds: 2100 }] }]);
   assert.deepEqual(p, { added: 1, updated: 0, people: 0, places: 0 });
   assert.deepEqual(mergePcoPlans([{ pcoId: 'p1', title: 'Crăciun PCO', date: '2027-12-25T10:00:00Z', items: [] }]), { added: 0, updated: 1, people: 0, places: 0 });
+  // 🔗 2 Jan 2027: a Sunday already made in Reverb and the plan of the same morning are one program, not two
+  const { db: D } = await import('../src/server.js').then(m => ({ db: m.db })), count = () => fetch(`http://localhost:${PORT}/api/plan`, { headers: { 'x-pin': '2222' } }).then(r => r.json()).then(P => P.services.filter(s => s.date.startsWith('2028-03-05')));
+  const add = (date, title) => fetch(`http://localhost:${PORT}/api/plan`, { method: 'POST', headers: { 'x-pin': '2222', 'content-type': 'application/json' }, body: JSON.stringify({ op: 'addService', date, title }) }).then(r => r.json());
+  await add('2028-03-05T08:00:00.000Z', 'Serviciu duminică');
+  const before = await count(); assert.equal(before.length, 1);
+  assert.deepEqual(mergePcoPlans([{ pcoId: 'p9', title: 'March 5, 2028', date: '2028-03-05T08:30:00Z', items: [] }]), { added: 0, updated: 1, people: 0, places: 0 });
+  const after = await count(); assert.equal(after.length, 1, 'no second program for the same morning'); assert.equal(after[0].id, before[0].id); assert.equal(after[0].title, 'Serviciu duminică', 'a plan with no title keeps the name given in Reverb');
+  assert.equal(mergePcoPlans([{ pcoId: 'p10', title: 'Seara', date: '2028-03-05T16:00:00Z', items: [] }]).added, 1, 'the evening of the same day is another program');
   const res = await fetch(`http://localhost:${PORT}/api/pco/settings`, { headers: { 'x-pin': '1111' } });
   assert.equal(res.status, 401, 'operators cannot see the Planning Center connection');
 });
