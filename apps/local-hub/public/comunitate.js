@@ -103,14 +103,14 @@ function depPage(c, d) {
     + part('Lider', (K.lead ? person(K.lead, (d.helpers || []).length ? 'Responsabili: ' + d.helpers.join(', ') : '') : empty('Liderul nu e scris încă.'))
       + lead.map(r => `<div class="co-role${r.backup ? '' : ' flag'}"><b>${esc(r.role)}</b><small>${esc(c.name(r.who) || '—')} · ${r.backup ? 'înlocuitor: ' + esc(c.name(r.backup)) : 'fără înlocuitor'}${r.trains ? ' · formează: ' + esc(c.name(r.trains)) : ''}</small></div>`).join(''), link('edit', 'Modifică'))
     + part('Echipa · ' + members.length, members.slice(0, 10).map(v => person(v.name, v.positions.map(p => d.positions.find(q => q.id === p)?.name).filter(Boolean).join(', '))).join('')
-      + (members.length > 10 ? `<p class="co-more">și încă ${members.length - 10}</p>` : '') + (members.length ? '' : empty('Nimeni în echipă încă.')) + (x?.noBackup.length ? `<p class="co-more flag">Un singur om la: ${esc(x.noBackup.join(', '))}</p>` : ''), link('vols', 'Voluntari'))
+      + (members.length > 10 ? `<p class="co-more">și încă ${members.length - 10}</p>` : '') + (members.length ? '' : empty('Nimeni în echipă încă.')) + (x?.noBackup.length ? `<p class="co-more flag">Un singur om la: ${esc(x.noBackup.join(', '))}</p>` : ''), link('members', 'Membri și roluri'))
     + part('Poziții', `<p class="co-chips">${d.positions.map(p => `<span>${esc(p.name)}${p.needed > 1 ? ' ×' + p.needed : ''}${p.optional ? ' (opțional)' : ''}</span>`).join('') || 'fără poziții'}</p>`)
     + (m.integrare === false ? '' : part('În formare', (x?.paths || []).map(q => `<button class="co-entry" data-act="path" data-id="${esc(q.id)}">${av(c.name(q.person))}<span><b>${esc(c.name(q.person) || 'om scos')}</b><small>${q.done} din ${q.total} pași${q.idle >= 30 ? ' · stă pe loc' : ''}</small></span></button>`).join('') || empty('Nimeni în formare acum.'), link('paths', 'Parcurs nou')))
     + (m.materiale === false ? '' : part('Materiale', `<p class="co-more">${x.resources.count} ${x.resources.count === 1 ? 'material' : 'materiale'}${x.resources.given ? ` · ${x.resources.done} din ${x.resources.given} date au fost parcurse` : ''}</p>`, link('res', 'Deschide')))
     + (m.statistici === false ? '' : part('Fișa lunii', `<p class="co-more${x.sheet.done ? '' : ' flag'}">${esc(x.sheet.per.label)}: ${x.sheet.done ? 'completată' : 'încă necompletată'}</p>`, link('review', x.sheet.done ? 'Vezi' : 'Completează')))
     + side(c.P);
   return page('Departamente', hero('Departament', d.name, K.lead ? 'Lider · ' + esc(K.lead) : 'Fără lider scris'),
-    (m.sarcini === false ? '' : tool('addTask', 'task', 'Sarcină')) + (m.intalniri === false ? '' : tool('newMeet', 'event', 'Întâlnire')) + (m.obiective === false ? '' : tool('newGoal', 'goal', 'Obiectiv')) + '<i class="co-div"></i>' + tool('edit', 'note', 'Scop, roluri, proceduri'), rows, aside);
+    (m.sarcini === false ? '' : tool('addTask', 'task', 'Sarcină')) + (m.intalniri === false ? '' : tool('newMeet', 'event', 'Întâlnire')) + (m.obiective === false ? '' : tool('newGoal', 'goal', 'Obiectiv')) + '<i class="co-div"></i>' + tool('members', 'people', 'Membri și roluri') + tool('edit', 'note', 'Scop, roluri, proceduri'), rows, aside);
 }
 function ucePage(c, q) {
   const K = pathCards(c.P).find(k => k.id === q.id), d = (c.P.departments || []).find(z => z.id === q.dept), on = q.state === 'activ';
@@ -156,7 +156,7 @@ export function drawCom(root, c) {
     back: () => c.go(c.kind, '', d?.id), cal: () => A.calendar(), svc: id => A.service(id), meet: id => A.meeting(id), vols: () => A.volunteers(),
     new: () => c.kind === 'dep' ? A.newDept() : c.kind === 'uce' ? A.newPath() : A.editGroup(),
     again: id => c.op({ op: 'pathEnd', id, state: 'activ' }),
-    edit: () => c.kind === 'dep' ? A.editDept(d) : A.editGroup(d),
+    edit: () => c.kind === 'dep' ? A.editDept(d) : A.editGroup(d), members: () => A.members(d),
     task: id => A.task(P.tasks.find(t => t.id === id)),
     tick: id => { const t = P.tasks.find(k => k.id === id); if (t) c.op({ op: 'saveTask', task: { ...t, done: !t.done, status: t.status ? (t.done ? 'in_curs' : 'realizat') : '' } }); },
     goal: id => A.goal(P.goals.find(g => g.id === id)), newGoal: () => A.goal({ text: '', target: 10, done: 0, unit: '', focus: 'oameni', dept: d.id }),

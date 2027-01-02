@@ -151,4 +151,4 @@ html.at:not(.light), [data-theme="dark"] {
 /* modulele pe care biserica nu le folosește nu apar în carcasă (aceeași regulă ca în glass.css) */
 html.no-md [data-mod~=md], html.no-lumini [data-mod~=lumini], html.no-lideri [data-mod~=lideri], html.no-asistent [data-mod~=asistent] { display: none !important; }
 .rv-top[hidden], .rv-lib[hidden] { display: none !important; }
-.rv-side .rv-lock, .rv-lock { border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; } html:not(.rv-has-lock) .rv-lock { display: none !important; }
+.rv-side .rv-lock, .rv-lock { border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; } html:not(.rv-has-lock) body .rv-side button.rv-guide.rv-lock, html:not(.rv-has-lock) .rv-lock { display: none !important; }

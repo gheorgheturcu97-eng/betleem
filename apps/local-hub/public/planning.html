@@ -457,6 +457,10 @@
   .modal>.glass{width:min(520px,92vw);max-height:86vh;overflow:auto;padding:22px;background:rgba(40,42,50,.7)}
   .modal h3{margin:0 0 14px;font-size:17px}
   .modal label{font-size:12.5px;color:var(--mute);display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+  .memwrap{overflow:auto;max-height:52vh;border:1px solid var(--line);border-radius:10px} .mem{border-collapse:collapse;width:100%;font-size:14px}
+  .mem th,.mem td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap} .mem th{position:sticky;top:0;background:var(--panel);font-weight:600;font-size:12px;color:var(--dim)}
+  .mem th:first-child,.mem td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)} .mem td small{display:block;color:var(--dim);font-size:12px} .mem input{width:18px;height:18px;accent-color:var(--acc)}
+  .mem tr.out td{opacity:.45;text-decoration:line-through} .mem tr:last-child td{border-bottom:0} #mBox.wide{width:min(920px,94vw);max-width:none}
   .checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-bottom:12px}
   .checks label{flex-direction:row;align-items:center;gap:8px;margin:0;color:var(--fg)} .checks input{width:auto;accent-color:var(--acc)}
   .modal .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
@@ -1016,6 +1020,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
 
   // ---------- dialog
   function dialog(title, html, onOk, okText = 'Salvează') {
+    $('mBox').classList.remove('wide');
     $('mBox').innerHTML = `<h3>${esc(title)}</h3>${html}<div class="btns"><button id="mNo">Renunță</button><button id="mOk" class="acc">${esc(okText)}</button></div>`;
     $('modal').classList.add('show');
     $('mNo').onclick = () => $('modal').classList.remove('show');
@@ -3223,7 +3228,7 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
       page: id => deptPage(P, id), name: id => { const n = id ? pname(id) : ''; return n === '?' ? '' : n; }, toast, go: comGo,
       op: async o => { try { P = await api(o); render(); return true; } catch (e) { toast(e.message); return false; } },
       act: { calendar: () => dnavGo('inch:cal'), service: id => openSvc(id), meeting: id => { meetId = id; dnavGo('plan:meet'); }, volunteers: () => dnavGo('oam:vol'),
-        newDept: () => editDept({ name: '', color: '#8c929a', positions: [{ name: '', needed: 1 }] }), editDept, paths: d => pathDialog(d), resources: d => resDialog(d), review: id => reviewDialog(id, 'luna', 1),
+        newDept: () => editDept({ name: '', color: '#8c929a', positions: [{ name: '', needed: 1 }] }), editDept, members: d => membersDialog(d), paths: d => pathDialog(d), resources: d => resDialog(d), review: id => reviewDialog(id, 'luna', 1),
         newPath: () => { const D = P.departments; if (!D.length) return toast('Adaugă întâi un departament'); if (D.length === 1) return pathDialog(D[0]);
           dialog('Parcurs nou', `<label>În ce echipă intră omul<select id="npD">${D.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></label>`, () => { const d = D.find(x => x.id === $('npD').value); setTimeout(() => pathDialog(d), 60); }, 'Mai departe'); },
         task: k => k && taskDialog(k), goal: g => g && editGoal(g), editGroup: g => withPeople(editGroup)(g), meetGroup: (g, day) => withPeople(meetGroup)(g, day),
@@ -3288,9 +3293,10 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
     renderPeople(); renderGroups();
     const mods = churchProfile(P).modules; $('bStats').hidden = !mods.statistici;
     $('depts').innerHTML = P.departments.map(d => `<div class="dept"><h3><i style="background:${d.color}"></i><span class="grow">${esc(d.name)}</span>
-      ${mods.integrare ? `<button class="ghost rbtn" data-path="${d.id}" title="Oamenii noi pe drumul spre echipă">🌱 ${(P.paths || []).filter(q => q.dept === d.id && q.state === 'activ').length || ''}</button>` : ''}      ${mods.materiale ? `<button class="ghost rbtn" data-res="${d.id}" title="Procedurile, tutorialele și listele echipei">📚 ${(P.resources || []).filter(r => r.dept === d.id).length || ''}</button>` : ''}<button class="icon ghost" data-edit="${d.id}" title="Editează"><i data-ic="pencil"></i></button></h3>
+      ${mods.integrare ? `<button class="ghost rbtn" data-path="${d.id}" title="Oamenii noi pe drumul spre echipă">🌱 ${(P.paths || []).filter(q => q.dept === d.id && q.state === 'activ').length || ''}</button>` : ''}      ${mods.materiale ? `<button class="ghost rbtn" data-res="${d.id}" title="Procedurile, tutorialele și listele echipei">📚 ${(P.resources || []).filter(r => r.dept === d.id).length || ''}</button>` : ''}<button class="ghost rbtn" data-mem="${d.id}" title="Membrii echipei și ce poate face fiecare"><i data-ic="users"></i> ${P.volunteers.filter(v => d.positions.some(p => v.positions.includes(p.id))).length || ''}</button><button class="icon ghost" data-edit="${d.id}" title="Editează"><i data-ic="pencil"></i></button></h3>
       <p class="hint">${d.positions.map(p => esc(p.name) + (p.needed > 1 ? ' ×' + p.needed : '') + (p.optional ? ' (opțional)' : '')).join(' · ') || 'fără poziții'}</p></div>`).join('');
     document.querySelectorAll('#depts [data-edit]').forEach(b => b.onclick = () => editDept(P.departments.find(d => d.id === b.dataset.edit)));
+    document.querySelectorAll('#depts [data-mem]').forEach(b => b.onclick = () => membersDialog(P.departments.find(d => d.id === b.dataset.mem)));
     document.querySelectorAll('#depts [data-res]').forEach(b => b.onclick = () => resDialog(P.departments.find(d => d.id === b.dataset.res)));
     document.querySelectorAll('#depts [data-path]').forEach(b => b.onclick = () => pathDialog(P.departments.find(d => d.id === b.dataset.path)));
     const q = $('volQ').value.toLowerCase();
@@ -3306,6 +3312,32 @@ addEventListener('DOMContentLoaded', () => { const b = document.getElementById('
   $('volQ').oninput = renderTeams;
   $('bAddVol').onclick = () => editVol({ name: '', phone: '', email: '', positions: [], away: [] });
   $('bAddDept').onclick = () => editDept({ name: '', color: '#8c929a', positions: [{ name: '', needed: 1 }] });
+  // 👥 2 Jan 2027 (asked by the owner): the members of one team in one table, a row per person and a column per role, so a
+  //   person who can do several things (voice and guitar) gets them ticked in one place. The same list of roles the person's
+  //   own window shows („Unde poate sluji”): nothing is kept twice. A person with no role left in this team leaves the team.
+  function membersDialog(d) {
+    const pos = d.positions, ids = new Set(pos.map(p => p.id)), has = v => v.positions.some(x => ids.has(x));
+    const want = new Map(P.volunteers.filter(has).map(v => [v.id, new Set(v.positions.filter(x => ids.has(x)))]));
+    const byName = (a, b) => a.name.localeCompare(b.name, 'ro');
+    const draw = () => {
+      const rows = P.volunteers.filter(v => want.has(v.id)).sort(byName), rest = P.volunteers.filter(v => !want.has(v.id)).sort(byName);
+      $('memBox').innerHTML = `<div class="memwrap"><table class="mem"><thead><tr><th>Membru</th>${pos.map(p => `<th>${esc(p.name)}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(v =>
+        `<tr data-v="${v.id}"><td><b>${esc(v.name)}</b><small>${want.get(v.id).size ? want.get(v.id).size + (want.get(v.id).size === 1 ? ' rol' : ' roluri') : 'alege ce poate face'}</small></td>${pos.map(p =>
+          `<td><input type="checkbox" data-p="${p.id}" aria-label="${esc(v.name)}: ${esc(p.name)}" ${want.get(v.id).has(p.id) ? 'checked' : ''}></td>`).join('')}<td><button type="button" class="icon ghost" data-out="${v.id}" title="Scoate din echipă">✕</button></td></tr>`).join('')
+        || `<tr><td colspan="${pos.length + 2}" class="hint">Niciun membru încă. Adaugă primul om de mai jos.</td></tr>`}</tbody></table></div>
+        <div class="row" style="margin-top:12px"><label class="grow">Adaugă în echipă<select id="memAdd"><option value="">Alege un om…</option>${rest.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select></label></div>
+        <p class="hint">Bifează tot ce poate face fiecare. La programare, omul apare doar la rolurile bifate aici.</p>`;
+      $('memBox').querySelectorAll('input[data-p]').forEach(c => c.onchange = () => { const s = want.get(c.closest('tr').dataset.v); c.checked ? s.add(c.dataset.p) : s.delete(c.dataset.p); c.closest('tr').classList.remove('out'); c.closest('tr').querySelector('small').textContent = s.size ? s.size + (s.size === 1 ? ' rol' : ' roluri') : 'alege ce poate face'; });
+      $('memBox').querySelectorAll('[data-out]').forEach(b => b.onclick = () => { want.get(b.dataset.out).clear(); b.closest('tr').classList.add('out'); b.closest('tr').querySelectorAll('input').forEach(c => { c.checked = false; }); });
+      $('memAdd').onchange = e => { if (e.target.value) { want.set(e.target.value, new Set()); draw(); } };
+    };
+    dialog('Membrii echipei: ' + d.name, '<div id="memBox"></div>', async () => {
+      for (const [id, set] of want) { const v = P.volunteers.find(x => x.id === id); if (!v) continue;
+        const next = [...v.positions.filter(x => !ids.has(x)), ...pos.map(p => p.id).filter(x => set.has(x))];
+        if (next.length !== v.positions.length || next.some(x => !v.positions.includes(x))) await op({ op: 'saveVolunteer', volunteer: { ...v, positions: next } }); }
+    });
+    $('mBox').classList.add('wide'); draw();
+  }
   function editVol(v) {
     const checks = P.departments.map(d => `<h2 style="margin:8px 0 6px">${esc(d.name)}</h2><div class="checks">${d.positions.map(p =>
       `<label><input type="checkbox" value="${p.id}" ${v.positions.includes(p.id) ? 'checked' : ''}>${esc(p.name)}</label>`).join('')}</div>`).join('');

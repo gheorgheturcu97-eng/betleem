@@ -44,3 +44,11 @@ test('🔐 pe calculatorul din sală: fără cod nu iese nimic din Planificare, 
   const me = { cookie: ck.split(';')[0] }; assert.equal((await get('/planning.html', me)).status, 200); assert.ok((await (await get('/api/plan', me)).text()).includes('Doar liderii')); assert.equal((await get('/api/plan', { 'x-pin': '2222' })).status, 200, 'liderul, de pe alt calculator, cu PIN-ul lui');
   await post('/api/plan-lock', { close: true }, me); assert.equal((await get('/api/plan', me)).status, 401);
 });
+
+test('👥 membrii unei echipe: tabelul cu roluri scrie aceeași listă a omului, nu una nouă', () => {
+  const pg = rd('../public/planning.html'), co = rd('../public/comunitate.js');
+  assert.match(co, /tool\('members', 'people', 'Membri și roluri'\)/); assert.match(co, /members: \(\) => A\.members\(d\)/); assert.match(pg, /members: d => membersDialog\(d\)/);
+  const f = pg.slice(pg.indexOf('function membersDialog'), pg.indexOf('function editVol'));
+  assert.match(f, /op: 'saveVolunteer', volunteer: \{ \.\.\.v, positions: next \}/, 'the person keeps phone, days off and the roles in other teams');
+  assert.match(f, /v\.positions\.filter\(x => !ids\.has\(x\)\)/); assert.doesNotMatch(f, /deleteVolunteer/, 'taking someone out of a team never deletes the person');
+});

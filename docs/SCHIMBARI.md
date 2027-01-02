@@ -1,5 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2027-01-02 · Membrii echipei și rolurile lor, într-un tabel · NEPUBLICAT
+
+- **Înainte:** rolurile unui om se bifau doar din fereastra lui, printre toate echipele. **Acum:** pe pagina echipei, „Membri și roluri”
+  (`membersDialog` în `planning.html`, butonul în `comunitate.js`): un rând de om, o coloană de rol, adăugare și scoatere din echipă.
+  Scrie aceeași listă `positions` a omului (`saveVolunteer`), deci nimic nu se ține de două ori.
+
 ## 2027-01-02 · Planul din Planning Center se unește cu programul făcut în Reverb · NEPUBLICAT
 
 - **Înainte:** un plan venit din Planning Center făcea un al doilea program în aceeași dimineață cu cel făcut în Reverb. **Acum:** dacă există
