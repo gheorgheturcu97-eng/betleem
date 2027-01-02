@@ -576,22 +576,24 @@
 .qFront .qTarget{box-shadow:inset 0 2px var(--accent-text)}
 .qFront .qReveal{width:100%;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent-text);border-radius:8px}
 .qFront .danger{color:var(--no);background:color-mix(in srgb,var(--no) 11%,transparent)}
-.svc .cprog .qFront button.rs-part{background:none;color:var(--text);padding:18px 2px 6px;margin-top:6px;border-radius:0;border-bottom:2px solid var(--text);font:400 26px/1.1 'Instrument Serif',Georgia,serif;min-height:52px}
+.svc .cprog .qFront button.rs-part{background:none;color:var(--text);padding:10px 2px 3px;margin-top:2px;border-radius:0;border-bottom:2px solid var(--text);font:400 23px/1.1 'Instrument Serif',Georgia,serif;min-height:40px}
 .svc .cprog .qFront button.rs-part span{font:500 12px Inter,system-ui;color:var(--text-2)}
-.svc .qFront button.qVoices{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:4px 14px;width:100%;min-height:36px;text-align:left;padding:2px 2px 10px 50px;margin-top:-6px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--text);opacity:1}
+.svc .qFront button.qVoices{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:2px 12px;width:100%;min-height:26px;text-align:left;padding:0 2px 6px 50px;margin-top:-4px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--text);opacity:1}
 .qRow:has(+.qVoices){border-bottom:0}.qVoices b{font:650 10.5px Inter,system-ui;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2);margin-right:6px}
-.svc .qFront button.qVoices.qEmpty{color:var(--text-3);font-size:13px;min-height:32px;padding-bottom:8px}.qFront .qVoices.qEmpty[disabled]{display:none}
 .qVH{margin:14px 0 6px;font:650 11px Inter,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
 .qVNames{display:flex;flex-wrap:wrap;gap:6px}.rvQuick .qVNames button{min-height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--text);font:500 14.5px Inter,system-ui}
 .rvQuick .qVNames button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .rvQuick .qVDone{width:100%;min-height:48px;margin-top:18px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:600 16px Inter,system-ui}
+.qFront .qRow{min-height:44px}.svc .qFront button.qMain{padding:5px 2px;min-height:40px}.qFront .qMain strong{font-size:15.5px}.qFront .qMain small{margin-top:1px;font-size:12.5px}
+.qFront .qKey{min-height:40px;width:38px;font-size:16px}.qFront .qGrip{min-height:40px;width:30px}
+.svc .qFront button.qV0{min-height:40px;padding:0 8px;font:600 11.5px Inter,system-ui;color:var(--text-3)}
 .qRow.qTalk{background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:inset 3px 0 var(--accent-text)}
 .qRow.qTalk time{padding-left:8px;width:58px}
 .qRow.qTalk .qMain strong{font-weight:500;font-style:italic}
 .qMain em{display:block;font:650 10.5px Inter,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text);margin-bottom:2px}
-.qPts{list-style:none;margin:0;padding:4px 0 8px 58px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:inset 3px 0 var(--accent-text)}
-.qPts li{position:relative;padding-left:14px}.qPts li::before{content:"";position:absolute;left:0;top:20px;width:5px;height:5px;border-radius:50%;background:var(--text-3)}
-.qFront .qPts button,.qPts span{display:block;width:100%;text-align:left;min-height:44px;padding:10px 8px 10px 0;font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}
+.qPts{list-style:none;margin:0;padding:0 0 4px 58px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--accent) 6%,transparent);box-shadow:inset 3px 0 var(--accent-text)}
+.qPts li{position:relative;padding-left:14px}.qPts li::before{content:"";position:absolute;left:0;top:13px;width:5px;height:5px;border-radius:50%;background:var(--text-3)}
+.qFront .qPts button,.qPts span{display:block;width:100%;text-align:left;min-height:30px;padding:5px 8px 5px 0;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
 .qFront .qPts .qPtAdd button,.qFront .qDeck button{color:var(--accent-text);font-weight:600;font-size:14px}.qPts .qPtAdd::before{display:none}
 .qPtIn{width:calc(100% - 10px);min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border:1.5px solid var(--accent-text);border-radius:8px;background:var(--bg,#fff);color:var(--text);margin:2px 0}
 .qDeck{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap}.qDeck span{width:auto;min-height:0;padding:6px 0}.qFront .qDeck button{width:auto}
@@ -2791,25 +2793,26 @@ Refren:
         html+='<button class="rs-part" aria-expanded="true">'+esc(it.act)+'<span>'+sum+' min</span></button>';
       }
       const song=it.kind==='song',title=it.title||(song?songOf(it)?.title:'')||KNAME[it.kind]||'Moment';
-      const text=[it.leader,it.minutes?it.minutes+' min':'',it.kind==='sermon'?'':it.incoming?.name||it.incoming?.file||''].filter(Boolean).map(esc).join(' · ');
+      const text=[it.leader,it.kind==='sermon'?'':it.incoming?.name||it.incoming?.file||''].filter(Boolean).map(esc).join(' · ');
       // 2 Jan 2027: a moment that is not a song looks different (a coloured edge and its kind above the title), so the songs stand apart.
       const kindTag=!song&&title!==KNAME[it.kind]&&it.kind!=='other'?KNAME[it.kind]:'';
       html+=`<div class="qRow${song?'':' qTalk qK-'+esc(it.kind||'other')}" data-pos="${i}" data-mid="${esc(it.id)}">
         <time>${clock(Math.round(t))}</time>
         <button class="qMain" aria-expanded="false">${kindTag?'<em>'+esc(kindTag)+'</em>':''}<strong>${esc(title)}</strong>${text?'<small>'+text+'</small>':''}</button>
+        ${song&&pe&&!VOICE_PARTS.some(([k])=>it.voices?.[k]?.length)?`<button class="qV0" data-voices data-pos="${i}">Voci</button>`:''}
         ${song?`<button class="qKey" aria-label="Gamă ${esc(it.key)}" ${pe?'':'disabled'}>${esc(it.key||'♩')}</button>`:''}
         ${pe?`<button class="qGrip" aria-label="Mută sau editează ${esc(title)}">⠿</button>`:''}</div>`;
       // 🎤 Who sings what in this song: one quiet line under it; a leader taps it and ticks names.
       if(song){
         const vs=VOICE_PARTS.filter(([k])=>it.voices?.[k]?.length);
-        if(vs.length||pe)html+=`<button class="qVoices${vs.length?'':' qEmpty'}" data-voices data-pos="${i}" ${pe?'':'disabled'}>${vs.map(([k,n])=>`<span><b>${n}</b>${it.voices[k].map(esc).join(', ')}</span>`).join('')||'Voci'}</button>`;
+        if(vs.length)html+=`<button class="qVoices" data-voices data-pos="${i}" ${pe?'':'disabled'}>${vs.map(([k,n])=>`<span><b>${n}</b>${it.voices[k].map(esc).join(', ')}</span>`).join('')}</button>`;
       }
       // The announcements are always in sight, one point per line; a leader taps a point and writes in place.
       if(it.kind==='announcement'){
         const pts=String(it.news||'').split('\n').map(x=>x.trim()).filter(Boolean);
         if(pts.length||pe)html+=`<ul class="qPts" data-pos="${i}">${pts.map((x,n)=>`<li>${pe?`<button data-pt="${n}">${esc(x)}</button>`:`<span>${esc(x)}</span>`}</li>`).join('')}${pe?'<li class="qPtAdd"><button data-pt="new">Adaugă un anunț</button></li>':''}</ul>`;
       }
-      if(it.kind==='sermon'&&(it.incoming?.name||pe))html+=`<div class="qPts qDeck" data-pos="${i}">${it.incoming?.name?`<span>Prezentare: ${esc(it.incoming.name)}</span>`:''}${pe?`<button data-deck>${it.incoming?.name?'Schimbă':'Adaugă prezentarea (PPT, PDF)'}</button>`:''}</div>`;
+      if(it.kind==='sermon'&&it.incoming?.name)html+=`<div class="qPts qDeck" data-pos="${i}">${it.incoming?.name?`<span>Prezentare: ${esc(it.incoming.name)}</span>`:''}${pe?'<button data-deck>Schimbă</button>':''}</div>`;
       t+=Number(it.minutes||0);
     }
     return '<div class="qFront">'+(html||'<p class="mute">Începe cu o cântare sau un moment.</p>')+'</div>';
