@@ -1,5 +1,12 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2027-01-02 · Telefon, tabul Echipa: departamente cu titlu mare, locuri grupate pe echipe · NEPUBLICAT
+
+- **Înainte:** numele departamentului era un rând mic cu un punct colorat, locurile veneau la rând. **Acum** (`serviceCard` în
+  `apps/web/index.html`): titlu mare pe departament, cu „ocupate/total”; locurile vin în ordinea echipelor din departament (`bySub`), cu
+  titlul mic al echipei (Band, Voci, Media); rânduri mai strânse. **Neverificat** în aplicația adevărată: aspectul e probat pe o pagină
+  desenată cu aceleași stiluri și cu echipa din 3 ianuarie; grupele apar abia după ce rolurile primesc echipa lor (după actualizare).
+
 ## 2027-01-02 · Telefon: un program deschis stă singur, cu taburi de date · NEPUBLICAT
 
 - **Înainte:** programul se deschidea în listă și sub el veneau celelalte programe. **Acum** (`oneProgram` în `apps/web/index.html`):

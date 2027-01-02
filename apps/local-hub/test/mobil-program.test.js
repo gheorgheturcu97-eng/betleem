@@ -100,3 +100,8 @@ test('📱 an open program is alone on the phone screen, with the other dates as
   for (const w of ['const oneProgram = last =>', '#gList.one>:not(details[open]):not(.svcTabs){display:none}', 'data-tab=""', "G.open.delete(d.dataset.svc)"]) assert.ok(pg.includes(w), w);
 });
 
+test('📱 the team of a program on the phone: departments with big titles, places grouped by the teams inside', () => {
+  const pg = fs.readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
+  for (const w of ['bySub as subsOf', 'const groups = subsOf(dep)', '<div class="subT">${esc(sub)}</div>']) assert.ok(pg.includes(w), w);
+});
+

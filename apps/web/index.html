@@ -587,6 +587,9 @@
 .qFront .qRow{min-height:44px}.svc .qFront button.qMain{padding:5px 2px;min-height:40px}.qFront .qMain strong{font-size:15.5px}.qFront .qMain small{margin-top:1px;font-size:12.5px}
 .qFront .qKey{min-height:40px;width:38px;font-size:16px}.qFront .qGrip{min-height:40px;width:30px}
 .svc .qFront button.qV0{min-height:40px;padding:0 8px;font:600 11.5px Inter,system-ui;color:var(--text-3)}
+.svc .dep{margin:9px 0 1px;padding-bottom:2px;border-bottom:2px solid var(--text);font:400 21px/1.15 'Instrument Serif',Georgia,serif}.svc .dep small{margin-left:auto;font:500 12px Inter,system-ui;color:var(--text-2)}.svc .dep i{display:none}
+.subT{margin:5px 0 0;font:650 10.5px Inter,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text)}
+.svc .slot{padding:1px 0;min-height:25px;font-size:14px}.svc .slot .w{font-weight:500}
 #gList.one>:not(details[open]):not(.svcTabs){display:none}
 .svcTabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.svcTabs::-webkit-scrollbar{display:none}
 .svcTabs button{flex:none;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:transparent;color:var(--text-2);font:600 14px Inter,system-ui;white-space:nowrap}
@@ -930,7 +933,7 @@ Refren:
   import { runSheet, runSheetHtml, RUNSHEET_CSS, generalPreview } from './core/runsheet.js';   // 📋 the program as people read it (22 Dec 2026)
   document.head.appendChild(Object.assign(document.createElement('style'), { textContent: RUNSHEET_CSS }));
   import { spokenOutline, spokenMoment } from './core/outline.js?v=1205';   // ?v: a new export was added; a phone that still holds the old file for 10 minutes would not open the page at all
-  import { applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF, agendaView, decisionsView, nextMeetDay, AGENDA_WEIGHTS } from './core/plan.js?v=17';
+  import { bySub as subsOf, applyPlanOp, serviceWarnings, needFor, placesOf, urgency, offerFor, noBreak, parseNews, alignBase, findings, DEPT_PRESETS as POS, DEPT_COLORS as COLORS, fixesFor, deptPage, churchProfile, groupsOf, PAGE_REF, agendaView, decisionsView, nextMeetDay, AGENDA_WEIGHTS } from './core/plan.js?v=17';
   import { PULSE_QUESTIONS, pulseCards } from './core/puls-core.js?v=1';
   import { agendaCard, roundsFor, agendaPoint, onAgenda } from './feedback/feedback-core.js?v=2';   // 📋 the long feedback's gathered answers, for the agenda (29 Dec 2026)   // 💬 the short feedback after a program (29 Dec 2026)
   import { BOOKS, parseRef, formatRef } from './core/bibleref.js';
@@ -3124,9 +3127,11 @@ Refren:
       <button class="acc bigadd" data-songs="${s.id}">＋ Cântări în program</button><div class="addit"><select id="k_${s.id}" aria-label="Ce fel">${Object.entries(KNAME).filter(([k]) => k !== 'song').map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
       <input id="t_${s.id}" placeholder="Alt moment: Predica, Anunțuri, Ioan 3:16…"><button data-additem="${s.id}">Adaugă</button></div></details>` : '';
     const team = doc.departments.map(dep => {
-      const slots = dep.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ p, k: `${p.id}#${i}`, last: i === needFor(s, p) - 1 })));
+      // 2 Jan 2027: the places come grouped by the teams inside the department (Band, Voci, Media), each under its own small title
+      const groups = subsOf(dep), slots = groups.flatMap(g => g.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ p, k: `${p.id}#${i}`, last: i === needFor(s, p) - 1, sub: g.sub }))));
       const n = slots.filter(x => asg[x.k]).length; if (!edit && !n && !(lead && slots.length)) return '';
-      const rows = slots.map(({ p, k, last }) => {
+      let subNow = '';
+      const rows = slots.map(({ p, k, last, sub }) => { const head = sub && sub !== subNow && (edit || lead || asg[k]) ? `<div class="subT">${esc(sub)}</div>` : ''; if (head) subNow = sub; return head + (() => {
         const a = asg[k], u = a?.status === 'pending' ? urgency(s.date) : 0;
         if (!edit) return a ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w">${esc(pname(a.volunteer))}${lead && a.status === 'pending' && u ? `<br><button class="wa" data-wa="${esc(a.volunteer)}" data-s="${s.id}" data-pos="${esc(p.name)}" title="Trimite-i pe WhatsApp un mesaj că n-a răspuns"><i data-ic="send"></i> Amintește-i</button>` : ''}</span><span class="mya">${a.volunteer === G.me && G.me && !isOver(s) ? (a.status === 'confirmed' ? `<button class="me" data-ans="declined" data-ask="1" data-s="${s.id}" data-k="${esc(k)}">Cer să ies</button>` : a.status === 'pending' ? `<button class="me" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}">Pot</button><button class="me" data-ans="declined" data-s="${s.id}" data-k="${esc(k)}">Nu pot</button>` : '') : ''}${stat(a, u)}</span></div>`
           : lead ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w mute">liber</span><span></span></div>` : '';
@@ -3134,7 +3139,7 @@ Refren:
         const ppl = G.people.slice().sort((x, y) => rk(x) - rk(y) || ((y.departments || []).includes(dep.name) - (x.departments || []).includes(dep.name)) || (x.name || '').localeCompare(y.name || '', 'ro'));
         return `<div class="slot edit"><span class="p">${esc(p.name)}</span><select data-assign="${s.id}" data-k="${esc(k)}" aria-label="${esc(p.name)}"><option value="">Liber</option>${ppl.map(x =>
           `<option value="${esc(x.person_id)}"${a?.volunteer === x.person_id ? ' selected' : ''}>${off(x) === 'yes' ? '✓ ' : ''}${esc(x.name)}${off(x) === 'yes' ? ' · s-a oferit' : off(x) === 'no' ? ' · a zis că nu poate' : (x.departments || []).includes(dep.name) ? '' : ' (alt dep.)'}</option>`).join('')}</select>${a ? stat(a, u) : '<span></span>'}${last ? `<button class="x" data-unneed="${p.id}" data-s="${s.id}" title="Nu e nevoie de ${esc(p.name)} la acest program">✕</button>` : '<span></span>'}</div>`;
-      }).join('');
+      })(); }).join('');
       // + a post: one more of a standard post, an optional one (Chitară 2, Camera 2…) or a new name
       const plus = edit ? `<div class="addpos"><select data-addpos="${s.id}" data-dep="${dep.id}" aria-label="Adaugă un post la ${esc(dep.name)}"><option value="">＋ Adaugă un post la ${esc(dep.name)}…</option>${dep.positions.map(p =>
         `<option value="${p.id}">${esc(p.name)}${needFor(s, p) ? ' (încă unul)' : ''}</option>`).join('')}<option value="*">Alt post (scrii numele)…</option></select></div>` : '';
