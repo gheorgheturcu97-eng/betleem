@@ -1,5 +1,14 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2027-01-02 · Programul pe telefon: părți mari, momente vorbite diferite, anunțuri scrise pe loc · NEPUBLICAT
+
+- **Înainte:** titlul unei părți era o bandă mică; îndemnul arăta ca o cântare; anunțurile se vedeau doar după o atingere și se schimbau
+  doar din fereastra momentului. **Acum** (`apps/web/index.html`, `frontProgram`, `editPoint`): titlul părții e mare (Instrument Serif) și
+  strânge partea la atingere (ca înainte); momentele care nu sunt cântări au clasa `qTalk` (margine colorată, titlu înclinat, felul deasupra);
+  anunțurile (`item.news`, un rând = un punct) stau mereu sub moment și se scriu pe loc (Enter sau ieșirea din rând salvează, rând gol = scos,
+  Escape = neschimbat), prin același `saveDirect`. Sub predică: numele prezentării și butonul care deschide fereastra cu încărcarea fișierului.
+- **Neverificat** pe un telefon adevărat și pe datele bisericii: probat în Chrome, la lățime de telefon, cu codul paginii și date inventate.
+
 ## 2027-01-02 · Echipele din interiorul unui departament (Band, Voci, Media la Închinare) · NEPUBLICAT (Supabase: nepus)
 
 - **Înainte:** un departament avea o singură listă de roluri; „Subechipe” era doar un text. **Acum:** fiecare rol poate purta echipa lui

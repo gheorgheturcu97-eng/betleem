@@ -76,3 +76,10 @@ test('📱 the page: real data only; what waits for the server is hidden, not si
   assert.ok(fs.existsSync(new URL('../../../supabase/ciorne/live-cursor.sql', import.meta.url))); 
   assert.ok(!fs.readdirSync(new URL('../../../supabase/migrations/', import.meta.url)).some(f => /live_cursor/.test(f)), 'the table is a draft, not a migration');
 });
+
+test('📱 the program on the phone: big part titles, spoken moments look different, announcements are written in place', () => {
+  const pg = fs.readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
+  for (const w of ["class=\"qRow${song?'':' qTalk qK-'", 'data-pt="new"', 'function editPoint(s,b)', "news:pts.join('\\n')", 'data-deck', ".qFront button.rs-part{background:none", 'el.hidden=hide']) assert.ok(pg.includes(w), w);
+  assert.ok(!/Adaugă un anunț[^<]*[\u{1F300}-\u{1FAFF}]/u.test(pg));
+});
+
