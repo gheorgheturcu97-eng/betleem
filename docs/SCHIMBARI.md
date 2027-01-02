@@ -1,5 +1,11 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
+## 2027-01-02 · Un om salvat din nou își păstrează linkul de calendar · NEPUBLICAT (funcția de pe Supabase: nepusă)
+
+- **Înainte:** `saveVolunteer` refăcea omul fără `calKey`, `calHash` și `pcoPersonId`: o bifă nouă la roluri îi tăia calendarul abonat pe
+  telefon și legătura cu Planning Center. **Acum:** cele trei rămân. `plan.js` e schimbat în toate cele trei copii; copia din
+  `supabase/functions/_shared` ajunge pe server doar cu acordul proprietarului.
+
 ## 2027-01-02 · Membrii echipei și rolurile lor, într-un tabel · NEPUBLICAT
 
 - **Înainte:** rolurile unui om se bifau doar din fereastra lui, printre toate echipele. **Acum:** pe pagina echipei, „Membri și roluri”

@@ -539,6 +539,9 @@ export function applyPlanOp(plan, op, kept) {   // kept: moments from the log (�
         maxPerMonth: Math.min(8, Math.max(0, Math.round(Number(v.maxPerMonth) || 0))),     // 0 = no limit
         ...(old?.offer ? { offer: old.offer, offerFrom: old.offerFrom, offerTo: old.offerTo } : {}),
         ...(old?.access?.length ? { access: old.access } : {}),                           // 🔑 given only by grantAccess (never through the person's card)   // 🗓 what he said he can do (Reverb online)
+        // 🔗 2 Jan 2027: what the person's card never sends stays: the calendar link and the Planning Center person. Before, saving
+        // a person (a new role, a phone number) silently cut the calendar the phone was subscribed to.
+        ...Object.fromEntries(['calKey', 'calHash', 'pcoPersonId'].filter(k => old?.[k]).map(k => [k, old[k]])),
         leader: !!v.leader,                                                                   // sees the leaders' meetings and tasks on his page
         photographer: !!v.photographer,                                                       // 📷 may upload event photos from his page
         token: old?.token || newToken() };

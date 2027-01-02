@@ -52,3 +52,12 @@ test('👥 membrii unei echipe: tabelul cu roluri scrie aceeași listă a omului
   assert.match(f, /op: 'saveVolunteer', volunteer: \{ \.\.\.v, positions: next \}/, 'the person keeps phone, days off and the roles in other teams');
   assert.match(f, /v\.positions\.filter\(x => !ids\.has\(x\)\)/); assert.doesNotMatch(f, /deleteVolunteer/, 'taking someone out of a team never deletes the person');
 });
+
+test('🔗 un om salvat din nou își păstrează linkul de calendar și legătura cu Planning Center', async () => {
+  const { applyPlanOp, defaultPlan } = await import('../src/plan.js'), plan = defaultPlan();
+  assert.equal(applyPlanOp(plan, { op: 'saveVolunteer', volunteer: { name: 'Om de probă', positions: [] } }) || '', '');
+  const v = plan.volunteers[0]; Object.assign(v, { calHash: 'a'.repeat(64), pcoPersonId: '77' }); const token = v.token;
+  assert.equal(applyPlanOp(plan, { op: 'saveVolunteer', volunteer: { id: v.id, name: 'Om de probă', phone: '', positions: [plan.departments[0].positions[0].id] } }) || '', '');
+  const w = plan.volunteers[0]; assert.equal(w.calHash, 'a'.repeat(64)); assert.equal(w.pcoPersonId, '77'); assert.equal(w.token, token); assert.equal(w.positions.length, 1);
+});
+
