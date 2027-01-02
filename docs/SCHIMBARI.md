@@ -1,18 +1,18 @@
 # Schimbări: ce funcționa înainte și cum funcționează acum
 
-## 2027-01-02 · Telefon, tabul Echipa: departamente cu titlu mare, locuri grupate pe echipe · NEPUBLICAT
+## 2027-01-02 · Telefon, tabul Echipa: departamente cu titlu mare, locuri grupate pe echipe · PAGINA DE TELEFON NEPUBLICATĂ (codul e în 2027.1.2.1)
 
 - **Înainte:** numele departamentului era un rând mic cu un punct colorat, locurile veneau la rând. **Acum** (`serviceCard` în
   `apps/web/index.html`): titlu mare pe departament, cu „ocupate/total”; locurile vin în ordinea echipelor din departament (`bySub`), cu
   titlul mic al echipei (Band, Voci, Media); rânduri mai strânse. **Neverificat** în aplicația adevărată: aspectul e probat pe o pagină
   desenată cu aceleași stiluri și cu echipa din 3 ianuarie; grupele apar abia după ce rolurile primesc echipa lor (după actualizare).
 
-## 2027-01-02 · Telefon: un program deschis stă singur, cu taburi de date · NEPUBLICAT
+## 2027-01-02 · Telefon: un program deschis stă singur, cu taburi de date · PAGINA DE TELEFON NEPUBLICATĂ (codul e în 2027.1.2.1)
 
 - **Înainte:** programul se deschidea în listă și sub el veneau celelalte programe. **Acum** (`oneProgram` în `apps/web/index.html`):
   un singur program deschis, restul listei ascuns (`#gList.one`), sus taburi cu datele și „Toate”. Probat în Chrome, nu pe telefon.
 
-## 2027-01-02 · Vocile unei cântări (Solist, Alto, Tenor, Susținere) · NEPUBLICAT (Supabase: nepus)
+## 2027-01-02 · Vocile unei cântări (Solist, Alto, Tenor, Susținere) · PUBLICAT pe calculatoare: 2027.1.2.1 (Supabase: nepus)
 
 - **Înainte:** o cântare din program nu știa cine cântă ce. **Acum:** `item.voices = { solist, alto, tenor, sustinere }` (nume, cel mult 8
   pe parte; `cleanItems` + `ITEM_KEYS` + `VOICE_PARTS` în `plan.js`, cele trei copii). Pe telefon: un rând sub cântare și o fereastră cu
@@ -20,7 +20,7 @@
 - **Atenție:** telefonul salvează prin funcția `reverb-plan` de pe Supabase. Până nu e pusă copia nouă a `plan.js` acolo (acordul
   proprietarului), vocile scrise de pe telefon sunt șterse la salvare. Pe calculator încă nu se afișează.
 
-## 2027-01-02 · Programul pe telefon: părți mari, momente vorbite diferite, anunțuri scrise pe loc · NEPUBLICAT
+## 2027-01-02 · Programul pe telefon: părți mari, momente vorbite diferite, anunțuri scrise pe loc · PAGINA DE TELEFON NEPUBLICATĂ (codul e în 2027.1.2.1)
 
 - **Înainte:** titlul unei părți era o bandă mică; îndemnul arăta ca o cântare; anunțurile se vedeau doar după o atingere și se schimbau
   doar din fereastra momentului. **Acum** (`apps/web/index.html`, `frontProgram`, `editPoint`): titlul părții e mare (Instrument Serif) și
@@ -29,7 +29,7 @@
   Escape = neschimbat), prin același `saveDirect`. Sub predică: numele prezentării și butonul care deschide fereastra cu încărcarea fișierului.
 - **Neverificat** pe un telefon adevărat și pe datele bisericii: probat în Chrome, la lățime de telefon, cu codul paginii și date inventate.
 
-## 2027-01-02 · Echipele din interiorul unui departament (Band, Voci, Media la Închinare) · NEPUBLICAT (Supabase: nepus)
+## 2027-01-02 · Echipele din interiorul unui departament (Band, Voci, Media la Închinare) · PUBLICAT pe calculatoare: 2027.1.2.1 (Supabase: nepus)
 
 - **Înainte:** un departament avea o singură listă de roluri; „Subechipe” era doar un text. **Acum:** fiecare rol poate purta echipa lui
   (`position.sub`, păstrat de `saveDepartment`; `bySub(d)` în `plan.js`, cele trei copii). Rolurile apar grupate pe program (`renderTeamFor`),
@@ -37,33 +37,33 @@
 - Structura bisericii Betleem (2 ian.): Închinare (Band, Voci, Media), Coordonare, Copii, Femei, Tineret, Asimilare și ospitalitate,
   Follow-up, Ucenicie, Decor. Până la publicare, versiunea veche șterge `sub` la salvare: echipele se pun pe roluri după actualizare.
 
-## 2027-01-02 · Un om salvat din nou își păstrează linkul de calendar · NEPUBLICAT (funcția de pe Supabase: nepusă)
+## 2027-01-02 · Un om salvat din nou își păstrează linkul de calendar · PUBLICAT pe calculatoare: 2027.1.2.1 (funcția de pe Supabase: nepusă)
 
 - **Înainte:** `saveVolunteer` refăcea omul fără `calKey`, `calHash` și `pcoPersonId`: o bifă nouă la roluri îi tăia calendarul abonat pe
   telefon și legătura cu Planning Center. **Acum:** cele trei rămân. `plan.js` e schimbat în toate cele trei copii; copia din
   `supabase/functions/_shared` ajunge pe server doar cu acordul proprietarului.
 
-## 2027-01-02 · Membrii echipei și rolurile lor, într-un tabel · NEPUBLICAT
+## 2027-01-02 · Membrii echipei și rolurile lor, într-un tabel · PUBLICAT pe calculatoare: 2027.1.2.1
 
 - **Înainte:** rolurile unui om se bifau doar din fereastra lui, printre toate echipele. **Acum:** pe pagina echipei, „Membri și roluri”
   (`membersDialog` în `planning.html`, butonul în `comunitate.js`): un rând de om, o coloană de rol, adăugare și scoatere din echipă.
   Scrie aceeași listă `positions` a omului (`saveVolunteer`), deci nimic nu se ține de două ori.
 
-## 2027-01-02 · Planul din Planning Center se unește cu programul făcut în Reverb · NEPUBLICAT
+## 2027-01-02 · Planul din Planning Center se unește cu programul făcut în Reverb · PUBLICAT pe calculatoare: 2027.1.2.1
 
 - **Înainte:** un plan venit din Planning Center făcea un al doilea program în aceeași dimineață cu cel făcut în Reverb. **Acum:** dacă există
   un singur program nelegat la cel mult două ore de ora planului, acela primește legătura (`mergePcoPlans`): oamenii și numele lui rămân;
   momentele rămân cât timp planul din Planning Center e gol. Un plan fără titlu („January 3, 2027”) nu mai schimbă numele programului.
 - De făcut: sensul Reverb → Planning Center (nu există încă); trebuie probat pe contul bisericii, cu acordul proprietarului.
 
-## 2026-12-30 (noaptea) · Planificarea cu cod pe calculatorul din sală · NEPUBLICAT
+## 2026-12-30 (noaptea) · Planificarea cu cod pe calculatorul din sală · PUBLICAT pe calculatoare: 2027.1.2.1
 
 - **Înainte:** cine stătea la calculator deschidea Planificarea și documentele. **Acum:** ⚙ Setări → „Planificarea cu cod” (`src/planlock.js`,
   `incuiat.html`), oprit până îl alege cineva; la legarea unui calculator cu date, Reverb îl propune întâi. Verificarea e pe server: paginile,
   `/api/plan*`, `/api/contacts`, feedbackul, PIN-ul de lider din `/api/this`, codurile de legare și asistentul. Proiecția nu cere nimic.
 - Se încuie după 15 minute fără lucru. Păzește aplicația, nu fișierele din Documente/Betleem. Cod uitat: se scoate `planLock` din `library.json`, cu aplicația închisă.
 
-## 2026-12-30 (noaptea) · Calculatorul din sală își păstrează ecranele și luminile la legare · NEPUBLICAT
+## 2026-12-30 (noaptea) · Calculatorul din sală își păstrează ecranele și luminile la legare · PUBLICAT pe calculatoare: 2027.1.2.1
 
 - **Înainte:** la prima legare aspectul se amesteca, iar unde diferea câștiga cel de online. **Acum:** un calculator care are deja cântări
   sau programe primește `ownLook`: `syncSettings` nu rulează (nici nu vine, nici nu pleacă). Se schimbă din ⚙ Setări → Reverb online.
