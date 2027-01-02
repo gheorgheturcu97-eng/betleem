@@ -102,6 +102,6 @@ test('📱 an open program is alone on the phone screen, with the other dates as
 
 test('📱 the team of a program on the phone: departments with big titles, places grouped by the teams inside', () => {
   const pg = fs.readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
-  for (const w of ['bySub as subsOf', 'const groups = subsOf(dep)', '<div class="subT">${esc(sub)}</div>']) assert.ok(pg.includes(w), w);
+  for (const w of ['bySub as subsOf', 'const groups = subsOf(dep)', '<div class="subT">${esc(sub)}</div>', 'class="slot many"', 'data-remind=']) assert.ok(pg.includes(w), w);
 });
 

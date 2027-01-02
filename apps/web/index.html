@@ -588,6 +588,10 @@
 .qFront .qKey{min-height:40px;width:38px;font-size:16px}.qFront .qGrip{min-height:40px;width:30px}
 .svc .qFront button.qV0{min-height:40px;padding:0 8px;font:600 11.5px Inter,system-ui;color:var(--text-3)}
 .svc .dep{margin:9px 0 1px;padding-bottom:2px;border-bottom:2px solid var(--text);font:400 21px/1.15 'Instrument Serif',Georgia,serif}.svc .dep small{margin-left:auto;font:500 12px Inter,system-ui;color:var(--text-2)}.svc .dep i{display:none}
+.svc .slot.many{grid-template-columns:minmax(84px,34%) 1fr;align-items:start}.svc .slot.many .w{white-space:normal;display:flex;flex-wrap:wrap;gap:0 10px;padding-top:2px}
+.svc .slot.many .nm{font:500 14px Inter,system-ui;color:var(--text);background:none;border:0;padding:1px 0;min-height:24px;display:inline-flex;align-items:center;gap:5px}
+.slot.many .nm::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--warn,#c9973a)}.slot.many .nm.confirmed::after{background:var(--ok)}.slot.many .nm.declined::after,.slot.many .nm.leave::after{background:var(--no)}
+.slot.many em{font-style:normal;color:var(--text-3)}
 .subT{margin:5px 0 0;font:650 10.5px Inter,system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text)}
 .svc .slot{padding:1px 0;min-height:25px;font-size:14px}.svc .slot .w{font-weight:500}
 #gList.one>:not(details[open]):not(.svcTabs){display:none}
@@ -3131,8 +3135,16 @@ Refren:
       const groups = subsOf(dep), slots = groups.flatMap(g => g.positions.flatMap(p => Array.from({ length: needFor(s, p) }, (_, i) => ({ p, k: `${p.id}#${i}`, last: i === needFor(s, p) - 1, sub: g.sub }))));
       const n = slots.filter(x => asg[x.k]).length; if (!edit && !n && !(lead && slots.length)) return '';
       let subNow = '';
+      // 2 Jan 2027: the people on the same place stand on ONE row (Voce susținere: four names). A place that waits for an answer from
+      // me, or that the leader should remind, keeps its own row, with its buttons.
+      const plain = x => { const a = asg[x.k]; return !(a && a.volunteer === G.me && G.me && !isOver(s)) && (a || lead); };
+      const many = new Map(); if (!edit) for (const x of slots) if (plain(x)) many.set(x.p.id, [...(many.get(x.p.id) || []), x]);
+      const WORD = { confirmed: 'a confirmat', declined: 'nu poate', leave: 'cere să iasă', pending: 'nu a răspuns încă' };
       const rows = slots.map(({ p, k, last, sub }) => { const head = sub && sub !== subNow && (edit || lead || asg[k]) ? `<div class="subT">${esc(sub)}</div>` : ''; if (head) subNow = sub; return head + (() => {
         const a = asg[k], u = a?.status === 'pending' ? urgency(s.date) : 0;
+        const grp = !edit && many.get(p.id)?.some(x => x.k === k) ? many.get(p.id) : null;
+        if (grp) { if (grp[0].k !== k) return ''; const free = grp.filter(x => !asg[x.k]).length;
+          return `<div class="slot many"><span class="p">${esc(p.name)}</span><span class="w">${grp.filter(x => asg[x.k]).map(x => { const b = asg[x.k]; return `<button class="nm ${esc(b.status)}" data-said="${esc(pname(b.volunteer))}: ${WORD[b.status] || WORD.pending}"${lead && b.status === 'pending' && urgency(s.date) ? ` data-remind="${esc(b.volunteer)}" data-s="${s.id}" data-pos="${esc(p.name)}"` : ''}>${esc(pname(b.volunteer))}</button>`; }).join('')}${free ? `<em>${grp.length === 1 ? 'liber' : free + (free === 1 ? ' liber' : ' libere')}</em>` : ''}</span></div>`; }
         if (!edit) return a ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w">${esc(pname(a.volunteer))}${lead && a.status === 'pending' && u ? `<br><button class="wa" data-wa="${esc(a.volunteer)}" data-s="${s.id}" data-pos="${esc(p.name)}" title="Trimite-i pe WhatsApp un mesaj că n-a răspuns"><i data-ic="send"></i> Amintește-i</button>` : ''}</span><span class="mya">${a.volunteer === G.me && G.me && !isOver(s) ? (a.status === 'confirmed' ? `<button class="me" data-ans="declined" data-ask="1" data-s="${s.id}" data-k="${esc(k)}">Cer să ies</button>` : a.status === 'pending' ? `<button class="me" data-ans="confirmed" data-s="${s.id}" data-k="${esc(k)}">Pot</button><button class="me" data-ans="declined" data-s="${s.id}" data-k="${esc(k)}">Nu pot</button>` : '') : ''}${stat(a, u)}</span></div>`
           : lead ? `<div class="slot"><span class="p">${esc(p.name)}</span><span class="w mute">liber</span><span></span></div>` : '';
         const day0 = s.date.slice(0, 10), off = x => offerFor(doc.volunteers.find(v => v.id === x.person_id), day0, dep.id, s.id), rk = x => ({ yes: 0, '': 1, other: 2, no: 3 }[off(x)]);
@@ -3490,6 +3502,9 @@ Refren:
     L.prepend(bar); bar.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); scrollTo(0, 0);
   };
   $('gList').addEventListener('toggle', e => { if (e.target.matches('#gList > details[data-svc]')) oneProgram(e.target.open ? e.target : null); }, true);
+  $('gList').addEventListener('click', e => { const n = e.target.closest('[data-said]'); if (!n) return;
+    // a leader can remind, from the same tap, the one who has not answered: it goes through the same button as before
+    n.dataset.remind ? snack(n.dataset.said, 'Amintește-i', () => { const b = Object.assign(document.createElement('button'), { className: 'wa', hidden: true }); Object.assign(b.dataset, { wa: n.dataset.remind, s: n.dataset.s, pos: n.dataset.pos }); n.after(b); b.click(); b.remove(); }) : snack(n.dataset.said); });
   new MutationObserver(() => oneProgram()).observe($('gList'), { childList: true });
   $('gList').addEventListener('click', e => { const b = e.target.closest('.svcTabs button'); if (!b) return;
     for (const d of $('gList').querySelectorAll(':scope > details[data-svc]')) { const on = d.dataset.svc === b.dataset.tab; if (d.open !== on) d.open = on; on ? G.open.add(d.dataset.svc) : G.open.delete(d.dataset.svc); }
